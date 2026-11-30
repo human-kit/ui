@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.7.1",
+		"date": "2026-11-30T22:31:25.880Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 178,
+						"prUrl": "https://github.com/human-kit/ui/pull/178",
+						"html": "<p>Floating panels (tooltip, popover, menu, select, the pickers and the anchored toast) and their arrows are placed on whole device pixels. A fractional position painted one way while the enter animation held the panel on its own layer and another once it settled, so the panel jumped a pixel as it finished opening.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.7.0",
-		"date": "2026-11-23T19:05:30.664Z",
+		"date": "2026-11-23T16:09:36-03:00",
 		"sections": [
 			{
 				"type": "Minor",
