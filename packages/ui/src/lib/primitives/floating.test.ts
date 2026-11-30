@@ -19,7 +19,7 @@ vi.mock('@floating-ui/dom', async (importOriginal) => {
 	};
 });
 
-const { floating } = await import('./floating');
+const { floating } = await import('./floating.js');
 
 async function place(ratio: number) {
 	vi.stubGlobal('devicePixelRatio', ratio);
