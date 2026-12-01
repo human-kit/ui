@@ -204,6 +204,17 @@
 				event.stopPropagation();
 				table.moveFocus('right');
 				return;
+			case 'PageUp':
+			case 'PageDown':
+				event.preventDefault();
+				event.stopPropagation();
+				table.moveFocusByPage(event.key === 'PageUp' ? 'up' : 'down', {
+					shiftKey: event.shiftKey,
+					ctrlKey: event.ctrlKey,
+					metaKey: event.metaKey,
+					altKey: event.altKey
+				});
+				return;
 			case 'Home':
 				event.preventDefault();
 				event.stopPropagation();

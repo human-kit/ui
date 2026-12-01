@@ -2,9 +2,10 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, tick, untrack } from 'svelte';
-	import { createListBoxContext, type ListBoxContext } from './context.js';
+	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
+	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
 
 	/**
 	 * Props for the ListBox component.
@@ -31,6 +32,13 @@
 		 * stops at the scroll position of the user.
 		 */
 		getItemKey?: (item: T) => string | number;
+		/**
+		 * Reads the text of an item, for the typeahead of a virtualized list. The typeahead searches
+		 * the whole array there, and most of the rows are not in the DOM to read their text from.
+		 *
+		 * Without it, the component reads `textValue`, `label` or `name` from the item, in that order.
+		 */
+		getItemText?: (item: T) => string;
 		/** The keys of the items that must be disabled. The user cannot select them. */
 		disabledKeys?: Iterable<string | number>;
 		/** The selection mode: 'single' permits one selection, and 'multiple' permits more than one. */
@@ -104,6 +112,7 @@
 		emptyPlaceholder = 'No items selected',
 		items,
 		getItemKey,
+		getItemText,
 		disabledKeys,
 		selectionMode = 'single',
 		value = $bindable(),
@@ -400,6 +409,17 @@
 		return () => observer.disconnect();
 	});
 
+	// The user's own hand on the list ends a settle: from then on the scroll is theirs.
+	$effect(() => {
+		const element = listboxElement;
+		if (!element || !isVirtual) return;
+		const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+		for (const type of events) element.addEventListener(type, cancelSettle, { passive: true });
+		return () => {
+			for (const type of events) element.removeEventListener(type, cancelSettle);
+		};
+	});
+
 	function handleScroll() {
 		if (isVirtual && listboxElement) {
 			scrollTop = listboxElement.scrollTop;
@@ -413,14 +433,66 @@
 	 * moves its focus by index over the whole list and asks for the row, and by the time the
 	 * promise resolves the element exists and can be pointed at with `aria-activedescendant`.
 	 */
+	/** Bumped by every scroll that is not a settle, and by the user's own input. */
+	let settleToken = 0;
+
+	function cancelSettle() {
+		settleToken += 1;
+	}
+
+	/**
+	 * Holds a row in view for a few frames after a scroll that landed: see
+	 * {@link ScrollIndexOptions.settle}. It only scrolls again when the row left the viewport,
+	 * thus it never fights a list that stayed where it was put.
+	 */
+	async function settleIndexInView(index: number, align: 'nearest' | 'center' | undefined) {
+		const token = ++settleToken;
+		for (let frame = 0; frame < 20; frame += 1) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			if (token !== settleToken || !listboxElement || !isVirtual) return;
+			if (index >= itemsArray.length || rowHeight <= 0 || effectiveViewportHeight <= 0) continue;
+			const actual = listboxElement.scrollTop;
+			const away = scrollTopForIndex({
+				index,
+				count: itemsArray.length,
+				itemHeight: rowHeight,
+				gap,
+				viewportHeight: effectiveViewportHeight,
+				scrollTop: actual,
+				padding: measuredPadding,
+				align: 'nearest'
+			});
+			if (away !== null) {
+				await scrollTo(index, align);
+				if (token !== settleToken) return;
+			}
+		}
+	}
+
 	async function scrollIndexIntoView(
 		index: number,
-		options?: { align?: 'nearest' | 'center' }
+		options?: ScrollIndexOptions
+	): Promise<boolean> {
+		cancelSettle();
+		const landed = await scrollTo(index, options?.align);
+		if (landed && options?.settle) void settleIndexInView(index, options.align);
+		return landed;
+	}
+
+	async function scrollTo(
+		index: number,
+		align: 'nearest' | 'center' | undefined
 	): Promise<boolean> {
 		// Nothing to compute before the first measurement: a zero row height or an unmeasured
 		// viewport would send the list to an offset with no rows in it, which is what a blank
 		// list is.
 		if (!isVirtual || !listboxElement || rowHeight <= 0 || effectiveViewportHeight <= 0) {
+			return false;
+		}
+		// An index past the end is a list that has not caught up with its items yet (a
+		// combobox that reopens swaps its filtered rows for all of them). It is not "already
+		// in view", which is what the `null` below would have made of it.
+		if (index < 0 || index >= itemsArray.length) {
 			return false;
 		}
 
@@ -432,7 +504,7 @@
 			viewportHeight: effectiveViewportHeight,
 			scrollTop,
 			padding: measuredPadding,
-			align: options?.align
+			align
 		});
 
 		if (next === null) {
@@ -470,6 +542,86 @@
 		ctx.setOrderedKeys(() => itemsArray.map(read));
 		return () => ctx.setOrderedKeys(null);
 	});
+
+	function readItemText(item: T, key: string | number): string {
+		if (getItemText) return getItemText(item);
+		const record = item as Record<string, unknown>;
+		for (const field of ['textValue', 'label', 'name']) {
+			const text = record[field];
+			if (typeof text === 'string') return text;
+		}
+		return ctx.items.get(key)?.textValue ?? String(key);
+	}
+
+	function findOption(key: string | number): HTMLElement | undefined {
+		if (!listboxElement) return undefined;
+		return Array.from(
+			listboxElement.querySelectorAll<HTMLElement>('[role="option"][data-item-id]')
+		).find((option) => option.dataset.itemId === String(key));
+	}
+
+	/** Index of every key, for a virtualized list. Derived lazily: only the keyboard reads it. */
+	const indexByKey = $derived.by(() => {
+		const read = getItemKey;
+		if (!isVirtual || !read) return null;
+		return new Map(itemsArray.map((item, index) => [read(item), index]));
+	});
+
+	/** Bumped by every call, so a slow scroll cannot focus a row after a newer key won. */
+	let focusRequest = 0;
+
+	/**
+	 * Focuses a key of the whole collection: scrolls its row into the window, waits for it to
+	 * mount, and then focuses it. It retries over a few frames, because the first scroll of a
+	 * list that just opened can come before the list has measured its rows.
+	 */
+	async function focusKey(
+		key: string | number,
+		options?: { intent?: NavigationIntent } & ScrollIndexOptions
+	): Promise<boolean> {
+		const request = ++focusRequest;
+		if (!indexByKey) {
+			ctx.keyboardNav.focusById(key, options?.intent);
+			return findOption(key) !== undefined;
+		}
+		const index = indexByKey?.get(key) ?? -1;
+		if (index === -1) return false;
+
+		for (let attempt = 0; attempt < 6; attempt += 1) {
+			const landed = await scrollIndexIntoView(index, {
+				align: options?.align,
+				settle: options?.settle
+			});
+			if (request !== focusRequest) return false;
+			if (findOption(key)) {
+				ctx.keyboardNav.focusById(key, options?.intent);
+				if (landed) return true;
+			}
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			if (request !== focusRequest) return false;
+		}
+		return findOption(key) !== undefined;
+	}
+
+	ctx.setFocusKey(focusKey);
+
+	// `Home`, `End` and the typeahead of a virtualized list search the array, not the window.
+	// It needs the keys of the rows that are not mounted, thus only with `getItemKey`.
+	$effect(() => {
+		const read = getItemKey;
+		if (!isVirtual || !read) return;
+		ctx.setCollection({
+			keys: () => itemsArray.map(read),
+			isDisabled: (key) => ctx.isDisabled(key),
+			getText: (key) => {
+				const index = indexByKey?.get(key);
+				return index === undefined ? String(key) : readItemText(itemsArray[index], key);
+			},
+			focusKey: (key, intent) => focusKey(key, { intent })
+		});
+		return () => ctx.setCollection(null);
+	});
+
 	let hasMounted = $state(false);
 	const registeredItemCount = $derived(hasMounted ? itemCount : ctx.getItemCount());
 	const shouldShowEmptyPlaceholder = $derived(

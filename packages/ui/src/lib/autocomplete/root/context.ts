@@ -44,6 +44,18 @@ export type AutocompleteContext = {
 	 * actually on screen (navigation registration only tracks enabled items).
 	 */
 	visibleCount: number;
+	/** The `items` of the root, for a virtualized list. */
+	items: readonly object[] | undefined;
+	/** The items that pass the filter, in order. Empty without `items`. */
+	filteredItems: readonly object[];
+	/** The keys of `filteredItems`. */
+	filteredItemIds: (string | number)[];
+	/** Whether the list renders only the rows near its viewport. */
+	isVirtualized: boolean;
+	/** Reads the key of an item from `items`. */
+	getItemKey: (item: object) => string | number | undefined;
+	/** Set by `Autocomplete.List` when it virtualizes. */
+	setVirtualized: (virtualized: boolean) => void;
 	/** Reference to the input element. */
 	inputRef: HTMLElement | null;
 	/** Reference to the inner ListBox context (for selecting the focused item). */

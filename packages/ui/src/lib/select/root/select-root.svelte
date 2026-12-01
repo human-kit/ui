@@ -13,6 +13,8 @@
 	} from '../../primitives/input-modality.js';
 	import type { SelectRootProps } from '../types.js';
 	import {
+		readSelectItemKey,
+		readSelectItemText,
 		setSelectContext,
 		type SelectChangeReason,
 		type SelectCloseReason,
@@ -141,27 +143,12 @@
 		});
 	});
 
-	function isItemRecord(item: unknown): item is Record<string, unknown> {
-		return typeof item === 'object' && item !== null;
-	}
-
 	function getItemKey(item: T): SelectKey | undefined {
-		if (!isItemRecord(item)) return undefined;
-		const id = item.id;
-		if (typeof id === 'string' || typeof id === 'number') return id;
-		const itemValue = item.value;
-		if (typeof itemValue === 'string' || typeof itemValue === 'number') return itemValue;
-		return undefined;
+		return readSelectItemKey(item);
 	}
 
 	function getItemText(item: T): string | undefined {
-		if (!isItemRecord(item)) return undefined;
-		for (const field of ['textValue', 'label', 'name']) {
-			const text = item[field];
-			if (typeof text === 'string') return text;
-		}
-		const key = getItemKey(item);
-		return key === undefined ? undefined : String(key);
+		return readSelectItemText(item);
 	}
 
 	const orderedKeys = $derived(

@@ -56,6 +56,29 @@ All public Tree part prop types are exported from the tree barrel, including `Tr
 - `Tree.Item` is the true `treeitem` element. It shows the focus, hover, selection, and pressed states on the item.
 - Collapsed descendants are omitted from the rendered tree DOM while their structural state remains in the internal collection.
 
+## Long trees
+
+Pass `virtualizer={{ rowHeight }}` to `Tree.Root` to render only the rows near the viewport. The visible nodes are one flat list (an expanded branch puts its children right under it), and the window is cut from that list.
+
+- Every row must be exactly `rowHeight` pixels tall.
+- `Tree.Root` must be the scroller: give it a height and `overflow: auto`.
+- Arrow keys, `Home`, `End`, typeahead, expansion and `Ctrl+A` work on the whole tree. A row outside the window is scrolled in and then takes the focus.
+- Each row keeps `aria-level`, `aria-setsize` and `aria-posinset` from the full tree.
+- Sections and their headers are not rendered in this mode, and `itemTransition` is ignored.
+
+```svelte
+<Tree.Root
+	aria-label="Cycles"
+	items={cycles}
+	virtualizer={{ rowHeight: 24 }}
+	class="h-72 overflow-auto"
+>
+	{#snippet children(cycle)}
+		<Tree.Item id={cycle.id} title={cycle.name}>…</Tree.Item>
+	{/snippet}
+</Tree.Root>
+```
+
 ## Accessibility
 
 - `Tree.Root` renders `role="tree"` and each `Tree.Item` renders as a flattened `role="treeitem"` row.
