@@ -134,6 +134,124 @@ describe('Separator as a window splitter', () => {
 		expect(element.hasAttribute('data-focus-visible')).toBe(false);
 	});
 
+	it('follows the pointer one to one with a range narrower than the parent', async () => {
+		render(SplitterTest, { min: 20, max: 80 });
+		const element = splitter();
+		const rect = element.getBoundingClientRect();
+		const x = rect.left + 4;
+		const y = rect.top + 100;
+
+		pointer(element, 'pointerdown', x, y);
+		// The pane is 160 px at 40: one pixel is a quarter of a unit, whatever the range.
+		pointer(element, 'pointermove', x + 80, y);
+		await tick();
+		expect(value()).toBe('60');
+		expect(element.getBoundingClientRect().left - rect.left).toBeCloseTo(80, 0);
+		pointer(element, 'pointermove', x - 40, y);
+		await tick();
+		expect(value()).toBe('30');
+		expect(element.getBoundingClientRect().left - rect.left).toBeCloseTo(-40, 0);
+		pointer(element, 'pointerup', x - 40, y);
+	});
+
+	it('measures the controlled pane to turn pixels into value', async () => {
+		render(SplitterTest, { min: 20, max: 80 });
+		const element = splitter();
+		const pane = document.getElementById('pane')!;
+		// A pane of 320 px at 40 makes one pixel an eighth of a unit.
+		const spy = vi
+			.spyOn(pane, 'getBoundingClientRect')
+			.mockReturnValue(new DOMRect(0, 0, 320, 400));
+		const rect = element.getBoundingClientRect();
+
+		pointer(element, 'pointerdown', rect.left + 4, rect.top + 100);
+		pointer(element, 'pointermove', rect.left + 84, rect.top + 100);
+		await tick();
+		expect(value()).toBe('50');
+		pointer(element, 'pointerup', rect.left + 84, rect.top + 100);
+		spy.mockRestore();
+	});
+
+	it('clamps a drag at min and max', async () => {
+		render(SplitterTest, { min: 20, max: 80 });
+		const element = splitter();
+		const rect = element.getBoundingClientRect();
+		const x = rect.left + 4;
+		const y = rect.top + 100;
+
+		pointer(element, 'pointerdown', x, y);
+		pointer(element, 'pointermove', x + 400, y);
+		await tick();
+		expect(value()).toBe('80');
+		pointer(element, 'pointermove', x - 400, y);
+		await tick();
+		expect(value()).toBe('20');
+		pointer(element, 'pointerup', x - 400, y);
+	});
+
+	it('spreads the parent over the range without a controlled pane', async () => {
+		render(SplitterTest, { min: 20, max: 80, controls: null });
+		const element = splitter();
+		expect(element.hasAttribute('aria-controls')).toBe(false);
+		const rect = element.getBoundingClientRect();
+
+		pointer(element, 'pointerdown', rect.left + 4, rect.top + 100);
+		// The parent is 400 px for a range of 60: 80 px is 12 units.
+		pointer(element, 'pointermove', rect.left + 84, rect.top + 100);
+		await tick();
+		expect(value()).toBe('52');
+		pointer(element, 'pointerup', rect.left + 84, rect.top + 100);
+	});
+
+	it('falls back to the parent when the controlled pane measures zero', async () => {
+		render(SplitterTest, { min: 20, max: 80 });
+		const element = splitter();
+		const pane = document.getElementById('pane')!;
+		const spy = vi.spyOn(pane, 'getBoundingClientRect').mockReturnValue(new DOMRect());
+		const rect = element.getBoundingClientRect();
+
+		pointer(element, 'pointerdown', rect.left + 4, rect.top + 100);
+		pointer(element, 'pointermove', rect.left + 84, rect.top + 100);
+		await tick();
+		expect(value()).toBe('52');
+		pointer(element, 'pointerup', rect.left + 84, rect.top + 100);
+		spy.mockRestore();
+	});
+
+	it('follows a vertical drag one to one on a horizontal line', async () => {
+		render(SplitterTest, { orientation: 'horizontal', min: 20, max: 80 });
+		const element = splitter();
+		const rect = element.getBoundingClientRect();
+		const x = rect.left + 100;
+		const y = rect.top + 4;
+
+		pointer(element, 'pointerdown', x, y);
+		pointer(element, 'pointermove', x, y + 80);
+		await tick();
+		expect(value()).toBe('60');
+		expect(element.getBoundingClientRect().top - rect.top).toBeCloseTo(80, 0);
+		pointer(element, 'pointermove', x, y + 400);
+		await tick();
+		expect(value()).toBe('80');
+		pointer(element, 'pointerup', x, y + 400);
+	});
+
+	it('follows the pointer one to one on a right-to-left page', async () => {
+		render(SplitterTest, { dir: 'rtl', min: 20, max: 80 });
+		const element = splitter();
+		const rect = element.getBoundingClientRect();
+		const x = rect.left + 4;
+		const y = rect.top + 100;
+
+		// The pane is on the right: a move to the left makes it larger.
+		pointer(element, 'pointerdown', x, y);
+		pointer(element, 'pointermove', x - 80, y);
+		await tick();
+		expect(value()).toBe('60');
+		expect(element.getBoundingClientRect().left - rect.left).toBeCloseTo(-80, 0);
+		pointer(element, 'pointerup', x - 80, y);
+	});
+
 	it('holds still when disabled, and says so', async () => {
 		render(SplitterTest, { disabled: true });
 		const element = splitter();

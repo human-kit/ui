@@ -10,6 +10,7 @@
 		largeStep = 10,
 		disabled = false,
 		dir = 'ltr',
+		controls = 'pane',
 		onValueChange
 	}: {
 		orientation?: SeparatorOrientation;
@@ -19,6 +20,7 @@
 		largeStep?: number;
 		disabled?: boolean;
 		dir?: 'ltr' | 'rtl';
+		controls?: string | null;
 		onValueChange?: (value: number) => void;
 	} = $props();
 
@@ -44,7 +46,7 @@
 		{disabled}
 		{onValueChange}
 		aria-label="Resize the pane"
-		aria-controls="pane"
+		aria-controls={controls ?? undefined}
 		data-testid="splitter"
 		style="flex: 0 0 8px; background: gray;"
 	/>
