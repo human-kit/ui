@@ -13,7 +13,7 @@
 
 	let {
 		children,
-		class: className = '',
+		class: className,
 		element = $bindable<HTMLDivElement | null>(null),
 		onkeydown: onKeyDownExternal,
 		onmousedown: onMouseDownExternal,
@@ -22,16 +22,11 @@
 
 	const tabs = useTabsContext();
 
-	let listRef: HTMLDivElement | null = $state(null);
-
-	const orientation = $derived(tabs.orientation);
-	const isDisabled = $derived(tabs.isDisabled);
-
 	$effect(() => {
-		element = listRef;
-		tabs.setListElement(listRef);
+		const listElement = element;
+		tabs.setListElement(listElement);
 		return () => {
-			if (tabs.listElement === listRef) {
+			if (tabs.listElement === listElement) {
 				tabs.setListElement(null);
 			}
 		};
@@ -58,6 +53,7 @@
 		const currentValue = getCurrentValue();
 		// In horizontal orientation the arrows are physical: under RTL the
 		// visual "next" tab is the previous one in DOM order (APG).
+		const orientation = tabs.orientation;
 		const rtl = orientation === 'horizontal' && isRtl(event.currentTarget);
 		const nextKeys =
 			orientation === 'horizontal' ? [rtl ? 'ArrowLeft' : 'ArrowRight'] : ['ArrowDown'];
@@ -114,13 +110,13 @@
 
 <div
 	{...restProps}
-	bind:this={listRef}
+	bind:this={element}
 	role="tablist"
-	aria-orientation={orientation}
+	aria-orientation={tabs.orientation}
 	class={className}
 	data-tabs-list="true"
-	data-orientation={orientation}
-	data-disabled={isDisabled || undefined}
+	data-orientation={tabs.orientation}
+	data-disabled={tabs.isDisabled || undefined}
 	onkeydown={handleKeyDown}
 	onmousedown={handleMouseDown}
 >

@@ -294,4 +294,13 @@ describe('Tabs', () => {
 			.poll(() => indicator.element()?.style.getPropertyValue('--active-tab-height'))
 			.not.toBe('');
 	});
+
+	it('renders only tabs inside the tablist', () => {
+		// axe `aria-required-children`: a `role="status"` next to every tab (the old live region of
+		// Button) is not a child a tablist may own.
+		render(TabsTest, { defaultValue: 'overview' });
+		const tablist = document.querySelector('[role="tablist"]') as HTMLElement;
+		expect(tablist.querySelector('[role]:not([role="tab"])')).toBeNull();
+		expect(tablist.querySelectorAll('[role="tab"]').length).toBeGreaterThan(0);
+	});
 });

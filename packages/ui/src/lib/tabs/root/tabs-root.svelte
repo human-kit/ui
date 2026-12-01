@@ -29,8 +29,6 @@
 	const isValueControlled = untrack(() => controlledValue);
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let rootRef: HTMLDivElement | null = $state(null);
-
 	const tabs = setTabsContext(
 		createTabsContext({
 			instanceId,
@@ -56,19 +54,11 @@
 
 	context = tabs;
 
-	$effect(() => {
-		element = rootRef;
-	});
-
+	// One effect for the three setters, which do nothing when the value is the same: an effect
+	// each cost three effects per `Tabs.Root` for props that rarely change.
 	$effect(() => {
 		tabs.setKeyboardActivation(keyboardActivation);
-	});
-
-	$effect(() => {
 		tabs.setOrientation(orientation);
-	});
-
-	$effect(() => {
 		tabs.setDisabled(disabled);
 	});
 
@@ -83,15 +73,16 @@
 	// defines it, and the component would then re-adopt the echo of its own change.
 	const adoptsValueProp = untrack(() => value !== undefined);
 
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		tabs.setSelectedValue(value ?? null);
-	});
+	if (adoptsValueProp) {
+		$effect(() => {
+			tabs.setSelectedValue(value ?? null);
+		});
+	}
 </script>
 
 <div
 	{...restProps}
-	bind:this={rootRef}
+	bind:this={element}
 	id={instanceId}
 	class={className}
 	data-tabs-root="true"

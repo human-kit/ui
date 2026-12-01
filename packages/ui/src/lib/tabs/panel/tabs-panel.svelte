@@ -3,38 +3,32 @@
 	import { useTabsContext } from '../root/context.svelte.js';
 	import type { TabsPanelProps } from '../types.js';
 
+	// No defaults in the destructuring (but the bindable `element`): each default costs a prop
+	// signal per panel.
 	let {
 		value,
-		forceMount = false,
+		forceMount,
 		children,
-		class: className = '',
+		class: className,
 		element = $bindable<HTMLDivElement | null>(null),
-		tabindex = 0,
+		tabindex,
 		...restProps
 	}: TabsPanelProps = $props();
 
 	const tabs = useTabsContext();
-	const panelId = $derived(tabs.getPanelId(value));
-	const tabId = $derived(tabs.getTabId(value));
-
-	let panelRef: HTMLDivElement | null = $state(null);
 	let registeredValue = untrack(() => value);
 
 	untrack(() => {
 		tabs.registerPanel(registeredValue);
 	});
 
-	const active = $derived(tabs.isSelected(value));
-	const shouldRender = $derived(active || forceMount);
-
 	$effect(() => {
 		if (!Object.is(registeredValue, value)) {
 			tabs.unregisterPanel(registeredValue);
 			registeredValue = value;
 		}
-		element = panelRef;
-		if (panelRef) {
-			tabs.registerPanel(registeredValue, panelRef);
+		if (element) {
+			tabs.registerPanel(registeredValue, element);
 		}
 	});
 
@@ -45,21 +39,21 @@
 
 <div
 	{...restProps}
-	bind:this={panelRef}
-	id={panelId}
+	bind:this={element}
+	id={tabs.getPanelId(value)}
 	role="tabpanel"
-	aria-labelledby={tabId}
-	{tabindex}
-	hidden={!active || undefined}
-	inert={!active}
+	aria-labelledby={tabs.getTabId(value)}
+	tabindex={tabindex ?? 0}
+	hidden={!tabs.isSelected(value) || undefined}
+	inert={!tabs.isSelected(value)}
 	class={className}
 	data-tabs-panel="true"
 	data-tabs-value={String(value)}
 	data-tabs-value-type={typeof value}
-	data-selected={active || undefined}
-	data-hidden={!active || undefined}
+	data-selected={tabs.isSelected(value) || undefined}
+	data-hidden={!tabs.isSelected(value) || undefined}
 >
-	{#if shouldRender}
+	{#if tabs.isSelected(value) || forceMount}
 		{@render children?.()}
 	{/if}
 </div>
