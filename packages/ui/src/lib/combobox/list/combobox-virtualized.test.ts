@@ -221,4 +221,56 @@ describe('ComboBox.List (virtualized)', () => {
 
 		await expect.element(input).toHaveValue('Opción 0499');
 	});
+
+	// Clicking the input to reopen it mounts a fresh window. The row the selection was on
+	// in the last session unmounted on the way and took the focus with it, so the list
+	// opened at the top instead of on the selection.
+	it('reopens on the selection when a press opens it', async () => {
+		const screen = render(ComboBoxVirtualizedTest, { trigger: 'press', rowHeight: 30 });
+		const input = screen.getByRole('combobox');
+
+		await input.click();
+		await userEvent.fill(input.element() as HTMLInputElement, 'Opción 0400');
+		await expect
+			.poll(() => renderedOptions().map((option) => option.textContent?.trim()))
+			.toEqual(['Opción 0400']);
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		await expect.element(input).toHaveValue('Opción 0400');
+
+		await screen.getByTestId('outside').click();
+		await input.click();
+
+		await expect
+			.poll(() => input.element().getAttribute('aria-activedescendant'))
+			.toMatch(/-400$/);
+		await expect.poll(() => visibleOptionCount()).toBeGreaterThan(0);
+		await expect
+			.poll(() => renderedOptions().map((option) => option.textContent?.trim()))
+			.toContain('Opción 0400');
+
+		// The arrows carry on from the selection, not from the top.
+		await userEvent.keyboard('{ArrowDown}');
+		await expect
+			.poll(() => input.element().getAttribute('aria-activedescendant'))
+			.toMatch(/-401$/);
+	});
+
+	// A new filter is a new list: the scroll left from the last one pointed into the middle
+	// of a list that may now hold three rows.
+	it('goes back to the top when the filter changes', async () => {
+		const { input } = await open();
+
+		await userEvent.keyboard('{End}');
+		await expect
+			.poll(() => renderedOptions().map((option) => option.textContent?.trim()))
+			.toContain('Opción 0499');
+
+		await userEvent.fill(input.element() as HTMLInputElement, 'Opción 01');
+		const listbox = document.querySelector<HTMLElement>('[role="listbox"]')!;
+		await expect.poll(() => listbox.scrollTop).toBe(0);
+		await expect
+			.poll(() => renderedOptions()[0]?.textContent?.trim())
+			.toBe('Opción 0100');
+		await expect.poll(() => visibleOptionCount()).toBeGreaterThan(0);
+	});
 });

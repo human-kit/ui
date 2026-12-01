@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends object = object">
-	import type { ComponentProps, Snippet } from 'svelte';
+	import { untrack, type ComponentProps, type Snippet } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import { useComboBoxContext } from '../root/context.js';
 	import { ListBoxRoot as ListBox, type ListBoxContext } from '../../listbox/index.js';
@@ -94,6 +94,61 @@
 	// pinned to the bottom edge.
 	let openPendingScroll = false;
 
+	// A new filter makes a new list, and the scroll of the last one pointed into the middle of
+	// it: past the end of a list that now holds three rows, or at a row the user never asked
+	// for. It goes back to the top, which is the first match.
+	let lastFilteredItems: unknown = undefined;
+	$effect(() => {
+		const current = ctx.filteredItems;
+		if (!virtualItems) return;
+		untrack(() => {
+			const changed = lastFilteredItems !== undefined && lastFilteredItems !== current;
+			lastFilteredItems = current;
+			// Typing clears the focused row. A list that opens on its selection also changes
+			// its items (the filter is off while it shows the selection), and that one scrolls
+			// to the selection instead.
+			const typed = ctx.focusedItemId === null;
+			if (changed && typed && listboxElement && listboxElement.scrollTop !== 0) {
+				listboxElement.scrollTop = 0;
+				listboxElement.dispatchEvent(new Event('scroll'));
+			}
+		});
+	});
+
+	/** Bumped by each scroll, so an older one that is still retrying gives up. */
+	let scrollRequest = 0;
+
+	/**
+	 * Scrolls the list to the focused row, again on each frame until the scroll lands.
+	 *
+	 * The first attempts after an open happen while the list is still sizing itself, and they
+	 * are clamped away or refused. They retry here rather than by an effect that tracks the
+	 * scroll position: that effect pulled the list back to the focused row on every wheel tick.
+	 */
+	async function scrollToFocused(
+		list: ListBoxContext,
+		id: string | number,
+		index: number,
+		centre: boolean
+	) {
+		const request = ++scrollRequest;
+		for (let attempt = 0; attempt < 30; attempt += 1) {
+			const applied = await list.scrollIndexIntoView(index, {
+				align: centre ? 'center' : 'nearest',
+				settle: centre
+			});
+			if (request !== scrollRequest) return;
+			if (applied) {
+				// The latch is released by the scroll *landing*, not by asking for it: giving up
+				// on a clamped first attempt left the selection wherever a later "nearest" put it.
+				if (centre) openPendingScroll = false;
+				return;
+			}
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			if (request !== scrollRequest || ctx.focusedItemId !== id || !ctx.isOpen) return;
+		}
+	}
+
 	// Keyboard focus lives on the ComboBox's input (aria-activedescendant), so moving it can
 	// land on a row the window hasn't rendered. Ask the listbox for that index before the
 	// input points at it — otherwise `aria-activedescendant` names an element that isn't
@@ -119,17 +174,9 @@
 			const [selectedId] = ctx.selectedValue;
 			const isSelectedRow = selectedId !== undefined && focusedId === selectedId;
 			const centre = openPendingScroll && isSelectedRow;
+			const list = listboxCtx;
 
-			// The latch is released by the scroll *landing*, not by asking for it: the first
-			// attempts happen while the list is still sizing itself and get clamped away, and
-			// giving up on them left the selection wherever a later "nearest" put it.
-			void listboxCtx
-				.scrollIndexIntoView(index, { align: centre ? 'center' : 'nearest' })
-				.then((applied) => {
-					if (centre && applied) {
-						openPendingScroll = false;
-					}
-				});
+			untrack(() => void scrollToFocused(list, focusedId, index, centre));
 		}
 	});
 

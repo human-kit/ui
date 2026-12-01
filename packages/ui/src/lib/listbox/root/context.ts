@@ -7,6 +7,19 @@ import {
 	type NavigationIntent
 } from '../../primitives/keyboard-navigation.js';
 
+/** How {@link ListBoxContext.scrollIndexIntoView} places a row. */
+export type ScrollIndexOptions = {
+	/** `nearest` moves as little as possible; `center` puts the row in the middle. */
+	align?: 'nearest' | 'center';
+	/**
+	 * Keeps the row in view for a few frames after the scroll lands, for a list that just
+	 * opened. A popover can resize its list after the first scroll (a max height that waits
+	 * for the position), and the browser clamps the scroll to the size it had in between,
+	 * which sent the list back to the top. Any scroll, wheel or key of the user stops it.
+	 */
+	settle?: boolean;
+};
+
 /**
  * Context object shared between ListBox and ListBox.Item components.
  * Provides state management and actions for selection and focus.
@@ -83,7 +96,7 @@ export type ListBoxContext = {
 	 */
 	focusKey: (
 		key: string | number,
-		options?: { intent?: NavigationIntent; align?: 'nearest' | 'center' }
+		options?: { intent?: NavigationIntent } & ScrollIndexOptions
 	) => Promise<boolean>;
 	/**
 	 * Registers the full collection of a virtualized list for `Home`, `End` and the typeahead.
@@ -94,7 +107,7 @@ export type ListBoxContext = {
 	setFocusKey: (
 		fn: (
 			key: string | number,
-			options?: { intent?: NavigationIntent; align?: 'nearest' | 'center' }
+			options?: { intent?: NavigationIntent } & ScrollIndexOptions
 		) => Promise<boolean>
 	) => void;
 	/** Selects all enabled items (only works in multiple mode). */
@@ -114,10 +127,7 @@ export type ListBoxContext = {
 	 * the ListBox itself — the context is created before that function exists, so it starts
 	 * out as the no-op and is replaced on mount.
 	 */
-	scrollIndexIntoView: (
-		index: number,
-		options?: { align?: 'nearest' | 'center' }
-	) => Promise<boolean>;
+	scrollIndexIntoView: (index: number, options?: ScrollIndexOptions) => Promise<boolean>;
 	/**
 	 * Whether the ListBox renders only a window of its rows.
 	 *
@@ -135,7 +145,7 @@ export type ListBoxContext = {
 	setVirtualized: (isVirtualized: () => boolean) => void;
 	/** Registers the ListBox's own implementation of {@link scrollIndexIntoView}. */
 	setScrollIndexIntoView: (
-		fn: (index: number, options?: { align?: 'nearest' | 'center' }) => Promise<boolean>
+		fn: (index: number, options?: ScrollIndexOptions) => Promise<boolean>
 	) => void;
 
 	/** Subscribes to selection changes for a specific item. Returns unsubscribe function. */
@@ -502,14 +512,14 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 	let collection: NavigationCollection | null = null;
 	let focusKeyImpl: (
 		key: string | number,
-		options?: { intent?: NavigationIntent; align?: 'nearest' | 'center' }
+		options?: { intent?: NavigationIntent } & ScrollIndexOptions
 	) => Promise<boolean> = async (key, focusOptions) => {
 		keyboardNav.focusById(key, focusOptions?.intent);
 		return true;
 	};
 	let scrollIndexIntoViewImpl: (
 		index: number,
-		options?: { align?: 'nearest' | 'center' }
+		options?: ScrollIndexOptions
 	) => Promise<boolean> = async () => false;
 
 	const keyboardNav = createKeyboardNavigation({

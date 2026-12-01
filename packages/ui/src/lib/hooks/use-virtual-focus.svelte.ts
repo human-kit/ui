@@ -244,7 +244,10 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		itemIds = itemIds.filter((i) => i !== id);
 		itemLabels.delete(id);
 		cachedItemOrder = null; // Invalidate cache
-		if (focusedId === id) {
+		// A virtualized list unmounts a row whenever it scrolls out of the window, and the item
+		// is still in the list: dropping the focus there sent a list that reopened on its
+		// selection back to the top, as soon as the window moved off the row it had opened on.
+		if (focusedId === id && !getOrderedIds?.()?.includes(id)) {
 			focusedId = null;
 		}
 	}

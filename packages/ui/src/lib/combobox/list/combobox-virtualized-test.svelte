@@ -7,9 +7,17 @@
 		overscan?: number;
 		/** Constrain the scroller only after opening, the way a popover does. */
 		constrainLate?: boolean;
+		trigger?: 'focus' | 'input' | 'press';
+		rowHeight?: number;
 	};
 
-	let { count = 500, overscan = 2, constrainLate = false }: Props = $props();
+	let {
+		count = 500,
+		overscan = 2,
+		constrainLate = false,
+		trigger = 'focus',
+		rowHeight
+	}: Props = $props();
 
 	// Reproduces what a popover does: the scroller gets its max height *after* it opens, so
 	// on the first pass the list is as tall as its own content.
@@ -34,11 +42,11 @@
 
 <!-- The listbox is the scroller and every row is the same height, which is what the
 	virtualizer assumes. -->
-<ComboBox.Root {items} bind:value trigger="focus">
+<ComboBox.Root {items} bind:value {trigger}>
 	<ComboBox.Input aria-label="Opciones" />
 	<ComboBox.Popover>
 		<ComboBox.List
-			virtualizer={{ overscan }}
+			virtualizer={{ overscan, rowHeight }}
 			class="virtual-list {constrained ? 'virtual-list-constrained' : ''}"
 		>
 			{#snippet children(item: { id: number; name: string })}
@@ -49,6 +57,8 @@
 		</ComboBox.List>
 	</ComboBox.Popover>
 </ComboBox.Root>
+
+<button type="button" data-testid="outside">Outside</button>
 
 <style>
 	:global(.virtual-list) {
