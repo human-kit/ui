@@ -1,7 +1,9 @@
 <script lang="ts" generics="T extends object = object">
 	import type { Snippet } from 'svelte';
+	import { dev } from '../../internal/environment.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
 	import TreeItemRenderer from '../item/tree-item-renderer.svelte';
 	import {
 		createTreeContext,
@@ -36,6 +38,7 @@
 		onSelectionChange,
 		onAction,
 		itemTransition,
+		virtualizer,
 		class: className = '',
 		context = $bindable(),
 		element = $bindable(),
@@ -480,6 +483,110 @@
 		return getRenderedVisibleNodes().length === 0 && itemsArray.length === 0;
 	}
 
+	// --- Virtualization -----------------------------------------------------
+	// The visible nodes are already a flat list (expanded branches spliced in under their
+	// parent), so a virtualized tree is that list cut to the rows near the viewport: a spacer
+	// holds the scrollbar at the height of every visible node and the window sits at the offset
+	// its first row would have had. Navigation, typeahead and selection walk the collection, not
+	// the DOM, so they reach rows that are not rendered.
+	const isVirtual = $derived(Boolean(virtualizer && virtualizer.rowHeight > 0));
+	/** Rows rendered before the viewport is known: on the server and on the first client pass. */
+	const BOOTSTRAP_ROWS = 20;
+
+	let scrollTop = $state(0);
+	let viewportHeight = $state(0);
+	let scrollPadding = $state(0);
+	let rowGap = $state(0);
+
+	const flatNodes = $derived(isVirtual ? getRenderedVisibleNodes() : []);
+	const treeWindow = $derived.by(() => {
+		if (!isVirtual || !virtualizer) return undefined;
+		const count = flatNodes.length;
+		if (viewportHeight <= 0) {
+			const contentHeight = Math.max(0, count * (virtualizer.rowHeight + rowGap) - rowGap);
+			return { from: 0, to: Math.min(count, BOOTSTRAP_ROWS) - 1, offset: 0, contentHeight };
+		}
+		return computeListWindow({
+			count,
+			itemHeight: virtualizer.rowHeight,
+			gap: rowGap,
+			// Never taller than the screen: an unconstrained tree would otherwise ask for every row.
+			viewportHeight: Math.min(viewportHeight, window.innerHeight),
+			scrollTop,
+			overscan: virtualizer.overscan ?? 8,
+			padding: scrollPadding
+		});
+	});
+	const windowNodes = $derived(
+		treeWindow ? flatNodes.slice(treeWindow.from, treeWindow.to + 1) : []
+	);
+
+	function scrollNodeIntoView(id: TreeNodeId) {
+		const element = treeElement;
+		if (!element || !virtualizer) return;
+		const index = flatNodes.findIndex((node) => String(node.id) === String(id));
+		const next = scrollTopForIndex({
+			index,
+			count: flatNodes.length,
+			itemHeight: virtualizer.rowHeight,
+			gap: rowGap,
+			viewportHeight: element.clientHeight,
+			scrollTop: element.scrollTop,
+			padding: scrollPadding
+		});
+		if (next !== null) element.scrollTop = next;
+		// Read back rather than wait for the scroll event, so the row mounts on this update.
+		scrollTop = element.scrollTop;
+	}
+
+	$effect(() => {
+		if (!isVirtual) return;
+		ctx.setNodeScroller((id) => untrack(() => scrollNodeIntoView(id)));
+		return () => ctx.setNodeScroller(null);
+	});
+
+	$effect(() => {
+		const element = treeElement;
+		if (!isVirtual || !element) return;
+		const measure = () => {
+			const style = getComputedStyle(element);
+			const padding = Number.parseFloat(style.paddingTop);
+			const gap = Number.parseFloat(style.rowGap);
+			untrack(() => {
+				viewportHeight = element.clientHeight;
+				scrollPadding = Number.isFinite(padding) ? padding : 0;
+				rowGap = Number.isFinite(gap) ? gap : 0;
+				scrollTop = element.scrollTop;
+			});
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	});
+
+	$effect(() => {
+		if (!isVirtual) return;
+		// A focused row scrolled out of the window is removed with the focus inside it, and not
+		// every browser reports that as a focusout: re-check so the tree is a tab stop again.
+		void treeWindow?.from;
+		queueMicrotask(syncFocusWithin);
+	});
+
+	if (dev) {
+		$effect(() => {
+			if (isVirtual && getRenderedSections().length > 0) {
+				console.warn(
+					'[Tree] `virtualizer` renders one flat list: sections and their headers are not rendered.'
+				);
+			}
+		});
+	}
+
+	function handleScroll() {
+		if (isVirtual && treeElement) scrollTop = treeElement.scrollTop;
+	}
+
 	function getVisibleNodesForSection(sectionId: TreeNodeId | null) {
 		return getRenderedVisibleNodes().filter((node) => String(node.sectionId) === String(sectionId));
 	}
@@ -501,6 +608,7 @@
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}
 	onkeydown={handleKeyDown}
+	onscroll={handleScroll}
 	{...restProps}
 >
 	<div hidden aria-hidden="true" data-tree-registration="true">
@@ -513,7 +621,22 @@
 		{/if}
 	</div>
 
-	{#if getRenderedSections().length > 0}
+	{#if isVirtual && treeWindow}
+		<!-- `flex: 0 0 auto` keeps a flex-column tree from shrinking the spacer to the viewport. -->
+		<div
+			data-tree-spacer
+			style="position: relative; flex: 0 0 auto; height: {treeWindow.contentHeight}px"
+		>
+			<div
+				data-tree-window
+				style="position: absolute; top: {treeWindow.offset}px; left: 0; right: 0; display: flex; flex-direction: column; gap: {rowGap}px"
+			>
+				{#each windowNodes as node (node.id)}
+					<TreeItemRenderer {node} treeMounted={hasMounted} />
+				{/each}
+			</div>
+		</div>
+	{:else if getRenderedSections().length > 0}
 		{#each getRenderedSections() as section (section.id)}
 			<div
 				role="group"

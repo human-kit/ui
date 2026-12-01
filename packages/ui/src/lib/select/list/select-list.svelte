@@ -1,7 +1,12 @@
 <script lang="ts" generics="T extends object = object">
 	import { tick, untrack } from 'svelte';
 	import { ListBoxRoot as ListBox, type ListBoxContext } from '../../listbox/index.js';
-	import { useSelectContext, type SelectKey } from '../root/context.js';
+	import {
+		readSelectItemKey,
+		readSelectItemText,
+		useSelectContext,
+		type SelectKey
+	} from '../root/context.js';
 	import type { ComponentProps, Snippet } from 'svelte';
 
 	type SelectListProps = Omit<
@@ -32,6 +37,16 @@
 		items?: Iterable<T>;
 		/** The content of the list. From an array of items, it receives one item. */
 		children?: Snippet<[T]> | Snippet;
+		/**
+		 * Reads the key of an item. By default the `id` of the item, else its `value`: the same key
+		 * the root reads. A virtualized list needs it to reach the rows that are not rendered.
+		 */
+		getItemKey?: (item: T) => SelectKey;
+		/**
+		 * Reads the text of an item for the typeahead. By default its `textValue`, `label` or
+		 * `name`.
+		 */
+		getItemText?: (item: T) => string;
 	};
 
 	/**
@@ -45,6 +60,8 @@
 	let {
 		children,
 		items,
+		getItemKey: getItemKeyProp,
+		getItemText: getItemTextProp,
 		onkeydowncapture: onKeyDownCaptureExternal,
 		onfocusin: onFocusInExternal,
 		onfocusout: onFocusOutExternal,
@@ -52,6 +69,13 @@
 	}: SelectListProps = $props();
 
 	const ctx = useSelectContext('Select.List');
+
+	const getItemKey = $derived(
+		getItemKeyProp ?? ((item: T) => readSelectItemKey(item) ?? String(item))
+	);
+	const getItemText = $derived(
+		getItemTextProp ?? ((item: T) => readSelectItemText(item) ?? String(item))
+	);
 
 	let listboxCtx: ListBoxContext | undefined = $state();
 	let listboxElement: HTMLElement | undefined = $state();
@@ -124,8 +148,22 @@
 		return option.dataset.itemIdType === 'number' ? Number(raw) : raw;
 	}
 
-	function focusOptionByKey(key: SelectKey) {
-		listboxCtx?.keyboardNav.focusById(key);
+	function focusOptionByKey(key: SelectKey, align?: 'nearest' | 'center') {
+		// Scrolls a virtualized list to the row first, when it is not rendered.
+		void listboxCtx?.focusKey(key, { align });
+	}
+
+	/**
+	 * The enabled keys in list order. From the whole collection when the list knows it, thus a
+	 * virtualized list moves past the rows it rendered.
+	 */
+	function getEnabledKeys(): SelectKey[] {
+		if (listboxCtx?.isVirtualized()) {
+			return listboxCtx.getOrderedIds().filter((key) => !listboxCtx!.isDisabled(key));
+		}
+		return getEnabledOptions()
+			.map((option) => readOptionKey(option))
+			.filter((key): key is SelectKey => key !== null);
 	}
 
 	/**
@@ -141,16 +179,19 @@
 		listboxCtx.keyboardNav.updateItems();
 		const intent = ctx.consumeOpenFocus();
 		const [selected] = ctx.selectedKeys;
-		const enabledKeys = new Set(
-			getEnabledOptions()
-				.map((option) => readOptionKey(option))
-				.filter((key): key is SelectKey => key !== null)
-		);
+		const enabledKeys = new Set(getEnabledKeys());
 
 		if (intent === 'last') {
 			listboxCtx.keyboardNav.focusLast();
 		} else if (intent === 'selected' && selected !== undefined && enabledKeys.has(selected)) {
-			focusOptionByKey(selected);
+			// Centred in a virtualized list: the user has to find the selection, and a row flush
+			// against an edge reads as the end of the list. A list with every row in the DOM
+			// keeps the browser's own scroll of the focus.
+			if (listboxCtx.isVirtualized()) {
+				await listboxCtx.focusKey(selected, { align: 'center' });
+			} else {
+				focusOptionByKey(selected);
+			}
 		} else {
 			listboxCtx.keyboardNav.focusFirst();
 		}
@@ -192,14 +233,16 @@
 
 		if (event.key === 'PageUp' || event.key === 'PageDown') {
 			event.preventDefault();
-			const options = getEnabledOptions();
-			if (options.length === 0) return;
-			const active = document.activeElement as HTMLElement | null;
-			const currentIndex = active ? options.indexOf(active) : -1;
+			const keys = getEnabledKeys();
+			if (keys.length === 0) return;
+			const current =
+				readOptionKey(document.activeElement as HTMLElement | null) ??
+				listboxCtx?.getFocusedId() ??
+				null;
+			const currentIndex = current === null ? -1 : keys.indexOf(current);
 			const step = event.key === 'PageDown' ? 10 : -10;
-			const nextIndex = Math.min(options.length - 1, Math.max(0, currentIndex + step));
-			const key = readOptionKey(options[nextIndex]);
-			if (key !== null) focusOptionByKey(key);
+			const nextIndex = Math.min(keys.length - 1, Math.max(0, currentIndex + step));
+			focusOptionByKey(keys[nextIndex]);
 			return;
 		}
 
@@ -225,6 +268,8 @@
 	bind:element={listboxElement}
 	id={ctx.listboxId}
 	{items}
+	{getItemKey}
+	{getItemText}
 	{children}
 	selectionMode={ctx.selectionMode}
 	{selectionBehavior}

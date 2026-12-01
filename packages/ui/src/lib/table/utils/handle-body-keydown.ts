@@ -5,7 +5,12 @@ type TableBodyKeydownOptions = {
 	event: KeyboardEvent;
 	table: Pick<
 		TableContext,
-		'selectionMode' | 'selectAllRows' | 'moveToGridStart' | 'moveToGridEnd' | 'moveFocus'
+		| 'selectionMode'
+		| 'selectAllRows'
+		| 'moveToGridStart'
+		| 'moveToGridEnd'
+		| 'moveFocus'
+		| 'moveFocusByPage'
 	>;
 	focusTarget: HTMLElement | null | undefined;
 	isDisabled: boolean;
@@ -72,6 +77,13 @@ export function handleTableBodyKeydown({
 		case 'ArrowRight':
 			event.preventDefault();
 			table.moveFocus('right');
+			return;
+		case 'PageUp':
+		case 'PageDown':
+			// The focus moves a page of rows; left to the browser, the scroller moved and the
+			// focus stayed behind, on a row a virtualized body then unmounted.
+			event.preventDefault();
+			table.moveFocusByPage(event.key === 'PageUp' ? 'up' : 'down', getInteraction(event));
 			return;
 		case 'Home':
 			event.preventDefault();

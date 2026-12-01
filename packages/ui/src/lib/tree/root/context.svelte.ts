@@ -214,6 +214,11 @@ export type TreeContext = {
 	unregisterSection: (id: TreeNodeId | null) => void;
 	getSections: () => TreeSectionRegistration[];
 	setNodeElement: (id: TreeNodeId, element?: HTMLElement) => void;
+	/**
+	 * Lets a virtualized root bring an unrendered row into the window. `focusById` calls it when
+	 * the target row has no element yet, and focuses the row once it mounts.
+	 */
+	setNodeScroller: (scroller: ((id: TreeNodeId) => void) | null) => void;
 	setNodeTextValue: (id: TreeNodeId, textValue: string) => void;
 	hasChildren: (id: TreeNodeId) => boolean;
 	isExpanded: (id: TreeNodeId) => boolean;
@@ -323,6 +328,8 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	let focusedId = $state<TreeNodeId | null>(null);
 	let focusedElement = $state<HTMLElement | null>(null);
 	let focusVisible = $state(false);
+	let nodeScroller: ((id: TreeNodeId) => void) | null = null;
+	let pendingFocusId: TreeNodeId | null = null;
 	// Only read by range-selection commands, never rendered from — stays plain.
 	// (The old store implementation bumped `selectionVersion` on anchor-only
 	// changes; consumers re-derived to identical values, so nothing observable
@@ -732,10 +739,25 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	}
 
 	function setNodeElement(id: TreeNodeId, element?: HTMLElement) {
-		const node = nodes.get(toKey(id));
+		const key = toKey(id);
+		const node = nodes.get(key);
 		if (!node) return;
 		if (node.element === element) return;
 		node.element = element;
+		// A virtualized row that was scrolled into the window for a focus request takes the focus
+		// as soon as it exists.
+		if (element && pendingFocusId === key) {
+			pendingFocusId = null;
+			if (focusedId === key) {
+				setFocusedElement(element);
+				element.focus();
+			}
+		}
+	}
+
+	function setNodeScroller(scroller: ((id: TreeNodeId) => void) | null) {
+		nodeScroller = scroller;
+		if (!scroller) pendingFocusId = null;
 	}
 
 	function setNodeTextValue(id: TreeNodeId, textValue: string) {
@@ -1202,6 +1224,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	}
 
 	function focusById(rawId: TreeNodeId | null) {
+		pendingFocusId = null;
 		if (rawId === null) {
 			setFocusedId(null);
 			return;
@@ -1211,6 +1234,12 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		if (!node || isActionDisabled(id, node.disabled)) return;
 		setFocusedId(id);
 		setFocusedElement(node.element ?? null);
+		if (!node.element && nodeScroller) {
+			// Outside a virtualized window: scroll it in and let `setNodeElement` finish the job.
+			pendingFocusId = id;
+			nodeScroller(id);
+			return;
+		}
 		node.element?.focus();
 		node.element?.scrollIntoView({ block: 'nearest' });
 	}
@@ -1333,6 +1362,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		unregisterSection: asCommand(unregisterSection),
 		getSections,
 		setNodeElement: asCommand(setNodeElement),
+		setNodeScroller: asCommand(setNodeScroller),
 		setNodeTextValue: asCommand(setNodeTextValue),
 		hasChildren,
 		isExpanded,

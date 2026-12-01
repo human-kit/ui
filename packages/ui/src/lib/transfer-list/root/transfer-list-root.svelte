@@ -313,7 +313,10 @@
 			const list = itemsOf(side);
 			if (list.length === 0) return false;
 			const key = getKey(list[Math.min(Math.max(index, 0), list.length - 1)]);
-			(side === 'source' ? sourceListContext : targetListContext)?.keyboardNav.focusById(key);
+			// By key, not by the rows in the DOM: after a long move the row that took the place of
+			// the first moved one is often outside a virtualized window, and the focus fell to the
+			// body with the rows that left. `focusKey` scrolls there first.
+			void (side === 'source' ? sourceListContext : targetListContext)?.focusKey(key);
 			return true;
 		},
 		focusList: (side) => {
