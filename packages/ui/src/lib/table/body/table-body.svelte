@@ -2,7 +2,7 @@
 	lang="ts"
 	generics="T extends Record<string, unknown> & { id: string | number } = Record<string, unknown> & { id: string | number }"
 >
-	import { flushSync, type Snippet } from 'svelte';
+	import { flushSync, tick, type Snippet } from 'svelte';
 	import { setTableSectionContext, useTableContext } from '../root/context.svelte.js';
 	import type { TableBodyProps } from '../types.js';
 
@@ -301,6 +301,74 @@
 			scrollContainer.removeEventListener('scroll', updateMetrics);
 			resizeObserver?.disconnect();
 		};
+	});
+	/** The height of a header that stays on top of the scroller while the rows pass under it. */
+	function stickyHeaderHeight(container: HTMLElement) {
+		const head = bodyElement?.closest('table')?.tHead;
+		if (!head || !container.contains(head)) return 0;
+		const cell = head.querySelector('th, td');
+		const sticky = [head, cell].some(
+			(element) => element && getComputedStyle(element).position === 'sticky'
+		);
+		return sticky ? head.getBoundingClientRect().height : 0;
+	}
+
+	/**
+	 * Scrolls a row into the viewport by its key, and waits for the window to mount it. The
+	 * table calls it for a key that moves past the rows in the DOM: `End`, `PageDown`.
+	 */
+	async function scrollToRow(id: string | number) {
+		if (!virtualizer || !virtualizerEnabled || !bodyElement) return;
+		const index = itemList.findIndex((item) => item.id === id);
+		if (index < 0) return;
+		const container = findScrollContainer(bodyElement);
+		if (!container) return;
+
+		const offsets = rowOffsets;
+		const rowTop = offsets ? offsets[index] : index * virtualizer.rowHeight;
+		const rowBottom = offsets ? offsets[index + 1] : rowTop + virtualizer.rowHeight;
+		// The body's top edge is the first item's, mounted or not: the top spacer is inside it.
+		const contentTop =
+			bodyElement.getBoundingClientRect().top -
+			container.getBoundingClientRect().top -
+			container.clientTop +
+			container.scrollTop;
+		const top = contentTop + rowTop;
+		const bottom = contentTop + rowBottom;
+		const header = stickyHeaderHeight(container);
+		const viewTop = container.scrollTop + header;
+		const viewBottom = container.scrollTop + container.clientHeight;
+
+		let next: number | null = null;
+		if (top < viewTop) next = top - header;
+		else if (bottom > viewBottom) next = bottom - container.clientHeight;
+		if (next !== null) container.scrollTop = Math.max(0, next);
+
+		// The scroll event comes a frame later; the window is moved now, so the row is there
+		// when the table looks for it.
+		scrollTop = container.scrollTop;
+		viewportHeight = container.clientHeight;
+		await tick();
+	}
+
+	function getPageSize() {
+		if (!bodyElement || typeof window === 'undefined') return 10;
+		const container = findScrollContainer(bodyElement);
+		const height = container
+			? container.clientHeight - stickyHeaderHeight(container)
+			: window.innerHeight;
+		const rowHeight =
+			virtualizer?.rowHeight ??
+			bodyElement.querySelector<HTMLElement>('tr:not([data-virtual-spacer])')?.offsetHeight ??
+			0;
+		if (rowHeight <= 0) return 10;
+		// One row less than a screenful, so the row the focus left stays in sight.
+		return Math.max(1, Math.floor(height / rowHeight) - 1);
+	}
+
+	$effect(() => {
+		table.setBodyScroller({ scrollToRow, getPageSize });
+		return () => table.setBodyScroller(null);
 	});
 </script>
 

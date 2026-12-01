@@ -170,6 +170,18 @@ type TableColumnLayoutEntry = {
 
 export type TableSelectionCheckboxState = 'none' | 'some' | 'all';
 
+/**
+ * What `Table.Body` tells the table about its scroller, for the keys that move past the rows
+ * in the DOM. A virtualized body mounts a window of rows, thus a key that lands on a row
+ * outside it has to scroll there first.
+ */
+export type TableBodyScroller = {
+	/** Scrolls the row into view and resolves once it is mounted. */
+	scrollToRow: (id: TableSelectionKey) => Promise<void>;
+	/** How many rows one `PageUp` or `PageDown` moves: the rows the viewport shows. */
+	getPageSize: () => number;
+};
+
 type TableRowRegistration = {
 	token: string;
 	section: TableSectionKind;
@@ -353,6 +365,10 @@ export type TableContext = {
 	moveToBodyRowEnd: () => void;
 	moveToGridStart: () => void;
 	moveToGridEnd: () => void;
+	/** Moves the focus one page of rows up or down, over every body row, mounted or not. */
+	moveFocusByPage: (direction: 'up' | 'down', interaction?: TableSelectionInteraction) => void;
+	/** Registers the scroller of the body. `null` when the body leaves. */
+	setBodyScroller: (scroller: TableBodyScroller | null) => void;
 	toggleRowSelection: (id: TableSelectionKey | undefined) => void;
 	selectAllRows: () => void;
 	deselectAllRows: () => void;
@@ -2672,6 +2688,13 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return;
 		}
 
+		// Shift extends from the anchor in the toggle behavior too, the same as Shift+Space does:
+		// the anchor is a key, thus it holds when its row was scrolled out of a virtualized body.
+		if (interaction.shiftKey && selectionMode === 'multiple' && selectionAnchorKey !== null) {
+			extendSelectionToRow(id);
+			return;
+		}
+
 		toggleSelectionForRow(id);
 	}
 
@@ -2929,6 +2952,120 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		maybeSyncSelectionAfterFocus();
 	}
 
+	let bodyScroller: TableBodyScroller | null = null;
+
+	function setBodyScroller(scroller: TableBodyScroller | null) {
+		bodyScroller = scroller;
+	}
+
+	/**
+	 * The keys of the body rows the focus can land on, in order. Every row of a body built from
+	 * `items`, mounted or not; otherwise the rows in the DOM.
+	 */
+	function getFocusableBodyRowIds(): TableSelectionKey[] {
+		if (logicalBodyRowIds) {
+			return logicalBodyRowIds.filter((id) => !isRowDisabled(id));
+		}
+		const ids: TableSelectionKey[] = [];
+		for (const token of getOrderedFocusableBodyRowTokens()) {
+			const id = rows.get(token)?.id;
+			if (id !== undefined) ids.push(id);
+		}
+		return ids;
+	}
+
+	function findBodyRowTokenById(id: TableSelectionKey) {
+		for (const [token, row] of rows) {
+			if (row.section === 'body' && row.id === id && row.element?.isConnected) return token;
+		}
+		return null;
+	}
+
+	/** Bumped by every move, so a scroll that is still on its way cannot focus an older target. */
+	let bodyFocusRequest = 0;
+
+	/**
+	 * Focuses a body row by its key, scrolling a virtualized body until the row is mounted.
+	 *
+	 * The focus is tracked by key here, not by the row's token: a token belongs to a mounted
+	 * row, and a virtualized body unmounts rows as it scrolls. `target.col` lands on the cell
+	 * of that column (grid navigation); without it the row itself takes the focus.
+	 */
+	async function focusBodyRowById(
+		id: TableSelectionKey,
+		target: { edge?: TableRowFocusEdge; col?: number }
+	): Promise<boolean> {
+		const request = ++bodyFocusRequest;
+		let token = findBodyRowTokenById(id);
+		if (bodyScroller && (!token || !isRowElementInView(token))) {
+			await bodyScroller.scrollToRow(id);
+			if (request !== bodyFocusRequest) return false;
+			for (let attempt = 0; attempt < 4 && !findBodyRowTokenById(id); attempt += 1) {
+				await new Promise((resolve) => requestAnimationFrame(resolve));
+				if (request !== bodyFocusRequest) return false;
+			}
+			token = findBodyRowTokenById(id);
+			// The rows that just mounted are not in the structure caches yet.
+			invalidateBodyStructureCaches();
+		}
+		if (!token) return false;
+		if (target.col === undefined) {
+			focusRowByToken(token, target.edge ?? 'start');
+		} else {
+			const rowIndex = getGlobalRowIndex(token);
+			if (rowIndex < 0) return false;
+			focusCellByKey(getClosestCellKey(rowIndex, target.col));
+		}
+		return true;
+	}
+
+	/** Whether a mounted row is inside the scroller's viewport, not only in the DOM. */
+	function isRowElementInView(token: string) {
+		const element = rows.get(token)?.element;
+		if (!element) return false;
+		const rect = element.getBoundingClientRect();
+		const viewport = { top: 0, bottom: IS_BROWSER ? window.innerHeight : 0 };
+		let scroller: HTMLElement | null = element.closest('table')?.parentElement ?? null;
+		while (scroller) {
+			const style = getComputedStyle(scroller);
+			if (/(auto|scroll|overlay)/.test(style.overflowY)) {
+				const bounds = scroller.getBoundingClientRect();
+				viewport.top = Math.max(viewport.top, bounds.top);
+				viewport.bottom = Math.min(viewport.bottom, bounds.bottom);
+				break;
+			}
+			scroller = scroller.parentElement;
+		}
+		return rect.bottom > viewport.top && rect.top < viewport.bottom;
+	}
+
+	function moveFocusByPage(direction: 'up' | 'down', interaction: TableSelectionInteraction = {}) {
+		const ids = getFocusableBodyRowIds();
+		if (ids.length === 0) return;
+		const currentId = getFocusedRowId();
+		const coord = getFocusedCoord();
+		const pageSize = Math.max(1, bodyScroller?.getPageSize() ?? 10);
+		const currentIndex = currentId === null ? -1 : ids.indexOf(currentId);
+		const nextIndex =
+			currentIndex === -1
+				? direction === 'down'
+					? Math.min(ids.length - 1, pageSize - 1)
+					: 0
+				: Math.min(
+						ids.length - 1,
+						Math.max(0, currentIndex + (direction === 'down' ? pageSize : -pageSize))
+					);
+		if (nextIndex === currentIndex) return;
+		const target = focusedRowTarget
+			? { edge: focusedRowTarget.edge }
+			: keyboardNavigation === 'row'
+				? { edge: 'start' as const }
+				: { col: coord?.col ?? -1 };
+		void focusBodyRowById(ids[nextIndex], target).then((landed) => {
+			if (landed) syncSelectionAfterFocusMove(direction, interaction, currentId);
+		});
+	}
+
 	function moveToRowStart() {
 		if (focusedRowTarget) {
 			const rowIndex = getGlobalRowIndex(focusedRowTarget.rowToken);
@@ -2972,26 +3109,44 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 			return;
 		}
 
+		// Without a header the grid starts at the first body row, which a virtualized body may
+		// have unmounted.
+		if (getHeaderRowCount() === 0) {
+			const [firstId] = getFocusableBodyRowIds();
+			if (firstId !== undefined) {
+				void focusBodyRowById(firstId, { col: -1 });
+				return;
+			}
+		}
+
 		const rowIndexes = Array.from(getRowsWithCells().keys()).sort((a, b) => a - b);
 		if (rowIndexes.length === 0) return;
 		focusCellByKey(getClosestCellKey(rowIndexes[0], -1));
 	}
 
+	// Over the keys of the body, not its mounted rows: a virtualized body has only a window of
+	// them in the DOM, and the first and last rows are rarely in it.
 	function moveToBodyRowStart() {
-		const targetToken = getFocusableBodyRowToken('start');
-		if (!targetToken) return;
-		focusRowByToken(targetToken, focusedRowTarget?.edge ?? 'start');
+		const [firstId] = getFocusableBodyRowIds();
+		if (firstId === undefined) return;
+		void focusBodyRowById(firstId, { edge: focusedRowTarget?.edge ?? 'start' });
 	}
 
 	function moveToBodyRowEnd() {
-		const targetToken = getFocusableBodyRowToken('end');
-		if (!targetToken) return;
-		focusRowByToken(targetToken, focusedRowTarget?.edge ?? 'end');
+		const lastId = getFocusableBodyRowIds().at(-1);
+		if (lastId === undefined) return;
+		void focusBodyRowById(lastId, { edge: focusedRowTarget?.edge ?? 'end' });
 	}
 
 	function moveToGridEnd() {
 		if (keyboardNavigation === 'row' && focusedRowTarget) {
 			moveToBodyRowEnd();
+			return;
+		}
+
+		const lastId = getFocusableBodyRowIds().at(-1);
+		if (lastId !== undefined) {
+			void focusBodyRowById(lastId, { col: Number.POSITIVE_INFINITY });
 			return;
 		}
 
@@ -3308,6 +3463,8 @@ export function createTableContext(options: CreateTableContextOptions = {}): Tab
 		moveToBodyRowEnd: asCommand(moveToBodyRowEnd),
 		moveToGridStart: asCommand(moveToGridStart),
 		moveToGridEnd: asCommand(moveToGridEnd),
+		moveFocusByPage: asCommand(moveFocusByPage),
+		setBodyScroller: asCommand(setBodyScroller),
 		toggleRowSelection: asCommand(toggleRowSelection),
 		selectAllRows: asCommand(selectAllRows),
 		deselectAllRows: asCommand(deselectAllRows),
