@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends object = object">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { onMount, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
@@ -216,15 +216,16 @@
 		});
 	});
 
+	// The count for the empty state. Subscribed during setup, not in an effect: the items
+	// register while they set up, before the empty block reads the count, so the block is right
+	// the first time. A write from a mount effect made Svelte re-run that block once per list.
+	// No unsubscribe: the context is this component's own and goes away with it.
 	let itemCount = $state(0);
-
-	// Subscribe to item count changes for reactive empty state
-	$effect(() => {
-		const unsubscribe = ctx.subscribeToItemCount((count) => {
+	untrack(() =>
+		ctx.subscribeToItemCount((count) => {
 			itemCount = count;
-		});
-		return unsubscribe;
-	});
+		})
+	);
 
 	const itemsArray = $derived(items ? Array.from(items) : []);
 	const hasDynamicItems = $derived(items !== undefined);
@@ -628,17 +629,11 @@
 		return () => ctx.setCollection(null);
 	});
 
-	let hasMounted = $state(false);
-	const registeredItemCount = $derived(hasMounted ? itemCount : ctx.getItemCount());
 	const shouldShowEmptyPlaceholder = $derived(
-		hasDynamicItems ? itemsArray.length === 0 : !children || registeredItemCount === 0
+		hasDynamicItems ? itemsArray.length === 0 : !children || itemCount === 0
 	);
 
 	let focusWithin = $state(false);
-
-	onMount(() => {
-		hasMounted = true;
-	});
 
 	function syncFocusWithin() {
 		focusWithin =

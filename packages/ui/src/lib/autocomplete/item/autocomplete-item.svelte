@@ -75,12 +75,12 @@
 	// Register for navigation only while visible and enabled. Visible-item
 	// tracking additionally includes disabled items so Empty/Status match what
 	// is actually rendered on screen.
-	$effect(() => {
-		const visible = isVisible;
-		const disabled = isDisabled;
-		const label = effectiveTextValue || String(id);
-		const itemId = id;
-
+	function syncRegistration(
+		visible: boolean,
+		disabled: boolean,
+		label: string,
+		itemId: string | number
+	) {
 		untrack(() => {
 			if (visible && !isVisibleRegistered) {
 				ctx.registerVisibleItem(itemId);
@@ -101,6 +101,16 @@
 				isRegistered = false;
 			}
 		});
+	}
+
+	// The first registration runs during setup, not in the effect: a state write from an
+	// effect during the mount flush makes Svelte re-run the blocks that read it (Empty,
+	// Status) eagerly, once per item, which cost more than the items themselves. The effect
+	// then finds everything registered and only follows later changes.
+	untrack(() => syncRegistration(isVisible, isDisabled, effectiveTextValue || String(id), id));
+
+	$effect(() => {
+		syncRegistration(isVisible, isDisabled, effectiveTextValue || String(id), id);
 	});
 
 	function handleResolvedTextValue(label: string) {
