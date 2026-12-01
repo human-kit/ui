@@ -4,7 +4,7 @@
  * inside a derived (state_unsafe_mutation), and reactivity here is already driven
  * by a version signal + reassignment — so plain Map/Set is intentional and correct.
  */
-import { getContext, setContext } from 'svelte';
+import { flushSync, getContext, setContext } from 'svelte';
 import type { Snippet } from 'svelte';
 import { asCommand } from '../../internal/as-command.js';
 import { dev } from '../../internal/environment.js';
@@ -91,6 +91,14 @@ export type CreateTreeContextOptions = {
 	initialSelectedKeys?: Iterable<TreeNodeId>;
 	initialExpandedKeys?: Iterable<TreeNodeId>;
 	disabledKeys?: Iterable<TreeNodeId>;
+	/** See `TreeRootProps.partiallySelectedKeys`. */
+	partiallySelectedKeys?: Iterable<TreeNodeId>;
+	/**
+	 * Set by `Tree.Root`: items mount the children of a closed branch only on demand, so with
+	 * descendant propagation the subtrees a selection reaches are registered before it is read.
+	 * A context built by hand registers every node itself and leaves it off.
+	 */
+	lazyRegistration?: boolean;
 	onSelectionChange?: (keys: Set<TreeNodeId>) => void;
 	onExpandedKeysChange?: (keys: Set<TreeNodeId>) => void;
 	onAction?: TreeActionHandler;
@@ -180,6 +188,33 @@ class BranchFlag {
 	}
 }
 
+// Whether a closed branch mounts its children in the hidden pass, read by its item.
+class ChildMountFlag {
+	value = $state(false);
+	constructor(value: boolean) {
+		this.value = value;
+	}
+}
+
+type IdleDeadlineLike = { timeRemaining: () => number };
+
+/** Nodes loaded per flush by the background registration. */
+const BACKGROUND_BATCH = 8;
+/** Budget of one background step where `requestIdleCallback` is missing. */
+const FALLBACK_IDLE_MS = 8;
+
+function requestIdle(callback: (deadline: IdleDeadlineLike) => void) {
+	if (typeof requestIdleCallback === 'function') {
+		const handle = requestIdleCallback(callback);
+		return () => cancelIdleCallback(handle);
+	}
+	const handle = setTimeout(() => {
+		const end = performance.now() + FALLBACK_IDLE_MS;
+		callback({ timeRemaining: () => Math.max(0, end - performance.now()) });
+	}, 1);
+	return () => clearTimeout(handle);
+}
+
 export type TreeContext = {
 	/**
 	 * Microtask-coalesced counter bumped on any structural change (node/section
@@ -235,6 +270,25 @@ export type TreeContext = {
 	beginInitialRender: (options: { probe: boolean; limit: number }) => void;
 	endInitialRender: () => void;
 	claimInitialProbe: () => boolean;
+	/**
+	 * Called by an item of the hidden pass as it mounts. The flag says whether its children
+	 * mount while it is closed; with `probed`, the item's markup runs now, so its branch state
+	 * is known.
+	 */
+	claimChildMountFlag: (
+		id: TreeNodeId,
+		parentId: TreeNodeId | null,
+		probed: boolean
+	) => { readonly value: boolean };
+	/**
+	 * With descendant propagation, registers the rest of the tree a few nodes at a time while
+	 * the browser is idle, so closed branches learn whether they are partly selected.
+	 */
+	startBackgroundRegistration: () => void;
+	stopBackgroundRegistration: () => void;
+	/** Whether the background registration still has nodes to reach. */
+	isBackgroundRegistrationPending: () => boolean;
+	setPartiallySelectedKeys: (keys?: Iterable<TreeNodeId>) => void;
 	beginTeardown: () => void;
 	registerSection: (section: Omit<TreeSectionRegistration, 'order'>) => void;
 	unregisterSection: (id: TreeNodeId | null) => void;
@@ -309,6 +363,8 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		initialSelectedKeys,
 		initialExpandedKeys,
 		disabledKeys,
+		partiallySelectedKeys,
+		lazyRegistration = false,
 		onSelectionChange,
 		onExpandedKeysChange,
 		onAction
@@ -342,6 +398,20 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	const hiddenChildrenByParent = new Map<TreeNodeId, Set<TreeNodeId>>();
 	const hiddenParentById = new Map<TreeNodeId, TreeNodeId>();
 	let initialRender: { probe: boolean; limit: number; claimed: number } | null = null;
+	// Lazy registration under descendant propagation. A closed branch mounts its children in the
+	// hidden pass once a selection needs them or the background registration reaches it, and
+	// keeps them: an item that unmounts there was removed, so it can drop its keys.
+	const childMountFlags = new Map<TreeNodeId, ChildMountFlag>();
+	const childMountKeys = new Set<TreeNodeId>();
+	// Branches whose whole subtree was asked for: the items under them mount loaded too.
+	const subtreeMountKeys = new Set<TreeNodeId>();
+	// Nodes whose markup ran somewhere, so whether they have children is known.
+	const probedKeys = new Set<TreeNodeId>();
+	// Depth first, so the subtrees put on top finish before the rest.
+	let backgroundStack: TreeNodeId[] = [];
+	let cancelBackgroundStep: (() => void) | null = null;
+	let backgroundStarted = false;
+	let backgroundComplete = false;
 
 	let structureEpoch = $state(0);
 	const branchFlags = new Map<TreeNodeId, BranchFlag>();
@@ -365,6 +435,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	// gives whole-set reactivity without proxying every entry.
 	const initialSelection = toKeySet(initialSelectedKeys);
 	let disabledKeySet = $state.raw(toKeySet(disabledKeys));
+	let partialKeyHint = $state.raw(toKeySet(partiallySelectedKeys));
 	let selectedKeys = $state.raw(initialSelection);
 	let expandedKeys = $state.raw(toKeySet(initialExpandedKeys));
 	// The same keys outside reactivity. Teardown code reads the state as it was before the
@@ -409,6 +480,9 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		// The version-store implementation invalidated the row caches on every
 		// selection notification (visible nodes embed `isSelected`); keep that.
 		invalidateStructureCaches();
+		// A no-op after a selection command, which completes it first; this covers the emit
+		// that follows an unregister.
+		registerSelectionScope();
 		onSelectionChange?.(new Set(getEffectiveSelectedKeys()));
 	}
 
@@ -709,7 +783,10 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			return;
 		}
 
-		if (!existingNode) forgetHiddenRecord(node.id);
+		if (!existingNode) {
+			forgetHiddenRecord(node.id);
+			queueLateNode(node.id);
+		}
 		if (!branchFlags.has(node.id)) {
 			branchFlags.set(node.id, new BranchFlag(childBearingKeys.has(node.id)));
 		}
@@ -765,8 +842,16 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		childSourceCounts.delete(id);
 		childBearingKeys.delete(id);
 		branchFlags.delete(id);
+		forgetChildMount(id);
 		dropNodeKeys(id);
 		bumpStructure();
+	}
+
+	function forgetChildMount(id: TreeNodeId) {
+		childMountFlags.delete(id);
+		childMountKeys.delete(id);
+		subtreeMountKeys.delete(id);
+		probedKeys.delete(id);
 	}
 
 	// What an unregister does to the key sets: the node's selected and expanded keys go, and the
@@ -857,6 +942,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		childSourceCounts.delete(id);
 		childBearingKeys.delete(id);
 		branchFlags.delete(id);
+		forgetChildMount(id);
 		dropNodeKeys(id);
 	}
 
@@ -907,6 +993,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 
 	function confirmChildren(rawId: TreeNodeId) {
 		const id = toKey(rawId);
+		probedKeys.add(id);
 		if ((childSourceCounts.get(id) ?? 0) > 0) return;
 		if (childBearingKeys.delete(id)) branchChanged(id);
 	}
@@ -929,6 +1016,187 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		if (!initialRender?.probe) return false;
 		initialRender.claimed += 1;
 		return initialRender.claimed <= initialRender.limit;
+	}
+
+	function usesLazyDescendants() {
+		return lazyRegistration && currentSelectionPropagation === 'descendants';
+	}
+
+	function claimChildMountFlag(rawId: TreeNodeId, rawParentId: TreeNodeId | null, probed: boolean) {
+		const id = toKey(rawId);
+		const parentId = toNullableKey(rawParentId);
+		if (probed) probedKeys.add(id);
+		if (parentId !== null && subtreeMountKeys.has(parentId) && usesLazyDescendants()) {
+			subtreeMountKeys.add(id);
+			childMountKeys.add(id);
+		}
+		let flag = childMountFlags.get(id);
+		if (!flag) {
+			flag = new ChildMountFlag(childMountKeys.has(id));
+			childMountFlags.set(id, flag);
+		} else {
+			flag.value = childMountKeys.has(id);
+		}
+		return flag;
+	}
+
+	function mountChildrenOf(id: TreeNodeId) {
+		if (childMountKeys.has(id)) return;
+		childMountKeys.add(id);
+		const flag = childMountFlags.get(id);
+		if (flag) flag.value = true;
+		// Selection states read how much of a subtree is registered.
+		bumpStructure();
+	}
+
+	function mountSubtreeOf(id: TreeNodeId) {
+		const queue = [id];
+		for (let index = 0; index < queue.length; index += 1) {
+			const current = queue[index];
+			subtreeMountKeys.add(current);
+			mountChildrenOf(current);
+			for (const childId of childIdsByParent.get(current) ?? []) queue.push(childId);
+		}
+	}
+
+	function childrenAreMounted(id: TreeNodeId) {
+		return expandedKeys.has(id) || childMountKeys.has(id);
+	}
+
+	// Every node under `id` is registered: each one either mounted its children or is known to
+	// have none.
+	function isSubtreeRegistered(id: TreeNodeId) {
+		const queue = [id];
+		for (let index = 0; index < queue.length; index += 1) {
+			const current = queue[index];
+			if (childrenAreMounted(current)) {
+				for (const childId of childIdsByParent.get(current) ?? []) queue.push(childId);
+				continue;
+			}
+			if (!probedKeys.has(current) || nodeHasChildren(current)) return false;
+		}
+		return true;
+	}
+
+	function hasUnregisteredSelection() {
+		if (backgroundComplete) return false;
+		for (const id of selectedKeys) {
+			if (!nodes.has(id)) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Mounts, hidden, the subtrees that the selection and `targets` reach, so the effective keys
+	 * are the ones a fully mounted tree would give. A selected key that is not registered yet
+	 * is looked for under the hinted branches first, a level at a time; if it is not there, it
+	 * could sit anywhere, and the whole tree is registered at once.
+	 */
+	function registerSelectionScope(targets: Iterable<TreeNodeId> = []) {
+		if (!usesLazyDescendants()) return;
+		const scope = [...targets];
+		while (hasUnregisteredSelection() && openHintedBranches()) flushSync();
+		const pending: TreeNodeId[] = [];
+		for (const id of [...selectedKeys, ...scope]) {
+			if (nodes.has(id) && !isSubtreeRegistered(id)) pending.push(id);
+		}
+		if (hasUnregisteredSelection()) {
+			for (const id of childIdsByParent.get(null) ?? []) pending.push(id);
+		}
+		if (pending.length === 0) return;
+		for (const id of pending) mountSubtreeOf(id);
+		flushSync();
+	}
+
+	// Mounts the children of the registered hinted branches that do not have them yet.
+	function openHintedBranches() {
+		let opened = false;
+		for (const id of partialKeyHint) {
+			if (nodes.has(id) && !childrenAreMounted(id)) {
+				mountChildrenOf(id);
+				opened = true;
+			}
+		}
+		return opened;
+	}
+
+	function startBackgroundRegistration() {
+		if (!usesLazyDescendants() || cancelBackgroundStep) return;
+		backgroundStarted = true;
+		backgroundComplete = false;
+		// The selection and the hinted branches first: they decide what rows show.
+		const first = new Set<TreeNodeId>();
+		for (const id of selectedKeys) if (nodes.has(id)) first.add(id);
+		for (const id of partialKeyHint) if (nodes.has(id)) first.add(id);
+		const rest = [...nodes.values()]
+			.filter((node) => node.parentId === null && !first.has(node.id))
+			.sort((left, right) => left.order - right.order)
+			.map((node) => node.id);
+		backgroundStack = [...first, ...rest].reverse();
+		scheduleBackgroundStep();
+	}
+
+	function stopBackgroundRegistration() {
+		cancelBackgroundStep?.();
+		cancelBackgroundStep = null;
+		backgroundStarted = false;
+	}
+
+	function scheduleBackgroundStep() {
+		cancelBackgroundStep = requestIdle(runBackgroundStep);
+	}
+
+	function runBackgroundStep(deadline: IdleDeadlineLike) {
+		cancelBackgroundStep = null;
+		if (!usesLazyDescendants() || isTearingDown) return;
+		while (backgroundStack.length > 0 && deadline.timeRemaining() > 1) {
+			const batch: TreeNodeId[] = [];
+			while (batch.length < BACKGROUND_BATCH && backgroundStack.length > 0) {
+				const id = backgroundStack.pop() as TreeNodeId;
+				if (!nodes.has(id)) continue;
+				if (childrenAreMounted(id)) {
+					batch.push(id);
+					continue;
+				}
+				// A known leaf needs nothing; anything else runs its markup to find out.
+				if (probedKeys.has(id) && !nodeHasChildren(id)) continue;
+				mountChildrenOf(id);
+				batch.push(id);
+			}
+			flushSync();
+			for (let index = batch.length - 1; index >= 0; index -= 1) {
+				const childIds = childIdsByParent.get(batch[index]) ?? [];
+				for (let child = childIds.length - 1; child >= 0; child -= 1) {
+					backgroundStack.push(childIds[child]);
+				}
+			}
+		}
+		if (backgroundStack.length > 0) {
+			scheduleBackgroundStep();
+			return;
+		}
+		backgroundComplete = true;
+		bumpStructure();
+	}
+
+	// A node that mounts once the background registration is done, outside a loaded subtree.
+	// While it runs, it reaches every new node through its parent.
+	function queueLateNode(id: TreeNodeId) {
+		if (!backgroundStarted || !backgroundComplete || childMountKeys.has(id)) return;
+		if (!usesLazyDescendants()) return;
+		backgroundComplete = false;
+		backgroundStack.push(id);
+		if (!cancelBackgroundStep) scheduleBackgroundStep();
+	}
+
+	function isBackgroundRegistrationPending() {
+		return usesLazyDescendants() && !backgroundComplete;
+	}
+
+	function setPartiallySelectedKeys(keys?: Iterable<TreeNodeId>) {
+		const next = toKeySet(keys);
+		if (setsEqual(partialKeyHint, next)) return;
+		partialKeyHint = next;
 	}
 
 	function registerSection(rawSection: Omit<TreeSectionRegistration, 'order'>) {
@@ -1006,9 +1274,17 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		return expandedKeys.has(toKey(id));
 	}
 
+	// Under descendant propagation a branch that closes keeps its children registered: they
+	// carry the selection, and an item that unmounts there counts as removed.
+	function keepChildrenOfClosing(closing: Iterable<TreeNodeId>) {
+		if (!usesLazyDescendants()) return;
+		for (const id of closing) mountChildrenOf(id);
+	}
+
 	function setExpandedKeys(keys?: Iterable<TreeNodeId>) {
 		const nextExpandedKeys = toKeySet(keys);
 		if (setsEqual(expandedKeys, nextExpandedKeys)) return;
+		keepChildrenOfClosing([...expandedKeys].filter((id) => !nextExpandedKeys.has(id)));
 		expandedKeys = nextExpandedKeys;
 		settledExpandedKeys = expandedKeys;
 		emitExpansionChange();
@@ -1025,6 +1301,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	function collapseNode(rawId: TreeNodeId) {
 		const id = toKey(rawId);
 		if (!expandedKeys.has(id)) return;
+		keepChildrenOfClosing([id]);
 		const nextExpandedKeys = new Set(expandedKeys);
 		nextExpandedKeys.delete(id);
 		expandedKeys = nextExpandedKeys;
@@ -1046,9 +1323,10 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	}
 
 	function setSelectedKeys(keys?: Iterable<TreeNodeId>) {
-		const previousSelection = new Set(getEffectiveSelectedKeys());
 		const nextSelectedKeys = toKeySet(keys);
 		if (setsEqual(selectedKeys, nextSelectedKeys)) return;
+		registerSelectionScope(nextSelectedKeys);
+		const previousSelection = new Set(getEffectiveSelectedKeys());
 		selectedKeys = nextSelectedKeys;
 		invalidateSelectedKeysCache();
 		selectionAnchorId = Array.from(selectedKeys)[0] ?? null;
@@ -1071,6 +1349,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			return;
 		}
 
+		registerSelectionScope([id]);
 		const previousSelection = new Set(getEffectiveSelectedKeys());
 		const nextSelection = new Set(selectedKeys);
 
@@ -1127,6 +1406,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			const selectableCount =
 				(isSelectionDisabled(id, nodes.get(id)?.disabled) ? 0 : 1) + descendantIds.length;
 			const selectedCount = (selfSelected ? 1 : 0) + descendantSelectedCount;
+			if (selectedCount === 0 && isHintedAsPartial(id)) return 'some';
 			if (selectedCount === 0 || selectableCount === 0) return 'none';
 			if (selectedCount === selectableCount) return 'all';
 			return 'some';
@@ -1134,6 +1414,14 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 
 		if (selfSelected) return 'all';
 		return 'none';
+	}
+
+	// The hint stands in for descendants that are not registered yet, while some selected key
+	// is not either: it cannot be checked against them.
+	function isHintedAsPartial(id: TreeNodeId) {
+		void partialKeyHint;
+		if (!lazyRegistration || !partialKeyHint.has(id)) return false;
+		return hasUnregisteredSelection() && !isSubtreeRegistered(id);
 	}
 
 	function getDescendantIds(id: TreeNodeId) {
@@ -1241,7 +1529,9 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		if (anchorIndex === -1 || targetIndex === -1) return;
 		const start = Math.min(anchorIndex, targetIndex);
 		const end = Math.max(anchorIndex, targetIndex);
-		selectedKeys = new Set(visibleNodes.slice(start, end + 1).map((node) => node.id));
+		const rangeIds = visibleNodes.slice(start, end + 1).map((node) => node.id);
+		registerSelectionScope(rangeIds);
+		selectedKeys = new Set(rangeIds);
 		invalidateSelectedKeysCache();
 		selectionAnchorId = anchorId;
 	}
@@ -1258,6 +1548,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			return;
 		}
 
+		registerSelectionScope();
 		const previousSelection = new Set(getEffectiveSelectedKeys());
 		applyRangeSelection(id, anchorOverride);
 
@@ -1274,6 +1565,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			return;
 		}
 
+		registerSelectionScope([id]);
 		const previousSelection = new Set(getEffectiveSelectedKeys());
 		const wasSelected = getEffectiveSelectedKeys().has(id);
 		const nextSelection = new Set(selectedKeys);
@@ -1594,6 +1886,11 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		beginInitialRender: asCommand(beginInitialRender),
 		endInitialRender: asCommand(endInitialRender),
 		claimInitialProbe: asCommand(claimInitialProbe),
+		claimChildMountFlag: asCommand(claimChildMountFlag),
+		startBackgroundRegistration: asCommand(startBackgroundRegistration),
+		stopBackgroundRegistration: asCommand(stopBackgroundRegistration),
+		isBackgroundRegistrationPending,
+		setPartiallySelectedKeys: asCommand(setPartiallySelectedKeys),
 		beginTeardown: asCommand(beginTeardown),
 		registerSection: asCommand(registerSection),
 		unregisterSection: asCommand(unregisterSection),
