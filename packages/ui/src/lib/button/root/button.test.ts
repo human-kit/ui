@@ -146,39 +146,44 @@ describe('Button.Root', () => {
 		button?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 		expect(document.querySelector('[data-click-count]')?.textContent).toBe('0');
 		expect(document.querySelector('[data-submit-count]')?.textContent).toBe('0');
-		expect(document.querySelector('[role="status"][aria-live="polite"]')?.textContent).toContain(
-			'pending'
-		);
 	});
 
-	it('keeps the pending announcement out of the button accessible name', async () => {
-		// ariaLabel: '' removes aria-label so the accessible name comes from the contents,
-		// which is where the inline live region used to leak into the computed name.
-		const screen = render(ButtonTest, { pending: true, ariaLabel: '' });
-
-		// The name must be exactly the visible contents ("Saving pending" from the label +
-		// render-state spans), without the live region announcement appended.
-		const button = screen.getByRole('button', { name: 'Saving pending', exact: true });
-		await expect.element(button).toBeInTheDocument();
-
-		const buttonElement = button.element() as HTMLButtonElement;
-		const status = document.querySelector('[role="status"][aria-live="polite"]');
-
-		// The status element still exists, carries the announcement, and lives outside the button.
-		expect(status).not.toBeNull();
-		expect(status?.textContent).toBe('Saving pending, pending');
-		expect(buttonElement.contains(status)).toBe(false);
-		expect(buttonElement.textContent).not.toContain(', pending');
-	});
-
-	it('keeps the live region fixed, so it never escapes a scroll container', () => {
-		// An absolute live region inside an unpositioned scroller made Chrome promote the sticky
-		// content around it to its own layer, which dropped subpixel anti-aliasing from its text.
+	it('renders no live region of its own, so a button is valid inside a tablist or a menu', () => {
+		// A `role="status"` next to every button broke the required children of composite roles
+		// (axe `aria-required-children` on a tablist) and cost an element per button.
 		render(ButtonTest, { pending: true });
-		const status = document.querySelector<HTMLElement>('[data-button-live-region="true"]');
+		expect(document.querySelector('[data-button-live-region]')).toBeNull();
+		const form = document.querySelector('form') as HTMLFormElement;
+		expect(form.querySelector('[role="status"]')).toBeNull();
+	});
 
-		expect(status).not.toBeNull();
-		expect(getComputedStyle(status as HTMLElement).position).toBe('fixed');
+	it('announces the change to pending through the shared live region, out of the name', async () => {
+		// ariaLabel: '' removes aria-label so the accessible name comes from the contents.
+		const screen = render(ButtonTest, { ariaLabel: '' });
+		const button = screen.getByRole('button', { name: 'Save idle', exact: true });
+		await expect.element(button).toBeInTheDocument();
+		// The locator queries by name again on each call; keep the element itself.
+		const buttonElement = button.element() as HTMLElement;
+
+		(document.querySelector('[data-set-pending]') as HTMLButtonElement).click();
+
+		await expect
+			.poll(() => document.querySelector('[data-live-announcer]')?.textContent)
+			.toBe('Saving pending, pending');
+		const region = document.querySelector<HTMLElement>('[data-live-announcer]') as HTMLElement;
+		expect(region.getAttribute('role')).toBe('status');
+		expect(region.getAttribute('aria-live')).toBe('polite');
+		// Fixed, so that it never escapes a scroll container (an absolute one made Chrome promote
+		// the sticky content around it to its own layer, which blurred its text).
+		expect(getComputedStyle(region).position).toBe('fixed');
+		expect(buttonElement.contains(region)).toBe(false);
+		await expect
+			.element(screen.getByRole('button', { name: 'Saving pending', exact: true }))
+			.toBeInTheDocument();
+
+		// The status goes away with the pending state.
+		(document.querySelector('[data-clear-pending]') as HTMLButtonElement).click();
+		await expect.poll(() => document.querySelector('[data-live-announcer]')?.textContent).toBe('');
 	});
 
 	it('updates to pending dynamically and suppresses later activation', async () => {

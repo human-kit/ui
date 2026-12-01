@@ -16,7 +16,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -56,10 +56,6 @@
 				}
 			],
 			"dataAttributes": [
-				{
-					"name": "data-button-live-region",
-					"description": "Identifies the internal polite live region for the pending announcements."
-				},
 				{
 					"name": "data-button-root",
 					"description": "Identifies the button element."

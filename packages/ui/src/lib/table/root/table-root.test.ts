@@ -826,7 +826,7 @@ describe('Table.Root', () => {
 			.poll(
 				() =>
 					document.querySelector<HTMLElement>(
-						'[role="status"][aria-live="polite"]:not([data-button-live-region])'
+						'[role="status"][aria-live="polite"]:not([data-live-announcer])'
 					)?.textContent
 			)
 			.toBe('Group sorted ascending.');
@@ -858,7 +858,7 @@ describe('Table.Root', () => {
 			.poll(
 				() =>
 					document.querySelector<HTMLElement>(
-						'[role="status"][aria-live="polite"]:not([data-button-live-region])'
+						'[role="status"][aria-live="polite"]:not([data-live-announcer])'
 					)?.textContent
 			)
 			.toBe('');
@@ -910,7 +910,7 @@ describe('Table.Root', () => {
 		});
 
 		const liveRegion = document.querySelector<HTMLElement>(
-			'[role="status"][aria-live="polite"]:not([data-button-live-region])'
+			'[role="status"][aria-live="polite"]:not([data-live-announcer])'
 		);
 		const selectionUnavailableDescription = document.getElementById(
 			document
@@ -937,7 +937,7 @@ describe('Table.Root', () => {
 			.poll(
 				() =>
 					document.querySelector<HTMLElement>(
-						'[role="status"][aria-live="polite"]:not([data-button-live-region])'
+						'[role="status"][aria-live="polite"]:not([data-live-announcer])'
 					)?.textContent
 			)
 			.toBe('Group sorted ascending.');
@@ -947,7 +947,7 @@ describe('Table.Root', () => {
 			.poll(
 				() =>
 					document.querySelector<HTMLElement>(
-						'[role="status"][aria-live="polite"]:not([data-button-live-region])'
+						'[role="status"][aria-live="polite"]:not([data-live-announcer])'
 					)?.textContent
 			)
 			.toBe('Group sorted descending.');
@@ -976,7 +976,7 @@ describe('Table.Root', () => {
 			.poll(
 				() =>
 					document.querySelector<HTMLElement>(
-						'[role="status"][aria-live="polite"]:not([data-button-live-region])'
+						'[role="status"][aria-live="polite"]:not([data-live-announcer])'
 					)?.textContent
 			)
 			.toBe('Sorting cleared.');

@@ -1,13 +1,5 @@
-<script lang="ts">
-	import { type Snippet } from 'svelte';
-	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import {
-		shouldShowFocusVisible,
-		trackInteractionModality
-	} from '../../primitives/input-modality.js';
-	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
-	import { cn } from '../../utils/cn.js';
-	import { visuallyHiddenStyle } from '../../primitives/visually-hidden.js';
+<script lang="ts" module>
+	import { announcePolite, clearAnnouncement } from '../../primitives/live-announcer.js';
 
 	export type ButtonRenderState = {
 		hovered: boolean;
@@ -17,6 +9,48 @@
 		disabled: boolean;
 		pending: boolean;
 	};
+
+	// Interaction flags in one signal. Buttons are the most mounted part of the library (every
+	// tab, trigger and stepper is one), and a signal per flag per button is memory and mount
+	// time that buys nothing until the user interacts.
+	const HOVERED = 1;
+	const PRESSED = 2;
+	const FOCUSED = 4;
+	const FOCUS_VISIBLE = 8;
+
+	function keyOf(event: KeyboardEvent): 'Enter' | 'Space' | null {
+		if (event.key === 'Enter') return 'Enter';
+		if (event.key === ' ' || event.key === 'Spacebar') return 'Space';
+		return null;
+	}
+
+	function referencedText(element: HTMLElement, ids: string): string {
+		return ids
+			.split(/\s+/)
+			.map((token) => element.ownerDocument.getElementById(token)?.textContent?.trim() ?? '')
+			.filter(Boolean)
+			.join(' ')
+			.trim();
+	}
+
+	function textOf(element: HTMLElement): string {
+		return Array.from(element.childNodes)
+			.map((node) => node.textContent?.trim() ?? '')
+			.filter(Boolean)
+			.join(' ')
+			.trim();
+	}
+</script>
+
+<script lang="ts">
+	import { untrack, type Snippet } from 'svelte';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import {
+		shouldShowFocusVisible,
+		trackInteractionModality
+	} from '../../primitives/input-modality.js';
+	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { cn } from '../../utils/cn.js';
 
 	type ButtonRootProps = Omit<
 		HTMLButtonAttributes,
@@ -30,9 +64,13 @@
 		class?: string;
 		/**
 		 * Keeps the button focusable, but stops the activation. It announces the pending state politely.
+		 * @default false
 		 */
 		pending?: boolean | null;
-		/** Disables the button natively. */
+		/**
+		 * Disables the button natively.
+		 * @default false
+		 */
 		disabled?: boolean | null;
 		/**
 		 * Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native
@@ -42,6 +80,7 @@
 		 * transfer list are one example, and a toolbar that obeys a selection is another. If you disable
 		 * those natively, a keyboard user does not find them, and the tab order changes while the user
 		 * works. `pending` says "busy". This says "not applicable".
+		 * @default false
 		 */
 		focusableWhenDisabled?: boolean | null;
 		/** A bindable reference to the button element. */
@@ -50,401 +89,303 @@
 		pressed?: boolean;
 	};
 
-	function composeEventHandlers<TEvent extends Event>(
-		internalHandler: ((event: TEvent) => void) | undefined,
-		externalHandler: ((event: TEvent) => void) | undefined,
-		options?: { skipExternalOnDefaultPrevented?: boolean }
-	): (event: TEvent) => void {
-		return (event: TEvent) => {
-			let preventDefaultCalled = false;
-			const originalPreventDefault = event.preventDefault.bind(event);
-			event.preventDefault = () => {
-				preventDefaultCalled = true;
-				originalPreventDefault();
-			};
-
-			internalHandler?.(event);
-			event.preventDefault = originalPreventDefault;
-
-			if (
-				options?.skipExternalOnDefaultPrevented &&
-				(event.defaultPrevented || preventDefaultCalled)
-			) {
-				return;
-			}
-
-			externalHandler?.(event);
-		};
-	}
-
 	const generatedId = $props.id();
 
+	// No defaults in the destructuring (but the bindable `element`): a default makes Svelte wrap
+	// the prop in a signal of its own, and a plain prop is read straight from the props object.
 	let {
 		id,
-		type = 'button',
+		type,
 		children,
-		class: className = '',
-		pending: pendingProp = false,
-		disabled: disabledProp = false,
-		focusableWhenDisabled: focusableWhenDisabledProp = false,
+		class: className,
+		pending: pendingProp,
+		disabled: disabledProp,
+		focusableWhenDisabled: focusableWhenDisabledProp,
 		element = $bindable<HTMLButtonElement | null>(null),
 		pressed: pressedOverride,
 		onclick: onClickExternal,
-		onfocus: onFocusExternal,
-		onblur: onBlurExternal,
 		onkeydown: onKeyDownExternal,
 		onkeyup: onKeyUpExternal,
 		onpointerdown: onPointerDownExternal,
 		onpointerup: onPointerUpExternal,
-		onpointercancel: onPointerCancelExternal,
-		onpointerenter: onPointerEnterExternal,
-		onpointerleave: onPointerLeaveExternal,
+		onpointerover: onPointerOverExternal,
+		onpointerout: onPointerOutExternal,
 		onmousedown: onMouseDownExternal,
 		onmouseup: onMouseUpExternal,
-		onmouseenter: onMouseEnterExternal,
-		onmouseleave: onMouseLeaveExternal,
+		onfocusin: onFocusInExternal,
+		onfocusout: onFocusOutExternal,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
+		// The handlers that need nothing from the button (`onfocus`, `onblur`, `onpointerenter`,
+		// `onmouseenter`, `onpointercancel`, ...) reach the element through `restProps`, so a listener
+		// exists only when the consumer gives one.
 		...restProps
 	}: ButtonRootProps = $props();
 
-	// Reactive: consumers like Tabs.Tab / Accordion.Trigger derive this id from a
-	// dynamic `value`; freezing it broke their aria-controls/aria-labelledby links.
-	const resolvedId = $derived(id ?? generatedId);
+	let flags = $state(0);
+	// Not reactive: nothing renders the key, only the handlers compare it.
+	let pressedKey: 'Enter' | 'Space' | null = null;
+	let stopFocusVisible: (() => void) | null = null;
+	let lastPending = untrack(() => Boolean(pendingProp));
+	let pendingMessage = '';
 
-	const disabled = $derived(Boolean(disabledProp));
-	const pending = $derived(Boolean(pendingProp));
-	const focusableWhenDisabled = $derived(Boolean(focusableWhenDisabledProp));
-	const nativelyDisabled = $derived(disabled && !focusableWhenDisabled);
+	function setFlag(flag: number, on: boolean) {
+		const next = on ? flags | flag : flags & ~flag;
+		if (next !== flags) flags = next;
+	}
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
-	let hovered = $state(false);
-	let pressed = $state(false);
-	let focused = $state(false);
-	let focusVisible = $state(false);
+	function clearInteractionState() {
+		setFlag(HOVERED | PRESSED, false);
+		pressedKey = null;
+	}
 
-	// The focus ring must appear when a pointer press is followed by a key press, and the
-	// modality alone changes there — no focus event fires to re-read it.
-	watchFocusVisible({
-		isFocused: () => focused,
-		element: () => buttonRef,
-		set: (visible) => (focusVisible = visible)
-	});
-	let pressedKey: 'Enter' | 'Space' | null = $state(null);
-	let expandedPressed = $state(false);
+	// Only a button that opts in with `data-pressed-when-expanded` shows `aria-expanded` as
+	// pressed. Both come in through the props, so reading them is reactive; the observer that
+	// watched the attribute before cost an effect on every button.
+	function expandedPressed(): boolean {
+		const rest = restProps as Record<string, unknown>;
+		return (
+			rest['data-pressed-when-expanded'] === 'true' && String(rest['aria-expanded']) === 'true'
+		);
+	}
 
-	const renderedType = $derived(type === 'submit' && pending ? 'button' : type);
-	// `pressed` prop is an override: when provided it replaces the internally
-	// tracked pressed state entirely (still forced false while pending).
-	const renderedPressed = $derived(
-		(pressedOverride !== undefined ? Boolean(pressedOverride) : pressed || expandedPressed) &&
-			!pending
-	);
-	const renderState = $derived.by<ButtonRenderState>(() => ({
-		hovered,
-		pressed: renderedPressed,
-		focused,
-		focusVisible,
-		disabled,
-		pending
-	}));
-	const pendingAnnouncement = $derived.by(() =>
-		pending ? `${resolveButtonLabel() || 'Button'}, pending` : ''
-	);
+	// `pressed` replaces the tracked state entirely; pending forces it off.
+	function renderedPressed(): boolean {
+		if (pendingProp) return false;
+		if (pressedOverride !== undefined) return Boolean(pressedOverride);
+		return ((flags & PRESSED) !== 0 && !disabledProp) || expandedPressed();
+	}
 
-	function resolveReferencedLabel(ids: string | null | undefined): string {
-		if (!ids || !buttonRef) return '';
-		const ownerDocument = buttonRef.ownerDocument;
-		return ids
-			.split(/\s+/)
-			.map((token) => ownerDocument.getElementById(token)?.textContent?.trim() ?? '')
-			.filter(Boolean)
-			.join(' ')
-			.trim();
+	function renderState(): ButtonRenderState {
+		return {
+			hovered: (flags & HOVERED) !== 0 && !pendingProp && !disabledProp,
+			pressed: renderedPressed(),
+			focused: (flags & FOCUSED) !== 0,
+			focusVisible: (flags & FOCUS_VISIBLE) !== 0 && !disabledProp,
+			disabled: Boolean(disabledProp),
+			pending: Boolean(pendingProp)
+		};
 	}
 
 	function resolveButtonLabel(): string {
 		const directLabel = ariaLabel?.trim();
 		if (directLabel) return directLabel;
-
-		const labelledByLabel = resolveReferencedLabel(ariaLabelledby);
-		if (labelledByLabel) return labelledByLabel;
-
-		if (!buttonRef) return '';
-
-		return Array.from(buttonRef.childNodes)
-			.map((node) => node.textContent?.trim() ?? '')
-			.filter(Boolean)
-			.join(' ')
-			.trim();
+		if (!element) return '';
+		return (ariaLabelledby ? referencedText(element, ariaLabelledby) : '') || textOf(element);
 	}
 
-	function clearInteractionState() {
-		hovered = false;
-		pressed = false;
-		pressedKey = null;
-	}
-
-	$effect(() => {
-		element = buttonRef;
-		return () => {
-			element = null;
-		};
-	});
-
-	function syncExpandedPressed() {
-		expandedPressed =
-			buttonRef?.getAttribute('data-pressed-when-expanded') === 'true' &&
-			buttonRef?.getAttribute('aria-expanded') === 'true';
-	}
-
-	// Only a button that opts in with `data-pressed-when-expanded` needs to watch `aria-expanded`.
-	// The attribute comes in through the props, so the check is reactive. Before, every button
-	// made a `MutationObserver` for nothing, and a page with 1000 buttons made 1000 of them.
-	const watchesExpanded = $derived(
-		(restProps as Record<string, unknown>)['data-pressed-when-expanded'] === 'true'
-	);
-
-	$effect(() => {
-		if (!buttonRef || !watchesExpanded) {
-			expandedPressed = false;
-			return;
+	// Announces the change to pending through the shared live region of the document. Called from
+	// the attribute expression of `aria-busy`, which runs whenever `pending` changes: an effect of
+	// its own on every button cost memory for a state that most buttons never take.
+	function trackPending(pending: boolean): 'true' | undefined {
+		if (pending !== lastPending) {
+			lastPending = pending;
+			if (pending) {
+				// After the render: the content of the button (a "Saving" label, say) changes in
+				// the same update, and the announcement must name the button as it now reads.
+				queueMicrotask(announcePending);
+			} else if (pendingMessage) {
+				clearAnnouncement(pendingMessage, element?.ownerDocument);
+				pendingMessage = '';
+			}
 		}
-
-		syncExpandedPressed();
-
-		const observer = new MutationObserver(() => {
-			syncExpandedPressed();
-		});
-
-		observer.observe(buttonRef, {
-			attributes: true,
-			attributeFilter: ['aria-expanded', 'data-pressed-when-expanded']
-		});
-
-		return () => {
-			observer.disconnect();
-		};
-	});
-
-	$effect(() => {
-		if (!pending && !disabled) return;
-		clearInteractionState();
-		if (disabled) {
-			focusVisible = false;
-		}
-	});
-
-	function handlePointerDown(event: PointerEvent) {
-		trackInteractionModality(event, buttonRef);
-		focusVisible = false;
-
-		if (disabled || pending) {
-			event.preventDefault();
-			clearInteractionState();
-			return;
-		}
-
-		if (event.button !== 0) return;
-		pressed = true;
-		pressedKey = null;
+		return pending ? 'true' : undefined;
 	}
 
-	function handlePointerUp(event: PointerEvent) {
-		if (event.button !== 0) return;
-		pressed = false;
-		pressedKey = null;
+	function announcePending() {
+		if (!lastPending || !element?.isConnected) return;
+		pendingMessage = `${resolveButtonLabel() || 'Button'}, pending`;
+		announcePolite(pendingMessage, element.ownerDocument);
 	}
 
-	function handlePointerCancel() {
-		pressed = false;
-		pressedKey = null;
+	function isBlocked(): boolean {
+		return Boolean(pendingProp) || Boolean(disabledProp);
 	}
 
-	function handlePointerEnter(event: PointerEvent) {
-		if (disabled || pending) return;
-
-		if ((event.buttons & 1) === 1 && pressedKey === null) {
-			pressed = true;
-		}
+	function setFocusVisible(visible: boolean) {
+		setFlag(FOCUS_VISIBLE, visible);
 	}
 
-	function handlePointerLeave() {
-		if (pressedKey === null) {
-			pressed = false;
-		}
-	}
-
-	function handleMouseDown(event: MouseEvent) {
-		trackInteractionModality(event, buttonRef);
-		focusVisible = false;
-
-		if (disabled || pending) {
-			event.preventDefault();
-			clearInteractionState();
-			return;
-		}
-
-		if (event.button !== 0) return;
-		pressed = true;
-		pressedKey = null;
-	}
-
-	function handleMouseUp(event: MouseEvent) {
-		if (event.button !== 0) return;
-		if (pressedKey === null) {
-			pressed = false;
-		}
-	}
-
-	function handleMouseEnter() {
-		if (disabled || pending) {
-			hovered = false;
-			return;
-		}
-
-		hovered = true;
-	}
-
-	function handleMouseLeave() {
-		hovered = false;
-	}
-
-	function handleFocus() {
-		focused = true;
-		focusVisible = shouldShowFocusVisible(buttonRef);
-	}
-
-	function handleBlur() {
-		focused = false;
-		focusVisible = false;
-		clearInteractionState();
-	}
-
-	function handleKeyDown(event: KeyboardEvent) {
-		const key =
-			event.key === 'Enter'
-				? 'Enter'
-				: event.key === ' ' || event.key === 'Spacebar'
-					? 'Space'
-					: null;
-
-		if (!key) return;
-
-		trackInteractionModality(event, buttonRef);
-		focusVisible = focused ? true : shouldShowFocusVisible(buttonRef);
-
-		if (disabled || pending) {
-			event.preventDefault();
-			clearInteractionState();
-			return;
-		}
-
-		if (event.repeat && pressed && pressedKey === key) return;
-
-		pressed = true;
-		pressedKey = key;
-	}
-
-	function handleKeyUp(event: KeyboardEvent) {
-		const key =
-			event.key === 'Enter'
-				? 'Enter'
-				: event.key === ' ' || event.key === 'Spacebar'
-					? 'Space'
-					: null;
-
-		if (!key) return;
-
-		trackInteractionModality(event, buttonRef);
-		focusVisible = focused ? true : shouldShowFocusVisible(buttonRef);
-
-		if (disabled || pending) {
-			event.preventDefault();
-			clearInteractionState();
-			return;
-		}
-
-		if (pressedKey === key) {
-			pressed = false;
-			pressedKey = null;
+	// One handler for every event of the button. Svelte delegates all of them to a listener at
+	// the root of the app; the `enter`/`leave` and `focus`/`blur` pairs it cannot delegate are
+	// read from `over`/`out` and `focusin`/`focusout`. A page with a thousand buttons kept seven
+	// listeners and a dozen closures on each one before.
+	function handleEvent(event: Event) {
+		const button = event.currentTarget as HTMLButtonElement;
+		switch (event.type) {
+			case 'click': {
+				const click = event as MouseEvent & { currentTarget: HTMLButtonElement };
+				if (click.detail > 0) trackInteractionModality(event, button);
+				// `disabled` matters here only in the focusable case: a natively disabled button
+				// never dispatches a click at all. Preventing default also stops the consumer's
+				// handler.
+				if (isBlocked()) {
+					event.preventDefault();
+					clearInteractionState();
+					return;
+				}
+				if (!event.defaultPrevented) onClickExternal?.(click);
+				return;
+			}
+			case 'keydown':
+			case 'keyup': {
+				const keyboard = event as KeyboardEvent & { currentTarget: HTMLButtonElement };
+				const key = keyOf(keyboard);
+				if (key) {
+					trackInteractionModality(event, button);
+					setFlag(FOCUS_VISIBLE, flags & FOCUSED ? true : shouldShowFocusVisible(button));
+					if (isBlocked()) {
+						event.preventDefault();
+						clearInteractionState();
+						return;
+					}
+					if (event.type === 'keydown') {
+						if (!(keyboard.repeat && flags & PRESSED && pressedKey === key)) {
+							setFlag(PRESSED, true);
+							pressedKey = key;
+						}
+					} else if (pressedKey === key) {
+						setFlag(PRESSED, false);
+						pressedKey = null;
+					}
+				}
+				if (event.defaultPrevented) return;
+				if (event.type === 'keydown') onKeyDownExternal?.(keyboard);
+				else onKeyUpExternal?.(keyboard);
+				return;
+			}
+			case 'pointerdown':
+			case 'mousedown': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLButtonElement };
+				trackInteractionModality(event, button);
+				setFlag(FOCUS_VISIBLE, false);
+				if (isBlocked()) {
+					event.preventDefault();
+					clearInteractionState();
+					return;
+				}
+				if (pointer.button === 0) {
+					setFlag(PRESSED, true);
+					pressedKey = null;
+					if (event.type === 'pointerdown') {
+						// A cancelled pointer (a scroll that takes over a touch) ends the press.
+						// Listened for the press only, rather than on every button for the life of
+						// the page.
+						button.addEventListener('pointercancel', handleEvent, { once: true });
+					}
+				}
+				if (event.defaultPrevented) return;
+				if (event.type === 'pointerdown') onPointerDownExternal?.(pointer);
+				else onMouseDownExternal?.(pointer);
+				return;
+			}
+			case 'pointerup':
+			case 'mouseup': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLButtonElement };
+				if (pointer.button === 0 && pressedKey === null) setFlag(PRESSED, false);
+				if (event.type === 'pointerup') onPointerUpExternal?.(pointer);
+				else onMouseUpExternal?.(pointer);
+				return;
+			}
+			case 'pointercancel':
+				setFlag(PRESSED, false);
+				pressedKey = null;
+				return;
+			case 'pointerover': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLButtonElement };
+				const related = pointer.relatedTarget as Node | null;
+				if (!related || !button.contains(related)) {
+					// The pointer enters the button.
+					if (isBlocked()) {
+						setFlag(HOVERED, false);
+					} else {
+						setFlag(HOVERED, true);
+						if ((pointer.buttons & 1) === 1 && pressedKey === null) setFlag(PRESSED, true);
+					}
+				}
+				onPointerOverExternal?.(pointer);
+				return;
+			}
+			case 'pointerout': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLButtonElement };
+				const related = pointer.relatedTarget as Node | null;
+				if (!related || !button.contains(related)) {
+					// The pointer leaves the button.
+					setFlag(HOVERED, false);
+					if (pressedKey === null) setFlag(PRESSED, false);
+				}
+				onPointerOutExternal?.(pointer);
+				return;
+			}
+			case 'focusin': {
+				const focus = event as FocusEvent & { currentTarget: HTMLButtonElement };
+				if (event.target === button) {
+					setFlag(FOCUSED, true);
+					setFlag(FOCUS_VISIBLE, shouldShowFocusVisible(button));
+					// The focus ring must appear when a pointer press is followed by a key press,
+					// and the modality alone changes there — no focus event fires to re-read it.
+					stopFocusVisible?.();
+					stopFocusVisible = followFocusVisible(button, setFocusVisible);
+				}
+				onFocusInExternal?.(focus);
+				return;
+			}
+			case 'focusout': {
+				const focus = event as FocusEvent & { currentTarget: HTMLButtonElement };
+				if (event.target === button) {
+					stopFocusVisible?.();
+					stopFocusVisible = null;
+					setFlag(FOCUSED | FOCUS_VISIBLE, false);
+					clearInteractionState();
+				}
+				onFocusOutExternal?.(focus);
+				return;
+			}
 		}
 	}
 
-	function handleClick(event: MouseEvent) {
-		if (event.detail > 0) {
-			trackInteractionModality(event, buttonRef);
-		}
+	// An action rather than `bind:this`: one effect instead of two on every button.
+	function setup(node: HTMLButtonElement) {
+		element = node;
+		return { destroy: releaseElement };
+	}
 
-		// `disabled` matters here only in the focusable case: a natively disabled button never
-		// dispatches a click at all. Preventing default also stops the consumer's handler,
-		// which is what `skipExternalOnDefaultPrevented` is for.
-		if (pending || disabled) {
-			event.preventDefault();
-			clearInteractionState();
-		}
+	function releaseElement() {
+		element = null;
 	}
 </script>
 
 <button
 	{...restProps}
-	bind:this={buttonRef}
-	id={resolvedId}
-	type={renderedType}
-	disabled={nativelyDisabled}
+	use:setup
+	id={id ?? generatedId}
+	type={type === 'submit' && pendingProp ? 'button' : (type ?? 'button')}
+	disabled={Boolean(disabledProp) && !focusableWhenDisabledProp}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby}
-	aria-disabled={pending || (disabled && focusableWhenDisabled) ? 'true' : undefined}
-	aria-busy={pending ? 'true' : undefined}
+	aria-disabled={pendingProp || (disabledProp && focusableWhenDisabledProp) ? 'true' : undefined}
+	aria-busy={trackPending(Boolean(pendingProp))}
 	data-button-root="true"
-	data-disabled={disabled || undefined}
-	data-pending={pending || undefined}
-	data-hovered={hovered || undefined}
-	data-pressed={renderedPressed || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
+	data-disabled={disabledProp || undefined}
+	data-pending={pendingProp || undefined}
+	data-hovered={((flags & HOVERED) !== 0 && !isBlocked()) || undefined}
+	data-pressed={renderedPressed() || undefined}
+	data-focused={(flags & FOCUSED) !== 0 || undefined}
+	data-focus-visible={((flags & FOCUS_VISIBLE) !== 0 && !disabledProp) || undefined}
 	class={cn(className)}
-	onclick={composeEventHandlers(handleClick, onClickExternal ?? undefined, {
-		skipExternalOnDefaultPrevented: true
-	})}
-	onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
-	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
-	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined, {
-		skipExternalOnDefaultPrevented: true
-	})}
-	onkeyup={composeEventHandlers(handleKeyUp, onKeyUpExternal ?? undefined, {
-		skipExternalOnDefaultPrevented: true
-	})}
-	onpointerdown={composeEventHandlers(handlePointerDown, onPointerDownExternal ?? undefined, {
-		skipExternalOnDefaultPrevented: true
-	})}
-	onpointerup={composeEventHandlers(handlePointerUp, onPointerUpExternal ?? undefined)}
-	onpointercancel={composeEventHandlers(handlePointerCancel, onPointerCancelExternal ?? undefined)}
-	onpointerenter={composeEventHandlers(handlePointerEnter, onPointerEnterExternal ?? undefined)}
-	onpointerleave={composeEventHandlers(handlePointerLeave, onPointerLeaveExternal ?? undefined)}
-	onmousedown={composeEventHandlers(handleMouseDown, onMouseDownExternal ?? undefined, {
-		skipExternalOnDefaultPrevented: true
-	})}
-	onmouseup={composeEventHandlers(handleMouseUp, onMouseUpExternal ?? undefined)}
-	onmouseenter={composeEventHandlers(handleMouseEnter, onMouseEnterExternal ?? undefined)}
-	onmouseleave={composeEventHandlers(handleMouseLeave, onMouseLeaveExternal ?? undefined)}
+	onclick={handleEvent}
+	onkeydown={handleEvent}
+	onkeyup={handleEvent}
+	onpointerdown={handleEvent}
+	onpointerup={handleEvent}
+	onpointerover={handleEvent}
+	onpointerout={handleEvent}
+	onmousedown={handleEvent}
+	onmouseup={handleEvent}
+	onfocusin={handleEvent}
+	onfocusout={handleEvent}
 >
 	{#if children}
-		{@render (children as Snippet<[ButtonRenderState]>)(renderState)}
+		{@render (children as Snippet<[ButtonRenderState]>)(renderState())}
 	{/if}
 </button>
-
-<!--
-	The polite live region is a sibling of the button, not a child: inside the button its text
-	would be concatenated into the button's computed accessible name ("Saving Saving, pending").
-	Visually hidden with the shared fixed-position style: an absolute one inside a scroll
-	container made Chrome promote the sticky content around it to its own layer, which blurred
-	its text.
--->
-<span
-	data-button-live-region="true"
-	role="status"
-	aria-live="polite"
-	aria-atomic="true"
-	style={visuallyHiddenStyle}>{pendingAnnouncement}</span
->
