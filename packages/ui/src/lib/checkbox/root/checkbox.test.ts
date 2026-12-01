@@ -161,7 +161,9 @@ describe('Checkbox.Root', () => {
 		);
 		await expect.poll(() => checkboxElement?.getAttribute('data-pressed')).toBe('true');
 
-		checkboxElement?.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+		// A pointer that leaves fires `pointerout` before `pointerleave`; the checkbox reads the
+		// first, which Svelte delegates.
+		checkboxElement?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
 
 		await expect.poll(() => checkboxElement?.getAttribute('data-pressed')).toBeNull();
 	});
@@ -344,5 +346,39 @@ describe('Checkbox.Root', () => {
 		// And it goes back off when the pointer takes over again.
 		element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		await expect.poll(() => element.hasAttribute('data-focus-visible')).toBe(false);
+	});
+
+	it('keeps the hidden input out of the checkbox element (no nested interactive content)', () => {
+		// axe `nested-interactive`: a focusable input inside an element with a widget role.
+		render(CheckboxLabelTest);
+		const root = document.querySelector<HTMLElement>('[role="checkbox"]') as HTMLElement;
+		const input = document.querySelector<HTMLInputElement>(
+			'[data-checkbox-input="true"]'
+		) as HTMLInputElement;
+
+		expect(root.contains(input)).toBe(false);
+		expect(root.previousElementSibling).toBe(input);
+		expect(root.querySelector('input, button, select, textarea, [tabindex]')).toBeNull();
+		expect(input.tabIndex).toBe(-1);
+		expect(input.getAttribute('aria-hidden')).toBe('true');
+	});
+
+	it('takes its name from the <label for> of its hidden input', async () => {
+		// The label names the input, which is hidden; the checkbox must carry the name itself.
+		const screen = render(CheckboxLabelTest, { ariaLabel: '' });
+		const root = screen.getByRole('checkbox', { name: 'Enable notifications', exact: true });
+		await expect.element(root).toBeInTheDocument();
+
+		const element = root.element() as HTMLElement;
+		const label = document.querySelector('label') as HTMLLabelElement;
+		expect(label.id).not.toBe('');
+		expect(element.getAttribute('aria-labelledby')).toBe(label.id);
+	});
+
+	it('keeps an explicit aria-label over the <label for>', () => {
+		render(CheckboxLabelTest);
+		const root = document.querySelector<HTMLElement>('[role="checkbox"]') as HTMLElement;
+		expect(root.getAttribute('aria-label')).toBe('Notifications');
+		expect(root.hasAttribute('aria-labelledby')).toBe(false);
 	});
 });

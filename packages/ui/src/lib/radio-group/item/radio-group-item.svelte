@@ -5,9 +5,16 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import {
+		crossesBoundary,
+		forwardHiddenInputFocus,
+		hiddenInputOf,
+		requestHiddenInputLabels,
+		stopHiddenInputClick
+	} from '../../primitives/hidden-input.js';
 	import { useRadioGroupContext } from '../root/context.svelte.js';
-	import { setRadioGroupItemContext, type RadioGroupItemContext } from './context.js';
+	import { RadioGroupItemContextView, setRadioGroupItemContext } from './context.js';
 
 	type RadioGroupItemProps = Omit<
 		HTMLAttributes<HTMLSpanElement>,
@@ -29,7 +36,10 @@
 		element?: HTMLSpanElement | null;
 		/** The value this radio writes to the group. It must be unique inside the group. */
 		value: string;
-		/** Disables this radio alone. The group can disable every radio at once. */
+		/**
+		 * Disables this radio alone. The group can disable every radio at once.
+		 * @default false
+		 */
 		disabled?: boolean;
 		/** The indicator and the content of the radio. */
 		children?: Snippet;
@@ -53,40 +63,27 @@
 		onmouseleave?: HTMLAttributes<HTMLSpanElement>['onmouseleave'];
 	};
 
-	function composeEventHandlers<TEvent extends Event>(
-		internalHandler: ((event: TEvent) => void) | undefined,
-		externalHandler: ((event: TEvent) => void) | undefined
-	): (event: TEvent) => void {
-		return (event: TEvent) => {
-			internalHandler?.(event);
-			externalHandler?.(event);
-		};
-	}
-
 	const generatedId = $props.id();
 
+	// No defaults in the destructuring (but the bindable `element`): each default costs a prop
+	// signal per radio.
 	let {
 		id,
 		element = $bindable(),
 		value,
-		disabled = false,
+		disabled,
 		children,
-		class: className = '',
+		class: className,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
 		onkeydown: onKeyDownExternal,
 		onkeyup: onKeyUpExternal,
-		onfocus: onFocusExternal,
-		onblur: onBlurExternal,
 		onclick: onClickExternal,
 		onpointerdown: onPointerDownExternal,
 		onpointerup: onPointerUpExternal,
-		onpointercancel: onPointerCancelExternal,
-		onpointerenter: onPointerEnterExternal,
-		onpointerleave: onPointerLeaveExternal,
-		onmousedown: onMouseDownExternal,
-		onmouseup: onMouseUpExternal,
-		onmouseleave: onMouseLeaveExternal,
+		// The other handlers of the consumer (`onfocus`, `onblur`, `onpointerenter`, ...) need
+		// nothing from the radio: they reach the element through `restProps`, and a listener exists
+		// only when the consumer gives one.
 		...restProps
 	}: RadioGroupItemProps = $props();
 
@@ -101,14 +98,18 @@
 	const rootId = `${instanceId}-root`;
 
 	let pressed = $state(false);
-	let rootRef: HTMLSpanElement | null = $state(null);
-	let inputRef: HTMLInputElement | null = $state(null);
+	// The names that the `<label>` elements of the hidden input give, when the consumer gives none.
+	let labelledBy = $state<string | undefined>();
+	let stopFocusVisible: (() => void) | null = null;
 
 	// Registered while the script runs, before the element exists, so the group knows the radio at
 	// its first render. The effect below repeats it with the element attached, which is what gives
 	// the group its DOM order.
 	untrack(() => {
-		radioGroup.registerRadio(registeredValue, { isDisabled: disabled, owner: registrationOwner });
+		radioGroup.registerRadio(registeredValue, {
+			isDisabled: Boolean(disabled),
+			owner: registrationOwner
+		});
 	});
 
 	$effect(() => {
@@ -118,8 +119,8 @@
 
 		registeredValue = value;
 		radioGroup.registerRadio(value, {
-			isDisabled: disabled,
-			element: rootRef,
+			isDisabled: Boolean(disabled),
+			element,
 			owner: registrationOwner
 		});
 	});
@@ -128,250 +129,227 @@
 		radioGroup.unregisterRadio(registeredValue);
 	});
 
-	$effect(() => {
-		element = rootRef;
-		return () => {
-			element = null;
-		};
-	});
-
-	const checked = $derived(radioGroup.isSelected(value));
-	const renderedDisabled = $derived(radioGroup.isRadioDisabled(value));
-	const renderedReadOnly = $derived(radioGroup.isReadOnly);
-	const renderedRequired = $derived(radioGroup.isRequired);
-	const focused = $derived(radioGroup.isFocused(value));
-	const focusVisible = $derived(radioGroup.isFocusVisible(value));
-	const tabIndex = $derived(radioGroup.getTabIndex(value));
-
-	watchFocusVisible({
-		isFocused: () => focused,
-		element: () => rootRef,
-		set: (visible) => radioGroup.setFocusVisible(visible)
-	});
-
-	$effect(() => {
-		if (!renderedDisabled && !renderedReadOnly) return;
-		pressed = false;
-	});
-
-	$effect(() => {
-		if (!inputRef) return;
-		inputRef.checked = checked;
-	});
+	function isBlocked(): boolean {
+		return radioGroup.isRadioDisabled(value) || radioGroup.isReadOnly;
+	}
 
 	// There is no unselecting. The platform gives the user no way to take a radio answer back,
 	// so a second press on the selected radio changes nothing.
 	function select(event?: Event) {
-		if (renderedDisabled || renderedReadOnly) return;
+		if (isBlocked()) return;
 
 		radioGroup.selectValue(value);
 
-		if (event && rootRef && document.activeElement !== rootRef) {
-			rootRef.focus();
+		if (event && element && document.activeElement !== element) {
+			element.focus();
 		}
 	}
 
-	function handleClick(event: MouseEvent) {
-		trackInteractionModality(event, rootRef);
-
-		if (event.defaultPrevented) return;
-		event.preventDefault();
-
-		if (renderedDisabled || renderedReadOnly) return;
-		select(event);
-	}
-
-	// Space alone. Enter submits the form of a native radio, and it must not select.
-	function handleKeyDown(event: KeyboardEvent) {
-		if (event.defaultPrevented) return;
-		if (event.key !== ' ' && event.key !== 'Spacebar') return;
-
-		trackInteractionModality(event, rootRef);
-		radioGroup.setFocusVisible(focused ? true : shouldShowFocusVisible(rootRef));
-		event.preventDefault();
-
-		if (event.repeat && pressed) return;
-		if (renderedDisabled || renderedReadOnly) return;
-		pressed = true;
-	}
-
-	function handleKeyUp(event: KeyboardEvent) {
-		if (event.defaultPrevented) return;
-		if (event.key !== ' ' && event.key !== 'Spacebar') return;
-
-		trackInteractionModality(event, rootRef);
-		event.preventDefault();
-
-		const shouldSelect = pressed;
-		pressed = false;
-
-		if (!shouldSelect) return;
-		select(event);
-	}
-
-	function handlePointerDown(event: PointerEvent) {
-		trackInteractionModality(event, rootRef);
-		radioGroup.setFocusVisible(false);
-
-		if (renderedDisabled || renderedReadOnly) {
-			event.preventDefault();
-			pressed = false;
-			return;
+	// One handler for every event of the radio and of its hidden input. Svelte delegates all of
+	// them to a listener at the root of the app, and one function per radio is cheaper than one
+	// per event.
+	function handleEvent(event: Event) {
+		const root = event.currentTarget as HTMLSpanElement;
+		switch (event.type) {
+			case 'click': {
+				trackInteractionModality(event, root);
+				if (!event.defaultPrevented) {
+					event.preventDefault();
+					select(event);
+				}
+				onClickExternal?.(event as MouseEvent & { currentTarget: HTMLSpanElement });
+				return;
+			}
+			// Space alone. Enter submits the form of a native radio, and it must not select.
+			case 'keydown': {
+				const key = event as KeyboardEvent & { currentTarget: HTMLSpanElement };
+				if (!event.defaultPrevented && (key.key === ' ' || key.key === 'Spacebar')) {
+					trackInteractionModality(event, root);
+					radioGroup.setFocusVisible(
+						radioGroup.isFocused(value) ? true : shouldShowFocusVisible(root)
+					);
+					event.preventDefault();
+					if (!(key.repeat && pressed) && !isBlocked()) pressed = true;
+				}
+				onKeyDownExternal?.(key);
+				return;
+			}
+			case 'keyup': {
+				const key = event as KeyboardEvent & { currentTarget: HTMLSpanElement };
+				if (!event.defaultPrevented && (key.key === ' ' || key.key === 'Spacebar')) {
+					trackInteractionModality(event, root);
+					event.preventDefault();
+					const shouldSelect = pressed;
+					pressed = false;
+					if (shouldSelect) select(event);
+				}
+				onKeyUpExternal?.(key);
+				return;
+			}
+			case 'pointerdown': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLSpanElement };
+				trackInteractionModality(event, root);
+				radioGroup.setFocusVisible(false);
+				if (isBlocked()) {
+					event.preventDefault();
+					pressed = false;
+				} else if (pointer.button === 0) {
+					pressed = true;
+					// A cancelled pointer (a scroll that takes over a touch) ends the press. Listened
+					// for the press only, rather than on every radio for the life of the page.
+					root.addEventListener('pointercancel', handleEvent, { once: true });
+				}
+				onPointerDownExternal?.(pointer);
+				return;
+			}
+			case 'pointerup': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLSpanElement };
+				if (pointer.button === 0) pressed = false;
+				onPointerUpExternal?.(pointer);
+				return;
+			}
+			case 'pointercancel':
+				pressed = false;
+				return;
+			// `pointerover` / `pointerout` stand in for `pointerenter` / `pointerleave`, which Svelte
+			// cannot delegate: those cost two listeners on every radio.
+			case 'pointerover': {
+				const pointer = event as PointerEvent;
+				if (crossesBoundary(pointer) && !isBlocked() && (pointer.buttons & 1) === 1) {
+					pressed = true;
+				}
+				return;
+			}
+			case 'pointerout':
+				if (crossesBoundary(event as PointerEvent)) pressed = false;
+				return;
+			// `focusin` / `focusout` stand in for `focus` / `blur` for the same reason.
+			case 'focusin':
+				if (event.target !== root) return;
+				radioGroup.setFocusedValue(value);
+				radioGroup.setFocusVisible(shouldShowFocusVisible(root));
+				// The focus ring must appear when a pointer press is followed by a key press, and
+				// the modality alone changes there — no focus event fires to re-read it.
+				stopFocusVisible?.();
+				stopFocusVisible = followFocusVisible(root, setFocusVisible);
+				return;
+			case 'focusout':
+				if (event.target !== root) return;
+				stopFocusVisible?.();
+				stopFocusVisible = null;
+				if (radioGroup.isFocused(value)) {
+					radioGroup.setFocusedValue(null);
+					radioGroup.setFocusVisible(false);
+				}
+				pressed = false;
+				return;
+			// The `change` of the hidden input: a click on its label, or a script.
+			case 'change': {
+				const input = event.currentTarget as HTMLInputElement;
+				if (!isBlocked()) radioGroup.selectValue(value);
+				input.checked = radioGroup.isSelected(value);
+				return;
+			}
 		}
-
-		if (event.button !== 0) return;
-		pressed = true;
 	}
 
-	function handlePointerUp(event: PointerEvent) {
-		if (event.button !== 0) return;
-		pressed = false;
+	function setFocusVisible(visible: boolean) {
+		if (radioGroup.isFocused(value)) radioGroup.setFocusVisible(visible);
 	}
 
-	function handlePointerCancel() {
-		pressed = false;
+	function setLabelledBy(ids: string | undefined) {
+		labelledBy = ids;
 	}
 
-	function handlePointerEnter(event: PointerEvent) {
-		if (renderedDisabled || renderedReadOnly) return;
-		if ((event.buttons & 1) === 1) {
-			pressed = true;
+	// An action rather than `bind:this`: one effect instead of two, and the moment to look for the
+	// labels of the hidden input without an effect of its own.
+	function setup(node: HTMLSpanElement) {
+		element = node;
+		const input = hiddenInputOf(node);
+		if (input && !ariaLabel && !ariaLabelledby) {
+			requestHiddenInputLabels(input, rootId, setLabelledBy);
 		}
+		return { destroy: releaseElement };
 	}
 
-	function handlePointerLeave() {
-		pressed = false;
+	function releaseElement() {
+		element = null;
 	}
 
-	function handleMouseLeave() {
-		pressed = false;
-	}
-
-	function handleFocus() {
-		radioGroup.setFocusedValue(value);
-		radioGroup.setFocusVisible(shouldShowFocusVisible(rootRef));
-	}
-
-	function handleBlur() {
-		if (radioGroup.isFocused(value)) {
-			radioGroup.setFocusedValue(null);
-			radioGroup.setFocusVisible(false);
-		}
-		pressed = false;
-	}
-
-	function handleInputChange(event: Event) {
-		const target = event.currentTarget;
-		if (!(target instanceof HTMLInputElement)) return;
-
-		if (renderedDisabled || renderedReadOnly) {
-			target.checked = checked;
-			return;
-		}
-
-		radioGroup.selectValue(value);
-		target.checked = checked;
-	}
-
-	function handleInputFocus() {
-		rootRef?.focus();
-	}
-
-	function handleInputClick(event: MouseEvent) {
-		event.stopPropagation();
-	}
-
-	setRadioGroupItemContext({
-		get id() {
-			return rootId;
-		},
-		get inputId() {
-			return inputId;
-		},
-		get value() {
-			return value;
-		},
-		get state() {
-			return checked ? 'checked' : 'unchecked';
-		},
-		get pressed() {
-			return pressed;
-		},
-		get isChecked() {
-			return checked;
-		},
-		get isDisabled() {
-			return renderedDisabled;
-		},
-		get isReadOnly() {
-			return renderedReadOnly;
-		},
-		get required() {
-			return renderedRequired;
-		},
-		get focused() {
-			return focused;
-		},
-		get focusVisible() {
-			return focusVisible;
-		},
-		select
-	} satisfies RadioGroupItemContext);
+	setRadioGroupItemContext(
+		new RadioGroupItemContextView((key) => {
+			switch (key) {
+				case 'id':
+					return rootId;
+				case 'inputId':
+					return inputId;
+				case 'value':
+					return value;
+				case 'state':
+					return radioGroup.isSelected(value) ? 'checked' : 'unchecked';
+				case 'pressed':
+					return pressed && !isBlocked();
+				case 'isChecked':
+					return radioGroup.isSelected(value);
+				case 'isDisabled':
+					return radioGroup.isRadioDisabled(value);
+				case 'isReadOnly':
+					return radioGroup.isReadOnly;
+				case 'required':
+					return radioGroup.isRequired;
+				case 'focused':
+					return radioGroup.isFocused(value);
+				case 'focusVisible':
+					return radioGroup.isFocusVisible(value);
+			}
+		}, select)
+	);
 </script>
 
-<span
+<input
+	id={inputId}
+	tabindex="-1"
+	type="radio"
+	name={radioGroup.name}
+	{value}
+	form={radioGroup.form}
+	checked={radioGroup.isSelected(value)}
+	disabled={radioGroup.isRadioDisabled(value)}
+	required={radioGroup.isRequired}
+	aria-hidden="true"
+	data-radio-group-input="true"
+	onclick={stopHiddenInputClick}
+	onchange={handleEvent}
+	onfocusin={forwardHiddenInputFocus}
+	style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;"
+/><span
 	{...restProps}
-	bind:this={rootRef}
+	use:setup
 	id={rootId}
 	role="radio"
-	tabindex={renderedDisabled ? undefined : tabIndex}
-	aria-checked={checked ? 'true' : 'false'}
-	aria-disabled={renderedDisabled || undefined}
+	tabindex={radioGroup.isRadioDisabled(value) ? undefined : radioGroup.getTabIndex(value)}
+	aria-checked={radioGroup.isSelected(value) ? 'true' : 'false'}
+	aria-disabled={radioGroup.isRadioDisabled(value) || undefined}
 	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledby}
+	aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
 	data-radio-group-item="true"
-	data-checked={checked || undefined}
-	data-unchecked={!checked || undefined}
-	data-pressed={pressed || undefined}
-	data-disabled={renderedDisabled || undefined}
-	data-readonly={renderedReadOnly || undefined}
-	data-required={renderedRequired || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
-	onclick={composeEventHandlers(handleClick, onClickExternal ?? undefined)}
-	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
-	onkeyup={composeEventHandlers(handleKeyUp, onKeyUpExternal ?? undefined)}
-	onpointerdown={composeEventHandlers(handlePointerDown, onPointerDownExternal ?? undefined)}
-	onpointerup={composeEventHandlers(handlePointerUp, onPointerUpExternal ?? undefined)}
-	onpointercancel={composeEventHandlers(handlePointerCancel, onPointerCancelExternal ?? undefined)}
-	onpointerenter={composeEventHandlers(handlePointerEnter, onPointerEnterExternal ?? undefined)}
-	onpointerleave={composeEventHandlers(handlePointerLeave, onPointerLeaveExternal ?? undefined)}
-	onmousedown={onMouseDownExternal}
-	onmouseup={onMouseUpExternal}
-	onmouseleave={composeEventHandlers(handleMouseLeave, onMouseLeaveExternal ?? undefined)}
-	onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
-	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
+	data-checked={radioGroup.isSelected(value) || undefined}
+	data-unchecked={!radioGroup.isSelected(value) || undefined}
+	data-pressed={(pressed && !isBlocked()) || undefined}
+	data-disabled={radioGroup.isRadioDisabled(value) || undefined}
+	data-readonly={radioGroup.isReadOnly || undefined}
+	data-required={radioGroup.isRequired || undefined}
+	data-focused={radioGroup.isFocused(value) || undefined}
+	data-focus-visible={radioGroup.isFocusVisible(value) || undefined}
+	onclick={handleEvent}
+	onkeydown={handleEvent}
+	onkeyup={handleEvent}
+	onpointerdown={handleEvent}
+	onpointerup={handleEvent}
+	onpointerover={handleEvent}
+	onpointerout={handleEvent}
+	onfocusin={handleEvent}
+	onfocusout={handleEvent}
 	class={className}
-	style:position="relative"
+	style:position="relative">{@render children?.()}</span
 >
-	<input
-		bind:this={inputRef}
-		id={inputId}
-		tabindex={-1}
-		type="radio"
-		name={radioGroup.name}
-		{value}
-		form={radioGroup.form}
-		{checked}
-		disabled={renderedDisabled}
-		required={renderedRequired}
-		aria-hidden="true"
-		data-radio-group-input="true"
-		onclick={handleInputClick}
-		onchange={handleInputChange}
-		onfocus={handleInputFocus}
-		style="position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:inherit;pointer-events:none;"
-	/>
-
-	{@render children?.()}
-</span>

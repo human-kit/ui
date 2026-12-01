@@ -9,7 +9,8 @@
 		class?: string;
 	};
 
-	let { children, class: className = '', ...restProps }: SwitchThumbProps = $props();
+	// No default for `class`: a default costs a prop signal per thumb.
+	let { children, class: className, ...restProps }: SwitchThumbProps = $props();
 
 	const switchRoot = useSwitchContext();
 </script>
