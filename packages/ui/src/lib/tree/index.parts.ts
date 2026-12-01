@@ -4,6 +4,7 @@ export { default as Header } from './header/tree-header.svelte';
 export { default as Item } from './item/tree-item.svelte';
 export { default as Children } from './children/tree-children.svelte';
 export { default as Label } from './label/tree-label.svelte';
+export { default as ItemContent } from './item-content/tree-item-content.svelte';
 export { default as Trigger } from './trigger/tree-trigger.svelte';
 export { default as Checkbox } from './checkbox/tree-checkbox.svelte';
 export { default as CheckboxIndicator } from './checkbox-indicator/tree-checkbox-indicator.svelte';
