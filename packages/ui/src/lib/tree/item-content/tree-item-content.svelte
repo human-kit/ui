@@ -4,9 +4,9 @@
 
 	let { children }: TreeItemContentProps = $props();
 
-	// `Tree.Item` renders its content twice: once hidden, to register the nodes, and once on the
-	// visible row. Only the Tree parts know to stay silent in the first pass; this lets any other
-	// markup do the same, so a tree of thousands of nodes does not hold thousands of hidden icons.
+	// Besides its row, `Tree.Item` runs its content in a hidden pass on the server, while hydrating,
+	// and on open branches. Only the Tree parts know to stay silent there; this lets any other
+	// markup do the same, so that pass does not hold a hidden copy of every icon.
 	const renderMode = getTreeRenderMode();
 </script>
 
