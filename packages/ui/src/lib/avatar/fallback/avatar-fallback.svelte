@@ -24,16 +24,8 @@
 
 	const avatar = useAvatarContext('Avatar.Fallback');
 
-	let fallbackRef: HTMLSpanElement | null = $state(null);
 	// True once `delay` has passed since the load started. It resets with each load.
 	let delayPassed = $state(false);
-
-	$effect(() => {
-		element = fallbackRef;
-		return () => {
-			element = null;
-		};
-	});
 
 	$effect(() => {
 		if (avatar.status !== 'loading' || delay <= 0) return;
@@ -54,7 +46,7 @@
 {#if shown}
 	<span
 		{...restProps}
-		bind:this={fallbackRef}
+		bind:this={element}
 		role={name ? 'img' : undefined}
 		aria-label={name || undefined}
 		aria-hidden={name === '' ? 'true' : undefined}

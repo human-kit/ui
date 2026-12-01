@@ -22,7 +22,6 @@
 		...restProps
 	}: AvatarRootProps = $props();
 
-	let rootRef: HTMLSpanElement | null = $state(null);
 	let status = $state<AvatarStatus>('loading');
 	let alt = $state<string | undefined>(undefined);
 
@@ -30,8 +29,10 @@
 	// first render, or an avatar past the limit would paint once and go.
 	const group = getAvatarGroupContext();
 	const groupId = $props.id();
-	const unregister = group?.register(groupId);
-	$effect(() => () => unregister?.());
+	if (group) {
+		const unregister = group.register(groupId);
+		$effect(() => unregister);
+	}
 	const index = $derived(group ? group.indexOf(groupId) : -1);
 	const hidden = $derived(group !== undefined && index >= group.max);
 
@@ -51,24 +52,17 @@
 			alt = next;
 		},
 		get element() {
-			return rootRef;
+			return element;
 		}
 	};
 
 	setAvatarContext(context);
-
-	$effect(() => {
-		element = rootRef;
-		return () => {
-			element = null;
-		};
-	});
 </script>
 
 {#if !hidden}
 	<span
 		{...restProps}
-		bind:this={rootRef}
+		bind:this={element}
 		class={className}
 		data-avatar-root="true"
 		data-status={status}
