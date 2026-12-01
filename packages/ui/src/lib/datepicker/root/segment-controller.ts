@@ -62,6 +62,16 @@ export function focusPreviousDatePickerSegment(
 	return false;
 }
 
+export function focusFirstDatePickerSegment(
+	refs: DatePickerSegmentRefs,
+	segmentOrder: DatePickerEditableSegmentType[]
+): boolean {
+	for (const type of segmentOrder) {
+		if (focusDatePickerSegmentByType(refs, type)) return true;
+	}
+	return false;
+}
+
 export function focusLastDatePickerSegment(
 	refs: DatePickerSegmentRefs,
 	segmentOrder: DatePickerEditableSegmentType[]

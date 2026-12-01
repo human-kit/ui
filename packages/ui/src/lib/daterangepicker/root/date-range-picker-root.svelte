@@ -693,6 +693,7 @@
 		focusNextPlaceholderOrLastSegment,
 		focusNextSegment,
 		focusPreviousSegment,
+		focusFirstSegment,
 		focusLastSegment
 	};
 

@@ -51,6 +51,7 @@ export type DatePickerContext = {
 	focusNextPlaceholderOrLastSegment: () => boolean;
 	focusNextSegment: (type: DatePickerEditableSegmentType) => boolean;
 	focusPreviousSegment: (type: DatePickerEditableSegmentType) => boolean;
+	focusFirstSegment: () => boolean;
 	focusLastSegment: () => boolean;
 };
 

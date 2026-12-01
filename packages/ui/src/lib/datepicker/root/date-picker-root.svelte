@@ -29,6 +29,7 @@
 	import { normalizeBindableDatePickerValue, normalizeDatePickerValue } from './value-commit.js';
 	import {
 		createDatePickerSegmentRefs,
+		focusFirstDatePickerSegment,
 		focusLastDatePickerSegment,
 		focusNextDatePickerSegment,
 		focusPreviousDatePickerSegment,
@@ -355,6 +356,10 @@
 		return focusPreviousDatePickerSegment(segmentRefs, segmentOrder, type);
 	}
 
+	function focusFirstSegment(): boolean {
+		return focusFirstDatePickerSegment(segmentRefs, segmentOrder);
+	}
+
 	function focusLastSegment(): boolean {
 		return focusLastDatePickerSegment(segmentRefs, segmentOrder);
 	}
@@ -448,6 +453,7 @@
 		focusNextPlaceholderOrLastSegment,
 		focusNextSegment,
 		focusPreviousSegment,
+		focusFirstSegment,
 		focusLastSegment
 	};
 

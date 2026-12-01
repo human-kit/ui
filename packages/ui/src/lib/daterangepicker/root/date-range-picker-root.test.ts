@@ -500,4 +500,27 @@ describe('DateRangePicker.Root', () => {
 			window.removeEventListener('error', onError);
 		}
 	});
+
+	function placeButtonBefore(target: Element) {
+		const button = document.createElement('button');
+		button.textContent = 'Before';
+		target.parentElement?.insertBefore(button, target);
+		return button;
+	}
+
+	it('moves focus to the first start segment on Tab into the field', async () => {
+		render(DateRangePickerTest);
+		const startGroup = document.querySelector<HTMLElement>('[aria-label="Start date"]');
+		if (!startGroup) throw new Error('The start group was not rendered.');
+		const before = placeButtonBefore(startGroup);
+		before.focus();
+
+		await userEvent.keyboard('{Tab}');
+
+		const first = document.querySelector<HTMLElement>(
+			'[role="spinbutton"][data-range-part="start"]'
+		);
+		await expect.poll(() => document.activeElement).toBe(first);
+		before.remove();
+	});
 });

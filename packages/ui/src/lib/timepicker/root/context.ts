@@ -52,6 +52,7 @@ export type TimePickerContext = {
 	focusNextPlaceholderOrLastSegment: () => boolean;
 	focusNextSegment: (type: TimePickerEditableSegmentType) => boolean;
 	focusPreviousSegment: (type: TimePickerEditableSegmentType) => boolean;
+	focusFirstSegment: () => boolean;
 	focusLastSegment: () => boolean;
 	selectWheelValue: (type: TimePickerEditableSegmentType, value: string) => void;
 	getSelectedWheelValue: (type: TimePickerEditableSegmentType) => string | null;

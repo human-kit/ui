@@ -333,6 +333,16 @@
 		return false;
 	}
 
+	function focusFirstSegment(): boolean {
+		for (const segmentType of segmentOrder) {
+			const ref = segmentRefs[segmentType];
+			if (!ref || !ref.isConnected) continue;
+			ref.focus();
+			return true;
+		}
+		return false;
+	}
+
 	function focusLastSegment(): boolean {
 		for (let cursor = segmentOrder.length - 1; cursor >= 0; cursor -= 1) {
 			const segmentType = segmentOrder[cursor];
@@ -419,6 +429,7 @@
 		focusNextPlaceholderOrLastSegment,
 		focusNextSegment,
 		focusPreviousSegment,
+		focusFirstSegment,
 		focusLastSegment,
 		selectWheelValue: timeSelection.selectWheelValue,
 		getSelectedWheelValue: timeSelection.getSelectedWheelValue,
