@@ -14,10 +14,12 @@ The server reads the docs of the version that your project installed, in `node_m
 
 ## Install
 
+The package is not on npm yet. To use it now, clone the repository, run `pnpm install`, and start `packages/mcp/src/cli.js` with Node. In the examples, `<repo>` is the folder of the clone.
+
 Claude Code:
 
 ```bash
-claude mcp add human-kit -- npx -y @human-kit/mcp
+claude mcp add human-kit -- node <repo>/packages/mcp/src/cli.js
 ```
 
 Cursor (`.cursor/mcp.json`) and other clients with the same format:
@@ -25,7 +27,7 @@ Cursor (`.cursor/mcp.json`) and other clients with the same format:
 ```json
 {
 	"mcpServers": {
-		"human-kit": { "command": "npx", "args": ["-y", "@human-kit/mcp"] }
+		"human-kit": { "command": "node", "args": ["<repo>/packages/mcp/src/cli.js"] }
 	}
 }
 ```
@@ -35,7 +37,7 @@ VS Code (`.vscode/mcp.json`):
 ```json
 {
 	"servers": {
-		"human-kit": { "type": "stdio", "command": "npx", "args": ["-y", "@human-kit/mcp"] }
+		"human-kit": { "type": "stdio", "command": "node", "args": ["<repo>/packages/mcp/src/cli.js"] }
 	}
 }
 ```

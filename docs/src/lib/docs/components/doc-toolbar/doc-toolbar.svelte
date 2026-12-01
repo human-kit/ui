@@ -68,9 +68,24 @@
 	let copied = $state(false);
 	let copiedTimeout: ReturnType<typeof setTimeout>;
 	async function copyMarkdown() {
-		const response = await fetch(markdownUrl);
-		if (!response.ok) return;
-		await navigator.clipboard.writeText(await response.text());
+		const text = fetch(markdownUrl).then((response) => {
+			if (!response.ok) throw new Error(`${markdownUrl} answered ${response.status}`);
+			return response.text();
+		});
+		try {
+			// The clipboard write must start inside the click: Safari refuses it after
+			// an await, because the user activation is gone. A ClipboardItem takes
+			// the pending text, so the fetch can finish later.
+			if (typeof ClipboardItem !== 'undefined') {
+				const blob = text.then((t) => new Blob([t], { type: 'text/plain' }));
+				await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+			} else {
+				await navigator.clipboard.writeText(await text);
+			}
+		} catch (error) {
+			console.error('Could not copy the page as markdown.', error);
+			return;
+		}
 		copied = true;
 		clearTimeout(copiedTimeout);
 		copiedTimeout = setTimeout(() => (copied = false), 1500);
