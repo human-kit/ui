@@ -413,7 +413,12 @@
 					"description": "The element, or the selector of the element, that gets the focus first in the modal mode."
 				}
 			],
-			"dataAttributes": []
+			"dataAttributes": [
+				{
+					"name": "data-combobox-popover",
+					"description": "Identifies the popover element."
+				}
+			]
 		},
 		{
 			"name": "List",
