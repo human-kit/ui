@@ -335,8 +335,30 @@ describe('ListBox', () => {
 			expect(focusedOption?.textContent).toContain('Grape');
 		});
 
-		it('ignores typed characters by default', async () => {
+		it('focuses the matching option by default', async () => {
 			const screen = render(ListBoxTest);
+			const listbox = screen.getByRole('listbox');
+
+			await listbox.click();
+			await userEvent.keyboard('{Home}'); // Apple
+			await userEvent.keyboard('o');
+
+			const focusedOption = listbox.element().querySelector('[data-focused]');
+			expect(focusedOption?.textContent).toContain('Orange');
+		});
+
+		it('matches more than one typed character and cycles on a repeated one', async () => {
+			const screen = render(ListBoxTest);
+			const listbox = screen.getByRole('listbox');
+
+			await listbox.click();
+			await userEvent.keyboard('{Home}');
+			await userEvent.keyboard('gr');
+			expect(listbox.element().querySelector('[data-focused]')?.textContent).toContain('Grape');
+		});
+
+		it('ignores typed characters when typeahead is false', async () => {
+			const screen = render(ListBoxTest, { typeahead: false });
 			const listbox = screen.getByRole('listbox');
 
 			await listbox.click();

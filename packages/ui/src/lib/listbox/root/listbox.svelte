@@ -85,7 +85,12 @@
 		 * the last one.
 		 */
 		loop?: boolean;
-		/** When the user types a character, the focus moves to the option whose text agrees with it. */
+		/**
+		 * When the user types a character, the focus moves to the option whose text agrees with it.
+		 *
+		 * The default is `true`. With `disableFocusHandling`, the default is `false`, because the
+		 * characters go to the element that has the focus, for example a combobox input.
+		 */
 		typeahead?: boolean;
 		/**
 		 * Makes only the rows near the viewport, and not all of the rows.
@@ -127,7 +132,7 @@
 		onChange,
 		disableFocusHandling = false,
 		loop = false,
-		typeahead = false,
+		typeahead,
 		virtualizer,
 		context = $bindable(),
 		element = $bindable(),
@@ -172,7 +177,8 @@
 			return loop;
 		},
 		get typeahead() {
-			return typeahead;
+			// On by default, as the APG recommends; a virtual-focus host types into its own input.
+			return typeahead ?? !disableFocusHandling;
 		},
 		// Use function to capture initial value only (not reactive)
 		initialSelection: (() => parseSelection(value ?? defaultValue))(),
