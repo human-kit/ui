@@ -244,7 +244,9 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 	function reconcileOpen(changedValue?: AccordionValue, changeOptions?: { notify?: boolean }) {
 		if (isControlled) return;
 
-		const nextValues = new SvelteSet(openValues);
+		// Built only when something changes: every item registers through here at mount, and a
+		// new set per registration was most of the cost of a closed accordion.
+		let nextValues: SvelteSet<AccordionValue> | null = null;
 		let removedValue: AccordionValue | undefined;
 
 		for (const openValue of openValues) {
@@ -253,20 +255,20 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 				registeredItem?.isDisabled ||
 				(registeredItem === undefined && changedValue === openValue)
 			) {
-				nextValues.delete(openValue);
+				(nextValues ??= new SvelteSet(openValues)).delete(openValue);
 				removedValue = openValue;
 			}
 		}
 
-		if (disallowEmptySelection && nextValues.size === 0) {
+		if (disallowEmptySelection && (nextValues ?? openValues).size === 0) {
 			const fallbackValue =
 				removedValue === undefined ? getFirstEnabledValue() : getFallbackValueAfter(removedValue);
 			if (fallbackValue !== null) {
-				nextValues.add(fallbackValue);
+				(nextValues ??= new SvelteSet(openValues)).add(fallbackValue);
 			}
 		}
 
-		setOpen(nextValues, changeOptions);
+		if (nextValues) setOpen(nextValues, changeOptions);
 	}
 
 	function registerItem(
@@ -275,6 +277,14 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 	) {
 		const existingItem = items.get(value);
 		const isExisting = existingItem !== undefined;
+		const nextDisabled = Boolean(registerOptions.isDisabled);
+
+		// A second registration that only adds the element (the trigger does it once mounted)
+		// changes nothing a reader tracks: keep the entry, so the readers do not run again.
+		if (existingItem && existingItem.isDisabled === nextDisabled) {
+			existingItem.element = registerOptions.element;
+			return;
+		}
 
 		items.set(value, {
 			value,

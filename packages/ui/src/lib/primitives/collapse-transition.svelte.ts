@@ -49,8 +49,9 @@ export function createCollapseTransition(
 ): CollapseTransition {
 	let mounted = $state(open() || forceMount());
 	let status = $state<CollapseTransitionStatus>(undefined);
-	let height = $state<number | undefined>(undefined);
-	let width = $state<number | undefined>(undefined);
+	// A closed panel is hidden, so its measure is 0: start there instead of measuring it.
+	let height = $state<number | undefined>(open() ? undefined : 0);
+	let width = $state<number | undefined>(open() ? undefined : 0);
 
 	let panel: HTMLElement | null = null;
 	// Element actually measured/observed: the content when one is given (its natural size
@@ -66,6 +67,14 @@ export function createCollapseTransition(
 		if (!measured || status === 'ending') return;
 		height = exactSize(measured.scrollHeight, measured.getBoundingClientRect().height);
 		width = exactSize(measured.scrollWidth, measured.getBoundingClientRect().width);
+	}
+
+	// The observer starts with the first open: a `forceMount` panel keeps its content element,
+	// so no new `setPanel` call comes to start it.
+	function observe() {
+		if (!measured || resizeObserver) return;
+		resizeObserver = new ResizeObserver(() => measure());
+		resizeObserver.observe(measured);
 	}
 
 	function cancelRelease() {
@@ -104,6 +113,7 @@ export function createCollapseTransition(
 			// so the panel transitions to the open size.
 			releaseFrame = requestAnimationFrame(() => {
 				measure();
+				observe();
 				releaseFrame = requestAnimationFrame(() => {
 					if (open()) status = undefined;
 				});
@@ -147,12 +157,20 @@ export function createCollapseTransition(
 			const nextMeasured = content ?? panelElement ?? null;
 			if (nextPanel === panel && nextMeasured === measured) return;
 			resizeObserver?.disconnect();
+			resizeObserver = undefined;
 			panel = nextPanel;
 			measured = nextMeasured;
 			if (!measured) return;
+			// A closed panel at rest is `hidden`: a measure would force a layout to read 0, and an
+			// observer would watch a box that cannot change. A page of closed panels paid both per
+			// panel at mount. The open transition measures the content when it shows it.
+			if (!open() && status !== 'ending') {
+				height = 0;
+				width = 0;
+				return;
+			}
 			measure();
-			resizeObserver = new ResizeObserver(() => measure());
-			resizeObserver.observe(measured);
+			observe();
 		}
 	};
 }

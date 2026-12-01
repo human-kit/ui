@@ -21,7 +21,6 @@
 
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let rootRef: HTMLDivElement | null = $state(null);
 	let internalOpen = $state(untrack(() => defaultOpen));
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
@@ -60,15 +59,11 @@
 	});
 
 	context = collapsible;
-
-	$effect(() => {
-		element = rootRef;
-	});
 </script>
 
 <div
 	{...restProps}
-	bind:this={rootRef}
+	bind:this={element}
 	id={instanceId}
 	class={className}
 	data-collapsible-root="true"

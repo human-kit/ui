@@ -14,21 +14,16 @@
 	const accordion = useAccordionContext();
 	const item = useAccordionItemContext();
 
-	let headingRef: HTMLHeadingElement | null = $state(null);
 	const tag = $derived(`h${level}` as const);
 
 	const open = $derived(accordion.isOpen(item.value));
 	const disabled = $derived(accordion.isItemDisabled(item.value));
-
-	$effect(() => {
-		element = headingRef;
-	});
 </script>
 
 <svelte:element
 	this={tag}
 	{...restProps}
-	bind:this={headingRef}
+	bind:this={element}
 	class={className}
 	data-accordion-header="true"
 	data-open={open || undefined}
