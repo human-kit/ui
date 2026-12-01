@@ -20,6 +20,7 @@ Description: State container for tree focus, expansion, selection, typeahead, an
 | `selectionBehavior`      | `'toggle' \| 'replace'`                 | `'toggle'`  | Multi-selection behavior on press.                                                    |
 | `disabledBehavior`       | `'selection' \| 'all'`                  | `'all'`     | Whether disabled keys block only selection or all interaction.                        |
 | `selectionPropagation`   | `'none' \| 'descendants'`               | `'none'`    | Whether selecting a parent propagates through descendants.                            |
+| `partiallySelectedKeys`  | `Iterable<string \| number>`            | `undefined` | With `descendants`, closed branches to render mixed before their subtree registers.   |
 | `disallowEmptySelection` | `boolean`                               | `false`     | Prevents the selection state from becoming empty.                                     |
 | `items`                  | `Iterable<T>`                           | `undefined` | Dynamic top-level items.                                                              |
 | `children`               | `Snippet \| Snippet<[T]>`               | `undefined` | Static composition or dynamic item renderer.                                          |

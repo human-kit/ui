@@ -8,9 +8,12 @@
 	type Props = {
 		selectionPropagation?: 'none' | 'descendants';
 		defaultExpandedKeys?: string[];
-		selectedKeys?: Set<string | number>;
+		selectedKeys?: Iterable<string | number>;
 		/** Ids left out of the data, to remove a node after mount. */
 		hiddenIds?: string[];
+		partiallySelectedKeys?: string[];
+		virtual?: boolean;
+		onSelectionChange?: (keys: Set<string | number>) => void;
 		onContext?: (context: TreeContext) => void;
 	};
 
@@ -19,6 +22,9 @@
 		defaultExpandedKeys = [],
 		selectedKeys = $bindable(new Set()),
 		hiddenIds = [],
+		partiallySelectedKeys,
+		virtual = false,
+		onSelectionChange,
 		onContext
 	}: Props = $props();
 
@@ -54,14 +60,14 @@
 </script>
 
 {#snippet item(node: Node)}
-	<Tree.Item id={node.id} title={node.title}>
+	<Tree.Item id={node.id} title={node.title} style={virtual ? 'height: 24px' : undefined}>
 		<Mounts id={node.id} />
 		{#if node.children}
 			<Tree.Trigger aria-label={`Open ${node.title}`} data-testid={`trigger-${node.id}`}
 				>&gt;</Tree.Trigger
 			>
 		{/if}
-		<Tree.Checkbox aria-label={`Select ${node.title}`} />
+		<Tree.Checkbox aria-label={`Select ${node.title}`} data-testid={`checkbox-${node.id}`} />
 		<Tree.Label>{node.title}</Tree.Label>
 		{#if node.children}
 			<Tree.Children>
@@ -78,8 +84,14 @@
 	selectionMode="multiple"
 	{selectionPropagation}
 	{defaultExpandedKeys}
+	{partiallySelectedKeys}
+	{onSelectionChange}
 	bind:selectedKeys
 	bind:context
+	virtualizer={virtual ? { rowHeight: 24 } : undefined}
+	style={virtual
+		? 'height: 120px; overflow: auto; display: flex; flex-direction: column'
+		: undefined}
 >
 	{#each visible(nodes) as node (node.id)}
 		{@render item(node)}

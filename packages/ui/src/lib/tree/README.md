@@ -56,7 +56,8 @@ All public Tree part prop types are exported from the tree barrel, including `Tr
 - `Tree.Item` renders its content on the visible row. A hidden container registers the nodes. It runs the content of an item on the server and while hydrating, to learn which rows are branches. It also runs it on an open branch, to hold its children. The Tree parts render nothing there. Wrap any other markup, such as an icon, in `Tree.ItemContent` to do the same.
 - Use `Tree.Trigger` as the control that expands a node. Use `Tree.Checkbox` and `Tree.CheckboxIndicator` as the controls that select a node.
 - `Tree.Item` is the true `treeitem` element. It shows the focus, hover, selection, and pressed states on the item.
-- The children of a closed branch are not mounted until it opens. Their selected and expanded keys are kept while they are out of sight. With `selectionPropagation="descendants"` every branch stays mounted, so a selection reaches descendants that were never shown.
+- The children of a closed branch are not mounted until it opens. Their selected and expanded keys are kept while they are out of sight.
+- With `selectionPropagation="descendants"`, a closed branch mounts its subtree, hidden, when a selection reaches it. After the first paint, the rest of the tree registers in small steps while the browser is idle. Then a closed branch with selected nodes deep inside it turns mixed. To render it mixed on the server too, give its key in `partiallySelectedKeys`.
 
 ## Long trees
 

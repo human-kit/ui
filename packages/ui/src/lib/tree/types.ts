@@ -60,6 +60,14 @@ export type TreeRootProps<T extends object = object> = Omit<
 	selectionBehavior?: TreeSelectionBehavior;
 	disabledBehavior?: TreeDisabledBehavior;
 	selectionPropagation?: TreeSelectionPropagation;
+	/**
+	 * With `selectionPropagation="descendants"`, the keys of the closed branches that start
+	 * partly selected, for a selection that holds nodes deep inside them. The children of a
+	 * closed branch register after the first paint. Without this hint, such a branch is
+	 * unchecked on the server, and it becomes mixed when its subtree registers. A hint stops
+	 * counting when the branch's subtree is registered, or when every selected key is.
+	 */
+	partiallySelectedKeys?: Iterable<TreeNodeId>;
 	disallowEmptySelection?: boolean;
 	items?: Iterable<T>;
 	children?: Snippet | Snippet<[T]>;

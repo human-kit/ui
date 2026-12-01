@@ -51,11 +51,16 @@
 	// The item's markup runs in the hidden pass only to find what sits under it, and its row
 	// draws it again. So it runs there on the first render, where the server needs to know which
 	// rows are branches before it writes them, and while the branch is open, to mount the
-	// children. A closed branch mounts nothing below it, unless descendant propagation needs the
-	// whole collection.
+	// children. A closed branch mounts nothing below it, unless descendant propagation needs its
+	// subtree: for a selection that reaches it, or once the background registration gets there.
 	const firstRenderPass = registers && untrack(() => tree.claimInitialProbe());
+	const childMountFlag = registers
+		? untrack(() => tree.claimChildMountFlag(resolvedId, parentId, firstRenderPass))
+		: undefined;
 	const mountsChildren = $derived(
-		registers && (tree.isExpanded(resolvedId) || tree.selectionPropagation === 'descendants')
+		registers &&
+			(tree.isExpanded(resolvedId) ||
+				(tree.selectionPropagation === 'descendants' && !!childMountFlag?.value))
 	);
 	const runsMarkup = $derived(firstRenderPass || mountsChildren);
 
