@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { AVATAR_MORE, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import type { AvatarCountProps } from '../types.js';
 	import { useAvatarGroupContext } from '../group/context.js';
@@ -23,7 +23,7 @@
 	const localeContext = useLocaleContextOptional();
 	const localeStore = localeContext?.locale;
 	const ariaLabel = $derived(
-		ariaLabelProp ?? resolveLocalizedString($localeStore, 'avatar.more', { count: group.overflow })
+		ariaLabelProp ?? localize($localeStore, AVATAR_MORE, { count: group.overflow })
 	);
 
 	let countRef: HTMLSpanElement | null = $state(null);

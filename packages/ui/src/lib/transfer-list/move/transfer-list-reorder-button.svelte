@@ -3,7 +3,11 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { readable } from 'svelte/store';
 	import { ButtonRoot } from '../../button/index.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		TRANSFER_LIST_MOVE_DOWN,
+		TRANSFER_LIST_MOVE_UP,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { useTransferListContext } from '../root/context.js';
 
@@ -47,10 +51,7 @@
 	const disabled = $derived(!ctx.canReorder(direction));
 
 	const defaultLabel = $derived(
-		resolveLocalizedString(
-			$localeStore,
-			direction === 'up' ? 'transferList.moveUp' : 'transferList.moveDown'
-		)
+		localize($localeStore, direction === 'up' ? TRANSFER_LIST_MOVE_UP : TRANSFER_LIST_MOVE_DOWN)
 	);
 
 	let buttonRef = $state<HTMLButtonElement | null>(null);

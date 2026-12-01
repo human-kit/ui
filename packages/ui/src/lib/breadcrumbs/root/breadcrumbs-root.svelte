@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { BREADCRUMBS_LABEL, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import type { BreadcrumbsRootProps } from '../types.js';
 	import { setBreadcrumbsContext, type BreadcrumbsContext } from './context.js';
@@ -31,9 +31,7 @@
 	const localeContext = useLocaleContextOptional();
 	const emptyLocaleStore = readable<string | undefined>(undefined);
 	const localeStore = localeContext?.locale ?? emptyLocaleStore;
-	const ariaLabel = $derived(
-		ariaLabelProp ?? resolveLocalizedString($localeStore, 'breadcrumbs.label')
-	);
+	const ariaLabel = $derived(ariaLabelProp ?? localize($localeStore, BREADCRUMBS_LABEL));
 
 	let navRef: HTMLElement | null = $state(null);
 	let ids = $state<string[]>([]);

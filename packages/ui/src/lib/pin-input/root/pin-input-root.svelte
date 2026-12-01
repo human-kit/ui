@@ -2,7 +2,12 @@
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { dev } from '../../internal/environment.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		PIN_INPUT_CHARACTER_LABEL,
+		PIN_INPUT_DIGIT_LABEL,
+		PIN_INPUT_LABEL,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
 	import type { PinInputRootProps } from '../types.js';
@@ -275,8 +280,8 @@
 			return currentValue[index] ?? '';
 		},
 		getCellLabel(index) {
-			const key = type === 'numeric' ? 'pinInput.digitLabel' : 'pinInput.characterLabel';
-			return resolveLocalizedString(resolvedLocale, key, {
+			const key = type === 'numeric' ? PIN_INPUT_DIGIT_LABEL : PIN_INPUT_CHARACTER_LABEL;
+			return localize(resolvedLocale, key, {
 				index: index + 1,
 				count: resolvedLength
 			});
@@ -301,9 +306,7 @@
 	setPinInputContext(pinInputContext);
 	context = pinInputContext;
 
-	const defaultLabel = $derived(
-		otp ? resolveLocalizedString(resolvedLocale, 'pinInput.label') : undefined
-	);
+	const defaultLabel = $derived(otp ? localize(resolvedLocale, PIN_INPUT_LABEL) : undefined);
 	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
 </script>
 

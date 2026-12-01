@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { COLOR_PICKER_EYE_DROPPER, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { useColorPickerContext } from '../root/context.js';
 	import type { ColorPickerEyeDropperProps } from '../types.js';
@@ -37,7 +37,7 @@
 		element = buttonRef;
 	});
 
-	const defaultLabel = $derived(resolveLocalizedString($localeStore, 'colorPicker.eyeDropper'));
+	const defaultLabel = $derived(localize($localeStore, COLOR_PICKER_EYE_DROPPER));
 
 	async function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLElement }) {
 		onclick?.(event as never);

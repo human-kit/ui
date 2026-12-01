@@ -2,7 +2,7 @@
 	import { readable } from 'svelte/store';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { SEARCH_FIELD_CLEAR, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
@@ -93,7 +93,7 @@
 
 	const isEmpty = $derived(currentValue === '');
 	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalid)));
-	const clearAriaLabel = $derived(resolveLocalizedString($localeStore, 'searchField.clear'));
+	const clearAriaLabel = $derived(localize($localeStore, SEARCH_FIELD_CLEAR));
 
 	$effect(() => {
 		if (!disabled) return;

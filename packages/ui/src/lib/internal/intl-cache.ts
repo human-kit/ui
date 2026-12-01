@@ -30,10 +30,3 @@ export function getNumberFormat(
 		numberFormats.get(key) ?? remember(numberFormats, key, new Intl.NumberFormat(locale, options))
 	);
 }
-
-let defaultLocale: string | undefined;
-
-/** The locale of the runtime, as `Intl.DateTimeFormat().resolvedOptions().locale`, read once. */
-export function getDefaultLocale(): string {
-	return (defaultLocale ??= new Intl.DateTimeFormat().resolvedOptions().locale);
-}

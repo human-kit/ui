@@ -3,7 +3,7 @@
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { dev } from '../../internal/environment.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { SELECT_PLACEHOLDER, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import {
 		focusWithModality,
@@ -93,9 +93,7 @@
 	});
 
 	const effectiveCloseOnSelect = $derived(closeOnSelect ?? selectionMode === 'single');
-	const resolvedPlaceholder = $derived(
-		placeholder ?? resolveLocalizedString($localeStore, 'select.placeholder')
-	);
+	const resolvedPlaceholder = $derived(placeholder ?? localize($localeStore, SELECT_PLACEHOLDER));
 
 	if (dev) {
 		$effect(() => {
