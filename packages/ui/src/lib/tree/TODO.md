@@ -14,7 +14,7 @@ Ship a stable `Tree` v1 with accessible hierarchical navigation, expansion, sele
 
 - [ ] [M][P1][Area: Performance][Owner: Unassigned][Target: TBD] Replace store-backed version counters in `TreeContext` with rune-native state once the v1 API is stable.
 - [ ] [M][P1][Area: Performance][Owner: Unassigned][Target: v1] Split structural cache invalidation from focus/selection updates so `visibleNodesCache` and focusable navigation do not rebuild the full visible tree on every arrow-key or selection change in large datasets.
-- [ ] [S][P2][Area: Performance][Owner: Unassigned][Target: TBD] Evaluate virtualization primitives for very large trees without breaking roving focus or descendant selection.
+- [x] [S][P2][Area: Performance][Owner: Unassigned][Target: TBD] Evaluate virtualization primitives for very large trees without breaking roving focus or descendant selection. Shipped as the opt-in `virtualizer` prop on `Tree.Root`.
 
 ### Features
 

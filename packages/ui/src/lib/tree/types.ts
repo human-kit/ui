@@ -72,6 +72,12 @@ export type TreeRootProps<T extends object = object> = Omit<
 	 * The default is none.
 	 */
 	itemTransition?: TreeItemTransition;
+	/**
+	 * Render only the rows near the viewport. Every row must be `rowHeight` pixels tall, and the
+	 * root must be the scroller: give it a height and `overflow: auto`. Sections are not rendered
+	 * in this mode, and `itemTransition` is ignored, since rows mount as they scroll in.
+	 */
+	virtualizer?: { rowHeight: number; overscan?: number };
 	class?: string;
 	context?: TreeContext;
 	element?: HTMLElement;
