@@ -24,9 +24,12 @@
 	const tree = useTreeContext();
 	const levelContext = useTreeLevelContext();
 	const renderMode = getTreeRenderMode();
-	const parentCollector = getTreeItemBuildContext();
+	const parentItem = getTreeItemBuildContext();
+	// The item registers in the tree's hidden pass. Inside a visible row it only tells the row it
+	// has children: the row itself is drawn by the root.
+	const registers = renderMode === 'collect';
 
-	let hasChildItems = false;
+	const releaseParent = parentItem?.retainChildren();
 
 	const resolvedId: TreeNodeId = untrack(() =>
 		id !== undefined
@@ -38,54 +41,66 @@
 	const parentId = untrack(() => levelContext.parentId);
 	const sectionId = untrack(() => levelContext.sectionId);
 	const level = untrack(() => levelContext.level);
-	const resolvedTextValue = $derived(
-		textValue ?? title ?? (typeof value === 'string' ? value : undefined) ?? String(resolvedId)
-	);
-
-	if (renderMode === 'collect') {
-		parentCollector?.markHasChildren();
+	function getTextValue() {
+		return (
+			textValue ?? title ?? (typeof value === 'string' ? value : undefined) ?? String(resolvedId)
+		);
 	}
 
-	setTreeLevelContext({
-		parentId: resolvedId,
-		sectionId,
-		level: level + 1
-	});
+	let destroyed = false;
+	// The item's markup runs in the hidden pass only to find what sits under it, and its row
+	// draws it again. So it runs there on the first render, where the server needs to know which
+	// rows are branches before it writes them, and while the branch is open, to mount the
+	// children. A closed branch mounts nothing below it, unless descendant propagation needs the
+	// whole collection.
+	const firstRenderPass = registers && untrack(() => tree.claimInitialProbe());
+	const mountsChildren = $derived(
+		registers && (tree.isExpanded(resolvedId) || tree.selectionPropagation === 'descendants')
+	);
+	const runsMarkup = $derived(firstRenderPass || mountsChildren);
 
-	setTreeItemBuildContext({
-		markHasChildren: () => {
-			hasChildItems = true;
-		}
-	});
-
-	function syncNodeRegistration() {
-		tree.registerNode({
+	function getRegistration() {
+		return {
 			id: resolvedId,
 			parentId,
 			sectionId,
 			level,
-			textValue: resolvedTextValue,
+			textValue: getTextValue(),
 			disabled,
-			hasChildren: hasChildItems,
+			hasChildren: false,
 			render: children,
 			className,
 			domProps: restProps
+		};
+	}
+
+	if (registers) {
+		setTreeLevelContext({ parentId: resolvedId, sectionId, level: level + 1 });
+		setTreeItemBuildContext({
+			retainChildren: () => {
+				const release = tree.retainChildren(resolvedId);
+				// Read once the current update settles: a part that leaves with the hidden pass
+				// of a closed branch says nothing about whether the node still has children.
+				return () => queueMicrotask(() => release(!destroyed && runsMarkup));
+			},
+			shouldMountChildren: () => mountsChildren
+		});
+		tree.registerNode(untrack(getRegistration));
+
+		$effect(() => {
+			tree.registerNode(getRegistration());
+			// Children that closed with this branch and did not come back with it are gone.
+			if (mountsChildren) queueMicrotask(() => tree.pruneHiddenChildren(resolvedId));
 		});
 	}
 
-	function registerNodeAfterChildren() {
-		syncNodeRegistration();
-		return '';
-	}
-
 	onDestroy(() => {
-		tree.unregisterNode(resolvedId);
+		destroyed = true;
+		releaseParent?.();
+		if (registers) tree.releaseNode(resolvedId);
 	});
 </script>
 
-{#if renderMode === 'collect'}
-	{#if children}
-		{@render children()}
-	{/if}
-	{registerNodeAfterChildren()}
+{#if runsMarkup}
+	{@render children?.()}
 {/if}

@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import {
 		focusWithModality,
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { setTreeItemContext } from './context.js';
+	import { setTreeItemBuildContext } from './build-context.js';
 	import { setTreeRenderMode } from '../root/render-mode.js';
 	import { useTreeContext, type TreeVisibleNode } from '../root/context.svelte.js';
 	import type { TreeItemTransition } from '../types.js';
@@ -25,6 +26,16 @@
 
 	setTreeRenderMode('display');
 
+	let rowDestroyed = false;
+	// The row is where the item's markup runs for good: its `Tree.Children` is what says the node
+	// is a branch, even when the hidden pass never ran that markup.
+	setTreeItemBuildContext({
+		retainChildren: () => {
+			const release = tree.retainChildren(nodeId);
+			return () => queueMicrotask(() => release(!rowDestroyed));
+		}
+	});
+
 	let elementRef = $state<HTMLElement>();
 	let labelElementRef = $state<HTMLElement>();
 	let isHovered = $state(false);
@@ -41,6 +52,7 @@
 	// The tree context is fine-grained reactive: these calls read `$state`
 	// internally, so the deriveds subscribe to exactly what they use.
 	const isExpanded = $derived(tree.isExpanded(nodeId));
+	const hasChildren = $derived(tree.hasChildren(nodeId));
 	const isSelected = $derived(tree.isSelected(nodeId));
 	const isFocused = $derived(tree.getFocusedId() === nodeId);
 	const isDisabled = $derived(tree.isDisabled(nodeId, nodeDisabled));
@@ -118,10 +130,10 @@
 			syncLabelTextFromDom();
 		},
 		getTextValue: () => getResolvedLabel(),
-		hasChildren: () => node.hasChildren,
+		hasChildren: () => hasChildren,
 		isExpanded: () => tree.isExpanded(nodeId),
 		toggleExpansion: () => {
-			if (node.hasChildren) {
+			if (hasChildren) {
 				tree.toggleNodeExpansion(nodeId);
 			}
 		},
@@ -288,7 +300,12 @@
 		}
 	}
 
+	onMount(() => {
+		tree.confirmChildren(nodeId);
+	});
+
 	onDestroy(() => {
+		rowDestroyed = true;
 		tree.setNodeElement(nodeId, undefined);
 		if (tree.getFocusedElement() === elementRef) {
 			tree.setFocusedElement(null);
@@ -304,7 +321,7 @@
 		id: `${tree.instanceId ? `${tree.instanceId}-` : ''}tree-item-${nodeId}`,
 		'data-tree-item': 'true',
 		class: node.className,
-		'aria-expanded': node.hasChildren ? isExpanded : undefined,
+		'aria-expanded': hasChildren ? isExpanded : undefined,
 		// In multiple mode the container declares aria-multiselectable, so rows
 		// must expose aria-selected too; aria-checked stays alongside as the
 		// tri-state (mixed) signal.
@@ -316,14 +333,14 @@
 		'aria-posinset': node.posInSet,
 		tabindex: isFocused ? 0 : -1,
 		'data-level': String(nodeLevel),
-		'data-expanded': node.hasChildren && isExpanded ? true : undefined,
+		'data-expanded': hasChildren && isExpanded ? true : undefined,
 		'data-selected': isSelected || undefined,
 		'data-focused': isFocused || undefined,
 		'data-focus-visible': focusVisible || undefined,
 		'data-hovered': isHovered || undefined,
 		'data-pressed': isPressedComputed || undefined,
 		'data-disabled': isDisabled || undefined,
-		'data-has-child-items': node.hasChildren || undefined,
+		'data-has-child-items': hasChildren || undefined,
 		'data-selection-mode': selectionMode !== 'none' ? selectionMode : undefined,
 		'data-selection-state': selectionMode !== 'none' ? selectionState : undefined,
 		style: `padding-inline-start: calc((${nodeLevel} - 1) * var(--tree-indent-size, 1rem));`,

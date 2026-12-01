@@ -1,0 +1,22 @@
+{
+	"tree": "virtual",
+	"case": "collapsed",
+	"ssrKB": 1115,
+	"ssrCommentKB": 1074.6,
+	"ssrRows": 20,
+	"hydrateMs": 707.6,
+	"hydrationJumpPx": 38,
+	"hydrationWarnings": 0,
+	"hydratedDomElements": 109,
+	"hydratedDomComments": 130357,
+	"mountMs": 1548.2,
+	"rows": 21,
+	"contentMounts": 5421,
+	"domElements": 109,
+	"domComments": 80267,
+	"toggleOneMs": 6.3,
+	"expandAllMs": 14.9,
+	"scrollStepMedianMs": 3.6,
+	"scrollStepP95Ms": 5,
+	"scrollStepMaxMs": 26.8
+}

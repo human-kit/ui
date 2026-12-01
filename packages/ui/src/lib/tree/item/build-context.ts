@@ -3,7 +3,13 @@ import { getContext, setContext } from 'svelte';
 const TREE_ITEM_BUILD_KEY = Symbol('tree-item-build');
 
 export type TreeItemBuildContext = {
-	markHasChildren: () => void;
+	/**
+	 * Records that a `Tree.Children` (or a nested item) sits in the item. The returned function
+	 * lets go of it when that part unmounts.
+	 */
+	retainChildren: () => () => void;
+	/** Whether the nested items mount now. Only the hidden registration pass mounts them. */
+	shouldMountChildren?: () => boolean;
 };
 
 export function setTreeItemBuildContext(context: TreeItemBuildContext) {
