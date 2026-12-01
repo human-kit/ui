@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.9.2",
+		"date": "2026-12-01T23:48:51.796Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 188,
+						"prUrl": "https://github.com/human-kit/ui/pull/188",
+						"html": "<p>Tree: with <code>selectionPropagation=&quot;descendants&quot;</code>, the children of a closed branch are no longer mounted on the first render either. Checking or unchecking a closed branch mounts only that branch, hidden, and emits the same keys as before. After the first paint, the rest of the tree registers in small steps while the browser is idle, so a closed branch with selected nodes deep inside it turns mixed. The new <code>partiallySelectedKeys</code> prop renders such branches mixed on the server. On a tree of 5406 nodes with every branch closed, the server sends 12 KB of HTML instead of 1135 KB, and the tree hydrates in 17 ms instead of 720 ms.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.9.1",
-		"date": "2026-12-01T22:18:22.247Z",
+		"date": "2026-12-01T19:24:32-03:00",
 		"sections": [
 			{
 				"type": "Patch",
