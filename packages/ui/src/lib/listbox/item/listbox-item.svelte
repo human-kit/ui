@@ -441,6 +441,9 @@
 
 	// Keyboard is handled by parent container
 	function handleKeydown(event: KeyboardEvent) {
+		// In a virtualized list the root's own handler runs first and may move the window: by the
+		// time the event reaches this row, the row can be gone, with its state torn down.
+		if (!elementRef?.isConnected) return;
 		trackInteractionModality(event, elementRef);
 		if (isFocusedComputed) {
 			isHovered = false;

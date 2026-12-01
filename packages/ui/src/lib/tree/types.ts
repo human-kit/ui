@@ -104,6 +104,11 @@ export type TreeChildrenProps = Omit<
 	class?: string;
 };
 
+/** Markup of the visible row that is not a Tree part: icons, badges, counts. */
+export type TreeItemContentProps = {
+	children?: Snippet;
+};
+
 export type TreeLabelProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
 	children?: Snippet;
 	class?: string;

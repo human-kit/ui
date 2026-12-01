@@ -7,6 +7,7 @@ export type {
 	TreeItemTransition,
 	TreeChildrenProps,
 	TreeLabelProps,
+	TreeItemContentProps,
 	TreeRootProps,
 	TreeSectionProps,
 	TreeSelectionPropagation,
@@ -23,6 +24,7 @@ export { default as TreeHeader } from './header/tree-header.svelte';
 export { default as TreeItem } from './item/tree-item.svelte';
 export { default as TreeChildren } from './children/tree-children.svelte';
 export { default as TreeLabel } from './label/tree-label.svelte';
+export { default as TreeItemContent } from './item-content/tree-item-content.svelte';
 export { default as TreeTrigger } from './trigger/tree-trigger.svelte';
 export { default as TreeCheckbox } from './checkbox/tree-checkbox.svelte';
 export { default as TreeCheckboxIndicator } from './checkbox-indicator/tree-checkbox-indicator.svelte';
