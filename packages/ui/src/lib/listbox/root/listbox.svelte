@@ -2,11 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, tick, untrack } from 'svelte';
-	import {
-		createListBoxContext,
-		type ListBoxContext,
-		type ScrollIndexOptions
-	} from './context.js';
+	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
 	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
@@ -473,14 +469,20 @@
 		}
 	}
 
-	async function scrollIndexIntoView(index: number, options?: ScrollIndexOptions): Promise<boolean> {
+	async function scrollIndexIntoView(
+		index: number,
+		options?: ScrollIndexOptions
+	): Promise<boolean> {
 		cancelSettle();
 		const landed = await scrollTo(index, options?.align);
 		if (landed && options?.settle) void settleIndexInView(index, options.align);
 		return landed;
 	}
 
-	async function scrollTo(index: number, align: 'nearest' | 'center' | undefined): Promise<boolean> {
+	async function scrollTo(
+		index: number,
+		align: 'nearest' | 'center' | undefined
+	): Promise<boolean> {
 		// Nothing to compute before the first measurement: a zero row height or an unmeasured
 		// viewport would send the list to an offset with no rows in it, which is what a blank
 		// list is.

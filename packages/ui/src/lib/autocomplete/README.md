@@ -56,8 +56,8 @@ The inner list holds the selection. Put `selectionMode`, `value`, `defaultValue`
 ## Long lists
 
 For thousands of items, give the array to the root and a `virtualizer` to the list. The
-root filters the array itself, because an item that is not rendered cannot hide itself, and
-the keys walk the filtered array, so they reach rows that are not in the DOM. Every row has
+root filters the array itself, because an item that is not rendered cannot hide itself.
+The keys walk the filtered array, so they reach rows that are not in the DOM. Every row has
 the same height, and the list is the element that scrolls.
 
 ```svelte
@@ -74,8 +74,8 @@ the same height, and the list is the element that scrolls.
 </Autocomplete.Root>
 ```
 
-`getItemKey` and `getItemText` on the root read the key and the text of an item, when they
-are not its `id` and its `textValue`, `label` or `name`.
+`getItemKey` and `getItemText` on the root read the key and the text of an item. Use them
+when these are not its `id` and its `textValue`, `label` or `name`.
 
 ## Keyboard
 

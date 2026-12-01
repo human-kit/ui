@@ -240,9 +240,7 @@ describe('ComboBox.List (virtualized)', () => {
 		await screen.getByTestId('outside').click();
 		await input.click();
 
-		await expect
-			.poll(() => input.element().getAttribute('aria-activedescendant'))
-			.toMatch(/-400$/);
+		await expect.poll(() => input.element().getAttribute('aria-activedescendant')).toMatch(/-400$/);
 		await expect.poll(() => visibleOptionCount()).toBeGreaterThan(0);
 		await expect
 			.poll(() => renderedOptions().map((option) => option.textContent?.trim()))
@@ -250,9 +248,7 @@ describe('ComboBox.List (virtualized)', () => {
 
 		// The arrows carry on from the selection, not from the top.
 		await userEvent.keyboard('{ArrowDown}');
-		await expect
-			.poll(() => input.element().getAttribute('aria-activedescendant'))
-			.toMatch(/-401$/);
+		await expect.poll(() => input.element().getAttribute('aria-activedescendant')).toMatch(/-401$/);
 	});
 
 	// A new filter is a new list: the scroll left from the last one pointed into the middle
@@ -268,9 +264,7 @@ describe('ComboBox.List (virtualized)', () => {
 		await userEvent.fill(input.element() as HTMLInputElement, 'Opción 01');
 		const listbox = document.querySelector<HTMLElement>('[role="listbox"]')!;
 		await expect.poll(() => listbox.scrollTop).toBe(0);
-		await expect
-			.poll(() => renderedOptions()[0]?.textContent?.trim())
-			.toBe('Opción 0100');
+		await expect.poll(() => renderedOptions()[0]?.textContent?.trim()).toBe('Opción 0100');
 		await expect.poll(() => visibleOptionCount()).toBeGreaterThan(0);
 	});
 });

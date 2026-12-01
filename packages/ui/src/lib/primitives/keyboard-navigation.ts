@@ -368,7 +368,11 @@ export function createKeyboardNavigation(
 		return current;
 	}
 
-	function focusCollectionEnd(collection: NavigationCollection, end: 'first' | 'last', intent?: NavigationIntent) {
+	function focusCollectionEnd(
+		collection: NavigationCollection,
+		end: 'first' | 'last',
+		intent?: NavigationIntent
+	) {
 		const keys = collection.keys();
 		const ordered = end === 'first' ? keys : [...keys].reverse();
 		const target = ordered.find((key) => !collection.isDisabled(key));
@@ -380,7 +384,11 @@ export function createKeyboardNavigation(
 	 * the window, or rendered but out of view: the browser scrolls a focused row only until a
 	 * part of it shows, and a step that walked the DOM stopped at the last rendered row.
 	 */
-	function stepCollection(collection: NavigationCollection, step: 1 | -1, intent?: NavigationIntent) {
+	function stepCollection(
+		collection: NavigationCollection,
+		step: 1 | -1,
+		intent?: NavigationIntent
+	) {
 		const keys = collection.keys();
 		if (keys.length === 0) return;
 		const current = getCurrentKey();
