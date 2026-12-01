@@ -1,5 +1,11 @@
 # @human-kit/ui
 
+## 1.9.1
+
+### Patch Changes
+
+- [#186](https://github.com/human-kit/ui/pull/186) [`4b35578`](https://github.com/human-kit/ui/commit/4b35578481157714d3b9047d080bff0eea71f45a) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Tree: the children of a closed branch are no longer mounted until it opens, and each item now mounts once instead of twice. A tree of 5400 nodes with every branch closed sends 859 KB of HTML instead of 1815 KB, hydrates in about a third of the time, and mounts 600 item contents instead of 6000. A virtualized tree only renders the rows near the viewport on the server too, and no longer jumps 2px per row when it hydrates. Selected and expanded keys under a closed branch are kept. With `selectionPropagation="descendants"` every branch stays mounted, as before, so a selection still reaches descendants that were never shown.
+
 ## 1.9.0
 
 ### Minor Changes
