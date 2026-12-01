@@ -108,6 +108,17 @@ describe('the sections and the search', () => {
 		assert.equal(extractSection(DIALOG, 'Keyboard'), null);
 	});
 
+	it('gives no section for a blank heading', () => {
+		assert.equal(extractSection(DIALOG, '   '), null);
+		assert.equal(extractSection(DIALOG, ''), null);
+	});
+
+	it('prefers an exact heading to one that starts with the text', () => {
+		const page = '# Form\n\n## Validation rules\n\nRules.\n\n## Validation\n\nThe basics.\n';
+		assert.ok(extractSection(page, 'validation')?.includes('The basics.'));
+		assert.ok(extractSection(page, 'valid')?.includes('Rules.'));
+	});
+
 	it('puts the page with all of the words first', () => {
 		const pages = parseIndex(INDEX);
 		const texts = new Map([
@@ -134,6 +145,15 @@ describe('the source', () => {
 		assert.match(docs.describeSource(), /9\.9\.9/);
 		assert.equal((await docs.pages()).length, 4);
 		assert.match(await docs.page('dialog'), /A modal pattern/);
+	});
+
+	it('searches the other pages when a page in the index has no file', async () => {
+		const docs = new Docs({ cwd: dirs.root });
+		rmSync(join(docs.source.dir, 'chart-bar.md'));
+		const texts = await docs.texts();
+		assert.equal(texts.size, 3);
+		assert.ok(!texts.has('chart-bar'));
+		assert.match(texts.get('dialog') ?? '', /A modal pattern/);
 	});
 
 	it('uses the site when the package is not installed', async () => {

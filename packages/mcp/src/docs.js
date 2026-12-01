@@ -101,8 +101,9 @@ export function resolvePage(pages, name) {
 
 /**
  * The text of one h2 section of a page, with its heading. The match on the
- * heading ignores the case, and `api` finds "API reference". Null when the
- * page has no such section.
+ * heading ignores the case. An exact heading wins; when there is none, the
+ * first heading that starts with the text matches, so `api` finds "API
+ * reference". Null for a blank heading or when the page has no such section.
  *
  * @param {string} markdown
  * @param {string} heading
@@ -110,10 +111,11 @@ export function resolvePage(pages, name) {
  */
 export function extractSection(markdown, heading) {
 	const wanted = heading.trim().toLowerCase();
+	if (!wanted) return null;
 	const lines = markdown.split(/\r?\n/);
-	const start = lines.findIndex(
-		(line) => line.startsWith('## ') && line.slice(3).trim().toLowerCase().startsWith(wanted)
-	);
+	const headingOf = (line) => (line.startsWith('## ') ? line.slice(3).trim().toLowerCase() : null);
+	let start = lines.findIndex((line) => headingOf(line) === wanted);
+	if (start === -1) start = lines.findIndex((line) => headingOf(line)?.startsWith(wanted));
 	if (start === -1) return null;
 	let end = lines.findIndex((line, index) => index > start && line.startsWith('## '));
 	if (end === -1) end = lines.length;
@@ -238,7 +240,11 @@ export class Docs {
 	async texts() {
 		const pages = await this.pages();
 		if (this.source.kind === 'local') {
-			return new Map(await Promise.all(pages.map(async (p) => [p.slug, await this.page(p.slug)])));
+			// A page in the index with no file must not break the search of the others.
+			const read = await Promise.allSettled(
+				pages.map(async (p) => /** @type {[string, string]} */ ([p.slug, await this.page(p.slug)]))
+			);
+			return new Map(read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : [])));
 		}
 		const full = await this.cached('full', () => this.get('/llms-full.txt'));
 		const texts = new Map();

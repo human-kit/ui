@@ -9,7 +9,7 @@
 // Those modules read the content with `import.meta.glob`, so they need Vite.
 // The script starts a Vite server in middleware mode: it loads the modules and
 // listens on no port. The folder is a build output, so it is not in git
-// (packages/ui/.gitignore). `pnpm run build` writes it before each publish.
+// (the root .gitignore). `pnpm run build` writes it before each publish.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';

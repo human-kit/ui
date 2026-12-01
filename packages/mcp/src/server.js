@@ -1,9 +1,10 @@
 // The MCP server: three tools on top of the documentation in ./docs.js.
+import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { Docs, extractSection, resolvePage, searchPages, sectionNames } from './docs.js';
 
-const VERSION = '0.1.0';
+const { version: VERSION } = createRequire(import.meta.url)('../package.json');
 
 /** @param {string} text */
 const reply = (text) => ({ content: [{ type: 'text', text }] });
@@ -76,7 +77,7 @@ export function createServer(docs = new Docs()) {
 				};
 			}
 			const markdown = await docs.page(page.slug);
-			if (!section) return reply(`${docs.describeSource()}\n\n${markdown}`);
+			if (!section?.trim()) return reply(`${docs.describeSource()}\n\n${markdown}`);
 			const text = extractSection(markdown, section);
 			if (text) return reply(text);
 			return {
