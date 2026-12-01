@@ -5,6 +5,7 @@
 	import { createListBoxContext, type ListBoxContext } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
+	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
 
 	/**
 	 * Props for the ListBox component.
@@ -31,6 +32,13 @@
 		 * stops at the scroll position of the user.
 		 */
 		getItemKey?: (item: T) => string | number;
+		/**
+		 * Reads the text of an item, for the typeahead of a virtualized list. The typeahead searches
+		 * the whole array there, and most of the rows are not in the DOM to read their text from.
+		 *
+		 * Without it, the component reads `textValue`, `label` or `name` from the item, in that order.
+		 */
+		getItemText?: (item: T) => string;
 		/** The keys of the items that must be disabled. The user cannot select them. */
 		disabledKeys?: Iterable<string | number>;
 		/** The selection mode: 'single' permits one selection, and 'multiple' permits more than one. */
@@ -104,6 +112,7 @@
 		emptyPlaceholder = 'No items selected',
 		items,
 		getItemKey,
+		getItemText,
 		disabledKeys,
 		selectionMode = 'single',
 		value = $bindable(),
@@ -470,6 +479,83 @@
 		ctx.setOrderedKeys(() => itemsArray.map(read));
 		return () => ctx.setOrderedKeys(null);
 	});
+
+	function readItemText(item: T, key: string | number): string {
+		if (getItemText) return getItemText(item);
+		const record = item as Record<string, unknown>;
+		for (const field of ['textValue', 'label', 'name']) {
+			const text = record[field];
+			if (typeof text === 'string') return text;
+		}
+		return ctx.items.get(key)?.textValue ?? String(key);
+	}
+
+	function findOption(key: string | number): HTMLElement | undefined {
+		if (!listboxElement) return undefined;
+		return Array.from(
+			listboxElement.querySelectorAll<HTMLElement>('[role="option"][data-item-id]')
+		).find((option) => option.dataset.itemId === String(key));
+	}
+
+	/** Index of every key, for a virtualized list. Derived lazily: only the keyboard reads it. */
+	const indexByKey = $derived.by(() => {
+		const read = getItemKey;
+		if (!isVirtual || !read) return null;
+		return new Map(itemsArray.map((item, index) => [read(item), index]));
+	});
+
+	/** Bumped by every call, so a slow scroll cannot focus a row after a newer key won. */
+	let focusRequest = 0;
+
+	/**
+	 * Focuses a key of the whole collection: scrolls its row into the window, waits for it to
+	 * mount, and then focuses it. It retries over a few frames, because the first scroll of a
+	 * list that just opened can come before the list has measured its rows.
+	 */
+	async function focusKey(
+		key: string | number,
+		options?: { intent?: NavigationIntent; align?: 'nearest' | 'center' }
+	): Promise<boolean> {
+		const request = ++focusRequest;
+		if (!indexByKey) {
+			ctx.keyboardNav.focusById(key, options?.intent);
+			return findOption(key) !== undefined;
+		}
+		const index = indexByKey?.get(key) ?? -1;
+		if (index === -1) return false;
+
+		for (let attempt = 0; attempt < 6; attempt += 1) {
+			const landed = await scrollIndexIntoView(index, { align: options?.align });
+			if (request !== focusRequest) return false;
+			if (findOption(key)) {
+				ctx.keyboardNav.focusById(key, options?.intent);
+				if (landed) return true;
+			}
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			if (request !== focusRequest) return false;
+		}
+		return findOption(key) !== undefined;
+	}
+
+	ctx.setFocusKey(focusKey);
+
+	// `Home`, `End` and the typeahead of a virtualized list search the array, not the window.
+	// It needs the keys of the rows that are not mounted, thus only with `getItemKey`.
+	$effect(() => {
+		const read = getItemKey;
+		if (!isVirtual || !read) return;
+		ctx.setCollection({
+			keys: () => itemsArray.map(read),
+			isDisabled: (key) => ctx.isDisabled(key),
+			getText: (key) => {
+				const index = indexByKey?.get(key);
+				return index === undefined ? String(key) : readItemText(itemsArray[index], key);
+			},
+			focusKey: (key, intent) => void focusKey(key, { intent })
+		});
+		return () => ctx.setCollection(null);
+	});
+
 	let hasMounted = $state(false);
 	const registeredItemCount = $derived(hasMounted ? itemCount : ctx.getItemCount());
 	const shouldShowEmptyPlaceholder = $derived(

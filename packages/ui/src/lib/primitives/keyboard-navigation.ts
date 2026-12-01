@@ -21,6 +21,25 @@ export type NavigationIntent = {
 	from?: string | number | null;
 };
 
+/**
+ * A collection that holds more items than the DOM does, such as a virtualized list.
+ *
+ * The navigation otherwise walks the items it finds in the container, and in a virtualized
+ * list those are only the rows near the viewport: `Home`, `End` and the typeahead stopped at
+ * the edge of that window. With a collection, those three read the full list of keys, and
+ * `focusKey` brings the target row into the DOM before it takes the focus.
+ */
+export type NavigationCollection = {
+	/** Every key, in list order, mounted or not. */
+	keys: () => (string | number)[];
+	/** Whether the key is disabled. The navigation skips it. */
+	isDisabled: (key: string | number) => boolean;
+	/** The text that the typeahead compares with. */
+	getText: (key: string | number) => string;
+	/** Mounts the row of the key when it is not in the DOM, and focuses it. */
+	focusKey: (key: string | number, intent?: NavigationIntent) => void;
+};
+
 export type KeyboardNavigationOptions = {
 	/**
 	 * Orientation of the navigation
@@ -72,6 +91,12 @@ export type KeyboardNavigationOptions = {
 	 * Accepts a getter so the value can change reactively after creation.
 	 */
 	typeahead?: boolean | (() => boolean);
+
+	/**
+	 * The full collection, when the DOM holds only part of it. `Home`, `End` and the typeahead
+	 * use it in place of the rendered items. Return `null` to use the DOM.
+	 */
+	collection?: () => NavigationCollection | null;
 };
 
 export type KeyboardNavigationState = {
@@ -101,7 +126,7 @@ export type KeyboardNavigationReturn = {
 	focusPrevious: (intent?: NavigationIntent) => void;
 	focusFirst: (intent?: NavigationIntent) => void;
 	focusLast: (intent?: NavigationIntent) => void;
-	focusById: (id: string | number) => void;
+	focusById: (id: string | number, intent?: NavigationIntent) => void;
 	setCurrentId: (id: string | number | null) => void;
 
 	/** Update items (call after DOM changes) */
@@ -291,26 +316,58 @@ export function createKeyboardNavigation(
 		focusItem(items[prevIdx], intent);
 	}
 
+	function getCollection(): NavigationCollection | null {
+		return options.collection?.() ?? null;
+	}
+
+	/** The key the user is on: the focused item in the DOM, or the last one the store holds. */
+	function getCurrentKey(): string | number | null {
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && items.includes(active)) {
+			return getItemId(active);
+		}
+		let current: string | number | null = null;
+		focusedId.subscribe((value) => (current = value))();
+		return current;
+	}
+
+	function focusCollectionEnd(collection: NavigationCollection, end: 'first' | 'last', intent?: NavigationIntent) {
+		const keys = collection.keys();
+		const ordered = end === 'first' ? keys : [...keys].reverse();
+		const target = ordered.find((key) => !collection.isDisabled(key));
+		if (target !== undefined) collection.focusKey(target, intent);
+	}
+
 	function focusFirst(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			focusCollectionEnd(collection, 'first', intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 		focusItem(items[0], intent);
 	}
 
 	function focusLast(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			focusCollectionEnd(collection, 'last', intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 		focusItem(items[items.length - 1], intent);
 	}
 
-	function focusById(id: string | number) {
+	function focusById(id: string | number, intent?: NavigationIntent) {
 		items = getItems();
 		const element = items.find((el) => {
 			const itemId = getItemId(el);
 			return itemId === id || String(itemId) === String(id);
 		});
 		if (element) {
-			focusItem(element);
+			focusItem(element, intent);
 		}
 	}
 
@@ -331,6 +388,22 @@ export function createKeyboardNavigation(
 		focusedId.set(id);
 		focusedElement.set(element ?? null);
 		onFocusChange?.(id, element ?? null);
+	}
+
+	/** The same search as over the DOM, with the same wrap, over every key of the collection. */
+	function typeaheadCollection(collection: NavigationCollection, search: string) {
+		const keys = collection.keys();
+		const current = getCurrentKey();
+		const currentIdx =
+			current === null ? -1 : keys.findIndex((key) => String(key) === String(current));
+		const ordered =
+			currentIdx === -1 ? keys : [...keys.slice(currentIdx + 1), ...keys.slice(0, currentIdx + 1)];
+		const match = ordered.find(
+			(key) =>
+				!collection.isDisabled(key) &&
+				collection.getText(key).trim().toLowerCase().startsWith(search)
+		);
+		if (match !== undefined) collection.focusKey(match);
 	}
 
 	function handleTypeahead(char: string) {
@@ -355,21 +428,31 @@ export function createKeyboardNavigation(
 		// cycles through matches instead of sticking on the first one. The current item stays in
 		// the candidate list as the LAST entry, so a growing multi-character buffer can still
 		// confirm it. With nothing focused, this is a plain first-match-from-start search.
-		const currentIdx = getCurrentIndex();
-		const ordered =
-			currentIdx === -1
-				? items
-				: [...items.slice(currentIdx + 1), ...items.slice(0, currentIdx + 1)];
+		const collection = getCollection();
+		if (collection) {
+			typeaheadCollection(collection, search);
+		} else {
+			// APG: the search starts AFTER the currently focused item and wraps around, so
+			// typeahead cycles through matches instead of sticking on the first one. The current
+			// item stays in the candidate list as the LAST entry, so a growing multi-character
+			// buffer can still confirm it. With nothing focused, this is a plain
+			// first-match-from-start search.
+			const currentIdx = getCurrentIndex();
+			const ordered =
+				currentIdx === -1
+					? items
+					: [...items.slice(currentIdx + 1), ...items.slice(0, currentIdx + 1)];
 
-		const match = ordered.find((el) => {
-			// Prefer an explicit text value (e.g. Menu.Item's `textValue` exposed as
-			// `data-text-value`) over the rendered text content.
-			const text = (el.dataset.textValue ?? el.textContent)?.trim().toLowerCase() || '';
-			return text.startsWith(search);
-		});
+			const match = ordered.find((el) => {
+				// Prefer an explicit text value (e.g. Menu.Item's `textValue` exposed as
+				// `data-text-value`) over the rendered text content.
+				const text = (el.dataset.textValue ?? el.textContent)?.trim().toLowerCase() || '';
+				return text.startsWith(search);
+			});
 
-		if (match) {
-			focusItem(match);
+			if (match) {
+				focusItem(match);
+			}
 		}
 
 		typeaheadTimeout = setTimeout(() => {
