@@ -70,4 +70,18 @@ describe('ListBox keyboard over a virtualized list', () => {
 		listbox().scrollTop = 1500 * 24;
 		await expect.poll(() => option('Row 1500')?.getAttribute('aria-selected')).toBe('true');
 	});
+
+	it('steps past the rendered window with the arrows', async () => {
+		await setup();
+
+		for (let step = 0; step < 40; step += 1) {
+			await userEvent.keyboard('{ArrowDown}');
+		}
+		await expect.poll(focusedText).toBe('Row 40');
+
+		for (let step = 0; step < 40; step += 1) {
+			await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+		}
+		await expect.poll(focusedText).toBe('Row 80');
+	});
 });

@@ -615,7 +615,7 @@
 				const index = indexByKey?.get(key);
 				return index === undefined ? String(key) : readItemText(itemsArray[index], key);
 			},
-			focusKey: (key, intent) => void focusKey(key, { intent })
+			focusKey: (key, intent) => focusKey(key, { intent })
 		});
 		return () => ctx.setCollection(null);
 	});

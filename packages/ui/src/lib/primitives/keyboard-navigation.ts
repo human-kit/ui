@@ -36,8 +36,12 @@ export type NavigationCollection = {
 	isDisabled: (key: string | number) => boolean;
 	/** The text that the typeahead compares with. */
 	getText: (key: string | number) => string;
-	/** Mounts the row of the key when it is not in the DOM, and focuses it. */
-	focusKey: (key: string | number, intent?: NavigationIntent) => void;
+	/**
+	 * Mounts the row of the key when it is not in the DOM, and focuses it. A promise that
+	 * resolves to `false` says the row never came, and the next key press starts again from
+	 * the focused row.
+	 */
+	focusKey: (key: string | number, intent?: NavigationIntent) => void | Promise<boolean>;
 };
 
 export type KeyboardNavigationOptions = {
@@ -242,6 +246,7 @@ export function createKeyboardNavigation(
 	}
 
 	function focusItem(element: HTMLElement | null, intent?: NavigationIntent) {
+		pendingKey = null;
 		let previousId: string | number | null = null;
 		focusedId.subscribe((value) => (previousId = value))();
 		const resolvedIntent = intent ? { ...intent, from: previousId } : undefined;
@@ -281,6 +286,11 @@ export function createKeyboardNavigation(
 	}
 
 	function focusNext(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			stepCollection(collection, 1, intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 
@@ -299,6 +309,11 @@ export function createKeyboardNavigation(
 	}
 
 	function focusPrevious(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			stepCollection(collection, -1, intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 
@@ -320,8 +335,30 @@ export function createKeyboardNavigation(
 		return options.collection?.() ?? null;
 	}
 
+	/**
+	 * The key a collection move asked for and that has not taken the focus yet: its row may
+	 * still be on its way into the DOM. The next key press moves on from it, not from the row
+	 * the focus is still on, thus fast presses are not lost.
+	 */
+	let pendingKey: string | number | null = null;
+
+	function requestCollectionKey(
+		collection: NavigationCollection,
+		key: string | number,
+		intent?: NavigationIntent
+	) {
+		pendingKey = key;
+		const result = collection.focusKey(key, intent);
+		if (result instanceof Promise) {
+			void result.then((landed) => {
+				if (!landed && pendingKey === key) pendingKey = null;
+			});
+		}
+	}
+
 	/** The key the user is on: the focused item in the DOM, or the last one the store holds. */
 	function getCurrentKey(): string | number | null {
+		if (pendingKey !== null) return pendingKey;
 		const active = document.activeElement;
 		if (active instanceof HTMLElement && items.includes(active)) {
 			return getItemId(active);
@@ -335,7 +372,33 @@ export function createKeyboardNavigation(
 		const keys = collection.keys();
 		const ordered = end === 'first' ? keys : [...keys].reverse();
 		const target = ordered.find((key) => !collection.isDisabled(key));
-		if (target !== undefined) collection.focusKey(target, intent);
+		if (target !== undefined) requestCollectionKey(collection, target, intent);
+	}
+
+	/**
+	 * One step over the whole collection. In a virtualized list the next row can be outside
+	 * the window, or rendered but out of view: the browser scrolls a focused row only until a
+	 * part of it shows, and a step that walked the DOM stopped at the last rendered row.
+	 */
+	function stepCollection(collection: NavigationCollection, step: 1 | -1, intent?: NavigationIntent) {
+		const keys = collection.keys();
+		if (keys.length === 0) return;
+		const current = getCurrentKey();
+		const currentIdx =
+			current === null ? -1 : keys.findIndex((key) => String(key) === String(current));
+		const loop = getLoop();
+		let index = currentIdx === -1 ? (step === 1 ? -1 : keys.length) : currentIdx;
+		for (let visited = 0; visited < keys.length; visited += 1) {
+			index += step;
+			if (index < 0 || index >= keys.length) {
+				if (!loop || currentIdx === -1) return;
+				index = step === 1 ? 0 : keys.length - 1;
+			}
+			if (!collection.isDisabled(keys[index])) {
+				if (index !== currentIdx) requestCollectionKey(collection, keys[index], intent);
+				return;
+			}
+		}
 	}
 
 	function focusFirst(intent?: NavigationIntent) {
@@ -372,6 +435,7 @@ export function createKeyboardNavigation(
 	}
 
 	function setCurrentId(id: string | number | null) {
+		pendingKey = null;
 		if (id === null) {
 			focusedId.set(null);
 			focusedElement.set(null);
@@ -403,7 +467,7 @@ export function createKeyboardNavigation(
 				!collection.isDisabled(key) &&
 				collection.getText(key).trim().toLowerCase().startsWith(search)
 		);
-		if (match !== undefined) collection.focusKey(match);
+		if (match !== undefined) requestCollectionKey(collection, match);
 	}
 
 	function handleTypeahead(char: string) {
