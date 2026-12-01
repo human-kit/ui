@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ListBoxVirtualRangeTest from './listbox-virtual-range-test.svelte';
@@ -31,6 +31,20 @@ async function setup(
 
 // The rendered window is a few dozen rows; every key below has to reach past it.
 describe('ListBox keyboard over a virtualized list', () => {
+	it('jumps past the window without reading a destroyed row', async () => {
+		await setup();
+		const warn = vi.spyOn(console, 'warn');
+
+		await userEvent.keyboard('{End}');
+		await expect.poll(focusedText).toBe('Row 1999');
+		await userEvent.keyboard('{Home}');
+		await expect.poll(focusedText).toBe('Row 0');
+
+		const inert = warn.mock.calls.filter((call) => String(call[0]).includes('derived_inert'));
+		warn.mockRestore();
+		expect(inert).toHaveLength(0);
+	});
+
 	it('reaches the real ends with Home and End', async () => {
 		await setup();
 
