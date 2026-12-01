@@ -1,7 +1,33 @@
 [
 	{
+		"version": "1.9.0",
+		"date": "2026-12-01T20:26:04.309Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 184,
+						"prUrl": "https://github.com/human-kit/ui/pull/184",
+						"html": "<p>Tree: <code>Tree.ItemContent</code> wraps the markup of a row that is not a Tree part, such as an icon or a badge. <code>Tree.Item</code> renders its content twice, once hidden to register the nodes and once on the visible row. <code>Tree.ItemContent</code> renders only on the visible row, so a virtualized tree of thousands of nodes no longer holds a hidden copy of every icon.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 184,
+						"prUrl": "https://github.com/human-kit/ui/pull/184",
+						"html": "<p>ListBox (virtualized): a jump past the window with Home, End or typeahead no longer logs Svelte's <code>derived_inert</code> warning. The row that had the focus is gone by the time the key reaches it, so it now ignores the key.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.8.0",
-		"date": "2026-12-01T19:56:09.318Z",
+		"date": "2026-12-01T17:02:54-03:00",
 		"sections": [
 			{
 				"type": "Minor",
