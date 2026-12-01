@@ -171,13 +171,13 @@ function removeIdFromBucket(
 	bucketMap.set(bucketId, nextBucket);
 }
 
-function compareTreeNodes(left: TreeNodeRegistration, right: TreeNodeRegistration) {
-	if (left.element && right.element && left.element !== right.element) {
-		const position = left.element.compareDocumentPosition(right.element);
-		if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-		if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+// A node that can turn into a branch, or stop being one, without a structure change: read by
+// its row so the chevron shows in the same update as the `Tree.Children` that announces it.
+class BranchFlag {
+	value = $state(false);
+	constructor(value: boolean) {
+		this.value = value;
 	}
-	return left.order - right.order;
 }
 
 export type TreeContext = {
@@ -209,6 +209,32 @@ export type TreeContext = {
 	) => void;
 	registerNode: (node: Omit<TreeNodeRegistration, 'order'>) => void;
 	unregisterNode: (id: TreeNodeId) => void;
+	/**
+	 * Called by an item that unmounts. Under a closed branch the node only went out of sight: it
+	 * leaves the collection but keeps its selected and expanded keys. Anywhere else it is gone.
+	 */
+	releaseNode: (id: TreeNodeId) => void;
+	/**
+	 * Called once a branch opens and its children have mounted again: a child that closed with
+	 * the branch and did not come back was removed meanwhile, so its keys go too.
+	 */
+	pruneHiddenChildren: (parentId: TreeNodeId) => void;
+	/**
+	 * Records a part that makes the node a branch (`Tree.Children`, or a nested item). The
+	 * returned function lets go of it, and takes whether the part's row or pass still stands:
+	 * a part removed from a standing row means the children are gone; one that leaves with its
+	 * row says nothing.
+	 */
+	retainChildren: (id: TreeNodeId) => (ownerStillMounted: boolean) => void;
+	/** Called when a row has mounted its content: with no part holding children, it has none. */
+	confirmChildren: (id: TreeNodeId) => void;
+	/**
+	 * The root opens the first render. Items that mount during it run their markup in the hidden
+	 * pass when `probe` is set (on the server and while hydrating), up to `limit` of them.
+	 */
+	beginInitialRender: (options: { probe: boolean; limit: number }) => void;
+	endInitialRender: () => void;
+	claimInitialProbe: () => boolean;
 	beginTeardown: () => void;
 	registerSection: (section: Omit<TreeSectionRegistration, 'order'>) => void;
 	unregisterSection: (id: TreeNodeId | null) => void;
@@ -308,14 +334,30 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	let unregisterEmitsQueued = false;
 	let pendingUnregisterSelectionEmit = false;
 	let pendingUnregisterExpansionEmit = false;
+	// Branch state that does not depend on the children being mounted: a closed branch mounts
+	// nothing below it, so its `Tree.Children` is the only sign that it has children.
+	const childSourceCounts = new Map<TreeNodeId, number>();
+	const childBearingKeys = new Set<TreeNodeId>();
+	// Nodes unmounted because a branch above them closed, by parent, until it opens again.
+	const hiddenChildrenByParent = new Map<TreeNodeId, Set<TreeNodeId>>();
+	const hiddenParentById = new Map<TreeNodeId, TreeNodeId>();
+	let initialRender: { probe: boolean; limit: number; claimed: number } | null = null;
 
 	let structureEpoch = $state(0);
+	const branchFlags = new Map<TreeNodeId, BranchFlag>();
+	// The rows of the last visible list, and the registrations they were built from, by id, to
+	// hand back unchanged ones.
+	let previousVisibleById = new Map<TreeNodeId, TreeVisibleNode>();
+	let previousRegistrationById = new Map<TreeNodeId, TreeNodeRegistration>();
+	let nextRegistrationById = new Map<TreeNodeId, TreeNodeRegistration>();
 
 	// Fine-grained reactive state: config, selection, expansion and focus.
 	let currentSelectionMode = $state(selectionMode);
 	let currentSelectionBehavior = $state(selectionBehavior);
 	let currentDisabledBehavior = $state(disabledBehavior);
 	let currentSelectionPropagation = $state(selectionPropagation);
+	// Read by `releaseNode` from teardown code: see `settledExpandedKeys`.
+	let settledSelectionPropagation = selectionPropagation;
 	let currentDisallowEmptySelection = $state(disallowEmptySelection);
 	// Callbacks are never rendered from; kept plain.
 	let currentOnAction = onAction;
@@ -325,6 +367,10 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	let disabledKeySet = $state.raw(toKeySet(disabledKeys));
 	let selectedKeys = $state.raw(initialSelection);
 	let expandedKeys = $state.raw(toKeySet(initialExpandedKeys));
+	// The same keys outside reactivity. Teardown code reads the state as it was before the
+	// update that runs it, so an item unmounting because its branch closed would still find the
+	// branch open: `releaseNode` reads this copy instead.
+	let settledExpandedKeys = expandedKeys;
 	let focusedId = $state<TreeNodeId | null>(null);
 	let focusedElement = $state<HTMLElement | null>(null);
 	let focusVisible = $state(false);
@@ -440,6 +486,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			config.selectionPropagation !== currentSelectionPropagation
 		) {
 			currentSelectionPropagation = config.selectionPropagation;
+			settledSelectionPropagation = config.selectionPropagation;
 			changed = true;
 		}
 
@@ -469,20 +516,21 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		});
 	}
 
+	// The buckets are kept in registration order (`sortIds` on insert), which is the markup order.
+	// Rows are drawn in this order, so sorting them by their DOM position could only give it
+	// back, at the price of a DOM walk per comparison on every rebuild.
 	function getChildrenOf(parentId: TreeNodeId | null) {
 		const childIds = childIdsByParent.get(parentId) ?? [];
 		return childIds
 			.map((id) => nodes.get(id))
-			.filter((node): node is TreeNodeRegistration => !!node)
-			.sort(compareTreeNodes);
+			.filter((node): node is TreeNodeRegistration => !!node);
 	}
 
 	function getSectionRoots(sectionId: TreeNodeId | null) {
 		const rootIds = sectionRootIds.get(sectionId) ?? [];
 		return rootIds
 			.map((id) => nodes.get(id))
-			.filter((node): node is TreeNodeRegistration => !!node)
-			.sort(compareTreeNodes);
+			.filter((node): node is TreeNodeRegistration => !!node);
 	}
 
 	function getSections() {
@@ -533,14 +581,36 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 	) {
 		const setSize = siblings.length;
 		siblings.forEach((node, index) => {
-			const visibleNode: TreeVisibleNode = {
-				...node,
-				isExpanded: expandedKeys.has(node.id),
-				isSelected: effectiveSelectedKeys.has(node.id),
-				isFocused: idsEqual(focusedId, node.id),
-				setSize,
-				posInSet: index + 1
-			};
+			const hasChildren = nodeHasChildren(node.id);
+			const isExpanded = expandedKeys.has(node.id);
+			const isSelected = effectiveSelectedKeys.has(node.id);
+			const isFocused = idsEqual(focusedId, node.id);
+			const posInSet = index + 1;
+			const previous = previousVisibleById.get(node.id);
+			// Hand back the last row when nothing it carries changed: the row then skips its
+			// update, so one branch opening does not touch every other row.
+			const visibleNode =
+				previous &&
+				previousRegistrationById.get(node.id) === node &&
+				previous.element === node.element &&
+				previous.textValue === node.textValue &&
+				previous.hasChildren === hasChildren &&
+				previous.isExpanded === isExpanded &&
+				previous.isSelected === isSelected &&
+				previous.isFocused === isFocused &&
+				previous.setSize === setSize &&
+				previous.posInSet === posInSet
+					? previous
+					: {
+							...node,
+							hasChildren,
+							isExpanded,
+							isSelected,
+							isFocused,
+							setSize,
+							posInSet
+						};
+			nextRegistrationById.set(node.id, node);
 			bucket.push(visibleNode);
 			if (visibleNode.isExpanded) {
 				collectVisibleNodesFromChildren(getChildrenOf(node.id), bucket, effectiveSelectedKeys);
@@ -563,8 +633,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		const topLevelSections = getSections();
 		if (topLevelSections.length === 0) {
 			collectVisibleNodesFromChildren(getChildrenOf(null), visibleNodes, effectiveSelectedKeys);
-			visibleNodesCache = visibleNodes;
-			return visibleNodes;
+			return rememberVisibleNodes(visibleNodes);
 		}
 
 		for (const section of topLevelSections) {
@@ -579,7 +648,14 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		// walk it too so they are not dropped when sections exist.
 		collectVisibleNodesFromChildren(getSectionRoots(null), visibleNodes, effectiveSelectedKeys);
 
+		return rememberVisibleNodes(visibleNodes);
+	}
+
+	function rememberVisibleNodes(visibleNodes: TreeVisibleNode[]) {
 		visibleNodesCache = visibleNodes;
+		previousVisibleById = new Map(visibleNodes.map((node) => [node.id, node]));
+		previousRegistrationById = nextRegistrationById;
+		nextRegistrationById = new Map();
 		return visibleNodes;
 	}
 
@@ -624,9 +700,18 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			existingNode.textValue === node.textValue &&
 			existingNode.disabled === node.disabled &&
 			existingNode.hasChildren === node.hasChildren &&
-			existingNode.element === node.element
+			existingNode.render === node.render &&
+			existingNode.className === node.className &&
+			recordsEqual(existingNode.domProps, node.domProps) &&
+			// An item never passes its element (the row sets it): absent means unchanged.
+			(!('element' in node) || existingNode.element === node.element)
 		) {
 			return;
+		}
+
+		if (!existingNode) forgetHiddenRecord(node.id);
+		if (!branchFlags.has(node.id)) {
+			branchFlags.set(node.id, new BranchFlag(childBearingKeys.has(node.id)));
 		}
 
 		if (existingNode) {
@@ -676,6 +761,17 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 				removeIdFromBucket(sectionRootIds, existingNode.sectionId ?? null, id);
 			}
 		}
+		forgetHiddenChildrenOf(id);
+		childSourceCounts.delete(id);
+		childBearingKeys.delete(id);
+		branchFlags.delete(id);
+		dropNodeKeys(id);
+		bumpStructure();
+	}
+
+	// What an unregister does to the key sets: the node's selected and expanded keys go, and the
+	// callbacks hear of it once the current burst of unregisters ends.
+	function dropNodeKeys(id: TreeNodeId) {
 		const wasSelected = selectedKeys.has(id);
 		if (wasSelected) {
 			const nextSelectedKeys = new Set(selectedKeys);
@@ -688,6 +784,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			const nextExpandedKeys = new Set(expandedKeys);
 			nextExpandedKeys.delete(id);
 			expandedKeys = nextExpandedKeys;
+			settledExpandedKeys = expandedKeys;
 		}
 		if (idsEqual(focusedId, id)) focusedId = null;
 		if (wasSelected) {
@@ -702,7 +799,136 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		if (wasSelected || wasExpanded) {
 			queueUnregisterEmits();
 		}
+	}
+
+	function isUnderClosedBranch(id: TreeNodeId) {
+		let parentId = nodes.get(id)?.parentId ?? null;
+		while (parentId !== null) {
+			if (!settledExpandedKeys.has(parentId)) return true;
+			parentId = nodes.get(parentId)?.parentId ?? null;
+		}
+		return false;
+	}
+
+	function releaseNode(rawId: TreeNodeId) {
+		const id = toKey(rawId);
+		const node = nodes.get(id);
+		// With descendant propagation every branch stays mounted, closed or not, so an item that
+		// unmounts there was removed.
+		if (
+			!node ||
+			isTearingDown ||
+			node.parentId === null ||
+			settledSelectionPropagation === 'descendants' ||
+			!isUnderClosedBranch(id)
+		) {
+			unregisterNode(id);
+			return;
+		}
+
+		// Out of sight only: it leaves the collection, keeps its keys and its branch state, and
+		// is remembered under its parent until the branch opens again.
+		nodes.delete(id);
+		removeIdFromBucket(childIdsByParent, node.parentId, id);
+		let hidden = hiddenChildrenByParent.get(node.parentId);
+		if (!hidden) {
+			hidden = new Set();
+			hiddenChildrenByParent.set(node.parentId, hidden);
+		}
+		hidden.add(id);
+		hiddenParentById.set(id, node.parentId);
+		// It was under a closed branch, so the visible rows are the same, and without descendant
+		// propagation so is the effective selection: the caches stay valid.
+	}
+
+	function forgetHiddenRecord(id: TreeNodeId) {
+		const parentId = hiddenParentById.get(id);
+		if (parentId === undefined) return;
+		hiddenParentById.delete(id);
+		const siblings = hiddenChildrenByParent.get(parentId);
+		siblings?.delete(id);
+		if (siblings?.size === 0) hiddenChildrenByParent.delete(parentId);
+	}
+
+	// A hidden node that is gone for good, with whatever was hidden under it.
+	function dropHiddenNode(id: TreeNodeId) {
+		hiddenParentById.delete(id);
+		forgetHiddenChildrenOf(id);
+		childSourceCounts.delete(id);
+		childBearingKeys.delete(id);
+		branchFlags.delete(id);
+		dropNodeKeys(id);
+	}
+
+	function forgetHiddenChildrenOf(parentId: TreeNodeId) {
+		const hidden = hiddenChildrenByParent.get(parentId);
+		if (!hidden) return;
+		hiddenChildrenByParent.delete(parentId);
+		for (const id of hidden) dropHiddenNode(id);
+	}
+
+	function pruneHiddenChildren(rawParentId: TreeNodeId) {
+		const parentId = toKey(rawParentId);
+		// Closed again, or gone, before this ran: the record still holds.
+		if (!nodes.has(parentId) || !expandedKeys.has(parentId)) return;
+		if (!hiddenChildrenByParent.has(parentId)) return;
+		forgetHiddenChildrenOf(parentId);
 		bumpStructure();
+	}
+
+	function nodeHasChildren(id: TreeNodeId) {
+		return (
+			(childIdsByParent.get(id)?.length ?? 0) > 0 ||
+			nodes.get(id)?.hasChildren === true ||
+			childBearingKeys.has(id)
+		);
+	}
+
+	function retainChildren(rawId: TreeNodeId) {
+		const id = toKey(rawId);
+		childSourceCounts.set(id, (childSourceCounts.get(id) ?? 0) + 1);
+		if (!childBearingKeys.has(id)) {
+			childBearingKeys.add(id);
+			branchChanged(id);
+		}
+		let released = false;
+		return (ownerStillMounted: boolean) => {
+			if (released) return;
+			released = true;
+			const count = (childSourceCounts.get(id) ?? 1) - 1;
+			if (count > 0) {
+				childSourceCounts.set(id, count);
+				return;
+			}
+			childSourceCounts.delete(id);
+			if (ownerStillMounted && childBearingKeys.delete(id)) branchChanged(id);
+		};
+	}
+
+	function confirmChildren(rawId: TreeNodeId) {
+		const id = toKey(rawId);
+		if ((childSourceCounts.get(id) ?? 0) > 0) return;
+		if (childBearingKeys.delete(id)) branchChanged(id);
+	}
+
+	function branchChanged(id: TreeNodeId) {
+		const flag = branchFlags.get(id);
+		if (flag) flag.value = childBearingKeys.has(id);
+		bumpStructure();
+	}
+
+	function beginInitialRender(options: { probe: boolean; limit: number }) {
+		initialRender = { ...options, claimed: 0 };
+	}
+
+	function endInitialRender() {
+		initialRender = null;
+	}
+
+	function claimInitialProbe() {
+		if (!initialRender?.probe) return false;
+		initialRender.claimed += 1;
+		return initialRender.claimed <= initialRender.limit;
 	}
 
 	function registerSection(rawSection: Omit<TreeSectionRegistration, 'order'>) {
@@ -772,7 +998,8 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		// Walks plain structure; subscribe via the structure epoch.
 		void structureEpoch;
 		const id = toKey(rawId);
-		return (childIdsByParent.get(id)?.length ?? 0) > 0 || nodes.get(id)?.hasChildren === true;
+		void branchFlags.get(id)?.value;
+		return nodeHasChildren(id);
 	}
 
 	function isExpanded(id: TreeNodeId) {
@@ -783,6 +1010,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		const nextExpandedKeys = toKeySet(keys);
 		if (setsEqual(expandedKeys, nextExpandedKeys)) return;
 		expandedKeys = nextExpandedKeys;
+		settledExpandedKeys = expandedKeys;
 		emitExpansionChange();
 	}
 
@@ -790,6 +1018,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		const id = toKey(rawId);
 		if (!hasChildren(id) || expandedKeys.has(id)) return;
 		expandedKeys = new Set(expandedKeys).add(id);
+		settledExpandedKeys = expandedKeys;
 		emitExpansionChange();
 	}
 
@@ -799,6 +1028,7 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		const nextExpandedKeys = new Set(expandedKeys);
 		nextExpandedKeys.delete(id);
 		expandedKeys = nextExpandedKeys;
+		settledExpandedKeys = expandedKeys;
 		emitExpansionChange();
 	}
 
@@ -1357,6 +1587,13 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		setConfig: asCommand(setConfig),
 		registerNode: asCommand(registerNode),
 		unregisterNode: asCommand(unregisterNode),
+		releaseNode: asCommand(releaseNode),
+		pruneHiddenChildren: asCommand(pruneHiddenChildren),
+		retainChildren: asCommand(retainChildren),
+		confirmChildren: asCommand(confirmChildren),
+		beginInitialRender: asCommand(beginInitialRender),
+		endInitialRender: asCommand(endInitialRender),
+		claimInitialProbe: asCommand(claimInitialProbe),
 		beginTeardown: asCommand(beginTeardown),
 		registerSection: asCommand(registerSection),
 		unregisterSection: asCommand(unregisterSection),

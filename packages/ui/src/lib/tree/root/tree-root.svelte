@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import type { Snippet } from 'svelte';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
@@ -155,6 +155,18 @@
 	setTreeRenderMode('collect');
 	context = ctx;
 
+	/** Rows rendered before the viewport is known: on the server and on the first client pass. */
+	const BOOTSTRAP_ROWS = 20;
+	const registrationId = `${uid}-tree-registration`;
+	// The server has to run each item's markup in the hidden pass to know which rows are
+	// branches before it writes them; hydration must then run the same. A client render only
+	// needs it for open branches: rows find out the rest as they mount, before the first paint.
+	const hydrating = browser && document.getElementById(registrationId) !== null;
+	ctx.beginInitialRender({
+		probe: !browser || hydrating,
+		limit: untrack(() => (virtualizer && virtualizer.rowHeight > 0 ? BOOTSTRAP_ROWS : Infinity))
+	});
+
 	const itemsArray = $derived(items ? Array.from(items) : []);
 	const treeFocusVisible = $derived(ctx.getFocusVisible());
 
@@ -219,6 +231,7 @@
 	});
 
 	onMount(() => {
+		ctx.endInitialRender();
 		hasMounted = true;
 	});
 
@@ -490,8 +503,6 @@
 	// its first row would have had. Navigation, typeahead and selection walk the collection, not
 	// the DOM, so they reach rows that are not rendered.
 	const isVirtual = $derived(Boolean(virtualizer && virtualizer.rowHeight > 0));
-	/** Rows rendered before the viewport is known: on the server and on the first client pass. */
-	const BOOTSTRAP_ROWS = 20;
 
 	let scrollTop = $state(0);
 	let viewportHeight = $state(0);
@@ -611,7 +622,7 @@
 	onscroll={handleScroll}
 	{...restProps}
 >
-	<div hidden aria-hidden="true" data-tree-registration="true">
+	<div id={registrationId} hidden aria-hidden="true" data-tree-registration="true">
 		{#if items && children}
 			{#each itemsArray as item, index (getCollectionKey(item, index))}
 				{@render (children as Snippet<[T]>)(item)}
@@ -625,11 +636,13 @@
 		<!-- `flex: 0 0 auto` keeps a flex-column tree from shrinking the spacer to the viewport. -->
 		<div
 			data-tree-spacer
-			style="position: relative; flex: 0 0 auto; height: {treeWindow.contentHeight}px"
+			style="position: relative; flex: 0 0 auto; height: {treeWindow.contentHeight}px; gap: inherit"
 		>
+			<!-- The gap is inherited from the root, so the server's rows already sit where the
+			     measured ones will. -->
 			<div
 				data-tree-window
-				style="position: absolute; top: {treeWindow.offset}px; left: 0; right: 0; display: flex; flex-direction: column; gap: {rowGap}px"
+				style="position: absolute; top: {treeWindow.offset}px; left: 0; right: 0; display: flex; flex-direction: column; gap: inherit"
 			>
 				{#each windowNodes as node (node.id)}
 					<TreeItemRenderer {node} treeMounted={hasMounted} />

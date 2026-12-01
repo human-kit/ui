@@ -53,10 +53,10 @@ All public Tree part prop types are exported from the tree barrel, including `Tr
 - Use `Tree.Item` for every node, regardless of whether it is currently a branch or a leaf.
 - Place nested descendants inside `Tree.Children`; the presence of `Tree.Children` is what makes the parent expandible on the first render and during SSR.
 - Put the interactive parts (`Tree.Trigger`, `Tree.Checkbox`, `Tree.Label`, and any custom content) directly inside `Tree.Item`.
-- `Tree.Item` renders its content twice: once in a hidden container that registers the nodes, and once on the visible row. The Tree parts render nothing in the hidden pass. Wrap any other markup, such as an icon, in `Tree.ItemContent` to do the same. In a large tree this keeps thousands of hidden copies out of the page.
+- `Tree.Item` renders its content on the visible row. A hidden container registers the nodes. It runs the content of an item on the server and while hydrating, to learn which rows are branches. It also runs it on an open branch, to hold its children. The Tree parts render nothing there. Wrap any other markup, such as an icon, in `Tree.ItemContent` to do the same.
 - Use `Tree.Trigger` as the control that expands a node. Use `Tree.Checkbox` and `Tree.CheckboxIndicator` as the controls that select a node.
 - `Tree.Item` is the true `treeitem` element. It shows the focus, hover, selection, and pressed states on the item.
-- Collapsed descendants are omitted from the rendered tree DOM while their structural state remains in the internal collection.
+- The children of a closed branch are not mounted until it opens. Their selected and expanded keys are kept while they are out of sight. With `selectionPropagation="descendants"` every branch stays mounted, so a selection reaches descendants that were never shown.
 
 ## Long trees
 
