@@ -1,0 +1,21 @@
+{
+	"tree": "virtual",
+	"case": "50 open",
+	"ssrKB": 76.1,
+	"ssrRows": 20,
+	"ssrMixed": 4,
+	"hydrateMs": 33.2,
+	"hydrationJumpPx": 0,
+	"hydrationWarnings": 0,
+	"mountMs": 64.7,
+	"rows": 21,
+	"contentMounts": 76,
+	"contentMountsAfterBackground": 5418,
+	"mixedAfterMount": 4,
+	"mixedAfterBackground": 4,
+	"toggleOneMs": 20.5,
+	"checkBigBranchMs": 109.1,
+	"uncheckBigBranchMs": 1.7,
+	"checkBigBranchEmitted": 903,
+	"backgroundMs": 676.7
+}

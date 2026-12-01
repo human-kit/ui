@@ -83,6 +83,13 @@
 					"description": "With 'none', the selection stays flat. With 'descendants', a selection goes down through the nodes below, and a parent with only some children selected becomes indeterminate."
 				},
 				{
+					"name": "partiallySelectedKeys",
+					"type": "Iterable<TreeNodeId>",
+					"required": false,
+					"default": null,
+					"description": "With `selectionPropagation=\"descendants\"`, the keys of the closed branches that start\npartly selected, for a selection that holds nodes deep inside them. The children of a\nclosed branch register after the first paint. Without this hint, such a branch is\nunchecked on the server, and it becomes mixed when its subtree registers. A hint stops\ncounting when the branch's subtree is registered, or when every selected key is."
+				},
+				{
 					"name": "disallowEmptySelection",
 					"type": "boolean",
 					"required": false,
@@ -139,6 +146,13 @@
 					"description": "The enter transition and the exit transition of each item row, when a node expands or closes.\nThe default is none."
 				},
 				{
+					"name": "virtualizer",
+					"type": "{ rowHeight: number; overscan?: number }",
+					"required": false,
+					"default": null,
+					"description": "Render only the rows near the viewport. Every row must be `rowHeight` pixels tall, and the\nroot must be the scroller: give it a height and `overflow: auto`. Sections are not rendered\nin this mode, and `itemTransition` is ignored, since rows mount as they scroll in."
+				},
+				{
 					"name": "class",
 					"type": "string",
 					"required": false,
@@ -184,6 +198,14 @@
 				{
 					"name": "data-tree-registration",
 					"description": "Identifies the hidden container that registers the structure of the items. Do not write styles for it."
+				},
+				{
+					"name": "data-tree-spacer",
+					"description": ""
+				},
+				{
+					"name": "data-tree-window",
+					"description": ""
 				}
 			]
 		},
@@ -352,6 +374,20 @@
 					"description": "Identifies the label element."
 				}
 			]
+		},
+		{
+			"name": "ItemContent",
+			"description": "",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": ""
+				}
+			],
+			"dataAttributes": []
 		},
 		{
 			"name": "Trigger",

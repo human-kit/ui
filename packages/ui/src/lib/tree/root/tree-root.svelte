@@ -26,6 +26,7 @@
 		defaultSelectedKeys,
 		controlledSelectedKeys = false,
 		disabledKeys,
+		partiallySelectedKeys,
 		selectionMode = 'none',
 		selectionBehavior = 'toggle',
 		disabledBehavior = 'all',
@@ -60,6 +61,7 @@
 	const initialSelectedKeys = untrack(() => selectedKeys ?? defaultSelectedKeys);
 	const initialExpandedKeys = untrack(() => expandedKeys ?? defaultExpandedKeys);
 	const initialDisabledKeys = untrack(() => disabledKeys);
+	const initialPartiallySelectedKeys = untrack(() => partiallySelectedKeys);
 	const initialOnAction = untrack(() => onAction);
 
 	const isExpandedControlled = $derived(expandedKeys !== undefined);
@@ -119,6 +121,8 @@
 		initialSelectedKeys,
 		initialExpandedKeys,
 		disabledKeys: initialDisabledKeys,
+		partiallySelectedKeys: initialPartiallySelectedKeys,
+		lazyRegistration: true,
 		onSelectionChange: (keys) => {
 			if (suppressNextSelectionChange) {
 				suppressNextSelectionChange = false;
@@ -197,6 +201,17 @@
 
 	$effect(() => {
 		ctx.setDisabledKeys(disabledKeys);
+	});
+
+	$effect(() => {
+		ctx.setPartiallySelectedKeys(partiallySelectedKeys);
+	});
+
+	// Effects never run on the server, so neither does this.
+	$effect(() => {
+		if (selectionPropagation !== 'descendants') return;
+		ctx.startBackgroundRegistration();
+		return () => ctx.stopBackgroundRegistration();
 	});
 
 	// These prop-sync effects must react to prop changes only: the context state
