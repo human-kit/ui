@@ -53,6 +53,30 @@ The inner list holds the selection. Put `selectionMode`, `value`, `defaultValue`
 - `Autocomplete.Empty`
 - `Autocomplete.Status`
 
+## Long lists
+
+For thousands of items, give the array to the root and a `virtualizer` to the list. The
+root filters the array itself, because an item that is not rendered cannot hide itself, and
+the keys walk the filtered array, so they reach rows that are not in the DOM. Every row has
+the same height, and the list is the element that scrolls.
+
+```svelte
+<Autocomplete.Root items={patients} aria-label="Patients">
+	<Autocomplete.Input aria-label="Search patients" />
+	<Autocomplete.List virtualizer={{ rowHeight: 24 }} class="max-h-60 overflow-y-auto">
+		{#snippet children(patient)}
+			<Autocomplete.Item id={patient.id} textValue={patient.name}>{patient.name}</Autocomplete.Item>
+		{/snippet}
+		{#snippet empty()}
+			<Autocomplete.Empty>No patients found</Autocomplete.Empty>
+		{/snippet}
+	</Autocomplete.List>
+</Autocomplete.Root>
+```
+
+`getItemKey` and `getItemText` on the root read the key and the text of an item, when they
+are not its `id` and its `textValue`, `label` or `name`.
+
 ## Keyboard
 
 - `ArrowDown` / `ArrowUp` — move the virtual focus through results.

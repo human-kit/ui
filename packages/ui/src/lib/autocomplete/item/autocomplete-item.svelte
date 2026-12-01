@@ -56,8 +56,10 @@
 
 	// Visible when there is no query, filtering is disabled, the text value hasn't
 	// resolved yet (keep visible until mount resolves it), or the filter matches.
+	// A virtualized list renders only the rows that passed the root's filter.
 	const isVisible = $derived(
-		!query.trim() ||
+		ctx.isVirtualized ||
+			!query.trim() ||
 			!effectiveTextValue ||
 			ctx.filter === null ||
 			ctx.filter(effectiveTextValue, query)
