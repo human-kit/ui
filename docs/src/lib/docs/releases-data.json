@@ -1,7 +1,58 @@
 [
 	{
+		"version": "1.8.0",
+		"date": "2026-12-01T19:56:09.318Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Autocomplete: <code>Autocomplete.List</code> takes an opt-in <code>virtualizer</code>. Give the root its <code>items</code> (and <code>getItemKey</code> / <code>getItemText</code>) and only the rows near the viewport are rendered, while filtering, navigation and typeahead still cover the whole list.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Tree: <code>Tree.Root</code> takes an opt-in <code>virtualizer={{ rowHeight }}</code>. The visible nodes are rendered as a window of fixed-height rows. Arrow keys, Home, End, typeahead, expansion and Ctrl+A work on the whole tree, and a row outside the window is scrolled in before it takes the focus.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Combobox (virtualized): reopening the list scrolls back to the selected value, and a change of filter puts the list back at the top.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>ListBox (virtualized): Home, End, the arrows, typeahead and Ctrl+A walk the whole collection, not only the rendered rows. A target outside the window is scrolled in and then takes the focus. A new <code>getItemText</code> prop gives typeahead the text of rows that are not rendered.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Select (virtualized): the list opens on the selected option, centred, even when it is far down the list. Home, End, PageUp, PageDown and typeahead reach every option.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Table (virtualized): Home, End, Ctrl+Home, Ctrl+End, PageUp and PageDown reach rows that are not rendered. Shift+click extends the selection from the anchor in the <code>toggle</code> selection behavior too, across rows outside the window.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Transfer List (virtualized): after a bulk move with Ctrl+Enter, the focus lands on the next row even when it was outside the rendered window.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.7.2",
-		"date": "2026-12-01T19:08:05.560Z",
+		"date": "2026-12-01T16:16:20-03:00",
 		"sections": [
 			{
 				"type": "Patch",
