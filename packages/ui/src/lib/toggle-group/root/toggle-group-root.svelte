@@ -34,8 +34,6 @@
 
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let rootRef: HTMLDivElement | null = $state(null);
-
 	const toggleGroup = setToggleGroupContext(
 		createToggleGroupContext({
 			// `value` seeds the initial selection whenever it is supplied, bound or not.
@@ -68,28 +66,21 @@
 		return () => toggleGroup.setLive(false);
 	});
 
-	const disabled = $derived(toggleGroup.isDisabled);
-	const multiple = $derived(toggleGroup.selectionMode === 'multiple');
-	const currentOrientation = $derived(toggleGroup.orientation);
-
+	// One effect for the four setters, which do nothing when the value is the same: an effect
+	// each cost four effects per group for props that rarely change.
+	// The setters run untracked: what they read of the group's own state must not make the
+	// effect run again.
 	$effect(() => {
-		element = rootRef;
-	});
-
-	$effect(() => {
-		toggleGroup.setSelectionMode(selectionMode);
-	});
-
-	$effect(() => {
-		toggleGroup.setDisabled(disabledProp);
-	});
-
-	$effect(() => {
-		toggleGroup.setOrientation(orientation);
-	});
-
-	$effect(() => {
-		toggleGroup.setDisallowEmptySelection(disallowEmptySelection);
+		const nextSelectionMode = selectionMode;
+		const nextDisabled = disabledProp;
+		const nextOrientation = orientation;
+		const nextDisallowEmptySelection = disallowEmptySelection;
+		untrack(() => {
+			toggleGroup.setSelectionMode(nextSelectionMode);
+			toggleGroup.setDisabled(nextDisabled);
+			toggleGroup.setOrientation(nextOrientation);
+			toggleGroup.setDisallowEmptySelection(nextDisallowEmptySelection);
+		});
 	});
 
 	// A parent that supplies `value` drives the selection, bound or not. Latched at init,
@@ -98,10 +89,21 @@
 	// echo of its own changes.
 	const adoptsValueProp = untrack(() => value !== undefined);
 
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		toggleGroup.setSelectedValues(value);
-	});
+	if (adoptsValueProp) {
+		$effect(() => {
+			toggleGroup.setSelectedValues(value);
+		});
+	}
+
+	// An action rather than `bind:this` and an effect: one effect instead of three.
+	function setup(node: HTMLDivElement) {
+		element = node;
+		return {
+			destroy() {
+				element = null;
+			}
+		};
+	}
 
 	function getCurrentValue() {
 		return toggleGroup.focusedValue ?? toggleGroup.getFirstEnabledValue();
@@ -172,14 +174,14 @@
 
 <div
 	{...restProps}
-	bind:this={rootRef}
+	use:setup
 	id={instanceId}
 	role="group"
 	class={className}
 	data-toggle-group-root="true"
-	data-orientation={currentOrientation}
-	data-disabled={disabled || undefined}
-	data-multiple={multiple || undefined}
+	data-orientation={toggleGroup.orientation}
+	data-disabled={toggleGroup.isDisabled || undefined}
+	data-multiple={toggleGroup.selectionMode === 'multiple' || undefined}
 	onkeydown={handleKeyDown}
 	onmousedown={handleMouseDown}
 >
