@@ -6,6 +6,15 @@
 	const PRESSED = 1;
 	const FOCUSED = 2;
 	const FOCUS_VISIBLE = 4;
+	// The bits of the rendered `view`.
+	const CHECKED = 8;
+	const INDETERMINATE = 16;
+	const DISABLED = 32;
+	const READONLY = 64;
+
+	function stateOf(view: number): CheckboxState {
+		return view & INDETERMINATE ? 'indeterminate' : view & CHECKED ? 'checked' : 'unchecked';
+	}
 
 	function resolveState(checked: boolean, indeterminate: boolean): CheckboxState {
 		if (indeterminate) return 'indeterminate';
@@ -250,8 +259,16 @@
 	// The prop wins whenever it is supplied — that covers both `bind:` and a plain
 	// value — and the internal state only carries the fully uncontrolled case. A group
 	// outranks all of it.
-	const currentState = $derived.by(() =>
-		resolveState(
+	//
+	// Everything the template shows, in one number. The template reads it with plain expressions:
+	// Svelte puts an attribute expression that calls a function in a derived of its own, and a
+	// checkbox paid a dozen of them.
+	//
+	// The checked state has a derived of its own, apart from `view`: an `{#if}` that reads it (the
+	// indicator) must not depend on the disabled state of the group, whose registrations change
+	// it while a whole group mounts and would make every such block run again on each one.
+	const checkState = $derived.by(() => {
+		const state = resolveState(
 			checkboxGroup
 				? checkboxGroup.isSelected(value ?? 'on')
 				: controlledChecked
@@ -260,8 +277,10 @@
 			controlledIndeterminate
 				? Boolean(indeterminate)
 				: (indeterminate ?? internalState === 'indeterminate')
-		)
-	);
+		);
+		return state === 'checked' ? CHECKED : state === 'indeterminate' ? INDETERMINATE : 0;
+	});
+	const view = $derived(checkState | (isDisabled() ? DISABLED : 0) | (isReadOnly() ? READONLY : 0));
 
 	function clearPressState() {
 		setFlag(PRESSED, false);
@@ -271,7 +290,7 @@
 	function publishState(nextState: CheckboxState, event?: Event) {
 		const nextChecked = nextState === 'checked';
 		const nextIndeterminate = nextState === 'indeterminate';
-		const previousState = currentState;
+		const previousState = stateOf(checkState);
 		const previousIndeterminate = previousState === 'indeterminate';
 		let didChangeChecked = nextChecked !== (previousState === 'checked');
 
@@ -318,7 +337,7 @@
 		if (isDisabled() || isReadOnly()) return;
 		const input = hiddenInputOf(element);
 		if (!input) {
-			setState(getNextState(currentState), event);
+			setState(getNextState(stateOf(checkState)), event);
 			return;
 		}
 
@@ -433,7 +452,7 @@
 				}
 				// Keep the native input in sync when the change is refused: disabled, read-only, or
 				// a controlled parent that keeps its value.
-				input.checked = currentState === 'checked';
+				input.checked = stateOf(checkState) === 'checked';
 				input.indeterminate = false;
 				return;
 			}
@@ -447,7 +466,7 @@
 	function resetToInitialState() {
 		publishState(initialState);
 		const input = hiddenInputOf(element);
-		if (input) input.checked = currentState === 'checked';
+		if (input) input.checked = stateOf(checkState) === 'checked';
 	}
 
 	function setLabelledBy(ids: string | undefined) {
@@ -480,13 +499,13 @@
 				case 'inputRef':
 					return hiddenInputOf(element);
 				case 'state':
-					return currentState;
+					return stateOf(checkState);
 				case 'pressed':
 					return (flags & PRESSED) !== 0 && !isDisabled() && !isReadOnly();
 				case 'isChecked':
-					return currentState === 'checked';
+					return stateOf(checkState) === 'checked';
 				case 'isIndeterminate':
-					return currentState === 'indeterminate';
+					return stateOf(checkState) === 'indeterminate';
 				case 'isDisabled':
 					return isDisabled();
 				case 'isReadOnly':
@@ -509,10 +528,10 @@
 	name={name ?? checkboxGroup?.name}
 	value={value ?? 'on'}
 	{form}
-	checked={currentState === 'checked'}
-	disabled={isDisabled()}
-	required={Boolean(required)}
-	readonly={isReadOnly()}
+	checked={(view & CHECKED) !== 0}
+	disabled={(view & DISABLED) !== 0}
+	required={!!required}
+	readonly={(view & READONLY) !== 0}
 	aria-hidden="true"
 	data-checkbox-input="true"
 	onclick={stopHiddenInputClick}
@@ -524,27 +543,23 @@
 	use:setup
 	id={rootId}
 	role="checkbox"
-	tabindex={isDisabled() ? undefined : (tabindex ?? 0)}
-	aria-checked={currentState === 'indeterminate'
-		? 'mixed'
-		: currentState === 'checked'
-			? 'true'
-			: 'false'}
-	aria-disabled={isDisabled() || undefined}
-	aria-readonly={isReadOnly() || undefined}
+	tabindex={view & DISABLED ? undefined : (tabindex ?? 0)}
+	aria-checked={view & INDETERMINATE ? 'mixed' : view & CHECKED ? 'true' : 'false'}
+	aria-disabled={(view & DISABLED) !== 0 || undefined}
+	aria-readonly={(view & READONLY) !== 0 || undefined}
 	aria-required={required || undefined}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
 	data-checkbox-root="true"
-	data-checked={currentState === 'checked' || undefined}
-	data-unchecked={currentState === 'unchecked' || undefined}
-	data-indeterminate={currentState === 'indeterminate' || undefined}
-	data-pressed={((flags & PRESSED) !== 0 && !isDisabled() && !isReadOnly()) || undefined}
-	data-disabled={isDisabled() || undefined}
-	data-readonly={isReadOnly() || undefined}
+	data-checked={(view & CHECKED) !== 0 || undefined}
+	data-unchecked={(view & (CHECKED | INDETERMINATE)) === 0 || undefined}
+	data-indeterminate={(view & INDETERMINATE) !== 0 || undefined}
+	data-pressed={((flags & PRESSED) !== 0 && (view & (DISABLED | READONLY)) === 0) || undefined}
+	data-disabled={(view & DISABLED) !== 0 || undefined}
+	data-readonly={(view & READONLY) !== 0 || undefined}
 	data-required={required || undefined}
 	data-focused={(flags & FOCUSED) !== 0 || undefined}
-	data-focus-visible={((flags & FOCUS_VISIBLE) !== 0 && !isDisabled()) || undefined}
+	data-focus-visible={((flags & FOCUS_VISIBLE) !== 0 && (view & DISABLED) === 0) || undefined}
 	onclick={handleEvent}
 	onkeydown={handleEvent}
 	onkeyup={handleEvent}

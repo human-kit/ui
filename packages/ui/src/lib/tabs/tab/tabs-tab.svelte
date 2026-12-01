@@ -1,3 +1,12 @@
+<script lang="ts" module>
+	// The bits of the rendered `view`.
+	const SELECTED = 1;
+	const DISABLED = 2;
+	const FOCUSED = 4;
+	const FOCUS_VISIBLE = 8;
+	const TABBABLE = 16;
+</script>
+
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { ButtonRoot } from '../../button/index.js';
@@ -43,6 +52,18 @@
 	onDestroy(() => {
 		tabs.unregisterTab(registeredValue);
 	});
+
+	// What the template shows from the tabs, in one number and one pair of ids. The template reads
+	// them with plain expressions: Svelte puts an expression that calls a function in a derived of
+	// its own, and a tab paid one for each call into the tabs.
+	const view = $derived(
+		(tabs.isSelected(value) ? SELECTED : 0) |
+			(tabs.isTabDisabled(value) ? DISABLED : 0) |
+			(tabs.isFocused(value) ? FOCUSED : 0) |
+			(tabs.isFocusVisible(value) ? FOCUS_VISIBLE : 0) |
+			(tabs.getTabIndex(value) === 0 ? TABBABLE : 0)
+	);
+	const ids = $derived({ tab: tabs.getTabId(value), panel: tabs.getPanelId(value) });
 
 	// One handler for every event that the tab adds to the button: one closure per tab rather
 	// than one per event.
@@ -96,21 +117,21 @@
 <ButtonRoot
 	{...restProps}
 	bind:element
-	id={tabs.getTabId(value)}
+	id={ids.tab}
 	type="button"
 	role="tab"
-	aria-selected={tabs.isSelected(value) ? 'true' : 'false'}
-	aria-controls={tabs.getPanelId(value)}
-	tabindex={tabs.getTabIndex(value)}
-	disabled={tabs.isTabDisabled(value)}
+	aria-selected={view & SELECTED ? 'true' : 'false'}
+	aria-controls={ids.panel}
+	tabindex={view & TABBABLE ? 0 : -1}
+	disabled={(view & DISABLED) !== 0}
 	class={className}
 	data-tabs-tab="true"
-	data-tabs-value={String(value)}
+	data-tabs-value={`${value}`}
 	data-tabs-value-type={typeof value}
-	data-selected={tabs.isSelected(value) || undefined}
-	data-disabled={tabs.isTabDisabled(value) || undefined}
-	data-focused={tabs.isFocused(value) || undefined}
-	data-focus-visible={tabs.isFocusVisible(value) || undefined}
+	data-selected={(view & SELECTED) !== 0 || undefined}
+	data-disabled={(view & DISABLED) !== 0 || undefined}
+	data-focused={(view & FOCUSED) !== 0 || undefined}
+	data-focus-visible={(view & FOCUS_VISIBLE) !== 0 || undefined}
 	data-orientation={tabs.orientation}
 	data-activation-direction={tabs.activationDirection ?? undefined}
 	onclick={handleEvent}

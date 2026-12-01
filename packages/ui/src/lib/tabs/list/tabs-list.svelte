@@ -22,15 +22,17 @@
 
 	const tabs = useTabsContext();
 
-	$effect(() => {
-		const listElement = element;
-		tabs.setListElement(listElement);
-		return () => {
-			if (tabs.listElement === listElement) {
-				tabs.setListElement(null);
+	// An action rather than `bind:this` and an effect: one effect instead of three.
+	function setup(node: HTMLDivElement) {
+		element = node;
+		tabs.setListElement(node);
+		return {
+			destroy() {
+				element = null;
+				if (tabs.listElement === node) tabs.setListElement(null);
 			}
 		};
-	});
+	}
 
 	function moveFocus(value: TabsValue | null) {
 		if (value === null) return;
@@ -110,7 +112,7 @@
 
 <div
 	{...restProps}
-	bind:this={element}
+	use:setup
 	role="tablist"
 	aria-orientation={tabs.orientation}
 	class={className}

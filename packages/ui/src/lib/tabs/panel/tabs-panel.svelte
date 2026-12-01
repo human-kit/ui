@@ -35,25 +35,31 @@
 	onDestroy(() => {
 		tabs.unregisterPanel(registeredValue);
 	});
+
+	// What the template shows from the tabs. The template reads these with plain expressions:
+	// Svelte puts an expression that calls a function in a derived of its own, and a panel paid
+	// one for each call into the tabs.
+	const selected = $derived(tabs.isSelected(value));
+	const ids = $derived({ tab: tabs.getTabId(value), panel: tabs.getPanelId(value) });
 </script>
 
 <div
 	{...restProps}
 	bind:this={element}
-	id={tabs.getPanelId(value)}
+	id={ids.panel}
 	role="tabpanel"
-	aria-labelledby={tabs.getTabId(value)}
+	aria-labelledby={ids.tab}
 	tabindex={tabindex ?? 0}
-	hidden={!tabs.isSelected(value) || undefined}
-	inert={!tabs.isSelected(value)}
+	hidden={!selected || undefined}
+	inert={!selected}
 	class={className}
 	data-tabs-panel="true"
-	data-tabs-value={String(value)}
+	data-tabs-value={`${value}`}
 	data-tabs-value-type={typeof value}
-	data-selected={tabs.isSelected(value) || undefined}
-	data-hidden={!tabs.isSelected(value) || undefined}
+	data-selected={selected || undefined}
+	data-hidden={!selected || undefined}
 >
-	{#if tabs.isSelected(value) || forceMount}
+	{#if selected || forceMount}
 		{@render children?.()}
 	{/if}
 </div>

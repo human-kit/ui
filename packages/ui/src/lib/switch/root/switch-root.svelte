@@ -172,6 +172,9 @@
 		checked = initialChecked;
 	}
 
+	// The template repeats the body of `isChecked` inline rather than calling it: Svelte puts an
+	// attribute expression that calls a function in a derived of its own.
+	//
 	// `checked` wins whenever it is supplied — that covers both `bind:checked` and a plain
 	// `checked={...}` — and the internal state only carries the fully uncontrolled case.
 	function isChecked(): boolean {
@@ -397,10 +400,10 @@
 	{name}
 	value={value ?? 'on'}
 	{form}
-	checked={isChecked()}
-	disabled={Boolean(disabled)}
-	required={Boolean(required)}
-	readonly={Boolean(readonly)}
+	checked={controlledChecked ? !!checked : (checked ?? checkedInternal)}
+	disabled={!!disabled}
+	required={!!required}
+	readonly={!!readonly}
 	aria-hidden="true"
 	data-switch-input="true"
 	onclick={stopHiddenInputClick}
@@ -413,16 +416,16 @@
 	id={rootId}
 	role="switch"
 	tabindex={disabled ? undefined : (tabindex ?? 0)}
-	aria-checked={isChecked() ? 'true' : 'false'}
+	aria-checked={(controlledChecked ? !!checked : (checked ?? checkedInternal)) ? 'true' : 'false'}
 	aria-disabled={disabled || undefined}
 	aria-readonly={readonly || undefined}
 	aria-required={required || undefined}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
 	data-switch-root="true"
-	data-checked={isChecked() || undefined}
-	data-unchecked={!isChecked() || undefined}
-	data-pressed={((flags & PRESSED) !== 0 && !isBlocked()) || undefined}
+	data-checked={(controlledChecked ? !!checked : (checked ?? checkedInternal)) || undefined}
+	data-unchecked={!(controlledChecked ? !!checked : (checked ?? checkedInternal)) || undefined}
+	data-pressed={((flags & PRESSED) !== 0 && !disabled && !readonly) || undefined}
 	data-disabled={disabled || undefined}
 	data-readonly={readonly || undefined}
 	data-required={required || undefined}

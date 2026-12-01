@@ -1,3 +1,14 @@
+<script lang="ts" module>
+	// The bits of the rendered `view`.
+	const CHECKED = 1;
+	const DISABLED = 2;
+	const READONLY = 4;
+	const REQUIRED = 8;
+	const FOCUSED = 16;
+	const FOCUS_VISIBLE = 32;
+	const TABBABLE = 64;
+</script>
+
 <script lang="ts">
 	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -128,6 +139,19 @@
 	onDestroy(() => {
 		radioGroup.unregisterRadio(registeredValue);
 	});
+
+	// Everything the template shows from the group, in one number. The template reads it with plain
+	// expressions: Svelte puts an attribute expression that calls a function in a derived of its
+	// own, and a radio paid one for each call into the group.
+	const view = $derived(
+		(radioGroup.isSelected(value) ? CHECKED : 0) |
+			(radioGroup.isRadioDisabled(value) ? DISABLED : 0) |
+			(radioGroup.isReadOnly ? READONLY : 0) |
+			(radioGroup.isRequired ? REQUIRED : 0) |
+			(radioGroup.isFocused(value) ? FOCUSED : 0) |
+			(radioGroup.isFocusVisible(value) ? FOCUS_VISIBLE : 0) |
+			(radioGroup.getTabIndex(value) === 0 ? TABBABLE : 0)
+	);
 
 	function isBlocked(): boolean {
 		return radioGroup.isRadioDisabled(value) || radioGroup.isReadOnly;
@@ -313,9 +337,9 @@
 	name={radioGroup.name}
 	{value}
 	form={radioGroup.form}
-	checked={radioGroup.isSelected(value)}
-	disabled={radioGroup.isRadioDisabled(value)}
-	required={radioGroup.isRequired}
+	checked={(view & CHECKED) !== 0}
+	disabled={(view & DISABLED) !== 0}
+	required={(view & REQUIRED) !== 0}
 	aria-hidden="true"
 	data-radio-group-input="true"
 	onclick={stopHiddenInputClick}
@@ -327,20 +351,20 @@
 	use:setup
 	id={rootId}
 	role="radio"
-	tabindex={radioGroup.isRadioDisabled(value) ? undefined : radioGroup.getTabIndex(value)}
-	aria-checked={radioGroup.isSelected(value) ? 'true' : 'false'}
-	aria-disabled={radioGroup.isRadioDisabled(value) || undefined}
+	tabindex={view & DISABLED ? undefined : view & TABBABLE ? 0 : -1}
+	aria-checked={view & CHECKED ? 'true' : 'false'}
+	aria-disabled={(view & DISABLED) !== 0 || undefined}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
 	data-radio-group-item="true"
-	data-checked={radioGroup.isSelected(value) || undefined}
-	data-unchecked={!radioGroup.isSelected(value) || undefined}
-	data-pressed={(pressed && !isBlocked()) || undefined}
-	data-disabled={radioGroup.isRadioDisabled(value) || undefined}
-	data-readonly={radioGroup.isReadOnly || undefined}
-	data-required={radioGroup.isRequired || undefined}
-	data-focused={radioGroup.isFocused(value) || undefined}
-	data-focus-visible={radioGroup.isFocusVisible(value) || undefined}
+	data-checked={(view & CHECKED) !== 0 || undefined}
+	data-unchecked={(view & CHECKED) === 0 || undefined}
+	data-pressed={(pressed && (view & (DISABLED | READONLY)) === 0) || undefined}
+	data-disabled={(view & DISABLED) !== 0 || undefined}
+	data-readonly={(view & READONLY) !== 0 || undefined}
+	data-required={(view & REQUIRED) !== 0 || undefined}
+	data-focused={(view & FOCUSED) !== 0 || undefined}
+	data-focus-visible={(view & FOCUS_VISIBLE) !== 0 || undefined}
 	onclick={handleEvent}
 	onkeydown={handleEvent}
 	onkeyup={handleEvent}
