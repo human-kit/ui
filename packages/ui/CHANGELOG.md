@@ -1,5 +1,15 @@
 # @human-kit/ui
 
+## 1.9.0
+
+### Minor Changes
+
+- [#184](https://github.com/human-kit/ui/pull/184) [`2998343`](https://github.com/human-kit/ui/commit/29983436afb7dc958f32fed3349830fff9926e26) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Tree: `Tree.ItemContent` wraps the markup of a row that is not a Tree part, such as an icon or a badge. `Tree.Item` renders its content twice, once hidden to register the nodes and once on the visible row. `Tree.ItemContent` renders only on the visible row, so a virtualized tree of thousands of nodes no longer holds a hidden copy of every icon.
+
+### Patch Changes
+
+- [#184](https://github.com/human-kit/ui/pull/184) [`2998343`](https://github.com/human-kit/ui/commit/29983436afb7dc958f32fed3349830fff9926e26) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - ListBox (virtualized): a jump past the window with Home, End or typeahead no longer logs Svelte's `derived_inert` warning. The row that had the focus is gone by the time the key reaches it, so it now ignores the key.
+
 ## 1.8.0
 
 ### Minor Changes
