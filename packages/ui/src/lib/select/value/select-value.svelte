@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { readable } from 'svelte/store';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { useSelectContext } from '../root/context.js';
 	import type { SelectValueProps, SelectValueRenderState } from '../types.js';
@@ -19,7 +18,7 @@
 	}: SelectValueProps = $props();
 
 	const ctx = useSelectContext('Select.Value');
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = getLocaleContext()?.locale;
 	const id = $derived(idProp ?? `select-value-${ctx.instanceId}`);
 
 	$effect(() => ctx.registerValue(id));

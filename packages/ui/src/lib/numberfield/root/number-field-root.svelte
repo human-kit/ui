@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { get, readable } from 'svelte/store';
+	import { get } from 'svelte/store';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn } from '../../utils/cn.js';
@@ -105,8 +105,7 @@
 
 	const generatedId = $props.id();
 	const localeContext = useLocaleContextOptional();
-	const emptyLocaleStore = readable<string | undefined>(undefined);
-	const localeStore = localeContext?.locale ?? emptyLocaleStore;
+	const localeStore = localeContext?.locale;
 
 	let {
 		children,
@@ -140,7 +139,7 @@
 	const initialValueProp = untrack(() => value);
 	const initialDefaultValue = untrack(() => defaultValue);
 	const initialFormatOptions = untrack(() => formatOptions);
-	const initialLocale = resolveNumberFieldLocale(get(localeStore));
+	const initialLocale = resolveNumberFieldLocale(localeStore ? get(localeStore) : undefined);
 	const initialValue = normalizeValue(
 		initialValueProp === undefined ? initialDefaultValue : initialValueProp
 	);

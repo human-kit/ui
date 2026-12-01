@@ -1,3 +1,5 @@
+import { getNumberFormat } from '../../internal/intl-cache.js';
+
 export type ProgressStatus = 'progressing' | 'complete' | 'indeterminate';
 
 /** A finite number is a value. Anything else keeps the progress indeterminate. */
@@ -25,9 +27,9 @@ export function getProgressStatus(value: number | null, min: number, max: number
 
 function createFormatter(locale: string | undefined, options: Intl.NumberFormatOptions) {
 	try {
-		return new Intl.NumberFormat(locale, options);
+		return getNumberFormat(locale, options);
 	} catch {
-		return new Intl.NumberFormat(undefined, options);
+		return getNumberFormat(undefined, options);
 	}
 }
 

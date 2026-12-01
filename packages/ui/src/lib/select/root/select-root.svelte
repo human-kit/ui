@@ -1,7 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { dev } from '../../internal/environment.js';
 	import { resolveLocalizedString } from '../../internal/localized-strings.js';
@@ -61,7 +60,7 @@
 	}: SelectRootProps<T> = $props();
 
 	const localeContext = getLocaleContext();
-	const localeStore = localeContext?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = localeContext?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const triggerId = `select-trigger-${instanceId}`;

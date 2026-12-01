@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
 	import { dev } from '../../internal/environment.js';
 	import { resolveLocalizedString } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
@@ -61,7 +60,7 @@
 		...restProps
 	}: PinInputRootProps = $props();
 
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = getLocaleContext()?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `pin-input-${instanceId}`;

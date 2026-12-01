@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
 	import { dev } from '../../internal/environment.js';
+	import { getNumberFormat } from '../../internal/intl-cache.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
@@ -52,7 +52,7 @@
 	}: SliderRootProps = $props();
 
 	const localeContext = getLocaleContext();
-	const localeStore = localeContext?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = localeContext?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `slider-${instanceId}`;
@@ -362,10 +362,10 @@
 
 	const formatter = $derived.by(() => {
 		try {
-			return new Intl.NumberFormat(resolvedLocale, formatOptions);
+			return getNumberFormat(resolvedLocale, formatOptions);
 		} catch {
 			// A locale the runtime does not know, or format options it refuses.
-			return new Intl.NumberFormat(undefined, formatOptions);
+			return getNumberFormat(undefined, formatOptions);
 		}
 	});
 

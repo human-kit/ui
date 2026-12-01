@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { readable } from 'svelte/store';
 	import { resolveLocalizedString } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
@@ -36,7 +35,7 @@
 	}: SliderThumbProps = $props();
 
 	const ctx = useSliderContext('Slider.Thumb');
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = getLocaleContext()?.locale;
 
 	let thumbRef: HTMLDivElement | null = $state(null);
 	let inputRef: HTMLInputElement | null = $state(null);
