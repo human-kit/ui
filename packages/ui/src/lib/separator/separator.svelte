@@ -35,7 +35,8 @@
 		 * Makes the separator a window splitter the user moves: the size of the pane before it, as a
 		 * number between `min` and `max`. Use `bind:value` and give the pane its size from it. The
 		 * splitter is a tab stop. The arrow keys move it, `Home` and `End` send it to the ends, and
-		 * `Enter` folds the pane and unfolds it. The pointer drags it along its parent.
+		 * `Enter` folds the pane and unfolds it. The pointer drags it. Point `aria-controls` at the
+		 * pane, and the line stays under the pointer.
 		 */
 		value?: number;
 		/** The value with the pane folded. */
@@ -48,7 +49,10 @@
 		largeStep?: number;
 		/** Called with the value after each move. */
 		onValueChange?: (value: number) => void;
-		/** The id of the pane the splitter sizes, for `aria-controls`. */
+		/**
+		 * The id of the pane the splitter sizes. A drag measures this pane to keep the line under
+		 * the pointer. Without it, a drag spreads the parent over the range.
+		 */
 		'aria-controls'?: string;
 		/** Holds the splitter still. It stays a tab stop, and it says it is disabled. */
 		disabled?: boolean;
@@ -159,6 +163,25 @@
 		setValue(next);
 	}
 
+	/**
+	 * The value units of one pixel of pointer travel along the axis. The controlled pane is the
+	 * true scale: its size matches the value, so the line follows the pointer one to one and
+	 * `min`/`max` only clamp. Spreading the parent over `[min, max]` instead lags the pointer
+	 * whenever the range is narrower than the parent. Without a pane to measure, fall back to that.
+	 */
+	function valuePerPixel(parent: HTMLElement, vertical: boolean, startValue: number) {
+		const controls = restProps['aria-controls'];
+		const pane = controls ? document.getElementById(controls) : null;
+		if (pane && startValue > 0) {
+			const paneRect = pane.getBoundingClientRect();
+			const paneSize = vertical ? paneRect.width : paneRect.height;
+			if (paneSize > 0) return startValue / paneSize;
+		}
+		const rect = parent.getBoundingClientRect();
+		const size = vertical ? rect.width : rect.height;
+		return size > 0 ? (max - min) / size : null;
+	}
+
 	function handlePointerDown(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
@@ -174,11 +197,10 @@
 		node.focus();
 		const vertical = orientation === 'vertical';
 		const sign = vertical && isRtl() ? -1 : 1;
-		const rect = parent.getBoundingClientRect();
-		const size = vertical ? rect.width : rect.height;
-		if (size <= 0) return;
-		const start = vertical ? event.clientX : event.clientY;
 		const startValue = clamped;
+		const perPixel = valuePerPixel(parent, vertical, startValue);
+		if (perPixel === null) return;
+		const start = vertical ? event.clientX : event.clientY;
 		const pointerId = event.pointerId;
 		// The capture keeps the events on the splitter when the pointer runs ahead of it. The
 		// window listeners work without it, thus a pointer the browser does not know is no error.
@@ -192,9 +214,7 @@
 		const handleMove = (moveEvent: PointerEvent) => {
 			if (moveEvent.pointerId !== pointerId) return;
 			const position = vertical ? moveEvent.clientX : moveEvent.clientY;
-			// The move along the parent, as a share of its size, in the units of the range.
-			const delta = ((position - start) * sign * (max - min)) / size;
-			setValue(startValue + delta);
+			setValue(startValue + (position - start) * sign * perPixel);
 		};
 		const handleUp = (upEvent: PointerEvent) => {
 			if (upEvent.pointerId !== pointerId) return;
