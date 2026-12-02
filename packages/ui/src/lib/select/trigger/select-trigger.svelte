@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
-	import { ButtonRoot } from '../../button/index.js';
+	import { createTriggerInteraction } from '../../primitives/trigger-interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -155,17 +155,26 @@
 		});
 		onBlurExternal?.(event);
 	}
+
+	// The hover, press and focus state that `ButtonRoot` painted, without its component, its
+	// effects and its live region: the trigger is never pending. The handlers of the trigger run
+	// after it, as they did after those of `ButtonRoot`.
+	const interaction = createTriggerInteraction({
+		disabled: () => ctx.isDisabled,
+		element: () => buttonRef,
+		external: () => ({ ...restProps, onclick: handleClick, onkeydown: handleKeyDown })
+	});
 </script>
 
-<ButtonRoot
+<button
 	{...restProps}
-	bind:element={buttonRef}
+	{...interaction.handlers}
+	bind:this={buttonRef}
 	id={ctx.triggerId}
 	class={className}
 	type="button"
 	role="combobox"
 	disabled={ctx.isDisabled}
-	pressed={ctx.isOpen || undefined}
 	aria-haspopup="listbox"
 	aria-expanded={ctx.isOpen}
 	aria-controls={ctx.isOpen ? ctx.listboxId : undefined}
@@ -181,12 +190,16 @@
 	data-readonly={ctx.isReadOnly || undefined}
 	data-required={ctx.isRequired || undefined}
 	data-invalid={ctx.isInvalid || undefined}
-	onclick={handleClick}
-	onkeydown={handleKeyDown}
+	data-button-root="true"
+	data-disabled={ctx.isDisabled || undefined}
+	data-hovered={interaction.hovered || undefined}
+	data-pressed={ctx.isOpen || interaction.pressed || undefined}
+	data-focused={interaction.focused || undefined}
+	data-focus-visible={interaction.focusVisible || undefined}
 	onfocus={handleFocus}
 	onblur={handleBlur}
 >
 	{#if children}
 		{@render (children as Snippet<[SelectTriggerRenderState]>)(renderState)}
 	{/if}
-</ButtonRoot>
+</button>
