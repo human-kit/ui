@@ -98,6 +98,7 @@
 </script>
 
 <script lang="ts">
+	import { childrenAtMount } from '../../primitives/children-at-mount.svelte.js';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { browser } from '../../internal/environment.js';
@@ -254,9 +255,8 @@
 		}
 	}
 
-	// Read once: a snippet prop rendered from a constant is a plain call, where a prop is a block
-	// with its own effects and maps on every button.
-	const content = untrack(() => children);
+	// Read once, at mount: see `childrenAtMount`.
+	const content = childrenAtMount('Button.Root', () => children);
 	// Three copies of the button. A spread makes Svelte set every attribute and handler of the
 	// element through one object that it diffs on each change, which was a fifth of the mount of a
 	// button: the spread copy is for a button with attributes this component does not name. The

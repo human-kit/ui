@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import { childrenAtMount } from '../../primitives/children-at-mount.svelte.js';
 	import { onDestroy, untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
 	import { LateProps } from '../../primitives/late-props.js';
@@ -159,9 +160,8 @@
 		};
 	}
 
-	// Read once: a snippet prop rendered from a constant is a plain call, where a prop is a block
-	// with its own effects and maps on every tab.
-	const content = untrack(() => children);
+	// Read once, at mount: see `childrenAtMount`.
+	const content = childrenAtMount('Tabs.Tab', () => children);
 
 	// Two copies of the button: with the spread of `restProps`, and without it when nothing is left
 	// to spread. Which copy is chosen at mount; an attribute whose name appears later (a parent
@@ -170,7 +170,11 @@
 	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
 		? tabPlain
 		: tabWithSpread;
-	const late = new LateProps(() => element, () => restProps, new Set());
+	const late = new LateProps(
+		() => element,
+		() => restProps,
+		new Set()
+	);
 </script>
 
 {#snippet tabWithSpread()}

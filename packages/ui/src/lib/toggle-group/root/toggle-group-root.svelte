@@ -113,10 +113,6 @@
 		};
 	}
 
-	// Read once: a snippet prop rendered from a constant is a plain call, where a prop is a block
-	// with its own effects and maps on every group.
-	const content = untrack(() => children);
-
 	// Two copies of the root: with the spread of `restProps`, and without it when nothing is left
 	// to spread. Which copy is chosen at mount; an attribute whose name appears later (a parent
 	// spread that gains a key) reaches the plain copy through `late`, without a block to
@@ -124,7 +120,11 @@
 	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
 		? groupPlain
 		: groupWithSpread;
-	const late = new LateProps(() => element, () => restProps, new Set());
+	const late = new LateProps(
+		() => element,
+		() => restProps,
+		new Set()
+	);
 
 	function getCurrentValue() {
 		return toggleGroup.focusedValue ?? toggleGroup.getFirstEnabledValue();
@@ -209,7 +209,7 @@
 		onkeydown={handleKeyDown}
 		onmousedown={handleMouseDown}
 	>
-		{@render content?.()}
+		{@render children?.()}
 	</div>
 {/snippet}
 
@@ -231,7 +231,7 @@
 		onkeydown={handleKeyDown}
 		onmousedown={handleMouseDown}
 	>
-		{@render content?.()}
+		{@render children?.()}
 	</div>
 {/snippet}
 

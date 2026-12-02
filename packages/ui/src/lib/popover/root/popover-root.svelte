@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import {
 		setPopoverContext,
 		type PopoverCanonicalCloseReason,
@@ -172,10 +172,6 @@
 		clearPendingTriggerCloseFocus();
 		cleanupTriggerBlurListener?.();
 	});
-
-	// Read once: a snippet prop rendered from a constant is a plain call, where `{#if children}`
-	// was a block with its own effects and maps on every instance.
-	const content = untrack(() => children);
 </script>
 
-{@render content?.()}
+{@render children?.()}

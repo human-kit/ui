@@ -189,10 +189,6 @@
 	};
 
 	setDialogContext(ctx);
-
-	// Read once: a snippet prop rendered from a constant is a plain call, where `{#if children}`
-	// was a block with its own effects and maps on every instance.
-	const content = untrack(() => children);
 </script>
 
 <!--
@@ -201,7 +197,7 @@
 	first argument — which `closeDialog` would misread as its `reason` (degrading the
 	close-focus modality resolution).
 -->
-{@render content?.({
+{@render children?.({
 	close: () => closeDialog('imperative-action'),
 	open: () => openDialog(),
 	toggle: () => toggle(),

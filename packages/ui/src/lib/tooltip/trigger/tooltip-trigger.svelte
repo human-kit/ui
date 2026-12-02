@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
+	import { childrenAtMount } from '../../primitives/children-at-mount.svelte.js';
 	import { ButtonRoot } from '../../button/index.js';
 	import { useTooltipContext } from '../root/context.js';
 	import type { TooltipTriggerProps, TooltipTriggerRenderState } from '../types.js';
@@ -37,9 +38,9 @@
 			return ctx.isOpen;
 		}
 	};
-	// Read once: a snippet prop rendered from a constant is a plain call, where a prop is a block
-	// with its own effects and maps on every trigger.
-	const content = untrack(() => children) as Snippet<[TooltipTriggerRenderState]> | undefined;
+	// Read once, at mount: see `childrenAtMount`.
+	const content = childrenAtMount('Tooltip.Trigger', () => children) as
+		Snippet<[TooltipTriggerRenderState]> | undefined;
 </script>
 
 <ButtonRoot
