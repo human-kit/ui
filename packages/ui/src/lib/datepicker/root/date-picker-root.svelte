@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDatePickerContext, type DatePickerContext } from './context.js';
 	import {
@@ -125,9 +126,7 @@
 		if (!localeStore) return undefined;
 		return $localeStore;
 	});
-	const resolvedLocale = $derived(
-		localeFromContext ?? Intl.DateTimeFormat().resolvedOptions().locale
-	);
+	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
 
 	$effect(() => {
 		if (open !== undefined && open !== openInternal) {

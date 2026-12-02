@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import { fromStore } from 'svelte/store';
+import { getDateTimeFormat, getSystemLocale } from '../../internal/intl-cache.js';
 import { useLocaleContextOptional } from '../../locale-provider/context.js';
 import { buildWheelOptions } from './wheel-options.js';
 import {
@@ -161,12 +162,12 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 	const localeContext = useLocaleContextOptional();
 	const localeStore = localeContext?.locale;
 	const localeFromContext = localeStore ? fromStore(localeStore) : undefined;
-	const systemLocale = untrack(() => Intl.DateTimeFormat().resolvedOptions().locale);
+	const systemLocale = getSystemLocale();
 	const resolvedLocale = $derived(localeFromContext?.current ?? systemLocale);
 	const resolvedHourCycle = $derived.by<TimePickerHourCycle>(() => {
 		const explicitCycle = options.hourCycle();
 		if (explicitCycle) return explicitCycle;
-		const localeCycle = new Intl.DateTimeFormat(resolvedLocale, {
+		const localeCycle = getDateTimeFormat(resolvedLocale, {
 			hour: 'numeric'
 		}).resolvedOptions().hourCycle;
 		return localeCycle === 'h11' || localeCycle === 'h12' ? 12 : 24;

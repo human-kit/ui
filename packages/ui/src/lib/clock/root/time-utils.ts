@@ -1,3 +1,5 @@
+import { getDateTimeFormat } from '../../internal/intl-cache.js';
+
 export type TimePickerGranularity = 'hour' | 'minute' | 'second';
 export type TimePickerHourCycle = 12 | 24;
 export type TimePickerTimeValue = string;
@@ -354,7 +356,7 @@ export function buildTimePickerSegments(params: {
 	};
 
 	const sampleDate = new Date(Date.UTC(2024, 0, 1, 14, 30, 45));
-	const resolvedFormatter = formatter ?? new Intl.DateTimeFormat(locale, formatOptions);
+	const resolvedFormatter = formatter ?? getDateTimeFormat(locale, formatOptions);
 	const parts = resolvedFormatter.formatToParts(sampleDate);
 
 	return parts
@@ -422,7 +424,22 @@ export function getEditableSegmentOrder(
 		.map((segment) => segment.type as TimePickerEditableSegmentType);
 }
 
+// Building an `Intl.DisplayNames` costs more than the rest of a segment, and each field asks for
+// the label of each of its segments.
+const segmentLabelCache = new Map<string, string>();
+
 export function getSegmentLabel(type: TimePickerEditableSegmentType, locale: string): string {
+	const key = `${locale}\u0000${type}`;
+	let label = segmentLabelCache.get(key);
+	if (label === undefined) {
+		label = readSegmentLabel(type, locale);
+		if (segmentLabelCache.size >= 256) segmentLabelCache.clear();
+		segmentLabelCache.set(key, label);
+	}
+	return label;
+}
+
+function readSegmentLabel(type: TimePickerEditableSegmentType, locale: string): string {
 	try {
 		const displayNames = new Intl.DisplayNames([locale], { type: 'dateTimeField' });
 		return displayNames.of(type) ?? type;

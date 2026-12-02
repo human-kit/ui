@@ -30,3 +30,27 @@ export function getNumberFormat(
 		numberFormats.get(key) ?? remember(numberFormats, key, new Intl.NumberFormat(locale, options))
 	);
 }
+
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** A cached `new Intl.DateTimeFormat(locale, options)`, with the same rules as `getNumberFormat`. */
+export function getDateTimeFormat(
+	locale: string | undefined,
+	options?: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+	const key = `${locale ?? ''}\u0000${options ? JSON.stringify(options) : ''}`;
+	return (
+		dateTimeFormats.get(key) ??
+		remember(dateTimeFormats, key, new Intl.DateTimeFormat(locale, options))
+	);
+}
+
+let systemLocale: string | undefined;
+
+/**
+ * The locale of the runtime. `Intl.DateTimeFormat().resolvedOptions()` builds a formatter on each
+ * call, and the answer does not change while the page lives.
+ */
+export function getSystemLocale(): string {
+	return (systemLocale ??= new Intl.DateTimeFormat().resolvedOptions().locale);
+}
