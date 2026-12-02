@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { trackMotionEnd, type MotionTracker } from './motion.js';
 
 export type CollapseTransitionStatus = 'starting' | 'ending' | undefined;
@@ -94,17 +95,12 @@ export function createCollapseTransition(
 		if (!forceMount()) mounted = false;
 	}
 
-	$effect(() => {
-		const isOpen = open();
-		// Re-runs that aren't an open/close transition (e.g. `mounted` settling) must neither restart
-		// nor abort an in-flight animation.
+	function transition(isOpen: boolean) {
 		if (isOpen === previousOpen) {
 			if (isOpen) mounted = true;
 			return;
 		}
 		previousOpen = isOpen;
-		cancelRelease();
-		cancelTracker();
 
 		if (isOpen) {
 			mounted = true;
@@ -131,12 +127,20 @@ export function createCollapseTransition(
 		} else {
 			finishExit();
 		}
-	});
+	}
 
-	$effect(() => () => {
-		cancelRelease();
-		cancelTracker();
-		resizeObserver?.disconnect();
+	// One effect per panel, and it depends on `open` alone: its teardown runs only when the panel
+	// opens or closes, or unmounts. Each of those ends the frame, the exit tracker and the
+	// observer of the step before (a closed panel needs no observer; the next open makes one).
+	$effect(() => {
+		const isOpen = open();
+		untrack(() => transition(isOpen));
+		return () => {
+			cancelRelease();
+			cancelTracker();
+			resizeObserver?.disconnect();
+			resizeObserver = undefined;
+		};
 	});
 
 	return {

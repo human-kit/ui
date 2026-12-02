@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ButtonRoot } from '../../button/index.js';
+	import TriggerButton from '../../primitives/trigger-button.svelte';
 	import { useCollapsibleContext } from '../root/context.js';
 	import type { CollapsibleTriggerProps } from '../types.js';
 
@@ -29,11 +29,10 @@
 	}
 </script>
 
-<ButtonRoot
+<TriggerButton
 	{...restProps}
 	bind:element
 	id={collapsible.triggerId}
-	type="button"
 	disabled={collapsible.isDisabled}
 	aria-expanded={collapsible.isOpen}
 	aria-controls={collapsible.panelId}
@@ -44,4 +43,4 @@
 	onclick={handleClick}
 >
 	{@render children?.()}
-</ButtonRoot>
+</TriggerButton>

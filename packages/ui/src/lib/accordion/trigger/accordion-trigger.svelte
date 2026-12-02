@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { ButtonRoot } from '../../button/index.js';
+	import TriggerButton from '../../primitives/trigger-button.svelte';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -148,11 +148,10 @@
 	}
 </script>
 
-<ButtonRoot
+<TriggerButton
 	{...restProps}
 	bind:element={buttonRef}
 	id={triggerId}
-	type="button"
 	aria-expanded={open ? 'true' : 'false'}
 	aria-controls={panelId}
 	{disabled}
@@ -172,4 +171,4 @@
 	onmousedown={handleMouseDown}
 >
 	{@render children?.()}
-</ButtonRoot>
+</TriggerButton>
