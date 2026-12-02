@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { useSelectContext } from '../root/context.js';
 	import type { SelectLabelProps } from '../types.js';
 
@@ -21,7 +22,10 @@
 	const ctx = useSelectContext('Select.Label');
 	const id = $derived(idProp ?? `select-label-${ctx.instanceId}`);
 
-	$effect(() => ctx.registerLabel(id));
+	registerAtSetup(
+		(key) => ctx.registerLabel(key),
+		() => id
+	);
 
 	// A click on a native label activates its button, and that would open the list. A click on
 	// the label of a native select only moves the focus, and this does the same.

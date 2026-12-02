@@ -1,9 +1,18 @@
 <script lang="ts">
-	import { get, readable } from 'svelte/store';
+	import { get } from 'svelte/store';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn } from '../../utils/cn.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		NUMBER_FIELD_DECREMENT,
+		NUMBER_FIELD_ENTER_VALID_NUMBER,
+		NUMBER_FIELD_INCREMENT,
+		NUMBER_FIELD_INVALID_VALUE,
+		NUMBER_FIELD_VALUE_BETWEEN,
+		NUMBER_FIELD_VALUE_GREATER_OR_EQUAL,
+		NUMBER_FIELD_VALUE_LESS_OR_EQUAL,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
 		clampNumber,
@@ -56,10 +65,7 @@
 		type: 'increment' | 'decrement',
 		locale: string | undefined
 	): string {
-		return resolveLocalizedString(
-			locale,
-			type === 'increment' ? 'numberField.increment' : 'numberField.decrement'
-		);
+		return localize(locale, type === 'increment' ? NUMBER_FIELD_INCREMENT : NUMBER_FIELD_DECREMENT);
 	}
 
 	function resolveValidationMessage(options: {
@@ -75,38 +81,36 @@
 			options.inputState !== 'out-of-range' &&
 			(options.inputState === 'partial' || options.inputState === 'invalid' || options.inputInvalid)
 		) {
-			return resolveLocalizedString(options.locale, 'numberField.enterValidNumber');
+			return localize(options.locale, NUMBER_FIELD_ENTER_VALID_NUMBER);
 		}
 
 		if (options.inputState === 'out-of-range' || options.outOfRange) {
 			if (options.min !== undefined && options.max !== undefined) {
-				return resolveLocalizedString(options.locale, 'numberField.valueBetween', {
+				return localize(options.locale, NUMBER_FIELD_VALUE_BETWEEN, {
 					min: options.min,
 					max: options.max
 				});
 			}
 			if (options.min !== undefined) {
-				return resolveLocalizedString(options.locale, 'numberField.valueGreaterOrEqual', {
+				return localize(options.locale, NUMBER_FIELD_VALUE_GREATER_OR_EQUAL, {
 					min: options.min
 				});
 			}
 			if (options.max !== undefined) {
-				return resolveLocalizedString(options.locale, 'numberField.valueLessOrEqual', {
+				return localize(options.locale, NUMBER_FIELD_VALUE_LESS_OR_EQUAL, {
 					max: options.max
 				});
 			}
 		}
 
-		if (options.isInvalid)
-			return resolveLocalizedString(options.locale, 'numberField.invalidValue');
+		if (options.isInvalid) return localize(options.locale, NUMBER_FIELD_INVALID_VALUE);
 
 		return '';
 	}
 
 	const generatedId = $props.id();
 	const localeContext = useLocaleContextOptional();
-	const emptyLocaleStore = readable<string | undefined>(undefined);
-	const localeStore = localeContext?.locale ?? emptyLocaleStore;
+	const localeStore = localeContext?.locale;
 
 	let {
 		children,
@@ -140,7 +144,7 @@
 	const initialValueProp = untrack(() => value);
 	const initialDefaultValue = untrack(() => defaultValue);
 	const initialFormatOptions = untrack(() => formatOptions);
-	const initialLocale = resolveNumberFieldLocale(get(localeStore));
+	const initialLocale = resolveNumberFieldLocale(localeStore ? get(localeStore) : undefined);
 	const initialValue = normalizeValue(
 		initialValueProp === undefined ? initialDefaultValue : initialValueProp
 	);

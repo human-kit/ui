@@ -29,8 +29,6 @@
 	const isControlled = untrack(() => controlledValue);
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let rootRef: HTMLDivElement | null = $state(null);
-
 	const accordion = setAccordionContext(
 		createAccordionContext({
 			instanceId,
@@ -56,27 +54,13 @@
 	const disabled = $derived(accordion.isDisabled);
 	const currentOrientation = $derived(accordion.orientation);
 
-	$effect(() => {
-		element = rootRef;
-	});
-
+	// One effect for the five props: each setter does nothing when its value did not change,
+	// and one effect per prop cost five effects per accordion at mount.
 	$effect(() => {
 		accordion.setSelectionMode(selectionMode);
-	});
-
-	$effect(() => {
 		accordion.setDisabled(disabledProp);
-	});
-
-	$effect(() => {
 		accordion.setOrientation(orientation);
-	});
-
-	$effect(() => {
 		accordion.setDisallowEmptySelection(disallowEmptySelection);
-	});
-
-	$effect(() => {
 		accordion.setLoop(loop);
 	});
 
@@ -95,7 +79,7 @@
 
 <div
 	{...restProps}
-	bind:this={rootRef}
+	bind:this={element}
 	id={instanceId}
 	class={className}
 	data-accordion-root="true"

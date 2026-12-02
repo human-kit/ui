@@ -16,7 +16,7 @@
 		disabledKeys,
 		pressedIds,
 		loop = false,
-		typeahead = false
+		typeahead
 	}: Props = $props();
 
 	const pressedIdSet = $derived(new Set(pressedIds ?? []));

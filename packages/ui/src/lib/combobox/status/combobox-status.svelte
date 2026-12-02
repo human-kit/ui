@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		COMBOBOX_MULTIPLE_RESULTS,
+		COMBOBOX_NO_RESULTS,
+		COMBOBOX_ONE_RESULT,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { useComboBoxContext } from '../root/context.js';
 	import { visuallyHiddenStyle } from '../../primitives/visually-hidden.js';
@@ -28,9 +33,9 @@
 
 	const defaultMessage = $derived.by(() => {
 		const count = ctx.visibleCount;
-		if (count === 0) return resolveLocalizedString($localeStore, 'combobox.noResults');
-		if (count === 1) return resolveLocalizedString($localeStore, 'combobox.oneResult');
-		return resolveLocalizedString($localeStore, 'combobox.multipleResults', { count });
+		if (count === 0) return localize($localeStore, COMBOBOX_NO_RESULTS);
+		if (count === 1) return localize($localeStore, COMBOBOX_ONE_RESULT);
+		return localize($localeStore, COMBOBOX_MULTIPLE_RESULTS, { count });
 	});
 
 	const message = $derived(

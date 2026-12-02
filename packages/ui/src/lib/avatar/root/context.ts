@@ -11,6 +11,11 @@ export type AvatarContext = {
 	/** The `alt` of the image, thus the fallback can take its name. `undefined` without an image. */
 	alt: string | undefined;
 	setAlt: (alt: string | undefined) => void;
+	/**
+	 * Gives a getter for the `alt`, thus a new `alt` reaches the fallback with no effect to copy
+	 * it. `undefined` removes it. A context without it gets the value through `setAlt`.
+	 */
+	setAltSource?: (source: (() => string | undefined) | undefined) => void;
 	/** The root element, for a lazy image that waits for it to come into view. */
 	readonly element: HTMLElement | null;
 };

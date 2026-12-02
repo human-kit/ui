@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { CALENDAR_PREVIOUS_PAGE, localize } from '../../internal/localized-strings.js';
 	import { useCalendarContext } from '../root/context.svelte.js';
 
 	type CalendarTriggerPreviousProps = Omit<
@@ -19,9 +19,7 @@
 	// Also disabled when the previous page is entirely before `minValue`, so
 	// users cannot navigate forever into fully-disabled months.
 	const isDisabled = $derived(calendar.isDisabled || calendar.isPreviousPageDisabled);
-	const defaultAriaLabel = $derived(
-		resolveLocalizedString(calendar.locale, 'calendar.previousPage')
-	);
+	const defaultAriaLabel = $derived(localize(calendar.locale, CALENDAR_PREVIOUS_PAGE));
 
 	function handleClick() {
 		if (isDisabled) return;

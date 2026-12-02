@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import type { ProgressLabelProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -16,8 +17,10 @@
 	const generatedId = $props.id();
 	const id = $derived(idProp ?? generatedId);
 
-	// The returned unregister runs on destroy, and again whenever the id changes.
-	$effect(() => progress.registerLabel(id));
+	registerAtSetup(
+		(key) => progress.registerLabel(key),
+		() => id
+	);
 </script>
 
 <span

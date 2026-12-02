@@ -15,6 +15,48 @@ describe('Collapsible', () => {
 		expect(document.body.textContent).toContain('Panel content');
 	});
 
+	it('paints the hover, press and focus state of the trigger', async () => {
+		const screen = render(CollapsibleTest, { defaultOpen: false });
+		const trigger = screen.getByRole('button', { name: 'Details' });
+		const element = trigger.element() as HTMLButtonElement;
+
+		expect(element.getAttribute('data-button-root')).toBe('true');
+		// The trigger renders no live region next to it: it is never pending.
+		expect(element.nextElementSibling?.getAttribute('role')).not.toBe('status');
+
+		await userEvent.hover(trigger);
+		await expect.element(trigger).toHaveAttribute('data-hovered', 'true');
+		await userEvent.unhover(trigger);
+		await expect.element(trigger).not.toHaveAttribute('data-hovered');
+
+		element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+		await expect.element(trigger).toHaveAttribute('data-pressed', 'true');
+		element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+		await expect.element(trigger).not.toHaveAttribute('data-pressed');
+
+		await userEvent.keyboard('{Tab}');
+		await expect.element(trigger).toHaveAttribute('data-focused', 'true');
+		await expect.element(trigger).toHaveAttribute('data-focus-visible', 'true');
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		await expect.element(trigger).not.toHaveAttribute('data-focused');
+	});
+
+	it('calls the pointer and focus handlers of the consumer', async () => {
+		const calls: string[] = [];
+		const screen = render(CollapsibleTest, {
+			defaultOpen: false,
+			triggerProps: {
+				onpointerdown: () => calls.push('pointerdown'),
+				onmouseover: () => calls.push('mouseover'),
+				onfocusin: () => calls.push('focusin')
+			}
+		});
+		const trigger = screen.getByRole('button', { name: 'Details' });
+
+		await userEvent.click(trigger);
+		expect(calls).toEqual(expect.arrayContaining(['pointerdown', 'mouseover', 'focusin']));
+	});
+
 	it('toggles the panel open and closed', async () => {
 		const screen = render(CollapsibleTest, { defaultOpen: false });
 		const trigger = screen.getByRole('button', { name: 'Details' });

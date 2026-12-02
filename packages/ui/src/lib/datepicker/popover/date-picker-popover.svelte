@@ -4,7 +4,7 @@
 	import { Popover } from '../../popover/index.js';
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
 	import { composeEventHandlers, sanitizeDatePickerProps } from '../internal/strict-props.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { DATE_PICKER_CALENDAR, localize } from '../../internal/localized-strings.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 
 	type ForbiddenPopoverProp = 'open' | 'triggerRef' | 'onOpenChange' | 'id';
@@ -31,7 +31,7 @@
 	const datePicker = useDatePickerContext();
 	const dialogId = `${datePicker.id}-popover`;
 	const resolvedAriaLabel = $derived(
-		ariaLabel ?? resolveLocalizedString(datePicker.locale, 'datePicker.calendar')
+		ariaLabel ?? localize(datePicker.locale, DATE_PICKER_CALENDAR)
 	);
 	const restProps = $derived.by(
 		() =>

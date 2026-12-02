@@ -8,7 +8,7 @@
  * English string is returned, which keeps SSR output and tests deterministic.
  */
 
-type LocalizedTable = {
+export type LocalizedTable = {
 	en: string;
 	es: string;
 	pt: string;
@@ -17,536 +17,738 @@ type LocalizedTable = {
 	it: string;
 };
 
+// One constant per string, thus a bundle takes only the strings that its components use.
+// Before, any component with one string pulled the whole table (about 4 kB gzip).
+
+/** `calendar.nextPage` */
+export const CALENDAR_NEXT_PAGE = {
+	en: 'Next page',
+	es: 'Página siguiente',
+	pt: 'Página seguinte',
+	fr: 'Page suivante',
+	de: 'Nächste Seite',
+	it: 'Pagina successiva'
+} satisfies LocalizedTable;
+
+/** `calendar.previousPage` */
+export const CALENDAR_PREVIOUS_PAGE = {
+	en: 'Previous page',
+	es: 'Página anterior',
+	pt: 'Página anterior',
+	fr: 'Page précédente',
+	de: 'Vorherige Seite',
+	it: 'Pagina precedente'
+} satisfies LocalizedTable;
+
+/** `select.placeholder` */
+export const SELECT_PLACEHOLDER = {
+	en: 'Select an option',
+	es: 'Seleccione una opción',
+	pt: 'Selecione uma opção',
+	fr: 'Sélectionnez une option',
+	de: 'Option auswählen',
+	it: 'Seleziona un’opzione'
+} satisfies LocalizedTable;
+
+/** `slider.minimum` */
+export const SLIDER_MINIMUM = {
+	en: 'Minimum',
+	es: 'Mínimo',
+	pt: 'Mínimo',
+	fr: 'Minimum',
+	de: 'Minimum',
+	it: 'Minimo'
+} satisfies LocalizedTable;
+
+/** `slider.maximum` */
+export const SLIDER_MAXIMUM = {
+	en: 'Maximum',
+	es: 'Máximo',
+	pt: 'Máximo',
+	fr: 'Maximum',
+	de: 'Maximum',
+	it: 'Massimo'
+} satisfies LocalizedTable;
+
+/** `datePicker.calendar` */
+export const DATE_PICKER_CALENDAR = {
+	en: 'Calendar',
+	es: 'Calendario',
+	pt: 'Calendário',
+	fr: 'Calendrier',
+	de: 'Kalender',
+	it: 'Calendario'
+} satisfies LocalizedTable;
+
+/** `tree.selectItem` */
+export const TREE_SELECT_ITEM = {
+	en: 'Select {label}',
+	es: 'Seleccionar {label}',
+	pt: 'Selecionar {label}',
+	fr: 'Sélectionner {label}',
+	de: '{label} auswählen',
+	it: 'Seleziona {label}'
+} satisfies LocalizedTable;
+
+/** `table.selectAllRows` */
+export const TABLE_SELECT_ALL_ROWS = {
+	en: 'Select all rows',
+	es: 'Seleccionar todas las filas',
+	pt: 'Selecionar todas as linhas',
+	fr: 'Sélectionner toutes les lignes',
+	de: 'Alle Zeilen auswählen',
+	it: 'Seleziona tutte le righe'
+} satisfies LocalizedTable;
+
+/** `table.selectRow` */
+export const TABLE_SELECT_ROW = {
+	en: 'Select row {id}',
+	es: 'Seleccionar fila {id}',
+	pt: 'Selecionar linha {id}',
+	fr: 'Sélectionner la ligne {id}',
+	de: 'Zeile {id} auswählen',
+	it: 'Seleziona riga {id}'
+} satisfies LocalizedTable;
+
+/** `table.selectRowUnknown` */
+export const TABLE_SELECT_ROW_UNKNOWN = {
+	en: 'Select row',
+	es: 'Seleccionar fila',
+	pt: 'Selecionar linha',
+	fr: 'Sélectionner la ligne',
+	de: 'Zeile auswählen',
+	it: 'Seleziona riga'
+} satisfies LocalizedTable;
+
+/** `table.sortedAscending` */
+export const TABLE_SORTED_ASCENDING = {
+	en: '{label} sorted ascending.',
+	es: '{label} ordenado de forma ascendente.',
+	pt: '{label} ordenado de forma ascendente.',
+	fr: '{label} trié par ordre croissant.',
+	de: '{label} aufsteigend sortiert.',
+	it: '{label} ordinato in ordine crescente.'
+} satisfies LocalizedTable;
+
+/** `table.sortedDescending` */
+export const TABLE_SORTED_DESCENDING = {
+	en: '{label} sorted descending.',
+	es: '{label} ordenado de forma descendente.',
+	pt: '{label} ordenado de forma descendente.',
+	fr: '{label} trié par ordre décroissant.',
+	de: '{label} absteigend sortiert.',
+	it: '{label} ordinato in ordine decrescente.'
+} satisfies LocalizedTable;
+
+/** `table.sortingCleared` */
+export const TABLE_SORTING_CLEARED = {
+	en: 'Sorting cleared.',
+	es: 'Orden eliminado.',
+	pt: 'Ordenação removida.',
+	fr: 'Tri effacé.',
+	de: 'Sortierung aufgehoben.',
+	it: 'Ordinamento rimosso.'
+} satisfies LocalizedTable;
+
+/** `table.selectionUnavailable` */
+export const TABLE_SELECTION_UNAVAILABLE = {
+	en: 'Selection unavailable for this row.',
+	es: 'Selección no disponible para esta fila.',
+	pt: 'Seleção indisponível para esta linha.',
+	fr: 'Sélection indisponible pour cette ligne.',
+	de: 'Auswahl für diese Zeile nicht verfügbar.',
+	it: 'Selezione non disponibile per questa riga.'
+} satisfies LocalizedTable;
+
+/** `table.resizeColumn` */
+export const TABLE_RESIZE_COLUMN = {
+	en: 'Resize {label} column',
+	es: 'Redimensionar la columna {label}',
+	pt: 'Redimensionar a coluna {label}',
+	fr: 'Redimensionner la colonne {label}',
+	de: 'Größe der Spalte {label} ändern',
+	it: 'Ridimensiona la colonna {label}'
+} satisfies LocalizedTable;
+
+/** `table.columnWidth` */
+export const TABLE_COLUMN_WIDTH = {
+	en: '{label} width {width}px.',
+	es: 'Ancho de {label}: {width}px.',
+	pt: 'Largura de {label}: {width}px.',
+	fr: 'Largeur de {label} : {width}px.',
+	de: 'Breite von {label}: {width}px.',
+	it: 'Larghezza di {label}: {width}px.'
+} satisfies LocalizedTable;
+
+/** `table.columnFallback` */
+export const TABLE_COLUMN_FALLBACK = {
+	en: 'Column',
+	es: 'Columna',
+	pt: 'Coluna',
+	fr: 'Colonne',
+	de: 'Spalte',
+	it: 'Colonna'
+} satisfies LocalizedTable;
+
+/** `searchField.clear` */
+export const SEARCH_FIELD_CLEAR = {
+	en: 'Clear search',
+	es: 'Borrar búsqueda',
+	pt: 'Limpar pesquisa',
+	fr: 'Effacer la recherche',
+	de: 'Suche löschen',
+	it: 'Cancella ricerca'
+} satisfies LocalizedTable;
+
+/** `numberField.increment` */
+export const NUMBER_FIELD_INCREMENT = {
+	en: 'Increment',
+	es: 'Incrementar',
+	pt: 'Incrementar',
+	fr: 'Augmenter',
+	de: 'Erhöhen',
+	it: 'Aumentare'
+} satisfies LocalizedTable;
+
+/** `numberField.decrement` */
+export const NUMBER_FIELD_DECREMENT = {
+	en: 'Decrement',
+	es: 'Disminuir',
+	pt: 'Diminuir',
+	fr: 'Diminuer',
+	de: 'Verringern',
+	it: 'Diminuire'
+} satisfies LocalizedTable;
+
+/** `numberField.enterValidNumber` */
+export const NUMBER_FIELD_ENTER_VALID_NUMBER = {
+	en: 'Enter a valid number.',
+	es: 'Ingrese un número válido.',
+	pt: 'Insira um número válido.',
+	fr: 'Saisissez un nombre valide.',
+	de: 'Geben Sie eine gültige Zahl ein.',
+	it: 'Inserisci un numero valido.'
+} satisfies LocalizedTable;
+
+/** `numberField.valueBetween` */
+export const NUMBER_FIELD_VALUE_BETWEEN = {
+	en: 'Value must be between {min} and {max}.',
+	es: 'El valor debe estar entre {min} y {max}.',
+	pt: 'O valor deve estar entre {min} e {max}.',
+	fr: 'La valeur doit être comprise entre {min} et {max}.',
+	de: 'Der Wert muss zwischen {min} und {max} liegen.',
+	it: 'Il valore deve essere compreso tra {min} e {max}.'
+} satisfies LocalizedTable;
+
+/** `numberField.valueGreaterOrEqual` */
+export const NUMBER_FIELD_VALUE_GREATER_OR_EQUAL = {
+	en: 'Value must be greater than or equal to {min}.',
+	es: 'El valor debe ser mayor o igual que {min}.',
+	pt: 'O valor deve ser maior ou igual a {min}.',
+	fr: 'La valeur doit être supérieure ou égale à {min}.',
+	de: 'Der Wert muss größer oder gleich {min} sein.',
+	it: 'Il valore deve essere maggiore o uguale a {min}.'
+} satisfies LocalizedTable;
+
+/** `numberField.valueLessOrEqual` */
+export const NUMBER_FIELD_VALUE_LESS_OR_EQUAL = {
+	en: 'Value must be less than or equal to {max}.',
+	es: 'El valor debe ser menor o igual que {max}.',
+	pt: 'O valor deve ser menor ou igual a {max}.',
+	fr: 'La valeur doit être inférieure ou égale à {max}.',
+	de: 'Der Wert muss kleiner oder gleich {max} sein.',
+	it: 'Il valore deve essere minore o uguale a {max}.'
+} satisfies LocalizedTable;
+
+/** `numberField.invalidValue` */
+export const NUMBER_FIELD_INVALID_VALUE = {
+	en: 'Invalid value.',
+	es: 'Valor no válido.',
+	pt: 'Valor inválido.',
+	fr: 'Valeur non valide.',
+	de: 'Ungültiger Wert.',
+	it: 'Valore non valido.'
+} satisfies LocalizedTable;
+
+/** `clock.wheelPicker` */
+export const CLOCK_WHEEL_PICKER = {
+	en: 'wheel picker',
+	es: 'selector en rueda',
+	pt: 'seletor em roda',
+	fr: 'sélecteur rotatif',
+	de: 'Rad-Auswahl',
+	it: 'selettore a rotella'
+} satisfies LocalizedTable;
+
+/** `combobox.showOptions` */
+export const COMBOBOX_SHOW_OPTIONS = {
+	en: 'Show options',
+	es: 'Mostrar opciones',
+	pt: 'Mostrar opções',
+	fr: 'Afficher les options',
+	de: 'Optionen anzeigen',
+	it: 'Mostra opzioni'
+} satisfies LocalizedTable;
+
+/** `combobox.hideOptions` */
+export const COMBOBOX_HIDE_OPTIONS = {
+	en: 'Hide options',
+	es: 'Ocultar opciones',
+	pt: 'Ocultar opções',
+	fr: 'Masquer les options',
+	de: 'Optionen ausblenden',
+	it: 'Nascondi opzioni'
+} satisfies LocalizedTable;
+
+/** `combobox.noResults` */
+export const COMBOBOX_NO_RESULTS = {
+	en: 'No results available',
+	es: 'No hay resultados disponibles',
+	pt: 'Nenhum resultado disponível',
+	fr: 'Aucun résultat disponible',
+	de: 'Keine Ergebnisse verfügbar',
+	it: 'Nessun risultato disponibile'
+} satisfies LocalizedTable;
+
+/** `combobox.oneResult` */
+export const COMBOBOX_ONE_RESULT = {
+	en: '1 result available',
+	es: '1 resultado disponible',
+	pt: '1 resultado disponível',
+	fr: '1 résultat disponible',
+	de: '1 Ergebnis verfügbar',
+	it: '1 risultato disponibile'
+} satisfies LocalizedTable;
+
+/** `combobox.multipleResults` */
+export const COMBOBOX_MULTIPLE_RESULTS = {
+	en: '{count} results available',
+	es: '{count} resultados disponibles',
+	pt: '{count} resultados disponíveis',
+	fr: '{count} résultats disponibles',
+	de: '{count} Ergebnisse verfügbar',
+	it: '{count} risultati disponibili'
+} satisfies LocalizedTable;
+
+/** `transferList.moveSelectedTo` */
+export const TRANSFER_LIST_MOVE_SELECTED_TO = {
+	en: 'Move selected to {label}',
+	es: 'Mover la selección a {label}',
+	pt: 'Mover a seleção para {label}',
+	fr: 'Déplacer la sélection vers {label}',
+	de: 'Auswahl nach {label} verschieben',
+	it: 'Sposta la selezione in {label}'
+} satisfies LocalizedTable;
+
+/** `transferList.moveAllTo` */
+export const TRANSFER_LIST_MOVE_ALL_TO = {
+	en: 'Move all to {label}',
+	es: 'Mover todo a {label}',
+	pt: 'Mover tudo para {label}',
+	fr: 'Tout déplacer vers {label}',
+	de: 'Alle nach {label} verschieben',
+	it: 'Sposta tutto in {label}'
+} satisfies LocalizedTable;
+
+/** `transferList.moveUp` */
+export const TRANSFER_LIST_MOVE_UP = {
+	en: 'Move selected up',
+	es: 'Subir la selección',
+	pt: 'Mover a seleção para cima',
+	fr: 'Déplacer la sélection vers le haut',
+	de: 'Auswahl nach oben verschieben',
+	it: 'Sposta la selezione in alto'
+} satisfies LocalizedTable;
+
+/** `transferList.moveDown` */
+export const TRANSFER_LIST_MOVE_DOWN = {
+	en: 'Move selected down',
+	es: 'Bajar la selección',
+	pt: 'Mover a seleção para baixo',
+	fr: 'Déplacer la sélection vers le bas',
+	de: 'Auswahl nach unten verschieben',
+	it: 'Sposta la selezione in basso'
+} satisfies LocalizedTable;
+
+/** `transferList.itemMovedUp` */
+export const TRANSFER_LIST_ITEM_MOVED_UP = {
+	en: '1 item moved up',
+	es: '1 elemento subido',
+	pt: '1 item movido para cima',
+	fr: '1 élément déplacé vers le haut',
+	de: '1 Element nach oben verschoben',
+	it: '1 elemento spostato in alto'
+} satisfies LocalizedTable;
+
+/** `transferList.itemsMovedUp` */
+export const TRANSFER_LIST_ITEMS_MOVED_UP = {
+	en: '{count} items moved up',
+	es: '{count} elementos subidos',
+	pt: '{count} itens movidos para cima',
+	fr: '{count} éléments déplacés vers le haut',
+	de: '{count} Elemente nach oben verschoben',
+	it: '{count} elementi spostati in alto'
+} satisfies LocalizedTable;
+
+/** `transferList.itemMovedDown` */
+export const TRANSFER_LIST_ITEM_MOVED_DOWN = {
+	en: '1 item moved down',
+	es: '1 elemento bajado',
+	pt: '1 item movido para baixo',
+	fr: '1 élément déplacé vers le bas',
+	de: '1 Element nach unten verschoben',
+	it: '1 elemento spostato in basso'
+} satisfies LocalizedTable;
+
+/** `transferList.itemsMovedDown` */
+export const TRANSFER_LIST_ITEMS_MOVED_DOWN = {
+	en: '{count} items moved down',
+	es: '{count} elementos bajados',
+	pt: '{count} itens movidos para baixo',
+	fr: '{count} éléments déplacés vers le bas',
+	de: '{count} Elemente nach unten verschoben',
+	it: '{count} elementi spostati in basso'
+} satisfies LocalizedTable;
+
+/** `transferList.itemMoved` */
+export const TRANSFER_LIST_ITEM_MOVED = {
+	en: '1 item moved to {label}',
+	es: '1 elemento movido a {label}',
+	pt: '1 item movido para {label}',
+	fr: '1 élément déplacé vers {label}',
+	de: '1 Element nach {label} verschoben',
+	it: '1 elemento spostato in {label}'
+} satisfies LocalizedTable;
+
+/** `transferList.itemsMoved` */
+export const TRANSFER_LIST_ITEMS_MOVED = {
+	en: '{count} items moved to {label}',
+	es: '{count} elementos movidos a {label}',
+	pt: '{count} itens movidos para {label}',
+	fr: '{count} éléments déplacés vers {label}',
+	de: '{count} Elemente nach {label} verschoben',
+	it: '{count} elementi spostati in {label}'
+} satisfies LocalizedTable;
+
+/** `avatar.more` */
+export const AVATAR_MORE = {
+	en: '{count} more',
+	es: '{count} más',
+	pt: '{count} mais',
+	fr: '{count} de plus',
+	de: '{count} weitere',
+	it: '{count} altri'
+} satisfies LocalizedTable;
+
+/** `breadcrumbs.label` */
+export const BREADCRUMBS_LABEL = {
+	en: 'Breadcrumb',
+	es: 'Ruta de navegación',
+	pt: 'Trilha de navegação',
+	fr: "Fil d'Ariane",
+	de: 'Brotkrumennavigation',
+	it: 'Percorso di navigazione'
+} satisfies LocalizedTable;
+
+/** `breadcrumbs.showMore` */
+export const BREADCRUMBS_SHOW_MORE = {
+	en: 'Show {count} more pages',
+	es: 'Mostrar {count} páginas más',
+	pt: 'Mostrar mais {count} páginas',
+	fr: 'Afficher {count} pages de plus',
+	de: '{count} weitere Seiten anzeigen',
+	it: 'Mostra altre {count} pagine'
+} satisfies LocalizedTable;
+
+/** `segment.empty` */
+export const SEGMENT_EMPTY = {
+	en: 'Empty',
+	es: 'Vacío',
+	pt: 'Vazio',
+	fr: 'Vide',
+	de: 'Leer',
+	it: 'Vuoto'
+} satisfies LocalizedTable;
+
+/** `toast.notifications` */
+export const TOAST_NOTIFICATIONS = {
+	en: 'Notifications',
+	es: 'Notificaciones',
+	pt: 'Notificações',
+	fr: 'Notifications',
+	de: 'Benachrichtigungen',
+	it: 'Notifiche'
+} satisfies LocalizedTable;
+
+/** `toast.oneNotification` */
+export const TOAST_ONE_NOTIFICATION = {
+	en: '1 notification',
+	es: '1 notificación',
+	pt: '1 notificação',
+	fr: '1 notification',
+	de: '1 Benachrichtigung',
+	it: '1 notifica'
+} satisfies LocalizedTable;
+
+/** `toast.multipleNotifications` */
+export const TOAST_MULTIPLE_NOTIFICATIONS = {
+	en: '{count} notifications',
+	es: '{count} notificaciones',
+	pt: '{count} notificações',
+	fr: '{count} notifications',
+	de: '{count} Benachrichtigungen',
+	it: '{count} notifiche'
+} satisfies LocalizedTable;
+
+/** `rating.valueText` */
+export const RATING_VALUE_TEXT = {
+	en: '{value} of {count}',
+	es: '{value} de {count}',
+	pt: '{value} de {count}',
+	fr: '{value} sur {count}',
+	de: '{value} von {count}',
+	it: '{value} su {count}'
+} satisfies LocalizedTable;
+
+/** `rating.empty` */
+export const RATING_EMPTY = {
+	en: 'No rating',
+	es: 'Sin calificación',
+	pt: 'Sem classificação',
+	fr: 'Aucune note',
+	de: 'Keine Bewertung',
+	it: 'Nessuna valutazione'
+} satisfies LocalizedTable;
+
+/** `rating.label` */
+export const RATING_LABEL = {
+	en: 'Rating',
+	es: 'Calificación',
+	pt: 'Classificação',
+	fr: 'Note',
+	de: 'Bewertung',
+	it: 'Valutazione'
+} satisfies LocalizedTable;
+
+/** `pinInput.digitLabel` */
+export const PIN_INPUT_DIGIT_LABEL = {
+	en: 'Digit {index} of {count}',
+	es: 'Dígito {index} de {count}',
+	pt: 'Dígito {index} de {count}',
+	fr: 'Chiffre {index} sur {count}',
+	de: 'Ziffer {index} von {count}',
+	it: 'Cifra {index} di {count}'
+} satisfies LocalizedTable;
+
+/** `pinInput.characterLabel` */
+export const PIN_INPUT_CHARACTER_LABEL = {
+	en: 'Character {index} of {count}',
+	es: 'Carácter {index} de {count}',
+	pt: 'Caractere {index} de {count}',
+	fr: 'Caractère {index} sur {count}',
+	de: 'Zeichen {index} von {count}',
+	it: 'Carattere {index} di {count}'
+} satisfies LocalizedTable;
+
+/** `pinInput.label` */
+export const PIN_INPUT_LABEL = {
+	en: 'Verification code',
+	es: 'Código de verificación',
+	pt: 'Código de verificação',
+	fr: 'Code de vérification',
+	de: 'Bestätigungscode',
+	it: 'Codice di verifica'
+} satisfies LocalizedTable;
+
+/** `colorPicker.label` */
+export const COLOR_PICKER_LABEL = {
+	en: 'Color',
+	es: 'Color',
+	pt: 'Cor',
+	fr: 'Couleur',
+	de: 'Farbe',
+	it: 'Colore'
+} satisfies LocalizedTable;
+
+/** `colorPicker.hue` */
+export const COLOR_PICKER_HUE = {
+	en: 'Hue',
+	es: 'Matiz',
+	pt: 'Matiz',
+	fr: 'Teinte',
+	de: 'Farbton',
+	it: 'Tonalità'
+} satisfies LocalizedTable;
+
+/** `colorPicker.saturation` */
+export const COLOR_PICKER_SATURATION = {
+	en: 'Saturation',
+	es: 'Saturación',
+	pt: 'Saturação',
+	fr: 'Saturation',
+	de: 'Sättigung',
+	it: 'Saturazione'
+} satisfies LocalizedTable;
+
+/** `colorPicker.brightness` */
+export const COLOR_PICKER_BRIGHTNESS = {
+	en: 'Brightness',
+	es: 'Brillo',
+	pt: 'Brilho',
+	fr: 'Luminosité',
+	de: 'Helligkeit',
+	it: 'Luminosità'
+} satisfies LocalizedTable;
+
+/** `colorPicker.lightness` */
+export const COLOR_PICKER_LIGHTNESS = {
+	en: 'Lightness',
+	es: 'Luminosidad',
+	pt: 'Luminosidade',
+	fr: 'Clarté',
+	de: 'Helligkeit',
+	it: 'Chiarezza'
+} satisfies LocalizedTable;
+
+/** `colorPicker.alpha` */
+export const COLOR_PICKER_ALPHA = {
+	en: 'Alpha',
+	es: 'Alfa',
+	pt: 'Alfa',
+	fr: 'Alpha',
+	de: 'Alpha',
+	it: 'Alfa'
+} satisfies LocalizedTable;
+
+/** `colorPicker.red` */
+export const COLOR_PICKER_RED = {
+	en: 'Red',
+	es: 'Rojo',
+	pt: 'Vermelho',
+	fr: 'Rouge',
+	de: 'Rot',
+	it: 'Rosso'
+} satisfies LocalizedTable;
+
+/** `colorPicker.green` */
+export const COLOR_PICKER_GREEN = {
+	en: 'Green',
+	es: 'Verde',
+	pt: 'Verde',
+	fr: 'Vert',
+	de: 'Grün',
+	it: 'Verde'
+} satisfies LocalizedTable;
+
+/** `colorPicker.blue` */
+export const COLOR_PICKER_BLUE = {
+	en: 'Blue',
+	es: 'Azul',
+	pt: 'Azul',
+	fr: 'Bleu',
+	de: 'Blau',
+	it: 'Blu'
+} satisfies LocalizedTable;
+
+/** `colorPicker.hex` */
+export const COLOR_PICKER_HEX = {
+	en: 'Hex',
+	es: 'Hex',
+	pt: 'Hex',
+	fr: 'Hex',
+	de: 'Hex',
+	it: 'Hex'
+} satisfies LocalizedTable;
+
+/** `colorPicker.eyeDropper` */
+export const COLOR_PICKER_EYE_DROPPER = {
+	en: 'Pick a color from the screen',
+	es: 'Tomar un color de la pantalla',
+	pt: 'Escolher uma cor da tela',
+	fr: 'Prendre une couleur sur l’écran',
+	de: 'Eine Farbe vom Bildschirm wählen',
+	it: 'Scegliere un colore dallo schermo'
+} satisfies LocalizedTable;
+
+/** `colorPicker.swatches` */
+export const COLOR_PICKER_SWATCHES = {
+	en: 'Color swatches',
+	es: 'Muestras de color',
+	pt: 'Amostras de cor',
+	fr: 'Échantillons de couleur',
+	de: 'Farbfelder',
+	it: 'Campioni di colore'
+} satisfies LocalizedTable;
+
+/** Every string by its key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
-	'calendar.nextPage': {
-		en: 'Next page',
-		es: 'Página siguiente',
-		pt: 'Página seguinte',
-		fr: 'Page suivante',
-		de: 'Nächste Seite',
-		it: 'Pagina successiva'
-	},
-	'calendar.previousPage': {
-		en: 'Previous page',
-		es: 'Página anterior',
-		pt: 'Página anterior',
-		fr: 'Page précédente',
-		de: 'Vorherige Seite',
-		it: 'Pagina precedente'
-	},
-	'select.placeholder': {
-		en: 'Select an option',
-		es: 'Seleccione una opción',
-		pt: 'Selecione uma opção',
-		fr: 'Sélectionnez une option',
-		de: 'Option auswählen',
-		it: 'Seleziona un’opzione'
-	},
-	'slider.minimum': {
-		en: 'Minimum',
-		es: 'Mínimo',
-		pt: 'Mínimo',
-		fr: 'Minimum',
-		de: 'Minimum',
-		it: 'Minimo'
-	},
-	'slider.maximum': {
-		en: 'Maximum',
-		es: 'Máximo',
-		pt: 'Máximo',
-		fr: 'Maximum',
-		de: 'Maximum',
-		it: 'Massimo'
-	},
-	'datePicker.calendar': {
-		en: 'Calendar',
-		es: 'Calendario',
-		pt: 'Calendário',
-		fr: 'Calendrier',
-		de: 'Kalender',
-		it: 'Calendario'
-	},
-	'tree.selectItem': {
-		en: 'Select {label}',
-		es: 'Seleccionar {label}',
-		pt: 'Selecionar {label}',
-		fr: 'Sélectionner {label}',
-		de: '{label} auswählen',
-		it: 'Seleziona {label}'
-	},
-	'table.selectAllRows': {
-		en: 'Select all rows',
-		es: 'Seleccionar todas las filas',
-		pt: 'Selecionar todas as linhas',
-		fr: 'Sélectionner toutes les lignes',
-		de: 'Alle Zeilen auswählen',
-		it: 'Seleziona tutte le righe'
-	},
-	'table.selectRow': {
-		en: 'Select row {id}',
-		es: 'Seleccionar fila {id}',
-		pt: 'Selecionar linha {id}',
-		fr: 'Sélectionner la ligne {id}',
-		de: 'Zeile {id} auswählen',
-		it: 'Seleziona riga {id}'
-	},
-	'table.selectRowUnknown': {
-		en: 'Select row',
-		es: 'Seleccionar fila',
-		pt: 'Selecionar linha',
-		fr: 'Sélectionner la ligne',
-		de: 'Zeile auswählen',
-		it: 'Seleziona riga'
-	},
-	'table.sortedAscending': {
-		en: '{label} sorted ascending.',
-		es: '{label} ordenado de forma ascendente.',
-		pt: '{label} ordenado de forma ascendente.',
-		fr: '{label} trié par ordre croissant.',
-		de: '{label} aufsteigend sortiert.',
-		it: '{label} ordinato in ordine crescente.'
-	},
-	'table.sortedDescending': {
-		en: '{label} sorted descending.',
-		es: '{label} ordenado de forma descendente.',
-		pt: '{label} ordenado de forma descendente.',
-		fr: '{label} trié par ordre décroissant.',
-		de: '{label} absteigend sortiert.',
-		it: '{label} ordinato in ordine decrescente.'
-	},
-	'table.sortingCleared': {
-		en: 'Sorting cleared.',
-		es: 'Orden eliminado.',
-		pt: 'Ordenação removida.',
-		fr: 'Tri effacé.',
-		de: 'Sortierung aufgehoben.',
-		it: 'Ordinamento rimosso.'
-	},
-	'table.selectionUnavailable': {
-		en: 'Selection unavailable for this row.',
-		es: 'Selección no disponible para esta fila.',
-		pt: 'Seleção indisponível para esta linha.',
-		fr: 'Sélection indisponible pour cette ligne.',
-		de: 'Auswahl für diese Zeile nicht verfügbar.',
-		it: 'Selezione non disponibile per questa riga.'
-	},
-	'table.resizeColumn': {
-		en: 'Resize {label} column',
-		es: 'Redimensionar la columna {label}',
-		pt: 'Redimensionar a coluna {label}',
-		fr: 'Redimensionner la colonne {label}',
-		de: 'Größe der Spalte {label} ändern',
-		it: 'Ridimensiona la colonna {label}'
-	},
-	'table.columnWidth': {
-		en: '{label} width {width}px.',
-		es: 'Ancho de {label}: {width}px.',
-		pt: 'Largura de {label}: {width}px.',
-		fr: 'Largeur de {label} : {width}px.',
-		de: 'Breite von {label}: {width}px.',
-		it: 'Larghezza di {label}: {width}px.'
-	},
-	'table.columnFallback': {
-		en: 'Column',
-		es: 'Columna',
-		pt: 'Coluna',
-		fr: 'Colonne',
-		de: 'Spalte',
-		it: 'Colonna'
-	},
-	'searchField.clear': {
-		en: 'Clear search',
-		es: 'Borrar búsqueda',
-		pt: 'Limpar pesquisa',
-		fr: 'Effacer la recherche',
-		de: 'Suche löschen',
-		it: 'Cancella ricerca'
-	},
-	'numberField.increment': {
-		en: 'Increment',
-		es: 'Incrementar',
-		pt: 'Incrementar',
-		fr: 'Augmenter',
-		de: 'Erhöhen',
-		it: 'Aumentare'
-	},
-	'numberField.decrement': {
-		en: 'Decrement',
-		es: 'Disminuir',
-		pt: 'Diminuir',
-		fr: 'Diminuer',
-		de: 'Verringern',
-		it: 'Diminuire'
-	},
-	'numberField.enterValidNumber': {
-		en: 'Enter a valid number.',
-		es: 'Ingrese un número válido.',
-		pt: 'Insira um número válido.',
-		fr: 'Saisissez un nombre valide.',
-		de: 'Geben Sie eine gültige Zahl ein.',
-		it: 'Inserisci un numero valido.'
-	},
-	'numberField.valueBetween': {
-		en: 'Value must be between {min} and {max}.',
-		es: 'El valor debe estar entre {min} y {max}.',
-		pt: 'O valor deve estar entre {min} e {max}.',
-		fr: 'La valeur doit être comprise entre {min} et {max}.',
-		de: 'Der Wert muss zwischen {min} und {max} liegen.',
-		it: 'Il valore deve essere compreso tra {min} e {max}.'
-	},
-	'numberField.valueGreaterOrEqual': {
-		en: 'Value must be greater than or equal to {min}.',
-		es: 'El valor debe ser mayor o igual que {min}.',
-		pt: 'O valor deve ser maior ou igual a {min}.',
-		fr: 'La valeur doit être supérieure ou égale à {min}.',
-		de: 'Der Wert muss größer oder gleich {min} sein.',
-		it: 'Il valore deve essere maggiore o uguale a {min}.'
-	},
-	'numberField.valueLessOrEqual': {
-		en: 'Value must be less than or equal to {max}.',
-		es: 'El valor debe ser menor o igual que {max}.',
-		pt: 'O valor deve ser menor ou igual a {max}.',
-		fr: 'La valeur doit être inférieure ou égale à {max}.',
-		de: 'Der Wert muss kleiner oder gleich {max} sein.',
-		it: 'Il valore deve essere minore o uguale a {max}.'
-	},
-	'numberField.invalidValue': {
-		en: 'Invalid value.',
-		es: 'Valor no válido.',
-		pt: 'Valor inválido.',
-		fr: 'Valeur non valide.',
-		de: 'Ungültiger Wert.',
-		it: 'Valore non valido.'
-	},
-	'clock.wheelPicker': {
-		en: 'wheel picker',
-		es: 'selector en rueda',
-		pt: 'seletor em roda',
-		fr: 'sélecteur rotatif',
-		de: 'Rad-Auswahl',
-		it: 'selettore a rotella'
-	},
-	'combobox.showOptions': {
-		en: 'Show options',
-		es: 'Mostrar opciones',
-		pt: 'Mostrar opções',
-		fr: 'Afficher les options',
-		de: 'Optionen anzeigen',
-		it: 'Mostra opzioni'
-	},
-	'combobox.hideOptions': {
-		en: 'Hide options',
-		es: 'Ocultar opciones',
-		pt: 'Ocultar opções',
-		fr: 'Masquer les options',
-		de: 'Optionen ausblenden',
-		it: 'Nascondi opzioni'
-	},
-	'combobox.noResults': {
-		en: 'No results available',
-		es: 'No hay resultados disponibles',
-		pt: 'Nenhum resultado disponível',
-		fr: 'Aucun résultat disponible',
-		de: 'Keine Ergebnisse verfügbar',
-		it: 'Nessun risultato disponibile'
-	},
-	'combobox.oneResult': {
-		en: '1 result available',
-		es: '1 resultado disponible',
-		pt: '1 resultado disponível',
-		fr: '1 résultat disponible',
-		de: '1 Ergebnis verfügbar',
-		it: '1 risultato disponibile'
-	},
-	'combobox.multipleResults': {
-		en: '{count} results available',
-		es: '{count} resultados disponibles',
-		pt: '{count} resultados disponíveis',
-		fr: '{count} résultats disponibles',
-		de: '{count} Ergebnisse verfügbar',
-		it: '{count} risultati disponibili'
-	},
-	'transferList.moveSelectedTo': {
-		en: 'Move selected to {label}',
-		es: 'Mover la selección a {label}',
-		pt: 'Mover a seleção para {label}',
-		fr: 'Déplacer la sélection vers {label}',
-		de: 'Auswahl nach {label} verschieben',
-		it: 'Sposta la selezione in {label}'
-	},
-	'transferList.moveAllTo': {
-		en: 'Move all to {label}',
-		es: 'Mover todo a {label}',
-		pt: 'Mover tudo para {label}',
-		fr: 'Tout déplacer vers {label}',
-		de: 'Alle nach {label} verschieben',
-		it: 'Sposta tutto in {label}'
-	},
-	'transferList.moveUp': {
-		en: 'Move selected up',
-		es: 'Subir la selección',
-		pt: 'Mover a seleção para cima',
-		fr: 'Déplacer la sélection vers le haut',
-		de: 'Auswahl nach oben verschieben',
-		it: 'Sposta la selezione in alto'
-	},
-	'transferList.moveDown': {
-		en: 'Move selected down',
-		es: 'Bajar la selección',
-		pt: 'Mover a seleção para baixo',
-		fr: 'Déplacer la sélection vers le bas',
-		de: 'Auswahl nach unten verschieben',
-		it: 'Sposta la selezione in basso'
-	},
-	'transferList.itemMovedUp': {
-		en: '1 item moved up',
-		es: '1 elemento subido',
-		pt: '1 item movido para cima',
-		fr: '1 élément déplacé vers le haut',
-		de: '1 Element nach oben verschoben',
-		it: '1 elemento spostato in alto'
-	},
-	'transferList.itemsMovedUp': {
-		en: '{count} items moved up',
-		es: '{count} elementos subidos',
-		pt: '{count} itens movidos para cima',
-		fr: '{count} éléments déplacés vers le haut',
-		de: '{count} Elemente nach oben verschoben',
-		it: '{count} elementi spostati in alto'
-	},
-	'transferList.itemMovedDown': {
-		en: '1 item moved down',
-		es: '1 elemento bajado',
-		pt: '1 item movido para baixo',
-		fr: '1 élément déplacé vers le bas',
-		de: '1 Element nach unten verschoben',
-		it: '1 elemento spostato in basso'
-	},
-	'transferList.itemsMovedDown': {
-		en: '{count} items moved down',
-		es: '{count} elementos bajados',
-		pt: '{count} itens movidos para baixo',
-		fr: '{count} éléments déplacés vers le bas',
-		de: '{count} Elemente nach unten verschoben',
-		it: '{count} elementi spostati in basso'
-	},
-	'transferList.itemMoved': {
-		en: '1 item moved to {label}',
-		es: '1 elemento movido a {label}',
-		pt: '1 item movido para {label}',
-		fr: '1 élément déplacé vers {label}',
-		de: '1 Element nach {label} verschoben',
-		it: '1 elemento spostato in {label}'
-	},
-	'transferList.itemsMoved': {
-		en: '{count} items moved to {label}',
-		es: '{count} elementos movidos a {label}',
-		pt: '{count} itens movidos para {label}',
-		fr: '{count} éléments déplacés vers {label}',
-		de: '{count} Elemente nach {label} verschoben',
-		it: '{count} elementi spostati in {label}'
-	},
-	'avatar.more': {
-		en: '{count} more',
-		es: '{count} más',
-		pt: '{count} mais',
-		fr: '{count} de plus',
-		de: '{count} weitere',
-		it: '{count} altri'
-	},
-	'breadcrumbs.label': {
-		en: 'Breadcrumb',
-		es: 'Ruta de navegación',
-		pt: 'Trilha de navegação',
-		fr: "Fil d'Ariane",
-		de: 'Brotkrumennavigation',
-		it: 'Percorso di navigazione'
-	},
-	'breadcrumbs.showMore': {
-		en: 'Show {count} more pages',
-		es: 'Mostrar {count} páginas más',
-		pt: 'Mostrar mais {count} páginas',
-		fr: 'Afficher {count} pages de plus',
-		de: '{count} weitere Seiten anzeigen',
-		it: 'Mostra altre {count} pagine'
-	},
-	'segment.empty': {
-		en: 'Empty',
-		es: 'Vacío',
-		pt: 'Vazio',
-		fr: 'Vide',
-		de: 'Leer',
-		it: 'Vuoto'
-	},
-	'toast.notifications': {
-		en: 'Notifications',
-		es: 'Notificaciones',
-		pt: 'Notificações',
-		fr: 'Notifications',
-		de: 'Benachrichtigungen',
-		it: 'Notifiche'
-	},
-	'toast.oneNotification': {
-		en: '1 notification',
-		es: '1 notificación',
-		pt: '1 notificação',
-		fr: '1 notification',
-		de: '1 Benachrichtigung',
-		it: '1 notifica'
-	},
-	'toast.multipleNotifications': {
-		en: '{count} notifications',
-		es: '{count} notificaciones',
-		pt: '{count} notificações',
-		fr: '{count} notifications',
-		de: '{count} Benachrichtigungen',
-		it: '{count} notifiche'
-	},
-	'rating.valueText': {
-		en: '{value} of {count}',
-		es: '{value} de {count}',
-		pt: '{value} de {count}',
-		fr: '{value} sur {count}',
-		de: '{value} von {count}',
-		it: '{value} su {count}'
-	},
-	'rating.empty': {
-		en: 'No rating',
-		es: 'Sin calificación',
-		pt: 'Sem classificação',
-		fr: 'Aucune note',
-		de: 'Keine Bewertung',
-		it: 'Nessuna valutazione'
-	},
-	'rating.label': {
-		en: 'Rating',
-		es: 'Calificación',
-		pt: 'Classificação',
-		fr: 'Note',
-		de: 'Bewertung',
-		it: 'Valutazione'
-	},
-	'pinInput.digitLabel': {
-		en: 'Digit {index} of {count}',
-		es: 'Dígito {index} de {count}',
-		pt: 'Dígito {index} de {count}',
-		fr: 'Chiffre {index} sur {count}',
-		de: 'Ziffer {index} von {count}',
-		it: 'Cifra {index} di {count}'
-	},
-	'pinInput.characterLabel': {
-		en: 'Character {index} of {count}',
-		es: 'Carácter {index} de {count}',
-		pt: 'Caractere {index} de {count}',
-		fr: 'Caractère {index} sur {count}',
-		de: 'Zeichen {index} von {count}',
-		it: 'Carattere {index} di {count}'
-	},
-	'pinInput.label': {
-		en: 'Verification code',
-		es: 'Código de verificación',
-		pt: 'Código de verificação',
-		fr: 'Code de vérification',
-		de: 'Bestätigungscode',
-		it: 'Codice di verifica'
-	},
-	'colorPicker.label': {
-		en: 'Color',
-		es: 'Color',
-		pt: 'Cor',
-		fr: 'Couleur',
-		de: 'Farbe',
-		it: 'Colore'
-	},
-	'colorPicker.hue': {
-		en: 'Hue',
-		es: 'Matiz',
-		pt: 'Matiz',
-		fr: 'Teinte',
-		de: 'Farbton',
-		it: 'Tonalità'
-	},
-	'colorPicker.saturation': {
-		en: 'Saturation',
-		es: 'Saturación',
-		pt: 'Saturação',
-		fr: 'Saturation',
-		de: 'Sättigung',
-		it: 'Saturazione'
-	},
-	'colorPicker.brightness': {
-		en: 'Brightness',
-		es: 'Brillo',
-		pt: 'Brilho',
-		fr: 'Luminosité',
-		de: 'Helligkeit',
-		it: 'Luminosità'
-	},
-	'colorPicker.lightness': {
-		en: 'Lightness',
-		es: 'Luminosidad',
-		pt: 'Luminosidade',
-		fr: 'Clarté',
-		de: 'Helligkeit',
-		it: 'Chiarezza'
-	},
-	'colorPicker.alpha': {
-		en: 'Alpha',
-		es: 'Alfa',
-		pt: 'Alfa',
-		fr: 'Alpha',
-		de: 'Alpha',
-		it: 'Alfa'
-	},
-	'colorPicker.red': {
-		en: 'Red',
-		es: 'Rojo',
-		pt: 'Vermelho',
-		fr: 'Rouge',
-		de: 'Rot',
-		it: 'Rosso'
-	},
-	'colorPicker.green': {
-		en: 'Green',
-		es: 'Verde',
-		pt: 'Verde',
-		fr: 'Vert',
-		de: 'Grün',
-		it: 'Verde'
-	},
-	'colorPicker.blue': {
-		en: 'Blue',
-		es: 'Azul',
-		pt: 'Azul',
-		fr: 'Bleu',
-		de: 'Blau',
-		it: 'Blu'
-	},
-	'colorPicker.hex': {
-		en: 'Hex',
-		es: 'Hex',
-		pt: 'Hex',
-		fr: 'Hex',
-		de: 'Hex',
-		it: 'Hex'
-	},
-	'colorPicker.eyeDropper': {
-		en: 'Pick a color from the screen',
-		es: 'Tomar un color de la pantalla',
-		pt: 'Escolher uma cor da tela',
-		fr: 'Prendre une couleur sur l’écran',
-		de: 'Eine Farbe vom Bildschirm wählen',
-		it: 'Scegliere un colore dallo schermo'
-	},
-	'colorPicker.swatches': {
-		en: 'Color swatches',
-		es: 'Muestras de color',
-		pt: 'Amostras de cor',
-		fr: 'Échantillons de couleur',
-		de: 'Farbfelder',
-		it: 'Campioni di colore'
-	}
-} as const satisfies Record<string, LocalizedTable>;
+	'calendar.nextPage': CALENDAR_NEXT_PAGE,
+	'calendar.previousPage': CALENDAR_PREVIOUS_PAGE,
+	'select.placeholder': SELECT_PLACEHOLDER,
+	'slider.minimum': SLIDER_MINIMUM,
+	'slider.maximum': SLIDER_MAXIMUM,
+	'datePicker.calendar': DATE_PICKER_CALENDAR,
+	'tree.selectItem': TREE_SELECT_ITEM,
+	'table.selectAllRows': TABLE_SELECT_ALL_ROWS,
+	'table.selectRow': TABLE_SELECT_ROW,
+	'table.selectRowUnknown': TABLE_SELECT_ROW_UNKNOWN,
+	'table.sortedAscending': TABLE_SORTED_ASCENDING,
+	'table.sortedDescending': TABLE_SORTED_DESCENDING,
+	'table.sortingCleared': TABLE_SORTING_CLEARED,
+	'table.selectionUnavailable': TABLE_SELECTION_UNAVAILABLE,
+	'table.resizeColumn': TABLE_RESIZE_COLUMN,
+	'table.columnWidth': TABLE_COLUMN_WIDTH,
+	'table.columnFallback': TABLE_COLUMN_FALLBACK,
+	'searchField.clear': SEARCH_FIELD_CLEAR,
+	'numberField.increment': NUMBER_FIELD_INCREMENT,
+	'numberField.decrement': NUMBER_FIELD_DECREMENT,
+	'numberField.enterValidNumber': NUMBER_FIELD_ENTER_VALID_NUMBER,
+	'numberField.valueBetween': NUMBER_FIELD_VALUE_BETWEEN,
+	'numberField.valueGreaterOrEqual': NUMBER_FIELD_VALUE_GREATER_OR_EQUAL,
+	'numberField.valueLessOrEqual': NUMBER_FIELD_VALUE_LESS_OR_EQUAL,
+	'numberField.invalidValue': NUMBER_FIELD_INVALID_VALUE,
+	'clock.wheelPicker': CLOCK_WHEEL_PICKER,
+	'combobox.showOptions': COMBOBOX_SHOW_OPTIONS,
+	'combobox.hideOptions': COMBOBOX_HIDE_OPTIONS,
+	'combobox.noResults': COMBOBOX_NO_RESULTS,
+	'combobox.oneResult': COMBOBOX_ONE_RESULT,
+	'combobox.multipleResults': COMBOBOX_MULTIPLE_RESULTS,
+	'transferList.moveSelectedTo': TRANSFER_LIST_MOVE_SELECTED_TO,
+	'transferList.moveAllTo': TRANSFER_LIST_MOVE_ALL_TO,
+	'transferList.moveUp': TRANSFER_LIST_MOVE_UP,
+	'transferList.moveDown': TRANSFER_LIST_MOVE_DOWN,
+	'transferList.itemMovedUp': TRANSFER_LIST_ITEM_MOVED_UP,
+	'transferList.itemsMovedUp': TRANSFER_LIST_ITEMS_MOVED_UP,
+	'transferList.itemMovedDown': TRANSFER_LIST_ITEM_MOVED_DOWN,
+	'transferList.itemsMovedDown': TRANSFER_LIST_ITEMS_MOVED_DOWN,
+	'transferList.itemMoved': TRANSFER_LIST_ITEM_MOVED,
+	'transferList.itemsMoved': TRANSFER_LIST_ITEMS_MOVED,
+	'avatar.more': AVATAR_MORE,
+	'breadcrumbs.label': BREADCRUMBS_LABEL,
+	'breadcrumbs.showMore': BREADCRUMBS_SHOW_MORE,
+	'segment.empty': SEGMENT_EMPTY,
+	'toast.notifications': TOAST_NOTIFICATIONS,
+	'toast.oneNotification': TOAST_ONE_NOTIFICATION,
+	'toast.multipleNotifications': TOAST_MULTIPLE_NOTIFICATIONS,
+	'rating.valueText': RATING_VALUE_TEXT,
+	'rating.empty': RATING_EMPTY,
+	'rating.label': RATING_LABEL,
+	'pinInput.digitLabel': PIN_INPUT_DIGIT_LABEL,
+	'pinInput.characterLabel': PIN_INPUT_CHARACTER_LABEL,
+	'pinInput.label': PIN_INPUT_LABEL,
+	'colorPicker.label': COLOR_PICKER_LABEL,
+	'colorPicker.hue': COLOR_PICKER_HUE,
+	'colorPicker.saturation': COLOR_PICKER_SATURATION,
+	'colorPicker.brightness': COLOR_PICKER_BRIGHTNESS,
+	'colorPicker.lightness': COLOR_PICKER_LIGHTNESS,
+	'colorPicker.alpha': COLOR_PICKER_ALPHA,
+	'colorPicker.red': COLOR_PICKER_RED,
+	'colorPicker.green': COLOR_PICKER_GREEN,
+	'colorPicker.blue': COLOR_PICKER_BLUE,
+	'colorPicker.hex': COLOR_PICKER_HEX,
+	'colorPicker.eyeDropper': COLOR_PICKER_EYE_DROPPER,
+	'colorPicker.swatches': COLOR_PICKER_SWATCHES
+} as const;
 
 export type LocalizedStringKey = keyof typeof LOCALIZED_STRINGS;
 
@@ -566,12 +768,12 @@ function resolveLanguage(locale: string | undefined): LocalizedLanguage {
 	return 'en';
 }
 
-export function resolveLocalizedString(
+/** The string of `table` in the language of `locale`, with `{name}` replaced from `params`. */
+export function localize(
 	locale: string | undefined,
-	key: LocalizedStringKey,
+	table: LocalizedTable,
 	params?: Record<string, string | number>
 ): string {
-	const table = LOCALIZED_STRINGS[key];
 	let text: string = table[resolveLanguage(locale)] ?? table.en;
 
 	if (params) {
@@ -581,4 +783,13 @@ export function resolveLocalizedString(
 	}
 
 	return text;
+}
+
+/** The same as `localize`, with the string given by its key. It keeps the whole table. */
+export function resolveLocalizedString(
+	locale: string | undefined,
+	key: LocalizedStringKey,
+	params?: Record<string, string | number>
+): string {
+	return localize(locale, LOCALIZED_STRINGS[key], params);
 }

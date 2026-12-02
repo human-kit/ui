@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { readable } from 'svelte/store';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import type { ProgressRootProps } from '../types.js';
 	import { setProgressContext, type ProgressContext } from './context.js';
@@ -42,10 +41,8 @@
 	const instanceId = untrack(() => idProp) ?? generatedId;
 
 	const localeContext = useLocaleContextOptional();
-	const emptyLocaleStore = readable<string | undefined>(undefined);
-	const localeStore = localeContext?.locale ?? emptyLocaleStore;
+	const localeStore = localeContext?.locale;
 
-	let rootRef: HTMLDivElement | null = $state(null);
 	let labelIds = $state<string[]>([]);
 
 	const rawValue = $derived(normalizeProgressValue(valueProp));
@@ -109,15 +106,11 @@
 
 	setProgressContext(progress);
 	context = progress;
-
-	$effect(() => {
-		element = rootRef;
-	});
 </script>
 
 <div
 	{...restProps}
-	bind:this={rootRef}
+	bind:this={element}
 	id={instanceId}
 	role="progressbar"
 	aria-labelledby={labelledBy}

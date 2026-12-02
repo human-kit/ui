@@ -1,10 +1,9 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { dev } from '../../internal/environment.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { SELECT_PLACEHOLDER, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import {
 		focusWithModality,
@@ -61,7 +60,7 @@
 	}: SelectRootProps<T> = $props();
 
 	const localeContext = getLocaleContext();
-	const localeStore = localeContext?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = localeContext?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const triggerId = `select-trigger-${instanceId}`;
@@ -94,9 +93,7 @@
 	});
 
 	const effectiveCloseOnSelect = $derived(closeOnSelect ?? selectionMode === 'single');
-	const resolvedPlaceholder = $derived(
-		placeholder ?? resolveLocalizedString($localeStore, 'select.placeholder')
-	);
+	const resolvedPlaceholder = $derived(placeholder ?? localize($localeStore, SELECT_PLACEHOLDER));
 
 	if (dev) {
 		$effect(() => {

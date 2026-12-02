@@ -97,7 +97,9 @@
 		if (related && group && group.contains(related)) {
 			return;
 		}
-		dateRangePicker.focusNextPlaceholderOrLastSegment(part);
+		// Keyboard entry (Tab) and programmatic focus land on the first segment, as in the
+		// RAC and Bits date fields. A click on the empty area goes through handleMouseDown.
+		dateRangePicker.focusFirstSegment(part);
 	}
 
 	function handleProxyFocus(event: FocusEvent) {

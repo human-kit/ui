@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		TRANSFER_LIST_ITEMS_MOVED,
+		TRANSFER_LIST_ITEMS_MOVED_DOWN,
+		TRANSFER_LIST_ITEMS_MOVED_UP,
+		TRANSFER_LIST_ITEM_MOVED,
+		TRANSFER_LIST_ITEM_MOVED_DOWN,
+		TRANSFER_LIST_ITEM_MOVED_UP,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { useTransferListContext } from '../root/context.js';
 	import type { TransferListMoveDetails } from '../root/types.js';
@@ -41,17 +49,17 @@
 			const key =
 				move.direction === 'up'
 					? count === 1
-						? 'transferList.itemMovedUp'
-						: 'transferList.itemsMovedUp'
+						? TRANSFER_LIST_ITEM_MOVED_UP
+						: TRANSFER_LIST_ITEMS_MOVED_UP
 					: count === 1
-						? 'transferList.itemMovedDown'
-						: 'transferList.itemsMovedDown';
-			return resolveLocalizedString($localeStore, key, { count });
+						? TRANSFER_LIST_ITEM_MOVED_DOWN
+						: TRANSFER_LIST_ITEMS_MOVED_DOWN;
+			return localize($localeStore, key, { count });
 		}
 
 		return count === 1
-			? resolveLocalizedString($localeStore, 'transferList.itemMoved', { label })
-			: resolveLocalizedString($localeStore, 'transferList.itemsMoved', { count, label });
+			? localize($localeStore, TRANSFER_LIST_ITEM_MOVED, { label })
+			: localize($localeStore, TRANSFER_LIST_ITEMS_MOVED, { count, label });
 	});
 </script>
 

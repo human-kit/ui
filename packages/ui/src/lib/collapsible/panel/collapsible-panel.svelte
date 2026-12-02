@@ -13,21 +13,31 @@
 
 	const collapsible = useCollapsibleContext();
 
-	let panelRef: HTMLDivElement | null = $state(null);
 	// Natural-height wrapper around the content: the panel carries the animated, pinned
 	// `height` + `overflow: hidden`, so it's this inner element that must be observed for the
 	// measured size to track content that grows or shrinks while the panel stays open.
-	let contentRef: HTMLDivElement | null = $state(null);
+	// Plain fields, not state: nothing renders from them.
+	const refs: { panel: HTMLDivElement | null; content: HTMLDivElement | null } = {
+		panel: null,
+		content: null
+	};
 
 	const collapse = createCollapseTransition(
 		() => collapsible.isOpen,
 		() => forceMount
 	);
 
-	$effect(() => {
-		collapse.setPanel(panelRef, contentRef);
-		element = panelRef;
-	});
+	// Function bindings hand the elements over as they come and go, without an effect per panel.
+	function bindPanel(node: HTMLDivElement | null) {
+		refs.panel = node;
+		element = node;
+		collapse.setPanel(refs.panel, refs.content);
+	}
+
+	function bindContent(node: HTMLDivElement | null) {
+		refs.content = node;
+		collapse.setPanel(refs.panel, refs.content);
+	}
 </script>
 
 <!--
@@ -39,7 +49,7 @@
 -->
 <div
 	{...restProps}
-	bind:this={panelRef}
+	bind:this={() => refs.panel, bindPanel}
 	id={collapsible.panelId}
 	hidden={(!collapsible.isOpen && collapse.status !== 'ending') || undefined}
 	inert={!collapsible.isOpen}
@@ -55,7 +65,7 @@
 	style:--collapsible-panel-width={collapse.width !== undefined ? `${collapse.width}px` : undefined}
 >
 	{#if collapse.mounted}
-		<div bind:this={contentRef} data-collapsible-panel-content="true">
+		<div bind:this={() => refs.content, bindContent} data-collapsible-panel-content="true">
 			{@render children?.()}
 		</div>
 	{/if}

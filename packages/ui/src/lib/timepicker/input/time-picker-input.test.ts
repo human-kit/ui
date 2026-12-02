@@ -138,4 +138,24 @@ describe('TimePicker.Input', () => {
 			.poll(() => document.querySelector('[data-testid="input-key-count"]')?.textContent)
 			.toBe('0');
 	});
+
+	function placeButtonBefore(target: Element) {
+		const button = document.createElement('button');
+		button.textContent = 'Before';
+		target.parentElement?.insertBefore(button, target);
+		return button;
+	}
+
+	it('moves focus to the hour segment, not the minute, on Tab into a filled field', async () => {
+		render(TimePickerTest);
+		const group = document.querySelector<HTMLElement>('[aria-label="Time input"]');
+		if (!group) throw new Error('The time group was not rendered.');
+		const before = placeButtonBefore(group);
+		before.focus();
+
+		await userEvent.keyboard('{Tab}');
+
+		await expect.poll(() => document.activeElement).toBe(getSegment('hour').element());
+		before.remove();
+	});
 });

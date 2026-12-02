@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { SLIDER_MAXIMUM, SLIDER_MINIMUM, localize } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
@@ -36,7 +35,7 @@
 	}: SliderThumbProps = $props();
 
 	const ctx = useSliderContext('Slider.Thumb');
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = getLocaleContext()?.locale;
 
 	let thumbRef: HTMLDivElement | null = $state(null);
 	let inputRef: HTMLInputElement | null = $state(null);
@@ -70,7 +69,7 @@
 	// of two gets "Minimum" and "Maximum" when the consumer gives no name of its own.
 	const defaultLabel = $derived.by(() => {
 		if (ctx.values.length !== 2) return undefined;
-		return resolveLocalizedString($localeStore, index === 0 ? 'slider.minimum' : 'slider.maximum');
+		return localize($localeStore, index === 0 ? SLIDER_MINIMUM : SLIDER_MAXIMUM);
 	});
 	const ownLabel = $derived(ariaLabel ?? (ariaLabelledBy ? undefined : defaultLabel));
 	const ownLabelSource = $derived(ariaLabelledBy ?? (ownLabel ? inputId : null));

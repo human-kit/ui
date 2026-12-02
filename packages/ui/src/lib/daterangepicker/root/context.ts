@@ -95,6 +95,7 @@ export type DateRangePickerContext = {
 		part: DateRangePickerRangePart,
 		type: DatePickerEditableSegmentType
 	) => boolean;
+	focusFirstSegment: (part: DateRangePickerRangePart) => boolean;
 	focusLastSegment: (part?: DateRangePickerRangePart) => boolean;
 };
 

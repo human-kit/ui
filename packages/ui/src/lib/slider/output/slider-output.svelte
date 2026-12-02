@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { readable } from 'svelte/store';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderOutputProps, SliderOutputRenderState } from '../types.js';
@@ -13,7 +12,7 @@
 	let { children, class: className = '', ...restProps }: SliderOutputProps = $props();
 
 	const ctx = useSliderContext('Slider.Output');
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = getLocaleContext()?.locale;
 
 	const texts = $derived(ctx.values.map((value) => ctx.formatValue(value)));
 	// A range of two values is one text in the locale, "25–45", and not two texts with a dash

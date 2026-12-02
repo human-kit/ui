@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { ButtonRoot } from '../../button/index.js';
+	import { createTriggerInteraction } from '../../primitives/trigger-interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -47,9 +47,20 @@
 
 	const open = $derived(accordion.isOpen(item.value));
 	const disabled = $derived(accordion.isItemDisabled(item.value));
-	const focused = $derived(accordion.isFocused(item.value));
-	const focusVisible = $derived(accordion.isFocusVisible(item.value));
 	const orientation = $derived(accordion.orientation);
+
+	// The press, hover and focus state that the element paints, the same as `ButtonRoot` painted.
+	// The handlers of the trigger below run after it, and they call the handlers of the consumer.
+	const interaction = createTriggerInteraction({
+		disabled: () => disabled,
+		element: () => buttonRef,
+		external: () => ({
+			...restProps,
+			onclick: handleClick,
+			onkeydown: handleKeyDown,
+			onmousedown: handleMouseDown
+		})
+	});
 
 	$effect(() => {
 		if (!Object.is(registeredValue, item.value)) {
@@ -101,7 +112,7 @@
 
 	function handleKeyDown(event: AccordionTriggerKeyboardEvent) {
 		trackInteractionModality(event, buttonRef);
-		if (focused) {
+		if (accordion.isFocused(item.value)) {
 			accordion.setFocusVisible(true);
 		}
 
@@ -148,28 +159,29 @@
 	}
 </script>
 
-<ButtonRoot
+<button
 	{...restProps}
-	bind:element={buttonRef}
+	{...interaction.handlers}
+	bind:this={buttonRef}
 	id={triggerId}
 	type="button"
 	aria-expanded={open ? 'true' : 'false'}
 	aria-controls={panelId}
 	{disabled}
 	class={className}
+	data-button-root="true"
 	data-accordion-trigger="true"
 	data-accordion-value={String(item.value)}
 	data-accordion-value-type={typeof item.value}
 	data-open={open || undefined}
 	data-disabled={disabled || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
+	data-hovered={interaction.hovered || undefined}
+	data-pressed={interaction.pressed || undefined}
+	data-focused={interaction.focused || undefined}
+	data-focus-visible={interaction.focusVisible || undefined}
 	data-orientation={orientation}
-	onclick={handleClick}
 	onfocus={handleFocus}
 	onblur={handleBlur}
-	onkeydown={handleKeyDown}
-	onmousedown={handleMouseDown}
 >
 	{@render children?.()}
-</ButtonRoot>
+</button>

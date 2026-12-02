@@ -56,6 +56,14 @@ describe('Avatar', () => {
 		expect(decorative?.getAttribute('aria-hidden')).toBe('true');
 	});
 
+	it('gives the fallback a new alt of the image', async () => {
+		const screen = render(AvatarTest, { src: BROKEN, alt: 'Ada Lovelace' });
+		await expect.poll(() => byTestId('fallback')?.getAttribute('aria-label')).toBe('Ada Lovelace');
+
+		await screen.rerender({ src: BROKEN, alt: 'Grace Hopper' });
+		await expect.poll(() => byTestId('fallback')?.getAttribute('aria-label')).toBe('Grace Hopper');
+	});
+
 	it('shows the fallback at once without a source', async () => {
 		render(AvatarTest, { src: null });
 

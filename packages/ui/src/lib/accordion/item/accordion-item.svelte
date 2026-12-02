@@ -14,8 +14,6 @@
 
 	const accordion = useAccordionContext();
 
-	let itemRef: HTMLDivElement | null = $state(null);
-
 	const open = $derived(accordion.isOpen(value));
 	const disabled = $derived(accordion.isItemDisabled(value));
 	const orientation = $derived(accordion.orientation);
@@ -34,15 +32,11 @@
 			return accordion.getPanelId(value);
 		}
 	});
-
-	$effect(() => {
-		element = itemRef;
-	});
 </script>
 
 <div
 	{...restProps}
-	bind:this={itemRef}
+	bind:this={element}
 	class={className}
 	data-accordion-item="true"
 	data-accordion-value={String(value)}

@@ -135,8 +135,8 @@
 					"name": "typeahead",
 					"type": "boolean",
 					"required": false,
-					"default": "false",
-					"description": "When the user types a character, the focus moves to the option whose text agrees with it."
+					"default": "true",
+					"description": "When the user types a character, the focus moves to the option whose text agrees with it.\n\nThe default is `true`. With `disableFocusHandling`, the default is `false`, because the characters go to the element that has the focus, for example a combobox input."
 				},
 				{
 					"name": "virtualizer",

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { CLOCK_WHEEL_PICKER, localize } from '../../internal/localized-strings.js';
 	import { visuallyHiddenStyle } from '../../primitives/visually-hidden.js';
 	import { useClockContext, type ClockEditableSegmentType } from '../root/context.js';
 	import TimePickerWheelItem from '../wheel-item/clock-wheel-item.svelte';
@@ -62,7 +62,7 @@
 	const label = $derived(
 		ariaLabel ?? (type === 'dayPeriod' ? 'Day period' : clock.getSegmentLabel(type))
 	);
-	const wheelRoleDescription = $derived(resolveLocalizedString(clock.locale, 'clock.wheelPicker'));
+	const wheelRoleDescription = $derived(localize(clock.locale, CLOCK_WHEEL_PICKER));
 
 	let wheelRef: HTMLElement | null = null;
 	let wheelApi: ReturnType<typeof useWheelScroll> | null = null;

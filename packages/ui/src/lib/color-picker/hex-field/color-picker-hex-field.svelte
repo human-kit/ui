@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { COLOR_PICKER_HEX, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { useColorPickerContext } from '../root/context.js';
 	import { toHexText } from '../root/color.js';
@@ -26,7 +26,7 @@
 
 	const ctx = useColorPickerContext('ColorPicker.HexField');
 	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
-	const defaultLabel = $derived(resolveLocalizedString($localeStore, 'colorPicker.hex'));
+	const defaultLabel = $derived(localize($localeStore, COLOR_PICKER_HEX));
 
 	let inputRef: HTMLInputElement | null = $state(null);
 	let focused = $state(false);

@@ -1,3 +1,5 @@
+import { getNumberFormat } from '../../internal/intl-cache.js';
+
 export type ProgressStatus = 'progressing' | 'complete' | 'indeterminate';
 
 /** A finite number is a value. Anything else keeps the progress indeterminate. */
@@ -23,11 +25,14 @@ export function getProgressStatus(value: number | null, min: number, max: number
 	return clampProgressValue(value, min, max) >= max ? 'complete' : 'progressing';
 }
 
+// One object for every instance: the formatter cache finds it without serializing it.
+const PERCENT_FORMAT: Intl.NumberFormatOptions = Object.freeze({ style: 'percent' });
+
 function createFormatter(locale: string | undefined, options: Intl.NumberFormatOptions) {
 	try {
-		return new Intl.NumberFormat(locale, options);
+		return getNumberFormat(locale, options);
 	} catch {
-		return new Intl.NumberFormat(undefined, options);
+		return getNumberFormat(undefined, options);
 	}
 }
 
@@ -44,7 +49,5 @@ export function formatProgressValue(
 ): string {
 	if (value === null) return '';
 	if (format) return createFormatter(locale, format).format(clampProgressValue(value, min, max));
-	return createFormatter(locale, { style: 'percent' }).format(
-		getProgressPercent(value, min, max) / 100
-	);
+	return createFormatter(locale, PERCENT_FORMAT).format(getProgressPercent(value, min, max) / 100);
 }

@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		TOAST_MULTIPLE_NOTIFICATIONS,
+		TOAST_NOTIFICATIONS,
+		TOAST_ONE_NOTIFICATION,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { Portal } from '../../portal/index.js';
 	import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE } from '../../primitives/aria-hide-outside.js';
@@ -64,11 +69,11 @@
 	const count = $derived(manager.visibleToasts.filter((toast) => toast.status !== 'ending').length);
 	const ariaLabel = $derived.by(() => {
 		if (ariaLabelProp) return ariaLabelProp;
-		if (count === 1) return resolveLocalizedString($localeStore, 'toast.oneNotification');
+		if (count === 1) return localize($localeStore, TOAST_ONE_NOTIFICATION);
 		if (count > 1) {
-			return resolveLocalizedString($localeStore, 'toast.multipleNotifications', { count });
+			return localize($localeStore, TOAST_MULTIPLE_NOTIFICATIONS, { count });
 		}
-		return resolveLocalizedString($localeStore, 'toast.notifications');
+		return localize($localeStore, TOAST_NOTIFICATIONS);
 	});
 
 	$effect(() => {

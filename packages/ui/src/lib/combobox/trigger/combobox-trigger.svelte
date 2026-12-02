@@ -3,7 +3,11 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { readable } from 'svelte/store';
 	import { ButtonRoot } from '../../button/index.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		COMBOBOX_HIDE_OPTIONS,
+		COMBOBOX_SHOW_OPTIONS,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { useComboBoxContext } from '../root/context.js';
 
@@ -21,10 +25,7 @@
 	const ctx = useComboBoxContext();
 	const isTriggerDisabled = $derived(ctx.isDisabled || ctx.isReadOnly || ctx.isPending);
 	const defaultAriaLabel = $derived(
-		resolveLocalizedString(
-			$localeStore,
-			ctx.isOpen ? 'combobox.hideOptions' : 'combobox.showOptions'
-		)
+		localize($localeStore, ctx.isOpen ? COMBOBOX_HIDE_OPTIONS : COMBOBOX_SHOW_OPTIONS)
 	);
 
 	// Whether the popover was open when the current pointer press started. The

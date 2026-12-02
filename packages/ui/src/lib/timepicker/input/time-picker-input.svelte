@@ -100,7 +100,9 @@
 		if (related && group && group.contains(related)) {
 			return;
 		}
-		timePicker.focusNextPlaceholderOrLastSegment();
+		// Keyboard entry (Tab) and programmatic focus land on the first segment, as in the
+		// RAC and Bits date fields. A click on the empty area goes through handleMouseDown.
+		timePicker.focusFirstSegment();
 	}
 
 	function handleBlur() {

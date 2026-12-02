@@ -1,3 +1,4 @@
+import { getNumberFormat } from '../../internal/intl-cache.js';
 import { decimalPlaces, roundToPrecision } from '../../internal/number-precision.js';
 export type NumberFieldStep = number | 'any';
 
@@ -24,14 +25,14 @@ function createFormatter(
 	options: Intl.NumberFormatOptions | undefined
 ) {
 	try {
-		return new Intl.NumberFormat(locale, options);
+		return getNumberFormat(locale, options);
 	} catch {
-		return new Intl.NumberFormat(locale);
+		return getNumberFormat(locale);
 	}
 }
 
 function createPartsFormatter(locale: string | undefined) {
-	return new Intl.NumberFormat(locale, {
+	return getNumberFormat(locale, {
 		useGrouping: true,
 		signDisplay: 'always'
 	});
@@ -80,7 +81,7 @@ function getFormatterMaximumFractionDigits(
 }
 
 function getLocalizedDigits(locale: string | undefined): Map<string, string> {
-	const formatter = new Intl.NumberFormat(locale, { useGrouping: false });
+	const formatter = getNumberFormat(locale, { useGrouping: false });
 	const digits = new Map<string, string>();
 
 	for (let index = 0; index <= 9; index += 1) {
@@ -100,7 +101,7 @@ function getNumberSymbols(locale: string | undefined) {
 		minusSign: parts.find((part) => part.type === 'minusSign')?.value ?? '-',
 		plusSign: formatter.formatToParts(1).find((part) => part.type === 'plusSign')?.value ?? '+',
 		percentSign:
-			new Intl.NumberFormat(locale, { style: 'percent' })
+			getNumberFormat(locale, { style: 'percent' })
 				.formatToParts(1)
 				.find((part) => part.type === 'percentSign')?.value ?? '%'
 	};
