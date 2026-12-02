@@ -25,35 +25,22 @@
 
 	const avatar = useAvatarContext('Avatar.Image');
 
-	// The fallback takes the name of the image, thus a failed image is not a nameless avatar.
-	// Set once during setup too, so the fallback has its name on its first render.
-	untrack(() => avatar.setAlt(alt));
-	$effect(() => {
-		const name = alt;
-		untrack(() => avatar.setAlt(name));
-		return () => avatar.setAlt(undefined);
-	});
+	// The fallback takes the name of the image, thus a failed image is not a nameless avatar. The
+	// root reads it through this getter, set during setup, thus the fallback has its name on its
+	// first render and a new `alt` reaches it with no effect. A context made outside of
+	// `Avatar.Root` can lack `setAltSource`: it gets the value once, and again with each load.
+	const getAlt = () => alt;
+	function shareAlt(source: (() => string | undefined) | undefined) {
+		if (avatar.setAltSource) avatar.setAltSource(source);
+		else avatar.setAlt(source?.());
+	}
+	untrack(() => shareAlt(getAlt));
 
 	const canObserve = typeof IntersectionObserver !== 'undefined';
 
 	// A lazy image waits for the root to come into view. Without an observer, it loads at once.
+	// Once in view, it stays in view.
 	let inView = $state(untrack(() => loading !== 'lazy') || !canObserve);
-	$effect(() => {
-		const root = avatar.element;
-		if (loading !== 'lazy' || !root || !canObserve) {
-			inView = true;
-			return;
-		}
-		inView = false;
-		const observer = new IntersectionObserver((entries) => {
-			if (entries.some((entry) => entry.isIntersecting)) {
-				inView = true;
-				observer.disconnect();
-			}
-		});
-		observer.observe(root);
-		return () => observer.disconnect();
-	});
 
 	function startLoad(source: string) {
 		// The same request the `<img>` makes, thus the browser serves the `<img>` from its cache.
@@ -81,26 +68,43 @@
 		});
 	}
 
-	// The status is set in `untrack`: the setter reads the status to skip a repeat, and a read
-	// here would make the load depend on its own result.
+	// One effect for the load, the wait for the view, and the name: a page of avatars made three
+	// per image before. The status is set in `untrack`: the setter reads the status to skip a
+	// repeat, and a read here would make the load depend on its own result.
 	$effect(() => {
 		const source = src;
-		const visible = inView;
+		const visible = inView || loading !== 'lazy' || !canObserve;
+		const root = loading === 'lazy' ? avatar.element : null;
 		const pending = initialLoad;
 		initialLoad = null;
-		const reused = pending && pending.source === source && visible ? pending.loader : null;
+		untrack(() => shareAlt(getAlt));
+
+		let loader: HTMLImageElement | null = null;
+		let observer: IntersectionObserver | null = null;
 		if (!source) {
 			untrack(() => avatar.setStatus('error'));
-			return;
-		}
-		if (!visible) {
+		} else if (!visible) {
 			untrack(() => avatar.setStatus('loading'));
-			return;
+			if (root) {
+				observer = new IntersectionObserver((entries) => {
+					if (entries.some((entry) => entry.isIntersecting)) {
+						observer?.disconnect();
+						inView = true;
+					}
+				});
+				observer.observe(root);
+			}
+		} else {
+			loader = pending && pending.source === source ? pending.loader : startLoad(source);
 		}
-		const loader = reused ?? startLoad(source);
+
 		return () => {
-			loader.onload = null;
-			loader.onerror = null;
+			observer?.disconnect();
+			if (loader) {
+				loader.onload = null;
+				loader.onerror = null;
+			}
+			shareAlt(undefined);
 		};
 	});
 </script>

@@ -23,7 +23,7 @@
 	}: AvatarRootProps = $props();
 
 	let status = $state<AvatarStatus>('loading');
-	let alt = $state<string | undefined>(undefined);
+	let altSource = $state<(() => string | undefined) | undefined>(undefined);
 
 	// Registered at creation, not in an effect: the place in the group must be known before the
 	// first render, or an avatar past the limit would paint once and go.
@@ -46,10 +46,13 @@
 			onStatusChange?.(next);
 		},
 		get alt() {
-			return alt;
+			return altSource?.();
 		},
 		setAlt(next) {
-			alt = next;
+			altSource = next === undefined ? undefined : () => next;
+		},
+		setAltSource(source) {
+			if (altSource !== source) altSource = source;
 		},
 		get element() {
 			return element;
