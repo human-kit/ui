@@ -31,6 +31,10 @@
 		 * at the end with how many are hidden (plus `visible`/`total`, so the consumer
 		 * can e.g. show a summary when nothing fits). Without `overflow`, every item
 		 * renders and wrapping is left to the consumer's styles.
+		 *
+		 * Before the first measure, the component also makes a hidden copy of this snippet for
+		 * each possible count. An inline script shows the correct copy before the first paint.
+		 * Thus the snippet must be render-pure, as `children` must be.
 		 */
 		overflow?: Snippet<[OverflowRowState]>;
 		/**
@@ -44,6 +48,8 @@
 </script>
 
 <script lang="ts" generics="T">
+	import { prePaintScript, releasePrePaint } from './pre-paint.js';
+
 	let {
 		items,
 		getKey,
@@ -115,12 +121,25 @@
 		return () => observer.disconnect();
 	});
 
+	const measured = $derived(availableWidth > 0 && itemWidths.length === items.length);
+
+	// The server's markup holds a chip for each possible count, for the inline script to pick
+	// one before the first paint. The first measure here replaces them with the real chip.
+	let settled = $state(false);
+	$effect(() => {
+		if (measured) settled = true;
+	});
+
+	// Runs after the measuring effects above: the update they cause and this hand-back land in
+	// the same frame, so the row never shows a state between the script's and this one.
+	$effect(() => {
+		if (containerEl) releasePrePaint(containerEl);
+	});
+
 	const visibleCount = $derived.by(() => {
 		if (!overflowEnabled) return items.length;
 		// Until measured, render everything (so the mirror can size the items).
-		if (availableWidth <= 0 || itemWidths.length !== items.length) {
-			return items.length;
-		}
+		if (!measured) return items.length;
 		const totalWidth =
 			itemWidths.reduce((sum, width) => sum + width, 0) + gap * Math.max(itemWidths.length - 1, 0);
 		if (totalWidth <= availableWidth) return items.length;
@@ -154,6 +173,7 @@
 		{style}
 		style:flex-wrap={overflowEnabled ? 'nowrap' : null}
 		style:overflow-x={overflowEnabled ? 'clip' : null}
+		data-measured={overflowEnabled && measured ? '' : undefined}
 		{...rest}
 	>
 		{#each visibleItems as item, index (getKey(item, index))}
@@ -166,6 +186,19 @@
 				visible: visibleItems.length,
 				total: items.length
 			})}
+		{/if}
+
+		{#if overflowEnabled && !settled}
+			<!-- Hidden until the inline script shows the one that matches its measure. -->
+			{#each { length: items.length }, index}
+				<span data-overflow-preview style="display: none">
+					{@render overflow?.({
+						count: index + 1,
+						visible: items.length - index - 1,
+						total: items.length
+					})}
+				</span>
+			{/each}
 		{/if}
 	</div>
 
@@ -188,5 +221,9 @@
 				{@render overflow?.({ count: items.length, visible: items.length, total: items.length })}
 			</div>
 		</div>
+		<!-- The server cannot measure: this lays the row out while the page parses, before the
+			first paint. It sets styles only, so hydration still finds the server's markup. -->
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- a fixed source and a number, no user text. -->
+		{@html prePaintScript(reserve)}
 	{/if}
 {/if}
