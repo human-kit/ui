@@ -30,6 +30,7 @@
 		'data-tooltip-trigger',
 		'data-pressed-when-expanded'
 	]);
+	const NO_NAMES = new Set<string | symbol>();
 
 	function referencedText(element: HTMLElement, ids: string): string {
 		return ids
@@ -100,6 +101,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { browser } from '../../internal/environment.js';
+	import { LateProps } from '../../primitives/late-props.js';
 
 	type ButtonRootProps = Omit<
 		HTMLButtonAttributes,
@@ -262,15 +264,21 @@
 	// the library give their button. They are not in the plain copy because every attribute costs
 	// memory on every button, also when it has no value.
 	//
-	// Which copy is fixed at mount, as the `children` snippet is: by the names of the attributes
-	// given then, not by their values. Attributes that a parent spread adds later to a button that
-	// mounted without them are not applied. The server always renders the spread.
+	// Which copy is chosen at mount, by the names of the attributes given then. An attribute whose
+	// name appears later (a parent spread that gains a key) reaches the plain and the trigger
+	// copies through `late`, without a block per button to switch copies. The server always
+	// renders the spread.
 	const render = untrack(() => {
 		if (!browser) return spreadButton;
 		const names = Reflect.ownKeys(restProps);
 		if (names.length === 0) return plainButton;
 		return names.every((name) => TRIGGER_ATTRIBUTES.has(name)) ? triggerButton : spreadButton;
 	});
+	const late = new LateProps(
+		() => element,
+		() => restProps,
+		render === triggerButton ? TRIGGER_ATTRIBUTES : NO_NAMES
+	);
 	// The argument of the `children` snippet.
 	const renderState = new ButtonRenderView((key) => {
 		switch (key) {
@@ -354,6 +362,7 @@
 {#snippet plainButton()}
 	<button
 		use:setup
+		data-late-props={late.track}
 		id={id ?? generatedId}
 		type={type === 'submit' && pendingProp ? 'button' : (type ?? 'button')}
 		disabled={!!disabledProp && !focusableWhenDisabledProp}
@@ -396,6 +405,7 @@
 {#snippet triggerButton()}
 	<button
 		use:setup
+		data-late-props={late.track}
 		id={id ?? generatedId}
 		type={type === 'submit' && pendingProp ? 'button' : (type ?? 'button')}
 		disabled={!!disabledProp && !focusableWhenDisabledProp}

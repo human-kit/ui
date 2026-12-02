@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { LateProps } from '../../primitives/late-props.js';
 	import type { ToggleGroupRootProps } from '../types.js';
 	import { createToggleGroupContext, setToggleGroupContext } from './context.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
@@ -117,11 +118,13 @@
 	const content = untrack(() => children);
 
 	// Two copies of the root: with the spread of `restProps`, and without it when nothing is left
-	// to spread. Which copy is fixed at mount: attributes that a parent spread adds later to a
-	// group that mounted without any are not applied. The server always renders the spread.
+	// to spread. Which copy is chosen at mount; an attribute whose name appears later (a parent
+	// spread that gains a key) reaches the plain copy through `late`, without a block to
+	// switch copies. The server always renders the spread.
 	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
 		? groupPlain
 		: groupWithSpread;
+	const late = new LateProps(() => element, () => restProps, new Set());
 
 	function getCurrentValue() {
 		return toggleGroup.focusedValue ?? toggleGroup.getFirstEnabledValue();
@@ -215,6 +218,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
 		use:setup
+		data-late-props={late.track}
 		id={instanceId}
 		role="group"
 		aria-label={ariaLabel}

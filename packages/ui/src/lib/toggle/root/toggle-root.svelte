@@ -69,6 +69,7 @@
 	} from '../../primitives/input-modality.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { browser } from '../../internal/environment.js';
+	import { LateProps } from '../../primitives/late-props.js';
 	import {
 		getToggleGroupContext,
 		type ToggleGroupValue
@@ -398,12 +399,13 @@
 
 	// Two copies of the button: with the spread of `restProps`, and without it when nothing is left
 	// to spread. A spread makes Svelte set every attribute and handler of the element through one
-	// object that it diffs on each change. Which copy is fixed at mount, as the `children` snippet
-	// is: attributes that a parent spread adds later to a toggle that mounted without any are not
-	// applied. The server always renders the spread.
+	// object that it diffs on each change. Which copy is chosen at mount; an attribute whose name
+	// appears later (a parent spread that gains a key) reaches the plain copy through `late`,
+	// without a block to switch copies. The server always renders the spread.
 	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
 		? togglePlain
 		: toggleWithSpread;
+	const late = new LateProps(() => element, () => restProps, new Set());
 
 	// An action rather than `bind:this`: one effect instead of two on every toggle.
 	function setup(node: HTMLButtonElement) {
@@ -459,6 +461,7 @@
 {#snippet togglePlain()}
 	<button
 		use:setup
+		data-late-props={late.track}
 		id={id ?? generatedId}
 		type="button"
 		{value}

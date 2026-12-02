@@ -8,6 +8,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { LateProps } from '../../primitives/late-props.js';
 	import {
 		ButtonInteraction,
 		FOCUSED,
@@ -163,11 +164,13 @@
 	const content = untrack(() => children);
 
 	// Two copies of the button: with the spread of `restProps`, and without it when nothing is left
-	// to spread. Which copy is fixed at mount: attributes that a parent spread adds later to a tab
-	// that mounted without any are not applied. The server always renders the spread.
+	// to spread. Which copy is chosen at mount; an attribute whose name appears later (a parent
+	// spread that gains a key) reaches the plain copy through `late`, without a block to
+	// switch copies. The server always renders the spread.
 	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
 		? tabPlain
 		: tabWithSpread;
+	const late = new LateProps(() => element, () => restProps, new Set());
 </script>
 
 {#snippet tabWithSpread()}
@@ -217,6 +220,7 @@
 {#snippet tabPlain()}
 	<button
 		use:setup
+		data-late-props={late.track}
 		id={ids.tab}
 		type="button"
 		role="tab"
