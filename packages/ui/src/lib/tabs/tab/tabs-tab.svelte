@@ -2,14 +2,19 @@
 	// The bits of the rendered `view`.
 	const SELECTED = 1;
 	const DISABLED = 2;
-	const FOCUSED = 4;
-	const FOCUS_VISIBLE = 8;
-	const TABBABLE = 16;
+	const TABBABLE = 4;
 </script>
 
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { ButtonRoot } from '../../button/index.js';
+	import { browser } from '../../internal/environment.js';
+	import {
+		ButtonInteraction,
+		FOCUSED,
+		FOCUS_VISIBLE,
+		HOVERED,
+		PRESSED
+	} from '../../button/root/interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -30,7 +35,15 @@
 		element = $bindable<HTMLButtonElement | null>(null),
 		onclick: onClickExternal,
 		onkeydown: onKeyDownExternal,
+		onkeyup: onKeyUpExternal,
 		onmousedown: onMouseDownExternal,
+		onmouseup: onMouseUpExternal,
+		onpointerdown: onPointerDownExternal,
+		onpointerup: onPointerUpExternal,
+		onpointerover: onPointerOverExternal,
+		onpointerout: onPointerOutExternal,
+		onfocusin: onFocusInExternal,
+		onfocusout: onFocusOutExternal,
 		...restProps
 	}: TabsTabProps = $props();
 
@@ -59,19 +72,23 @@
 	const view = $derived(
 		(tabs.isSelected(value) ? SELECTED : 0) |
 			(tabs.isTabDisabled(value) ? DISABLED : 0) |
-			(tabs.isFocused(value) ? FOCUSED : 0) |
-			(tabs.isFocusVisible(value) ? FOCUS_VISIBLE : 0) |
 			(tabs.getTabIndex(value) === 0 ? TABBABLE : 0)
 	);
 	const ids = $derived({ tab: tabs.getTabId(value), panel: tabs.getPanelId(value) });
 
-	// One handler for every event that the tab adds to the button: one closure per tab rather
-	// than one per event.
+	// The tab renders its own `<button>` with the state of a `Button.Root`, rather than a
+	// `Button.Root`: one component less per tab, and no spread of the attributes of the tab
+	// through the props of another component.
+	const interaction = new ButtonInteraction();
+
+	// One handler for every event of the tab. The button state updates first, then the tab, then
+	// the handler of the consumer: the order that a `Button.Root` around the tab gave.
 	function handleEvent(event: Event) {
 		const button = event.currentTarget as HTMLButtonElement;
+		interaction.update(event, (view & DISABLED) !== 0, handleEvent);
 		switch (event.type) {
 			case 'click': {
-				const click = event as TabsTabEvent<MouseEvent>;
+				if (event.defaultPrevented) return;
 				if (tabs.isTabDisabled(value)) {
 					event.preventDefault();
 				} else {
@@ -79,66 +96,165 @@
 					tabs.setFocusedValue(value);
 					tabs.activateTab(value);
 				}
-				onClickExternal?.(click);
+				onClickExternal?.(event as TabsTabEvent<MouseEvent>);
 				return;
 			}
 			case 'focusin':
-				if (event.target !== button) return;
-				if (!tabs.isTabDisabled(value)) {
+				if (event.target === button && !tabs.isTabDisabled(value)) {
 					tabs.setFocusedValue(value);
 					tabs.setFocusVisible(shouldShowFocusVisible(button));
 				}
+				onFocusInExternal?.(event as TabsTabEvent<FocusEvent>);
 				return;
 			case 'focusout':
-				if (event.target !== button) return;
-				if (tabs.isFocused(value)) {
+				if (event.target === button && tabs.isFocused(value)) {
 					tabs.setFocusedValue(null);
 					tabs.setFocusVisible(false);
 				}
+				onFocusOutExternal?.(event as TabsTabEvent<FocusEvent>);
 				return;
-			case 'keydown': {
-				const keyboard = event as TabsTabEvent<KeyboardEvent>;
+			case 'keydown':
+				if (event.defaultPrevented) return;
 				trackInteractionModality(event, button);
 				if (tabs.isFocused(value)) tabs.setFocusVisible(true);
-				onKeyDownExternal?.(keyboard);
+				onKeyDownExternal?.(event as TabsTabEvent<KeyboardEvent>);
 				return;
-			}
-			case 'mousedown': {
-				const mouse = event as TabsTabEvent<MouseEvent>;
+			case 'keyup':
+				if (!event.defaultPrevented) onKeyUpExternal?.(event as TabsTabEvent<KeyboardEvent>);
+				return;
+			case 'mousedown':
+				if (event.defaultPrevented) return;
 				trackInteractionModality(event, button);
 				tabs.setFocusVisible(false);
-				onMouseDownExternal?.(mouse);
+				onMouseDownExternal?.(event as TabsTabEvent<MouseEvent>);
 				return;
-			}
+			case 'pointerdown':
+				if (!event.defaultPrevented) {
+					onPointerDownExternal?.(event as TabsTabEvent<PointerEvent>);
+				}
+				return;
+			case 'pointerup':
+				onPointerUpExternal?.(event as TabsTabEvent<PointerEvent>);
+				return;
+			case 'mouseup':
+				onMouseUpExternal?.(event as TabsTabEvent<MouseEvent>);
+				return;
+			case 'pointerover':
+				onPointerOverExternal?.(event as TabsTabEvent<PointerEvent>);
+				return;
+			case 'pointerout':
+				onPointerOutExternal?.(event as TabsTabEvent<PointerEvent>);
+				return;
 		}
 	}
+
+	// An action rather than `bind:this`: one effect instead of two on every tab.
+	function setup(node: HTMLButtonElement) {
+		element = node;
+		return {
+			destroy() {
+				element = null;
+			}
+		};
+	}
+
+	// Read once: a snippet prop rendered from a constant is a plain call, where a prop is a block
+	// with its own effects and maps on every tab.
+	const content = untrack(() => children);
+
+	// Two copies of the button: with the spread of `restProps`, and without it when nothing is left
+	// to spread. Which copy is fixed at mount: attributes that a parent spread adds later to a tab
+	// that mounted without any are not applied. The server always renders the spread.
+	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
+		? tabPlain
+		: tabWithSpread;
 </script>
 
-<ButtonRoot
-	{...restProps}
-	bind:element
-	id={ids.tab}
-	type="button"
-	role="tab"
-	aria-selected={view & SELECTED ? 'true' : 'false'}
-	aria-controls={ids.panel}
-	tabindex={view & TABBABLE ? 0 : -1}
-	disabled={(view & DISABLED) !== 0}
-	class={className}
-	data-tabs-tab="true"
-	data-tabs-value={`${value}`}
-	data-tabs-value-type={typeof value}
-	data-selected={(view & SELECTED) !== 0 || undefined}
-	data-disabled={(view & DISABLED) !== 0 || undefined}
-	data-focused={(view & FOCUSED) !== 0 || undefined}
-	data-focus-visible={(view & FOCUS_VISIBLE) !== 0 || undefined}
-	data-orientation={tabs.orientation}
-	data-activation-direction={tabs.activationDirection ?? undefined}
-	onclick={handleEvent}
-	onfocusin={handleEvent}
-	onfocusout={handleEvent}
-	onkeydown={handleEvent}
-	onmousedown={handleEvent}
->
-	{@render children?.()}
-</ButtonRoot>
+{#snippet tabWithSpread()}
+	<button
+		{...restProps}
+		use:setup
+		id={ids.tab}
+		type="button"
+		role="tab"
+		aria-selected={view & SELECTED ? 'true' : 'false'}
+		aria-controls={ids.panel}
+		tabindex={view & TABBABLE ? 0 : -1}
+		disabled={(view & DISABLED) !== 0}
+		class={className || undefined}
+		data-button-root="true"
+		data-tabs-tab="true"
+		data-tabs-value={`${value}`}
+		data-tabs-value-type={typeof value}
+		data-selected={(view & SELECTED) !== 0 || undefined}
+		data-disabled={(view & DISABLED) !== 0 || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !(view & DISABLED)) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !(view & DISABLED)) ||
+			(restProps['data-pressed-when-expanded'] === 'true' &&
+				(restProps['aria-expanded'] === true || restProps['aria-expanded'] === 'true')) ||
+			undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !(view & DISABLED)) ||
+			undefined}
+		data-orientation={tabs.orientation}
+		data-activation-direction={tabs.activationDirection ?? undefined}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+	>
+		{@render content?.()}
+	</button>
+{/snippet}
+
+{#snippet tabPlain()}
+	<button
+		use:setup
+		id={ids.tab}
+		type="button"
+		role="tab"
+		aria-selected={view & SELECTED ? 'true' : 'false'}
+		aria-controls={ids.panel}
+		tabindex={view & TABBABLE ? 0 : -1}
+		disabled={(view & DISABLED) !== 0}
+		class={className || undefined}
+		data-button-root="true"
+		data-tabs-tab="true"
+		data-tabs-value={`${value}`}
+		data-tabs-value-type={typeof value}
+		data-selected={(view & SELECTED) !== 0 || undefined}
+		data-disabled={(view & DISABLED) !== 0 || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !(view & DISABLED)) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !(view & DISABLED)) ||
+			(restProps['data-pressed-when-expanded'] === 'true' &&
+				(restProps['aria-expanded'] === true || restProps['aria-expanded'] === 'true')) ||
+			undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !(view & DISABLED)) ||
+			undefined}
+		data-orientation={tabs.orientation}
+		data-activation-direction={tabs.activationDirection ?? undefined}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+	>
+		{@render content?.()}
+	</button>
+{/snippet}
+
+{@render render()}

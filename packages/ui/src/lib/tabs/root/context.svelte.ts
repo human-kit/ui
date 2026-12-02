@@ -111,8 +111,18 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 
 	const disabledKeys = new SvelteSet<TabsValue>(options.disabledKeys ?? []);
 	const tabs = new SvelteMap<TabsValue, TabsTabRegistration>();
-	const panels = new SvelteMap<TabsValue, TabsPanelRegistration>();
-	const tabOrder = $state<TabsValue[]>([]);
+	// Nothing renders from the panels: a plain map.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing renders from it.
+	const panels = new Map<TabsValue, TabsPanelRegistration>();
+	// A plain array and a signal that counts its changes: a `$state` array is a deep proxy, and
+	// every tab that mounted read it through the proxy.
+	const tabOrder: TabsValue[] = [];
+	let orderVersion = $state(0);
+
+	function readOrder(): TabsValue[] {
+		void orderVersion;
+		return tabOrder;
+	}
 
 	function getTabId(value: TabsValue) {
 		return `${options.instanceId}-tab-${normalizeIdSegment(value)}`;
@@ -131,7 +141,7 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 		const connected: { value: TabsValue; element: HTMLButtonElement }[] = [];
 		const detachedValues: TabsValue[] = [];
 
-		for (const value of tabOrder) {
+		for (const value of readOrder()) {
 			const element = tabs.get(value)?.element;
 			if (element?.isConnected) {
 				connected.push({ value, element });
@@ -258,16 +268,28 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 		value: TabsValue,
 		tabOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null } = {}
 	) {
-		const hadTab = tabs.has(value);
+		const existing = tabs.get(value);
+		const hadTab = existing !== undefined;
+		const isDisabledNext = Boolean(tabOptions.isDisabled);
+		// A tab registers again when its element arrives. Then only the element changes: the ids
+		// stay, and the selection has nothing to reconcile. The map still changes, for the
+		// indicator, which measures the element of the selected tab.
+		if (existing !== undefined && existing.isDisabled === isDisabledNext) {
+			if ((existing.element ?? null) !== (tabOptions.element ?? null)) {
+				tabs.set(value, { ...existing, element: tabOptions.element });
+			}
+			return;
+		}
 		if (!hadTab) {
 			tabOrder.push(value);
+			orderVersion += 1;
 		}
 
 		tabs.set(value, {
 			value,
 			id: getTabId(value),
 			panelId: getPanelId(value),
-			isDisabled: Boolean(tabOptions.isDisabled),
+			isDisabled: isDisabledNext,
 			element: tabOptions.element
 		});
 
@@ -280,6 +302,7 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 		const index = tabOrder.findIndex((tabValue) => valuesMatch(tabValue, value));
 		if (index >= 0) {
 			tabOrder.splice(index, 1);
+			orderVersion += 1;
 		}
 		if (valuesMatch(focusedValue, value)) {
 			focusedValue = null;
@@ -299,6 +322,11 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 	}
 
 	function registerPanel(value: TabsValue, element?: HTMLDivElement | null) {
+		const existing = panels.get(value);
+		if (existing !== undefined) {
+			existing.element = element;
+			return;
+		}
 		panels.set(value, {
 			value,
 			id: getPanelId(value),
