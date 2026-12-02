@@ -14,7 +14,7 @@
 		FOCUS_VISIBLE,
 		HOVERED,
 		PRESSED
-	} from '../../button/root/interaction.svelte.js';
+	} from '../../primitives/button-interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality

@@ -1,8 +1,5 @@
-import {
-	shouldShowFocusVisible,
-	trackInteractionModality
-} from '../../primitives/input-modality.js';
-import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+import { shouldShowFocusVisible, trackInteractionModality } from './input-modality.js';
+import { followFocusVisible } from './focus-visible.svelte.js';
 
 // Interaction flags in one signal. Buttons are the most mounted part of the library (every tab,
 // trigger and stepper is one), and a signal per flag per button is memory and mount time that
@@ -153,4 +150,36 @@ export class ButtonInteraction {
 		}
 		if (next !== this.flags) this.flags = next;
 	}
+}
+
+// The events that a component gives to its one handler (`onclick={handleEvent}`...). On an
+// element that also spreads the props of the consumer, the handler of the component replaces the
+// one of the consumer, so the component calls it.
+const FORWARDED_EVENTS = new Set([
+	'click',
+	'keydown',
+	'keyup',
+	'pointerdown',
+	'pointerup',
+	'pointerover',
+	'pointerout',
+	'mousedown',
+	'mouseup',
+	'focusin',
+	'focusout'
+]);
+// The activations that a blocked button prevents; the consumer does not see them, as with
+// `Button.Root`.
+const ACTIVATION_EVENTS = new Set(['click', 'keydown', 'keyup', 'pointerdown', 'mousedown']);
+
+/**
+ * Calls the handler that the consumer gave in `props` for the event, as `Button.Root` does: not
+ * for an activation that the button prevented, and not for an event that the component does not
+ * take over (a `pointercancel` reaches the consumer through the spread).
+ */
+export function forwardButtonEvent(props: Record<string, unknown>, event: Event) {
+	if (!FORWARDED_EVENTS.has(event.type)) return;
+	if (event.defaultPrevented && ACTIVATION_EVENTS.has(event.type)) return;
+	const handler = props[`on${event.type}`];
+	if (typeof handler === 'function') handler.call(event.currentTarget, event);
 }

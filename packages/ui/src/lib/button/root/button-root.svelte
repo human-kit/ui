@@ -6,7 +6,7 @@
 		FOCUS_VISIBLE,
 		HOVERED,
 		PRESSED
-	} from './interaction.svelte.js';
+	} from '../../primitives/button-interaction.svelte.js';
 
 	export type ButtonRenderState = {
 		hovered: boolean;

@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { createTriggerInteraction } from '../../primitives/trigger-interaction.svelte.js';
+	import {
+		ButtonInteraction,
+		FOCUSED,
+		FOCUS_VISIBLE,
+		HOVERED,
+		PRESSED,
+		forwardButtonEvent
+	} from '../../primitives/button-interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -49,18 +56,25 @@
 	const disabled = $derived(accordion.isItemDisabled(item.value));
 	const orientation = $derived(accordion.orientation);
 
-	// The press, hover and focus state that the element paints, the same as `ButtonRoot` painted.
-	// The handlers of the trigger below run after it, and they call the handlers of the consumer.
-	const interaction = createTriggerInteraction({
-		disabled: () => disabled,
-		element: () => buttonRef,
-		external: () => ({
-			...restProps,
-			onclick: handleClick,
-			onkeydown: handleKeyDown,
-			onmousedown: handleMouseDown
-		})
-	});
+	// The hover, press and focus state of a `Button.Root`, without its component. The handlers of
+	// the trigger run after it, and they call the handlers of the consumer.
+	const interaction = new ButtonInteraction();
+
+	function handleEvent(event: Event) {
+		interaction.update(event, disabled, handleEvent);
+		switch (event.type) {
+			case 'click':
+				if (!event.defaultPrevented) handleClick(event as AccordionTriggerMouseEvent);
+				return;
+			case 'keydown':
+				if (!event.defaultPrevented) handleKeyDown(event as AccordionTriggerKeyboardEvent);
+				return;
+			case 'mousedown':
+				if (!event.defaultPrevented) handleMouseDown(event as AccordionTriggerMouseEvent);
+				return;
+		}
+		forwardButtonEvent(restProps, event);
+	}
 
 	$effect(() => {
 		if (!Object.is(registeredValue, item.value)) {
@@ -161,7 +175,6 @@
 
 <button
 	{...restProps}
-	{...interaction.handlers}
 	bind:this={buttonRef}
 	id={triggerId}
 	type="button"
@@ -175,13 +188,24 @@
 	data-accordion-value-type={typeof item.value}
 	data-open={open || undefined}
 	data-disabled={disabled || undefined}
-	data-hovered={interaction.hovered || undefined}
-	data-pressed={interaction.pressed || undefined}
-	data-focused={interaction.focused || undefined}
-	data-focus-visible={interaction.focusVisible || undefined}
+	data-hovered={((interaction.flags & HOVERED) !== 0 && !disabled) || undefined}
+	data-pressed={((interaction.flags & PRESSED) !== 0 && !disabled) || undefined}
+	data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+	data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled) || undefined}
 	data-orientation={orientation}
 	onfocus={handleFocus}
 	onblur={handleBlur}
+	onclick={handleEvent}
+	onkeydown={handleEvent}
+	onkeyup={handleEvent}
+	onpointerdown={handleEvent}
+	onpointerup={handleEvent}
+	onpointerover={handleEvent}
+	onpointerout={handleEvent}
+	onmousedown={handleEvent}
+	onmouseup={handleEvent}
+	onfocusin={handleEvent}
+	onfocusout={handleEvent}
 >
 	{@render children?.()}
 </button>

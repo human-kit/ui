@@ -1,7 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
-	import { createTriggerInteraction } from '../../primitives/trigger-interaction.svelte.js';
+	import {
+		ButtonInteraction,
+		FOCUSED,
+		FOCUS_VISIBLE,
+		HOVERED,
+		PRESSED,
+		forwardButtonEvent
+	} from '../../primitives/button-interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -159,16 +166,30 @@
 	// The hover, press and focus state that `ButtonRoot` painted, without its component, its
 	// effects and its live region: the trigger is never pending. The handlers of the trigger run
 	// after it, as they did after those of `ButtonRoot`.
-	const interaction = createTriggerInteraction({
-		disabled: () => ctx.isDisabled,
-		element: () => buttonRef,
-		external: () => ({ ...restProps, onclick: handleClick, onkeydown: handleKeyDown })
-	});
+	const interaction = new ButtonInteraction();
+
+	function handleEvent(event: Event) {
+		interaction.update(event, ctx.isDisabled, handleEvent);
+		switch (event.type) {
+			case 'click':
+				if (!event.defaultPrevented) {
+					handleClick(event as MouseEvent & { currentTarget: EventTarget & HTMLButtonElement });
+				}
+				return;
+			case 'keydown':
+				if (!event.defaultPrevented) {
+					handleKeyDown(
+						event as KeyboardEvent & { currentTarget: EventTarget & HTMLButtonElement }
+					);
+				}
+				return;
+		}
+		forwardButtonEvent(restProps, event);
+	}
 </script>
 
 <button
 	{...restProps}
-	{...interaction.handlers}
 	bind:this={buttonRef}
 	id={ctx.triggerId}
 	class={className}
@@ -192,12 +213,23 @@
 	data-invalid={ctx.isInvalid || undefined}
 	data-button-root="true"
 	data-disabled={ctx.isDisabled || undefined}
-	data-hovered={interaction.hovered || undefined}
-	data-pressed={ctx.isOpen || interaction.pressed || undefined}
-	data-focused={interaction.focused || undefined}
-	data-focus-visible={interaction.focusVisible || undefined}
+	data-hovered={((interaction.flags & HOVERED) !== 0 && !ctx.isDisabled) || undefined}
+	data-pressed={ctx.isOpen || ((interaction.flags & PRESSED) !== 0 && !ctx.isDisabled) || undefined}
+	data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+	data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !ctx.isDisabled) || undefined}
 	onfocus={handleFocus}
 	onblur={handleBlur}
+	onclick={handleEvent}
+	onkeydown={handleEvent}
+	onkeyup={handleEvent}
+	onpointerdown={handleEvent}
+	onpointerup={handleEvent}
+	onpointerover={handleEvent}
+	onpointerout={handleEvent}
+	onmousedown={handleEvent}
+	onmouseup={handleEvent}
+	onfocusin={handleEvent}
+	onfocusout={handleEvent}
 >
 	{#if children}
 		{@render (children as Snippet<[SelectTriggerRenderState]>)(renderState)}
