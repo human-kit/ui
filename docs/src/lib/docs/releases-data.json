@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.9.4",
+		"date": "2026-12-02T15:04:23.573Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 192,
+						"prUrl": "https://github.com/human-kit/ui/pull/192",
+						"html": "<p>OverflowRow: the row shows its measured layout at the first paint of a server-rendered page. An inline script after the row measures the server markup before the browser paints it. The script hides the items that do not fit and shows the correct chip. The server markup holds a hidden chip for each possible count, so the snippet must be render-pure. The row sets <code>data-measured</code> when it has a measure, thus a style for the page without JavaScript can use it.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.9.3",
-		"date": "2026-12-02T13:27:20.613Z",
+		"date": "2026-12-02T10:31:17-03:00",
 		"sections": [
 			{
 				"type": "Patch",
