@@ -68,6 +68,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { browser } from '../../internal/environment.js';
 	import {
 		getToggleGroupContext,
 		type ToggleGroupValue
@@ -133,6 +134,12 @@
 		onmousedown: onMouseDownExternal,
 		onmouseup: onMouseUpExternal,
 		tabindex: tabIndexExternal,
+		// Named rather than left in `restProps`: an icon toggle always has a name, and without
+		// anything left to spread the button renders from the faster copy below.
+		'aria-label': ariaLabel,
+		'aria-labelledby': ariaLabelledby,
+		'aria-describedby': ariaDescribedby,
+		title,
 		// The other handlers (`onfocus`, `onblur`, `onpointerenter`, `onmouseleave`, ...) need nothing
 		// from the toggle: they reach the element through `restProps`, and a listener exists only
 		// when the consumer gives one.
@@ -385,6 +392,19 @@
 	// The argument of the `children` snippet: getters over `view`, one object per toggle.
 	const renderState = new ToggleRenderView(() => view);
 
+	// Read once: a snippet prop rendered from a constant is a plain call, where a prop is a block
+	// with its own effects and maps on every toggle.
+	const content = untrack(() => children);
+
+	// Two copies of the button: with the spread of `restProps`, and without it when nothing is left
+	// to spread. A spread makes Svelte set every attribute and handler of the element through one
+	// object that it diffs on each change. Which copy is fixed at mount, as the `children` snippet
+	// is: attributes that a parent spread adds later to a toggle that mounted without any are not
+	// applied. The server always renders the spread.
+	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
+		? togglePlain
+		: toggleWithSpread;
+
 	// An action rather than `bind:this`: one effect instead of two on every toggle.
 	function setup(node: HTMLButtonElement) {
 		element = node;
@@ -396,36 +416,83 @@
 	}
 </script>
 
-<button
-	{...restProps}
-	use:setup
-	id={id ?? generatedId}
-	type="button"
-	{value}
-	disabled={(view & DISABLED) !== 0}
-	aria-pressed={view & SELECTED ? 'true' : 'false'}
-	data-toggle-root="true"
-	data-selected={(view & SELECTED) !== 0 || undefined}
-	data-unselected={(view & SELECTED) === 0 || undefined}
-	data-pressed={(!(view & DISABLED) && (view & PRESSED) !== 0) || undefined}
-	data-disabled={(view & DISABLED) !== 0 || undefined}
-	data-hovered={(!(view & DISABLED) && (view & HOVERED) !== 0) || undefined}
-	data-focused={(view & FOCUSED) !== 0 || undefined}
-	data-focus-visible={(view & FOCUS_VISIBLE) !== 0 || undefined}
-	data-grouped={toggleGroup ? true : undefined}
-	tabindex={toggleGroup && value !== undefined ? (view & TABBABLE ? 0 : -1) : tabIndexExternal}
-	class={className}
-	onclick={handleEvent}
-	onkeydown={handleEvent}
-	onkeyup={handleEvent}
-	onpointerdown={handleEvent}
-	onpointerup={handleEvent}
-	onpointerover={handleEvent}
-	onpointerout={handleEvent}
-	onmousedown={handleEvent}
-	onmouseup={handleEvent}
-	onfocusin={handleEvent}
-	onfocusout={handleEvent}
->
-	{@render (children as Snippet<[ToggleRenderState]> | undefined)?.(renderState)}
-</button>
+{#snippet toggleWithSpread()}
+	<button
+		{...restProps}
+		use:setup
+		id={id ?? generatedId}
+		type="button"
+		{value}
+		disabled={(view & DISABLED) !== 0}
+		aria-pressed={view & SELECTED ? 'true' : 'false'}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledby}
+		aria-describedby={ariaDescribedby}
+		{title}
+		data-toggle-root="true"
+		data-selected={(view & SELECTED) !== 0 || undefined}
+		data-unselected={(view & SELECTED) === 0 || undefined}
+		data-pressed={(!(view & DISABLED) && (view & PRESSED) !== 0) || undefined}
+		data-disabled={(view & DISABLED) !== 0 || undefined}
+		data-hovered={(!(view & DISABLED) && (view & HOVERED) !== 0) || undefined}
+		data-focused={(view & FOCUSED) !== 0 || undefined}
+		data-focus-visible={(view & FOCUS_VISIBLE) !== 0 || undefined}
+		data-grouped={toggleGroup ? true : undefined}
+		tabindex={toggleGroup && value !== undefined ? (view & TABBABLE ? 0 : -1) : tabIndexExternal}
+		class={className}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+	>
+		{@render (content as Snippet<[ToggleRenderState]> | undefined)?.(renderState)}
+	</button>
+{/snippet}
+
+{#snippet togglePlain()}
+	<button
+		use:setup
+		id={id ?? generatedId}
+		type="button"
+		{value}
+		disabled={(view & DISABLED) !== 0}
+		aria-pressed={view & SELECTED ? 'true' : 'false'}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledby}
+		aria-describedby={ariaDescribedby}
+		{title}
+		data-toggle-root="true"
+		data-selected={(view & SELECTED) !== 0 || undefined}
+		data-unselected={(view & SELECTED) === 0 || undefined}
+		data-pressed={(!(view & DISABLED) && (view & PRESSED) !== 0) || undefined}
+		data-disabled={(view & DISABLED) !== 0 || undefined}
+		data-hovered={(!(view & DISABLED) && (view & HOVERED) !== 0) || undefined}
+		data-focused={(view & FOCUSED) !== 0 || undefined}
+		data-focus-visible={(view & FOCUS_VISIBLE) !== 0 || undefined}
+		data-grouped={toggleGroup ? true : undefined}
+		tabindex={toggleGroup && value !== undefined ? (view & TABBABLE ? 0 : -1) : tabIndexExternal}
+		class={className}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+	>
+		{@render (content as Snippet<[ToggleRenderState]> | undefined)?.(renderState)}
+	</button>
+{/snippet}
+
+{@render render()}
