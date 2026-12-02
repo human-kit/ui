@@ -644,8 +644,51 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 			}
 		}
 
+		addFullySelectedAncestors(effectiveSelectedKeys);
 		effectiveSelectedKeysCache = effectiveSelectedKeys;
 		return effectiveSelectedKeysCache;
+	}
+
+	// The other half of the propagation: a branch whose selectable descendants are all selected
+	// is selected too, the same as when it was checked itself. Unchecking one of them drops it
+	// again, so the keys always match the checkboxes. A disabled branch is never added, but it
+	// passes the state up to its own parent.
+	function addFullySelectedAncestors(effectiveSelectedKeys: Set<TreeNodeId>) {
+		const candidates = new Set<TreeNodeId>();
+		for (const id of effectiveSelectedKeys) {
+			let parentId = nodes.get(id)?.parentId ?? null;
+			while (parentId !== null && !candidates.has(parentId)) {
+				candidates.add(parentId);
+				parentId = nodes.get(parentId)?.parentId ?? null;
+			}
+		}
+		if (candidates.size === 0) return;
+
+		// Deepest first, so each child is settled before its parent is read.
+		const ordered = [...candidates]
+			.filter((id) => nodes.has(id) && !effectiveSelectedKeys.has(id))
+			.sort((left, right) => (nodes.get(right)?.level ?? 0) - (nodes.get(left)?.level ?? 0));
+		const fullDisabled = new Set<TreeNodeId>();
+		for (const id of ordered) {
+			const childIds = childIdsByParent.get(id) ?? [];
+			if (childIds.length === 0) continue;
+			const full = childIds.every(
+				(childId) =>
+					effectiveSelectedKeys.has(childId) ||
+					fullDisabled.has(childId) ||
+					(isSelectionDisabled(childId, nodes.get(childId)?.disabled) &&
+						!hasSelectableDescendant(childId))
+			);
+			if (!full) continue;
+			if (isSelectionDisabled(id, nodes.get(id)?.disabled)) fullDisabled.add(id);
+			else effectiveSelectedKeys.add(id);
+		}
+	}
+
+	function hasSelectableDescendant(id: TreeNodeId) {
+		return getDescendantIds(id).some(
+			(descendantId) => !isSelectionDisabled(descendantId, nodes.get(descendantId)?.disabled)
+		);
 	}
 
 	function collectVisibleNodesFromChildren(
@@ -1454,11 +1497,13 @@ export function createTreeContext(options: CreateTreeContextOptions = {}): TreeC
 		}
 	}
 
+	// Reads the effective keys: a branch can be selected only because all its children are.
 	function getTopmostSelectedAncestorId(id: TreeNodeId) {
+		const effectiveSelectedKeys = getEffectiveSelectedKeys();
 		let current: TreeNodeId | null = id;
 		let topmostSelectedAncestorId: TreeNodeId | null = null;
 		while (current !== null) {
-			if (selectedKeys.has(current)) {
+			if (effectiveSelectedKeys.has(current)) {
 				topmostSelectedAncestorId = current;
 			}
 			current = nodes.get(current)?.parentId ?? null;
