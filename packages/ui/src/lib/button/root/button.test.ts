@@ -8,6 +8,7 @@ import {
 } from '../../test-utils/focus-contract.js';
 import ButtonTest from './button-test.svelte';
 import ButtonExpandedTest from './button-expanded-test.svelte';
+import ButtonCopiesTest from './button-copies-test.svelte';
 
 describe('Button.Root', () => {
 	it('renders a native button with default type button', () => {
@@ -240,6 +241,56 @@ describe('Button.Root', () => {
 		expect(element.hasAttribute('data-focus-visible')).toBe(false);
 		await userEvent.keyboard('a');
 		await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	describe('the copies of the button', () => {
+		it('renders the same attributes of its own, and works, without attributes to spread', async () => {
+			const screen = render(ButtonCopiesTest);
+			const plain = screen.getByRole('button', { name: 'Plain' });
+			const trigger = screen.getByRole('button', { name: 'Trigger' }).element();
+			const spread = screen.getByRole('button', { name: 'Spread' }).element();
+
+			for (const button of [plain.element(), trigger, spread]) {
+				expect(button.getAttribute('type')).toBe('button');
+				expect(button.getAttribute('data-button-root')).toBe('true');
+				expect(button.id).not.toBe('');
+			}
+
+			await userEvent.hover(plain.element());
+			expect(plain.element().getAttribute('data-hovered')).toBe('true');
+			await plain.click();
+			await expect
+				.poll(() => document.querySelector('[data-testid="clicks"]')?.textContent)
+				.toBe('1');
+		});
+
+		it('renders a trigger attribute that had no value at first, once it has one', async () => {
+			const screen = render(ButtonCopiesTest);
+			const locator = screen.getByRole('button', { name: 'Trigger' });
+			const button = locator.element();
+
+			expect(button.hasAttribute('aria-expanded')).toBe(false);
+			expect(button.hasAttribute('aria-controls')).toBe(false);
+			expect(button.hasAttribute('data-state')).toBe(false);
+
+			await locator.click();
+			await expect.poll(() => button.getAttribute('aria-expanded')).toBe('true');
+			expect(button.getAttribute('aria-controls')).toBe('panel');
+			expect(button.getAttribute('data-state')).toBe('open');
+
+			await locator.click();
+			await expect.poll(() => button.hasAttribute('aria-expanded')).toBe(false);
+			expect(button.hasAttribute('data-state')).toBe(false);
+		});
+
+		it('spreads an attribute that it does not name, and follows its value', async () => {
+			const screen = render(ButtonCopiesTest);
+			const spread = screen.getByRole('button', { name: 'Spread' }).element();
+
+			expect(spread.hasAttribute('title')).toBe(false);
+			await screen.getByRole('button', { name: 'Trigger' }).click();
+			await expect.poll(() => spread.getAttribute('title')).toBe('Close');
+		});
 	});
 
 	describe('data-pressed-when-expanded', () => {

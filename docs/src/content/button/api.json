@@ -61,8 +61,16 @@
 					"description": "Identifies the button element."
 				},
 				{
+					"name": "data-dialog-trigger",
+					"description": "Present when a `Dialog.Trigger` renders the button."
+				},
+				{
 					"name": "data-disabled",
 					"description": "Present when disabled."
+				},
+				{
+					"name": "data-drawer-trigger",
+					"description": "Present when a `Drawer.Trigger` renders the button."
 				},
 				{
 					"name": "data-focus-visible",
@@ -81,8 +89,24 @@
 					"description": "Present while the button is pending. The button keeps the focus, but it does not activate."
 				},
 				{
+					"name": "data-popover-trigger",
+					"description": "Present when a `Popover.Trigger` renders the button."
+				},
+				{
 					"name": "data-pressed",
 					"description": "Present while a pointer or the keyboard presses the button."
+				},
+				{
+					"name": "data-pressed-when-expanded",
+					"description": "Your opt-in: with `\"true\"`, the button shows `data-pressed` while `aria-expanded` is true."
+				},
+				{
+					"name": "data-state",
+					"description": "The open state that a trigger gives its button: `open` or `closed`."
+				},
+				{
+					"name": "data-tooltip-trigger",
+					"description": "Present when a `Tooltip.Trigger` renders the button."
 				}
 			]
 		}
