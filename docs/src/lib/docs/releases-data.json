@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.9.3",
+		"date": "2026-12-02T13:27:20.613Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 190,
+						"prUrl": "https://github.com/human-kit/ui/pull/190",
+						"html": "<p>Tree: with <code>selectionPropagation=&quot;descendants&quot;</code>, a branch is now checked when all of its selectable children are checked one by one. Before, it stayed mixed. Its key goes into <code>selectedKeys</code>, the same as when you check the branch itself. When you clear one of these children, the branch becomes mixed again and its key goes out. This also applies at deeper levels, to branches that are closed and not mounted yet, and around disabled children. A disabled branch never goes into <code>selectedKeys</code>, but it passes the state to its parent.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.9.2",
-		"date": "2026-12-01T23:48:51.796Z",
+		"date": "2026-12-01T20:58:38-03:00",
 		"sections": [
 			{
 				"type": "Patch",
