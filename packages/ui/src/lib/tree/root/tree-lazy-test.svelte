@@ -12,6 +12,7 @@
 		/** Ids left out of the data, to remove a node after mount. */
 		hiddenIds?: string[];
 		partiallySelectedKeys?: string[];
+		disabledKeys?: string[];
 		virtual?: boolean;
 		onSelectionChange?: (keys: Set<string | number>) => void;
 		onContext?: (context: TreeContext) => void;
@@ -23,6 +24,7 @@
 		selectedKeys = $bindable(new Set()),
 		hiddenIds = [],
 		partiallySelectedKeys,
+		disabledKeys,
 		virtual = false,
 		onSelectionChange,
 		onContext
@@ -85,6 +87,7 @@
 	{selectionPropagation}
 	{defaultExpandedKeys}
 	{partiallySelectedKeys}
+	{disabledKeys}
 	{onSelectionChange}
 	bind:selectedKeys
 	bind:context

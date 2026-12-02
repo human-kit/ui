@@ -68,6 +68,7 @@ type LazyProps = {
 	defaultExpandedKeys?: string[];
 	selectedKeys?: Set<string | number>;
 	partiallySelectedKeys?: string[];
+	disabledKeys?: string[];
 	virtual?: boolean;
 };
 
@@ -205,6 +206,136 @@ for (const virtual of [false, true]) {
 
 			expect(idle.cancelSpy).toHaveBeenCalled();
 			expect(idle.pending()).toBe(0);
+		});
+	});
+
+	describe(`Tree: a branch follows its children (${virtual ? 'virtualized' : 'plain'})`, () => {
+		const open = ['labs', 'blood'];
+
+		function lastKeys(emitted: string[][]) {
+			return [...(emitted.at(-1) ?? [])].sort();
+		}
+
+		it('checks a branch when every child is checked by hand, at each level', async () => {
+			const { emitted } = renderTree({ virtual, defaultExpandedKeys: open });
+			await expect.poll(() => checked('march')).toBe('false');
+
+			clickCheckbox('march');
+			await expect.poll(() => checked('blood')).toBe('mixed');
+			expect(checked('labs')).toBe('mixed');
+
+			clickCheckbox('april');
+			await expect.poll(() => checked('blood')).toBe('true');
+			expect(checked('labs')).toBe('mixed');
+			expect(lastKeys(emitted)).toEqual(['april', 'blood', 'march']);
+
+			clickCheckbox('hormones');
+			await expect.poll(() => checked('labs')).toBe('true');
+			expect(lastKeys(emitted)).toEqual([...LABS_SUBTREE].sort());
+		});
+
+		it('turns a checked branch mixed when a child is unchecked, and checked when it is checked again', async () => {
+			const { emitted } = renderTree({
+				virtual,
+				defaultExpandedKeys: open,
+				selectedKeys: new Set(['labs'])
+			});
+			await expect.poll(() => checked('april')).toBe('true');
+
+			clickCheckbox('april');
+			await expect.poll(() => checked('blood')).toBe('mixed');
+			expect(checked('labs')).toBe('mixed');
+			expect(lastKeys(emitted)).toEqual(['hormones', 'march']);
+
+			clickCheckbox('april');
+			await expect.poll(() => checked('labs')).toBe('true');
+			expect(checked('blood')).toBe('true');
+			expect(lastKeys(emitted)).toEqual([...LABS_SUBTREE].sort());
+		});
+
+		it('unchecks the subtree of a branch that is checked only through its children', async () => {
+			const { emitted, context } = renderTree({
+				virtual,
+				defaultExpandedKeys: open,
+				selectedKeys: new Set(['march', 'april', 'hormones'])
+			});
+			await expect.poll(() => checked('labs')).toBe('true');
+			expect(context().getSelectedKeys()).toEqual(new Set(LABS_SUBTREE));
+
+			clickCheckbox('blood');
+			await expect.poll(() => lastKeys(emitted)).toEqual(['hormones']);
+			expect(checked('labs')).toBe('mixed');
+			expect(checked('march')).toBe('false');
+
+			clickCheckbox('blood');
+			await expect.poll(() => checked('labs')).toBe('true');
+
+			clickCheckbox('labs');
+			await expect.poll(() => emitted.at(-1)).toEqual([]);
+			expect(checked('blood')).toBe('false');
+		});
+
+		it('checks a closed branch that is not mounted when its last child is checked', async () => {
+			const { emitted, context } = renderTree({ virtual, selectedKeys: new Set(['blood']) });
+			flushSync();
+			expect(mounts('hormones')).toBe(0);
+
+			context().setItemSelection('hormones', true);
+
+			await expect.poll(() => lastKeys(emitted)).toEqual([...LABS_SUBTREE].sort());
+			expect(checked('labs')).toBe('true');
+		});
+
+		it('checks a closed branch once the background registration finds all its children checked', async () => {
+			const { context } = renderTree({ virtual, selectedKeys: new Set(['blood', 'hormones']) });
+			flushSync();
+			expect(checked('labs')).toBe('false');
+
+			idle.runAll();
+
+			await expect.poll(() => checked('labs')).toBe('true');
+			expect(context().getSelectedKeys()).toEqual(new Set(LABS_SUBTREE));
+		});
+
+		it('ignores a disabled child, in the two directions', async () => {
+			const { emitted } = renderTree({
+				virtual,
+				defaultExpandedKeys: open,
+				disabledKeys: ['hormones']
+			});
+			await expect.poll(() => checked('march')).toBe('false');
+
+			clickCheckbox('march');
+			clickCheckbox('april');
+			await expect.poll(() => checked('labs')).toBe('true');
+			expect(lastKeys(emitted)).toEqual(['april', 'blood', 'labs', 'march']);
+
+			clickCheckbox('march');
+			await expect.poll(() => checked('labs')).toBe('mixed');
+			expect(checked('blood')).toBe('mixed');
+			expect(lastKeys(emitted)).toEqual(['april']);
+		});
+
+		it('passes the state up through a disabled branch, which stays out of the keys', async () => {
+			const { emitted } = renderTree({
+				virtual,
+				defaultExpandedKeys: open,
+				disabledKeys: ['blood']
+			});
+			await expect.poll(() => checked('march')).toBe('false');
+
+			clickCheckbox('march');
+			clickCheckbox('april');
+			await expect.poll(() => lastKeys(emitted)).toEqual(['april', 'march']);
+			expect(checked('labs')).toBe('mixed');
+
+			clickCheckbox('hormones');
+			await expect.poll(() => checked('labs')).toBe('true');
+			expect(lastKeys(emitted)).toEqual(['april', 'hormones', 'labs', 'march']);
+
+			clickCheckbox('april');
+			await expect.poll(() => checked('labs')).toBe('mixed');
+			expect(lastKeys(emitted)).toEqual(['hormones', 'march']);
 		});
 	});
 }
