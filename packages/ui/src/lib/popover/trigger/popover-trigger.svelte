@@ -19,7 +19,7 @@
 
 	let {
 		children,
-		class: className = '',
+		class: className,
 		element = $bindable<HTMLButtonElement | null>(null),
 		onclick: onClickExternal,
 		...restProps
@@ -34,24 +34,25 @@
 	// After the throw, TypeScript knows ctx is defined
 	const popoverCtx = ctx;
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
-
 	function handleClick(event: PopoverTriggerMouseEvent) {
 		popoverCtx.toggle('trigger-press', event);
 		onClickExternal?.(event);
 	}
 
-	$effect(() => {
-		element = buttonRef;
-		if (buttonRef) {
-			popoverCtx.setTriggerRef(buttonRef);
-		}
-	});
+	// The element goes to the root through the binding itself: a state and an effect per trigger
+	// did only that.
+	function getElement() {
+		return element;
+	}
+	function setElement(node: HTMLButtonElement | null) {
+		element = node;
+		if (node) popoverCtx.setTriggerRef(node);
+	}
 </script>
 
 <ButtonRoot
 	{...restProps}
-	bind:element={buttonRef}
+	bind:element={getElement, setElement}
 	class={className}
 	type="button"
 	pressed={popoverCtx.isOpen || undefined}
