@@ -1,9 +1,9 @@
 <script lang="ts">
 	// Shared implementation for NumberField.Increment / NumberField.Decrement.
-	import { onDestroy } from 'svelte';
+
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { ButtonRoot } from '../../button/index.js';
+	import { createTriggerInteraction } from '../../primitives/trigger-interaction.svelte.js';
 	import { useNumberFieldContext } from '../root/context.js';
 
 	type NumberFieldStepperProps = HTMLButtonAttributes & {
@@ -28,6 +28,10 @@
 	}: NumberFieldStepperProps = $props();
 
 	const numberField = useNumberFieldContext();
+	// The id that `ButtonRoot` gave a stepper without one.
+	const generatedId = $props.id();
+	// A plain field, not state: nothing renders from it.
+	const refs: { button: HTMLButtonElement | null } = { button: null };
 	let repeatDelay: ReturnType<typeof setTimeout> | null = null;
 	let repeatInterval: ReturnType<typeof setInterval> | null = null;
 	let steppedOnPointerDown = false;
@@ -96,9 +100,12 @@
 		// The button disables itself at the bound, which can suppress its own
 		// pointerup; listen on window so the hold always ends with the press.
 		addWindowPointerListeners();
+		// A stepper that leaves the page during a hold ends the hold here, and not in an
+		// `onDestroy`: that would be one more effect in each stepper, for a hold that is rare.
 		repeatDelay = setTimeout(() => {
+			if (!refs.button?.isConnected) return stopRepeat();
 			repeatInterval = setInterval(() => {
-				if (!step(event)) {
+				if (!refs.button?.isConnected || !step(event)) {
 					stopRepeat();
 				}
 			}, 60);
@@ -152,11 +159,24 @@
 		onclick?.(event);
 	}
 
-	onDestroy(stopRepeat);
+	const interaction = createTriggerInteraction({
+		disabled: () => isStepDisabled,
+		element: () => refs.button,
+		external: () => ({
+			...restProps,
+			onclick: handleClick,
+			onmousedown: handleMouseDown,
+			onpointerdown: handlePointerDown,
+			onpointerup: handlePointerUp
+		})
+	});
 </script>
 
-<ButtonRoot
+<button
 	{...restProps}
+	{...interaction.handlers}
+	bind:this={() => refs.button, (node) => (refs.button = node)}
+	id={restProps.id ?? generatedId}
 	type="button"
 	tabindex={-1}
 	aria-label={direction === 1 ? numberField.incrementAriaLabel : numberField.decrementAriaLabel}
@@ -170,16 +190,17 @@
 	data-readonly={numberField.isReadOnly || undefined}
 	data-invalid={numberField.isInvalid || undefined}
 	data-scrubbing={numberField.scrubbing || undefined}
-	onmousedown={handleMouseDown}
-	onpointerdown={handlePointerDown}
-	onpointerup={handlePointerUp}
+	data-button-root="true"
+	data-hovered={interaction.hovered || undefined}
+	data-pressed={interaction.pressed || undefined}
+	data-focused={interaction.focused || undefined}
+	data-focus-visible={interaction.focusVisible || undefined}
 	onpointercancel={handlePointerCancel}
 	onpointerleave={handlePointerLeave}
-	onclick={handleClick}
 >
 	{#if children}
 		{@render children()}
 	{:else}
 		{direction === 1 ? '+' : '-'}
 	{/if}
-</ButtonRoot>
+</button>
