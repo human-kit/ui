@@ -25,11 +25,28 @@ export function getNumberFormat(
 	locale: string | undefined,
 	options?: Intl.NumberFormatOptions
 ): Intl.NumberFormat {
+	// A frozen options object (the module constants of the components) skips the serialization
+	// of its key: that is most of the calls, one or more per instance. Only a frozen one: a
+	// `$state` proxy keeps its identity while its fields change.
+	const frozen = options !== undefined && Object.isFrozen(options);
+	const byLocale = frozen ? numberFormatsByOptions.get(options) : undefined;
+	const known = byLocale?.get(locale);
+	if (known) return known;
+
 	const key = `${locale ?? ''}\u0000${options ? JSON.stringify(options) : ''}`;
-	return (
-		numberFormats.get(key) ?? remember(numberFormats, key, new Intl.NumberFormat(locale, options))
-	);
+	const formatter =
+		numberFormats.get(key) ?? remember(numberFormats, key, new Intl.NumberFormat(locale, options));
+	if (frozen) {
+		if (byLocale) byLocale.set(locale, formatter);
+		else numberFormatsByOptions.set(options, new Map([[locale, formatter]]));
+	}
+	return formatter;
 }
+
+const numberFormatsByOptions = new WeakMap<
+	Intl.NumberFormatOptions,
+	Map<string | undefined, Intl.NumberFormat>
+>();
 
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
 

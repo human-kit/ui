@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { ProgressLabelProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -16,8 +17,18 @@
 	const generatedId = $props.id();
 	const id = $derived(idProp ?? generatedId);
 
-	// The returned unregister runs on destroy, and again whenever the id changes.
-	$effect(() => progress.registerLabel(id));
+	// Register during setup, not in the first run of the effect: a state write in an effect while
+	// the page mounts makes each later effect of the flush copy the earlier writes, and a page of
+	// progress bars paid that once per label. The effect re-registers when the id changes, and its
+	// teardown unregisters on destroy.
+	let unregister = progress.registerLabel(untrack(() => id));
+	let initialRun = true;
+	$effect(() => {
+		const current = id;
+		if (!initialRun) unregister = progress.registerLabel(current);
+		initialRun = false;
+		return () => unregister();
+	});
 </script>
 
 <span
