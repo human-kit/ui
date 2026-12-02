@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { useRatingContext } from '../root/context.js';
 	import type { RatingLabelProps } from '../types.js';
 
@@ -20,8 +21,10 @@
 	const ctx = useRatingContext('Rating.Label');
 	const id = $derived(idProp ?? `${ctx.rootId}-label`);
 
-	// The returned unregister runs on destroy, and again whenever the id changes.
-	$effect(() => ctx.registerLabel(id));
+	registerAtSetup(
+		(key) => ctx.registerLabel(key),
+		() => id
+	);
 
 	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLSpanElement }) {
 		onclick?.(event);
