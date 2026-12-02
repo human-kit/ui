@@ -29,8 +29,6 @@
 	const isValueControlled = untrack(() => controlledValue);
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let rootRef: HTMLDivElement | null = $state(null);
-
 	const tabs = setTabsContext(
 		createTabsContext({
 			instanceId,
@@ -56,20 +54,19 @@
 
 	context = tabs;
 
+	// One effect for the three setters, which do nothing when the value is the same: an effect
+	// each cost three effects per `Tabs.Root` for props that rarely change.
+	// The setters run untracked: what they read of the tabs' own state must not make the effect
+	// run again.
 	$effect(() => {
-		element = rootRef;
-	});
-
-	$effect(() => {
-		tabs.setKeyboardActivation(keyboardActivation);
-	});
-
-	$effect(() => {
-		tabs.setOrientation(orientation);
-	});
-
-	$effect(() => {
-		tabs.setDisabled(disabled);
+		const nextKeyboardActivation = keyboardActivation;
+		const nextOrientation = orientation;
+		const nextDisabled = disabled;
+		untrack(() => {
+			tabs.setKeyboardActivation(nextKeyboardActivation);
+			tabs.setOrientation(nextOrientation);
+			tabs.setDisabled(nextDisabled);
+		});
 	});
 
 	$effect(() => {
@@ -83,15 +80,26 @@
 	// defines it, and the component would then re-adopt the echo of its own change.
 	const adoptsValueProp = untrack(() => value !== undefined);
 
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		tabs.setSelectedValue(value ?? null);
-	});
+	// An action rather than `bind:this`: one effect instead of two.
+	function setup(node: HTMLDivElement) {
+		element = node;
+		return {
+			destroy() {
+				element = null;
+			}
+		};
+	}
+
+	if (adoptsValueProp) {
+		$effect(() => {
+			tabs.setSelectedValue(value ?? null);
+		});
+	}
 </script>
 
 <div
 	{...restProps}
-	bind:this={rootRef}
+	use:setup
 	id={instanceId}
 	class={className}
 	data-tabs-root="true"

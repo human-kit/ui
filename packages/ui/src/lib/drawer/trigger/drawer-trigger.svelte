@@ -34,7 +34,7 @@
 
 	let {
 		children,
-		class: className = '',
+		class: className,
 		element = $bindable<HTMLButtonElement | null>(null),
 		handle,
 		payload,
@@ -51,33 +51,33 @@
 		throw new Error('Drawer.Trigger must be used inside a Drawer.Root, or given a `handle`.');
 	}
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
-
 	const isOpen = $derived(handle ? handle.isOpen : (ctx?.isOpen ?? false));
 
 	function handleClick(event: DrawerTriggerMouseEvent) {
 		if (handle) {
-			handle.toggle(payload, buttonRef);
+			handle.toggle(payload, element);
 		} else {
 			ctx?.toggle();
 		}
 		onClickExternal?.(event);
 	}
 
-	$effect(() => {
-		element = buttonRef;
-		// A handled trigger records itself on the handle at click time instead: with
-		// many triggers sharing one drawer, the last one to mount is not the one focus
-		// should return to.
-		if (buttonRef && !handle) {
-			ctx?.setTriggerRef(buttonRef);
-		}
-	});
+	// The element goes to the root through the binding itself: a state and an effect per trigger
+	// did only that. A handled trigger records itself on the handle at click time instead: with
+	// many triggers sharing one drawer, the last one to mount is not the one focus should return
+	// to.
+	function getElement() {
+		return element;
+	}
+	function setElement(node: HTMLButtonElement | null) {
+		element = node;
+		if (node && !handle) ctx?.setTriggerRef(node);
+	}
 </script>
 
 <ButtonRoot
 	{...restProps}
-	bind:element={buttonRef}
+	bind:element={getElement, setElement}
 	class={className}
 	type="button"
 	pressed={isOpen || undefined}

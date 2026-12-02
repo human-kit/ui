@@ -120,7 +120,9 @@ describe('Switch.Root', () => {
 		);
 		await expect.poll(() => switchElement?.getAttribute('data-pressed')).toBe('true');
 
-		switchElement?.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
+		// A pointer that leaves fires `pointerout` before `pointerleave`; the switch reads the
+		// first, which Svelte delegates.
+		switchElement?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
 
 		await expect.poll(() => switchElement?.getAttribute('data-pressed')).toBeNull();
 	});
@@ -321,5 +323,39 @@ describe('Switch.Root', () => {
 		expect(element.hasAttribute('data-focus-visible')).toBe(false);
 		await userEvent.keyboard('a');
 		await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	it('keeps the hidden input out of the switch element (no nested interactive content)', () => {
+		// axe `nested-interactive`: a focusable input inside an element with a widget role.
+		render(SwitchLabelTest);
+		const root = document.querySelector<HTMLElement>('[role="switch"]') as HTMLElement;
+		const input = document.querySelector<HTMLInputElement>(
+			'[data-switch-input="true"]'
+		) as HTMLInputElement;
+
+		expect(root.contains(input)).toBe(false);
+		expect(root.previousElementSibling).toBe(input);
+		expect(root.querySelector('input, button, select, textarea, [tabindex]')).toBeNull();
+		expect(input.tabIndex).toBe(-1);
+		expect(input.getAttribute('aria-hidden')).toBe('true');
+	});
+
+	it('takes its name from the <label for> of its hidden input', async () => {
+		// The label names the input, which is hidden; the switch must carry the name itself.
+		const screen = render(SwitchLabelTest, { ariaLabel: '' });
+		const root = screen.getByRole('switch', { name: 'Notifications', exact: true });
+		await expect.element(root).toBeInTheDocument();
+
+		const element = root.element() as HTMLElement;
+		const label = document.querySelector('label') as HTMLLabelElement;
+		expect(label.id).not.toBe('');
+		expect(element.getAttribute('aria-labelledby')).toBe(label.id);
+	});
+
+	it('keeps an explicit aria-label over the <label for>', () => {
+		render(SwitchLabelTest);
+		const root = document.querySelector<HTMLElement>('[role="switch"]') as HTMLElement;
+		expect(root.getAttribute('aria-label')).toBe('Notifications');
+		expect(root.hasAttribute('aria-labelledby')).toBe(false);
 	});
 });

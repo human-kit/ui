@@ -13,7 +13,7 @@
 
 	let {
 		children,
-		class: className = '',
+		class: className,
 		element = $bindable<HTMLDivElement | null>(null),
 		onkeydown: onKeyDownExternal,
 		onmousedown: onMouseDownExternal,
@@ -22,20 +22,17 @@
 
 	const tabs = useTabsContext();
 
-	let listRef: HTMLDivElement | null = $state(null);
-
-	const orientation = $derived(tabs.orientation);
-	const isDisabled = $derived(tabs.isDisabled);
-
-	$effect(() => {
-		element = listRef;
-		tabs.setListElement(listRef);
-		return () => {
-			if (tabs.listElement === listRef) {
-				tabs.setListElement(null);
+	// An action rather than `bind:this` and an effect: one effect instead of three.
+	function setup(node: HTMLDivElement) {
+		element = node;
+		tabs.setListElement(node);
+		return {
+			destroy() {
+				element = null;
+				if (tabs.listElement === node) tabs.setListElement(null);
 			}
 		};
-	});
+	}
 
 	function moveFocus(value: TabsValue | null) {
 		if (value === null) return;
@@ -58,6 +55,7 @@
 		const currentValue = getCurrentValue();
 		// In horizontal orientation the arrows are physical: under RTL the
 		// visual "next" tab is the previous one in DOM order (APG).
+		const orientation = tabs.orientation;
 		const rtl = orientation === 'horizontal' && isRtl(event.currentTarget);
 		const nextKeys =
 			orientation === 'horizontal' ? [rtl ? 'ArrowLeft' : 'ArrowRight'] : ['ArrowDown'];
@@ -114,13 +112,13 @@
 
 <div
 	{...restProps}
-	bind:this={listRef}
+	use:setup
 	role="tablist"
-	aria-orientation={orientation}
+	aria-orientation={tabs.orientation}
 	class={className}
 	data-tabs-list="true"
-	data-orientation={orientation}
-	data-disabled={isDisabled || undefined}
+	data-orientation={tabs.orientation}
+	data-disabled={tabs.isDisabled || undefined}
 	onkeydown={handleKeyDown}
 	onmousedown={handleMouseDown}
 >

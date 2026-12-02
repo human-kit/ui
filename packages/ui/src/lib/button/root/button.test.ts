@@ -8,6 +8,7 @@ import {
 } from '../../test-utils/focus-contract.js';
 import ButtonTest from './button-test.svelte';
 import ButtonExpandedTest from './button-expanded-test.svelte';
+import ButtonCopiesTest from './button-copies-test.svelte';
 
 describe('Button.Root', () => {
 	it('renders a native button with default type button', () => {
@@ -146,39 +147,44 @@ describe('Button.Root', () => {
 		button?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 		expect(document.querySelector('[data-click-count]')?.textContent).toBe('0');
 		expect(document.querySelector('[data-submit-count]')?.textContent).toBe('0');
-		expect(document.querySelector('[role="status"][aria-live="polite"]')?.textContent).toContain(
-			'pending'
-		);
 	});
 
-	it('keeps the pending announcement out of the button accessible name', async () => {
-		// ariaLabel: '' removes aria-label so the accessible name comes from the contents,
-		// which is where the inline live region used to leak into the computed name.
-		const screen = render(ButtonTest, { pending: true, ariaLabel: '' });
-
-		// The name must be exactly the visible contents ("Saving pending" from the label +
-		// render-state spans), without the live region announcement appended.
-		const button = screen.getByRole('button', { name: 'Saving pending', exact: true });
-		await expect.element(button).toBeInTheDocument();
-
-		const buttonElement = button.element() as HTMLButtonElement;
-		const status = document.querySelector('[role="status"][aria-live="polite"]');
-
-		// The status element still exists, carries the announcement, and lives outside the button.
-		expect(status).not.toBeNull();
-		expect(status?.textContent).toBe('Saving pending, pending');
-		expect(buttonElement.contains(status)).toBe(false);
-		expect(buttonElement.textContent).not.toContain(', pending');
-	});
-
-	it('keeps the live region fixed, so it never escapes a scroll container', () => {
-		// An absolute live region inside an unpositioned scroller made Chrome promote the sticky
-		// content around it to its own layer, which dropped subpixel anti-aliasing from its text.
+	it('renders no live region of its own, so a button is valid inside a tablist or a menu', () => {
+		// A `role="status"` next to every button broke the required children of composite roles
+		// (axe `aria-required-children` on a tablist) and cost an element per button.
 		render(ButtonTest, { pending: true });
-		const status = document.querySelector<HTMLElement>('[data-button-live-region="true"]');
+		expect(document.querySelector('[data-button-live-region]')).toBeNull();
+		const form = document.querySelector('form') as HTMLFormElement;
+		expect(form.querySelector('[role="status"]')).toBeNull();
+	});
 
-		expect(status).not.toBeNull();
-		expect(getComputedStyle(status as HTMLElement).position).toBe('fixed');
+	it('announces the change to pending through the shared live region, out of the name', async () => {
+		// ariaLabel: '' removes aria-label so the accessible name comes from the contents.
+		const screen = render(ButtonTest, { ariaLabel: '' });
+		const button = screen.getByRole('button', { name: 'Save idle', exact: true });
+		await expect.element(button).toBeInTheDocument();
+		// The locator queries by name again on each call; keep the element itself.
+		const buttonElement = button.element() as HTMLElement;
+
+		(document.querySelector('[data-set-pending]') as HTMLButtonElement).click();
+
+		await expect
+			.poll(() => document.querySelector('[data-live-announcer]')?.textContent)
+			.toBe('Saving pending, pending');
+		const region = document.querySelector<HTMLElement>('[data-live-announcer]') as HTMLElement;
+		expect(region.getAttribute('role')).toBe('status');
+		expect(region.getAttribute('aria-live')).toBe('polite');
+		// Fixed, so that it never escapes a scroll container (an absolute one made Chrome promote
+		// the sticky content around it to its own layer, which blurred its text).
+		expect(getComputedStyle(region).position).toBe('fixed');
+		expect(buttonElement.contains(region)).toBe(false);
+		await expect
+			.element(screen.getByRole('button', { name: 'Saving pending', exact: true }))
+			.toBeInTheDocument();
+
+		// The status goes away with the pending state.
+		(document.querySelector('[data-clear-pending]') as HTMLButtonElement).click();
+		await expect.poll(() => document.querySelector('[data-live-announcer]')?.textContent).toBe('');
 	});
 
 	it('updates to pending dynamically and suppresses later activation', async () => {
@@ -235,6 +241,56 @@ describe('Button.Root', () => {
 		expect(element.hasAttribute('data-focus-visible')).toBe(false);
 		await userEvent.keyboard('a');
 		await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	describe('the copies of the button', () => {
+		it('renders the same attributes of its own, and works, without attributes to spread', async () => {
+			const screen = render(ButtonCopiesTest);
+			const plain = screen.getByRole('button', { name: 'Plain' });
+			const trigger = screen.getByRole('button', { name: 'Trigger' }).element();
+			const spread = screen.getByRole('button', { name: 'Spread' }).element();
+
+			for (const button of [plain.element(), trigger, spread]) {
+				expect(button.getAttribute('type')).toBe('button');
+				expect(button.getAttribute('data-button-root')).toBe('true');
+				expect(button.id).not.toBe('');
+			}
+
+			await userEvent.hover(plain.element());
+			expect(plain.element().getAttribute('data-hovered')).toBe('true');
+			await plain.click();
+			await expect
+				.poll(() => document.querySelector('[data-testid="clicks"]')?.textContent)
+				.toBe('1');
+		});
+
+		it('renders a trigger attribute that had no value at first, once it has one', async () => {
+			const screen = render(ButtonCopiesTest);
+			const locator = screen.getByRole('button', { name: 'Trigger' });
+			const button = locator.element();
+
+			expect(button.hasAttribute('aria-expanded')).toBe(false);
+			expect(button.hasAttribute('aria-controls')).toBe(false);
+			expect(button.hasAttribute('data-state')).toBe(false);
+
+			await locator.click();
+			await expect.poll(() => button.getAttribute('aria-expanded')).toBe('true');
+			expect(button.getAttribute('aria-controls')).toBe('panel');
+			expect(button.getAttribute('data-state')).toBe('open');
+
+			await locator.click();
+			await expect.poll(() => button.hasAttribute('aria-expanded')).toBe(false);
+			expect(button.hasAttribute('data-state')).toBe(false);
+		});
+
+		it('spreads an attribute that it does not name, and follows its value', async () => {
+			const screen = render(ButtonCopiesTest);
+			const spread = screen.getByRole('button', { name: 'Spread' }).element();
+
+			expect(spread.hasAttribute('title')).toBe(false);
+			await screen.getByRole('button', { name: 'Trigger' }).click();
+			await expect.poll(() => spread.getAttribute('title')).toBe('Close');
+		});
 	});
 
 	describe('data-pressed-when-expanded', () => {

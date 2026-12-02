@@ -142,7 +142,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the button."
 				},
 				{

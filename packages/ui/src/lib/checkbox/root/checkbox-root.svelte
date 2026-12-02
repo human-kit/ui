@@ -1,3 +1,33 @@
+<script lang="ts" module>
+	import type { CheckboxState } from './context.js';
+
+	// Interaction flags in one signal: a page can mount a thousand checkboxes, and a signal for
+	// each flag of each one is memory and mount time that buys nothing until the user interacts.
+	const PRESSED = 1;
+	const FOCUSED = 2;
+	const FOCUS_VISIBLE = 4;
+	// The bits of the rendered `view`.
+	const CHECKED = 8;
+	const INDETERMINATE = 16;
+	const DISABLED = 32;
+	const READONLY = 64;
+
+	function stateOf(view: number): CheckboxState {
+		return view & INDETERMINATE ? 'indeterminate' : view & CHECKED ? 'checked' : 'unchecked';
+	}
+
+	function resolveState(checked: boolean, indeterminate: boolean): CheckboxState {
+		if (indeterminate) return 'indeterminate';
+		return checked ? 'checked' : 'unchecked';
+	}
+
+	function getNextState(currentState: CheckboxState): CheckboxState {
+		if (currentState === 'indeterminate') return 'checked';
+		if (currentState === 'checked') return 'unchecked';
+		return 'checked';
+	}
+</script>
+
 <script lang="ts">
 	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -5,9 +35,18 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import {
+		crossesBoundary,
+		forwardHiddenInputFocus,
+		hiddenInputOf,
+		requestHiddenInputLabels,
+		onFormReset,
+		pressKeyOf,
+		stopHiddenInputClick
+	} from '../../primitives/hidden-input.js';
 	import { getCheckboxGroupContext } from '../../checkbox-group/root/context.svelte.js';
-	import { setCheckboxContext, type CheckboxContext, type CheckboxState } from './context.js';
+	import { CheckboxContextView, setCheckboxContext } from './context.js';
 
 	type CheckboxRootProps = Omit<
 		HTMLAttributes<HTMLSpanElement>,
@@ -26,34 +65,48 @@
 		id?: string;
 		element?: HTMLSpanElement | null;
 		name?: string;
+		/** @default 'on' */
 		value?: string;
 		/** The id of the form of the hidden input. */
 		form?: string;
 		/** The checked state. By default it goes in the two directions: use `bind:checked`. */
 		checked?: boolean;
-		/** The checked state at the start, for when you give no `checked`. */
+		/**
+		 * The checked state at the start, for when you give no `checked`.
+		 * @default false
+		 */
 		defaultChecked?: boolean;
 		/**
 		 * Give your own code full control of `checked`. The component stops to write back to the prop,
 		 * and it reports only through `onCheckedChange`. Thus the parent can refuse a change: the parent
 		 * does not send the new value down. The default is off, because `bind:checked` is the usual case
 		 * and it needs the write-back.
+		 * @default false
 		 */
 		controlledChecked?: boolean;
 		/**
 		 * The indeterminate state. By default it goes in the two directions: use `bind:indeterminate`.
 		 */
 		indeterminate?: boolean;
-		/** The indeterminate state at the start, for when you give no `indeterminate`. */
+		/**
+		 * The indeterminate state at the start, for when you give no `indeterminate`.
+		 * @default false
+		 */
 		defaultIndeterminate?: boolean;
-		/** Give your own code full control of `indeterminate`. Read `controlledChecked`. */
+		/**
+		 * Give your own code full control of `indeterminate`. Read `controlledChecked`.
+		 * @default false
+		 */
 		controlledIndeterminate?: boolean;
 		/** The component calls it when the user changes the checked state. */
 		onCheckedChange?: (checked: boolean) => void;
 		/** The component calls it when the user changes the indeterminate state. From the indeterminate state, the first user action makes the checkbox checked. */
 		onIndeterminateChange?: (indeterminate: boolean) => void;
+		/** @default false */
 		disabled?: boolean;
+		/** @default false */
 		readonly?: boolean;
+		/** @default false */
 		required?: boolean;
 		children?: Snippet;
 		class?: string;
@@ -79,65 +132,41 @@
 		onmouseleave?: HTMLAttributes<HTMLSpanElement>['onmouseleave'];
 	};
 
-	function composeEventHandlers<TEvent extends Event>(
-		internalHandler: ((event: TEvent) => void) | undefined,
-		externalHandler: ((event: TEvent) => void) | undefined
-	): (event: TEvent) => void {
-		return (event: TEvent) => {
-			internalHandler?.(event);
-			externalHandler?.(event);
-		};
-	}
-
-	function resolveState(checked: boolean, indeterminate: boolean): CheckboxState {
-		if (indeterminate) return 'indeterminate';
-		return checked ? 'checked' : 'unchecked';
-	}
-
-	function getNextState(currentState: CheckboxState): CheckboxState {
-		if (currentState === 'indeterminate') return 'checked';
-		if (currentState === 'checked') return 'unchecked';
-		return 'checked';
-	}
-
 	const generatedId = $props.id();
 
+	// No defaults in the destructuring: a default makes Svelte wrap the prop in a signal of its
+	// own, and a plain prop is read straight from the props object. The defaults live where the
+	// value is read.
 	let {
 		id,
 		element = $bindable(),
 		name,
-		value = 'on',
+		value,
 		form,
 		checked = $bindable(),
-		defaultChecked = false,
-		controlledChecked = false,
+		defaultChecked,
+		controlledChecked,
 		indeterminate = $bindable(),
-		defaultIndeterminate = false,
-		controlledIndeterminate = false,
+		defaultIndeterminate,
+		controlledIndeterminate,
 		onCheckedChange,
 		onIndeterminateChange,
-		disabled = false,
-		readonly = false,
-		required = false,
+		disabled,
+		readonly,
+		required,
 		children,
-		class: className = '',
+		class: className,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
 		tabindex,
 		onclick: onClickExternal,
 		onkeydown: onKeyDownExternal,
 		onkeyup: onKeyUpExternal,
-		onfocus: onFocusExternal,
-		onblur: onBlurExternal,
 		onpointerdown: onPointerDownExternal,
 		onpointerup: onPointerUpExternal,
-		onpointercancel: onPointerCancelExternal,
-		onpointerenter: onPointerEnterExternal,
-		onpointerleave: onPointerLeaveExternal,
-		onmousedown: onMouseDownExternal,
-		onmouseup: onMouseUpExternal,
-		onmouseenter: onMouseEnterExternal,
-		onmouseleave: onMouseLeaveExternal,
+		// The other handlers of the consumer (`onfocus`, `onblur`, `onpointerenter`, ...) need
+		// nothing from the checkbox: they reach the element through `restProps`, and a listener
+		// exists only when the consumer gives one.
 		...restProps
 	}: CheckboxRootProps = $props();
 
@@ -149,76 +178,68 @@
 	// one entry of its `value` array. Outside one the context is undefined and every path below
 	// keeps the standalone behavior.
 	const checkboxGroup = getCheckboxGroupContext();
-	const registrationOwner = Symbol('checkbox-root');
-	let registeredValue = untrack(() => value);
+	let registeredValue = untrack(() => value ?? 'on');
 
-	const initialChecked = untrack(() => checked ?? defaultChecked);
-	const initialIndeterminate = untrack(() => indeterminate ?? defaultIndeterminate);
+	const initialChecked = untrack(() => checked ?? defaultChecked ?? false);
+	const initialIndeterminate = untrack(() => indeterminate ?? defaultIndeterminate ?? false);
 	const initialState = resolveState(initialChecked, initialIndeterminate);
 
-	let checkedInternal = $state(initialState === 'checked');
-	let indeterminateInternal = $state(initialState === 'indeterminate');
-	let pressed = $state(false);
-	let pressedKey: 'Enter' | 'Space' | null = $state(null);
-	let focused = $state(false);
-	let focusVisible = $state(false);
-	let rootRef: HTMLSpanElement | null = $state(null);
-	let inputRef: HTMLInputElement | null = $state(null);
+	// The uncontrolled state, when neither the prop nor a group holds it.
+	let internalState = $state<CheckboxState>(initialState);
+	let flags = $state(0);
+	// The names that the `<label>` elements of the hidden input give, when the consumer gives none.
+	let labelledBy = $state<string | undefined>();
+	// Not reactive: nothing renders the key, only the handlers compare it.
+	let pressedKey: 'Enter' | 'Space' | null = null;
+	let stopFocusVisible: (() => void) | null = null;
 
-	// Registered while the script runs, before the element exists, so the group knows the
-	// checkbox at its first render. The effect below repeats it with the element attached,
-	// which is what gives the group its DOM order.
-	untrack(() => {
-		checkboxGroup?.registerCheckbox(registeredValue, {
-			isDisabled: disabled,
-			owner: registrationOwner
+	function setFlag(flag: number, on: boolean) {
+		const next = on ? flags | flag : flags & ~flag;
+		if (next !== flags) flags = next;
+	}
+
+	if (checkboxGroup) {
+		const registrationOwner = Symbol('checkbox-root');
+		// Registered while the script runs, before the element exists, so the group knows the
+		// checkbox at its first render. The effect below repeats it with the element attached,
+		// which is what gives the group its DOM order.
+		untrack(() => {
+			checkboxGroup.registerCheckbox(registeredValue, {
+				isDisabled: Boolean(disabled),
+				owner: registrationOwner
+			});
 		});
-	});
 
-	$effect(() => {
-		if (!checkboxGroup) return;
+		$effect(() => {
+			const nextValue = value ?? 'on';
+			if (registeredValue !== nextValue) {
+				checkboxGroup.unregisterCheckbox(registeredValue);
+			}
 
-		if (registeredValue !== value) {
+			registeredValue = nextValue;
+			checkboxGroup.registerCheckbox(nextValue, {
+				isDisabled: Boolean(disabled),
+				element,
+				owner: registrationOwner
+			});
+		});
+
+		onDestroy(() => {
 			checkboxGroup.unregisterCheckbox(registeredValue);
-		}
-
-		registeredValue = value;
-		checkboxGroup.registerCheckbox(value, {
-			isDisabled: disabled,
-			element: rootRef,
-			owner: registrationOwner
 		});
-	});
-
-	onDestroy(() => {
-		checkboxGroup?.unregisterCheckbox(registeredValue);
-	});
-
-	$effect(() => {
-		element = rootRef;
-		return () => {
-			element = null;
-		};
-	});
+	}
 
 	// A grouped checkbox adds the disabled and read-only state of the group to its own.
 	// `required` is NOT among them: native `required` on a checkbox demands THAT box, so
 	// spreading it would turn "at least one" into "every one". The group carries that
 	// meaning itself, with `aria-required` on its own element.
-	const renderedDisabled = $derived(
-		checkboxGroup ? checkboxGroup.isCheckboxDisabled(value) : disabled
-	);
-	const renderedReadOnly = $derived(readonly || Boolean(checkboxGroup?.isReadOnly));
-	const renderedRequired = $derived(required);
-	const renderedName = $derived(name ?? checkboxGroup?.name);
+	function isDisabled(): boolean {
+		return checkboxGroup ? checkboxGroup.isCheckboxDisabled(value ?? 'on') : Boolean(disabled);
+	}
 
-	$effect(() => {
-		if (!renderedDisabled && !renderedReadOnly) return;
-		clearPressState();
-		if (renderedDisabled) {
-			focusVisible = false;
-		}
-	});
+	function isReadOnly(): boolean {
+		return Boolean(readonly) || Boolean(checkboxGroup?.isReadOnly);
+	}
 
 	// Controlled-ness is NOT inferred from the props being defined: `bind:checked={value}`
 	// and `checked={value}` are indistinguishable at runtime, so inferring it silently
@@ -238,55 +259,60 @@
 	// The prop wins whenever it is supplied — that covers both `bind:` and a plain
 	// value — and the internal state only carries the fully uncontrolled case. A group
 	// outranks all of it.
-	const currentState = $derived.by(() =>
-		resolveState(
+	//
+	// Everything the template shows, in one number. The template reads it with plain expressions:
+	// Svelte puts an attribute expression that calls a function in a derived of its own, and a
+	// checkbox paid a dozen of them.
+	//
+	// The checked state has a derived of its own, apart from `view`: an `{#if}` that reads it (the
+	// indicator) must not depend on the disabled state of the group, whose registrations change
+	// it while a whole group mounts and would make every such block run again on each one.
+	const checkState = $derived.by(() => {
+		const state = resolveState(
 			checkboxGroup
-				? checkboxGroup.isSelected(value)
+				? checkboxGroup.isSelected(value ?? 'on')
 				: controlledChecked
 					? Boolean(checked)
-					: (checked ?? checkedInternal),
-			controlledIndeterminate ? Boolean(indeterminate) : (indeterminate ?? indeterminateInternal)
-		)
-	);
-
-	const currentChecked = $derived(currentState === 'checked');
-	const currentIndeterminate = $derived(currentState === 'indeterminate');
-	const currentUnchecked = $derived(currentState === 'unchecked');
-
-	// The focus ring must appear when a pointer press is followed by a key press, and the modality
-	// alone changes there — no focus event fires to re-read it.
-	watchFocusVisible({
-		isFocused: () => focused,
-		element: () => rootRef,
-		set: (visible) => (focusVisible = visible)
+					: (checked ?? internalState === 'checked'),
+			controlledIndeterminate
+				? Boolean(indeterminate)
+				: (indeterminate ?? internalState === 'indeterminate')
+		);
+		return state === 'checked' ? CHECKED : state === 'indeterminate' ? INDETERMINATE : 0;
 	});
+	const view = $derived(checkState | (isDisabled() ? DISABLED : 0) | (isReadOnly() ? READONLY : 0));
 
 	function clearPressState() {
-		pressed = false;
+		setFlag(PRESSED, false);
 		pressedKey = null;
 	}
 
 	function publishState(nextState: CheckboxState, event?: Event) {
 		const nextChecked = nextState === 'checked';
 		const nextIndeterminate = nextState === 'indeterminate';
-		const previousChecked = currentChecked;
-		const previousIndeterminate = currentIndeterminate;
-		let didChangeChecked = nextChecked !== previousChecked;
+		const previousState = stateOf(checkState);
+		const previousIndeterminate = previousState === 'indeterminate';
+		let didChangeChecked = nextChecked !== (previousState === 'checked');
 
 		if (checkboxGroup) {
 			// The group owns the checked state, so the standalone `checked` prop is not written
 			// back. The group reports the whole selection through its own `value` and `onChange`,
 			// and it answers whether it took the change — a group that refuses one must not make
 			// this checkbox announce it.
-			didChangeChecked = checkboxGroup.setValueSelected(value, nextChecked) !== null;
+			didChangeChecked = checkboxGroup.setValueSelected(value ?? 'on', nextChecked) !== null;
 		} else if (!controlledChecked) {
-			checkedInternal = nextChecked;
 			checked = nextChecked;
 		}
 
 		if (!controlledIndeterminate) {
-			indeterminateInternal = nextIndeterminate;
 			indeterminate = nextIndeterminate;
+		}
+
+		if ((!checkboxGroup && !controlledChecked) || !controlledIndeterminate) {
+			internalState = resolveState(
+				!checkboxGroup && !controlledChecked ? nextChecked : internalState === 'checked',
+				!controlledIndeterminate ? nextIndeterminate : internalState === 'indeterminate'
+			);
 		}
 
 		if (didChangeChecked) {
@@ -297,321 +323,252 @@
 			onIndeterminateChange?.(nextIndeterminate);
 		}
 
-		if (event && rootRef && document.activeElement !== rootRef) {
-			rootRef.focus();
+		if (event && element && document.activeElement !== element) {
+			element.focus();
 		}
 	}
 
 	function setState(nextState: CheckboxState, event?: Event) {
-		if (renderedDisabled || renderedReadOnly) return;
+		if (isDisabled() || isReadOnly()) return;
 		publishState(nextState, event);
-	}
-
-	function toggle(event?: Event) {
-		setState(getNextState(currentState), event);
 	}
 
 	function requestNativeToggle(event?: Event) {
-		if (renderedDisabled || renderedReadOnly) return;
-		if (!inputRef) {
-			toggle(event);
+		if (isDisabled() || isReadOnly()) return;
+		const input = hiddenInputOf(element);
+		if (!input) {
+			setState(getNextState(stateOf(checkState)), event);
 			return;
 		}
 
-		inputRef.click();
+		input.click();
 	}
 
-	function handleClick(event: MouseEvent) {
-		trackInteractionModality(event, rootRef);
-
-		if (event.defaultPrevented) return;
-		if (renderedDisabled || renderedReadOnly) {
-			event.preventDefault();
-			return;
-		}
-
-		event.preventDefault();
-		requestNativeToggle(event);
-	}
-
-	function handleKeyDown(event: KeyboardEvent) {
-		if (event.defaultPrevented) return;
-		if (event.key !== ' ' && event.key !== 'Spacebar' && event.key !== 'Enter') return;
-
-		trackInteractionModality(event, rootRef);
-		if (focused) {
-			focusVisible = true;
-		} else {
-			focusVisible = shouldShowFocusVisible(rootRef);
-		}
-		event.preventDefault();
-
-		if (event.repeat && pressed) return;
-
-		pressed = true;
-		pressedKey = event.key === 'Enter' ? 'Enter' : 'Space';
-	}
-
-	function handleKeyUp(event: KeyboardEvent) {
-		if (event.defaultPrevented) return;
-
-		const releasedKey =
-			event.key === 'Enter'
-				? 'Enter'
-				: event.key === ' ' || event.key === 'Spacebar'
-					? 'Space'
-					: null;
-		if (!releasedKey) return;
-
-		trackInteractionModality(event, rootRef);
-		if (focused) {
-			focusVisible = true;
-		} else {
-			focusVisible = shouldShowFocusVisible(rootRef);
-		}
-		event.preventDefault();
-
-		const shouldToggle = pressed && pressedKey === releasedKey;
-		pressed = false;
-		pressedKey = null;
-
-		if (!shouldToggle) return;
-		requestNativeToggle(event);
-	}
-
-	function handlePointerDown(event: PointerEvent) {
-		trackInteractionModality(event, rootRef);
-		focusVisible = false;
-
-		if (renderedDisabled || renderedReadOnly) {
-			event.preventDefault();
-			clearPressState();
-			return;
-		}
-
-		if (event.button !== 0) return;
-		pressed = true;
-		pressedKey = null;
-	}
-
-	function handlePointerUp(event: PointerEvent) {
-		if (event.button !== 0) return;
-		if (pressedKey === null) {
-			pressed = false;
-		}
-	}
-
-	function handlePointerCancel() {
-		clearPressState();
-	}
-
-	function handlePointerEnter(event: PointerEvent) {
-		if (renderedDisabled || renderedReadOnly) return;
-
-		if ((event.buttons & 1) === 1 && pressedKey === null) {
-			pressed = true;
-		}
-	}
-
-	function handlePointerLeave() {
-		if (pressedKey === null) {
-			pressed = false;
-		}
-	}
-
-	function handleMouseDown(event: MouseEvent) {
-		trackInteractionModality(event, rootRef);
-		focusVisible = false;
-
-		if (renderedDisabled || renderedReadOnly) {
-			event.preventDefault();
-			clearPressState();
-			return;
-		}
-
-		if (event.button !== 0) return;
-		pressed = true;
-		pressedKey = null;
-	}
-
-	function handleMouseUp(event: MouseEvent) {
-		if (event.button !== 0) return;
-		if (pressedKey === null) {
-			pressed = false;
-		}
-	}
-
-	function handleMouseLeave() {
-		if (pressedKey === null) {
-			pressed = false;
-		}
-	}
-
-	function handleFocus() {
-		focused = true;
-		focusVisible = shouldShowFocusVisible(rootRef);
-	}
-
-	function handleBlur() {
-		focused = false;
-		focusVisible = false;
-		clearPressState();
-	}
-
-	function handleInputChange(event: Event) {
-		const target = event.currentTarget;
-		if (!(target instanceof HTMLInputElement)) return;
-
-		if (renderedDisabled || renderedReadOnly) {
-			target.checked = currentChecked;
-			target.indeterminate = currentIndeterminate;
-			return;
-		}
-
-		const nextState = resolveState(target.checked, target.indeterminate);
-		publishState(nextState, event);
-
-		// Keep the native input in sync when a controlled parent rejects the change.
-		target.checked = currentChecked;
-		target.indeterminate = currentIndeterminate;
-	}
-
-	function handleInputFocus() {
-		rootRef?.focus();
-	}
-
-	function handleInputClick(event: MouseEvent) {
-		event.stopPropagation();
-	}
-
-	$effect(() => {
-		if (!inputRef) return;
-		inputRef.checked = currentChecked;
-		inputRef.indeterminate = currentIndeterminate;
-	});
-
-	$effect(() => {
-		const form = inputRef?.form;
-		if (!form) return;
-
-		const handleFormReset = () => {
-			// The browser resets the native input after the `reset` event; re-sync afterwards.
-			queueMicrotask(() => {
-				publishState(initialState);
-				if (inputRef) {
-					inputRef.checked = currentChecked;
-					inputRef.indeterminate = currentIndeterminate;
+	// One handler for every event of the root and of the hidden input. Svelte delegates all of them to a listener at the
+	// root of the app, and one function per checkbox is cheaper than one per event when a page
+	// mounts a thousand of them.
+	function handleEvent(event: Event) {
+		const root = event.currentTarget as HTMLSpanElement;
+		switch (event.type) {
+			case 'click': {
+				onClickExternal?.(event as MouseEvent & { currentTarget: HTMLSpanElement });
+				trackInteractionModality(event, root);
+				if (event.defaultPrevented) return;
+				event.preventDefault();
+				requestNativeToggle(event);
+				return;
+			}
+			case 'keydown': {
+				const key = event as KeyboardEvent & { currentTarget: HTMLSpanElement };
+				if (!event.defaultPrevented && pressKeyOf(key)) {
+					trackInteractionModality(event, root);
+					setFlag(FOCUS_VISIBLE, flags & FOCUSED ? true : shouldShowFocusVisible(root));
+					event.preventDefault();
+					if (!(key.repeat && flags & PRESSED)) {
+						setFlag(PRESSED, true);
+						pressedKey = pressKeyOf(key);
+					}
 				}
-			});
-		};
+				onKeyDownExternal?.(key);
+				return;
+			}
+			case 'keyup': {
+				const key = event as KeyboardEvent & { currentTarget: HTMLSpanElement };
+				const releasedKey = event.defaultPrevented ? null : pressKeyOf(key);
+				if (releasedKey) {
+					trackInteractionModality(event, root);
+					setFlag(FOCUS_VISIBLE, flags & FOCUSED ? true : shouldShowFocusVisible(root));
+					event.preventDefault();
+					const shouldToggle = (flags & PRESSED) !== 0 && pressedKey === releasedKey;
+					clearPressState();
+					if (shouldToggle) requestNativeToggle(event);
+				}
+				onKeyUpExternal?.(key);
+				return;
+			}
+			case 'pointerdown': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLSpanElement };
+				trackInteractionModality(event, root);
+				setFlag(FOCUS_VISIBLE, false);
+				if (isDisabled() || isReadOnly()) {
+					event.preventDefault();
+					clearPressState();
+				} else if (pointer.button === 0) {
+					setFlag(PRESSED, true);
+					pressedKey = null;
+					// A cancelled pointer (a scroll that takes over a touch) ends the press. Listened
+					// for the press only, rather than on every checkbox for the life of the page.
+					root.addEventListener('pointercancel', handleEvent, { once: true });
+				}
+				onPointerDownExternal?.(pointer);
+				return;
+			}
+			case 'pointerup': {
+				const pointer = event as PointerEvent & { currentTarget: HTMLSpanElement };
+				if (pointer.button === 0 && pressedKey === null) setFlag(PRESSED, false);
+				onPointerUpExternal?.(pointer);
+				return;
+			}
+			case 'pointercancel':
+				clearPressState();
+				return;
+			// `pointerover` / `pointerout` stand in for `pointerenter` / `pointerleave`, which Svelte
+			// cannot delegate: those cost two listeners on every checkbox.
+			case 'pointerover': {
+				const pointer = event as PointerEvent;
+				if (!crossesBoundary(pointer)) return;
+				if (!isDisabled() && !isReadOnly() && (pointer.buttons & 1) === 1 && pressedKey === null) {
+					setFlag(PRESSED, true);
+				}
+				return;
+			}
+			case 'pointerout':
+				if (crossesBoundary(event as PointerEvent) && pressedKey === null) {
+					setFlag(PRESSED, false);
+				}
+				return;
+			// `focusin` / `focusout` stand in for `focus` / `blur` for the same reason.
+			case 'focusin':
+				if (event.target !== root) return;
+				setFlag(FOCUSED, true);
+				setFlag(FOCUS_VISIBLE, shouldShowFocusVisible(root));
+				// The focus ring must appear when a pointer press is followed by a key press, and
+				// the modality alone changes there — no focus event fires to re-read it.
+				stopFocusVisible?.();
+				stopFocusVisible = followFocusVisible(root, setFocusVisible);
+				return;
+			case 'focusout':
+				if (event.target !== root) return;
+				stopFocusVisible?.();
+				stopFocusVisible = null;
+				setFlag(FOCUSED | FOCUS_VISIBLE, false);
+				clearPressState();
+				return;
+			// The `change` of the hidden input: a click on the checkbox, on a label, or a script.
+			case 'change': {
+				const input = event.currentTarget as HTMLInputElement;
+				if (!isDisabled() && !isReadOnly()) {
+					publishState(resolveState(input.checked, input.indeterminate), event);
+				}
+				// Keep the native input in sync when the change is refused: disabled, read-only, or
+				// a controlled parent that keeps its value.
+				input.checked = stateOf(checkState) === 'checked';
+				input.indeterminate = false;
+				return;
+			}
+		}
+	}
 
-		form.addEventListener('reset', handleFormReset);
-		return () => form.removeEventListener('reset', handleFormReset);
-	});
+	function setFocusVisible(visible: boolean) {
+		setFlag(FOCUS_VISIBLE, visible);
+	}
 
-	setCheckboxContext({
-		get id() {
-			return rootId;
-		},
-		get inputId() {
-			return inputId;
-		},
-		get inputRef() {
-			return inputRef;
-		},
-		setInputRef(element) {
-			inputRef = element;
-		},
-		get state() {
-			return currentState;
-		},
-		get pressed() {
-			return pressed;
-		},
-		get isChecked() {
-			return currentChecked;
-		},
-		get isIndeterminate() {
-			return currentIndeterminate;
-		},
-		get isDisabled() {
-			return renderedDisabled;
-		},
-		get isReadOnly() {
-			return renderedReadOnly;
-		},
-		get required() {
-			return renderedRequired;
-		},
-		get focused() {
-			return focused;
-		},
-		get focusVisible() {
-			return focusVisible;
-		},
-		toggle,
-		setState
-	} satisfies CheckboxContext);
+	function resetToInitialState() {
+		publishState(initialState);
+		const input = hiddenInputOf(element);
+		if (input) input.checked = stateOf(checkState) === 'checked';
+	}
+
+	function setLabelledBy(ids: string | undefined) {
+		labelledBy = ids;
+	}
+
+	// An action rather than `bind:this`: one effect instead of two, and the moment to wire the
+	// hidden input (form reset, label names) without an effect of its own.
+	function setup(node: HTMLSpanElement) {
+		element = node;
+		const input = hiddenInputOf(node);
+		if (input) {
+			onFormReset(input, resetToInitialState);
+			if (!ariaLabel && !ariaLabelledby) requestHiddenInputLabels(input, rootId, setLabelledBy);
+		}
+		return { destroy: releaseElement };
+	}
+
+	function releaseElement() {
+		element = null;
+	}
+
+	setCheckboxContext(
+		new CheckboxContextView((key) => {
+			switch (key) {
+				case 'id':
+					return rootId;
+				case 'inputId':
+					return inputId;
+				case 'inputRef':
+					return hiddenInputOf(element);
+				case 'state':
+					return stateOf(checkState);
+				case 'pressed':
+					return (flags & PRESSED) !== 0 && !isDisabled() && !isReadOnly();
+				case 'isChecked':
+					return stateOf(checkState) === 'checked';
+				case 'isIndeterminate':
+					return stateOf(checkState) === 'indeterminate';
+				case 'isDisabled':
+					return isDisabled();
+				case 'isReadOnly':
+					return isReadOnly();
+				case 'required':
+					return Boolean(required);
+				case 'focused':
+					return (flags & FOCUSED) !== 0;
+				case 'focusVisible':
+					return (flags & FOCUS_VISIBLE) !== 0 && !isDisabled();
+			}
+		}, setState)
+	);
 </script>
 
-<span
+<input
+	id={inputId}
+	tabindex="-1"
+	type="checkbox"
+	name={name ?? checkboxGroup?.name}
+	value={value ?? 'on'}
+	{form}
+	checked={(view & CHECKED) !== 0}
+	disabled={(view & DISABLED) !== 0}
+	required={!!required}
+	readonly={(view & READONLY) !== 0}
+	aria-hidden="true"
+	data-checkbox-input="true"
+	onclick={stopHiddenInputClick}
+	onchange={handleEvent}
+	onfocusin={forwardHiddenInputFocus}
+	style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;"
+/><span
 	{...restProps}
-	bind:this={rootRef}
+	use:setup
 	id={rootId}
 	role="checkbox"
-	tabindex={renderedDisabled ? undefined : (tabindex ?? 0)}
-	aria-checked={currentIndeterminate ? 'mixed' : currentChecked ? 'true' : 'false'}
-	aria-disabled={renderedDisabled || undefined}
-	aria-readonly={renderedReadOnly || undefined}
-	aria-required={renderedRequired || undefined}
+	tabindex={view & DISABLED ? undefined : (tabindex ?? 0)}
+	aria-checked={view & INDETERMINATE ? 'mixed' : view & CHECKED ? 'true' : 'false'}
+	aria-disabled={(view & DISABLED) !== 0 || undefined}
+	aria-readonly={(view & READONLY) !== 0 || undefined}
+	aria-required={required || undefined}
 	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledby}
+	aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
 	data-checkbox-root="true"
-	data-checked={currentChecked || undefined}
-	data-unchecked={currentUnchecked || undefined}
-	data-indeterminate={currentIndeterminate || undefined}
-	data-pressed={pressed || undefined}
-	data-disabled={renderedDisabled || undefined}
-	data-readonly={renderedReadOnly || undefined}
-	data-required={renderedRequired || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
-	onclick={composeEventHandlers(onClickExternal ?? undefined, handleClick)}
-	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
-	onkeyup={composeEventHandlers(handleKeyUp, onKeyUpExternal ?? undefined)}
-	onpointerdown={composeEventHandlers(handlePointerDown, onPointerDownExternal ?? undefined)}
-	onpointerup={composeEventHandlers(handlePointerUp, onPointerUpExternal ?? undefined)}
-	onpointercancel={composeEventHandlers(handlePointerCancel, onPointerCancelExternal ?? undefined)}
-	onpointerenter={composeEventHandlers(handlePointerEnter, onPointerEnterExternal ?? undefined)}
-	onpointerleave={composeEventHandlers(handlePointerLeave, onPointerLeaveExternal ?? undefined)}
-	onmousedown={composeEventHandlers(handleMouseDown, onMouseDownExternal ?? undefined)}
-	onmouseup={composeEventHandlers(handleMouseUp, onMouseUpExternal ?? undefined)}
-	onmouseenter={onMouseEnterExternal}
-	onmouseleave={composeEventHandlers(handleMouseLeave, onMouseLeaveExternal ?? undefined)}
-	onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
-	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
+	data-checked={(view & CHECKED) !== 0 || undefined}
+	data-unchecked={(view & (CHECKED | INDETERMINATE)) === 0 || undefined}
+	data-indeterminate={(view & INDETERMINATE) !== 0 || undefined}
+	data-pressed={((flags & PRESSED) !== 0 && (view & (DISABLED | READONLY)) === 0) || undefined}
+	data-disabled={(view & DISABLED) !== 0 || undefined}
+	data-readonly={(view & READONLY) !== 0 || undefined}
+	data-required={required || undefined}
+	data-focused={(flags & FOCUSED) !== 0 || undefined}
+	data-focus-visible={((flags & FOCUS_VISIBLE) !== 0 && (view & DISABLED) === 0) || undefined}
+	onclick={handleEvent}
+	onkeydown={handleEvent}
+	onkeyup={handleEvent}
+	onpointerdown={handleEvent}
+	onpointerup={handleEvent}
+	onpointerover={handleEvent}
+	onpointerout={handleEvent}
+	onfocusin={handleEvent}
+	onfocusout={handleEvent}
 	class={className}
-	style:position="relative"
+	style:position="relative">{@render children?.()}</span
 >
-	<input
-		bind:this={inputRef}
-		id={inputId}
-		tabindex={-1}
-		type="checkbox"
-		name={renderedName}
-		{value}
-		{form}
-		checked={currentChecked}
-		disabled={renderedDisabled}
-		required={renderedRequired}
-		readonly={renderedReadOnly}
-		aria-hidden="true"
-		data-checkbox-input="true"
-		onclick={handleInputClick}
-		onchange={handleInputChange}
-		onfocus={handleInputFocus}
-		style="position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:inherit;pointer-events:none;"
-	/>
-
-	{@render children?.()}
-</span>

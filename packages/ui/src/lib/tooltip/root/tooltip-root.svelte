@@ -2,7 +2,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
-	import { longPress } from '../../primitives/long-press.js';
+	import { createLongPress, type LongPressTracker } from '../../primitives/long-press.js';
 	import type { TooltipRootProps } from '../types.js';
 	import {
 		getTooltipProviderContext,
@@ -22,6 +22,7 @@
 		unregisterOpenTooltip
 	} from './tooltip-group.js';
 	import { buildSafePolygon, isPointInPolygon, type Point, type Side } from './safe-polygon.js';
+	import { observeTrigger } from './trigger-events.js';
 
 	/**
 	 * Tooltip.Root — the open state, the delays, and the interaction with the trigger.
@@ -37,13 +38,14 @@
 	let {
 		id: idProp,
 		open = $bindable(),
-		defaultOpen = false,
-		controlledOpen = false,
+		// No defaults (but where noted): a default makes Svelte wrap the prop in a signal of its own.
+		defaultOpen,
+		controlledOpen,
 		onOpenChange,
 		delay,
 		closeDelay,
-		disabled = false,
-		openOnLongPress = true,
+		disabled,
+		openOnLongPress: openOnLongPressProp,
 		triggerRef = $bindable<HTMLElement | null>(null),
 		children,
 		context = $bindable()
@@ -53,7 +55,7 @@
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const contentId = `tooltip-${instanceId}`;
 
-	let isOpenInternal = $state(untrack(() => defaultOpen));
+	let isOpenInternal = $state(untrack(() => defaultOpen ?? false));
 	let contentRef: HTMLElement | null = $state(null);
 	let arrowRef: HTMLElement | null = $state(null);
 	// Whether `Tooltip.Trigger` set the trigger. It then renders the attributes of the trigger
@@ -63,11 +65,12 @@
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
 	const isOpen = $derived(controlledOpen ? Boolean(open) : (open ?? isOpenInternal));
-	const resolvedDelay = $derived(delay ?? provider?.delay ?? DEFAULT_TOOLTIP_DELAY);
-	const resolvedCloseDelay = $derived(
-		closeDelay ?? provider?.closeDelay ?? DEFAULT_TOOLTIP_CLOSE_DELAY
-	);
-	const resolvedSkipDelay = $derived(provider?.skipDelay ?? DEFAULT_TOOLTIP_SKIP_DELAY);
+	// Read in the handlers only: functions, where a derived each cost three per tooltip.
+	const resolvedDelay = () => delay ?? provider?.delay ?? DEFAULT_TOOLTIP_DELAY;
+	const resolvedCloseDelay = () =>
+		closeDelay ?? provider?.closeDelay ?? DEFAULT_TOOLTIP_CLOSE_DELAY;
+	const resolvedSkipDelay = () => provider?.skipDelay ?? DEFAULT_TOOLTIP_SKIP_DELAY;
+	const openOnLongPress = () => openOnLongPressProp ?? true;
 
 	// --- Open state ---------------------------------------------------------------------------
 
@@ -126,7 +129,7 @@
 	function scheduleOpen(reason: TooltipOpenReason, event: Event) {
 		clearTimers();
 		if (disabled || isOpen) return;
-		const wait = shouldSkipDelay(resolvedSkipDelay) ? 0 : resolvedDelay;
+		const wait = shouldSkipDelay(resolvedSkipDelay()) ? 0 : resolvedDelay();
 		if (wait <= 0) {
 			openTooltip(reason, event);
 			return;
@@ -142,7 +145,8 @@
 	function scheduleClose(reason: TooltipCloseReason, event: Event) {
 		clearTimers();
 		if (!isOpen) return;
-		if (resolvedCloseDelay <= 0) {
+		const wait = resolvedCloseDelay();
+		if (wait <= 0) {
 			closeTooltip(reason, event);
 			return;
 		}
@@ -150,24 +154,35 @@
 			closeTimer = null;
 			if (pointerOnContent) return;
 			closeTooltip(reason, event);
-		}, resolvedCloseDelay);
+		}, wait);
 	}
 
-	// One tooltip at most is open, whatever opened it: also a `bind:open` from the parent.
+	// What an open tooltip needs, in one effect that does nothing while the tooltip is closed. A
+	// closed tooltip, as nearly all of them are, paid four effects for it.
+	//
+	// One tooltip at most is open, whatever opened it: also a `bind:open` from the parent. A tooltip
+	// that turns disabled closes: a closed one has nothing to do there. Escape and, after a long
+	// press, a press elsewhere close it from the document.
 	const groupEntry = { close: (reason: 'other-tooltip') => closeTooltip(reason) };
 	$effect(() => {
 		if (!isOpen) return;
+		if (disabled) {
+			untrack(() => closeTooltip('imperative-action'));
+			return;
+		}
+		const longPressClose = openOnLongPress();
 		registerOpenTooltip(groupEntry);
+		document.addEventListener('keydown', handleDocumentKeyDown, true);
+		if (longPressClose) document.addEventListener('pointerdown', handleDocumentPointerDown, true);
 		return () => {
 			unregisterOpenTooltip(groupEntry);
+			document.removeEventListener('keydown', handleDocumentKeyDown, true);
+			if (longPressClose) {
+				document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
+			}
 			// The panel may go with the pointer still on it, and no `pointerleave` follows.
 			pointerOnContent = false;
 		};
-	});
-
-	$effect(() => {
-		if (!disabled) return;
-		untrack(() => closeTooltip('imperative-action'));
 	});
 
 	// --- Trigger interaction ------------------------------------------------------------------
@@ -292,8 +307,13 @@
 		closeTooltip('hover-out', event);
 	}
 
+	// Made at the first touch press on the trigger: most tooltips never see one.
+	let press: LongPressTracker | null = null;
+
 	function handleTriggerPointerDown(event: PointerEvent) {
-		if (event.pointerType !== 'mouse' && openOnLongPress) {
+		if (event.pointerType !== 'mouse' && openOnLongPress()) {
+			press ??= createLongPress({ onLongPress: handleLongPress });
+			press.handlePointerDown(event);
 			// A finger that lands on the trigger starts a long press when the tooltip is closed,
 			// and closes an open one: the user is done with the description.
 			if (!isOpen) return;
@@ -305,8 +325,7 @@
 		closeTooltip('trigger-press', event);
 	}
 
-	function handleTriggerFocus(event: FocusEvent) {
-		const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+	function handleTriggerFocus(event: FocusEvent, target: HTMLElement) {
 		// A focus from the keyboard, or a restored one with the keyboard modality, opens at once.
 		// A focus that a script gave for another reason, or a pointer press, does not.
 		if (!shouldShowFocusVisible(target)) return;
@@ -347,21 +366,28 @@
 		scheduleClose('hover-out', event);
 	}
 
+	// The events of the trigger come from the listeners that all the tooltips of the document
+	// share, not from five listeners on each trigger.
+	const triggerHandlers = {
+		pointerEnter: handleTriggerPointerEnter,
+		pointerLeave: handleTriggerPointerLeave,
+		pointerDown: handleTriggerPointerDown,
+		focus: handleTriggerFocus,
+		blur: handleTriggerBlur
+	};
+
 	$effect(() => {
 		const trigger = triggerRef;
 		if (!trigger) return;
-		trigger.addEventListener('pointerenter', handleTriggerPointerEnter);
-		trigger.addEventListener('pointerleave', handleTriggerPointerLeave);
-		trigger.addEventListener('pointerdown', handleTriggerPointerDown);
-		trigger.addEventListener('focus', handleTriggerFocus);
-		trigger.addEventListener('blur', handleTriggerBlur);
+		const stopObserving = observeTrigger(trigger, triggerHandlers);
+		// An element the consumer gave gets the attributes written here; `Tooltip.Trigger` renders
+		// its own. A nested effect, so that only such a trigger follows the open state.
+		if (!triggerFromPart) $effect(() => syncTriggerAttributes(trigger));
 		return () => {
-			trigger.removeEventListener('pointerenter', handleTriggerPointerEnter);
-			trigger.removeEventListener('pointerleave', handleTriggerPointerLeave);
-			trigger.removeEventListener('pointerdown', handleTriggerPointerDown);
-			trigger.removeEventListener('focus', handleTriggerFocus);
-			trigger.removeEventListener('blur', handleTriggerBlur);
+			stopObserving();
 			untrack(() => {
+				press?.destroy();
+				press = null;
 				stopGapTracking();
 				pointerOnContent = false;
 				pressSuppressed = false;
@@ -372,30 +398,8 @@
 		};
 	});
 
-	$effect(() => {
-		const trigger = triggerRef;
-		if (!trigger || !openOnLongPress) return;
-		const press = longPress(trigger, { onLongPress: handleLongPress });
-		return () => press.destroy();
-	});
-
-	$effect(() => {
-		if (!isOpen || !openOnLongPress) return;
-		document.addEventListener('pointerdown', handleDocumentPointerDown, true);
-		return () => document.removeEventListener('pointerdown', handleDocumentPointerDown, true);
-	});
-
-	$effect(() => {
-		if (!isOpen) return;
-		document.addEventListener('keydown', handleDocumentKeyDown, true);
-		return () => document.removeEventListener('keydown', handleDocumentKeyDown, true);
-	});
-
-	// An element the consumer gave gets the attributes written here; `Tooltip.Trigger` renders
-	// its own. The description points at the content only while the content is in the DOM.
-	$effect(() => {
-		const trigger = triggerRef;
-		if (!trigger || triggerFromPart) return;
+	// The description points at the content only while the content is in the DOM.
+	function syncTriggerAttributes(trigger: HTMLElement) {
 		const previousDescribedBy = trigger.getAttribute('aria-describedby');
 		if (isOpen) {
 			const ids = previousDescribedBy ? previousDescribedBy.split(/\s+/) : [];
@@ -411,12 +415,13 @@
 			else trigger.removeAttribute('aria-describedby');
 			delete trigger.dataset.state;
 		};
-	});
+	}
 
 	onDestroy(() => {
 		if (!browser) return;
 		clearTimers();
 		stopGapTracking();
+		press?.destroy();
 	});
 
 	const ctx: TooltipContext = {
@@ -426,7 +431,7 @@
 			return isOpen;
 		},
 		get isDisabled() {
-			return disabled;
+			return !!disabled;
 		},
 		get triggerRef() {
 			return triggerRef ?? null;
@@ -454,6 +459,4 @@
 	context = ctx;
 </script>
 
-{#if children}
-	{@render children()}
-{/if}
+{@render children?.()}

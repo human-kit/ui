@@ -39,7 +39,7 @@
 ## Accessibility
 
 - `Button.Root` renders a native `<button>`.
-- `pending` applies `aria-disabled="true"`, preserves focusability, blocks press behavior, and announces the pending state through an internal polite live region.
+- `pending` applies `aria-disabled="true"`, preserves focusability, blocks press behavior, and announces the change to pending through one polite live region shared by the page (`[data-live-announcer]`).
 - `data-focus-visible` follows the shared modality contract and is only exposed for keyboard or virtual focus.
 
 ## Notes

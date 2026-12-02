@@ -25,8 +25,6 @@
 
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let rootRef: HTMLDivElement | null = $state(null);
-
 	const checkboxGroup = setCheckboxGroupContext(
 		createCheckboxGroupContext({
 			// `value` seeds the initial selection whenever it is supplied, bound or not.
@@ -60,34 +58,33 @@
 		return () => checkboxGroup.setLive(false);
 	});
 
-	const disabled = $derived(checkboxGroup.isDisabled);
-	const readOnly = $derived(checkboxGroup.isReadOnly);
-	const required = $derived(checkboxGroup.isRequired);
-	const currentOrientation = $derived(checkboxGroup.orientation);
-
+	// One effect for the five setters, which do nothing when the value is the same: an effect
+	// each cost five effects per group for props that rarely change. The setters run untracked:
+	// what they read of the group's own state must not make the effect run again.
 	$effect(() => {
-		element = rootRef;
+		const nextName = name;
+		const nextDisabled = disabledProp;
+		const nextReadOnly = readOnlyProp;
+		const nextRequired = requiredProp;
+		const nextOrientation = orientation;
+		untrack(() => {
+			checkboxGroup.setName(nextName);
+			checkboxGroup.setDisabled(nextDisabled);
+			checkboxGroup.setReadOnly(nextReadOnly);
+			checkboxGroup.setRequired(nextRequired);
+			checkboxGroup.setOrientation(nextOrientation);
+		});
 	});
 
-	$effect(() => {
-		checkboxGroup.setName(name);
-	});
-
-	$effect(() => {
-		checkboxGroup.setDisabled(disabledProp);
-	});
-
-	$effect(() => {
-		checkboxGroup.setReadOnly(readOnlyProp);
-	});
-
-	$effect(() => {
-		checkboxGroup.setRequired(requiredProp);
-	});
-
-	$effect(() => {
-		checkboxGroup.setOrientation(orientation);
-	});
+	// An action rather than `bind:this` and an effect: one effect instead of three.
+	function setup(node: HTMLDivElement) {
+		element = node;
+		return {
+			destroy() {
+				element = null;
+			}
+		};
+	}
 
 	// A parent that supplies `value` drives the selection, bound or not. Latched at init,
 	// not reactive — re-checking `value !== undefined` would switch this on the moment our
@@ -95,24 +92,25 @@
 	// echo of its own changes.
 	const adoptsValueProp = untrack(() => value !== undefined);
 
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		checkboxGroup.setSelectedValues(value);
-	});
+	if (adoptsValueProp) {
+		$effect(() => {
+			checkboxGroup.setSelectedValues(value);
+		});
+	}
 </script>
 
 <div
 	{...restProps}
-	bind:this={rootRef}
+	use:setup
 	id={instanceId}
 	role="group"
 	aria-labelledby={ariaLabelledBy ?? checkboxGroup.labelledBy}
 	class={className}
 	data-checkbox-group-root="true"
-	data-orientation={currentOrientation}
-	data-disabled={disabled || undefined}
-	data-readonly={readOnly || undefined}
-	data-required={required || undefined}
+	data-orientation={checkboxGroup.orientation}
+	data-disabled={checkboxGroup.isDisabled || undefined}
+	data-readonly={checkboxGroup.isReadOnly || undefined}
+	data-required={checkboxGroup.isRequired || undefined}
 >
 	{@render children?.()}
 </div>

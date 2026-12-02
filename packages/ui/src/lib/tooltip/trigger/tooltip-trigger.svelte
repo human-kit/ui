@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { ButtonRoot } from '../../button/index.js';
 	import { useTooltipContext } from '../root/context.js';
 	import type { TooltipTriggerProps, TooltipTriggerRenderState } from '../types.js';
@@ -13,7 +13,7 @@
 	 */
 	let {
 		children,
-		class: className = '',
+		class: className,
 		element = $bindable<HTMLButtonElement | null>(null),
 		'aria-describedby': ariaDescribedBy,
 		...restProps
@@ -21,32 +21,39 @@
 
 	const ctx = useTooltipContext('Tooltip.Trigger');
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
+	// The element goes to the root through the binding itself: a state and an effect per trigger
+	// did only that.
+	function getElement() {
+		return element;
+	}
+	function setElement(node: HTMLButtonElement | null) {
+		element = node;
+		ctx.setTriggerRef(node);
+	}
 
-	$effect(() => {
-		element = buttonRef;
-		ctx.setTriggerRef(buttonRef);
-		return () => {
-			ctx.setTriggerRef(null);
-		};
-	});
-
-	const describedBy = $derived(
-		ctx.isOpen ? [ariaDescribedBy, ctx.contentId].filter(Boolean).join(' ') : ariaDescribedBy
-	);
-	const renderState = $derived<TooltipTriggerRenderState>({ open: ctx.isOpen });
+	// One object whose property reads the current state, instead of a derived object per trigger.
+	const renderState: TooltipTriggerRenderState = {
+		get open() {
+			return ctx.isOpen;
+		}
+	};
+	// Read once: a snippet prop rendered from a constant is a plain call, where a prop is a block
+	// with its own effects and maps on every trigger.
+	const content = untrack(() => children) as Snippet<[TooltipTriggerRenderState]> | undefined;
 </script>
 
 <ButtonRoot
 	{...restProps}
-	bind:element={buttonRef}
+	bind:element={getElement, setElement}
 	class={className}
 	type="button"
-	aria-describedby={describedBy || undefined}
+	aria-describedby={ctx.isOpen
+		? ariaDescribedBy
+			? `${ariaDescribedBy} ${ctx.contentId}`
+			: ctx.contentId
+		: ariaDescribedBy || undefined}
 	data-tooltip-trigger="true"
 	data-state={ctx.isOpen ? 'open' : 'closed'}
 >
-	{#if children}
-		{@render (children as Snippet<[TooltipTriggerRenderState]>)(renderState)}
-	{/if}
+	{@render content?.(renderState)}
 </ButtonRoot>

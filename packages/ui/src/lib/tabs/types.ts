@@ -49,6 +49,7 @@ export type TabsTabProps = Omit<
 	'children' | 'class' | 'type' | 'value' | 'disabled' | 'role' | 'aria-selected'
 > & {
 	value: TabsValue;
+	/** @default false */
 	disabled?: boolean;
 	children?: Snippet;
 	class?: string;
@@ -60,6 +61,7 @@ export type TabsPanelProps = Omit<
 	'children' | 'class' | 'role' | 'hidden' | 'aria-labelledby'
 > & {
 	value: TabsValue;
+	/** @default false */
 	forceMount?: boolean;
 	children?: Snippet;
 	class?: string;

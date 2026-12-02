@@ -9,6 +9,10 @@
 	/**
 	 * ComboBox.Popover - Just the floating container wrapper.
 	 * Should contain ComboBox.ListBox as a child.
+	 *
+	 * The panel is not a dialog: it has `role="presentation"`, thus the listbox inside it is the
+	 * popup the input controls (`aria-haspopup="listbox"`), as in Select.Popover. An unnamed
+	 * `role="dialog"` around the listbox failed axe `aria-dialog-name`.
 	 */
 	type ComboBoxPopoverProps = Omit<
 		ComponentProps<typeof Popover.Content>,
@@ -149,6 +153,9 @@
 		{shouldCloseOnEscape}
 		{shouldCloseOnBlur}
 		class={className}
+		role="presentation"
+		aria-modal={undefined}
+		data-combobox-popover="true"
 		onmousedown={handleMouseDown}
 		onwheel={handleWheel}
 		{...contentProps}

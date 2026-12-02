@@ -189,19 +189,21 @@
 	};
 
 	setDialogContext(ctx);
+
+	// Read once: a snippet prop rendered from a constant is a plain call, where `{#if children}`
+	// was a block with its own effects and maps on every instance.
+	const content = untrack(() => children);
 </script>
 
-{#if children}
-	<!--
-		Zero-arg wrappers, NOT the internal functions: snippet helpers are typed `() => void`,
-		so consumers write `onclick={close}` and the DOM handler passes the MouseEvent as the
-		first argument — which `closeDialog` would misread as its `reason` (degrading the
-		close-focus modality resolution).
-	-->
-	{@render children({
-		close: () => closeDialog('imperative-action'),
-		open: () => openDialog(),
-		toggle: () => toggle(),
-		isOpen
-	})}
-{/if}
+<!--
+	Zero-arg wrappers, NOT the internal functions: snippet helpers are typed `() => void`,
+	so consumers write `onclick={close}` and the DOM handler passes the MouseEvent as the
+	first argument — which `closeDialog` would misread as its `reason` (degrading the
+	close-focus modality resolution).
+-->
+{@render content?.({
+	close: () => closeDialog('imperative-action'),
+	open: () => openDialog(),
+	toggle: () => toggle(),
+	isOpen
+})}

@@ -330,19 +330,21 @@
 	};
 
 	setDrawerContext(ctx);
+
+	// Read once: a snippet prop rendered from a constant is a plain call, where `{#if children}`
+	// was a block with its own effects and maps on every instance.
+	const content = untrack(() => children);
 </script>
 
-{#if children}
-	<!--
-		Zero-arg wrappers, NOT the internal functions: the snippet helpers are typed
-		`() => void`, so a consumer writing `onclick={close}` would otherwise hand the
-		MouseEvent to `closeDrawer` as its `reason`, degrading the close-focus modality.
-	-->
-	{@render children({
-		close: () => closeDrawer('imperative-action'),
-		open: () => openDrawer(),
-		toggle: () => toggle(),
-		isOpen,
-		payload: handle?.payload
-	})}
-{/if}
+<!--
+	Zero-arg wrappers, NOT the internal functions: the snippet helpers are typed
+	`() => void`, so a consumer writing `onclick={close}` would otherwise hand the
+	MouseEvent to `closeDrawer` as its `reason`, degrading the close-focus modality.
+-->
+{@render content?.({
+	close: () => closeDrawer('imperative-action'),
+	open: () => openDrawer(),
+	toggle: () => toggle(),
+	isOpen,
+	payload: handle?.payload
+})}

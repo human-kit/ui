@@ -18,7 +18,9 @@ function getCheckbox(testId: string) {
 }
 
 function getInput(testId: string) {
-	const input = getCheckbox(testId).querySelector<HTMLInputElement>('[data-checkbox-input]');
+	// The hidden input is the sibling right before the checkbox, never a child of it.
+	const input = getCheckbox(testId).previousElementSibling as HTMLInputElement | null;
+	expect(input?.matches('[data-checkbox-input]')).toBe(true);
 	expect(input).not.toBeNull();
 	return input as HTMLInputElement;
 }

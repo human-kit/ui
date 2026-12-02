@@ -6,9 +6,7 @@ import ComboBoxStatusTest from './combobox-status-test.svelte';
 function getStatus(): HTMLElement | null {
 	// ButtonRoot (used by ComboBox.Trigger) renders its own pending live region;
 	// exclude it so we always target the ComboBox.Status region.
-	return document.querySelector(
-		'[role="status"][aria-live="polite"]:not([data-button-live-region])'
-	);
+	return document.querySelector('[role="status"][aria-live="polite"]:not([data-live-announcer])');
 }
 
 describe('ComboBox.Status', () => {

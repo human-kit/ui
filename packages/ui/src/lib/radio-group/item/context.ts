@@ -19,6 +19,63 @@ export type RadioGroupItemContext = {
 	select: (event?: Event) => void;
 };
 
+type RadioGroupItemContextValueKey = Exclude<keyof RadioGroupItemContext, 'select'>;
+
+/**
+ * The context of one radio, with its getters on the prototype. An object literal of getters made
+ * a closure and an accessor pair for each one, for each radio; this makes one object and keeps
+ * one function, `read`, that answers every getter.
+ */
+export class RadioGroupItemContextView implements RadioGroupItemContext {
+	#read: (key: RadioGroupItemContextValueKey) => unknown;
+	#select: (event?: Event) => void;
+
+	constructor(
+		read: (key: RadioGroupItemContextValueKey) => unknown,
+		select: (event?: Event) => void
+	) {
+		this.#read = read;
+		this.#select = select;
+	}
+
+	get id() {
+		return this.#read('id') as string;
+	}
+	get inputId() {
+		return this.#read('inputId') as string;
+	}
+	get value() {
+		return this.#read('value') as string;
+	}
+	get state() {
+		return this.#read('state') as RadioGroupItemState;
+	}
+	get pressed() {
+		return this.#read('pressed') as boolean;
+	}
+	get isChecked() {
+		return this.#read('isChecked') as boolean;
+	}
+	get isDisabled() {
+		return this.#read('isDisabled') as boolean;
+	}
+	get isReadOnly() {
+		return this.#read('isReadOnly') as boolean;
+	}
+	get required() {
+		return this.#read('required') as boolean;
+	}
+	get focused() {
+		return this.#read('focused') as boolean;
+	}
+	get focusVisible() {
+		return this.#read('focusVisible') as boolean;
+	}
+	select(event?: Event) {
+		this.#select(event);
+	}
+}
+
 export function setRadioGroupItemContext(context: RadioGroupItemContext) {
 	setContext(RADIO_GROUP_ITEM_CONTEXT_KEY, context);
 }
