@@ -77,7 +77,7 @@ export type TreeRootProps<T extends object = object> = Omit<
 	onAction?: TreeActionHandler;
 	/**
 	 * The enter transition and the exit transition of each item row, when a node expands or closes.
-	 * The default is none.
+	 * The default is none. When the tree itself is removed, its rows do not play the exit.
 	 */
 	itemTransition?: TreeItemTransition;
 	/**

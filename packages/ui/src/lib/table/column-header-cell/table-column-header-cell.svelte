@@ -87,6 +87,12 @@
 		void table.widthEpoch;
 		return table.getColumnWidthStyle(column.id);
 	});
+	// The server cannot set the table's fixed layout: its columns register after the `<table>`
+	// tag is written. This mark lets a style rule in `Table.Root` do it, before hydration.
+	const hasAuthoredWidth = $derived.by(() => {
+		void table.widthEpoch;
+		return !isHidden && table.hasAuthoredColumnWidthSpec(column.id);
+	});
 	const columnMinWidth = $derived.by(() => {
 		void table.widthEpoch;
 		return table.getColumnMinWidth(column.id);
@@ -279,6 +285,7 @@
 	data-column-index={visibleColumnIndex >= 0 ? visibleColumnIndex : undefined}
 	data-pinned={pinState?.side}
 	data-pin-edge={pinState?.isEdge ? 'true' : undefined}
+	data-table-column-width={hasAuthoredWidth ? 'true' : undefined}
 	style:box-sizing="border-box"
 	style:position={pinState ? 'sticky' : 'relative'}
 	style:inset-inline-start={pinState?.side === 'left' ? `${pinState.offset}px` : undefined}
