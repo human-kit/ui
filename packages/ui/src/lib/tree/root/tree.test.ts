@@ -7,6 +7,7 @@ import TreeTest from './tree-test.svelte';
 import TreeDisabledKeysTest from './tree-disabled-keys-test.svelte';
 import TreeLabelFallbackTest from './tree-label-fallback-test.svelte';
 import TreeTwoInstancesTest from './tree-two-instances-test.svelte';
+import TreeTeardownTest from './tree-teardown-test.svelte';
 
 function getSelectedLabels() {
 	return Array.from(
@@ -145,6 +146,23 @@ describe('Tree.Root', () => {
 		directions.length = 0;
 		await userEvent.keyboard('{ArrowLeft}');
 		await expect.poll(() => directions.includes('out')).toBe(true);
+	});
+
+	it('removes every row at once when a block around the tree removes it', async () => {
+		const directions: Array<'in' | 'out' | 'both'> = [];
+		// A long exit: if the rows played it, they would stay in the page for ten seconds.
+		const slowTransition: TreeItemTransition = (_node, _params, options) => {
+			directions.push(options.direction);
+			return { duration: 10_000, css: (t) => `opacity: ${t}` };
+		};
+
+		const screen = render(TreeTeardownTest, { itemTransition: slowTransition });
+		await expect.element(screen.getByRole('tree').getByText('Reports')).toBeInTheDocument();
+
+		await screen.rerender({ show: false });
+		await expect.poll(() => document.querySelector('[role="tree"]')).toBeNull();
+		expect(document.querySelectorAll('[role="treeitem"]').length).toBe(0);
+		expect(directions).not.toContain('out');
 	});
 
 	it('expands and collapses branches with arrow keys', async () => {
