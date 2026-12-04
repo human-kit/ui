@@ -1,4 +1,16 @@
+<script lang="ts" module>
+	// The attributes that the part renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-accordion-root',
+		'data-orientation',
+		'data-disabled'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import { untrack } from 'svelte';
 	import type { AccordionRootProps } from '../types.js';
 	import { createAccordionContext, setAccordionContext } from './context.svelte.js';
@@ -75,16 +87,42 @@
 		if (!adoptsValueProp) return;
 		accordion.setOpenValues(value);
 	});
+
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		(node) => (element = node as typeof element),
+		OWN_PROPS
+	);
+	const render = BROWSER ? partClient : partServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={element}
-	id={instanceId}
-	class={className}
-	data-accordion-root="true"
-	data-orientation={currentOrientation}
-	data-disabled={disabled || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet partClient()}
+	<div
+		id={host.sync(instanceId)}
+		class={className}
+		data-accordion-root="true"
+		data-orientation={currentOrientation}
+		data-disabled={disabled || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet partServer()}
+	<div
+		{...restProps}
+		id={instanceId}
+		class={className}
+		data-accordion-root="true"
+		data-orientation={currentOrientation}
+		data-disabled={disabled || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

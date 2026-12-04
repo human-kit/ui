@@ -1,5 +1,36 @@
+<script lang="ts" module>
+	import { BUTTON_EVENT_PROPS } from '../../primitives/button-interaction.svelte.js';
+
+	// The props that the trigger renders or handles itself: a prop of the same name does not
+	// replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		...BUTTON_EVENT_PROPS,
+		'onfocus',
+		'onblur',
+		'id',
+		'type',
+		'aria-expanded',
+		'aria-controls',
+		'disabled',
+		'data-button-root',
+		'data-accordion-trigger',
+		'data-accordion-value',
+		'data-accordion-value-type',
+		'data-open',
+		'data-disabled',
+		'data-hovered',
+		'data-pressed',
+		'data-focused',
+		'data-focus-visible',
+		'data-orientation'
+	]);
+</script>
+
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import {
 		ButtonInteraction,
 		FOCUSED,
@@ -42,26 +73,28 @@
 	const accordion = useAccordionContext();
 	const item = useAccordionItemContext();
 
-	const triggerId = $derived(accordion.getTriggerId(item.value));
-	const panelId = $derived(accordion.getPanelId(item.value));
+	const triggerId = () => accordion.getTriggerId(item.value);
+	const panelId = () => accordion.getPanelId(item.value);
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
+	// Not reactive: the effect below reads it after the element is in place, and the handlers
+	// read it as they run.
+	let buttonRef: HTMLButtonElement | null = null;
 	let registeredValue = untrack(() => item.value);
 
 	untrack(() => {
 		accordion.registerItem(registeredValue, { isDisabled: item.isDisabled });
 	});
 
-	const open = $derived(accordion.isOpen(item.value));
-	const disabled = $derived(accordion.isItemDisabled(item.value));
-	const orientation = $derived(accordion.orientation);
+	const open = () => accordion.isOpen(item.value);
+	const disabled = () => accordion.isItemDisabled(item.value);
+	const orientation = () => accordion.orientation;
 
 	// The hover, press and focus state of a `Button.Root`, without its component. The handlers of
 	// the trigger run after it, and they call the handlers of the consumer.
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, disabled, handleEvent);
+		interaction.update(event, disabled(), handleEvent);
 		switch (event.type) {
 			case 'click':
 				if (!event.defaultPrevented) handleClick(event as AccordionTriggerMouseEvent);
@@ -81,7 +114,6 @@
 			accordion.unregisterItem(registeredValue);
 			registeredValue = item.value;
 		}
-		element = buttonRef;
 		accordion.registerItem(registeredValue, { isDisabled: item.isDisabled, element: buttonRef });
 	});
 
@@ -96,7 +128,7 @@
 	}
 
 	function handleClick(event: AccordionTriggerMouseEvent) {
-		if (disabled) {
+		if (disabled()) {
 			event.preventDefault();
 			onClickExternal?.(event);
 			return;
@@ -109,7 +141,7 @@
 	}
 
 	function handleFocus(event: AccordionTriggerFocusEvent) {
-		if (!disabled) {
+		if (!disabled()) {
 			accordion.setFocusedValue(item.value);
 			accordion.setFocusVisible(shouldShowFocusVisible(buttonRef));
 		}
@@ -130,10 +162,10 @@
 			accordion.setFocusVisible(true);
 		}
 
-		if (!disabled && !accordion.isDisabled) {
+		if (!disabled() && !accordion.isDisabled) {
 			// In horizontal orientation the arrows are physical: under RTL the
 			// visual "next" trigger is the previous one in DOM order (APG).
-			const horizontal = orientation === 'horizontal';
+			const horizontal = orientation() === 'horizontal';
 			const rtl = horizontal && isRtl(buttonRef);
 			const nextKeys = horizontal ? [rtl ? 'ArrowLeft' : 'ArrowRight'] : ['ArrowDown'];
 			const previousKeys = horizontal ? [rtl ? 'ArrowRight' : 'ArrowLeft'] : ['ArrowUp'];
@@ -171,41 +203,80 @@
 		accordion.setFocusVisible(false);
 		onMouseDownExternal?.(event);
 	}
+
+	// The client renders the trigger without a spread, a binding or a block for the children (see
+	// `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		(node) => {
+			buttonRef = node as HTMLButtonElement | null;
+			element = buttonRef;
+		},
+		OWN_PROPS
+	);
+	const render = BROWSER ? triggerClient : triggerServer;
 </script>
 
-<button
-	{...restProps}
-	bind:this={buttonRef}
-	id={triggerId}
-	type="button"
-	aria-expanded={open ? 'true' : 'false'}
-	aria-controls={panelId}
-	{disabled}
-	class={className}
-	data-button-root="true"
-	data-accordion-trigger="true"
-	data-accordion-value={String(item.value)}
-	data-accordion-value-type={typeof item.value}
-	data-open={open || undefined}
-	data-disabled={disabled || undefined}
-	data-hovered={((interaction.flags & HOVERED) !== 0 && !disabled) || undefined}
-	data-pressed={((interaction.flags & PRESSED) !== 0 && !disabled) || undefined}
-	data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-	data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled) || undefined}
-	data-orientation={orientation}
-	onfocus={handleFocus}
-	onblur={handleBlur}
-	onclick={handleEvent}
-	onkeydown={handleEvent}
-	onkeyup={handleEvent}
-	onpointerdown={handleEvent}
-	onpointerup={handleEvent}
-	onpointerover={handleEvent}
-	onpointerout={handleEvent}
-	onmousedown={handleEvent}
-	onmouseup={handleEvent}
-	onfocusin={handleEvent}
-	onfocusout={handleEvent}
->
-	{@render children?.()}
-</button>
+{#snippet triggerClient()}
+	<button
+		id={host.sync(triggerId())}
+		type="button"
+		aria-expanded={open() ? 'true' : 'false'}
+		aria-controls={panelId()}
+		disabled={disabled()}
+		class={className}
+		data-button-root="true"
+		data-accordion-trigger="true"
+		data-accordion-value={String(item.value)}
+		data-accordion-value-type={typeof item.value}
+		data-open={open() || undefined}
+		data-disabled={disabled() || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !disabled()) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !disabled()) || undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled()) || undefined}
+		data-orientation={orientation()}
+		onfocus={handleFocus}
+		onblur={handleBlur}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}>{@render hostContent(host)}</button
+	>
+{/snippet}
+
+{#snippet triggerServer()}
+	<button
+		{...restProps}
+		id={triggerId()}
+		type="button"
+		aria-expanded={open() ? 'true' : 'false'}
+		aria-controls={panelId()}
+		disabled={disabled()}
+		class={className}
+		data-button-root="true"
+		data-accordion-trigger="true"
+		data-accordion-value={String(item.value)}
+		data-accordion-value-type={typeof item.value}
+		data-open={open() || undefined}
+		data-disabled={disabled() || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !disabled()) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !disabled()) || undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled()) || undefined}
+		data-orientation={orientation()}
+	>
+		{@render children?.()}
+	</button>
+{/snippet}
+
+{@render render()}

@@ -1,4 +1,19 @@
+<script lang="ts" module>
+	// The attributes that the part renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-accordion-item',
+		'data-accordion-value',
+		'data-accordion-value-type',
+		'data-open',
+		'data-disabled',
+		'data-orientation'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import type { AccordionItemProps } from '../types.js';
 	import { useAccordionContext } from '../root/context.svelte.js';
 	import { setAccordionItemContext } from './context.js';
@@ -14,9 +29,9 @@
 
 	const accordion = useAccordionContext();
 
-	const open = $derived(accordion.isOpen(value));
-	const disabled = $derived(accordion.isItemDisabled(value));
-	const orientation = $derived(accordion.orientation);
+	const open = () => accordion.isOpen(value);
+	const disabled = () => accordion.isItemDisabled(value);
+	const orientation = () => accordion.orientation;
 
 	setAccordionItemContext({
 		get value() {
@@ -32,18 +47,46 @@
 			return accordion.getPanelId(value);
 		}
 	});
+
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		(node) => (element = node as typeof element),
+		OWN_PROPS
+	);
+	const render = BROWSER ? partClient : partServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={element}
-	class={className}
-	data-accordion-item="true"
-	data-accordion-value={String(value)}
-	data-accordion-value-type={typeof value}
-	data-open={open || undefined}
-	data-disabled={disabled || undefined}
-	data-orientation={orientation}
->
-	{@render children?.()}
-</div>
+{#snippet partClient()}
+	<div
+		class={host.sync(className)}
+		data-accordion-item="true"
+		data-accordion-value={String(value)}
+		data-accordion-value-type={typeof value}
+		data-open={open() || undefined}
+		data-disabled={disabled() || undefined}
+		data-orientation={orientation()}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet partServer()}
+	<div
+		{...restProps}
+		class={className}
+		data-accordion-item="true"
+		data-accordion-value={String(value)}
+		data-accordion-value-type={typeof value}
+		data-open={open() || undefined}
+		data-disabled={disabled() || undefined}
+		data-orientation={orientation()}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}
