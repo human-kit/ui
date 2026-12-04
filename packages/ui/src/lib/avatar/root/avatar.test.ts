@@ -118,6 +118,30 @@ describe('Avatar', () => {
 		expect(byTestId('image')).not.toBeNull();
 	});
 
+	it('loads an image once for the avatars that show it', async () => {
+		const NativeImage = window.Image;
+		let loads = 0;
+		window.Image = class extends NativeImage {
+			constructor() {
+				super();
+				loads += 1;
+			}
+		};
+		try {
+			render(AvatarTest, { src: PIXEL });
+			render(AvatarTest, { src: PIXEL });
+			const statuses = () =>
+				[...document.querySelectorAll('[data-testid="root"]')].map((root) =>
+					root.getAttribute('data-status')
+				);
+			await expect.poll(statuses).toEqual(['loaded', 'loaded']);
+			expect(loads).toBe(1);
+			expect(document.querySelectorAll('img[data-avatar-image]')).toHaveLength(2);
+		} finally {
+			window.Image = NativeImage;
+		}
+	});
+
 	it('is not in the tab order', () => {
 		render(AvatarTest, { src: null });
 		const root = byTestId('root');

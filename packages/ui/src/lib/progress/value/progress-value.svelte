@@ -1,4 +1,46 @@
+<script lang="ts" module>
+	import { serverSpan } from '../../primitives/server-element.svelte';
+	import type { Snippet } from 'svelte';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import type { ProgressContext } from '../root/context.js';
+	import { ProgressPart, PART_PROPS } from '../root/part.js';
+	import type { ProgressValueState } from '../types.js';
+
+	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'aria-hidden', 'data-progress-value']);
+
+	/** The part, and the state that its children get. */
+	class ValuePart extends ProgressPart implements ProgressValueState {
+		readonly #fallback: Snippet<[ValuePart]>;
+
+		constructor(
+			props: Record<string | symbol, unknown>,
+			progress: ProgressContext,
+			fallback: Snippet<[ValuePart]>
+		) {
+			super(props, progress, OWN_PROPS, {
+				'aria-hidden': 'true',
+				'data-progress-value': 'true'
+			});
+			this.#fallback = fallback;
+		}
+
+		override get content() {
+			return (this.props.children ?? this.#fallback) as ContentHost['content'];
+		}
+		get formattedValue() {
+			return this.progress.formattedValue;
+		}
+		get value() {
+			return this.progress.value;
+		}
+		get status() {
+			return this.progress.status;
+		}
+	}
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import type { ProgressValueProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -9,28 +51,20 @@
 	 * second copy would read twice. Give it children to shape the text; without them, it shows
 	 * the formatted value, and nothing while the progress is indeterminate.
 	 */
-	let { children, class: className = '', ...restProps }: ProgressValueProps = $props();
+	const props: ProgressValueProps = $props();
 
-	const progress = useProgressContext('Progress.Value');
+	// svelte-ignore state_referenced_locally
+	const part = new ValuePart(props, useProgressContext('Progress.Value'), formattedText);
+
+	const render = BROWSER ? clientValue : serverSpan;
 </script>
 
-<span
-	{...restProps}
-	class={className}
-	aria-hidden="true"
-	data-progress-value="true"
-	data-orientation={progress.orientation}
-	data-progressing={progress.status === 'progressing' || undefined}
-	data-complete={progress.status === 'complete' || undefined}
-	data-indeterminate={progress.status === 'indeterminate' || undefined}
->
-	{#if children}
-		{@render children({
-			formattedValue: progress.formattedValue,
-			value: progress.value,
-			status: progress.status
-		})}
-	{:else}
-		{progress.formattedValue}
-	{/if}
-</span>
+{#snippet formattedText(part: ValuePart)}{part.formattedValue}{/snippet}
+
+{#snippet clientValue(part: ValuePart)}
+	<span aria-hidden="true" data-progress-value="true" data-sync={part.sync}
+		>{@render hostContent(part)}</span
+	>
+{/snippet}
+
+{@render render(part)}

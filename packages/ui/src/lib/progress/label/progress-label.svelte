@@ -1,5 +1,57 @@
+<script lang="ts" module>
+	import { serverSpan } from '../../primitives/server-element.svelte';
+	import { untrack } from 'svelte';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import type { ProgressContext } from '../root/context.js';
+	import { ProgressPart, PART_PROPS } from '../root/part.js';
+
+	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'id', 'data-progress-label']);
+
+	// Registered during setup, so the bar has its name on its first render; `connect(null)`
+	// unregisters it, and `attributes` follows a new id.
+	class LabelPart extends ProgressPart {
+		readonly #generatedId: string;
+		#registeredId = '';
+		#unregister: (() => void) | null = null;
+
+		constructor(props: Record<string | symbol, unknown>, progress: ProgressContext, id: string) {
+			super(props, progress, OWN_PROPS, { 'data-progress-label': 'true' });
+			this.#generatedId = id;
+			untrack(() => this.#register(this.#id));
+		}
+
+		get #id() {
+			return (this.props.id as string | undefined) ?? this.#generatedId;
+		}
+
+		#register(id: string) {
+			this.#unregister?.();
+			this.#registeredId = id;
+			this.#unregister = this.progress.registerLabel(id);
+		}
+
+		override connect(element: Element | null) {
+			super.connect(element);
+			if (element) {
+				if (!this.#unregister) untrack(() => this.#register(this.#id));
+			} else if (this.#unregister) {
+				this.#unregister();
+				this.#unregister = null;
+			}
+		}
+
+		override get attributes() {
+			const attributes = super.attributes;
+			const id = this.#id;
+			if (this.#unregister && id !== this.#registeredId) untrack(() => this.#register(id));
+			attributes.id = id;
+			return attributes;
+		}
+	}
+</script>
+
 <script lang="ts">
-	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
+	import { BROWSER } from 'esm-env';
 	import type { ProgressLabelProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -11,27 +63,17 @@
 	 * from `aria-labelledby` or `aria-label`, never from the text near it. It renders a `<span>`
 	 * and not a `<label>`, because a `<label>` names a form control, and a progress bar is none.
 	 */
-	let { children, class: className = '', id: idProp, ...restProps }: ProgressLabelProps = $props();
-
-	const progress = useProgressContext('Progress.Label');
 	const generatedId = $props.id();
-	const id = $derived(idProp ?? generatedId);
+	const props: ProgressLabelProps = $props();
 
-	registerAtSetup(
-		(key) => progress.registerLabel(key),
-		() => id
-	);
+	// svelte-ignore state_referenced_locally
+	const part = new LabelPart(props, useProgressContext('Progress.Label'), generatedId);
+
+	const render = BROWSER ? clientLabel : serverSpan;
 </script>
 
-<span
-	{...restProps}
-	{id}
-	class={className}
-	data-progress-label="true"
-	data-orientation={progress.orientation}
-	data-progressing={progress.status === 'progressing' || undefined}
-	data-complete={progress.status === 'complete' || undefined}
-	data-indeterminate={progress.status === 'indeterminate' || undefined}
->
-	{@render children?.()}
-</span>
+{#snippet clientLabel(part: LabelPart)}
+	<span data-progress-label="true" data-sync={part.sync}>{@render hostContent(part)}</span>
+{/snippet}
+
+{@render render(part)}

@@ -1,4 +1,55 @@
+<script lang="ts" module>
+	import { serverSpan } from '../../primitives/server-element.svelte';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
+	import type { AvatarContext } from '../root/context.js';
+
+	const OWN_PROPS = new Set<string | symbol>([
+		'children',
+		'class',
+		'delay',
+		'role',
+		'aria-label',
+		'aria-hidden',
+		'data-avatar-fallback',
+		'data-status'
+	]);
+
+	class FallbackPart extends ElementPart {
+		readonly #avatar: AvatarContext;
+		readonly #bind: (element: HTMLElement | null) => void;
+
+		constructor(
+			props: Record<string | symbol, unknown>,
+			avatar: AvatarContext,
+			bind: (element: HTMLElement | null) => void
+		) {
+			super(props, OWN_PROPS, { 'data-avatar-fallback': 'true' });
+			this.#avatar = avatar;
+			this.#bind = bind;
+		}
+
+		override connect(element: Element | null) {
+			super.connect(element);
+			this.#bind(this.element);
+		}
+
+		get attributes() {
+			// `undefined` without an image: the fallback is then the content, with no name.
+			const name = this.#avatar.alt;
+			return {
+				role: name ? 'img' : undefined,
+				'aria-label': name || undefined,
+				'aria-hidden': name === '' ? 'true' : undefined,
+				class: this.props.class,
+				'data-status': this.#avatar.status
+			};
+		}
+	}
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import type { AvatarFallbackProps } from '../types.js';
 	import { useAvatarContext } from '../root/context.js';
 
@@ -15,18 +66,21 @@
 	 * makes the image.
 	 */
 	let {
-		children,
-		class: className = '',
 		delay = 0,
 		element = $bindable<HTMLSpanElement | null>(null),
-		...restProps
+		...props
 	}: AvatarFallbackProps = $props();
 
 	const avatar = useAvatarContext('Avatar.Fallback');
+	// svelte-ignore state_referenced_locally
+	const part = new FallbackPart(
+		props,
+		avatar,
+		(node) => (element = node as HTMLSpanElement | null)
+	);
 
 	// True once `delay` has passed since the load started. It resets with each load.
 	let delayPassed = $state(false);
-
 	$effect(() => {
 		if (avatar.status !== 'loading' || delay <= 0) return;
 		delayPassed = false;
@@ -39,21 +93,16 @@
 	const shown = $derived(
 		avatar.status === 'error' || (avatar.status === 'loading' && (delay <= 0 || delayPassed))
 	);
-	// `undefined` without an image: the fallback is then the content, with no name of its own.
-	const name = $derived(avatar.alt);
+
+	// The client renders the element without a spread; the server renders the same attributes
+	// with one. A client build drops the server copy.
+	const render = BROWSER ? clientFallback : serverSpan;
 </script>
 
+{#snippet clientFallback(part: FallbackPart)}
+	<span data-avatar-fallback="true" data-sync={part.sync}>{@render hostContent(part)}</span>
+{/snippet}
+
 {#if shown}
-	<span
-		{...restProps}
-		bind:this={element}
-		role={name ? 'img' : undefined}
-		aria-label={name || undefined}
-		aria-hidden={name === '' ? 'true' : undefined}
-		class={className}
-		data-avatar-fallback="true"
-		data-status={avatar.status}
-	>
-		{@render children?.()}
-	</span>
+	{@render render(part)}
 {/if}
