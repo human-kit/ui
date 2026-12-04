@@ -168,6 +168,14 @@ const FORWARDED_EVENTS = new Set([
 	'focusin',
 	'focusout'
 ]);
+/**
+ * The props of the handlers that `forwardButtonEvent` calls: an element that applies the props of
+ * the consumer by hand (see `syncRest`) leaves these out, or they would run twice.
+ */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a constant, never changed.
+export const BUTTON_EVENT_PROPS: ReadonlySet<string | symbol> = new Set(
+	Array.from(FORWARDED_EVENTS, (type) => `on${type}`)
+);
 // The activations that a blocked button prevents; the consumer does not see them, as with
 // `Button.Root`.
 const ACTIVATION_EVENTS = new Set(['click', 'keydown', 'keyup', 'pointerdown', 'mousedown']);

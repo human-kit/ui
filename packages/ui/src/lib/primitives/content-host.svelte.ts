@@ -7,9 +7,11 @@ export interface ContentHost {
 	readonly content: Snippet<[never]> | undefined;
 	/**
 	 * Called with the element that holds the content before the snippet renders (and before the
-	 * template effect of the element runs), and with `null` when the content goes away.
+	 * template effect of the element runs), and with `null` when the content goes away. Then
+	 * `from` is the element that held it: a part that switches its element can get the new one
+	 * before the old one goes.
 	 */
-	connect(element: Element | null): void;
+	connect(element: Element | null, from?: Element): void;
 }
 
 /**
@@ -44,7 +46,7 @@ function hostContentClient(anchor: ChildNode, getState: () => ContentHost) {
 			// The same call that `{@render}` makes: the anchor, then each argument as a getter.
 			snippet?.(anchor, getState);
 		});
-		return () => state.connect(null);
+		return () => state.connect(null, element);
 	});
 }
 
