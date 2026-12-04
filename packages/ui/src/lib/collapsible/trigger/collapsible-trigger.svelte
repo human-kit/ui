@@ -1,4 +1,30 @@
+<script lang="ts" module>
+	import { BUTTON_EVENT_PROPS } from '../../primitives/button-interaction.svelte.js';
+
+	// The props that the trigger renders or handles itself: a prop of the same name does not
+	// replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		...BUTTON_EVENT_PROPS,
+		'id',
+		'type',
+		'disabled',
+		'aria-expanded',
+		'aria-controls',
+		'data-button-root',
+		'data-collapsible-trigger',
+		'data-open',
+		'data-disabled',
+		'data-hovered',
+		'data-pressed',
+		'data-focused',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import {
 		ButtonInteraction,
 		FOCUSED,
@@ -27,37 +53,71 @@
 		if (event.type === 'click' && !event.defaultPrevented) collapsible.toggle();
 		forwardButtonEvent(restProps, event);
 	}
+
+	// The client renders the trigger without a spread, a binding or a block for the children (see
+	// `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		(node) => (element = node as HTMLButtonElement | null),
+		OWN_PROPS
+	);
+	const render = BROWSER ? triggerClient : triggerServer;
 </script>
 
-<button
-	{...restProps}
-	bind:this={element}
-	id={collapsible.triggerId}
-	type="button"
-	disabled={collapsible.isDisabled}
-	aria-expanded={collapsible.isOpen}
-	aria-controls={collapsible.panelId}
-	class={className}
-	data-button-root="true"
-	data-collapsible-trigger="true"
-	data-open={collapsible.isOpen || undefined}
-	data-disabled={collapsible.isDisabled || undefined}
-	data-hovered={((interaction.flags & HOVERED) !== 0 && !collapsible.isDisabled) || undefined}
-	data-pressed={((interaction.flags & PRESSED) !== 0 && !collapsible.isDisabled) || undefined}
-	data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-	data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !collapsible.isDisabled) ||
-		undefined}
-	onclick={handleEvent}
-	onkeydown={handleEvent}
-	onkeyup={handleEvent}
-	onpointerdown={handleEvent}
-	onpointerup={handleEvent}
-	onpointerover={handleEvent}
-	onpointerout={handleEvent}
-	onmousedown={handleEvent}
-	onmouseup={handleEvent}
-	onfocusin={handleEvent}
-	onfocusout={handleEvent}
->
-	{@render children?.()}
-</button>
+{#snippet triggerClient()}
+	<button
+		id={host.sync(collapsible.triggerId)}
+		type="button"
+		disabled={collapsible.isDisabled}
+		aria-expanded={collapsible.isOpen}
+		aria-controls={collapsible.panelId}
+		class={className}
+		data-button-root="true"
+		data-collapsible-trigger="true"
+		data-open={collapsible.isOpen || undefined}
+		data-disabled={collapsible.isDisabled || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !collapsible.isDisabled) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !collapsible.isDisabled) || undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !collapsible.isDisabled) ||
+			undefined}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}>{@render hostContent(host)}</button
+	>
+{/snippet}
+
+{#snippet triggerServer()}
+	<button
+		{...restProps}
+		id={collapsible.triggerId}
+		type="button"
+		disabled={collapsible.isDisabled}
+		aria-expanded={collapsible.isOpen}
+		aria-controls={collapsible.panelId}
+		class={className}
+		data-button-root="true"
+		data-collapsible-trigger="true"
+		data-open={collapsible.isOpen || undefined}
+		data-disabled={collapsible.isDisabled || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !collapsible.isDisabled) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !collapsible.isDisabled) || undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !collapsible.isDisabled) ||
+			undefined}
+	>
+		{@render children?.()}
+	</button>
+{/snippet}
+
+{@render render()}

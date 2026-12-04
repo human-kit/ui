@@ -1,5 +1,17 @@
+<script lang="ts" module>
+	// The attributes that the root renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-collapsible-root',
+		'data-open',
+		'data-disabled'
+	]);
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import type { CollapsibleRootProps } from '../types.js';
 	import { setCollapsibleContext, type CollapsibleContext } from './context.js';
 
@@ -59,16 +71,42 @@
 	});
 
 	context = collapsible;
+
+	// The client renders the root without a spread, a binding or a block for the children (see
+	// `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		(node) => (element = node as HTMLDivElement | null),
+		OWN_PROPS
+	);
+	const render = BROWSER ? rootClient : rootServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={element}
-	id={instanceId}
-	class={className}
-	data-collapsible-root="true"
-	data-open={isOpen || undefined}
-	data-disabled={disabled || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet rootClient()}
+	<div
+		id={host.sync(instanceId)}
+		class={className}
+		data-collapsible-root="true"
+		data-open={isOpen || undefined}
+		data-disabled={disabled || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet rootServer()}
+	<div
+		{...restProps}
+		id={instanceId}
+		class={className}
+		data-collapsible-root="true"
+		data-open={isOpen || undefined}
+		data-disabled={disabled || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}
