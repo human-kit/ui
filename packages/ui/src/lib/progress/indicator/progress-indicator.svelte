@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte';
+	import { serverDiv } from '../../primitives/server-element.svelte';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 
@@ -23,7 +23,7 @@
 </script>
 
 <script lang="ts">
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 	import type { ProgressIndicatorProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -38,18 +38,14 @@
 	const props: ProgressIndicatorProps = $props();
 
 	// svelte-ignore state_referenced_locally
-	const part = new IndicatorPart(props, useProgressContext('Progress.Indicator'), OWN_PROPS);
-	const render = ssr ? serverIndicator : clientIndicator;
+	const part = new IndicatorPart(props, useProgressContext('Progress.Indicator'), OWN_PROPS, {
+		'data-progress-indicator': 'true'
+	});
+	const render = BROWSER ? clientIndicator : serverDiv;
 </script>
 
 {#snippet clientIndicator(part: IndicatorPart)}
-	<div data-progress-indicator={part.sync}>{@render hostContent(part)}</div>
-{/snippet}
-
-{#snippet serverIndicator(part: IndicatorPart)}
-	<div {...part.serverAttributes} data-progress-indicator="true">
-		{@render (part.content as Snippet | undefined)?.()}
-	</div>
+	<div data-progress-indicator="true" data-sync={part.sync}>{@render hostContent(part)}</div>
 {/snippet}
 
 {@render render(part)}

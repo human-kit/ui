@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte';
+	import { serverDiv } from '../../primitives/server-element.svelte';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 
@@ -16,7 +16,7 @@
 </script>
 
 <script lang="ts">
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 	import type { ProgressTrackProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -29,18 +29,14 @@
 	const props: ProgressTrackProps = $props();
 
 	// svelte-ignore state_referenced_locally
-	const part = new TrackPart(props, useProgressContext('Progress.Track'), OWN_PROPS);
-	const render = ssr ? serverTrack : clientTrack;
+	const part = new TrackPart(props, useProgressContext('Progress.Track'), OWN_PROPS, {
+		'data-progress-track': 'true'
+	});
+	const render = BROWSER ? clientTrack : serverDiv;
 </script>
 
 {#snippet clientTrack(part: TrackPart)}
-	<div data-progress-track={part.sync}>{@render hostContent(part)}</div>
-{/snippet}
-
-{#snippet serverTrack(part: TrackPart)}
-	<div {...part.serverAttributes} data-progress-track="true">
-		{@render (part.content as Snippet | undefined)?.()}
-	</div>
+	<div data-progress-track="true" data-sync={part.sync}>{@render hostContent(part)}</div>
 {/snippet}
 
 {@render render(part)}

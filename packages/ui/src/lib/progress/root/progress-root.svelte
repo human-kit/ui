@@ -1,8 +1,9 @@
 <script lang="ts" module>
+	import { untrack } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import { ssr } from '../../internal/environment.js';
-	import { untrack, type Snippet } from 'svelte';
-	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { serverDiv } from '../../primitives/server-element.svelte';
 	import { ProgressPart, PART_PROPS } from './part.js';
 	import type { ProgressContext, ProgressOrientation } from './context.js';
 	import {
@@ -13,7 +14,6 @@
 		normalizeProgressValue
 	} from './progress-utils.js';
 
-	// The props that the root renders or handles itself; the others go to the element.
 	const OWN_PROPS = new Set<string | symbol>([
 		...PART_PROPS,
 		'id',
@@ -25,8 +25,6 @@
 		'aria-valuetext',
 		'aria-labelledby',
 		'orientation',
-		'element',
-		'context',
 		'role',
 		'aria-valuemin',
 		'aria-valuemax',
@@ -45,39 +43,22 @@
 		orientation?: ProgressOrientation;
 	};
 
-	/** The locale of the provider, followed until the bar goes away (read once on the server). */
+	// Read once on the server; on the client, followed until the bar goes away.
 	function followLocale(store: Readable<string | undefined>) {
 		let current = $state.raw<string | undefined>();
 		const stop = store.subscribe((value) => (current = value));
-		if (ssr) stop();
-		else $effect(() => stop);
-		return {
-			get current() {
-				return current;
-			}
-		};
+		if (BROWSER) $effect(() => stop);
+		else stop();
+		return () => current;
 	}
 
-	/**
-	 * The state of a progress bar: the context of its parts, and the part state of the root
-	 * element. The numbers are getters over the props, not deriveds: each is a clamp and a
-	 * compare, cheaper to redo than a derived is to make, and only the formatted text, a call to
-	 * `Intl`, is kept until its inputs change.
-	 */
-	class ProgressState extends ProgressPart implements ProgressContext, ContentHost {
+	// The numbers are getters, not deriveds: a clamp is cheaper to redo than a derived to make.
+	class ProgressState extends ProgressPart implements ProgressContext {
 		declare readonly props: RootProps;
 		readonly id: string;
 		#bind: (element: HTMLElement | null) => void;
-		#locale: { readonly current: string | undefined } | undefined = undefined;
-		// The ids of the labels. Raw: the array is replaced, never changed in place.
+		#locale: (() => string | undefined) | undefined;
 		#labels = $state.raw<string[]>([]);
-		// The last formatted text, and what it was made from. `NaN` matches nothing.
-		#formatted = '';
-		#fromValue: number | null = NaN;
-		#fromMin = NaN;
-		#fromMax = NaN;
-		#fromLocale: string | undefined;
-		#fromFormat: Intl.NumberFormatOptions | undefined;
 
 		constructor(
 			props: RootProps,
@@ -85,11 +66,10 @@
 			locale: Readable<string | undefined> | undefined,
 			bind: (element: HTMLElement | null) => void
 		) {
-			super(props, null, OWN_PROPS);
+			super(props, null, OWN_PROPS, { role: 'progressbar', 'data-progress-root': 'true' });
 			this.id = id;
 			this.#bind = bind;
-			// Only under a `LocaleProvider`: a bar without one subscribes to nothing.
-			if (locale) this.#locale = followLocale(locale);
+			this.#locale = locale && followLocale(locale);
 		}
 
 		override get attributes() {
@@ -105,19 +85,17 @@
 
 		override connect(element: Element | null) {
 			super.connect(element);
-			this.#bind(element as HTMLElement | null);
+			this.#bind(this.element);
 		}
 
 		get #raw() {
 			return normalizeProgressValue(this.props.value);
 		}
 		get min() {
-			const min = this.props.min;
-			return min === undefined ? 0 : min;
+			return this.props.min ?? 0;
 		}
 		get max() {
-			const max = this.props.max;
-			return max === undefined ? 100 : max;
+			return this.props.max ?? 100;
 		}
 		get orientation(): ProgressOrientation {
 			return this.props.orientation ?? 'horizontal';
@@ -134,50 +112,26 @@
 			return getProgressStatus(this.#raw, this.min, this.max);
 		}
 		get formattedValue() {
-			const value = this.#raw;
-			const min = this.min;
-			const max = this.max;
-			const locale = this.#locale?.current;
-			const format = this.props.format;
-			if (
-				value !== this.#fromValue ||
-				min !== this.#fromMin ||
-				max !== this.#fromMax ||
-				locale !== this.#fromLocale ||
-				format !== this.#fromFormat
-			) {
-				this.#formatted = formatProgressValue(value, min, max, locale, format);
-				this.#fromValue = value;
-				this.#fromMin = min;
-				this.#fromMax = max;
-				this.#fromLocale = locale;
-				this.#fromFormat = format;
-			}
-			return this.#formatted;
+			const props = this.props;
+			return formatProgressValue(this.#raw, this.min, this.max, this.#locale?.(), props.format);
 		}
 		get valueText() {
 			const value = this.value;
 			if (value === null) return undefined;
 			const props = this.props;
 			if (props['aria-valuetext'] !== undefined) return props['aria-valuetext'];
-			if (props.getValueText) return props.getValueText(this.formattedValue, value);
-			return this.formattedValue;
+			const text = this.formattedValue;
+			return props.getValueText ? props.getValueText(text, value) : text;
 		}
 		get labelledBy() {
 			const labels = this.#labels;
 			return this.props['aria-labelledby'] ?? (labels.length > 0 ? labels.join(' ') : undefined);
 		}
 
-		// `untrack` because a label registers from an effect too: reading the labels there would
-		// make that effect depend on what it writes, and the pair would run without end.
+		// `untrack`: a label that registers from an effect must not depend on what it writes.
 		registerLabel(id: string) {
-			untrack(() => {
-				this.#labels = [...this.#labels, id];
-			});
-			return () =>
-				untrack(() => {
-					this.#labels = this.#labels.filter((candidate) => candidate !== id);
-				});
+			untrack(() => (this.#labels = [...this.#labels, id]));
+			return () => untrack(() => (this.#labels = this.#labels.filter((other) => other !== id)));
 		}
 	}
 </script>
@@ -215,18 +169,13 @@
 	setProgressContext(progress);
 	context = progress;
 
-	// The client renders the element without a spread (see `ProgressPart`); the server renders
-	// the same attributes with one. A client build drops the server copy.
-	const render = ssr ? serverRoot : clientRoot;
+	// The client renders the element without a spread (see `ElementPart`).
+	const render = BROWSER ? clientRoot : serverDiv;
 </script>
 
 {#snippet clientRoot(state: ProgressState)}
-	<div role="progressbar" data-progress-root={state.sync}>{@render hostContent(state)}</div>
-{/snippet}
-
-{#snippet serverRoot(state: ProgressState)}
-	<div {...state.serverAttributes} role="progressbar" data-progress-root="true">
-		{@render (state.content as Snippet | undefined)?.()}
+	<div role="progressbar" data-progress-root="true" data-sync={state.sync}>
+		{@render hostContent(state)}
 	</div>
 {/snippet}
 

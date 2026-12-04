@@ -1,18 +1,13 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte';
+	import { serverSpan } from '../../primitives/server-element.svelte';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import type { AvatarContext } from '../root/context.js';
 
-	// The props that the fallback renders or handles itself; the others go to the element.
 	const OWN_PROPS = new Set<string | symbol>([
-		'$$slots',
-		'$$events',
-		'$$legacy',
 		'children',
 		'class',
 		'delay',
-		'element',
 		'role',
 		'aria-label',
 		'aria-hidden',
@@ -29,7 +24,7 @@
 			avatar: AvatarContext,
 			bind: (element: HTMLElement | null) => void
 		) {
-			super(props, OWN_PROPS);
+			super(props, OWN_PROPS, { 'data-avatar-fallback': 'true' });
 			this.#avatar = avatar;
 			this.#bind = bind;
 		}
@@ -54,7 +49,7 @@
 </script>
 
 <script lang="ts">
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 	import type { AvatarFallbackProps } from '../types.js';
 	import { useAvatarContext } from '../root/context.js';
 
@@ -101,17 +96,11 @@
 
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
-	const render = ssr ? serverFallback : clientFallback;
+	const render = BROWSER ? clientFallback : serverSpan;
 </script>
 
 {#snippet clientFallback(part: FallbackPart)}
-	<span data-avatar-fallback={part.sync}>{@render hostContent(part)}</span>
-{/snippet}
-
-{#snippet serverFallback(part: FallbackPart)}
-	<span {...part.serverAttributes} data-avatar-fallback="true">
-		{@render (part.content as Snippet | undefined)?.()}
-	</span>
+	<span data-avatar-fallback="true" data-sync={part.sync}>{@render hostContent(part)}</span>
 {/snippet}
 
 {#if shown}

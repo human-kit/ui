@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { serverSpan } from '../../primitives/server-element.svelte';
 	import type { Snippet } from 'svelte';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import type { ProgressContext } from '../root/context.js';
@@ -16,7 +17,10 @@
 			progress: ProgressContext,
 			fallback: Snippet<[ValuePart]>
 		) {
-			super(props, progress, OWN_PROPS);
+			super(props, progress, OWN_PROPS, {
+				'aria-hidden': 'true',
+				'data-progress-value': 'true'
+			});
 			this.#fallback = fallback;
 		}
 
@@ -36,7 +40,7 @@
 </script>
 
 <script lang="ts">
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 	import type { ProgressValueProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -52,19 +56,15 @@
 	// svelte-ignore state_referenced_locally
 	const part = new ValuePart(props, useProgressContext('Progress.Value'), formattedText);
 
-	const render = ssr ? serverValue : clientValue;
+	const render = BROWSER ? clientValue : serverSpan;
 </script>
 
 {#snippet formattedText(part: ValuePart)}{part.formattedValue}{/snippet}
 
 {#snippet clientValue(part: ValuePart)}
-	<span aria-hidden="true" data-progress-value={part.sync}>{@render hostContent(part)}</span>
-{/snippet}
-
-{#snippet serverValue(part: ValuePart)}
-	<span {...part.serverAttributes} aria-hidden="true" data-progress-value="true">
-		{@render (part.content as Snippet<[ValuePart]>)(part)}
-	</span>
+	<span aria-hidden="true" data-progress-value="true" data-sync={part.sync}
+		>{@render hostContent(part)}</span
+	>
 {/snippet}
 
 {@render render(part)}

@@ -1,23 +1,21 @@
 <script lang="ts" module>
-	import { untrack, type Snippet } from 'svelte';
+	import { serverSpan } from '../../primitives/server-element.svelte';
+	import { untrack } from 'svelte';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import type { ProgressContext } from '../root/context.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 
 	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'id', 'data-progress-label']);
 
-	/**
-	 * A label registers its id with the root during setup, so the bar has its name on its first
-	 * render, with no effect of its own: the effect that hands the element to the part
-	 * unregisters it, and the template effect that sets the `id` follows a new one.
-	 */
+	// Registered during setup, so the bar has its name on its first render; `connect(null)`
+	// unregisters it, and `attributes` follows a new id.
 	class LabelPart extends ProgressPart {
 		readonly #generatedId: string;
 		#registeredId = '';
 		#unregister: (() => void) | null = null;
 
 		constructor(props: Record<string | symbol, unknown>, progress: ProgressContext, id: string) {
-			super(props, progress, OWN_PROPS);
+			super(props, progress, OWN_PROPS, { 'data-progress-label': 'true' });
 			this.#generatedId = id;
 			untrack(() => this.#register(this.#id));
 		}
@@ -42,7 +40,6 @@
 			}
 		}
 
-		// A new id replaces the old one in the name of the bar.
 		override get attributes() {
 			const attributes = super.attributes;
 			const id = this.#id;
@@ -54,7 +51,7 @@
 </script>
 
 <script lang="ts">
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 	import type { ProgressLabelProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -72,17 +69,11 @@
 	// svelte-ignore state_referenced_locally
 	const part = new LabelPart(props, useProgressContext('Progress.Label'), generatedId);
 
-	const render = ssr ? serverLabel : clientLabel;
+	const render = BROWSER ? clientLabel : serverSpan;
 </script>
 
 {#snippet clientLabel(part: LabelPart)}
-	<span data-progress-label={part.sync}>{@render hostContent(part)}</span>
-{/snippet}
-
-{#snippet serverLabel(part: LabelPart)}
-	<span {...part.serverAttributes} data-progress-label="true">
-		{@render (part.content as Snippet | undefined)?.()}
-	</span>
+	<span data-progress-label="true" data-sync={part.sync}>{@render hostContent(part)}</span>
 {/snippet}
 
 {@render render(part)}

@@ -4,30 +4,31 @@ import { serverRest, stopRest, syncRest, type RestOwner } from './rest-props.sve
 type Attributes = Record<string, unknown>;
 
 /**
- * The element of a part that a page shows by the hundred (a progress bar per row, an avatar per
- * comment): its attributes, the props that it passes on, and its content.
- *
- * On the client, the element has no spread and one template attribute that reads `sync`: that
- * sets the attributes that changed and the props that the part does not name (see `syncRest`),
- * in the one template effect of the element, and returns `'true'`. The children render through
- * `hostContent`, which calls `connect`. The server spreads `serverAttributes` instead.
- *
- * A subclass gives `attributes`: a new object on each read, with every key on each read (an
- * absent attribute is `undefined`), and strings, numbers or booleans as values.
+ * The element of a part that a page mounts by the hundred, with no spread on the client: the
+ * template reads `sync` from one attribute, and `sync` sets the `attributes` that changed and
+ * the props that `own` does not name (`syncRest`), in the one template effect of the element.
+ * `hostContent` renders the children and calls `connect`. The server spreads `serverAttributes`
+ * (`serverDiv` and the like). `fixed` holds the attributes that the client template has as is.
  */
 export abstract class ElementPart implements ContentHost, RestOwner {
 	rest: RestOwner['rest'] = null;
 	element: HTMLElement | null = null;
 	readonly props: Record<string | symbol, unknown>;
 	readonly #own: ReadonlySet<string | symbol>;
+	readonly #fixed: Attributes;
 	#applied: Attributes | null = null;
 
-	/** `own` names the props that the part handles itself; the others go to the element. */
-	constructor(props: Record<string | symbol, unknown>, own: ReadonlySet<string | symbol>) {
+	constructor(
+		props: Record<string | symbol, unknown>,
+		own: ReadonlySet<string | symbol>,
+		fixed: Attributes
+	) {
 		this.props = props;
 		this.#own = own;
+		this.#fixed = fixed;
 	}
 
+	/** A new object on each read, with the same keys; `undefined` removes an attribute. */
 	abstract get attributes(): Attributes;
 
 	get content(): ContentHost['content'] {
@@ -41,7 +42,8 @@ export abstract class ElementPart implements ContentHost, RestOwner {
 		if (!element && this.rest) queueMicrotask(() => this.element || stopRest(this));
 	}
 
-	get sync(): 'true' {
+	/** Always `undefined`, thus Svelte never sets the attribute that reads it. */
+	get sync(): undefined {
 		const next = this.attributes;
 		const element = this.element;
 		if (element) {
@@ -55,13 +57,17 @@ export abstract class ElementPart implements ContentHost, RestOwner {
 			this.#applied = next;
 			syncRest(this, element, this.props, this.#own);
 		} else {
-			// No element yet (one bound with `bind:this`): read the props, to follow them.
+			// Not bound yet (`bind:this`): read the props, to follow them.
 			for (const key of Reflect.ownKeys(this.props)) void this.props[key];
 		}
-		return 'true';
+		return undefined;
 	}
 
 	get serverAttributes(): Attributes {
-		return { ...serverRest(this.props as Attributes, this.#own), ...this.attributes };
+		return {
+			...serverRest(this.props as Attributes, this.#own),
+			...this.attributes,
+			...this.#fixed
+		};
 	}
 }

@@ -1,17 +1,13 @@
 <script lang="ts" module>
+	import { serverImg } from '../../primitives/server-element.svelte';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { stopRest } from '../../primitives/rest-props.svelte.js';
 
-	// The props that the image renders or handles itself; the others go to the element.
 	const OWN_PROPS = new Set<string | symbol>([
-		'$$slots',
-		'$$events',
-		'$$legacy',
 		'src',
 		'alt',
 		'loading',
 		'class',
-		'element',
 		'crossorigin',
 		'referrerpolicy',
 		'decoding',
@@ -26,7 +22,7 @@
 			props: Record<string | symbol, unknown>,
 			bind: (element: HTMLImageElement | null) => void
 		) {
-			super(props, OWN_PROPS);
+			super(props, OWN_PROPS, { 'data-avatar-image': 'true' });
 			this.#bind = bind;
 		}
 
@@ -58,7 +54,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { AvatarImageProps } from '../types.js';
-	import { browser, ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { useAvatarContext } from '../root/context.js';
 	import { loadImage } from './image-loader.js';
 
@@ -78,7 +75,7 @@
 	const part = new ImagePart(props, (node) => (element = node));
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
-	const renderImage = ssr ? serverImage : clientImage;
+	const renderImage = BROWSER ? clientImage : serverImg;
 
 	// The fallback takes the name of the image, thus a failed image is not a nameless avatar. The
 	// root reads it through this getter, set during setup, thus the fallback has its name on its
@@ -162,12 +159,9 @@
 	<!-- svelte-ignore a11y_missing_attribute -->
 	<img
 		bind:this={() => part.element as HTMLImageElement | null, (node) => part.setElement(node)}
-		data-avatar-image={part.sync}
+		data-avatar-image="true"
+		data-sync={part.sync}
 	/>
-{/snippet}
-
-{#snippet serverImage(part: ImagePart)}
-	<img {...part.serverAttributes} data-avatar-image="true" />
 {/snippet}
 
 {#if avatar.status === 'loaded' && props.src}

@@ -1,18 +1,13 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte';
+	import { serverSpan } from '../../primitives/server-element.svelte';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import type { AvatarGroupContext } from '../group/context.js';
 	import type { AvatarContext, AvatarStatus } from './context.js';
 
-	// The props that the root renders or handles itself; the others go to the element.
 	const OWN_PROPS = new Set<string | symbol>([
-		'$$slots',
-		'$$events',
-		'$$legacy',
 		'children',
 		'class',
-		'element',
 		'onStatusChange',
 		'data-avatar-root',
 		'data-status',
@@ -33,7 +28,7 @@
 			groupId: string,
 			bind: (element: HTMLElement | null) => void
 		) {
-			super(props, OWN_PROPS);
+			super(props, OWN_PROPS, { 'data-avatar-root': 'true' });
 			this.#group = group;
 			this.#groupId = groupId;
 			this.#bind = bind;
@@ -84,7 +79,7 @@
 </script>
 
 <script lang="ts">
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 	import type { AvatarRootProps } from '../types.js';
 	import { getAvatarGroupContext } from '../group/context.js';
 	import { setAvatarContext } from './context.js';
@@ -122,24 +117,17 @@
 
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy. Only an avatar in a group can be hidden.
-	const render = ssr ? serverRoot : group ? groupedRoot : clientRoot;
+	const renderElement = BROWSER ? clientRoot : serverSpan;
+	const render = group ? groupedRoot : renderElement;
 </script>
 
 {#snippet clientRoot(state: AvatarState)}
-	<span data-avatar-root={state.sync}>{@render hostContent(state)}</span>
+	<span data-avatar-root="true" data-sync={state.sync}>{@render hostContent(state)}</span>
 {/snippet}
 
 {#snippet groupedRoot(state: AvatarState)}
 	{#if !state.hidden}
-		{@render clientRoot(state)}
-	{/if}
-{/snippet}
-
-{#snippet serverRoot(state: AvatarState)}
-	{#if !state.hidden}
-		<span {...state.serverAttributes} data-avatar-root="true">
-			{@render (state.content as Snippet | undefined)?.()}
-		</span>
+		{@render renderElement(state)}
 	{/if}
 {/snippet}
 
