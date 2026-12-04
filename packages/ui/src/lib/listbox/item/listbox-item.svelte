@@ -137,34 +137,24 @@
 	let isHovered = $state(false);
 	let isPressed = $state(false);
 	let pressedKey: 'Enter' | 'Space' | null = $state(null);
-	let suppressNextFocusVisible = $state(false);
+	// Not state: only the handlers read it.
+	let suppressNextFocusVisible = false;
 
-	// Focus: use override if provided, otherwise use internal state
-	const isFocusedComputed = $derived(
-		isFocusedOverride !== undefined ? isFocusedOverride : isFocused
-	);
-	const isSelected = $derived(subscribedSelection ?? listboxCtx.isSelected(id));
-	const isDisabledComputed = $derived(
-		disabled || listboxCtx.disabledKeys.has(id) || isParentDisabled
-	);
-	const isPressedComputed = $derived(
-		pressedOverride !== undefined
-			? Boolean(pressedOverride) && !isDisabledComputed
-			: isPressed && !isDisabledComputed
-	);
-	const isFocusVisibleComputed = $derived(
-		isFocusVisibleOverride !== undefined ? isFocusVisibleOverride : isFocusVisible
-	);
-	const isActiveFocusVisible = $derived(
+	// Computed when read, not kept per item: a list renders many of them.
+	const isFocusedComputed = () => (isFocusedOverride !== undefined ? isFocusedOverride : isFocused);
+	const isSelected = () => subscribedSelection ?? listboxCtx.isSelected(id);
+	const isDisabledComputed = () => disabled || listboxCtx.disabledKeys.has(id) || isParentDisabled;
+	const isPressedComputed = () =>
+		(pressedOverride !== undefined ? Boolean(pressedOverride) : isPressed) && !isDisabledComputed();
+	const isFocusVisibleComputed = () =>
+		isFocusVisibleOverride !== undefined ? isFocusVisibleOverride : isFocusVisible;
+	const isActiveFocusVisible = () =>
 		isFocusVisibleOverride !== undefined
-			? isFocusVisibleComputed
-			: isFocusedComputed && listFocusVisible
-	);
-	const showFocusVisible = $derived(isActiveFocusVisible && !isHovered);
-	const showHovered = $derived(isHovered && !isActiveFocusVisible);
+			? isFocusVisibleOverride
+			: isFocusedComputed() && listFocusVisible;
+	const showFocusVisible = () => isActiveFocusVisible() && !isHovered;
+	const showHovered = () => isHovered && !isActiveFocusVisible();
 
-	// ID: use custom if provided, otherwise generate
-	const uniqueId = $derived(customId ?? `listbox-item-${id}`);
 	const pointerPressOwnerKey = Symbol('listbox-item-press');
 
 	let unsubscribeSelection: (() => void) | null = null;
@@ -220,31 +210,32 @@
 	// the nearest edge afterwards undid that placement, which is what left the row the list
 	// had just opened on stuck against the bottom edge.
 	$effect(() => {
-		if (listboxCtx.isVirtualized()) return;
+		if (!scrollOnFocus || listboxCtx.isVirtualized()) return;
 
-		if (scrollOnFocus && isFocusedComputed && isFocusVisibleComputed && elementRef) {
+		if (isFocusedComputed() && isFocusVisibleComputed() && elementRef) {
 			requestAnimationFrame(() => {
 				elementRef?.scrollIntoView({ block: 'nearest' });
 			});
 		}
 	});
 
+	// One effect for the disabled and the focus state of the item.
 	$effect(() => {
-		if (!isDisabledComputed) return;
-		clearPressedState();
-		isHovered = false;
-		isFocusVisible = false;
-	});
+		if (isDisabledComputed()) {
+			clearPressedState();
+			isHovered = false;
+			isFocusVisible = false;
+			return;
+		}
 
-	$effect(() => {
-		if (!isFocusedComputed) {
+		if (!isFocusedComputed()) {
 			if (pressedKey !== null) {
 				clearPressedState();
 			}
 			return;
 		}
 
-		if (listFocusVisible || isFocusVisibleComputed) {
+		if (listFocusVisible || isFocusVisibleComputed()) {
 			isHovered = false;
 		}
 	});
@@ -309,7 +300,7 @@
 		} else if (!disableFocusHandling) {
 			applyPointerFocusState();
 			requestAnimationFrame(() => {
-				if (isHovered && !isDisabledComputed) {
+				if (isHovered && !isDisabledComputed()) {
 					applyPointerFocusState();
 				}
 			});
@@ -317,7 +308,7 @@
 	}
 
 	function handleClick(event: MouseEvent) {
-		if (isDisabledComputed) return;
+		if (isDisabledComputed()) return;
 
 		const label = getResolvedTextValue();
 
@@ -352,7 +343,7 @@
 	}
 
 	function handleFocus() {
-		if (isDisabledComputed) return;
+		if (isDisabledComputed()) return;
 		isFocusVisible = suppressNextFocusVisible ? false : shouldShowFocusVisible(elementRef);
 		suppressNextFocusVisible = false;
 		if (isFocusVisible) {
@@ -379,7 +370,7 @@
 			listboxCtx.setFocusVisible(false);
 		}
 
-		if (isDisabledComputed) {
+		if (isDisabledComputed()) {
 			event.preventDefault();
 			clearPressedState();
 			return;
@@ -435,7 +426,7 @@
 	}
 
 	function handlePointerEnter(event: PointerEvent) {
-		if (isDisabledComputed) return;
+		if (isDisabledComputed()) return;
 
 		trackInteractionModality(event, elementRef);
 		if (!disableFocusHandling) {
@@ -457,7 +448,7 @@
 	}
 
 	function handleMouseEnter(event: MouseEvent) {
-		if (!isDisabledComputed) {
+		if (!isDisabledComputed()) {
 			trackInteractionModality(event, elementRef);
 			isHovered = true;
 			isFocusVisible = false;
@@ -487,7 +478,7 @@
 		// time the event reaches this row, the row can be gone, with its state torn down.
 		if (!elementRef?.isConnected) return;
 		trackInteractionModality(event, elementRef);
-		if (isFocusedComputed) {
+		if (isFocusedComputed()) {
 			isHovered = false;
 			isFocusVisible = true;
 			if (!disableFocusHandling) {
@@ -504,7 +495,7 @@
 
 		if (!key) return;
 
-		if (isDisabledComputed) {
+		if (isDisabledComputed()) {
 			event.preventDefault();
 			clearPressedState();
 			return;
@@ -526,7 +517,7 @@
 
 		if (!key) return;
 
-		if (isDisabledComputed) {
+		if (isDisabledComputed()) {
 			event.preventDefault();
 			clearPressedState();
 			return;
@@ -546,7 +537,7 @@
 
 		// Prevent focus stealing when used in ComboBox (disableFocusHandling=true)
 		// This keeps the focus on the input while allowing click selection
-		if (isDisabledComputed) {
+		if (isDisabledComputed()) {
 			event.preventDefault();
 			clearPressedState();
 			return;
@@ -572,20 +563,20 @@
 <div
 	bind:this={elementRef}
 	role="option"
-	id={uniqueId}
+	id={customId ?? `listbox-item-${id}`}
 	class={className}
-	tabindex={disableFocusHandling ? undefined : isFocusedComputed ? 0 : -1}
-	aria-selected={isSelected}
-	aria-disabled={isDisabledComputed || undefined}
+	tabindex={disableFocusHandling ? undefined : isFocusedComputed() ? 0 : -1}
+	aria-selected={isSelected()}
+	aria-disabled={isDisabledComputed() || undefined}
 	data-navigation-item={!disableFocusHandling || undefined}
 	data-item-id={id}
 	data-item-id-type={typeof id === 'number' ? 'number' : 'string'}
-	data-selected={isSelected || undefined}
-	data-disabled={isDisabledComputed || undefined}
-	data-focused={isFocusedComputed || undefined}
-	data-focus-visible={showFocusVisible || undefined}
-	data-hovered={showHovered || undefined}
-	data-pressed={isPressedComputed || undefined}
+	data-selected={isSelected() || undefined}
+	data-disabled={isDisabledComputed() || undefined}
+	data-focused={isFocusedComputed() || undefined}
+	data-focus-visible={showFocusVisible() || undefined}
+	data-hovered={showHovered() || undefined}
+	data-pressed={isPressedComputed() || undefined}
 	onpointerdown={handlePointerDown}
 	onpointerup={handlePointerUp}
 	onpointerover={handlePointerOver}
