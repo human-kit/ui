@@ -10,7 +10,7 @@ type ToggleRegistration = {
 	value: ToggleGroupValue;
 	isDisabled: boolean;
 	element?: HTMLButtonElement | null;
-	owner?: symbol;
+	owner?: object;
 };
 
 export type CreateToggleGroupContextOptions = {
@@ -31,7 +31,7 @@ export type ToggleGroupContext = {
 	focusedValue: ToggleGroupValue | null;
 	registerToggle: (
 		value: ToggleGroupValue,
-		options: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: symbol }
+		options: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: object }
 	) => void;
 	unregisterToggle: (value: ToggleGroupValue) => void;
 	setLive: (live: boolean) => void;
@@ -276,7 +276,7 @@ export function createToggleGroupContext(
 
 	function registerToggle(
 		value: ToggleGroupValue,
-		registerOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: symbol }
+		registerOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: object }
 	) {
 		const existingToggle = toggles.get(value);
 		const isExisting = existingToggle !== undefined;
