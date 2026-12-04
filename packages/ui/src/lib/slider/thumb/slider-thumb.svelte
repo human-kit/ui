@@ -290,6 +290,8 @@
 {/snippet}
 
 {#snippet thumbClient()}
+	<!-- The native input inside is the control; the element only starts a drag. -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class={host.sync(className)}
 		style={resolvedStyle()}

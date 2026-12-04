@@ -58,6 +58,9 @@
 </script>
 
 {#snippet partClient()}
+	<!-- The thumb is the control: a click on the label only moves the focus to it, and the
+		keyboard reaches the thumb directly. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<span
 		{id}
 		class={host.sync(className)}

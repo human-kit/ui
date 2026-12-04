@@ -63,6 +63,8 @@
 </script>
 
 {#snippet partClient()}
+	<!-- A pointer press on the track moves a thumb; the keyboard works on the thumbs. -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class={host.sync(className)}
 		style={resolvedStyle}
