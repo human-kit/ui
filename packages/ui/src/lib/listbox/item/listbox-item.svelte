@@ -118,6 +118,12 @@
 		scrollOnFocus = false,
 		isParentDisabled = false,
 		pressed: pressedOverride,
+		onpointerover,
+		onpointerout,
+		onmouseover,
+		onmouseout,
+		onfocusin,
+		onfocusout,
 		...restProps
 	}: ListBoxItemProps = $props();
 
@@ -388,8 +394,44 @@
 		clearPressedState();
 	}
 
-	function handlePointerCancel() {
-		clearPressedState();
+	// `enter`/`leave` and `focus`/`blur` are read from `over`/`out` and `focusin`/`focusout`, which
+	// Svelte delegates to one listener at the root of the app: an item adds no listener of its own.
+	// The `pointercancel` that ends a press is seen on `window` (see `handleGlobalPointerEnd`).
+	type Handler = ((event: Event) => void) | null | undefined;
+
+	function crossesBoundary(event: MouseEvent) {
+		const related = event.relatedTarget as Node | null;
+		return !related || !elementRef?.contains(related);
+	}
+
+	function handlePointerOver(event: PointerEvent) {
+		(onpointerover as Handler)?.(event);
+		if (crossesBoundary(event)) handlePointerEnter(event);
+	}
+
+	function handlePointerOut(event: PointerEvent) {
+		(onpointerout as Handler)?.(event);
+		if (crossesBoundary(event)) handlePointerLeave();
+	}
+
+	function handleMouseOver(event: MouseEvent) {
+		(onmouseover as Handler)?.(event);
+		if (crossesBoundary(event)) handleMouseEnter(event);
+	}
+
+	function handleMouseOut(event: MouseEvent) {
+		(onmouseout as Handler)?.(event);
+		if (crossesBoundary(event)) handleMouseLeave();
+	}
+
+	function handleFocusIn(event: FocusEvent) {
+		(onfocusin as Handler)?.(event);
+		if (event.target === elementRef) handleFocus();
+	}
+
+	function handleFocusOut(event: FocusEvent) {
+		(onfocusout as Handler)?.(event);
+		if (event.target === elementRef) handleBlur();
 	}
 
 	function handlePointerEnter(event: PointerEvent) {
@@ -546,18 +588,17 @@
 	data-pressed={isPressedComputed || undefined}
 	onpointerdown={handlePointerDown}
 	onpointerup={handlePointerUp}
-	onpointercancel={handlePointerCancel}
-	onpointerenter={handlePointerEnter}
-	onpointerleave={handlePointerLeave}
+	onpointerover={handlePointerOver}
+	onpointerout={handlePointerOut}
 	onmousedown={handleMouseDown}
 	onmouseup={handleMouseUp}
 	onclick={handleClick}
 	onkeydown={handleKeydown}
 	onkeyup={handleKeyup}
-	onfocus={handleFocus}
-	onblur={handleBlur}
-	onmouseenter={handleMouseEnter}
-	onmouseleave={handleMouseLeave}
+	onfocusin={handleFocusIn}
+	onfocusout={handleFocusOut}
+	onmouseover={handleMouseOver}
+	onmouseout={handleMouseOut}
 	{...restProps}
 >
 	{#if children}
