@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ButtonRoot } from '../../button/index.js';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import { useTooltipContext } from '../root/context.js';
 	import type { TooltipTriggerProps, TooltipTriggerRenderState } from '../types.js';
 
@@ -31,10 +32,16 @@
 	}
 
 	// One object whose property reads the current state, instead of a derived object per trigger.
-	const renderState: TooltipTriggerRenderState = {
+	// It also hands the `children` snippet to `hostContent`, which renders a different snippet
+	// too, without a block per trigger.
+	const renderState: TooltipTriggerRenderState & ContentHost = {
 		get open() {
 			return ctx.isOpen;
-		}
+		},
+		get content() {
+			return children as ContentHost['content'];
+		},
+		connect() {}
 	};
 </script>
 
@@ -51,5 +58,5 @@
 	data-tooltip-trigger="true"
 	data-state={ctx.isOpen ? 'open' : 'closed'}
 >
-	{@render children?.(renderState)}
+	{@render hostContent(renderState)}
 </ButtonRoot>
