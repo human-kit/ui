@@ -1,3 +1,5 @@
+import { BROWSER } from 'esm-env';
+
 type ImportMetaWithEnv = ImportMeta & {
 	readonly env?: {
 		readonly DEV?: boolean;
@@ -6,6 +8,12 @@ type ImportMetaWithEnv = ImportMeta & {
 
 export const browser = typeof window !== 'undefined' && typeof document !== 'undefined';
 export const dev = (import.meta as ImportMetaWithEnv).env?.DEV ?? false;
+/**
+ * Whether this is a server render. A constant that the bundler picks by the `browser` export
+ * condition, as it picks the runtime of Svelte: a client build drops the code that only the
+ * server runs (the copy of an element with a spread, say).
+ */
+export const ssr = !BROWSER;
 
 /**
  * Whether the platform uses Cmd where the rest use Ctrl.

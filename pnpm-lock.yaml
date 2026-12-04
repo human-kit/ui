@@ -184,6 +184,9 @@ importers:
       '@floating-ui/dom':
         specifier: ^1.7.4
         version: 1.7.6
+      esm-env:
+        specifier: ^1.2.2
+        version: 1.2.2
       svelte:
         specifier: ^5.0.0
         version: 5.57.3(@typescript-eslint/types@8.62.1)
