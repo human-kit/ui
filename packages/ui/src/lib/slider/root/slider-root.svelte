@@ -14,6 +14,26 @@
 		'data-focus-within',
 		'data-focus-visible'
 	]);
+
+	// The `reset` of a form does not bubble: one listener on the document, in the capture phase,
+	// serves every slider, and calls those whose inputs belong to the form.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the listener reads it
+	const resetHandlers = new Set<(form: EventTarget | null) => void>();
+
+	function handleDocumentReset(event: Event) {
+		for (const handler of resetHandlers) handler(event.target);
+	}
+
+	function watchFormReset(handler: (form: EventTarget | null) => void) {
+		if (resetHandlers.size === 0) document.addEventListener('reset', handleDocumentReset, true);
+		resetHandlers.add(handler);
+		return () => {
+			resetHandlers.delete(handler);
+			if (resetHandlers.size === 0) {
+				document.removeEventListener('reset', handleDocumentReset, true);
+			}
+		};
+	}
 </script>
 
 <script lang="ts">
@@ -329,34 +349,32 @@
 		draggingIndex = null;
 	}
 
-	$effect(() => {
-		if (!disabled && !readonly) return;
-		stopDrag();
-		if (disabled) {
-			focusedIndex = null;
-			focusVisible = false;
-		}
-	});
-
-	$effect(() => () => stopDrag());
-
 	// --- Form reset -------------------------------------------------------------------------
 
+	function handleFormReset(form: EventTarget | null) {
+		if (!form || thumbs.get(0)?.inputRef()?.form !== form) return;
+		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
+		queueMicrotask(() => {
+			if (initialValues.every((initial, index) => initial === currentValues[index])) return;
+			publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
+		});
+	}
+
+	// One effect per slider: a disabled or read-only slider ends its drag, and a disabled one
+	// drops its focus; the slider follows the reset of its form; an unmount ends the drag.
 	$effect(() => {
-		const firstInput = thumbs.get(0)?.inputRef();
-		const formElement = firstInput?.form;
-		if (!formElement) return;
-
-		const handleFormReset = () => {
-			// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-			queueMicrotask(() => {
-				if (initialValues.every((initial, index) => initial === currentValues[index])) return;
-				publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
-			});
+		if (disabled || readonly) {
+			untrack(stopDrag);
+			if (disabled) {
+				focusedIndex = null;
+				focusVisible = false;
+			}
+		}
+		const stopWatching = watchFormReset(handleFormReset);
+		return () => {
+			stopWatching();
+			stopDrag();
 		};
-
-		formElement.addEventListener('reset', handleFormReset);
-		return () => formElement.removeEventListener('reset', handleFormReset);
 	});
 
 	// --- Thumbs and focus -------------------------------------------------------------------
