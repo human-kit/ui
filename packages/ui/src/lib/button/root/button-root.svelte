@@ -135,7 +135,7 @@
 		rest: RestOwner['rest'] = null;
 		element: HTMLButtonElement | null = null;
 		readonly props: ButtonProps;
-		readonly #generatedId: string;
+		readonly generatedId: string;
 		readonly #bind: (element: HTMLButtonElement | null) => void;
 		// What the element shows, to touch only what changed. -1: nothing applied yet.
 		#view = -1;
@@ -151,7 +151,7 @@
 		) {
 			super();
 			this.props = props;
-			this.#generatedId = generatedId;
+			this.generatedId = generatedId;
 			this.#bind = bind;
 		}
 
@@ -194,7 +194,7 @@
 			return !!this.props.pending;
 		}
 
-		#typeFor(pending: boolean) {
+		typeFor(pending: boolean) {
 			const type = this.props.type;
 			return type === 'submit' && pending ? 'button' : (type ?? 'button');
 		}
@@ -218,8 +218,8 @@
 				(this.pressed ? 16 : 0) |
 				(this.focused ? 32 : 0) |
 				(this.focusVisible ? 64 : 0);
-			const id = props.id ?? this.#generatedId;
-			const type = this.#typeFor(pending);
+			const id = props.id ?? this.generatedId;
+			const type = this.typeFor(pending);
 			const element = this.element;
 			if (element) {
 				if (id !== this.#id) element.setAttribute('id', (this.#id = id));
@@ -244,26 +244,6 @@
 			return disabled && !focusable;
 		}
 
-		/** The attributes that the server renders: the same that `sync` applies on the client. */
-		get serverAttributes(): Record<string, unknown> {
-			const props = this.props;
-			const pending = this.pending;
-			const disabled = this.disabled;
-			const focusable = !!props.focusableWhenDisabled;
-			return {
-				...serverRest(props, OWN_PROPS),
-				id: props.id ?? this.#generatedId,
-				type: this.#typeFor(pending),
-				disabled: disabled && !focusable,
-				'aria-disabled': pending || (disabled && focusable) ? 'true' : undefined,
-				'aria-busy': pending ? 'true' : undefined,
-				'data-button-root': 'true',
-				'data-disabled': disabled || undefined,
-				'data-pending': pending || undefined,
-				'data-pressed': this.pressed || undefined
-			};
-		}
-
 		// Announces the change to pending through the shared live region of the document: a region
 		// per button was an element per button, and broke the required children of a tablist.
 		#announce(pending: boolean) {
@@ -285,12 +265,35 @@
 			}
 		}
 	}
+
+	/**
+	 * The attributes that the server renders: the same that `sync` applies on the client. A
+	 * function rather than a getter, so that a client build drops it with the server snippet.
+	 */
+	function serverAttributes(button: ButtonState): Record<string, unknown> {
+		const props = button.props;
+		const pending = button.pending;
+		const disabled = button.disabled;
+		const focusable = !!props.focusableWhenDisabled;
+		return {
+			...serverRest(props, OWN_PROPS),
+			id: props.id ?? button.generatedId,
+			type: button.typeFor(pending),
+			disabled: disabled && !focusable,
+			'aria-disabled': pending || (disabled && focusable) ? 'true' : undefined,
+			'aria-busy': pending ? 'true' : undefined,
+			'data-button-root': 'true',
+			'data-disabled': disabled || undefined,
+			'data-pending': pending || undefined,
+			'data-pressed': button.pressed || undefined
+		};
+	}
 </script>
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 
 	type ButtonRootProps = Omit<
 		HTMLButtonAttributes,
@@ -339,9 +342,10 @@
 	const button = new ButtonState(props as ButtonProps, generatedId, (node) => (element = node));
 
 	// The client renders the button without a spread (see `syncRest`); the server renders the
-	// same attributes with one. A client build drops the server copy. Both snippets take the
+	// same attributes with one. `BROWSER` is a constant of the build, read here rather than
+	// through another module so that a bundler can drop the server copy. Both snippets take the
 	// state as their argument, so Svelte makes them once for every button, not once per button.
-	const render = ssr ? serverButton : clientButton;
+	const render = BROWSER ? clientButton : serverButton;
 </script>
 
 {#snippet clientButton(button: ButtonState)}
@@ -364,7 +368,7 @@
 {/snippet}
 
 {#snippet serverButton(button: ButtonState)}
-	<button {...button.serverAttributes}
+	<button {...serverAttributes(button)}
 		>{@render (button.content as Snippet<[ButtonRenderState]> | undefined)?.(button)}</button
 	>
 {/snippet}

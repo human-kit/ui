@@ -129,7 +129,7 @@
 		#current = $state(false);
 		// Set the first time `selected` has a value, after which the toggle follows it.
 		#synced: boolean;
-		readonly #generatedId: string;
+		readonly generatedId: string;
 		// The `selected` prop: read it with no argument, write it with one.
 		readonly #selected: (next?: boolean) => boolean | undefined;
 		readonly #bind: (element: HTMLButtonElement | null) => void;
@@ -151,7 +151,7 @@
 		) {
 			this.props = props;
 			this.group = group;
-			this.#generatedId = generatedId;
+			this.generatedId = generatedId;
 			this.#selected = selected;
 			this.#bind = bind;
 			const initial = untrack(() => selected());
@@ -243,7 +243,7 @@
 			return (this.view & DISABLED) !== 0;
 		}
 
-		#tabIndexFor(view: number): number | null | undefined {
+		tabIndexFor(view: number): number | null | undefined {
 			return this.#inGroup() ? (view & TABBABLE ? 0 : -1) : this.props.tabindex;
 		}
 
@@ -259,7 +259,7 @@
 			if (view & DISABLED) view &= ~(PRESSED | HOVERED);
 			const element = this.element;
 			if (element) {
-				const id = props.id ?? this.#generatedId;
+				const id = props.id ?? this.generatedId;
 				if (id !== this.#id) element.setAttribute('id', (this.#id = id));
 				const value = props.value === undefined ? undefined : `${props.value}`;
 				if (value !== this.#value) {
@@ -267,7 +267,7 @@
 					else element.setAttribute('value', value);
 					this.#value = value;
 				}
-				const tabIndex = this.#tabIndexFor(view);
+				const tabIndex = this.tabIndexFor(view);
 				const tabindex = tabIndex == null ? undefined : `${tabIndex}`;
 				if (tabindex !== this.#tabindex) {
 					if (tabindex === undefined) element.removeAttribute('tabindex');
@@ -289,32 +289,6 @@
 				syncRest(this, element, props, OWN_PROPS);
 			}
 			return (view & DISABLED) !== 0;
-		}
-
-		/** The attributes that the server renders: the same that `sync` applies on the client. */
-		get serverAttributes(): Record<string, unknown> {
-			const props = this.props;
-			const view = this.view;
-			const tabIndex = this.#tabIndexFor(view);
-			const shown = (bit: number) => ((view & DISABLED) === 0 && (view & bit) !== 0) || undefined;
-			return {
-				...serverRest(props, OWN_PROPS),
-				id: props.id ?? this.#generatedId,
-				type: 'button',
-				value: props.value,
-				disabled: (view & DISABLED) !== 0,
-				'aria-pressed': view & SELECTED ? 'true' : 'false',
-				'data-toggle-root': 'true',
-				'data-selected': (view & SELECTED) !== 0 || undefined,
-				'data-unselected': (view & SELECTED) === 0 || undefined,
-				'data-pressed': shown(PRESSED),
-				'data-disabled': (view & DISABLED) !== 0 || undefined,
-				'data-hovered': shown(HOVERED),
-				'data-focused': (view & FOCUSED) !== 0 || undefined,
-				'data-focus-visible': (view & FOCUS_VISIBLE) !== 0 || undefined,
-				'data-grouped': this.group ? true : undefined,
-				tabindex: tabIndex ?? undefined
-			};
 		}
 
 		#setFlag(flag: number, on: boolean) {
@@ -481,12 +455,41 @@
 			}
 		}
 	}
+
+	/**
+	 * The attributes that the server renders: the same that `sync` applies on the client. A
+	 * function rather than a getter, so that a client build drops it with the server snippet.
+	 */
+	function serverAttributes(toggle: ToggleState): Record<string, unknown> {
+		const props = toggle.props;
+		const view = toggle.view;
+		const tabIndex = toggle.tabIndexFor(view);
+		const shown = (bit: number) => ((view & DISABLED) === 0 && (view & bit) !== 0) || undefined;
+		return {
+			...serverRest(props, OWN_PROPS),
+			id: props.id ?? toggle.generatedId,
+			type: 'button',
+			value: props.value,
+			disabled: (view & DISABLED) !== 0,
+			'aria-pressed': view & SELECTED ? 'true' : 'false',
+			'data-toggle-root': 'true',
+			'data-selected': (view & SELECTED) !== 0 || undefined,
+			'data-unselected': (view & SELECTED) === 0 || undefined,
+			'data-pressed': shown(PRESSED),
+			'data-disabled': (view & DISABLED) !== 0 || undefined,
+			'data-hovered': shown(HOVERED),
+			'data-focused': (view & FOCUSED) !== 0 || undefined,
+			'data-focus-visible': (view & FOCUS_VISIBLE) !== 0 || undefined,
+			'data-grouped': toggle.group ? true : undefined,
+			tabindex: tabIndex ?? undefined
+		};
+	}
 </script>
 
 <script lang="ts">
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { onDestroy } from 'svelte';
-	import { ssr } from '../../internal/environment.js';
+	import { BROWSER } from 'esm-env';
 	import { getToggleGroupContext } from '../../toggle-group/root/context.svelte.js';
 
 	type ToggleRootProps = Omit<
@@ -572,9 +575,10 @@
 	}
 
 	// The client renders the button without a spread (see `syncRest`); the server renders the
-	// same attributes with one. A client build drops the server copy. Both snippets take the
+	// same attributes with one. `BROWSER` is a constant of the build, read here rather than
+	// through another module so that a bundler can drop the server copy. Both snippets take the
 	// state as their argument, so Svelte makes them once for every toggle, not once per toggle.
-	const render = ssr ? serverToggle : clientToggle;
+	const render = BROWSER ? clientToggle : serverToggle;
 </script>
 
 {#snippet clientToggle(toggle: ToggleState)}
@@ -597,7 +601,7 @@
 {/snippet}
 
 {#snippet serverToggle(toggle: ToggleState)}
-	<button {...toggle.serverAttributes}
+	<button {...serverAttributes(toggle)}
 		>{@render (toggle.content as Snippet<[ToggleRenderState]> | undefined)?.(toggle)}</button
 	>
 {/snippet}
