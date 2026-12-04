@@ -21,7 +21,7 @@
 	import { SLIDER_MAXIMUM, SLIDER_MINIMUM, localize } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
-	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -69,65 +69,55 @@
 	$effect(() => registration.unregister);
 
 	const value = $derived(ctx.values[index] ?? ctx.min);
-	const percent = $derived(ctx.getPercent(value));
-	const text = $derived(ctx.formatValue(value));
-	const valueText = $derived(ctx.getValueText(value, index));
-	const dragging = $derived(ctx.draggingIndex === index);
-	const focused = $derived(ctx.focusedIndex === index);
-	const focusVisible = $derived(focused && ctx.isFocusVisible);
-	const active = $derived(ctx.activeIndex === index);
+	// Computed when an attribute reads them, not kept per thumb.
+	const percent = () => ctx.getPercent(value);
+	const text = () => ctx.formatValue(value);
+	const valueText = () => ctx.getValueText(value, index);
+	const dragging = () => ctx.draggingIndex === index;
+	const focused = () => ctx.focusedIndex === index;
+	const focusVisible = () => focused() && ctx.isFocusVisible;
+	const active = () => ctx.activeIndex === index;
 
 	// Two thumbs with the same name are two sliders the screen reader cannot tell apart. A range
 	// of two gets "Minimum" and "Maximum" when the consumer gives no name of its own.
-	const defaultLabel = $derived.by(() => {
+	const defaultLabel = () => {
 		if (ctx.values.length !== 2) return undefined;
 		return localize($localeStore, index === 0 ? SLIDER_MINIMUM : SLIDER_MAXIMUM);
-	});
-	const ownLabel = $derived(ariaLabel ?? (ariaLabelledBy ? undefined : defaultLabel));
-	const ownLabelSource = $derived(ariaLabelledBy ?? (ownLabel ? inputId : null));
+	};
+	const ownLabel = () => ariaLabel ?? (ariaLabelledBy ? undefined : defaultLabel());
+	const ownLabelSource = () => ariaLabelledBy ?? (ownLabel() ? inputId : null);
 	// The name of the group: the label, the ids the consumer gave, or the root element itself
 	// when it carries an `aria-label`.
-	const groupLabelSource = $derived(
-		ctx.ariaLabelledBy ?? ctx.labelId ?? (ctx.ariaLabel ? ctx.rootId : null)
-	);
-	const inputAriaLabel = $derived(
-		ownLabel ?? (groupLabelSource === ctx.rootId ? ctx.ariaLabel : undefined)
-	);
-	const inputLabelledBy = $derived.by(() => {
-		if (!ownLabelSource) {
-			return groupLabelSource && groupLabelSource !== ctx.rootId ? groupLabelSource : undefined;
+	const groupLabelSource = () =>
+		ctx.ariaLabelledBy ?? ctx.labelId ?? (ctx.ariaLabel ? ctx.rootId : null);
+	const inputAriaLabel = () =>
+		ownLabel() ?? (groupLabelSource() === ctx.rootId ? ctx.ariaLabel : undefined);
+	const inputLabelledBy = () => {
+		if (!ownLabelSource()) {
+			return groupLabelSource() && groupLabelSource() !== ctx.rootId
+				? groupLabelSource()
+				: undefined;
 		}
-		return groupLabelSource ? `${ownLabelSource} ${groupLabelSource}` : ownLabelSource;
-	});
-
-	// The native input keeps the value: a screen reader reads it from there, and a form sends it.
-	$effect(() => {
-		if (!inputRef) return;
-		const nextValue = String(value);
-		if (inputRef.value !== nextValue) inputRef.value = nextValue;
-	});
+		return groupLabelSource() ? `${ownLabelSource()} ${groupLabelSource()}` : ownLabelSource();
+	};
 
 	// The focus ring must appear when a pointer press is followed by a key press, and the
-	// modality alone changes there: no focus event fires to re-read it.
-	watchFocusVisible({
-		isFocused: () => focused,
-		element: () => inputRef,
-		set: (visible) => ctx.setFocusVisible(visible)
-	});
+	// modality alone changes there: no focus event fires to re-read it. Followed from the focus
+	// to the blur, without an effect per thumb.
+	let stopFocusVisible: (() => void) | null = null;
 
-	const positionStyle = $derived.by(() => {
+	const positionStyle = () => {
 		if (ctx.orientation === 'vertical') {
-			return `position: absolute; bottom: ${percent}%; left: 50%; translate: -50% 50%;`;
+			return `position: absolute; bottom: ${percent()}%; left: 50%; translate: -50% 50%;`;
 		}
 		// A physical `left`, because the `translate` that centers the thumb is physical too.
-		const left = ctx.isRtl ? 100 - percent : percent;
+		const left = ctx.isRtl ? 100 - percent() : percent();
 		return `position: absolute; left: ${left}%; top: 50%; translate: -50% -50%;`;
-	});
+	};
 	// The thumb the user touched last draws above the others: two thumbs at the same value
 	// would hide the one that just moved.
-	const resolvedStyle = $derived(
-		`${positionStyle} touch-action: none;${active ? ' z-index: 1;' : ''}${style ? ` ${style}` : ''}`
-	);
+	const resolvedStyle = () =>
+		`${positionStyle()} touch-action: none;${active() ? ' z-index: 1;' : ''}${style ? ` ${style}` : ''}`;
 
 	// The keyboard reports `onChange` on each key press, and `onChangeEnd` one time at the
 	// release, thus a held key does not report an end on each repeat.
@@ -183,7 +173,7 @@
 		// The native input would step on its own, in its own amounts.
 		event.preventDefault();
 		trackInteractionModality(event, inputRef);
-		if (focused) ctx.setFocusVisible(true);
+		if (focused()) ctx.setFocusVisible(true);
 		if (ctx.isReadOnly) return;
 
 		if (absolute !== null) {
@@ -214,14 +204,22 @@
 		inputRef.value = String(ctx.values[index] ?? ctx.min);
 	}
 
+	// Bound to `focusin` and `focusout`: the input has no descendants, so they are its focus and
+	// blur, and Svelte delegates them instead of adding two listeners per thumb.
 	function handleFocus() {
 		ctx.setThumbFocus(index, true);
 		ctx.setFocusVisible(shouldShowFocusVisible(inputRef));
+		stopFocusVisible?.();
+		if (inputRef) {
+			stopFocusVisible = followFocusVisible(inputRef, (visible) => ctx.setFocusVisible(visible));
+		}
 	}
 
 	function handleBlur(event: FocusEvent) {
 		// A key still held when the focus leaves has no release to wait for.
 		commitKeyboard(event);
+		stopFocusVisible?.();
+		stopFocusVisible = null;
 		ctx.setThumbFocus(index, false);
 	}
 
@@ -234,7 +232,13 @@
 		ctx.startDrag(event, index);
 	}
 
-	const renderState = $derived<SliderThumbRenderState>({ value, text, index, dragging, focused });
+	const renderState = $derived<SliderThumbRenderState>({
+		value,
+		text: text(),
+		index,
+		dragging: dragging(),
+		focused: focused()
+	});
 
 	// The client renders the thumb without a spread or a binding (see `ElementHost`); the server
 	// renders a spread. `BROWSER` is a constant of the build, read here so that a bundler drops
@@ -265,9 +269,9 @@
 		disabled={ctx.isDisabled}
 		aria-orientation={ctx.orientation}
 		aria-valuenow={value}
-		aria-valuetext={valueText}
-		aria-label={inputAriaLabel}
-		aria-labelledby={inputLabelledBy}
+		aria-valuetext={valueText()}
+		aria-label={inputAriaLabel()}
+		aria-labelledby={inputLabelledBy()}
 		aria-describedby={ctx.ariaDescribedBy}
 		aria-readonly={ctx.isReadOnly || undefined}
 		aria-invalid={ctx.isInvalid || undefined}
@@ -277,8 +281,8 @@
 		onkeydown={handleKeyDown}
 		onkeyup={handleKeyUp}
 		oninput={handleInput}
-		onfocus={handleFocus}
-		onblur={handleBlur}
+		onfocusin={handleFocus}
+		onfocusout={handleBlur}
 	/>
 	{#if children}
 		{@render (children as Snippet<[SliderThumbRenderState]>)(renderState)}
@@ -288,16 +292,16 @@
 {#snippet thumbClient()}
 	<div
 		class={host.sync(className)}
-		style={resolvedStyle}
+		style={resolvedStyle()}
 		data-slider-thumb="true"
 		data-index={index}
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}
 		data-readonly={ctx.isReadOnly || undefined}
 		data-invalid={ctx.isInvalid || undefined}
-		data-dragging={dragging || undefined}
-		data-focused={focused || undefined}
-		data-focus-visible={focusVisible || undefined}
+		data-dragging={dragging() || undefined}
+		data-focused={focused() || undefined}
+		data-focus-visible={focusVisible() || undefined}
 		onpointerdown={handlePointerDown}
 	>
 		{@render hostContent(host)}
@@ -308,16 +312,16 @@
 	<div
 		{...restProps}
 		class={className}
-		style={resolvedStyle}
+		style={resolvedStyle()}
 		data-slider-thumb="true"
 		data-index={index}
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}
 		data-readonly={ctx.isReadOnly || undefined}
 		data-invalid={ctx.isInvalid || undefined}
-		data-dragging={dragging || undefined}
-		data-focused={focused || undefined}
-		data-focus-visible={focusVisible || undefined}
+		data-dragging={dragging() || undefined}
+		data-focused={focused() || undefined}
+		data-focus-visible={focusVisible() || undefined}
 		onpointerdown={handlePointerDown}
 	>
 		{@render content()}
