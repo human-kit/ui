@@ -9,3 +9,4 @@ Progress and Avatar mount faster, with less memory and less code.
 - Avatar: avatars that show the same image share one load. A page with the same picture many times makes one request and one update for all of them, instead of one per avatar.
 - `Progress.Label` follows a new `id`: the bar's `aria-labelledby` takes it.
 - The parts no longer render an empty `class` attribute when you pass no `class`.
+- `Progress.Root` treats a `min` or `max` of `null` as not set, like `undefined`.
