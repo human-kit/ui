@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
 	import type { ToastProviderProps } from '../types.js';
 	import { setToastProviderContext, type ToastProviderContext } from './context.js';
 	import {
@@ -41,7 +40,11 @@
 	let focused = $state(false);
 	let tapped = $state(false);
 	let viewportElement = $state<HTMLElement | null>(null);
-	const heights = new SvelteMap<string, number>();
+	// A plain map behind one version signal, rather than a reactive map: the stack reads every
+	// height anyway, and the toasts on the screen are few.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- tracked through `heightsVersion`.
+	const heights = new Map<string, number>();
+	let heightsVersion = $state(0);
 	let focusAfterCloseHandler: ((id: string) => void) | null = null;
 
 	const context: ToastProviderContext = {
@@ -62,6 +65,7 @@
 			return viewportElement;
 		},
 		get heights() {
+			void heightsVersion;
 			return heights;
 		},
 		setHovering(value) {
@@ -79,10 +83,9 @@
 		// `untrack` because the root measures from an effect: reading the map here would make
 		// that effect depend on what it writes.
 		setHeight(id, height) {
-			untrack(() => {
-				if (height === null) heights.delete(id);
-				else if (heights.get(id) !== height) heights.set(id, height);
-			});
+			if (height === null ? !heights.delete(id) : heights.get(id) === height) return;
+			if (height !== null) heights.set(id, height);
+			untrack(() => heightsVersion++);
 		},
 		focusAfterClose(id) {
 			focusAfterCloseHandler?.(id);

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { readable } from 'svelte/store';
+	import { onDestroy, untrack } from 'svelte';
 	import {
 		TOAST_MULTIPLE_NOTIFICATIONS,
 		TOAST_NOTIFICATIONS,
@@ -53,9 +52,11 @@
 	const ctx = useToastProviderContext('Toast.Viewport');
 	const manager = ctx.manager;
 
-	const localeContext = useLocaleContextOptional();
-	const emptyLocaleStore = readable<string | undefined>(undefined);
-	const localeStore = localeContext?.locale ?? emptyLocaleStore;
+	// Subscribed by hand rather than with `$store`: the store runtime is weight that a page without
+	// a `LocaleProvider` never needs. A store gives its value at once, on the server too.
+	let locale = $state<string | undefined>();
+	const stopLocale = useLocaleContextOptional()?.locale.subscribe((value) => (locale = value));
+	if (stopLocale) onDestroy(stopLocale);
 
 	let regionRef: HTMLDivElement | null = $state(null);
 	// Where the focus was before `F6` or a click moved it into the region, thus a close can send
@@ -69,11 +70,11 @@
 	const count = $derived(manager.visibleToasts.filter((toast) => toast.status !== 'ending').length);
 	const ariaLabel = $derived.by(() => {
 		if (ariaLabelProp) return ariaLabelProp;
-		if (count === 1) return localize($localeStore, TOAST_ONE_NOTIFICATION);
+		if (count === 1) return localize(locale, TOAST_ONE_NOTIFICATION);
 		if (count > 1) {
-			return localize($localeStore, TOAST_MULTIPLE_NOTIFICATIONS, { count });
+			return localize(locale, TOAST_MULTIPLE_NOTIFICATIONS, { count });
 		}
-		return localize($localeStore, TOAST_NOTIFICATIONS);
+		return localize(locale, TOAST_NOTIFICATIONS);
 	});
 
 	$effect(() => {

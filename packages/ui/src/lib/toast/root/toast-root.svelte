@@ -132,9 +132,9 @@
 		const node = rootRef;
 		if (!node || typeof ResizeObserver === 'undefined') return;
 		const id = toast.id;
-		const measure = () => ctx.setHeight(id, node.offsetHeight);
-		measure();
-		const observer = new ResizeObserver(measure);
+		// Read from the observer only. It reports the first size after the layout of the frame,
+		// still before the paint, so a read here at mount would force one more layout for nothing.
+		const observer = new ResizeObserver(() => ctx.setHeight(id, node.offsetHeight));
 		observer.observe(node);
 		return () => {
 			observer.disconnect();

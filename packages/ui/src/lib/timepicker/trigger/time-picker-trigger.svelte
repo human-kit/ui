@@ -1,7 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { ButtonRoot } from '../../button/index.js';
+	import {
+		ButtonInteraction,
+		FOCUSED,
+		FOCUS_VISIBLE,
+		HOVERED,
+		PRESSED,
+		forwardButtonEvent
+	} from '../../primitives/button-interaction.svelte.js';
 	import { useTimePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -17,6 +24,8 @@
 		class?: string;
 	};
 
+	const generatedId = $props.id();
+
 	let {
 		children,
 		class: className = '',
@@ -29,7 +38,6 @@
 	}: TimePickerTriggerProps = $props();
 
 	let buttonRef: HTMLButtonElement | null = $state(null);
-	let isFocused = $state(false);
 	const timePicker = useTimePickerContext();
 
 	$effect(() => {
@@ -49,20 +57,15 @@
 	});
 
 	function handleFocus() {
-		if (timePicker.isDisabled) {
-			isFocused = false;
-			return;
-		}
+		if (timePicker.isDisabled) return;
 		if (!buttonRef) return;
 		timePicker.setTriggerRef(buttonRef);
 		timePicker.setActiveSegment(null);
-		isFocused = true;
 		timePicker.syncFocusWithin();
 		timePicker.setFocusVisible(shouldShowFocusVisible(buttonRef));
 	}
 
 	function handleBlur() {
-		isFocused = false;
 		queueMicrotask(() => {
 			timePicker.syncFocusWithin();
 		});
@@ -98,31 +101,63 @@
 		event.preventDefault();
 		timePicker.focusLastSegment();
 	}
+
+	// The hover, press and focus state of a `Button.Root`, without its component: the trigger is
+	// never pending, and the full button is weight that every time picker would carry.
+	const interaction = new ButtonInteraction();
+	// The handlers of the trigger run first, then the one of the consumer, as they did through the
+	// props of `ButtonRoot`. An external handler is read at the event, not at the mount.
+	const ownHandlers: Record<string, unknown> = {
+		onmousedown: composeEventHandlers(handleMouseDown, (event) =>
+			onMouseDownExternal?.(event as never)
+		),
+		onkeydown: composeEventHandlers(handleKeydown, (event) => onKeydownExternal?.(event as never), {
+			skipExternalOnDefaultPrevented: true
+		}),
+		onclick: composeEventHandlers(handleClick, (event) => onClickExternal?.(event as never), {
+			skipExternalOnDefaultPrevented: true
+		})
+	};
+
+	function handleEvent(event: Event) {
+		interaction.update(event, timePicker.isDisabled, handleEvent);
+		forwardButtonEvent(`on${event.type}` in ownHandlers ? ownHandlers : restProps, event);
+	}
 </script>
 
 {#if !timePicker.isReadOnly}
-	<ButtonRoot
-		bind:element={buttonRef}
+	<button
+		{...restProps}
+		bind:this={buttonRef}
+		id={restProps.id ?? generatedId}
 		type="button"
 		disabled={timePicker.isDisabled}
 		class={className}
 		aria-haspopup="dialog"
 		aria-expanded={timePicker.open}
-		data-focused={isFocused || undefined}
-		data-focus-visible={isFocused && timePicker.focusVisible ? 'true' : undefined}
-		{...restProps}
-		onmousedown={composeEventHandlers(handleMouseDown, onMouseDownExternal ?? undefined)}
+		data-button-root="true"
+		data-disabled={timePicker.isDisabled || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !timePicker.isDisabled) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !timePicker.isDisabled) || undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !timePicker.isDisabled) ||
+			undefined}
 		onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
 		onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
-		onkeydown={composeEventHandlers(handleKeydown, onKeydownExternal ?? undefined, {
-			skipExternalOnDefaultPrevented: true
-		})}
-		onclick={composeEventHandlers(handleClick, onClickExternal ?? undefined, {
-			skipExternalOnDefaultPrevented: true
-		})}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
 	>
 		{#if children}
 			{@render children()}
 		{/if}
-	</ButtonRoot>
+	</button>
 {/if}
