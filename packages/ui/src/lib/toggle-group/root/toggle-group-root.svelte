@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { browser } from '../../internal/environment.js';
-	import { LateProps } from '../../primitives/late-props.js';
+	import { BROWSER } from 'esm-env';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import type { ToggleGroupRootProps } from '../types.js';
 	import { createToggleGroupContext, setToggleGroupContext } from './context.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
@@ -103,28 +104,31 @@
 		});
 	}
 
-	// An action rather than `bind:this` and an effect: one effect instead of three.
-	function setup(node: HTMLDivElement) {
-		element = node;
-		return {
-			destroy() {
-				element = null;
-			}
-		};
-	}
-
-	// Two copies of the root: with the spread of `restProps`, and without it when nothing is left
-	// to spread. Which copy is chosen at mount; an attribute whose name appears later (a parent
-	// spread that gains a key) reaches the plain copy through `late`, without a block to
-	// switch copies. The server always renders the spread.
-	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
-		? groupPlain
-		: groupWithSpread;
-	const late = new LateProps(
-		() => element,
-		() => restProps,
-		new Set()
-	);
+	// The element, its extra attributes and its content, in one object: the client renders the
+	// root without a spread and applies `restProps` by hand (see `syncRest`), from the template
+	// effect that sets its `id`; the content renders in the effect that hands over the element
+	// (see `hostContent`).
+	const NO_OWN_PROPS: ReadonlySet<string | symbol> = new Set();
+	const host: ContentHost & RestOwner & { node: Element | null; readonly id: string } = {
+		rest: null,
+		// The element, not reactive: the template effect must not track the `element` prop.
+		node: null,
+		get content() {
+			return children as ContentHost['content'];
+		},
+		connect(node) {
+			host.node = node;
+			element = node as HTMLDivElement | null;
+			// Gone for good, unless the same effect renders a new snippet right away.
+			if (!node && host.rest) queueMicrotask(() => host.node || stopRest(host));
+		},
+		get id() {
+			if (host.node) syncRest(host, host.node, restProps, NO_OWN_PROPS);
+			return instanceId;
+		}
+	};
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? groupClient : groupServer;
 
 	function getCurrentValue() {
 		return toggleGroup.focusedValue ?? toggleGroup.getFirstEnabledValue();
@@ -193,10 +197,9 @@
 	}
 </script>
 
-{#snippet groupWithSpread()}
+{#snippet groupServer()}
 	<div
 		{...restProps}
-		use:setup
 		id={instanceId}
 		role="group"
 		aria-label={ariaLabel}
@@ -206,20 +209,16 @@
 		data-orientation={toggleGroup.orientation}
 		data-disabled={toggleGroup.isDisabled || undefined}
 		data-multiple={toggleGroup.selectionMode === 'multiple' || undefined}
-		onkeydown={handleKeyDown}
-		onmousedown={handleMouseDown}
 	>
 		{@render children?.()}
 	</div>
 {/snippet}
 
-{#snippet groupPlain()}
+{#snippet groupClient()}
 	<!-- The group moves the focus between its toggles with the arrow keys (APG toolbar pattern). -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
-		use:setup
-		data-late-props={late.track}
-		id={instanceId}
+		id={host.id}
 		role="group"
 		aria-label={ariaLabel}
 		aria-labelledby={ariaLabelledby}
@@ -231,7 +230,7 @@
 		onkeydown={handleKeyDown}
 		onmousedown={handleMouseDown}
 	>
-		{@render children?.()}
+		{@render hostContent(host)}
 	</div>
 {/snippet}
 

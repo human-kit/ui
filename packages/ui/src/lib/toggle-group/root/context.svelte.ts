@@ -1,6 +1,7 @@
 import { getContext, setContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
+import { createGroupedToggle } from './grouped-toggle.svelte.js';
 
 export type ToggleGroupValue = string | number;
 export type ToggleGroupSelectionMode = 'single' | 'multiple';
@@ -60,6 +61,7 @@ export type ToggleGroupContext = {
 };
 
 const TOGGLE_GROUP_CONTEXT_KEY = Symbol('toggle-group');
+const GROUPED_TOGGLE_KEY = Symbol('toggle-group toggle');
 
 function valuesMatch(left: ToggleGroupValue, right: ToggleGroupValue) {
 	return Object.is(left, right);
@@ -513,9 +515,17 @@ export function createToggleGroupContext(
 }
 
 export function setToggleGroupContext(context: ToggleGroupContext) {
+	// The toggles of the group get their state from here, so that a toggle without a group does
+	// not load the code of a grouped one.
+	setContext(GROUPED_TOGGLE_KEY, createGroupedToggle);
 	return setContext(TOGGLE_GROUP_CONTEXT_KEY, context);
 }
 
 export function getToggleGroupContext() {
 	return getContext<ToggleGroupContext | undefined>(TOGGLE_GROUP_CONTEXT_KEY);
+}
+
+/** How a toggle in a group makes its state; set with the context of the group. */
+export function getGroupedToggleFactory() {
+	return getContext<typeof createGroupedToggle | undefined>(GROUPED_TOGGLE_KEY);
 }
