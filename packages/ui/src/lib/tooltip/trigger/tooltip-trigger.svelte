@@ -1,6 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { childrenAtMount } from '../../primitives/children-at-mount.svelte.js';
 	import { ButtonRoot } from '../../button/index.js';
 	import { useTooltipContext } from '../root/context.js';
 	import type { TooltipTriggerProps, TooltipTriggerRenderState } from '../types.js';
@@ -38,9 +36,6 @@
 			return ctx.isOpen;
 		}
 	};
-	// Read once, at mount: see `childrenAtMount`.
-	const content = childrenAtMount('Tooltip.Trigger', () => children) as
-		Snippet<[TooltipTriggerRenderState]> | undefined;
 </script>
 
 <ButtonRoot
@@ -56,5 +51,5 @@
 	data-tooltip-trigger="true"
 	data-state={ctx.isOpen ? 'open' : 'closed'}
 >
-	{@render content?.(renderState)}
+	{@render children?.(renderState)}
 </ButtonRoot>

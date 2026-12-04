@@ -6,6 +6,7 @@
 	import { Toggle } from '../toggle/index.js';
 	import { ToggleGroup } from '../toggle-group/index.js';
 	import { Tabs } from '../tabs/index.js';
+	import { Tooltip } from '../tooltip/index.js';
 
 	let { second = false }: { second?: boolean } = $props();
 </script>
@@ -30,10 +31,18 @@
 	</Tabs.Root>
 </div>
 
-<!-- A button reads its snippet once; `{#key}` mounts it again with the new one. -->
 <div id="button"><Button.Root children={second ? other : first} /></div>
-<div id="keyed">
-	{#key second}
-		<Button.Root children={second ? other : first} />
-	{/key}
+<div id="toggle"><Toggle.Root children={second ? other : first} /></div>
+<div id="tab">
+	<Tabs.Root defaultValue="one">
+		<Tabs.List aria-label="Tabs">
+			<Tabs.Tab value="one" children={second ? other : first} />
+		</Tabs.List>
+	</Tabs.Root>
+</div>
+<div id="trigger">
+	<Tooltip.Root>
+		<Tooltip.Trigger children={second ? other : first} />
+		<Tooltip.Content>Tip</Tooltip.Content>
+	</Tooltip.Root>
 </div>

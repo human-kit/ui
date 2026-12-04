@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-	import { childrenAtMount } from '../../primitives/children-at-mount.svelte.js';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import { onDestroy, untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
 	import { LateProps } from '../../primitives/late-props.js';
@@ -150,18 +150,16 @@
 		}
 	}
 
-	// An action rather than `bind:this`: one effect instead of two on every tab.
-	function setup(node: HTMLButtonElement) {
-		element = node;
-		return {
-			destroy() {
-				element = null;
-			}
-		};
-	}
-
-	// Read once, at mount: see `childrenAtMount`.
-	const content = childrenAtMount('Tabs.Tab', () => children);
+	// The children render inside the effect that hands the element to the tab (see
+	// `hostContent`): one effect for both, and a different snippet later renders too.
+	const host: ContentHost = {
+		get content() {
+			return children as ContentHost['content'];
+		},
+		connect(node) {
+			element = node as HTMLButtonElement | null;
+		}
+	};
 
 	// Two copies of the button: with the spread of `restProps`, and without it when nothing is left
 	// to spread. Which copy is chosen at mount; an attribute whose name appears later (a parent
@@ -180,7 +178,6 @@
 {#snippet tabWithSpread()}
 	<button
 		{...restProps}
-		use:setup
 		id={ids.tab}
 		type="button"
 		role="tab"
@@ -217,13 +214,12 @@
 		onfocusin={handleEvent}
 		onfocusout={handleEvent}
 	>
-		{@render content?.()}
+		{@render hostContent(host)}
 	</button>
 {/snippet}
 
 {#snippet tabPlain()}
 	<button
-		use:setup
 		data-late-props={late.track}
 		id={ids.tab}
 		type="button"
@@ -261,7 +257,7 @@
 		onfocusin={handleEvent}
 		onfocusout={handleEvent}
 	>
-		{@render content?.()}
+		{@render hostContent(host)}
 	</button>
 {/snippet}
 
