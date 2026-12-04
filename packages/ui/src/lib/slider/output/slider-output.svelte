@@ -1,4 +1,18 @@
+<script lang="ts" module>
+	// The attributes that the output renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'for',
+		'aria-live',
+		'data-slider-output',
+		'data-orientation',
+		'data-disabled'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderOutputProps, SliderOutputRenderState } from '../types.js';
@@ -26,20 +40,50 @@
 		return texts.join(', ');
 	});
 	const renderState = $derived<SliderOutputRenderState>({ values: ctx.values, texts, text });
+
+	// The client renders the output without a spread (see `ElementHost`); the server renders a
+	// spread. `BROWSER` is a constant of the build, read here so that a bundler drops the server
+	// copy.
+	const host = new ElementHost(
+		() => content,
+		() => restProps,
+		undefined,
+		OWN_PROPS
+	);
+	const render = BROWSER ? outputClient : outputServer;
 </script>
 
-<output
-	{...restProps}
-	for={ctx.thumbInputIds.join(' ')}
-	aria-live="off"
-	class={className}
-	data-slider-output="true"
-	data-orientation={ctx.orientation}
-	data-disabled={ctx.isDisabled || undefined}
->
+{#snippet content()}
 	{#if children}
 		{@render children(renderState)}
 	{:else}
 		{text}
 	{/if}
-</output>
+{/snippet}
+
+{#snippet outputClient()}
+	<output
+		for={ctx.thumbInputIds.join(' ')}
+		aria-live="off"
+		class={host.sync(className)}
+		data-slider-output="true"
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}>{@render hostContent(host)}</output
+	>
+{/snippet}
+
+{#snippet outputServer()}
+	<output
+		{...restProps}
+		for={ctx.thumbInputIds.join(' ')}
+		aria-live="off"
+		class={className}
+		data-slider-output="true"
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}
+	>
+		{@render content()}
+	</output>
+{/snippet}
+
+{@render render()}

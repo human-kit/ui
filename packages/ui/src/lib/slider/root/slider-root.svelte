@@ -1,4 +1,25 @@
+<script lang="ts" module>
+	// The attributes that the part renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'id',
+		'role',
+		'aria-labelledby',
+		'aria-label',
+		'data-slider-root',
+		'data-orientation',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-dragging',
+		'data-focus-within',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { dev } from '../../internal/environment.js';
@@ -71,10 +92,6 @@
 
 	type ThumbRegistration = { inputRef: () => HTMLInputElement | null };
 	const thumbs = new SvelteMap<number, ThumbRegistration>();
-
-	$effect(() => {
-		element = rootRef;
-	});
 
 	const resolvedStep = $derived(normalizeSliderStep(step));
 	const resolvedLargeStep = $derived(
@@ -522,24 +539,61 @@
 	// `aria-label`. A thumb with a name of its own points at the group too, thus the screen
 	// reader reads "Minimum, Price".
 	const groupLabelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		(node) => {
+			rootRef = node as HTMLDivElement | null;
+			element = rootRef;
+		},
+		OWN_PROPS
+	);
+	const render = BROWSER ? partClient : partServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	id={rootId}
-	role="group"
-	aria-labelledby={groupLabelledBy}
-	aria-label={groupLabelledBy ? undefined : ariaLabel}
-	class={className}
-	data-slider-root="true"
-	data-orientation={orientation}
-	data-disabled={disabled || undefined}
-	data-readonly={readonly || undefined}
-	data-invalid={invalid || undefined}
-	data-dragging={draggingIndex !== null || undefined}
-	data-focus-within={focusedIndex !== null || undefined}
-	data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet partClient()}
+	<div
+		id={host.sync(rootId)}
+		role="group"
+		aria-labelledby={groupLabelledBy}
+		aria-label={groupLabelledBy ? undefined : ariaLabel}
+		class={className}
+		data-slider-root="true"
+		data-orientation={orientation}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-invalid={invalid || undefined}
+		data-dragging={draggingIndex !== null || undefined}
+		data-focus-within={focusedIndex !== null || undefined}
+		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet partServer()}
+	<div
+		{...restProps}
+		id={rootId}
+		role="group"
+		aria-labelledby={groupLabelledBy}
+		aria-label={groupLabelledBy ? undefined : ariaLabel}
+		class={className}
+		data-slider-root="true"
+		data-orientation={orientation}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-invalid={invalid || undefined}
+		data-dragging={draggingIndex !== null || undefined}
+		data-focus-within={focusedIndex !== null || undefined}
+		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

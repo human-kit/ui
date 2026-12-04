@@ -1,4 +1,19 @@
+<script lang="ts" module>
+	// The attributes that the part renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-slider-track',
+		'data-orientation',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-dragging'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderTrackProps } from '../types.js';
 
@@ -19,16 +34,6 @@
 	}: SliderTrackProps = $props();
 
 	const ctx = useSliderContext('Slider.Track');
-	let trackRef: HTMLDivElement | null = $state(null);
-
-	$effect(() => {
-		element = trackRef;
-		ctx.setTrackRef(trackRef);
-		return () => {
-			ctx.setTrackRef(null);
-		};
-	});
-
 	// The consumer style comes last, thus it can replace the two defaults.
 	const resolvedStyle = $derived(
 		`position: relative; touch-action: none;${style ? ` ${style}` : ''}`
@@ -41,20 +46,53 @@
 		if (event.defaultPrevented) return;
 		ctx.startDrag(event);
 	}
+
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		(node) => {
+			element = node as HTMLDivElement | null;
+			ctx.setTrackRef(element);
+		},
+		OWN_PROPS
+	);
+	const render = BROWSER ? partClient : partServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={trackRef}
-	class={className}
-	style={resolvedStyle}
-	data-slider-track="true"
-	data-orientation={ctx.orientation}
-	data-disabled={ctx.isDisabled || undefined}
-	data-readonly={ctx.isReadOnly || undefined}
-	data-invalid={ctx.isInvalid || undefined}
-	data-dragging={ctx.draggingIndex !== null || undefined}
-	onpointerdown={handlePointerDown}
->
-	{@render children?.()}
-</div>
+{#snippet partClient()}
+	<div
+		class={host.sync(className)}
+		style={resolvedStyle}
+		data-slider-track="true"
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-dragging={ctx.draggingIndex !== null || undefined}
+		onpointerdown={handlePointerDown}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet partServer()}
+	<div
+		{...restProps}
+		class={className}
+		style={resolvedStyle}
+		data-slider-track="true"
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-dragging={ctx.draggingIndex !== null || undefined}
+		onpointerdown={handlePointerDown}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

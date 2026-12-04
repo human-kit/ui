@@ -1,4 +1,22 @@
+<script lang="ts" module>
+	// The attributes that the thumb renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-slider-thumb',
+		'data-index',
+		'data-orientation',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-dragging',
+		'data-focused',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { SLIDER_MAXIMUM, SLIDER_MINIMUM, localize } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
@@ -37,7 +55,8 @@
 	const ctx = useSliderContext('Slider.Thumb');
 	const localeStore = getLocaleContext()?.locale;
 
-	let thumbRef: HTMLDivElement | null = $state(null);
+	// Not reactive: only the handlers read it.
+	let thumbRef: HTMLDivElement | null = null;
 	let inputRef: HTMLInputElement | null = $state(null);
 
 	const registration = ctx.registerThumb({
@@ -46,13 +65,6 @@
 	});
 	const index = registration.index;
 	const inputId = ctx.getThumbInputId(index);
-
-	$effect(() => {
-		element = thumbRef;
-		return () => {
-			element = null;
-		};
-	});
 
 	$effect(() => registration.unregister);
 
@@ -223,24 +235,23 @@
 	}
 
 	const renderState = $derived<SliderThumbRenderState>({ value, text, index, dragging, focused });
+
+	// The client renders the thumb without a spread or a binding (see `ElementHost`); the server
+	// renders a spread. `BROWSER` is a constant of the build, read here so that a bundler drops
+	// the server copy.
+	const host = new ElementHost(
+		() => content,
+		() => restProps,
+		(node) => {
+			thumbRef = node as HTMLDivElement | null;
+			element = thumbRef;
+		},
+		OWN_PROPS
+	);
+	const render = BROWSER ? thumbClient : thumbServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={thumbRef}
-	class={className}
-	style={resolvedStyle}
-	data-slider-thumb="true"
-	data-index={index}
-	data-orientation={ctx.orientation}
-	data-disabled={ctx.isDisabled || undefined}
-	data-readonly={ctx.isReadOnly || undefined}
-	data-invalid={ctx.isInvalid || undefined}
-	data-dragging={dragging || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
-	onpointerdown={handlePointerDown}
->
+{#snippet content()}
 	<input
 		bind:this={inputRef}
 		type="range"
@@ -272,4 +283,45 @@
 	{#if children}
 		{@render (children as Snippet<[SliderThumbRenderState]>)(renderState)}
 	{/if}
-</div>
+{/snippet}
+
+{#snippet thumbClient()}
+	<div
+		class={host.sync(className)}
+		style={resolvedStyle}
+		data-slider-thumb="true"
+		data-index={index}
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-dragging={dragging || undefined}
+		data-focused={focused || undefined}
+		data-focus-visible={focusVisible || undefined}
+		onpointerdown={handlePointerDown}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet thumbServer()}
+	<div
+		{...restProps}
+		class={className}
+		style={resolvedStyle}
+		data-slider-thumb="true"
+		data-index={index}
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-dragging={dragging || undefined}
+		data-focused={focused || undefined}
+		data-focus-visible={focusVisible || undefined}
+		onpointerdown={handlePointerDown}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+{@render render()}

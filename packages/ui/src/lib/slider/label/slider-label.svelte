@@ -1,4 +1,16 @@
+<script lang="ts" module>
+	// The attributes that the part renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-slider-label',
+		'data-orientation',
+		'data-disabled'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementHost } from '../../primitives/element-host.svelte.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderLabelProps } from '../types.js';
@@ -32,16 +44,42 @@
 		if (event.defaultPrevented || ctx.isDisabled) return;
 		ctx.focusThumb(0, 'pointer');
 	}
+
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	const host = new ElementHost(
+		() => children,
+		() => restProps,
+		undefined,
+		OWN_PROPS
+	);
+	const render = BROWSER ? partClient : partServer;
 </script>
 
-<span
-	{...restProps}
-	{id}
-	class={className}
-	data-slider-label="true"
-	data-orientation={ctx.orientation}
-	data-disabled={ctx.isDisabled || undefined}
-	onclick={handleClick}
->
-	{@render children?.()}
-</span>
+{#snippet partClient()}
+	<span
+		{id}
+		class={host.sync(className)}
+		data-slider-label="true"
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}
+		onclick={handleClick}>{@render hostContent(host)}</span
+	>
+{/snippet}
+
+{#snippet partServer()}
+	<span
+		{...restProps}
+		{id}
+		class={className}
+		data-slider-label="true"
+		data-orientation={ctx.orientation}
+		data-disabled={ctx.isDisabled || undefined}
+		onclick={handleClick}
+	>
+		{@render children?.()}
+	</span>
+{/snippet}
+
+{@render render()}
