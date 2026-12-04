@@ -51,26 +51,26 @@
 		if (props.textValue !== undefined) resolvedTextValue = props.textValue;
 	});
 
-	const query = $derived(ctx.inputValue);
-	const isDisabled = $derived(Boolean(props.disabled) || ctx.isDisabled);
+	// Plain functions rather than deriveds: each is cheap, and a derived per value per item is
+	// memory and mount time for a list that mounts every item at once.
+	const isDisabled = () => Boolean(props.disabled) || ctx.isDisabled;
 
 	// Visible when there is no query, filtering is disabled, the text value hasn't
 	// resolved yet (keep visible until mount resolves it), or the filter matches.
 	// A virtualized list renders only the rows that passed the root's filter.
 	const isVisible = $derived(
 		ctx.isVirtualized ||
-			!query.trim() ||
+			!ctx.inputValue.trim() ||
 			!effectiveTextValue ||
 			ctx.filter === null ||
-			ctx.filter(effectiveTextValue, query)
+			ctx.filter(effectiveTextValue, ctx.inputValue)
 	);
 
-	const isFocused = $derived(ctx.focusedItemId === id);
-	const isFocusVisible = $derived(isFocused && ctx.isFocusVisible);
-	const uniqueId = $derived(`autocomplete-item-${ctx.instanceId}-${id}`);
+	const isFocused = () => ctx.focusedItemId === id;
 
-	let isRegistered = $state(false);
-	let isVisibleRegistered = $state(false);
+	// Not reactive: only the registration below reads them.
+	let isRegistered = false;
+	let isVisibleRegistered = false;
 
 	// Register for navigation only while visible and enabled. Visible-item
 	// tracking additionally includes disabled items so Empty/Status match what
@@ -107,10 +107,10 @@
 	// effect during the mount flush makes Svelte re-run the blocks that read it (Empty,
 	// Status) eagerly, once per item, which cost more than the items themselves. The effect
 	// then finds everything registered and only follows later changes.
-	untrack(() => syncRegistration(isVisible, isDisabled, effectiveTextValue || String(id), id));
+	untrack(() => syncRegistration(isVisible, isDisabled(), effectiveTextValue || String(id), id));
 
 	$effect(() => {
-		syncRegistration(isVisible, isDisabled, effectiveTextValue || String(id), id);
+		syncRegistration(isVisible, isDisabled(), effectiveTextValue || String(id), id);
 	});
 
 	function handleResolvedTextValue(label: string) {
@@ -151,10 +151,10 @@
 		{id}
 		{...props}
 		textValue={props.textValue}
-		customId={uniqueId}
+		customId={`autocomplete-item-${ctx.instanceId}-${id}`}
 		disableFocusHandling={true}
-		isFocusedOverride={isFocused}
-		isFocusVisibleOverride={isFocusVisible}
+		isFocusedOverride={isFocused()}
+		isFocusVisibleOverride={isFocused() && ctx.isFocusVisible}
 		onItemSelect={handleSelect}
 		onResolvedTextValue={handleResolvedTextValue}
 		onItemHoverStart={handleHoverStart}
