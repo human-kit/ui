@@ -107,7 +107,7 @@
 	const interaction = new ButtonInteraction();
 	// The handlers of the trigger run first, then the one of the consumer, as they did through the
 	// props of `ButtonRoot`. An external handler is read at the event, not at the mount.
-	const ownHandlers: Record<string, (event: Event) => void> = {
+	const ownHandlers: Record<string, unknown> = {
 		onmousedown: composeEventHandlers(handleMouseDown, (event) =>
 			onMouseDownExternal?.(event as never)
 		),
