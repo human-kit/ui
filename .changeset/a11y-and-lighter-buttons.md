@@ -17,8 +17,7 @@ DOM changes you can observe:
 
 Behavior changes:
 
-- Button, Toggle, Tabs.Tab and Tooltip.Trigger read the `children` snippet once, when they mount: rendering it from the prop cost about a sixth of the mount time and of the memory of a button. The content of the snippet stays reactive; a different snippet that you pass later is not rendered, and in development the component logs a warning. To change the snippet, mount the component again, for example with `{#key}`. The roots of Dialog, Popover and Drawer, ToggleGroup and Tabs.Panel render a new snippet as before.
-- Button, Toggle, ToggleGroup, Tabs.Tab and Tabs.Panel render, when no attribute is left to spread at mount, a copy of their element that names each attribute and mounts faster. An attribute or handler whose name a parent spread adds later is still applied, and removed when the name goes away. The server always renders the spreading copy.
+- ToggleGroup, Tabs.Tab and Tabs.Panel render, when no attribute is left to spread at mount, a copy of their element that names each attribute and mounts faster. An attribute or handler whose name a parent spread adds later is still applied, and removed when the name goes away. The server always renders the spreading copy.
 - Button, Toggle, Tooltip.Trigger: the render state that the `children` snippet receives is one object whose properties always read the current state, instead of a new object on each change. Reading its properties in the snippet works as before.
 
 New:
