@@ -9,6 +9,7 @@ import {
 import ButtonTest from './button-test.svelte';
 import ButtonExpandedTest from './button-expanded-test.svelte';
 import ButtonCopiesTest from './button-copies-test.svelte';
+import ButtonRestTest from './button-rest-test.svelte';
 
 describe('Button.Root', () => {
 	it('renders a native button with default type button', () => {
@@ -290,6 +291,31 @@ describe('Button.Root', () => {
 			expect(spread.hasAttribute('title')).toBe(false);
 			await screen.getByRole('button', { name: 'Trigger' }).click();
 			await expect.poll(() => spread.getAttribute('title')).toBe('Close');
+		});
+	});
+
+	describe('the props that it passes on to the element', () => {
+		it('adds and removes handlers, properties and attachments that a parent spread changes', async () => {
+			const screen = render(ButtonRestTest);
+			const locator = screen.getByRole('button', { name: 'Rest' });
+			const button = locator.element() as HTMLButtonElement;
+			const log = () => document.querySelector('[data-testid="log"]')?.textContent;
+
+			expect(button.hasAttribute('tabindex')).toBe(false);
+			expect(button.hasAttribute('data-attached')).toBe(false);
+
+			await screen.rerender({ on: true });
+			await expect.poll(() => button.getAttribute('data-attached')).toBe('true');
+			expect(button.tabIndex).toBe(3);
+			expect(button.hidden).toBe(false);
+			await locator.click();
+			await expect.poll(log).toBe('attach,capture,click on');
+
+			await screen.rerender({ on: false });
+			await expect.poll(() => button.hasAttribute('data-attached')).toBe(false);
+			expect(button.hasAttribute('tabindex')).toBe(false);
+			await locator.click();
+			await expect.poll(log).toBe('attach,capture,click on,detach,click off');
 		});
 	});
 
