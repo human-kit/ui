@@ -1,94 +1,214 @@
-<script lang="ts">
-	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementPart } from '../../primitives/element-part.js';
-	import type { ToggleGroupRootProps } from '../types.js';
-	import { createToggleGroupContext, setToggleGroupContext } from './context.svelte.js';
+<script lang="ts" module>
+	import { untrack, type Snippet } from 'svelte';
+	import { writeBindable } from '../../primitives/bindable.js';
+	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import type {
+		ToggleGroupContext,
+		ToggleGroupOrientation,
+		ToggleGroupSelectionMode,
+		ToggleGroupValue
+	} from './context.svelte.js';
 
-	type ToggleGroupKeyboardEvent = KeyboardEvent & {
-		currentTarget: EventTarget & HTMLDivElement;
-	};
-	type ToggleGroupMouseEvent = MouseEvent & {
-		currentTarget: EventTarget & HTMLDivElement;
-	};
+	// The props that the group renders or handles itself; the others go to the element as they
+	// are (see `syncRest`). A prop named like an attribute the group renders does not replace it.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'children',
+		'id',
+		'class',
+		'value',
+		'defaultValue',
+		'onChange',
+		'selectionMode',
+		'disabled',
+		'orientation',
+		'disallowEmptySelection',
+		'element',
+		'context',
+		'onkeydown',
+		'onmousedown',
+		'role',
+		'aria-label',
+		'aria-labelledby',
+		'data-toggle-group-root',
+		'data-orientation',
+		'data-disabled',
+		'data-multiple'
+	]);
+
+	function toggleOf(event: Event) {
+		const target = event.target;
+		if (!(target instanceof Element)) return target;
+		return target.closest('[data-toggle-root="true"]') ?? target;
+	}
+
+	// The toggle group of an element, for the handlers that every group shares.
+	const GROUP = Symbol('toggle group');
+
+	/** The element of the group: its attributes, its props, and the props it hands the group. */
+	class GroupPart extends PlainPart {
+		readonly id: string;
+		readonly group: ToggleGroupContext;
+
+		constructor(props: Record<string | symbol, unknown>, id: string, group: ToggleGroupContext) {
+			super(props, OWN_PROPS);
+			this.id = id;
+			this.group = group;
+		}
+
+		connect(element: Element | null) {
+			super.connect(element);
+			if (element) (element as Element & { [GROUP]?: GroupPart })[GROUP] = this;
+			writeBindable(this.props, 'element', element);
+		}
+
+		attributes(): Attributes {
+			const props = this.props;
+			const group = this.group;
+			return {
+				id: this.id,
+				'aria-label': props['aria-label'],
+				'aria-labelledby': props['aria-labelledby'],
+				class: props.class || undefined,
+				'data-orientation': group.orientation,
+				'data-disabled': group.isDisabled,
+				'data-multiple': group.selectionMode === 'multiple'
+			};
+		}
+
+		sync() {
+			// The setters do nothing when the value is the same. They run untracked: what they
+			// read of the group's own state must not make the effect run again.
+			const props = this.props;
+			const selectionMode = (props.selectionMode ?? 'single') as ToggleGroupSelectionMode;
+			const disabled = !!props.disabled;
+			const orientation = (props.orientation ?? 'horizontal') as ToggleGroupOrientation;
+			const disallowEmptySelection = !!props.disallowEmptySelection;
+			const group = this.group;
+			untrack(() => {
+				group.setSelectionMode(selectionMode);
+				group.setDisabled(disabled);
+				group.setOrientation(orientation);
+				group.setDisallowEmptySelection(disallowEmptySelection);
+			});
+			super.sync();
+		}
+
+		#move(value: ToggleGroupValue | null) {
+			if (value === null) return;
+			this.group.setFocusVisible(true);
+			this.group.focusValue(value);
+		}
+
+		keydown(event: KeyboardEvent) {
+			(this.props.onkeydown as ((event: KeyboardEvent) => void) | undefined)?.(event);
+			if (event.defaultPrevented) return;
+
+			const group = this.group;
+			const toggle = toggleOf(event);
+			if (!group.isRegisteredElement(toggle)) return;
+
+			trackInteractionModality(event, toggle as HTMLElement | null);
+
+			if (group.isDisabled) return;
+
+			const currentValue = group.focusedValue ?? group.getFirstEnabledValue();
+			// In horizontal orientation the arrows are physical: under RTL the visual "next" toggle
+			// is the previous one in DOM order (APG).
+			const horizontal = group.orientation === 'horizontal';
+			const rtl = horizontal && isRtl(event.currentTarget as Element);
+			const key = event.key;
+			let next: ToggleGroupValue | null;
+			if (key === (horizontal ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown')) {
+				next = group.getNextEnabledValue(currentValue, 1);
+			} else if (key === (horizontal ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp')) {
+				next = group.getNextEnabledValue(currentValue, -1);
+			} else if (key === 'Home') {
+				next = group.getFirstEnabledValue();
+			} else if (key === 'End') {
+				next = group.getLastEnabledValue();
+			} else {
+				return;
+			}
+			event.preventDefault();
+			this.#move(next);
+		}
+
+		mousedown(event: MouseEvent) {
+			trackInteractionModality(event, toggleOf(event) as HTMLElement | null);
+			this.group.setFocusVisible(false);
+			(this.props.onmousedown as ((event: MouseEvent) => void) | undefined)?.(event);
+		}
+	}
+
+	function handleKeyDown(this: Element, event: KeyboardEvent) {
+		(this as Element & { [GROUP]?: GroupPart })[GROUP]?.keydown(event);
+	}
+
+	function handleMouseDown(this: Element, event: MouseEvent) {
+		(this as Element & { [GROUP]?: GroupPart })[GROUP]?.mousedown(event);
+	}
+</script>
+
+<script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import type { ToggleGroupRootProps } from '../types.js';
+	import { createToggleGroupContext, setToggleGroupContext } from './context.svelte.js';
 
 	const generatedId = $props.id();
 
+	// The bindable props are named only to declare them bindable. The group never assigns them,
+	// so Svelte makes no prop signal for them; the group writes the bindings itself (see
+	// `writeBindable`).
 	let {
-		id,
 		value = $bindable(),
-		defaultValue,
-		onChange,
-		// No defaults: a default makes Svelte wrap the prop in a signal of its own. The context
-		// applies them.
-		selectionMode,
-		disabled: disabledProp,
-		orientation,
-		disallowEmptySelection,
-		children,
-		class: className,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
-		onkeydown: onKeyDownExternal,
-		onmousedown: onMouseDownExternal,
-		// Named rather than left in `restProps`: a group always has a name, and without anything
-		// left to spread the root renders from the faster copy below.
-		'aria-label': ariaLabel,
-		'aria-labelledby': ariaLabelledby,
-		...restProps
+		...rest
 	}: ToggleGroupRootProps = $props();
 
-	const instanceId = untrack(() => id) ?? generatedId;
+	// The props object itself, not the rest proxy, as in `Toggle.Root`. The server gets a copy of
+	// the props without the bindable ones: it puts them back, to render their values.
+	// svelte-ignore state_referenced_locally
+	const ownProps = (
+		BROWSER ? rest.valueOf() : { ...rest, value, element, context }
+	) as ToggleGroupRootProps & Record<string | symbol, unknown>;
 
 	const toggleGroup = setToggleGroupContext(
-		createToggleGroupContext({
-			// `value` seeds the initial selection whenever it is supplied, bound or not.
-			initialValue: untrack(() => value) ?? untrack(() => defaultValue),
-			selectionMode: (() => selectionMode)(),
-			isDisabled: (() => disabledProp)(),
-			orientation: (() => orientation)(),
-			disallowEmptySelection: (() => disallowEmptySelection)(),
-			onValueChange: (nextValue) => {
-				// One path for both usages: with `bind:value` this reaches the parent, and
-				// without a binding the write stays local, so nothing here has to know
-				// which one the caller chose.
-				value = nextValue;
-				onChange?.(nextValue);
-			}
-		})
+		createToggleGroupContext(
+			untrack(() => ({
+				// `value` seeds the initial selection whenever it is supplied, bound or not.
+				initialValue: ownProps.value ?? ownProps.defaultValue,
+				selectionMode: ownProps.selectionMode,
+				isDisabled: ownProps.disabled,
+				orientation: ownProps.orientation,
+				disallowEmptySelection: ownProps.disallowEmptySelection,
+				onValueChange: (nextValue) => {
+					// With `bind:value` this reaches the parent; without a binding the group keeps
+					// the selection until the parent passes another `value`.
+					writeBindable(ownProps, 'value', nextValue);
+					ownProps.onChange?.(nextValue);
+				}
+			}))
+		)
 	);
 
-	context = toggleGroup;
+	writeBindable(ownProps, 'context', toggleGroup);
 
-	// One effect for the four setters, which do nothing when the value is the same, and for the
-	// live window of the group: an effect each cost five effects per group.
-	//
 	// The live window is the time in which a toggle disappearing is a real change rather than the
 	// group itself coming or going. `$effect.pre` because Svelte destroys an effect's children
 	// before running that effect's own teardown, so an `onDestroy` here would fire *after* every
 	// toggle had already unregistered: this one is created while the script runs, before the
 	// children exist, so it is first in destroy order and its cleanup lands ahead of theirs. On
 	// the server it never runs, which is right too — there the toggles unregister as the markup
-	// closes and nobody is listening any more. A change of a prop closes and opens the window
-	// again around the setters, with no unregistration in between.
-	//
-	// The setters run untracked: what they read of the group's own state must not make the
-	// effect run again.
+	// closes and nobody is listening any more.
 	$effect.pre(() => {
-		const nextSelectionMode = selectionMode ?? 'single';
-		const nextDisabled = disabledProp ?? false;
-		const nextOrientation = orientation ?? 'horizontal';
-		const nextDisallowEmptySelection = disallowEmptySelection ?? false;
-		untrack(() => {
-			toggleGroup.setSelectionMode(nextSelectionMode);
-			toggleGroup.setDisabled(nextDisabled);
-			toggleGroup.setOrientation(nextOrientation);
-			toggleGroup.setDisallowEmptySelection(nextDisallowEmptySelection);
-			toggleGroup.setLive(true);
-		});
+		toggleGroup.setLive(true);
 		return () => toggleGroup.setLive(false);
 	});
 
@@ -96,130 +216,37 @@
 	// not reactive — re-checking `value !== undefined` would switch this on the moment our
 	// own write-back defines it, and a `defaultValue`-only group would start following the
 	// echo of its own changes.
-	const adoptsValueProp = untrack(() => value !== undefined);
-
-	if (adoptsValueProp) {
+	if (untrack(() => ownProps.value !== undefined)) {
 		$effect(() => {
-			toggleGroup.setSelectedValues(value);
+			toggleGroup.setSelectedValues(ownProps.value);
 		});
 	}
 
-	// The client renders the root without a spread, a binding or a block for its content (see
-	// `ElementPart`), and applies `restProps` from the template effect that sets its `id`.
-	const NO_OWN_PROPS: ReadonlySet<string | symbol> = new Set();
-	// svelte-ignore state_referenced_locally
-	const host = new ElementPart(
-		restProps,
-		NO_OWN_PROPS,
-		undefined,
-		(node) => (element = node as HTMLDivElement | null),
-		() => children
-	);
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const part = new GroupPart(ownProps, untrack(() => ownProps.id) ?? generatedId, toggleGroup);
+
+	// The client renders the group without a spread (see `syncRest`); the server renders the
+	// same attributes with one. `BROWSER` is a constant of the build, read here so that a
+	// bundler drops the server copy.
 	const render = BROWSER ? groupClient : groupServer;
-
-	function getCurrentValue() {
-		return toggleGroup.focusedValue ?? toggleGroup.getFirstEnabledValue();
-	}
-
-	function moveFocus(value: ReturnType<typeof toggleGroup.getFirstEnabledValue>) {
-		if (value === null) return;
-		toggleGroup.setFocusVisible(true);
-		toggleGroup.focusValue(value);
-	}
-
-	function getEventToggleTarget(event: KeyboardEvent | MouseEvent) {
-		const target = event.target;
-		if (!(target instanceof Element)) return target;
-		return target.closest('[data-toggle-root="true"]') ?? target;
-	}
-
-	function handleKeyDown(event: ToggleGroupKeyboardEvent) {
-		onKeyDownExternal?.(event);
-		if (event.defaultPrevented) return;
-
-		const toggleTarget = getEventToggleTarget(event);
-		if (!toggleGroup.isRegisteredElement(toggleTarget)) return;
-
-		trackInteractionModality(event, toggleTarget as HTMLElement | null);
-
-		if (toggleGroup.isDisabled) return;
-
-		const currentValue = getCurrentValue();
-		// In horizontal orientation the arrows are physical: under RTL the
-		// visual "next" toggle is the previous one in DOM order (APG).
-		const horizontal = toggleGroup.orientation === 'horizontal';
-		const rtl = horizontal && isRtl(event.currentTarget);
-		const nextKeys = horizontal ? [rtl ? 'ArrowLeft' : 'ArrowRight'] : ['ArrowDown'];
-		const previousKeys = horizontal ? [rtl ? 'ArrowRight' : 'ArrowLeft'] : ['ArrowUp'];
-
-		if (nextKeys.includes(event.key)) {
-			event.preventDefault();
-			moveFocus(toggleGroup.getNextEnabledValue(currentValue, 1));
-			return;
-		}
-
-		if (previousKeys.includes(event.key)) {
-			event.preventDefault();
-			moveFocus(toggleGroup.getNextEnabledValue(currentValue, -1));
-			return;
-		}
-
-		if (event.key === 'Home') {
-			event.preventDefault();
-			moveFocus(toggleGroup.getFirstEnabledValue());
-			return;
-		}
-
-		if (event.key === 'End') {
-			event.preventDefault();
-			moveFocus(toggleGroup.getLastEnabledValue());
-		}
-	}
-
-	function handleMouseDown(event: ToggleGroupMouseEvent) {
-		const toggleTarget = getEventToggleTarget(event);
-		trackInteractionModality(event, toggleTarget as HTMLElement | null);
-		toggleGroup.setFocusVisible(false);
-		onMouseDownExternal?.(event);
-	}
 </script>
 
-{#snippet groupServer()}
-	<div
-		{...restProps}
-		id={instanceId}
-		role="group"
-		aria-label={ariaLabel}
-		aria-labelledby={ariaLabelledby}
-		class={className || undefined}
-		data-toggle-group-root="true"
-		data-orientation={toggleGroup.orientation}
-		data-disabled={toggleGroup.isDisabled || undefined}
-		data-multiple={toggleGroup.selectionMode === 'multiple' || undefined}
-	>
-		{@render children?.()}
-	</div>
-{/snippet}
-
-{#snippet groupClient()}
+{#snippet groupClient(part: GroupPart)}
 	<!-- The group moves the focus between its toggles with the arrow keys (APG toolbar pattern). -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
-		id={host.synced(instanceId)}
 		role="group"
-		aria-label={ariaLabel}
-		aria-labelledby={ariaLabelledby}
-		class={className || undefined}
 		data-toggle-group-root="true"
-		data-orientation={toggleGroup.orientation}
-		data-disabled={toggleGroup.isDisabled || undefined}
-		data-multiple={toggleGroup.selectionMode === 'multiple' || undefined}
 		onkeydown={handleKeyDown}
 		onmousedown={handleMouseDown}
 	>
-		{@render hostContent(host)}
+		{@render syncedContent(part)}
 	</div>
 {/snippet}
 
-{@render render()}
+{#snippet groupServer(part: GroupPart)}
+	<div {...part.serverAttributes({ role: 'group', 'data-toggle-group-root': 'true' })}>
+		{@render (part.props.children as Snippet | undefined)?.()}
+	</div>
+{/snippet}
+
+{@render render(part)}

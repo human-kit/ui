@@ -1,5 +1,4 @@
 import { getContext, setContext } from 'svelte';
-import { SvelteMap } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
 import { createGroupedToggle } from './grouped-toggle.svelte.js';
 
@@ -131,11 +130,16 @@ export function createToggleGroupContext(
 	// read would only add a dependency.
 	let isLive = false;
 
-	const toggles = new SvelteMap<ToggleGroupValue, ToggleRegistration>();
-	// A plain array and a signal that counts its changes: a `$state` array is a deep proxy, and
-	// every toggle that mounts read it through the proxy several times.
+	// A plain map and array, and a signal that counts their changes: a reactive map and a
+	// `$state` array cost code and memory, and every toggle that mounts read them several times.
+	// A toggle that registers again with its element changes neither (see `registerToggle`).
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const toggles = new Map<ToggleGroupValue, ToggleRegistration>();
 	const toggleOrder: ToggleGroupValue[] = [];
 	let orderVersion = $state(0);
+	// The count behind the signal, written without being read: a registration from an effect
+	// must not make that effect depend on the registry.
+	let registryChanges = 0;
 
 	function readOrder(): ToggleGroupValue[] {
 		void orderVersion;
@@ -311,10 +315,8 @@ export function createToggleGroupContext(
 			owner: registerOptions.owner
 		});
 
-		if (!isExisting) {
-			toggleOrder.push(value);
-			orderVersion += 1;
-		}
+		if (!isExisting) toggleOrder.push(value);
+		orderVersion = ++registryChanges;
 
 		if (focusedValue !== null && valuesMatch(focusedValue, value) && isToggleDisabled(value)) {
 			focusedValue = null;
@@ -345,10 +347,8 @@ export function createToggleGroupContext(
 		toggles.delete(value);
 
 		const index = toggleOrder.findIndex((toggleValue) => valuesMatch(toggleValue, value));
-		if (index >= 0) {
-			toggleOrder.splice(index, 1);
-			orderVersion += 1;
-		}
+		if (index >= 0) toggleOrder.splice(index, 1);
+		orderVersion = ++registryChanges;
 
 		if (focusedValue !== null && valuesMatch(focusedValue, value)) {
 			focusedValue = null;
@@ -457,7 +457,9 @@ export function createToggleGroupContext(
 	}
 
 	function isToggleDisabled(value: ToggleGroupValue) {
-		return isDisabled || Boolean(toggles.get(value)?.isDisabled);
+		if (isDisabled) return true;
+		void orderVersion;
+		return Boolean(toggles.get(value)?.isDisabled);
 	}
 
 	function isRegisteredElement(element: EventTarget | null) {
