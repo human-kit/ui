@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack } from 'svelte';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { dev } from '../../internal/environment.js';
 	import { SELECT_PLACEHOLDER, localize } from '../../internal/localized-strings.js';
@@ -77,8 +77,8 @@
 
 	// The text of every option that was ever in the DOM. A closed popover has no options in
 	// it, and the trigger still has to show what is selected.
-	const itemLabels = new SvelteMap<SelectKey, string>();
-	const resolvedDisabledKeys = new SvelteSet<SelectKey>();
+	const itemLabels = new VersionedMap<SelectKey, string>();
+	const resolvedDisabledKeys = new VersionedSet<SelectKey>();
 
 	$effect(() => {
 		element = rootRef;

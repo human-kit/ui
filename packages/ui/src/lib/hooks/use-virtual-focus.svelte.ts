@@ -27,7 +27,7 @@
  * ```
  */
 
-import { SvelteMap } from 'svelte/reactivity';
+import { VersionedMap } from '../primitives/versioned-collections.svelte.js';
 
 export type VirtualFocusOptions = {
 	/** Unique ID prefix for item identification */
@@ -84,7 +84,7 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 	// Internal state
 	let focusedId: string | number | null = $state(null);
 	let itemIds: (string | number)[] = $state([]);
-	const itemLabels = new SvelteMap<string | number, string>();
+	const itemLabels = new VersionedMap<string | number, string>();
 	let pendingFocusDirection: 'first' | 'last' | null = $state(null);
 	let cachedItemOrder: (string | number)[] | null = $state(null);
 	// Tracks the scheduled consumption of a pending 'last' direction (see register).

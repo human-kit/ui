@@ -1,5 +1,5 @@
 import { setContext, getContext } from 'svelte';
-import { SvelteSet } from 'svelte/reactivity';
+import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 import {
 	createKeyboardNavigation,
 	type KeyboardNavigationReturn,
@@ -190,8 +190,9 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 	const getSelectionMode = () => options.selectionMode ?? 'single';
 	const getSelectionBehavior = () => options.selectionBehavior ?? 'toggle';
 
-	// SvelteSet so runtime mutations are tracked by item-level $derived reads.
-	const disabledKeys = new SvelteSet(options.disabledKeys ?? []);
+	// Reactive, so runtime mutations are tracked by item-level reads.
+	const disabledKeys = new VersionedSet<string | number>();
+	for (const key of options.disabledKeys ?? []) disabledKeys.add(key);
 	const items = new Map<string | number, { textValue?: string; element?: HTMLElement }>();
 
 	let selectedKeys = new Set<string | number>(options.initialSelection ?? []);
