@@ -38,8 +38,8 @@ export const TABBABLE = 256;
 
 export type Attributes = Record<string, unknown>;
 
-// The style of the hidden input, the same literal as in the client templates.
-const INPUT_STYLE =
+/** The style of the hidden input, the same literal as in the client templates. */
+export const INPUT_STYLE =
 	'position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;';
 
 /**

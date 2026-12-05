@@ -109,7 +109,13 @@
 	// for its life.
 	const checkboxGroup = getCheckboxGroupContext();
 	// svelte-ignore state_referenced_locally
-	const state = new CheckboxRootState(props.valueOf() as CheckboxProps, generatedId, checkboxGroup);
+	// The server gets a copy of the props without the bindable ones: it puts them back, to render
+	// their values.
+	const state = new CheckboxRootState(
+		(BROWSER ? props.valueOf() : { ...props, checked, indeterminate, element }) as CheckboxProps,
+		generatedId,
+		checkboxGroup
+	);
 	if (checkboxGroup) onDestroy(() => state.unregister());
 	setCheckboxContext(state);
 

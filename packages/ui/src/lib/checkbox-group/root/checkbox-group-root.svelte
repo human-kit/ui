@@ -101,7 +101,11 @@
 
 	// The props object itself, not the rest proxy, as in `Toggle.Root`.
 	// svelte-ignore state_referenced_locally
-	const ownProps = rest.valueOf() as CheckboxGroupRootProps & Record<string | symbol, unknown>;
+	// The server gets a copy of the props without the bindable ones: it puts them back, to render
+	// their values.
+	const ownProps = (
+		BROWSER ? rest.valueOf() : { ...rest, value, element, context }
+	) as CheckboxGroupRootProps & Record<string | symbol, unknown>;
 
 	const checkboxGroup = setCheckboxGroupContext(
 		createCheckboxGroupContext(

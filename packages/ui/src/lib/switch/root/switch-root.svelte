@@ -103,7 +103,12 @@
 	// The props object itself, not the rest proxy, as in `Toggle.Root`: the switch reads every
 	// prop from it, as it is, for its life.
 	// svelte-ignore state_referenced_locally
-	const state = new SwitchState(props.valueOf() as SwitchProps, generatedId);
+	// The server gets a copy of the props without the bindable ones: it puts them back, to render
+	// their values.
+	const state = new SwitchState(
+		(BROWSER ? props.valueOf() : { ...props, checked, element }) as SwitchProps,
+		generatedId
+	);
 	setSwitchContext(state);
 
 	// The client renders the switch without a spread (see `syncRest`); the server renders the

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import SwitchTest from './switch-test.svelte';
+import SwitchControlledTest from './switch-controlled-test.svelte';
 
 function tagOf(source: string, marker: string) {
 	const markerIndex = source.indexOf(marker);
@@ -48,5 +49,12 @@ describe('Switch SSR', () => {
 		expect(root).toContain('data-unchecked="true"');
 		expect(root).toContain('data-disabled="true"');
 		expect(root).not.toContain('tabindex');
+	});
+
+	it('renders a checked state that the parent passes', () => {
+		const bound = render(SwitchTest, { props: { checked: true } });
+		expect(tagOf(bound.body, 'data-switch-root="true"')).toContain('aria-checked="true"');
+		const controlled = render(SwitchControlledTest);
+		expect(tagOf(controlled.body, 'data-switch-root="true"')).toContain('aria-checked="false"');
 	});
 });

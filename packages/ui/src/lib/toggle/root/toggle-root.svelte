@@ -83,9 +83,10 @@
 
 	const toggleGroup = getToggleGroupContext();
 	// The props object itself, not the rest proxy, as in `Button.Root`: the toggle reads every
-	// prop from it, as it is, for its life.
+	// prop from it, as it is, for its life. The server gets a copy of the props without the
+	// bindable ones: it puts them back, to render their values.
 	// svelte-ignore state_referenced_locally
-	const ownProps = props.valueOf() as ToggleProps;
+	const ownProps = (BROWSER ? props.valueOf() : { ...props, selected, element }) as ToggleProps;
 	const toggle = toggleGroup
 		? getGroupedToggleFactory()!(toggleGroup, ownProps, generatedId)
 		: new ToggleState(ownProps, generatedId);
