@@ -373,12 +373,18 @@
 		return itemTransition(element, params, options);
 	}
 
+	// `|global` also plays the exit when something around the tree removes it (a page that
+	// changes, an `{#if}`), and that exit holds the old markup on screen until it ends. Only a
+	// row that the tree itself takes away animates: a closed branch or a removed item is gone
+	// from the visible nodes, while a tree that is torn down still lists all of its rows.
 	function rowLeave(
 		element: Element,
 		params: undefined,
 		options: { direction: 'in' | 'out' | 'both' }
 	): TransitionConfig {
 		if (!itemTransition) return {};
+		const id = String(nodeId);
+		if (tree.getVisibleNodes().some((visible) => String(visible.id) === id)) return {};
 		return itemTransition(element, params, options);
 	}
 </script>

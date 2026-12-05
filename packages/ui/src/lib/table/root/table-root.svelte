@@ -620,6 +620,12 @@
 >
 
 <style>
+	/* A column with a width of its own makes the layout fixed, as the inline style does once
+	   hydrated. The server's markup has only this rule: its columns register after the tag. */
+	:global(table[role='grid']:has(> thead > tr > th[data-table-column-width='true'])) {
+		table-layout: fixed;
+	}
+
 	:global(table[role='grid']:has([data-table-column-resizer='true'])) {
 		table-layout: fixed;
 		width: 100%;

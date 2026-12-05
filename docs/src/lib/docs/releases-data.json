@@ -1,7 +1,39 @@
 [
 	{
+		"version": "1.9.5",
+		"date": "2026-12-03T23:24:44.730Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 194,
+						"prUrl": "https://github.com/human-kit/ui/pull/194",
+						"html": "<p>OverflowRow: when <code>items</code> change, the row keeps its layout and its overflow chip until the hidden copy measures again. Before, the row showed every item for one pass and then made a new chip, so the focus or an open tooltip on the chip went away. An item that has no width yet counts as an item that does not fit.</p>\n<p>Tree: a row does not play its <code>itemTransition</code> exit when something around the tree removes the tree, for example a page change or an <code>{#if}</code> block. Before, the exit held the old markup on the screen, and after a client navigation the tree could stay on the new page.</p>\n<p>Table: a column with a width of its own now makes the table layout fixed in the server markup too. Before, only hydration set the fixed layout, so the server table had different widths from the hydrated table.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.9.4",
+		"date": "2026-12-02T12:08:19-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 192,
+						"prUrl": "https://github.com/human-kit/ui/pull/192",
+						"html": "<p>OverflowRow: the row shows its measured layout at the first paint of a server-rendered page. An inline script after the row measures the server markup before the browser paints it. The script hides the items that do not fit and shows the correct chip. The server markup holds a hidden chip for each possible count, so the snippet must be render-pure. The row sets <code>data-measured</code> when it has a measure, thus a style for the page without JavaScript can use it.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.9.3",
-		"date": "2026-12-02T13:27:20.613Z",
+		"date": "2026-12-02T10:31:17-03:00",
 		"sections": [
 			{
 				"type": "Patch",
