@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.11.0",
+		"date": "2026-12-05T22:35:45.519Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 198,
+						"prUrl": "https://github.com/human-kit/ui/pull/198",
+						"html": "<p>Add <code>DataGrid</code>, a headless data grid for large collections. It has the same parts as <code>Table</code>, and <code>Table</code> does not change.</p>\n<ul>\n<li><code>DataGrid</code> uses <code>div</code> elements with ARIA grid roles, not native table elements.</li>\n<li>A cell is a light element, and the root listens once for the events of all of its cells.</li>\n<li>The grid writes one CSS width rule for each column through the CSSOM, thus a resize changes one rule.</li>\n<li>Virtualized rows have an absolute position, and a cell registers with fewer effects.</li>\n<li>A <code>span</code> filler cell fills the space at the end of a row.</li>\n<li>The column resizer sets <code>touch-action</code> only on coarse pointers.</li>\n<li>The <code>./datagrid</code> entry point exports the parts, and the package root exports <code>DataGrid</code>.</li>\n</ul>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.10.0",
-		"date": "2026-12-05T20:22:16.820Z",
+		"date": "2026-12-05T17:31:06-03:00",
 		"sections": [
 			{
 				"type": "Minor",
