@@ -1,13 +1,12 @@
+<script lang="ts" module>
+	import { writeBindable } from '../../primitives/bindable.js';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import { serverButton } from '../root/server-parts.svelte';
+	import { ToastButtonPart } from '../root/toast-button.svelte.js';
+</script>
+
 <script lang="ts">
-	import {
-		ButtonInteraction,
-		FOCUSED,
-		FOCUS_VISIBLE,
-		HOVERED,
-		PRESSED,
-		forwardButtonEvent
-	} from '../../primitives/button-interaction.svelte.js';
-	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
+	import { BROWSER } from 'esm-env';
 	import { useToastContext } from '../root/context.js';
 	import type { ToastCloseProps } from '../types.js';
 
@@ -17,52 +16,40 @@
 	 * Put it outside `Toast.Content`, thus the announcement of the toast does not read it. Give
 	 * it a name, in its text or in `aria-label`. A swipe never starts on it.
 	 */
-	let {
-		children,
-		class: className = '',
-		element = $bindable<HTMLButtonElement | null>(null),
-		...restProps
-	}: ToastCloseProps = $props();
+	// `element` is named only to declare it bindable: `writeBindable` writes the binding.
+	let { element = $bindable(), ...props }: ToastCloseProps = $props();
 
 	const ctx = useToastContext('Toast.Close');
-	const swipeIgnore = { [SWIPE_IGNORE_ATTRIBUTE]: '' };
-	// The hover, press and focus state of a `Button.Root`, without its component: a toast mounts
-	// and leaves often, and the pending state and announcements of the full button never apply.
-	const interaction = new ButtonInteraction();
-
-	function handleEvent(event: Event) {
-		interaction.update(event, !!restProps.disabled, handleEvent);
-		// The handler of the consumer runs first, and can prevent the press.
-		forwardButtonEvent(restProps, event);
-		if (event.type === 'click' && !event.defaultPrevented) ctx.close();
-	}
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as Record<string | symbol, unknown>;
+	const part = new ToastButtonPart(
+		own,
+		'data-toast-close',
+		[],
+		() => ctx.close(),
+		(node) => writeBindable(own, 'element', node)
+	);
+	const render = BROWSER ? clientButton : serverButton;
 </script>
 
-<button
-	{...restProps}
-	{...swipeIgnore}
-	bind:this={element}
-	type="button"
-	class={className}
-	data-button-root="true"
-	data-toast-close="true"
-	data-disabled={restProps.disabled || undefined}
-	data-hovered={((interaction.flags & HOVERED) !== 0 && !restProps.disabled) || undefined}
-	data-pressed={((interaction.flags & PRESSED) !== 0 && !restProps.disabled) || undefined}
-	data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-	data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !restProps.disabled) ||
-		undefined}
-	onclick={handleEvent}
-	onkeydown={handleEvent}
-	onkeyup={handleEvent}
-	onpointerdown={handleEvent}
-	onpointerup={handleEvent}
-	onpointerover={handleEvent}
-	onpointerout={handleEvent}
-	onmousedown={handleEvent}
-	onmouseup={handleEvent}
-	onfocusin={handleEvent}
-	onfocusout={handleEvent}
->
-	{@render children?.()}
-</button>
+{#snippet clientButton(part: ToastButtonPart)}
+	<button
+		type="button"
+		data-button-root="true"
+		data-toast-close="true"
+		data-hk-swipe-ignore=""
+		onclick={part.handleEvent}
+		onkeydown={part.handleEvent}
+		onkeyup={part.handleEvent}
+		onpointerdown={part.handleEvent}
+		onpointerup={part.handleEvent}
+		onpointerover={part.handleEvent}
+		onpointerout={part.handleEvent}
+		onmousedown={part.handleEvent}
+		onmouseup={part.handleEvent}
+		onfocusin={part.handleEvent}
+		onfocusout={part.handleEvent}>{@render syncedContent(part)}</button
+	>
+{/snippet}
+
+{@render render(part)}
