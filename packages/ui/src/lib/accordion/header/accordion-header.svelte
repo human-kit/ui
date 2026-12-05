@@ -26,8 +26,6 @@
 	const accordion = useAccordionContext();
 	const item = useAccordionItemContext();
 
-	const tag = () => `h${level}`;
-
 	const open = () => accordion.isOpen(item.value);
 	const disabled = () => accordion.isItemDisabled(item.value);
 
@@ -50,7 +48,8 @@
 		spread. -->
 	{#if level === 3}
 		<h3
-			class={host.synced(className)}
+			class={className}
+			data-sync={host.sync}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -59,7 +58,8 @@
 		</h3>
 	{:else if level === 1}
 		<h1
-			class={host.synced(className)}
+			class={className}
+			data-sync={host.sync}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -68,7 +68,8 @@
 		</h1>
 	{:else if level === 2}
 		<h2
-			class={host.synced(className)}
+			class={className}
+			data-sync={host.sync}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -77,7 +78,8 @@
 		</h2>
 	{:else if level === 4}
 		<h4
-			class={host.synced(className)}
+			class={className}
+			data-sync={host.sync}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -86,7 +88,8 @@
 		</h4>
 	{:else if level === 5}
 		<h5
-			class={host.synced(className)}
+			class={className}
+			data-sync={host.sync}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -95,7 +98,8 @@
 		</h5>
 	{:else if level === 6}
 		<h6
-			class={host.synced(className)}
+			class={className}
+			data-sync={host.sync}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -106,16 +110,68 @@
 {/snippet}
 
 {#snippet partServer()}
-	<svelte:element
-		this={tag()}
-		{...restProps}
-		class={className}
-		data-accordion-header="true"
-		data-open={open() || undefined}
-		data-disabled={disabled() || undefined}
-	>
-		{@render children?.()}
-	</svelte:element>
+	<!-- The same blocks as on the client, so that hydration finds its markers. -->
+	{#if level === 3}
+		<h3
+			{...restProps}
+			class={className}
+			data-accordion-header="true"
+			data-open={open() || undefined}
+			data-disabled={disabled() || undefined}
+		>
+			{@render children?.()}
+		</h3>
+	{:else if level === 1}
+		<h1
+			{...restProps}
+			class={className}
+			data-accordion-header="true"
+			data-open={open() || undefined}
+			data-disabled={disabled() || undefined}
+		>
+			{@render children?.()}
+		</h1>
+	{:else if level === 2}
+		<h2
+			{...restProps}
+			class={className}
+			data-accordion-header="true"
+			data-open={open() || undefined}
+			data-disabled={disabled() || undefined}
+		>
+			{@render children?.()}
+		</h2>
+	{:else if level === 4}
+		<h4
+			{...restProps}
+			class={className}
+			data-accordion-header="true"
+			data-open={open() || undefined}
+			data-disabled={disabled() || undefined}
+		>
+			{@render children?.()}
+		</h4>
+	{:else if level === 5}
+		<h5
+			{...restProps}
+			class={className}
+			data-accordion-header="true"
+			data-open={open() || undefined}
+			data-disabled={disabled() || undefined}
+		>
+			{@render children?.()}
+		</h5>
+	{:else if level === 6}
+		<h6
+			{...restProps}
+			class={className}
+			data-accordion-header="true"
+			data-open={open() || undefined}
+			data-disabled={disabled() || undefined}
+		>
+			{@render children?.()}
+		</h6>
+	{/if}
 {/snippet}
 
 {@render render()}

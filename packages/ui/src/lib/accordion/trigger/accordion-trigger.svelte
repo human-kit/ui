@@ -223,7 +223,8 @@
 
 {#snippet triggerClient()}
 	<button
-		id={host.synced(triggerId())}
+		id={triggerId()}
+		data-sync={host.sync}
 		type="button"
 		aria-expanded={open() ? 'true' : 'false'}
 		aria-controls={panelId()}

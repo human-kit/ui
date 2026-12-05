@@ -104,7 +104,8 @@
 
 {#snippet partClient()}
 	<div
-		id={host.synced(instanceId)}
+		id={instanceId}
+		data-sync={host.sync}
 		class={className}
 		data-accordion-root="true"
 		data-orientation={currentOrientation}

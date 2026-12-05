@@ -64,7 +64,8 @@
 
 {#snippet partClient()}
 	<div
-		class={host.synced(className)}
+		class={className}
+		data-sync={host.sync}
 		data-accordion-item="true"
 		data-accordion-value={String(value)}
 		data-accordion-value-type={typeof value}
