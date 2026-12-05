@@ -1,11 +1,20 @@
+<script lang="ts" module>
+	// The interaction state of the input, in one number.
+	const HOVERED = 1;
+	const FOCUSED = 2;
+	const FOCUS_VISIBLE = 4;
+</script>
+
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	import { Input } from '../../input/index.js';
+	import { untrack } from 'svelte';
 	import { getComboBoxTagDomId, useComboBoxContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { TypedBeforeHydration } from '../../primitives/typed-before-hydration.svelte.js';
+	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
 
 	type ComboBoxInputProps = HTMLInputAttributes & {
 		/** The accessible name of the input. */
@@ -15,40 +24,68 @@
 		/** The id of the element that describes this input, for example the instructions. */
 		'aria-describedby'?: string;
 		class?: string;
+		/** Marks the value as not valid. The component sets `aria-invalid` and `data-invalid`. */
+		invalid?: boolean;
 	};
 
-	function composeEventHandlers<TEvent extends Event>(
-		internalHandler: ((event: TEvent) => void) | undefined,
-		externalHandler: ((event: TEvent) => void) | undefined
-	): (event: TEvent) => void {
-		return (event: TEvent) => {
-			internalHandler?.(event);
-			externalHandler?.(event);
-		};
-	}
+	type Handler<E extends Event> = ((event: E & { currentTarget: HTMLInputElement }) => void) | null;
 
+	const generatedId = $props.id();
+
+	// The input renders the element of the shared `Input` itself, with the same attributes and
+	// the same state, rather than through that component: the combobox needs none of its other
+	// options, and a page that has a combobox and no plain input does not ship it.
 	let {
-		'aria-label': ariaLabel,
-		'aria-labelledby': ariaLabelledby,
-		'aria-describedby': ariaDescribedby,
+		id,
+		type,
 		class: className,
+		disabled,
+		readonly,
+		required,
+		invalid,
+		'aria-invalid': ariaInvalidProp,
+		autofocus,
 		oninput: onInputExternal,
 		onfocus: onFocusExternal,
 		onmousedown: onMouseDownExternal,
 		onblur: onBlurExternal,
 		onkeydown: onKeyDownExternal,
+		onpointerdown: onPointerDownExternal,
+		onmouseenter: onMouseEnterExternal,
+		onmouseleave: onMouseLeaveExternal,
 		...restProps
 	}: ComboBoxInputProps = $props();
 
-	let inputRef: HTMLInputElement | null = $state(null);
+	const resolvedId = untrack(() => id) ?? generatedId;
 	const ctx = useComboBoxContext();
+	// Handed the element by `bindElement` rather than in an effect of its own.
+	const typed = new TypedBeforeHydration();
 
-	$effect(() => {
-		if (inputRef) {
-			ctx.setInputRef(inputRef);
-			ctx.setTriggerRef(inputRef);
-		}
-	});
+	// Not reactive: only the handlers read it.
+	let inputRef: HTMLInputElement | null = null;
+	let flags = $state(0);
+
+	function setFlag(flag: number, on: boolean) {
+		const next = on ? flags | flag : flags & ~flag;
+		if (next !== flags) flags = next;
+	}
+
+	// The `disabled` and `readonly` of the consumer win over the ones of the combobox, as they
+	// did through the shared input.
+	const isDisabled = () => Boolean(disabled ?? ctx.isDisabled);
+
+	// The setter of `bind:this`, in place of an effect: it hands the element to the combobox, and
+	// to `typed` after the `bind:value` has read what hydration found.
+	function bindElement(node: HTMLInputElement | null) {
+		inputRef = node;
+		if (!node) return;
+		ctx.setInputRef(node);
+		ctx.setTriggerRef(node);
+		typed.settle(node);
+		// Native `autofocus` focuses only the first such element that a document inserts, so it
+		// fails for an input that mounts inside an open popover or dialog.
+		if (autofocus) node.focus();
+	}
 
 	function handleInput(event: Event) {
 		ctx.setFocusedTagId(null);
@@ -63,6 +100,10 @@
 	let focusOpenRafId: number | null = null;
 
 	function handleFocus() {
+		if (!isDisabled()) {
+			setFlag(FOCUSED, true);
+			setFlag(FOCUS_VISIBLE, shouldShowFocusVisible(inputRef));
+		}
 		ctx.setFocusVisible(shouldShowFocusVisible(inputRef));
 
 		// Open on focus if trigger is 'focus'
@@ -94,6 +135,7 @@
 
 	function handleMouseDown(event: MouseEvent) {
 		trackInteractionModality(event, inputRef);
+		setFlag(FOCUS_VISIBLE, false);
 		ctx.setFocusVisible(false);
 		ctx.setFocusedTagId(null);
 		// Open on press if trigger is 'press'
@@ -104,15 +146,61 @@
 
 	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, inputRef);
+		setFlag(FOCUS_VISIBLE, flags & FOCUSED ? true : shouldShowFocusVisible(inputRef));
 		ctx.setFocusVisible(shouldShowFocusVisible(inputRef));
 		ctx.handleKeydown(event);
 	}
 
 	function handleBlur(event: FocusEvent) {
+		setFlag(FOCUSED | FOCUS_VISIBLE, false);
 		ctx.setFocusVisible(false);
 		// Restore selection label or deselect if empty
 		ctx.handleInputBlur(event);
 	}
+
+	// One handler for every event of the input: the one of the combobox runs first, then the one
+	// of the consumer, as before.
+	function handleEvent(event: Event) {
+		let external: Handler<never> | undefined;
+		switch (event.type) {
+			case 'input':
+				handleInput(event);
+				external = onInputExternal as Handler<never>;
+				break;
+			case 'focus':
+				handleFocus();
+				external = onFocusExternal as Handler<never>;
+				break;
+			case 'blur':
+				handleBlur(event as FocusEvent);
+				external = onBlurExternal as Handler<never>;
+				break;
+			case 'keydown':
+				handleKeyDown(event as KeyboardEvent);
+				external = onKeyDownExternal as Handler<never>;
+				break;
+			case 'mousedown':
+				handleMouseDown(event as MouseEvent);
+				external = onMouseDownExternal as Handler<never>;
+				break;
+			case 'pointerdown':
+				trackInteractionModality(event, inputRef);
+				setFlag(FOCUS_VISIBLE, false);
+				external = onPointerDownExternal as Handler<never>;
+				break;
+			case 'mouseenter':
+				setFlag(HOVERED, !isDisabled());
+				external = onMouseEnterExternal as Handler<never>;
+				break;
+			case 'mouseleave':
+				setFlag(HOVERED, false);
+				external = onMouseLeaveExternal as Handler<never>;
+				break;
+		}
+		(external as ((event: Event) => void) | null | undefined)?.(event);
+	}
+
+	const invalidValue = () => Boolean(invalid || isAriaInvalidValue(ariaInvalidProp));
 </script>
 
 <!--
@@ -122,10 +210,12 @@
 	one value Chromium honours as "never autofill this", and on a text input it shows no
 	password UI of its own. The `data-*` attributes are the equivalent opt-out for the common
 	password managers. Consumers can still override it through `restProps`.
+
+	The state attributes are the ones of the shared `Input`, and `data-input-root` with them:
+	a stylesheet written for the inputs of the page reaches this one too. A disabled input shows
+	no interaction state.
 -->
-<Input
-	bind:element={inputRef}
-	type="text"
+<input
 	role="combobox"
 	aria-autocomplete="list"
 	aria-expanded={ctx.isOpen}
@@ -136,21 +226,40 @@
 		: ctx.focusedItemId !== null
 			? `combobox-item-${ctx.instanceId}-${ctx.focusedItemId}`
 			: undefined}
-	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledby}
-	aria-describedby={ariaDescribedby}
 	autocomplete="new-password"
 	data-1p-ignore
 	data-lpignore="true"
 	data-form-type="other"
-	value={ctx.displayValue}
-	disabled={ctx.isDisabled}
-	readonly={ctx.isReadOnly}
-	oninput={composeEventHandlers(handleInput, onInputExternal ?? undefined)}
-	onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
-	onmousedown={composeEventHandlers(handleMouseDown, onMouseDownExternal ?? undefined)}
-	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
-	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
-	class={className}
 	{...restProps}
+	bind:this={() => inputRef, bindElement}
+	id={resolvedId}
+	type={type ?? 'text'}
+	bind:value={() => typed.read(ctx.displayValue), typed.adopt}
+	disabled={disabled ?? ctx.isDisabled}
+	readonly={readonly ?? ctx.isReadOnly}
+	required={required ?? false}
+	aria-invalid={invalidValue()
+		? ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
+			? ariaInvalidProp
+			: 'true'
+		: undefined}
+	aria-readonly={(readonly ?? ctx.isReadOnly) || undefined}
+	aria-required={required || undefined}
+	data-input-root="true"
+	data-disabled={isDisabled() || undefined}
+	data-readonly={(readonly ?? ctx.isReadOnly) || undefined}
+	data-invalid={invalidValue() || undefined}
+	data-required={required || undefined}
+	data-hovered={(!isDisabled() && (flags & HOVERED) !== 0) || undefined}
+	data-focused={(!isDisabled() && (flags & FOCUSED) !== 0) || undefined}
+	data-focus-visible={(!isDisabled() && (flags & FOCUS_VISIBLE) !== 0) || undefined}
+	oninput={handleEvent}
+	onfocus={handleEvent}
+	onblur={handleEvent}
+	onkeydown={handleEvent}
+	onmousedown={handleEvent}
+	onpointerdown={handleEvent}
+	onmouseenter={handleEvent}
+	onmouseleave={handleEvent}
+	class={className}
 />

@@ -26,18 +26,14 @@
 	 */
 	let {
 		children,
-		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		class: className,
+		element = $bindable(),
 		style,
 		onpointerdown,
 		...restProps
 	}: SliderTrackProps = $props();
 
 	const ctx = useSliderContext('Slider.Track');
-	// The consumer style comes last, thus it can replace the two defaults.
-	const resolvedStyle = $derived(
-		`position: relative; touch-action: none;${style ? ` ${style}` : ''}`
-	);
 
 	function handlePointerDown(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
@@ -61,6 +57,8 @@
 		},
 		() => children
 	);
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? partClient : partServer;
 </script>
 
@@ -68,8 +66,8 @@
 	<!-- A pointer press on the track moves a thumb; the keyboard works on the thumbs. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class={host.synced(className)}
-		style={resolvedStyle}
+		class={host.sync ?? className ?? ''}
+		style={`position: relative; touch-action: none;${style ? ` ${style}` : ''}`}
 		data-slider-track="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}
@@ -85,8 +83,8 @@
 {#snippet partServer()}
 	<div
 		{...restProps}
-		class={className}
-		style={resolvedStyle}
+		class={className ?? ''}
+		style={`position: relative; touch-action: none;${style ? ` ${style}` : ''}`}
 		data-slider-track="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}

@@ -25,32 +25,36 @@
 	 * track, `bottom` and `height` on a vertical one. The logical property follows the direction
 	 * of the text on its own.
 	 */
-	let { children, class: className = '', style, ...restProps }: SliderFillProps = $props();
+	let { children, class: className, style, ...restProps }: SliderFillProps = $props();
 
 	const ctx = useSliderContext('Slider.Fill');
 
-	const startPercent = $derived(ctx.values.length > 1 ? ctx.getPercent(ctx.values[0]) : 0);
-	const endPercent = $derived(ctx.getPercent(ctx.values[ctx.values.length - 1] ?? ctx.min));
-	const sizePercent = $derived(Math.max(0, endPercent - startPercent));
-	const positionStyle = $derived(
-		ctx.orientation === 'vertical'
-			? `position: absolute; bottom: ${startPercent}%; height: ${sizePercent}%;`
-			: `position: absolute; inset-inline-start: ${startPercent}%; width: ${sizePercent}%;`
-	);
-	const resolvedStyle = $derived(`${positionStyle}${style ? ` ${style}` : ''}`);
+	// One function, which the template reads in one derived, rather than a derived per step.
+	function resolvedStyle() {
+		const values = ctx.values;
+		const start = values.length > 1 ? ctx.getPercent(values[0]) : 0;
+		const size = Math.max(0, ctx.getPercent(values[values.length - 1] ?? ctx.min) - start);
+		const position =
+			ctx.orientation === 'vertical'
+				? `position: absolute; bottom: ${start}%; height: ${size}%;`
+				: `position: absolute; inset-inline-start: ${start}%; width: ${size}%;`;
+		return `${position}${style ? ` ${style}` : ''}`;
+	}
 
 	// The client renders the element without a spread, a binding or a block for the children
 	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
 	// read here so that a bundler drops the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => children);
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? partClient : partServer;
 </script>
 
 {#snippet partClient()}
 	<div
-		class={host.synced(className)}
-		style={resolvedStyle}
+		class={host.sync ?? className ?? ''}
+		style={resolvedStyle()}
 		data-slider-fill="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}
@@ -65,8 +69,8 @@
 {#snippet partServer()}
 	<div
 		{...restProps}
-		class={className}
-		style={resolvedStyle}
+		class={className ?? ''}
+		style={resolvedStyle()}
 		data-slider-fill="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}

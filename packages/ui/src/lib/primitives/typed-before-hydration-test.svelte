@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Autocomplete } from '../autocomplete/index.js';
+	import { ComboBox } from '../combobox/index.js';
 	import { Input } from '../input/index.js';
 	import { NumberField } from '../numberfield/index.js';
 	import { SearchField } from '../search-field/index.js';
@@ -13,6 +14,7 @@
 	let query = $state('');
 	let amount = $state<number | null>(null);
 	let search = $state('');
+	let city = $state('');
 	let formHeard = $state('');
 </script>
 
@@ -34,8 +36,11 @@
 	<Autocomplete.Root bind:inputValue={search} aria-label="Fruit">
 		<Autocomplete.Input aria-label="Fruit" />
 	</Autocomplete.Root>
+	<ComboBox.Root bind:inputValue={city}>
+		<ComboBox.Input aria-label="City" />
+	</ComboBox.Root>
 </form>
 
 <output data-testid="state"
-	>{JSON.stringify({ heard, bound, notes, query, amount, search, formHeard })}</output
+	>{JSON.stringify({ heard, bound, notes, query, amount, search, city, formHeard })}</output
 >

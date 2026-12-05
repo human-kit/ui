@@ -18,6 +18,7 @@
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { untrack, type Snippet } from 'svelte';
+	import { fromStore } from 'svelte/store';
 	import { SLIDER_MAXIMUM, SLIDER_MINIMUM, localize } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
@@ -45,23 +46,26 @@
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledBy,
 		children,
-		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		class: className,
+		element = $bindable(),
 		style,
 		onpointerdown,
 		...restProps
 	}: SliderThumbProps = $props();
 
 	const ctx = useSliderContext('Slider.Thumb');
+	// Read through `fromStore` rather than `$store`, which costs every instance an effect.
 	const localeStore = getLocaleContext()?.locale;
+	const locale = localeStore ? fromStore(localeStore) : undefined;
 
-	// Not reactive: only the handlers read it.
+	// Not reactive: only the handlers read them. The input is the first child of the thumb,
+	// found when it is needed rather than bound.
 	let thumbRef: HTMLDivElement | null = null;
-	let inputRef: HTMLInputElement | null = $state(null);
+	const getInput = () => (thumbRef?.firstElementChild as HTMLInputElement | null) ?? null;
 
 	const registration = ctx.registerThumb({
 		index: untrack(() => indexProp),
-		inputRef: () => inputRef
+		inputRef: getInput
 	});
 	const index = registration.index;
 	const inputId = ctx.getThumbInputId(index);
@@ -82,7 +86,7 @@
 	// of two gets "Minimum" and "Maximum" when the consumer gives no name of its own.
 	const defaultLabel = () => {
 		if (ctx.values.length !== 2) return undefined;
-		return localize($localeStore, index === 0 ? SLIDER_MINIMUM : SLIDER_MAXIMUM);
+		return localize(locale?.current, index === 0 ? SLIDER_MINIMUM : SLIDER_MAXIMUM);
 	};
 	const ownLabel = () => ariaLabel ?? (ariaLabelledBy ? undefined : defaultLabel());
 	const ownLabelSource = () => ariaLabelledBy ?? (ownLabel() ? inputId : null);
@@ -172,7 +176,7 @@
 
 		// The native input would step on its own, in its own amounts.
 		event.preventDefault();
-		trackInteractionModality(event, inputRef);
+		trackInteractionModality(event, getInput());
 		if (focused()) ctx.setFocusVisible(true);
 		if (ctx.isReadOnly) return;
 
@@ -194,7 +198,7 @@
 	// A change that did not come through the keyboard handler: a mobile screen reader swipe, or
 	// a browser feature that writes the native input.
 	function handleInput(event: Event) {
-		if (!inputRef) return;
+		const inputRef = event.currentTarget as HTMLInputElement;
 		const nextValue = Number(inputRef.value);
 		if (Number.isFinite(nextValue) && nextValue !== value && !ctx.isReadOnly) {
 			const details: SliderChangeDetails = { reason: 'input', index, event };
@@ -206,13 +210,12 @@
 
 	// Bound to `focusin` and `focusout`: the input has no descendants, so they are its focus and
 	// blur, and Svelte delegates them instead of adding two listeners per thumb.
-	function handleFocus() {
+	function handleFocus(event: FocusEvent) {
+		const inputRef = event.currentTarget as HTMLInputElement;
 		ctx.setThumbFocus(index, true);
 		ctx.setFocusVisible(shouldShowFocusVisible(inputRef));
 		stopFocusVisible?.();
-		if (inputRef) {
-			stopFocusVisible = followFocusVisible(inputRef, (visible) => ctx.setFocusVisible(visible));
-		}
+		stopFocusVisible = followFocusVisible(inputRef, (visible) => ctx.setFocusVisible(visible));
 	}
 
 	function handleBlur(event: FocusEvent) {
@@ -252,14 +255,17 @@
 			thumbRef = node as HTMLDivElement | null;
 			element = thumbRef;
 		},
-		() => content
+		// Two snippets rather than an `{#if children}`, a block per thumb: `hostContent` renders the
+		// other one if `children` comes or goes.
+		() => (children ? inputAndChildren : input)
 	);
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? thumbClient : thumbServer;
 </script>
 
-{#snippet content()}
+{#snippet input()}
 	<input
-		bind:this={inputRef}
 		type="range"
 		id={inputId}
 		name={name ?? ctx.name}
@@ -267,7 +273,7 @@
 		min={ctx.min}
 		max={ctx.max}
 		step={ctx.step}
-		value={String(value)}
+		value={`${value}`}
 		disabled={ctx.isDisabled}
 		aria-orientation={ctx.orientation}
 		aria-valuenow={value}
@@ -286,16 +292,18 @@
 		onfocusin={handleFocus}
 		onfocusout={handleBlur}
 	/>
-	{#if children}
-		{@render (children as Snippet<[SliderThumbRenderState]>)(renderState)}
-	{/if}
+{/snippet}
+
+{#snippet inputAndChildren()}
+	{@render input()}
+	{@render (children as Snippet<[SliderThumbRenderState]>)(renderState)}
 {/snippet}
 
 {#snippet thumbClient()}
 	<!-- The native input inside is the control; the element only starts a drag. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class={host.synced(className)}
+		class={host.sync ?? className ?? ''}
 		style={resolvedStyle()}
 		data-slider-thumb="true"
 		data-index={index}
@@ -303,9 +311,9 @@
 		data-disabled={ctx.isDisabled || undefined}
 		data-readonly={ctx.isReadOnly || undefined}
 		data-invalid={ctx.isInvalid || undefined}
-		data-dragging={dragging() || undefined}
-		data-focused={focused() || undefined}
-		data-focus-visible={focusVisible() || undefined}
+		data-dragging={ctx.draggingIndex === index || undefined}
+		data-focused={ctx.focusedIndex === index || undefined}
+		data-focus-visible={(ctx.focusedIndex === index && ctx.isFocusVisible) || undefined}
 		onpointerdown={handlePointerDown}
 	>
 		{@render hostContent(host)}
@@ -315,7 +323,7 @@
 {#snippet thumbServer()}
 	<div
 		{...restProps}
-		class={className}
+		class={className ?? ''}
 		style={resolvedStyle()}
 		data-slider-thumb="true"
 		data-index={index}
@@ -328,7 +336,7 @@
 		data-focus-visible={focusVisible() || undefined}
 		onpointerdown={handlePointerDown}
 	>
-		{@render content()}
+		{@render (children ? inputAndChildren : input)()}
 	</div>
 {/snippet}
 
