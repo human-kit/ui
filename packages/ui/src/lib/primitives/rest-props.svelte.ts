@@ -114,12 +114,17 @@ export function syncRest(
 	return named;
 }
 
-// An attribute of the part that a prop replaces: the attribute as `syncOver` left it, and the
-// value of the part, which comes back when the prop goes.
-type Over = { set: string | null; was: string | null };
+// For an attribute of the part that a prop replaces: its value of the part, which comes back when
+// the prop goes, and the value that the prop gave it.
+type Over = [own: string | null, set: string | null];
 
 /** The state of `syncOver`: a `RestOwner` with the attributes that props replace. */
 export type OverOwner = RestOwner & { over?: Map<string, Over> | null };
+
+function put(element: Element, name: string, value: string | null) {
+	if (value == null) element.removeAttribute(name);
+	else element.setAttribute(name, value);
+}
 
 /**
  * `syncRest`, for a part whose spread came after its own attributes: a prop named like an
@@ -135,27 +140,24 @@ export function syncOver(
 	own: ReadonlySet<string | symbol>,
 	over: ReadonlySet<string> = own as ReadonlySet<string>
 ) {
-	const replaced = owner.over;
-	if (!syncRest(owner, element, props, own) && !replaced) return;
+	if (!syncRest(owner, element, props, own) && !owner.over) return;
+	const replaced = (owner.over ??= new Map());
 	for (const name of over) {
 		const now = element.getAttribute(name);
-		let entry = replaced?.get(name);
+		const entry = replaced.get(name);
 		if (name in props) {
 			const value = props[name];
-			if (!entry) (owner.over ??= new Map()).set(name, (entry = { set: null, was: now }));
-			// The template set it again since: that is the value of the part now.
-			else if (now !== entry.set) entry.was = now;
-			if (value == null) element.removeAttribute(name);
-			else element.setAttribute(name, String(value));
-			entry.set = element.getAttribute(name);
+			const set = value == null ? null : String(value);
+			// New, or the template set it again since: that is the value of the part now.
+			if (!entry || now !== entry[1]) replaced.set(name, [now, set]);
+			else entry[1] = set;
+			put(element, name, set);
 		} else if (entry) {
-			replaced!.delete(name);
-			const was = now === entry.set ? entry.was : now;
-			if (was == null) element.removeAttribute(name);
-			else element.setAttribute(name, was);
+			replaced.delete(name);
+			put(element, name, now === entry[1] ? entry[0] : now);
 		}
 	}
-	if (!owner.over?.size) owner.over = null;
+	if (!replaced.size) owner.over = null;
 }
 
 /**

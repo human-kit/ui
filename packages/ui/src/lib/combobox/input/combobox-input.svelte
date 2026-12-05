@@ -114,7 +114,6 @@
 		inputRef = node;
 		if (!node) {
 			stopRest(rest);
-			rest.over = null;
 			return;
 		}
 		ctx.setInputRef(node);

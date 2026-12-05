@@ -177,10 +177,7 @@
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindList(node: HTMLElement | null) {
 		listboxElement = node as HTMLElement;
-		if (!node) {
-			stopRest(rest);
-			rest.over = null;
-		}
+		if (!node) stopRest(rest);
 	}
 
 	function parseSelection(val: Iterable<string | number> | undefined): Set<string | number> {
