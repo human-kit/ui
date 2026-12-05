@@ -1,7 +1,16 @@
+<script lang="ts" module>
+	// The attributes that the part renders (see `DialogPart`).
+	const NAMES: ReadonlySet<string> = new Set(['id', 'class']);
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { getDialogContext } from '../root/context.js';
+	import { DialogPart } from '../root/dialog-part.js';
 
 	/**
 	 * Dialog.Title — the dialog's accessible name.
@@ -32,12 +41,34 @@
 	const generatedId = $props.id();
 	const id = $derived(idProp ?? generatedId);
 
-	// The returned unregister runs on destroy, and again whenever the id changes.
-	$effect(() => dialogCtx.registerLabel(id));
+	// Registered during setup, before `Dialog.Content` renders its attributes: the content then
+	// gets its name in its first render, not in a second one. The unregister runs on destroy,
+	// and again whenever the id changes.
+	registerAtSetup(
+		(key) => dialogCtx.registerLabel(key),
+		() => id
+	);
+
+	// svelte-ignore state_referenced_locally
+	const part = new DialogPart(
+		restProps,
+		NAMES,
+		() => ({ id, class: className }),
+		() => children
+	);
+	// The client renders the heading without a spread; the server renders it with one. A client
+	// build drops the server copy.
+	const render = BROWSER ? clientTitle : serverTitle;
 </script>
 
-<h2 {id} class={className} data-dialog-title {...restProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</h2>
+{#snippet clientTitle()}
+	<h2 data-dialog-title data-sync={part.sync}>{@render hostContent(part)}</h2>
+{/snippet}
+
+{#snippet serverTitle()}
+	<h2 {id} class={className} data-dialog-title {...restProps}>
+		{@render children?.()}
+	</h2>
+{/snippet}
+
+{@render render()}
