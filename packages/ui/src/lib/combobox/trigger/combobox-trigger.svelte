@@ -1,8 +1,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { readable } from 'svelte/store';
-	import { ButtonRoot } from '../../button/index.js';
+	import { untrack } from 'svelte';
+	import {
+		ButtonInteraction,
+		FOCUSED,
+		FOCUS_VISIBLE,
+		HOVERED,
+		PRESSED,
+		forwardButtonEvent
+	} from '../../primitives/button-interaction.svelte.js';
+	import { announcePolite, clearAnnouncement } from '../../primitives/live-announcer.js';
 	import {
 		COMBOBOX_HIDE_OPTIONS,
 		COMBOBOX_SHOW_OPTIONS,
@@ -16,16 +24,29 @@
 		children?: Snippet;
 	};
 
-	let { class: className, children, tabindex = -1, ...restProps }: ComboBoxTriggerProps = $props();
-
-	const localeContext = useLocaleContextOptional();
-	const emptyLocaleStore = readable<string | undefined>(undefined);
-	const localeStore = localeContext?.locale ?? emptyLocaleStore;
+	let {
+		class: className,
+		children,
+		tabindex = -1,
+		'aria-label': ariaLabel,
+		...restProps
+	}: ComboBoxTriggerProps = $props();
 
 	const ctx = useComboBoxContext();
+
+	// The locale of a `LocaleProvider`, read from its store without the store runtime: followed
+	// from setup until the trigger goes away.
+	let locale = $state.raw<string | undefined>();
+	const localeStore = useLocaleContextOptional()?.locale;
+	if (localeStore) {
+		const stop = localeStore.subscribe((value) => (locale = value));
+		$effect(() => stop);
+	}
+
 	const isTriggerDisabled = $derived(ctx.isDisabled || ctx.isReadOnly || ctx.isPending);
-	const defaultAriaLabel = $derived(
-		localize($localeStore, ctx.isOpen ? COMBOBOX_HIDE_OPTIONS : COMBOBOX_SHOW_OPTIONS)
+	const disabled = $derived(ctx.isDisabled || ctx.isReadOnly);
+	const label = $derived(
+		ariaLabel ?? localize(locale, ctx.isOpen ? COMBOBOX_HIDE_OPTIONS : COMBOBOX_SHOW_OPTIONS)
 	);
 
 	// Whether the popover was open when the current pointer press started. The
@@ -35,18 +56,6 @@
 	// snapshot is taken on pointerdown because it fires before every mousedown
 	// listener (including the popover's document-level one).
 	let wasOpenOnPress = false;
-
-	function handlePointerDown() {
-		wasOpenOnPress = ctx.isOpen;
-	}
-
-	function handleMouseDown(event: MouseEvent) {
-		// Only prevent default so the press never steals DOM focus from the input.
-		// Activation happens on click, which also works for keyboard (Enter/Space).
-		event.preventDefault();
-		// Fallback snapshot for environments without pointer events.
-		wasOpenOnPress = wasOpenOnPress || ctx.isOpen;
-	}
 
 	function handleClick(event: MouseEvent) {
 		if (isTriggerDisabled) return;
@@ -62,22 +71,89 @@
 
 		ctx.toggle();
 	}
+
+	// The hover, press and focus state of a `Button.Root`, without its component: one per field,
+	// on a button that the keyboard does not reach. A pending combobox blocks it, as a pending
+	// `Button.Root` does.
+	const interaction = new ButtonInteraction();
+
+	function handleEvent(event: Event) {
+		interaction.update(event, ctx.isPending || disabled, handleEvent);
+		switch (event.type) {
+			case 'pointerdown':
+				wasOpenOnPress = ctx.isOpen;
+				break;
+			case 'mousedown':
+				// Only prevent default so the press never steals DOM focus from the input.
+				// Activation happens on click, which also works for keyboard (Enter/Space).
+				event.preventDefault();
+				// Fallback snapshot for environments without pointer events.
+				wasOpenOnPress = wasOpenOnPress || ctx.isOpen;
+				break;
+		}
+		// The handler of the consumer runs before the toggle, as it did on `Button.Root`.
+		forwardButtonEvent(restProps, event);
+		if (event.type === 'click' && !event.defaultPrevented) handleClick(event as MouseEvent);
+	}
+
+	// The change to pending is announced through the shared live region, as `Button.Root` does.
+	let element: HTMLButtonElement | null = null;
+	let pendingMessage = '';
+	let firstPending = true;
+	$effect(() => {
+		const pending = ctx.isPending;
+		if (firstPending) {
+			firstPending = false;
+			return;
+		}
+		untrack(() => {
+			if (pending) {
+				queueMicrotask(() => {
+					if (!ctx.isPending || !element?.isConnected) return;
+					pendingMessage = `${element.getAttribute('aria-label') || 'Button'}, pending`;
+					announcePolite(pendingMessage, element.ownerDocument);
+				});
+			} else if (pendingMessage) {
+				clearAnnouncement(pendingMessage, element?.ownerDocument);
+				pendingMessage = '';
+			}
+		});
+	});
 </script>
 
-<ButtonRoot
+<button
+	{...restProps}
+	bind:this={() => element, (node) => (element = node)}
 	type="button"
 	{tabindex}
-	aria-label={defaultAriaLabel}
+	class={className}
+	aria-label={label}
 	aria-expanded={ctx.isOpen}
 	aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
-	disabled={ctx.isDisabled || ctx.isReadOnly}
-	pending={ctx.isPending}
-	pressed={ctx.isOpen || undefined}
-	onpointerdown={handlePointerDown}
-	onmousedown={handleMouseDown}
-	onclick={handleClick}
-	class={className}
-	{...restProps}
+	aria-disabled={ctx.isPending || undefined}
+	aria-busy={ctx.isPending || undefined}
+	{disabled}
+	data-button-root="true"
+	data-disabled={disabled || undefined}
+	data-pending={ctx.isPending || undefined}
+	data-hovered={((interaction.flags & HOVERED) !== 0 && !isTriggerDisabled) || undefined}
+	data-pressed={(ctx.isOpen && !ctx.isPending) ||
+		((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
+		undefined}
+	data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+	data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
+		undefined}
+	onclick={handleEvent}
+	onkeydown={handleEvent}
+	onkeyup={handleEvent}
+	onpointerdown={handleEvent}
+	onpointerup={handleEvent}
+	onpointerover={handleEvent}
+	onpointerout={handleEvent}
+	onmousedown={handleEvent}
+	onmouseup={handleEvent}
+	onfocusin={handleEvent}
+	onfocusout={handleEvent}
 >
 	{#if children}
 		{@render children()}
@@ -98,4 +174,4 @@
 			<path d="m6 9 6 6 6-6" />
 		</svg>
 	{/if}
-</ButtonRoot>
+</button>
