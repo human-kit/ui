@@ -36,14 +36,28 @@ export class TypedBeforeHydration {
 	#echo: Echo | null = null;
 	#owned: unknown = undefined;
 
-	constructor(element: () => TypedElement | null) {
+	/**
+	 * @param element The element of the field, read in an effect. Leave it out to hand the element
+	 * over with `settle` instead, from a binding that the field has anyway: one effect less per
+	 * field.
+	 */
+	constructor(element?: () => TypedElement | null) {
+		if (!element) return;
 		$effect(() => {
 			const node = element();
-			if (!node || this.#settled) return;
-
-			this.#settled = true;
-			untrack(() => this.#replay(node));
+			if (node) this.settle(node);
 		});
+	}
+
+	/**
+	 * Takes the element once it is in the document, and replays what was typed before. Call it
+	 * after the `bind:value` of the element has run (from `bind:this`, not from an action, which
+	 * makes Svelte defer the `bind:value`).
+	 */
+	settle(node: TypedElement) {
+		if (this.#settled) return;
+		this.#settled = true;
+		untrack(() => this.#replay(node));
 	}
 
 	/** The value the element shows: the owner's, or what was typed while the owner catches up. */
