@@ -20,6 +20,11 @@ const PARTS_OPTIONS: Intl.NumberFormatOptions = Object.freeze({
 const PERCENT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ style: 'percent' });
 const DIGIT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ useGrouping: false });
 
+const INVALID: NumberParseResult = { kind: 'invalid', value: null };
+
+/** A finite number: `undefined`, `NaN` and the infinities are not. */
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
+
 function getRuntimeLocale(): string | undefined {
 	if (typeof navigator === 'undefined') return undefined;
 	return navigator.language;
@@ -221,13 +226,13 @@ export function parseNumberInput(
 	if (!trimmed) return { kind: 'empty', value: null };
 
 	if (hasUnsupportedAlphabeticCharacters(trimmed, locale, formatOptions)) {
-		return { kind: 'invalid', value: null };
+		return INVALID;
 	}
 
 	const normalized = normalizeLocalizedNumber(trimmed, locale);
 	let numericText = normalized.replace(/%$/, '');
 
-	if (numericText === '') return { kind: 'invalid', value: null };
+	if (numericText === '') return INVALID;
 
 	if (/^[+-]$/.test(numericText) || /^[+-]?\.$/.test(numericText)) {
 		return { kind: 'partial', value: null };
@@ -254,11 +259,11 @@ export function parseNumberInput(
 	}
 
 	if (!/^[+-]?(?:\d+|\d+\.\d+|\.\d+)$/.test(numericText)) {
-		return { kind: 'invalid', value: null };
+		return INVALID;
 	}
 
 	const value = Number(numericText);
-	if (!Number.isFinite(value)) return { kind: 'invalid', value: null };
+	if (!Number.isFinite(value)) return INVALID;
 
 	return {
 		kind: 'valid',
@@ -277,10 +282,10 @@ export function clampNumber(
 	max: number | undefined
 ): number {
 	let nextValue = value;
-	if (Number.isFinite(min) && min !== undefined) {
+	if (isFiniteNumber(min)) {
 		nextValue = Math.max(min, nextValue);
 	}
-	if (Number.isFinite(max) && max !== undefined) {
+	if (isFiniteNumber(max)) {
 		nextValue = Math.min(max, nextValue);
 	}
 	return nextValue;
@@ -294,7 +299,7 @@ export function snapNumberToStep(
 	if (step === 'any') return value;
 
 	const resolvedStep = normalizeStep(step);
-	const base = Number.isFinite(min) && min !== undefined ? min : 0;
+	const base = isFiniteNumber(min) ? min : 0;
 	const precision = Math.max(
 		decimalPlaces(value),
 		decimalPlaces(resolvedStep),
@@ -310,8 +315,8 @@ export function getStepBaseValue(
 	max: number | undefined
 ): number {
 	if (value !== null && Number.isFinite(value)) return value;
-	if (Number.isFinite(min) && min !== undefined) return min;
-	if (Number.isFinite(max) && max !== undefined && max < 0) return max;
+	if (isFiniteNumber(min)) return min;
+	if (isFiniteNumber(max) && max < 0) return max;
 	return 0;
 }
 
@@ -350,7 +355,7 @@ export function isValueOutOfRange(
 	max: number | undefined
 ): boolean {
 	if (value === null) return false;
-	if (Number.isFinite(min) && min !== undefined && value < min) return true;
-	if (Number.isFinite(max) && max !== undefined && value > max) return true;
+	if (isFiniteNumber(min) && value < min) return true;
+	if (isFiniteNumber(max) && value > max) return true;
 	return false;
 }

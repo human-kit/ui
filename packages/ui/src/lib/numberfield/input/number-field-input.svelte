@@ -12,7 +12,6 @@
 		'disabled',
 		'readonly',
 		'required',
-		'class',
 		'aria-valuemin',
 		'aria-valuemax',
 		'aria-valuenow',
@@ -33,24 +32,30 @@
 		'data-scrubbing'
 	]);
 
-	/** The input of a field: its rest props, and the validation message of the field. */
+	/** The input of a field: its rest props, its text, and the validation message of the field. */
 	class InputPart extends ElementPart {
-		readonly #validationMessage: () => string;
+		readonly #field: NumberFieldContext;
 
 		constructor(
 			props: Record<string | symbol, unknown>,
-			validationMessage: () => string,
+			field: NumberFieldContext,
 			bind: (element: HTMLElement | null) => void
 		) {
 			super(props, OWN_PROPS, undefined, bind);
-			this.#validationMessage = validationMessage;
+			this.#field = field;
 		}
 
-		// The custom validity follows the field in the template effect of the element, instead of
-		// in an effect of its own.
+		// The text and the custom validity follow the field in the template effect of the element,
+		// instead of in a binding or an effect of their own. The text is written only when it
+		// differs: the keystroke that the field took is already in the element.
 		override get sync(): undefined {
-			const message = this.#validationMessage();
-			(this.element as HTMLInputElement | null)?.setCustomValidity(message);
+			const message = this.#field.validationMessage;
+			const text = this.#field.inputValue;
+			const input = this.element as HTMLInputElement | null;
+			if (input) {
+				input.setCustomValidity(message);
+				if (input.value !== text) input.value = text;
+			}
 			return super.sync;
 		}
 	}
@@ -59,12 +64,11 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	import { TypedBeforeHydration } from '../../primitives/typed-before-hydration.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { useNumberFieldContext } from '../root/context.js';
+	import { useNumberFieldContext, type NumberFieldContext } from '../root/context.js';
 	import { normalizeStep } from '../root/number-utils.js';
 
 	type NumberFieldInputProps = Omit<
@@ -93,43 +97,45 @@
 	// No defaults in the destructuring: a default costs a prop signal per instance, and a page
 	// can mount hundreds of fields. The defaults live where the value is read.
 	let {
-		class: className,
 		id,
 		inputmode,
 		autocomplete,
 		element = $bindable(),
-		oninput: onInputExternal,
-		onbeforeinput: onBeforeInputExternal,
+		// `onfocus` and `onblur` of the consumer run after the field's own `focusin` and `focusout`
+		// handlers, as they always did: the field commits its value before the consumer's `onblur`.
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,
-		onkeydown: onKeyDownExternal,
-		onmousedown: onMouseDownExternal,
-		onpointerdown: onPointerDownExternal,
-		// The other handlers of the consumer (`onwheel`, `onmouseenter`, ...) need nothing from the
-		// input: they reach the element through `restProps`, and a listener exists only when the
-		// consumer gives one.
+		// The other handlers of the consumer (`oninput`, `onkeydown`, `onwheel`, ...) reach the
+		// element through `restProps`, and a listener exists only when the consumer gives one. Svelte
+		// runs the handlers it delegates (the field's) before such a listener, so the field's
+		// handler still runs first.
 		...restProps
 	}: NumberFieldInputProps = $props();
 
 	const numberField = useNumberFieldContext();
-	// Handed the element by `bindElement` rather than in an effect of its own.
-	const typed = new TypedBeforeHydration();
 
 	// svelte-ignore state_referenced_locally
-	const host = new InputPart(
-		restProps,
-		() => numberField.validationMessage,
-		(node) => {
-			element = node as HTMLInputElement | null;
-			numberField.setInputRef(element);
-		}
-	);
+	const host = new InputPart(restProps, numberField, (node) => {
+		element = node as HTMLInputElement | null;
+		numberField.setInputRef(element);
+	});
 
-	// The setter of `bind:this`, in place of an effect: it hands the element to the part, and to
-	// `typed` after the `bind:value` has read what hydration found.
+	// The setter of `bind:this`, in place of an effect: it hands the element to the part.
+	//
+	// The server's markup is on screen, and takes keystrokes, before the page hydrates. Text that a
+	// person typed there differs from the `value` attribute that the server rendered: it is put
+	// back after the part writes the value of the field, and replayed as an `input` event, so it
+	// reaches the field by the same path as a keystroke (its handler, the consumer's `oninput`, a
+	// form listening above). The attribute goes, as Svelte drops it from a hydrated input, so a
+	// form reset does not bring back the text of the server.
 	function bindElement(node: HTMLInputElement | null) {
+		const typed = node && node.value !== node.defaultValue ? node.value : null;
+		node?.removeAttribute('value');
 		host.connect(node);
-		if (node) typed.settle(node);
+		if (node && typed !== null) {
+			node.value = typed;
+			node.dispatchEvent(new Event('input', { bubbles: true }));
+		}
 	}
 
 	function handleInput(event: Event) {
@@ -229,46 +235,35 @@
 		}
 	}
 
-	type Handler<E extends Event> = ((event: E & { currentTarget: HTMLInputElement }) => void) | null;
+	type Handler = ((event: FocusEvent & { currentTarget: HTMLInputElement }) => void) | null;
 
 	// One handler for every event of the input, which Svelte delegates to the root of the app: one
-	// function per field instead of a listener and a wrapper per event. The handler of the field
-	// runs first, then the one of the consumer, as before. `focusin` and `focusout` stand in for
-	// `focus` and `blur`: an input has no descendants, so they are the same moments, and they are
-	// delegated.
+	// function per field instead of a listener and a wrapper per event. `focusin` and `focusout`
+	// stand in for `focus` and `blur`: an input has no descendants, so they are the same moments,
+	// and they are delegated.
 	function handleEvent(event: Event) {
-		let external: Handler<never> | undefined;
 		switch (event.type) {
 			case 'input':
 				handleInput(event);
-				external = onInputExternal as Handler<never>;
 				break;
 			case 'beforeinput':
 				handleBeforeInput(event as InputEvent);
-				external = onBeforeInputExternal as Handler<never>;
 				break;
 			case 'focusin':
 				handleFocus(event as FocusEvent);
-				external = onFocusExternal as Handler<never>;
+				(onFocusExternal as Handler)?.(event as never);
 				break;
 			case 'focusout':
 				handleBlur(event as FocusEvent);
-				external = onBlurExternal as Handler<never>;
+				(onBlurExternal as Handler)?.(event as never);
 				break;
 			case 'keydown':
 				handleKeyDown(event as KeyboardEvent);
-				external = onKeyDownExternal as Handler<never>;
 				break;
-			case 'mousedown':
-				handlePointerModality(event as MouseEvent);
-				external = onMouseDownExternal as Handler<never>;
-				break;
-			case 'pointerdown':
+			default:
+				// `mousedown` and `pointerdown`.
 				handlePointerModality(event as PointerEvent);
-				external = onPointerDownExternal as Handler<never>;
-				break;
 		}
-		(external as ((event: Event) => void) | null | undefined)?.(event);
 	}
 
 	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
@@ -284,7 +279,6 @@
 		role="spinbutton"
 		inputmode={inputmode ?? 'decimal'}
 		autocomplete={autocomplete ?? 'off'}
-		bind:value={() => typed.read(numberField.inputValue), typed.adopt}
 		disabled={numberField.isDisabled}
 		readonly={numberField.isReadOnly}
 		required={numberField.isRequired}
@@ -313,7 +307,6 @@
 		onkeydown={handleEvent}
 		onmousedown={handleEvent}
 		onpointerdown={handleEvent}
-		class={className}
 	/>
 {/snippet}
 
@@ -344,7 +337,6 @@
 		data-invalid={numberField.isInvalid || undefined}
 		data-out-of-range={numberField.isOutOfRange || undefined}
 		data-input-state={numberField.inputState}
-		class={className}
 	/>
 {/snippet}
 

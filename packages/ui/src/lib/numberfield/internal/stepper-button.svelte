@@ -18,7 +18,6 @@
 		aria-label={stepper.ariaLabel}
 		aria-controls={stepper.field.inputId}
 		disabled={stepper.isStepDisabled}
-		class={stepper.props.class as string | undefined}
 		data-number-field-increment={stepper.direction === 1 || undefined}
 		data-number-field-decrement={stepper.direction === -1 || undefined}
 		data-disabled={stepper.isStepDisabled || undefined}
@@ -49,7 +48,6 @@
 		aria-label={stepper.ariaLabel}
 		aria-controls={stepper.field.inputId}
 		disabled={stepper.isStepDisabled}
-		class={stepper.props.class as string | undefined}
 		data-number-field-increment={stepper.direction === 1 || undefined}
 		data-number-field-decrement={stepper.direction === -1 || undefined}
 		data-disabled={stepper.isStepDisabled || undefined}

@@ -51,4 +51,23 @@ describe('NumberField, hydrated', () => {
 		expect(input.getAttribute('aria-valuenow')).toBe('5');
 		expect(hidden.value).toBe('5');
 	});
+
+	it('drops the hidden input of the server without a name', async () => {
+		const props = { defaultValue: 4 };
+		target = document.createElement('div');
+		target.innerHTML = await commands.renderOnServer(FIXTURE, props);
+		document.body.append(target);
+		const page = target;
+
+		const warn = vi.spyOn(console, 'warn');
+		try {
+			app = hydrate(NumberFieldTest, { target: page, props });
+			flushSync();
+			expect(warn).not.toHaveBeenCalled();
+		} finally {
+			warn.mockRestore();
+		}
+
+		expect(page.querySelector('[data-number-field-hidden-input]')).toBeNull();
+	});
 });

@@ -17,7 +17,6 @@ const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
 	'aria-label',
 	'aria-controls',
 	'disabled',
-	'class',
 	'data-number-field-increment',
 	'data-number-field-decrement',
 	'data-disabled',
@@ -60,7 +59,8 @@ export class StepperPart extends ElementPart {
 	// The button of the hold, which listens for the pointer leaving it while the hold lasts.
 	#holdTarget: EventTarget | null = null;
 
-	readonly isStepDisabled = $derived.by(() => {
+	// A getter rather than a derived: it is cheap, and a derived is memory in each stepper.
+	get isStepDisabled(): boolean {
 		const field = this.field;
 		if (field.isDisabled || field.isReadOnly) return true;
 		const value = field.value;
@@ -68,7 +68,7 @@ export class StepperPart extends ElementPart {
 		return this.direction === 1
 			? field.max !== undefined && value >= field.max
 			: field.min !== undefined && value <= field.min;
-	});
+	}
 
 	constructor(
 		field: NumberFieldContext,

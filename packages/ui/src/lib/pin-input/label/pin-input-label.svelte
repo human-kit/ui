@@ -21,13 +21,7 @@
 	 * group holds one input for each character. A press on it puts the focus on the first cell
 	 * that is open, as a `<label>` would.
 	 */
-	let {
-		children,
-		class: className,
-		id: idProp,
-		onclick,
-		...restProps
-	}: PinInputLabelProps = $props();
+	let { children, id: idProp, onclick, ...restProps }: PinInputLabelProps = $props();
 
 	const ctx = usePinInputContext('PinInput.Label');
 	const id = $derived(idProp ?? `${ctx.rootId}-label`);
@@ -72,7 +66,6 @@
 	<span
 		bind:this={() => labelRef, bindElement}
 		id={rest.sync ?? id}
-		class={className}
 		data-pin-input-label="true"
 		data-disabled={ctx.isDisabled || undefined}
 		onclick={handleClick}
@@ -82,13 +75,7 @@
 {/snippet}
 
 {#snippet labelServer()}
-	<span
-		{...restProps}
-		{id}
-		class={className}
-		data-pin-input-label="true"
-		data-disabled={ctx.isDisabled || undefined}
-	>
+	<span {...restProps} {id} data-pin-input-label="true" data-disabled={ctx.isDisabled || undefined}>
 		{@render children?.()}
 	</span>
 {/snippet}

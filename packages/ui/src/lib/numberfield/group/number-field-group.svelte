@@ -2,7 +2,6 @@
 	// The attributes that the group renders itself: a prop of the same name does not replace them.
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
 		'role',
-		'class',
 		'onmousedown',
 		'data-number-field-group',
 		'data-disabled',
@@ -33,7 +32,6 @@
 
 	let {
 		children,
-		class: className,
 		onmousedown,
 		'data-invalid': dataInvalid,
 		...restProps
@@ -56,6 +54,13 @@
 	// The client renders the group without a spread or a block for the children (see
 	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
 	// so that a bundler drops the server copy.
+	// A getter rather than a call in the template, which Svelte memoizes with a derived of its own.
+	const group = {
+		get invalid() {
+			return isTruthyDataAttribute(dataInvalid) || numberField.isInvalid || undefined;
+		}
+	};
+
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => children);
 	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
@@ -66,12 +71,11 @@
 {#snippet groupClient()}
 	<div
 		role={host.sync ?? 'group'}
-		class={className}
 		data-number-field-group="true"
 		data-disabled={numberField.isDisabled || undefined}
 		data-readonly={numberField.isReadOnly || undefined}
 		data-required={numberField.isRequired || undefined}
-		data-invalid={isTruthyDataAttribute(dataInvalid) || numberField.isInvalid || undefined}
+		data-invalid={group.invalid}
 		data-focus-within={numberField.focusWithin || undefined}
 		data-scrubbing={numberField.scrubbing || undefined}
 		onmousedown={handleMouseDown}
@@ -84,12 +88,11 @@
 	<div
 		{...restProps}
 		role="group"
-		class={className}
 		data-number-field-group="true"
 		data-disabled={numberField.isDisabled || undefined}
 		data-readonly={numberField.isReadOnly || undefined}
 		data-required={numberField.isRequired || undefined}
-		data-invalid={isTruthyDataAttribute(dataInvalid) || numberField.isInvalid || undefined}
+		data-invalid={group.invalid}
 		data-focus-within={numberField.focusWithin || undefined}
 		data-scrubbing={numberField.scrubbing || undefined}
 	>
