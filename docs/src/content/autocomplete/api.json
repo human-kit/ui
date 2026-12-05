@@ -55,6 +55,27 @@
 					"description": "Highlights the first item that agrees with the search text, each time that text changes."
 				},
 				{
+					"name": "items",
+					"type": "T[]",
+					"required": false,
+					"default": null,
+					"description": "The items, for a list that `Autocomplete.List` virtualizes. The root filters this array\nitself, because an item that is not rendered cannot filter itself, and the keyboard walks\nthe filtered array. A list that is not virtualized does not need it."
+				},
+				{
+					"name": "getItemKey",
+					"type": "(item: T) => string | number",
+					"required": false,
+					"default": null,
+					"description": "Reads the key of an item from `items`. By default its `id`, else its `value`."
+				},
+				{
+					"name": "getItemText",
+					"type": "(item: T) => string",
+					"required": false,
+					"default": null,
+					"description": "Reads the text of an item from `items`, which the filter compares with. By default its\n`textValue`, `label` or `name`."
+				},
+				{
 					"name": "onInputChange",
 					"type": "(value: string) => void",
 					"required": false,
@@ -172,6 +193,20 @@
 					"description": "The content of the list. From an array of items, it receives one item."
 				},
 				{
+					"name": "virtualizer",
+					"type": "{ rowHeight?: number; overscan?: number }",
+					"required": false,
+					"default": null,
+					"description": "Makes only the options near the viewport. It needs the items on the root —\n`<Autocomplete.Root items={...}>` — which filters them itself: an item that is not\nrendered cannot hide itself. The `virtualizer` prop of `ListBox` gives the other two\nconditions: every row has the same height, and the list is the element that scrolls."
+				},
+				{
+					"name": "empty",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "What a virtualized list shows when no item agrees with the search text. There,\n`children` draws one row and has no place for `Autocomplete.Empty`."
+				},
+				{
 					"name": "selectionBehavior",
 					"type": "'toggle' | 'replace'",
 					"required": false,
@@ -184,6 +219,13 @@
 					"required": false,
 					"default": null,
 					"description": "Reads the key of an item. This is the same value as the `id` of `ListBox.Item`.\n\nYou need it only with `virtualizer`. Without it, a Shift range is measured over the options in\nthe DOM. In a virtualized list, those are only the rows near the viewport, thus the range\nstops at the scroll position of the user."
+				},
+				{
+					"name": "getItemText",
+					"type": "(item: T) => string",
+					"required": false,
+					"default": null,
+					"description": "Reads the text of an item, for the typeahead of a virtualized list. The typeahead searches\nthe whole array there, and most of the rows are not in the DOM to read their text from.\n\nWithout it, the component reads `textValue`, `label` or `name` from the item, in that order."
 				},
 				{
 					"name": "disabledKeys",
@@ -266,15 +308,8 @@
 					"name": "typeahead",
 					"type": "boolean",
 					"required": false,
-					"default": "false",
-					"description": "When the user types a character, the focus moves to the option whose text agrees with it."
-				},
-				{
-					"name": "virtualizer",
-					"type": "{ rowHeight?: number; overscan?: number }",
-					"required": false,
 					"default": null,
-					"description": "Makes only the rows near the viewport, and not all of the rows.\n\nThe component obeys it only with `items`. The listbox must control the loop to cut it, thus a\nlist written as static children is never virtualized.\n\nAll of the rows must have the same height. This is what lets the component calculate the\nscrollbar without a measurement of each row. The component measures the height from the first\nrow, but `rowHeight` replaces that measurement. Thus a list with your own styles needs no\nfixed number.\n\nThe listbox element is the element that scrolls. Give it a maximum height and `overflow-y:\nauto`. A long list without a virtualizer needs the same."
+					"description": "When the user types a character, the focus moves to the option whose text agrees with it.\n\nThe default is `true`. With `disableFocusHandling`, the default is `false`, because the\ncharacters go to the element that has the focus, for example a combobox input."
 				}
 			],
 			"dataAttributes": []

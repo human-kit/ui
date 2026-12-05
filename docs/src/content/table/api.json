@@ -345,6 +345,13 @@
 					"description": "The virtualization settings. With them, the component makes only the rows that the user sees, for a large collection."
 				},
 				{
+					"name": "isSectionItem",
+					"type": "undefined",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,
@@ -498,6 +505,62 @@
 				{
 					"name": "data-selection-disabled",
 					"description": "Present when the user cannot select the row."
+				}
+			]
+		},
+		{
+			"name": "SectionRow",
+			"description": "",
+			"props": [
+				{
+					"name": "id",
+					"type": "TableSelectionKey",
+					"required": false,
+					"default": null,
+					"description": "Key of the item this section row stands for. It takes a place in the logical rows (and in\n`aria-rowindex`) like any row, but it is never selected and never passed to `onRowAction`."
+				},
+				{
+					"name": "onAction",
+					"type": "() => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the section row is pressed: on click, and on `Enter` or `Space` while it has the\nfocus. This is where a group collapses or expands. The table's `onRowAction` is not called."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": ""
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-focus-visible",
+					"description": ""
+				},
+				{
+					"name": "data-focus-visible-within",
+					"description": ""
+				},
+				{
+					"name": "data-focus-within",
+					"description": ""
+				},
+				{
+					"name": "data-focused",
+					"description": ""
+				},
+				{
+					"name": "data-section-row",
+					"description": ""
 				}
 			]
 		},
@@ -861,6 +924,13 @@
 					"required": false,
 					"default": "''",
 					"description": ""
+				},
+				{
+					"name": "columnIndex",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "Index of the column this cell belongs to. By default the cell takes the index from its place\namong the cells of its row. Set it when the row skips columns, for example with a `colspan`\nfiller cell."
 				}
 			],
 			"dataAttributes": [
@@ -899,6 +969,10 @@
 				{
 					"name": "data-selection-disabled",
 					"description": "Present when the user cannot select the row of the cell."
+				},
+				{
+					"name": "data-table-interactive-cell",
+					"description": ""
 				}
 			]
 		}

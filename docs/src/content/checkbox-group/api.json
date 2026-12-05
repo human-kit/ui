@@ -72,7 +72,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -86,7 +86,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The group element. Use `bind:element` to read it."
 				},
 				{
@@ -308,7 +308,7 @@
 			"dataAttributes": [
 				{
 					"name": "data-checkbox-input",
-					"description": ""
+					"description": "Identifies the hidden native input."
 				},
 				{
 					"name": "data-checkbox-root",

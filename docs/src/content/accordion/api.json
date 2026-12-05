@@ -79,7 +79,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -148,7 +148,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -208,7 +208,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -249,7 +249,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -274,6 +274,10 @@
 					"description": "The runtime type of the item value (string or number)."
 				},
 				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
 					"name": "data-disabled",
 					"description": "Present when disabled."
 				},
@@ -286,12 +290,20 @@
 					"description": "Present while the element has focus."
 				},
 				{
+					"name": "data-hovered",
+					"description": ""
+				},
+				{
 					"name": "data-open",
 					"description": "Present while the item is expanded."
 				},
 				{
 					"name": "data-orientation",
 					"description": "The accordion orientation: 'vertical' or 'horizontal'."
+				},
+				{
+					"name": "data-pressed",
+					"description": ""
 				}
 			]
 		},
@@ -324,7 +336,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{

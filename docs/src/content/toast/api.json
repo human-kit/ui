@@ -9,14 +9,14 @@
 					"name": "timeout",
 					"type": "number",
 					"required": false,
-					"default": "DEFAULT_TOAST_TIMEOUT",
+					"default": "5000",
 					"description": "The default time a toast stays, in milliseconds. `0` keeps each toast until a close."
 				},
 				{
 					"name": "limit",
 					"type": "number",
 					"required": false,
-					"default": "DEFAULT_TOAST_LIMIT",
+					"default": "3",
 					"description": "The count of toasts on the screen. The older ones past it wait behind, hidden and inert,\nwith their timers stopped, and they come forward as the newer ones close."
 				},
 				{
@@ -51,7 +51,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
@@ -65,7 +65,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The bindable viewport element."
 				}
 			],
@@ -73,6 +73,10 @@
 				{
 					"name": "data-expanded",
 					"description": "Present while the pointer rests on the viewport, or the focus is in it. A tap on a toast, not a swipe, holds it on until a touch outside the viewport."
+				},
+				{
+					"name": "data-hk-hide-outside-exempt",
+					"description": "Keeps the toasts readable by a screen reader while a modal hides the rest of the page."
 				},
 				{
 					"name": "data-toast-viewport",
@@ -150,7 +154,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
@@ -164,7 +168,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The bindable toast element."
 				}
 			],
@@ -242,7 +246,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				}
 			],
@@ -276,7 +280,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
@@ -309,7 +313,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
@@ -342,18 +346,26 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The bindable button element."
 				}
 			],
 			"dataAttributes": [
+				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
+					"name": "data-hk-swipe-ignore",
+					"description": "Present on the part so that a swipe of the toast never starts on it."
+				},
 				{
 					"name": "data-toast-close",
 					"description": "Identifies the close button."
@@ -375,7 +387,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
@@ -389,11 +401,19 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The bindable button element."
 				}
 			],
 			"dataAttributes": [
+				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
+					"name": "data-hk-swipe-ignore",
+					"description": "Present on the part so that a swipe of the toast never starts on it."
+				},
 				{
 					"name": "data-toast-action",
 					"description": "Identifies the action button."

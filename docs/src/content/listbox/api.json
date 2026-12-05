@@ -34,6 +34,13 @@
 					"description": "Reads the key of an item. This is the same value as the `id` of `ListBox.Item`.\n\nYou need it only with `virtualizer`. Without it, a Shift range is measured over the options in\nthe DOM. In a virtualized list, those are only the rows near the viewport, thus the range\nstops at the scroll position of the user."
 				},
 				{
+					"name": "getItemText",
+					"type": "(item: T) => string",
+					"required": false,
+					"default": null,
+					"description": "Reads the text of an item, for the typeahead of a virtualized list. The typeahead searches\nthe whole array there, and most of the rows are not in the DOM to read their text from.\n\nWithout it, the component reads `textValue`, `label` or `name` from the item, in that order."
+				},
+				{
 					"name": "disabledKeys",
 					"type": "Iterable<string | number>",
 					"required": false,
@@ -135,8 +142,8 @@
 					"name": "typeahead",
 					"type": "boolean",
 					"required": false,
-					"default": "true",
-					"description": "When the user types a character, the focus moves to the option whose text agrees with it.\n\nThe default is `true`. With `disableFocusHandling`, the default is `false`, because the characters go to the element that has the focus, for example a combobox input."
+					"default": null,
+					"description": "When the user types a character, the focus moves to the option whose text agrees with it.\n\nThe default is `true`. With `disableFocusHandling`, the default is `false`, because the\ncharacters go to the element that has the focus, for example a combobox input."
 				},
 				{
 					"name": "virtualizer",
@@ -273,6 +280,13 @@
 					"required": false,
 					"default": null,
 					"description": "Replaces the pressed state. With this prop, the component uses your value and not its own."
+				},
+				{
+					"name": "forwardedProps",
+					"type": "Record<string | symbol, unknown>",
+					"required": false,
+					"default": null,
+					"description": "The attributes and handlers of a component that wraps the item, which the item renders in\nplace of its other props. The wrapper passes the props of the item by name, and the rest\nthrough this prop. Do not use a spread: with a spread, each read of a prop goes through the\nmerged object. A long list pays that cost on each item."
 				}
 			],
 			"dataAttributes": [
