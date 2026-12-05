@@ -153,12 +153,16 @@
 		/** The props object that the component got, not a rest copy: reads skip a proxy. */
 		readonly props: ButtonProps;
 		readonly generatedId: string;
-		// The interaction flags, in a signal for a snippet that reads the render state, and as a
-		// plain number for the attributes. Their effect does not track the flags: a change applies
-		// the attributes right away (see `flags`), so a button whose props never change keeps no
-		// effect for its attributes at all.
-		#flags = $state(0);
+		// The interaction flags, as a plain number. A change applies the attributes right away (see
+		// `flags`), so their effect does not track the flags, and a button whose props never change
+		// keeps no effect for its attributes at all. A snippet that reads the render state tracks
+		// `#version` instead, which changes only once a reaction has read the flags: writing a
+		// signal makes Svelte schedule an update even when nothing reads it, and a press changes
+		// the flags four or five times.
 		#bits = 0;
+		#version = $state(0);
+		#changes = 0;
+		#observed = false;
 		// What the element shows, to touch only what changed. -1: nothing applied yet.
 		#view = -1;
 		#id: string | undefined;
@@ -174,10 +178,16 @@
 		}
 
 		get flags() {
-			return this.#flags;
+			if ($effect.tracking()) {
+				this.#observed = true;
+				void this.#version;
+			}
+			return this.#bits;
 		}
 		set flags(next: number) {
-			this.#flags = this.#bits = next;
+			this.#bits = next;
+			// Not `#version++`, which would read the signal.
+			if (this.#observed) this.#version = ++this.#changes;
 			const element = this.element;
 			if (element && this.#view !== -1) untrack(() => this.#apply(element));
 		}

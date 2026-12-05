@@ -131,21 +131,23 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 	readonly generatedId: string;
 	/** The group of the toggle; set by the grouped toggle. */
 	group: ToggleGroupContext | undefined = undefined;
-	// The hover, press and focus bits, and the selected state that the toggle holds itself. A
-	// snippet that reads the render state tracks them; the template does not: a change applies
-	// its attributes right away (see `#refresh`), so a toggle whose props never change keeps no
-	// effect for its attributes.
-	#flags = $state(0);
-	#current = $state(false);
-	// Plain copies of the two signals, which `sync` reads so that its effect does not track them.
+	// The hover, press and focus bits, and the selected state that the toggle holds itself, as
+	// plain values. A change applies the attributes right away (see `#refresh`), so their effect
+	// does not track them, and a toggle whose props never change keeps no effect for its
+	// attributes. A snippet that reads the render state tracks `#version` instead, which changes
+	// only once a reaction has read them: writing a signal makes Svelte schedule an update even
+	// when nothing reads it, and a press changes the flags four or five times.
 	#bits = 0;
 	#held = false;
+	#version = $state(0);
+	#changes = 0;
+	#observed = false;
 	// Set the first time `selected` has a value, after which the toggle follows it.
 	#synced: boolean;
 	// The value of `selected` when the toggle took the state over, for a `selected` without a
-	// binding to write: the toggle shows `#current` until the parent passes another value.
+	// binding to write: the toggle shows `#held` until the parent passes another value.
 	#base: unknown = FOLLOWS_PROP;
-	// While `sync` reads the view: it reads the plain copies (`#bits`, `#held`).
+	// While `sync` reads the view: its effect does not track `#version`.
 	#untracked = false;
 	// Not reactive: nothing renders the key, only the handlers compare it.
 	#pressedKey: 'Enter' | 'Space' | null = null;
@@ -163,16 +165,24 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 		this.generatedId = generatedId;
 		const initial = untrack(() => props.selected);
 		this.#synced = initial !== undefined;
-		this.#current = this.#held = Boolean(initial ?? untrack(() => props.defaultSelected));
+		this.#held = Boolean(initial ?? untrack(() => props.defaultSelected));
 	}
 
 	/** The hover, press and focus bits. */
 	get flags(): number {
-		return this.#untracked ? this.#bits : this.#flags;
+		this.#track();
+		return this.#bits;
 	}
 	set flags(next: number) {
-		this.#flags = this.#bits = next;
+		this.#bits = next;
 		this.#refresh();
+	}
+
+	#track() {
+		if (!this.#untracked && $effect.tracking()) {
+			this.#observed = true;
+			void this.#version;
+		}
 	}
 
 	get content() {
@@ -189,7 +199,8 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 
 	#isSelected(): boolean {
 		const selected = this.props.selected;
-		const current = this.#untracked ? this.#held : this.#current;
+		this.#track();
+		const current = this.#held;
 		if (this.#base !== FOLLOWS_PROP) {
 			if (Object.is(selected, this.#base)) return current;
 			// The parent passed another value: the toggle follows it again.
@@ -299,6 +310,8 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 
 	// Applies a change of the state of the toggle itself, which the template does not track.
 	#refresh() {
+		// Not `#version++`, which would read the signal: `setSelected` may run in an effect.
+		if (this.#observed) this.#version = ++this.#changes;
 		const element = this.element;
 		if (element && this.#view !== -1) untrack(() => this.#apply(element, this.#shownView()));
 	}
@@ -329,7 +342,7 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 		// Without a binding to write, the toggle holds the state until the parent passes another
 		// value, as a prop that a component assigns does.
 		if (!writeBindable(props, 'selected', nextSelected)) this.#base = selected;
-		this.#current = this.#held = nextSelected;
+		this.#held = nextSelected;
 		this.#refresh();
 		props.onChange?.(nextSelected);
 	}
