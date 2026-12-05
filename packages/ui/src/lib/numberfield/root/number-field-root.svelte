@@ -78,12 +78,11 @@
 
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
-	import { fromStore, get } from 'svelte/store';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
-	import { cn } from '../../utils/cn.js';
+	import { storeReader } from '../../internal/store-reader.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
 		clampNumber,
@@ -128,7 +127,9 @@
 	};
 
 	const generatedId = $props.id();
-	const localeStore = useLocaleContextOptional()?.locale;
+	// Read through `storeReader` rather than `$localeStore`: the `$` syntax costs every field an
+	// effect, also without a `LocaleProvider`, where there is no store at all.
+	const readContextLocale = storeReader(useLocaleContextOptional()?.locale);
 
 	// No defaults in the destructuring: a default costs a prop signal per instance, and a page
 	// can mount hundreds of fields. The defaults live where the value is read.
@@ -164,7 +165,7 @@
 	const initialValueProp = untrack(() => value);
 	const initialDefaultValue = untrack(() => defaultValue) ?? null;
 	const initialFormatOptions = untrack(() => formatOptions);
-	const initialLocale = resolveNumberFieldLocale(localeStore ? get(localeStore) : undefined);
+	const initialLocale = resolveNumberFieldLocale(readContextLocale());
 	const initialValue = normalizeValue(
 		initialValueProp === undefined ? initialDefaultValue : initialValueProp
 	);
@@ -184,11 +185,7 @@
 		if (next !== flags) flags = next;
 	}
 
-	// Read through `fromStore` rather than `$localeStore`: the `$` syntax costs every field an
-	// effect, also without a `LocaleProvider`, where there is no store at all.
-	const localeFromContext = localeStore ? fromStore(localeStore) : undefined;
-	const readLocale = () => resolveNumberFieldLocale(localeFromContext?.current);
-	const resolvedLocale = $derived(readLocale());
+	const resolvedLocale = $derived(resolveNumberFieldLocale(readContextLocale()));
 	const formattedValue = $derived(formatNumberValue(valueInternal, resolvedLocale, formatOptions));
 
 	function isOutOfRange(): boolean {
@@ -554,7 +551,7 @@
 {#snippet rootClient()}
 	<div
 		id={host.sync ?? rootId}
-		class={cn(className)}
+		class={className}
 		data-number-field-root="true"
 		data-disabled={(view & DISABLED) !== 0 || undefined}
 		data-readonly={(view & READONLY) !== 0 || undefined}
@@ -571,7 +568,7 @@
 	<div
 		{...restProps}
 		id={rootId}
-		class={cn(className)}
+		class={className}
 		data-number-field-root="true"
 		data-disabled={(view & DISABLED) !== 0 || undefined}
 		data-readonly={(view & READONLY) !== 0 || undefined}

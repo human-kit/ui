@@ -1,4 +1,34 @@
+<script lang="ts" module>
+	// The attributes that the cell renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'id',
+		'type',
+		'value',
+		'inputmode',
+		'autocomplete',
+		'autocorrect',
+		'autocapitalize',
+		'spellcheck',
+		'placeholder',
+		'disabled',
+		'readonly',
+		'required',
+		'aria-describedby',
+		'aria-invalid',
+		'data-pin-input-cell',
+		'data-index',
+		'data-filled',
+		'data-active',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-focused',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
 	import { isRtl } from '../../internal/rtl.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
@@ -6,6 +36,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { usePinInputContext } from '../root/context.js';
 	import type { PinInputCellProps } from '../types.js';
 
@@ -20,8 +51,8 @@
 	let {
 		index: indexProp,
 		'aria-label': ariaLabel,
-		class: className = '',
-		element = $bindable<HTMLInputElement | null>(null),
+		class: className,
+		element = $bindable<HTMLInputElement | null>(),
 		oninput,
 		onkeydown,
 		onpaste,
@@ -41,14 +72,28 @@
 	});
 	const index = registration.index;
 
-	$effect(() => {
-		element = inputRef;
-		return () => {
-			element = null;
-		};
-	});
-
 	$effect(() => registration.unregister);
+
+	// The props of the consumer go to the element by hand instead of with a spread, which brings
+	// a large part of the runtime of Svelte into the bundle (see `syncRest`). The template reads
+	// `sync` in its one effect, which runs again once the element is bound.
+	const rest: RestOwner & { readonly sync: undefined } = {
+		rest: null,
+		get sync() {
+			if (inputRef) syncRest(rest, inputRef, restProps, OWN_PROPS);
+			return undefined;
+		}
+	};
+
+	// The setter of `bind:this`, in place of an effect.
+	function bindElement(node: HTMLInputElement | null) {
+		inputRef = node;
+		element = node;
+		if (!node) stopRest(rest);
+	}
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? cellClient : cellServer;
 
 	const character = $derived(ctx.getCellCharacter(index));
 	const filled = $derived(character !== '');
@@ -173,38 +218,70 @@
 	}
 </script>
 
-<input
-	{...restProps}
-	bind:this={inputRef}
-	id={ctx.getCellId(index)}
-	type={ctx.mask ? 'password' : 'text'}
-	inputmode={ctx.type === 'numeric' ? 'numeric' : 'text'}
-	autocomplete={ctx.otp ? 'one-time-code' : 'off'}
-	autocorrect="off"
-	autocapitalize="off"
-	spellcheck="false"
-	value={character}
-	placeholder={ctx.placeholder}
-	disabled={ctx.isDisabled}
-	readonly={ctx.isReadOnly}
-	required={ctx.isRequired}
-	aria-label={ariaLabel ?? ctx.getCellLabel(index)}
-	aria-describedby={ctx.ariaDescribedBy}
-	aria-invalid={ctx.isInvalid || undefined}
-	class={className}
-	data-pin-input-cell="true"
-	data-index={index}
-	data-filled={filled || undefined}
-	data-active={active || undefined}
-	data-disabled={ctx.isDisabled || undefined}
-	data-readonly={ctx.isReadOnly || undefined}
-	data-invalid={ctx.isInvalid || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
-	oninput={handleInput}
-	onkeydown={handleKeyDown}
-	onpaste={handlePaste}
-	onfocus={handleFocus}
-	onblur={handleBlur}
-	onpointerdown={handlePointerDown}
-/>
+{#snippet cellClient()}
+	<input
+		bind:this={() => inputRef, bindElement}
+		id={rest.sync ?? ctx.getCellId(index)}
+		type={ctx.mask ? 'password' : 'text'}
+		inputmode={ctx.type === 'numeric' ? 'numeric' : 'text'}
+		autocomplete={ctx.otp ? 'one-time-code' : 'off'}
+		autocorrect="off"
+		autocapitalize="off"
+		spellcheck="false"
+		value={character}
+		placeholder={ctx.placeholder}
+		disabled={ctx.isDisabled}
+		readonly={ctx.isReadOnly}
+		required={ctx.isRequired}
+		aria-label={ariaLabel ?? ctx.getCellLabel(index)}
+		aria-describedby={ctx.ariaDescribedBy}
+		aria-invalid={ctx.isInvalid || undefined}
+		class={className}
+		data-pin-input-cell="true"
+		data-index={index}
+		data-filled={filled || undefined}
+		data-active={active || undefined}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-focused={focused || undefined}
+		data-focus-visible={focusVisible || undefined}
+		oninput={handleInput}
+		onkeydown={handleKeyDown}
+		onpaste={handlePaste}
+		onfocus={handleFocus}
+		onblur={handleBlur}
+		onpointerdown={handlePointerDown}
+	/>
+{/snippet}
+
+{#snippet cellServer()}
+	<input
+		{...restProps}
+		id={ctx.getCellId(index)}
+		type={ctx.mask ? 'password' : 'text'}
+		inputmode={ctx.type === 'numeric' ? 'numeric' : 'text'}
+		autocomplete={ctx.otp ? 'one-time-code' : 'off'}
+		autocorrect="off"
+		autocapitalize="off"
+		spellcheck="false"
+		value={character}
+		placeholder={ctx.placeholder}
+		disabled={ctx.isDisabled}
+		readonly={ctx.isReadOnly}
+		required={ctx.isRequired}
+		aria-label={ariaLabel ?? ctx.getCellLabel(index)}
+		aria-describedby={ctx.ariaDescribedBy}
+		aria-invalid={ctx.isInvalid || undefined}
+		class={className}
+		data-pin-input-cell="true"
+		data-index={index}
+		data-filled={filled || undefined}
+		data-active={active || undefined}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+	/>
+{/snippet}
+
+{@render render()}

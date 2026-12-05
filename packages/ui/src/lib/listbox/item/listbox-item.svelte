@@ -47,7 +47,8 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useListBoxContext } from '../root/context.js';
-	import { onMount, onDestroy, untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import {
 		focusWithModality,
 		shouldShowFocusVisible,
@@ -62,9 +63,15 @@
 		id: string | number;
 		/** The text for the typeahead. If you give none, the component reads it from the content. */
 		textValue?: string;
-		/** Disables this item. The user cannot select it. */
+		/**
+		 * Disables this item. The user cannot select it.
+		 * @default false
+		 */
 		disabled?: boolean;
-		/** The CSS class names of the item element. */
+		/**
+		 * The CSS class names of the item element.
+		 * @default ''
+		 */
 		class?: string;
 		/** The content of the item. */
 		children?: Snippet;
@@ -75,6 +82,7 @@
 		/**
 		 * Stops the DOM focus control. With `true`, the component sets no tabindex and it ignores the
 		 * focus events.
+		 * @default false
 		 */
 		disableFocusHandling?: boolean;
 		/** Replaces the focused state. With this prop, the component uses your value and not its own. */
@@ -93,30 +101,43 @@
 		onResolvedTextValue?: (label: string) => void;
 		/** The component calls it when the pointer must move the logical focus to this item. */
 		onItemHoverStart?: (id: string | number, label: string) => void;
-		/** Scrolls this item into the viewport when it gets the focus. Use it with a virtual focus. */
+		/**
+		 * Scrolls this item into the viewport when it gets the focus. Use it with a virtual focus.
+		 * @default false
+		 */
 		scrollOnFocus?: boolean;
-		/** A second disabled state, from the parent. */
+		/**
+		 * A second disabled state, from the parent.
+		 * @default false
+		 */
 		isParentDisabled?: boolean;
 		/** Replaces the pressed state. With this prop, the component uses your value and not its own. */
 		pressed?: boolean;
+		/**
+		 * The attributes and handlers of a component that wraps the item, which the item renders in
+		 * place of its other props. The wrapper passes the props of the item by name and the rest
+		 * through this prop, instead of a spread: a spread makes every read of a prop go through the
+		 * merged object, a cost that a long list pays on each item.
+		 */
+		forwardedProps?: Record<string | symbol, unknown>;
 	};
 
 	let {
 		id,
 		textValue,
-		disabled = false,
-		class: className = '',
+		disabled,
+		class: className,
 		children,
 		// Override props
 		customId,
-		disableFocusHandling = false,
+		disableFocusHandling,
 		isFocusedOverride,
 		isFocusVisibleOverride,
 		onItemSelect,
 		onResolvedTextValue,
 		onItemHoverStart,
-		scrollOnFocus = false,
-		isParentDisabled = false,
+		scrollOnFocus,
+		isParentDisabled,
 		pressed: pressedOverride,
 		onpointerover,
 		onpointerout,
@@ -124,12 +145,25 @@
 		onmouseout,
 		onfocusin,
 		onfocusout,
+		forwardedProps,
 		...restProps
 	}: ListBoxItemProps = $props();
 
 	const listboxCtx = useListBoxContext();
 
 	let elementRef: HTMLElement;
+
+	// Renders the children and hands over the element in one effect, in place of `bind:this` and
+	// the block of a `{@render}` (see `hostContent`).
+	const host: ContentHost = {
+		get content() {
+			return children;
+		},
+		connect(element) {
+			if (element) elementRef = element as HTMLElement;
+		}
+	};
+
 	let subscribedSelection = $state<boolean | null>(null);
 	let isFocused = $state(false);
 	let isFocusVisible = $state(false);
@@ -154,6 +188,32 @@
 			: isFocusedComputed() && listFocusVisible;
 	const showFocusVisible = () => isActiveFocusVisible() && !isHovered;
 	const showHovered = () => isHovered && !isActiveFocusVisible();
+
+	// What the template renders, read through getters: Svelte keeps a derived for each function
+	// call in a template, which is nine signals per item for values that are cheap to compute.
+	const view = {
+		get tabIndex() {
+			return disableFocusHandling ? undefined : isFocusedComputed() ? 0 : -1;
+		},
+		get selected() {
+			return isSelected();
+		},
+		get disabled() {
+			return isDisabledComputed() || undefined;
+		},
+		get focused() {
+			return isFocusedComputed() || undefined;
+		},
+		get focusVisible() {
+			return showFocusVisible() || undefined;
+		},
+		get hovered() {
+			return showHovered() || undefined;
+		},
+		get pressed() {
+			return isPressedComputed() || undefined;
+		}
+	};
 
 	const pointerPressOwnerKey = Symbol('listbox-item-press');
 
@@ -192,35 +252,20 @@
 		}
 
 		acquireGlobalPointerEndListeners();
+
+		// The cleanup of the mount rather than an `onDestroy`, which is one more effect per item.
+		return () => {
+			releaseGlobalPointerEndListeners();
+			clearOwnedPointerPress();
+			listboxCtx.unregisterItem(id);
+			unsubscribeSelection?.();
+			unsubscribeFocus?.();
+			unsubscribeFocusVisible?.();
+		};
 	});
 
-	onDestroy(() => {
-		releaseGlobalPointerEndListeners();
-		clearOwnedPointerPress();
-		listboxCtx.unregisterItem(id);
-		unsubscribeSelection?.();
-		unsubscribeFocus?.();
-		unsubscribeFocusVisible?.();
-	});
-
-	// Scroll into view when focused (if enabled).
-	//
-	// Not in a virtualized list: there the scroll is the list's, which places the row against
-	// the whole collection — including rows that aren't mounted. An item pulling itself to
-	// the nearest edge afterwards undid that placement, which is what left the row the list
-	// had just opened on stuck against the bottom edge.
-	$effect(() => {
-		if (!scrollOnFocus || listboxCtx.isVirtualized()) return;
-
-		if (isFocusedComputed() && isFocusVisibleComputed() && elementRef) {
-			requestAnimationFrame(() => {
-				elementRef?.scrollIntoView({ block: 'nearest' });
-			});
-		}
-	});
-
-	// One effect for the disabled and the focus state of the item.
-	$effect(() => {
+	// The disabled and the focus state of the item, kept in line.
+	function syncInteractionState() {
 		if (isDisabledComputed()) {
 			clearPressedState();
 			isHovered = false;
@@ -237,6 +282,25 @@
 
 		if (listFocusVisible || isFocusVisibleComputed()) {
 			isHovered = false;
+		}
+	}
+
+	// One effect for the state above and the scroll: one effect less per item.
+	$effect(() => {
+		syncInteractionState();
+
+		// Then it scrolls into view when it gets the focus, if enabled.
+		//
+		// Not in a virtualized list: there the scroll is the list's, which places the row against
+		// the whole collection — including rows that aren't mounted. An item pulling itself to
+		// the nearest edge afterwards undid that placement, which is what left the row the list
+		// had just opened on stuck against the bottom edge.
+		if (!scrollOnFocus || listboxCtx.isVirtualized()) return;
+
+		if (isFocusedComputed() && isFocusVisibleComputed() && elementRef) {
+			requestAnimationFrame(() => {
+				elementRef?.scrollIntoView({ block: 'nearest' });
+			});
 		}
 	});
 
@@ -561,22 +625,21 @@
 </script>
 
 <div
-	bind:this={elementRef}
 	role="option"
 	id={customId ?? `listbox-item-${id}`}
-	class={className}
-	tabindex={disableFocusHandling ? undefined : isFocusedComputed() ? 0 : -1}
-	aria-selected={isSelected()}
-	aria-disabled={isDisabledComputed() || undefined}
+	class={className ?? ''}
+	tabindex={view.tabIndex}
+	aria-selected={view.selected}
+	aria-disabled={view.disabled}
 	data-navigation-item={!disableFocusHandling || undefined}
 	data-item-id={id}
 	data-item-id-type={typeof id === 'number' ? 'number' : 'string'}
-	data-selected={isSelected() || undefined}
-	data-disabled={isDisabledComputed() || undefined}
-	data-focused={isFocusedComputed() || undefined}
-	data-focus-visible={showFocusVisible() || undefined}
-	data-hovered={showHovered() || undefined}
-	data-pressed={isPressedComputed() || undefined}
+	data-selected={view.selected || undefined}
+	data-disabled={view.disabled}
+	data-focused={view.focused}
+	data-focus-visible={view.focusVisible}
+	data-hovered={view.hovered}
+	data-pressed={view.pressed}
 	onpointerdown={handlePointerDown}
 	onpointerup={handlePointerUp}
 	onpointerover={handlePointerOver}
@@ -590,9 +653,7 @@
 	onfocusout={handleFocusOut}
 	onmouseover={handleMouseOver}
 	onmouseout={handleMouseOut}
-	{...restProps}
+	{...forwardedProps ?? restProps}
 >
-	{#if children}
-		{@render children()}
-	{/if}
+	{@render hostContent(host)}
 </div>
