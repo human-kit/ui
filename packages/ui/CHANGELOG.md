@@ -1,5 +1,159 @@
 # @human-kit/ui
 
+## 1.10.0
+
+### Minor Changes
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Accessibility and mount cost of the buttons and the controls built on them: Checkbox, CheckboxGroup, Switch, RadioGroup, Button, Toggle, ToggleGroup, Tabs, Tooltip, Dialog, Popover, Drawer, ComboBox, Collapsible, Accordion, Select and NumberField. The axe violations of these components are gone, and they mount faster with less memory: 1000 checkboxes take less than half the memory of before, 1000 buttons about a quarter, 100 tab strips about a third, and 200 collapsibles, 100 accordion items and 200 number fields mount in about a third less time.
+
+  DOM changes you can observe:
+
+  - Checkbox, Switch, RadioGroup.Item: the hidden native input is no longer inside the `role="checkbox"` / `role="switch"` / `role="radio"` element. It is now its previous sibling (`[data-checkbox-input]`, `[data-switch-input]`, `[data-radio-group-input]`), still `aria-hidden`, `tabindex="-1"` and absolutely positioned against the same parent. A focusable input inside a widget role failed axe `nested-interactive`. Code that looked for the input with `root.querySelector('input')` must use `root.previousElementSibling`.
+  - Checkbox, CheckboxGroup.Item, Switch, RadioGroup.Item: a `<label for>` that points to the hidden input, or a `<label>` that wraps it, now names the control as well. The component gives the label an id when it has none and sets `aria-labelledby` on the role element, unless you pass `aria-label` or `aria-labelledby`. Before, such a label named only the hidden input (axe `aria-toggle-field-name` in a CheckboxGroup).
+  - Button: each button no longer renders a `role="status"` span (`[data-button-live-region]`) to announce `pending`. One shared polite live region per document (`[data-live-announcer]`, appended to `body`) announces it. The span made a `role="tablist"` or `role="menu"` fail axe `aria-required-children`, and cost one element per button.
+  - Tabs.Tab, and the triggers of Collapsible, Accordion and Select and the NumberField increment and decrement buttons, render their own `<button>` instead of a `Button.Root`. They keep the same attributes (`data-button-root`, `data-hovered`, `data-pressed`, `data-focused`, `data-focus-visible`) and call your event handlers as before, without the `role="status"` span next to them. An `onfocusin` or `onfocusout` that you give a tab now runs: before, the handler of the tab replaced it.
+  - ComboBox.Popover: the panel has `role="presentation"` and `data-combobox-popover`, as Select.Popover does, instead of an unnamed `role="dialog"` (axe `aria-dialog-name`). The listbox inside is the popup of the input. You can still pass `role`.
+  - Checkbox, Switch, RadioGroup.Item, Button, Toggle, ToggleGroup, Tabs: `class` no longer defaults to `''`, so no empty `class` attribute renders when you pass none.
+  - The buttons listen to `pointerover` / `pointerout` and `focusin` / `focusout`, which Svelte delegates, instead of `pointerenter` / `pointerleave`, `mouseenter` / `mouseleave` and `focus` / `blur`. Your own handlers for those events still run; a listener for them is added only when you pass one.
+  - Tooltip: the trigger no longer gets listeners of its own. The tooltips of a document share five listeners on the document, in the capture phase, and a long press starts from them. A `pointerdown` on the trigger thus reaches the tooltip also when an element inside the trigger stops its propagation.
+
+  Behavior changes:
+
+  - Tabs.Tab and Tabs.Panel render, when no attribute is left to spread at mount, a copy of their element that names each attribute and mounts faster. ToggleGroup, Collapsible, Accordion and Slider apply the extra attributes of their parts by hand, without a spread. An attribute or handler whose name a parent spread adds later is still applied, and removed when the name goes away. The server always renders the spreading copy.
+  - Button, Toggle, Tooltip.Trigger: the render state that the `children` snippet receives is one object whose properties always read the current state, instead of a new object on each change. Reading its properties in the snippet works as before.
+
+  New:
+
+  - `createLongPress` in `@human-kit/ui/primitives`: the long press of the `longPress` action, for a caller that already receives the `pointerdown` events.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Avatar: the `<img>` of `Avatar.Image` has `decoding="async"`. Give `decoding` to change it. An image that the browser has in its cache resolves during setup, thus mount does less work.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - DatePicker, DateRangePicker and TimePicker: Tab into the field now puts the focus on the first segment, and not on the first empty segment. Shift+Tab from after the field puts the focus on the last segment. A click on the empty area of the field still goes to the first empty segment.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - ListBox: typeahead is on by default, as the WAI-ARIA listbox pattern recommends. Type a character and the focus moves to the next option whose text starts with it. Give `typeahead={false}` to turn it off. With `disableFocusHandling`, the default stays `false`, because the characters go to the element that has the focus, for example a combobox input.
+
+### Patch Changes
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make `Accordion` lighter.
+
+  - The parts read their props without a prop signal each, and write `bind:element`, `bind:value` and `bind:context` straight to the binding.
+  - `Accordion.Header` renders the heading for its `level` without a block. A new `level` still replaces the element in place, with its content, its props and its binding.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make `Avatar` lighter: `Avatar.Fallback`, and `Avatar.Root` in a group, show and hide their element without a block. Hydration still keeps the fallback of the server, and removes it when the image loaded before hydration.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Button, Toggle and ToggleGroup mount faster and hold less memory. 1000 buttons mount in about a sixth less time and take a fifth less memory; 1000 toggles mount in about a sixth less time and take less than a third of the memory; 200 toggle groups take about a tenth less memory. The client code of a page with a button is about 0.5 kB smaller (gzip). A press on a button or a toggle runs about half the code it did once the page is warm, which also shortens the open of a dialog or popover from its trigger.
+
+  - `bind:element` on `Button.Root` and `Toggle.Root`, and `bind:selected` on `Toggle.Root`, no longer cost a prop signal per instance. The bindings work as before, and binding `element` to a variable that starts as `undefined` no longer throws.
+  - The hover, press and focus attributes (`data-hovered`, `data-pressed`, `data-focused`, `data-focus-visible`) and the selected state of a toggle (`aria-pressed`, `data-selected`) change during the event that changes them, instead of at the next update of the page.
+  - A `selected` that you pass to `Toggle.Root` without `bind:` behaves as before: a click shows the new state until you pass another value.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Checkbox` and `CheckboxGroup` mount faster and use less memory. A checkbox renders its root and its indicator without a prop spread or an effect of its own, joins its group from the template update instead of an effect, and no longer reads the registry of the group to know whether it is disabled. The group tracks its selection with one signal instead of one per value. The rendered markup and the behavior are unchanged.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Button, Toggle, Tabs.Tab and Tooltip.Trigger render a different `children` snippet that you pass after the mount, in place of the old one, on the same element. They no longer log a warning in development, and you no longer need `{#key}` to change the snippet.
+
+  Button and Toggle set their attributes and handlers on the element without a spread in the browser: an attribute, a handler (also `on*capture`) or an `{@attach}` that you pass, or that a parent spread adds or removes later, is applied and removed as before. The server renders the same HTML as before. 1000 buttons take about 8% less memory and 1000 toggles about 17% less, and the bundle of a button or a toggle is about 4 kB gzip smaller. The package now depends on `esm-env`.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Mount `Collapsible`, `Accordion`, `Progress` and `Avatar` faster.
+
+  - `Collapsible` and `Accordion`: the root, item, header, trigger and panel do less work per instance, and the panel content renders without a block of its own. The transition of the panel is lighter per panel.
+  - `Accordion.Header` now hydrates without a mismatch warning: the server renders the same heading blocks as the client.
+  - `Progress`: the root updates the attributes of its parts in one pass, and `Progress.Value` writes its text without an extra block.
+  - `Avatar.Image` adds its `<img>` straight to the page once the image loads, and the avatars that share an image swap to it together before the next paint.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `ComboBox.Input` renders its `<input>` itself instead of through `Input`, with the same attributes, the same state attributes (`data-input-root`, `data-hovered`, `data-focused`, `data-focus-visible`, `data-invalid`, …) and the same handling of text typed before hydration. A page with a combobox and no plain input ships about 0.4 kB (gzip) less, and the input mounts with fewer effects. It also accepts `invalid`, as `Input` does.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Smaller and faster text fields, number fields, pin inputs, combo boxes and lists.
+
+  - Input, Label, PinInput: on the client, the extra attributes and handlers that you pass go to the element by hand instead of with a spread. A page with one text field ships about 3 kB less JavaScript (gzip), a pin input about 2.4 kB less. The server still renders a spread.
+  - Input: `onmouseenter` and `onmouseleave` reach the element with the other attributes. Your `oninput`, `onfocus`, `onblur`, `onkeydown`, `onmousedown` and `onpointerdown` still run after the handler of the input.
+  - NumberField: the increment and decrement buttons are lighter, and the parser of localized numbers is smaller. The locale of a `LocaleProvider` is read without `fromStore`.
+  - ComboBox: the panel of the list no longer brings the code of the modal mode (focus trap, scroll lock, hiding of the page from a screen reader) into the bundle, about 1.9 kB less. `nonModal` on `ComboBox.Popover` is deprecated and has no effect: the list of a combo box is never modal, because a modal panel would hide the input from a screen reader and keep the focus away from it. `Popover.Content` and the pickers keep the modal mode.
+  - ListBox.Item, and the items of Autocomplete, Select and ComboBox: an item mounts with fewer signals and effects. 50 autocompletes of 8 items mount about 15 % faster with about 28 % less memory, and 100 list boxes about 20 % faster.
+  - Autocomplete.Item passes its attributes to the item element without a spread of its props. `ListBox.Item` has a new prop for this kind of composition, `forwardedProps`.
+  - Some props no longer have a default in the destructuring (for example `disabled`, `class`, `offset`, `nonModal` and `length`): the behavior is the same. `class` on `PinInput` parts and `Popover.Content` no longer renders an empty `class` attribute when you pass none.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - NumberField and PinInput ship less code. Their hidden form inputs are kept up to date in place instead of through a template block, the visible inputs are written directly instead of with a two-way binding, and `class` reaches the element with the other props. Behavior, markup and the public API are unchanged.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Smaller bundles and faster mount for Button, Toggle, ToggleGroup, Collapsible, Accordion, Slider and Autocomplete:
+
+  - A client build of Button and Toggle no longer contains the copy of the element that the server renders.
+  - A Toggle outside a ToggleGroup no longer loads the code that a grouped toggle needs.
+  - The parts of ToggleGroup, Collapsible, Accordion and Slider render their element without a spread, a binding or a block for their children, and apply the extra attributes that you pass by hand. An attribute that a parent adds later is still applied, and removed when it goes away. The server still renders a spread.
+  - ComboBox, Select, Autocomplete and ListBox track their item labels, visible items and disabled keys with one signal per collection, in place of the reactive `Set` and `Map` of `svelte/reactivity`, and the keyboard navigation of a list keeps its focus stores without `svelte/store`: about 0.6 kB gzip less for each.
+  - `Accordion.Header` renders one heading element per level, and keeps the attributes that you pass when the level changes.
+  - `Autocomplete.Item` and the parts of Accordion and Slider compute their state when it is read, without a derived value per instance.
+  - `ListBox.Item` (and the items of Select, ComboBox and Autocomplete built on it) reads enter, leave, focus and blur from the events that Svelte delegates, and adds no listener of its own; its state is computed when it is read, with one effect instead of three. An `onpointerover`, `onpointerout`, `onmouseover`, `onmouseout`, `onfocusin` or `onfocusout` that you give an item runs before the item's own handling.
+  - `Slider.Thumb` adds no focus listeners and no effect to follow the focus ring; `Slider.Root` runs one effect, and the sliders of a page share one listener for the reset of a form.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Lighter pass-through props. The code that applies the extra props of a part to its element is about a third smaller, which takes 0.1 to 0.15 kB (gzip) off every component that uses it. `Select.Root`, `Select.Label`, `Select.Trigger`, `Select.Value`, `ListBox`, `ListBox.Item`, `ComboBox.Input`, `ComboBox.Trigger` and the popover panel no longer spread their props on the client: a select mounts faster, and the select, combo box, list box and popover pages ship 0.9 to 2 kB (gzip) less.
+
+  A prop named like an attribute that one of these parts renders itself keeps the effect it had with the spread. On `ListBox`, `ListBox.Item` and the popover panel, and for the defaults of `ComboBox.Input` (`role`, `autocomplete`, `aria-haspopup`, `aria-expanded`, `aria-controls`, `aria-activedescendant`...), the prop replaces the attribute, and the attribute gets its own value back when the prop goes away. On `Select.Root`, `Select.Label`, `Select.Trigger`, `Select.Value`, `ComboBox.Trigger` and the state attributes of `ComboBox.Input` (`data-*`, `aria-readonly`, `aria-required`), the part keeps its own attribute, as before.
+
+  A handler that a `ListBox.Item` gets through its other props (`onclick`, `onkeydown`, `onpointerdown`...) now runs next to the handler of the item. Before, it replaced the handler of the item: an `onclick` on an item stopped the click from selecting it. The other parts already run both.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Switch`, `Checkbox`, `CheckboxGroup`, `RadioGroup` and `ToggleGroup` ship less code. Their parts render without a prop spread or template attributes on the client: one effect per element applies the attributes and the props, as `Toggle` does, so an app with a switch or a checkbox no longer pulls the attribute, class and style handling of Svelte into its bundle. The server renders the same markup, and the behavior is unchanged.
+
+  A `RadioGroup` and a `ToggleGroup` keep their registry in a plain map with one signal, rather than a reactive map. On the server, a `Toggle` now renders the `selected` state that its parent passes, rather than the default one.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Tabs, Accordion and Collapsible ship less code to the browser. A page with Tabs loads about 45% less code for them, a page with an Accordion about 30% less, and a page with a Collapsible about 28% less.
+
+  - Tabs.Root, Tabs.List, Tabs.Tab and Tabs.Panel render their elements without a spread on the client, as Collapsible and Accordion do. The server renders the same markup.
+  - Tabs.Panel renders its content inside the panel element, without a block of its own.
+  - The tabs and the accordion keep their lists of parts in plain collections with one version signal each.
+  - Collapsible.Panel and Accordion.Panel set their `style` (yours, then `--collapsible-panel-height` or `--accordion-panel-height` and the width) themselves.
+  - Collapsible.Panel and Accordion.Panel ask the browser for the transitions and animations of a closing panel, and remove its content when they end. An animation that repeats without end does not delay the removal.
+  - Accordion.Item, Accordion.Trigger and Accordion.Panel read their state through getters, so an item no longer makes a derived for each of its attributes. 100 accordions mount with about a third less memory.
+  - Collapsible.Panel and Accordion.Panel follow `open` in the effect that renders them, instead of an effect of their own.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Less work on mount and smaller bundles:
+
+  - Autocomplete and ListBox register their items during setup, and not in an effect after mount. 50 autocompletes mount in about 40% less time.
+  - TimePicker, DatePicker, DateRangePicker and Calendar keep their segment labels, their date formatters and the locale of the runtime in a cache, and do not make them again for each instance. 100 time pickers mount in about 40% less time.
+  - Collapsible and Accordion do not measure or observe a closed panel, and the transition of a panel uses one effect, and not three.
+  - The labels of Progress, Rating, PinInput, Slider, Select and ColorPicker register with their root during setup, and not in an effect after mount. `Avatar.Image` uses one effect, and not three.
+  - Progress, NumberField, Slider, Select, Rating and PinInput share their `Intl.NumberFormat` formatters, and do not make a locale store for each instance.
+  - Each localized string is its own export, thus a bundle keeps only the strings that its components use. Select, Rating, PinInput, Slider and Combobox are about 3.5 kB gzip smaller.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - NumberField takes less memory and mounts faster: 200 fields with their buttons hold about 40 % less memory and mount about a quarter faster. The root, the group, the input and the increment and decrement buttons render their elements without a prop spread, the state attributes of the field are read from one signal, and the input listens for the wheel only while it has the focus and `allowWheelScrub` is on. Nothing changes in the DOM. The `onfocus` and `onblur` handlers of `NumberField.Input` now get the `focusin` and `focusout` events, which happen at the same moments.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Progress and Avatar mount faster, with less memory and less code.
+
+  - The elements of `Progress.Root`, `Progress.Label`, `Progress.Value`, `Progress.Track`, `Progress.Indicator`, `Avatar.Root`, `Avatar.Image` and `Avatar.Fallback` no longer spread their props on the client. Each element sets its attributes and passes your other props on (attributes, handlers, `{@attach}`) from the one effect that updates it, and the children render without a block of their own. The server renders the same attributes.
+  - Progress: the numbers are read from the props when needed, and only the formatted text is kept. A bar without a `LocaleProvider` subscribes to nothing.
+  - Avatar: avatars that show the same image share one load. A page with the same picture many times makes one request and one update for all of them, instead of one per avatar. The load lets go of the avatars once the image loads or fails, thus nothing keeps an avatar in memory after it goes; a later avatar of an image that failed tries it again. 500 avatars take about 0.7 MB of memory.
+  - `Progress.Label` follows a new `id`: the bar's `aria-labelledby` takes it.
+  - The parts no longer render an empty `class` attribute when you pass no `class`.
+  - `Progress.Root` treats a `min` or `max` of `null` as not set, like `undefined`.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make `Progress` and `Avatar` lighter in the bundle, and mount `Progress` faster.
+
+  - `Progress` writes a whole percentage ("31%") without a number formatter in the locales that write it that way (English, Japanese, Chinese, Portuguese and others): the first formatter of a page costs some 25 ms, which the first bar paid at mount. Other values and locales, and the `format` prop, still use `Intl.NumberFormat`, with the same text as before.
+  - `Progress` and `Avatar` apply the attributes of their elements from an effect instead of a template attribute, and write `bind:element` and `bind:context` straight to the binding: an app with a progress bar or an avatar no longer bundles the attribute and prop code of Svelte for them (about 1.4 kB and 1.7 kB gzip less).
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Slider mounts faster and uses less memory: 200 sliders mount about a third faster and hold about 30 % less memory. A whole value below 1000 in a locale that writes Latin digits is formatted without building a number formatter, which spares the page the cost of the first one; the parts read the locale without a store subscription each, the thumb and the output render their content without a block, and the label registers without an effect. The rendered markup and the behavior are unchanged. The warning about passing both `value` and `defaultValue` no longer fires for a slider that only gets `defaultValue` and a `bind:value`.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Publish the JavaScript of the package without comments: the `.js` modules and the `.svelte` components in `dist` are about a fifth smaller (2.4 MB to 1.9 MB), and so is the unminified code that a bundler reads from them. The type declarations keep their docs, so editors still show them. Annotations that tools read (`@__PURE__`, `svelte-ignore`, legal comments) stay.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make `Toast` lighter in the bundle: an app with a toast ships some 4.3 kB gzip less.
+
+  - The parts render their elements without a spread, and apply the props they pass on from an effect (as `Button.Root` does): the attribute, class and style code of Svelte no longer comes with a toast.
+  - `Toast.Viewport` renders each toast in an effect root of its own instead of a list block, and writes the announcements of its live regions by hand. A toast keeps its state and its motion when the order of the list changes.
+  - `bind:element` and `bind:manager` write straight to the binding, without a prop signal.
+  - `Portal` takes its wrapper without `bind:this`, and makes no prop signal for `target`.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Lighter Toast, TimePicker and ComboBox. A page with a toast ships about 15 % less JavaScript (gzip), a time picker about 5 % less, and a combobox about 4 % less.
+
+  - Toast.Close, Toast.Action, TimePicker.Trigger and ComboBox.Trigger render their own `<button>` instead of a `Button.Root`, as the triggers of Select, Collapsible and Accordion already do. They keep `data-button-root`, `data-disabled`, `data-hovered`, `data-pressed`, `data-focused` and `data-focus-visible`, and call your event handlers as before. ComboBox.Trigger keeps `data-pending`, `aria-busy` and the announcement of a pending combobox. Toast.Close, Toast.Action and ComboBox.Trigger no longer get a generated `id` when you pass none; TimePicker.Trigger keeps it.
+  - A TimePicker without a `TimePicker.Clock`, and a field alone, no longer carry the code of the wheel. The wheel methods of the TimePicker context (`getWheelOptions`, `selectWheelValue`) work once a `TimePicker.Clock` is in the picker; before that, `getWheelOptions` returns an empty list.
+  - Toast.Viewport reads the locale of a `LocaleProvider` without the store runtime, and Toast.Provider tracks the heights of the toasts without a reactive map.
+  - Toast.Root measures its height from its `ResizeObserver` only, after the layout of the frame and before the paint, instead of forcing one more layout when it mounts.
+
+- [#196](https://github.com/human-kit/ui/pull/196) [`aa0a02e`](https://github.com/human-kit/ui/commit/aa0a02ef7d3e8ab0191b9908470b85eb96e51f91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A lighter Tooltip, and less work on the first open of a Dialog:
+
+  - `Tooltip.Trigger` renders its own `<button>` with the hover, press and focus state of `Button.Root` (the same `data-*` attributes), instead of a `Button.Root` component, and `Tooltip.Content` applies the extra attributes that you pass by hand instead of with a spread, with its `z-index` written on the element. An app with a tooltip is about 4 kB gzip smaller.
+  - `Dialog.Content`, `Dialog.Overlay`, `Dialog.Title` and `Dialog.Description` render their element without a spread on the client: the first open no longer compiles and runs the attribute runtime of Svelte, and an app with a dialog is about 2 kB gzip smaller. A prop that you pass still wins over an attribute of the part with the same name, as before. The server still renders a spread.
+  - `Dialog.Title` and `Dialog.Description` register their ids during setup, thus `Dialog.Content` has its `aria-labelledby` and `aria-describedby` in its first render.
+
 ## 1.9.5
 
 ### Patch Changes
