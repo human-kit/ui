@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { CheckboxState } from './context.js';
 
 	// Interaction flags in one signal: a page can mount a thousand checkboxes, and a signal for
@@ -26,10 +27,52 @@
 		if (currentState === 'checked') return 'unchecked';
 		return 'checked';
 	}
+
+	/** The element of a checkbox in a group, which keeps its registration with the group. */
+	class GroupedPart extends ElementPart {
+		readonly #register: () => void;
+
+		constructor(
+			props: Record<string | symbol, unknown>,
+			bind: (element: HTMLElement | null) => void,
+			content: () => unknown,
+			register: () => void
+		) {
+			super(props, OWN_PROPS, undefined, bind, content);
+			this.#register = register;
+		}
+
+		override get sync(): undefined {
+			this.#register();
+			return super.sync;
+		}
+	}
+
+	// The attributes that the root renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'role',
+		'style',
+		'aria-checked',
+		'aria-disabled',
+		'aria-readonly',
+		'aria-required',
+		'data-checkbox-root',
+		'data-checked',
+		'data-unchecked',
+		'data-indeterminate',
+		'data-pressed',
+		'data-disabled',
+		'data-readonly',
+		'data-required',
+		'data-focused',
+		'data-focus-visible'
+	]);
 </script>
 
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { onDestroy, untrack, type Snippet } from 'svelte';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import {
 		shouldShowFocusVisible,
@@ -198,10 +241,12 @@
 		if (next !== flags) flags = next;
 	}
 
+	let syncRegistration: (() => void) | undefined;
+
 	if (checkboxGroup) {
 		const registrationOwner = Symbol('checkbox-root');
 		// Registered while the script runs, before the element exists, so the group knows the
-		// checkbox at its first render. The effect below repeats it with the element attached,
+		// checkbox at its first render. `syncRegistration` repeats it with the element attached,
 		// which is what gives the group its DOM order.
 		untrack(() => {
 			checkboxGroup.registerCheckbox(registeredValue, {
@@ -210,19 +255,25 @@
 			});
 		});
 
-		$effect(() => {
+		// Follows a new value or disabled state, and hands the group the element, from the
+		// template effect of the root (see `GroupedPart`) rather than from an effect of its own.
+		syncRegistration = () => {
 			const nextValue = value ?? 'on';
-			if (registeredValue !== nextValue) {
-				checkboxGroup.unregisterCheckbox(registeredValue);
-			}
+			const nextDisabled = Boolean(disabled);
+			const node = host.element;
+			untrack(() => {
+				if (registeredValue !== nextValue) {
+					checkboxGroup.unregisterCheckbox(registeredValue);
+				}
 
-			registeredValue = nextValue;
-			checkboxGroup.registerCheckbox(nextValue, {
-				isDisabled: Boolean(disabled),
-				element,
-				owner: registrationOwner
+				registeredValue = nextValue;
+				checkboxGroup.registerCheckbox(nextValue, {
+					isDisabled: nextDisabled,
+					element: node,
+					owner: registrationOwner
+				});
 			});
-		});
+		};
 
 		onDestroy(() => {
 			checkboxGroup.unregisterCheckbox(registeredValue);
@@ -234,7 +285,9 @@
 	// spreading it would turn "at least one" into "every one". The group carries that
 	// meaning itself, with `aria-required` on its own element.
 	function isDisabled(): boolean {
-		return checkboxGroup ? checkboxGroup.isCheckboxDisabled(value ?? 'on') : Boolean(disabled);
+		// The checkbox's own `disabled`, which is what it registers, and the group's: read here
+		// rather than from the registry, which renders nothing and so is not tracked.
+		return Boolean(disabled) || Boolean(checkboxGroup?.isDisabled);
 	}
 
 	function isReadOnly(): boolean {
@@ -263,11 +316,7 @@
 	// Everything the template shows, in one number. The template reads it with plain expressions:
 	// Svelte puts an attribute expression that calls a function in a derived of its own, and a
 	// checkbox paid a dozen of them.
-	//
-	// The checked state has a derived of its own, apart from `view`: an `{#if}` that reads it (the
-	// indicator) must not depend on the disabled state of the group, whose registrations change
-	// it while a whole group mounts and would make every such block run again on each one.
-	const checkState = $derived.by(() => {
+	const view = $derived.by(() => {
 		const state = resolveState(
 			checkboxGroup
 				? checkboxGroup.isSelected(value ?? 'on')
@@ -278,9 +327,12 @@
 				? Boolean(indeterminate)
 				: (indeterminate ?? internalState === 'indeterminate')
 		);
-		return state === 'checked' ? CHECKED : state === 'indeterminate' ? INDETERMINATE : 0;
+		return (
+			(state === 'checked' ? CHECKED : state === 'indeterminate' ? INDETERMINATE : 0) |
+			(isDisabled() ? DISABLED : 0) |
+			(isReadOnly() ? READONLY : 0)
+		);
 	});
-	const view = $derived(checkState | (isDisabled() ? DISABLED : 0) | (isReadOnly() ? READONLY : 0));
 
 	function clearPressState() {
 		setFlag(PRESSED, false);
@@ -290,7 +342,7 @@
 	function publishState(nextState: CheckboxState, event?: Event) {
 		const nextChecked = nextState === 'checked';
 		const nextIndeterminate = nextState === 'indeterminate';
-		const previousState = stateOf(checkState);
+		const previousState = stateOf(view);
 		const previousIndeterminate = previousState === 'indeterminate';
 		let didChangeChecked = nextChecked !== (previousState === 'checked');
 
@@ -337,7 +389,7 @@
 		if (isDisabled() || isReadOnly()) return;
 		const input = hiddenInputOf(element);
 		if (!input) {
-			setState(getNextState(stateOf(checkState)), event);
+			setState(getNextState(stateOf(view)), event);
 			return;
 		}
 
@@ -452,7 +504,7 @@
 				}
 				// Keep the native input in sync when the change is refused: disabled, read-only, or
 				// a controlled parent that keeps its value.
-				input.checked = stateOf(checkState) === 'checked';
+				input.checked = stateOf(view) === 'checked';
 				input.indeterminate = false;
 				return;
 			}
@@ -466,28 +518,42 @@
 	function resetToInitialState() {
 		publishState(initialState);
 		const input = hiddenInputOf(element);
-		if (input) input.checked = stateOf(checkState) === 'checked';
+		if (input) input.checked = stateOf(view) === 'checked';
 	}
 
 	function setLabelledBy(ids: string | undefined) {
 		labelledBy = ids;
 	}
 
-	// An action rather than `bind:this`: one effect instead of two, and the moment to wire the
-	// hidden input (form reset, label names) without an effect of its own.
-	function setup(node: HTMLSpanElement) {
-		element = node;
+	// Called with the element by the effect that renders the children (see `hostContent`), and
+	// with `null` when it goes: the moment to wire the hidden input (form reset, label names)
+	// without an effect of its own.
+	function bindElement(node: HTMLElement | null) {
+		element = node as HTMLSpanElement | null;
 		const input = hiddenInputOf(node);
-		if (input) {
-			onFormReset(input, resetToInitialState);
-			if (!ariaLabel && !ariaLabelledby) requestHiddenInputLabels(input, rootId, setLabelledBy);
-		}
-		return { destroy: releaseElement };
+		if (!input) return;
+		if (!ariaLabel && !ariaLabelledby) requestHiddenInputLabels(input, rootId, setLabelledBy);
+		// The element comes before it is in the document, and the form reset listens on the
+		// document that the input ends up in.
+		if (input.isConnected) onFormReset(input, resetToInitialState);
+		else queueMicrotask(() => input.isConnected && onFormReset(input, resetToInitialState));
 	}
 
-	function releaseElement() {
-		element = null;
-	}
+	// The client renders the root without a spread, a binding or a block for the children (see
+	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// so that a bundler drops the server copy.
+	// svelte-ignore state_referenced_locally
+	const host: ElementPart = checkboxGroup
+		? new GroupedPart(
+				restProps,
+				bindElement,
+				() => children,
+				() => syncRegistration?.()
+			)
+		: new ElementPart(restProps, OWN_PROPS, undefined, bindElement, () => children);
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
+	const render = BROWSER ? rootClient : rootServer;
 
 	setCheckboxContext(
 		new CheckboxContextView((key) => {
@@ -499,13 +565,13 @@
 				case 'inputRef':
 					return hiddenInputOf(element);
 				case 'state':
-					return stateOf(checkState);
+					return stateOf(view);
 				case 'pressed':
 					return (flags & PRESSED) !== 0 && !isDisabled() && !isReadOnly();
 				case 'isChecked':
-					return stateOf(checkState) === 'checked';
+					return stateOf(view) === 'checked';
 				case 'isIndeterminate':
-					return stateOf(checkState) === 'indeterminate';
+					return stateOf(view) === 'indeterminate';
 				case 'isDisabled':
 					return isDisabled();
 				case 'isReadOnly':
@@ -521,54 +587,101 @@
 	);
 </script>
 
-<input
-	id={inputId}
-	tabindex="-1"
-	type="checkbox"
-	name={name ?? checkboxGroup?.name}
-	value={value ?? 'on'}
-	{form}
-	checked={(view & CHECKED) !== 0}
-	disabled={(view & DISABLED) !== 0}
-	required={!!required}
-	readonly={(view & READONLY) !== 0}
-	aria-hidden="true"
-	data-checkbox-input="true"
-	onclick={stopHiddenInputClick}
-	onchange={handleEvent}
-	onfocusin={forwardHiddenInputFocus}
-	style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;"
-/><span
-	{...restProps}
-	use:setup
-	id={rootId}
-	role="checkbox"
-	tabindex={view & DISABLED ? undefined : (tabindex ?? 0)}
-	aria-checked={view & INDETERMINATE ? 'mixed' : view & CHECKED ? 'true' : 'false'}
-	aria-disabled={(view & DISABLED) !== 0 || undefined}
-	aria-readonly={(view & READONLY) !== 0 || undefined}
-	aria-required={required || undefined}
-	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
-	data-checkbox-root="true"
-	data-checked={(view & CHECKED) !== 0 || undefined}
-	data-unchecked={(view & (CHECKED | INDETERMINATE)) === 0 || undefined}
-	data-indeterminate={(view & INDETERMINATE) !== 0 || undefined}
-	data-pressed={((flags & PRESSED) !== 0 && (view & (DISABLED | READONLY)) === 0) || undefined}
-	data-disabled={(view & DISABLED) !== 0 || undefined}
-	data-readonly={(view & READONLY) !== 0 || undefined}
-	data-required={required || undefined}
-	data-focused={(flags & FOCUSED) !== 0 || undefined}
-	data-focus-visible={((flags & FOCUS_VISIBLE) !== 0 && (view & DISABLED) === 0) || undefined}
-	onclick={handleEvent}
-	onkeydown={handleEvent}
-	onkeyup={handleEvent}
-	onpointerdown={handleEvent}
-	onpointerup={handleEvent}
-	onpointerover={handleEvent}
-	onpointerout={handleEvent}
-	onfocusin={handleEvent}
-	onfocusout={handleEvent}
-	class={className}
-	style:position="relative">{@render children?.()}</span
->
+{#snippet rootClient()}
+	<input
+		id={inputId}
+		tabindex="-1"
+		type="checkbox"
+		name={name ?? checkboxGroup?.name}
+		value={value ?? 'on'}
+		{form}
+		checked={(view & CHECKED) !== 0}
+		disabled={(view & DISABLED) !== 0}
+		required={!!required}
+		readonly={(view & READONLY) !== 0}
+		aria-hidden="true"
+		data-checkbox-input="true"
+		onclick={stopHiddenInputClick}
+		onchange={handleEvent}
+		onfocusin={forwardHiddenInputFocus}
+		style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;"
+	/><span
+		id={host.sync ?? rootId}
+		role="checkbox"
+		tabindex={view & DISABLED ? undefined : (tabindex ?? 0)}
+		aria-checked={view & INDETERMINATE ? 'mixed' : view & CHECKED ? 'true' : 'false'}
+		aria-disabled={(view & DISABLED) !== 0 || undefined}
+		aria-readonly={(view & READONLY) !== 0 || undefined}
+		aria-required={required || undefined}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
+		data-checkbox-root="true"
+		data-checked={(view & CHECKED) !== 0 || undefined}
+		data-unchecked={(view & (CHECKED | INDETERMINATE)) === 0 || undefined}
+		data-indeterminate={(view & INDETERMINATE) !== 0 || undefined}
+		data-pressed={((flags & PRESSED) !== 0 && (view & (DISABLED | READONLY)) === 0) || undefined}
+		data-disabled={(view & DISABLED) !== 0 || undefined}
+		data-readonly={(view & READONLY) !== 0 || undefined}
+		data-required={required || undefined}
+		data-focused={(flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((flags & FOCUS_VISIBLE) !== 0 && (view & DISABLED) === 0) || undefined}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+		class={className}
+		style={restProps.style ? `${restProps.style};position:relative` : 'position:relative'}
+		>{@render hostContent(host)}</span
+	>
+{/snippet}
+
+{#snippet rootServer()}
+	<input
+		id={inputId}
+		tabindex="-1"
+		type="checkbox"
+		name={name ?? checkboxGroup?.name}
+		value={value ?? 'on'}
+		{form}
+		checked={(view & CHECKED) !== 0}
+		disabled={(view & DISABLED) !== 0}
+		required={!!required}
+		readonly={(view & READONLY) !== 0}
+		aria-hidden="true"
+		data-checkbox-input="true"
+		onclick={stopHiddenInputClick}
+		onchange={handleEvent}
+		onfocusin={forwardHiddenInputFocus}
+		style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;"
+	/><span
+		{...restProps}
+		id={rootId}
+		role="checkbox"
+		tabindex={view & DISABLED ? undefined : (tabindex ?? 0)}
+		aria-checked={view & INDETERMINATE ? 'mixed' : view & CHECKED ? 'true' : 'false'}
+		aria-disabled={(view & DISABLED) !== 0 || undefined}
+		aria-readonly={(view & READONLY) !== 0 || undefined}
+		aria-required={required || undefined}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledby ?? (ariaLabel ? undefined : labelledBy)}
+		data-checkbox-root="true"
+		data-checked={(view & CHECKED) !== 0 || undefined}
+		data-unchecked={(view & (CHECKED | INDETERMINATE)) === 0 || undefined}
+		data-indeterminate={(view & INDETERMINATE) !== 0 || undefined}
+		data-pressed={((flags & PRESSED) !== 0 && (view & (DISABLED | READONLY)) === 0) || undefined}
+		data-disabled={(view & DISABLED) !== 0 || undefined}
+		data-readonly={(view & READONLY) !== 0 || undefined}
+		data-required={required || undefined}
+		data-focused={(flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((flags & FOCUS_VISIBLE) !== 0 && (view & DISABLED) === 0) || undefined}
+		class={className}
+		style:position="relative">{@render children?.()}</span
+	>
+{/snippet}
+
+{@render render()}

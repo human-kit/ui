@@ -1,5 +1,20 @@
+<script lang="ts" module>
+	// The attributes that the group renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'role',
+		'data-checkbox-group-root',
+		'data-orientation',
+		'data-disabled',
+		'data-readonly',
+		'data-required'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { CheckboxGroupRootProps } from '../types.js';
 	import { createCheckboxGroupContext, setCheckboxGroupContext } from './context.svelte.js';
 
@@ -76,16 +91,6 @@
 		});
 	});
 
-	// An action rather than `bind:this` and an effect: one effect instead of three.
-	function setup(node: HTMLDivElement) {
-		element = node;
-		return {
-			destroy() {
-				element = null;
-			}
-		};
-	}
-
 	// A parent that supplies `value` drives the selection, bound or not. Latched at init,
 	// not reactive — re-checking `value !== undefined` would switch this on the moment our
 	// own write-back defines it, and a `defaultValue`-only group would start following the
@@ -93,24 +98,63 @@
 	const adoptsValueProp = untrack(() => value !== undefined);
 
 	if (adoptsValueProp) {
+		// The group starts with this value already: the first run has nothing to adopt.
+		let adopted = untrack(() => value);
 		$effect(() => {
-			checkboxGroup.setSelectedValues(value);
+			const next = value;
+			if (next === adopted) return;
+			adopted = undefined;
+			checkboxGroup.setSelectedValues(next);
 		});
 	}
+
+	// The client renders the group without a spread, a binding or a block for the children (see
+	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// so that a bundler drops the server copy.
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
+		(node) => (element = node as HTMLDivElement | null),
+		() => children
+	);
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
+	const render = BROWSER ? groupClient : groupServer;
 </script>
 
-<div
-	{...restProps}
-	use:setup
-	id={instanceId}
-	role="group"
-	aria-labelledby={ariaLabelledBy ?? checkboxGroup.labelledBy}
-	class={className}
-	data-checkbox-group-root="true"
-	data-orientation={checkboxGroup.orientation}
-	data-disabled={checkboxGroup.isDisabled || undefined}
-	data-readonly={checkboxGroup.isReadOnly || undefined}
-	data-required={checkboxGroup.isRequired || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet groupClient()}
+	<div
+		id={host.sync ?? instanceId}
+		role="group"
+		aria-labelledby={ariaLabelledBy ?? checkboxGroup.labelledBy}
+		class={className}
+		data-checkbox-group-root="true"
+		data-orientation={checkboxGroup.orientation}
+		data-disabled={checkboxGroup.isDisabled || undefined}
+		data-readonly={checkboxGroup.isReadOnly || undefined}
+		data-required={checkboxGroup.isRequired || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet groupServer()}
+	<div
+		{...restProps}
+		id={instanceId}
+		role="group"
+		aria-labelledby={ariaLabelledBy ?? checkboxGroup.labelledBy}
+		class={className}
+		data-checkbox-group-root="true"
+		data-orientation={checkboxGroup.orientation}
+		data-disabled={checkboxGroup.isDisabled || undefined}
+		data-readonly={checkboxGroup.isReadOnly || undefined}
+		data-required={checkboxGroup.isRequired || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

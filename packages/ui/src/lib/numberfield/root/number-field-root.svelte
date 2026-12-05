@@ -533,6 +533,8 @@
 		(node) => (rootRef = node),
 		() => content
 	);
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? rootClient : rootServer;
 </script>
 
@@ -552,7 +554,7 @@
 
 {#snippet rootClient()}
 	<div
-		id={host.synced(rootId)}
+		id={host.sync ?? rootId}
 		class={cn(className)}
 		data-number-field-root="true"
 		data-disabled={(view & DISABLED) !== 0 || undefined}

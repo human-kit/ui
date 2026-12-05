@@ -59,12 +59,14 @@
 	// so that a bundler drops the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => children);
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? groupClient : groupServer;
 </script>
 
 {#snippet groupClient()}
 	<div
-		role={host.synced('group')}
+		role={host.sync ?? 'group'}
 		class={cn(className)}
 		data-number-field-group="true"
 		data-disabled={numberField.isDisabled || undefined}

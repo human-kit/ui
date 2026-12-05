@@ -27,6 +27,8 @@
 		() => children ?? sign
 	);
 	const field = stepper.field;
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? stepperClient : stepperServer;
 </script>
 
@@ -34,7 +36,7 @@
 
 {#snippet stepperClient()}
 	<button
-		id={stepper.synced(stepper.id)}
+		id={stepper.sync ?? stepper.id}
 		type="button"
 		tabindex={-1}
 		aria-label={stepper.ariaLabel}

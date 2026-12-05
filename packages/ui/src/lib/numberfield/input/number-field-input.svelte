@@ -271,13 +271,15 @@
 		(external as ((event: Event) => void) | null | undefined)?.(event);
 	}
 
+	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? inputClient : inputServer;
 </script>
 
 {#snippet inputClient()}
 	<input
 		bind:this={() => host.element as HTMLInputElement | null, bindElement}
-		id={host.synced(id ?? numberField.inputId)}
+		id={host.sync ?? id ?? numberField.inputId}
 		type="text"
 		role="spinbutton"
 		inputmode={inputmode ?? 'decimal'}
