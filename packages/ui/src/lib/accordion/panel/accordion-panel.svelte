@@ -1,6 +1,15 @@
 <script lang="ts" module>
 	// The attributes that the panel renders itself: a prop of the same name does not replace them.
+	// The names of Svelte too: the panel reads the props object itself (see `Button.Root`).
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'forceMount',
+		'region',
+		'children',
+		'style',
+		'element',
 		'id',
 		'role',
 		'aria-labelledby',
@@ -20,6 +29,8 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { serverRest } from '../../primitives/rest-props.svelte.js';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import type { AccordionPanelProps } from '../types.js';
 	import {
 		CollapsePanelPart,
@@ -28,16 +39,14 @@
 	import { useAccordionContext } from '../root/context.svelte.js';
 	import { useAccordionItemContext } from '../item/context.js';
 
-	let {
-		forceMount = false,
-		region = true,
-		children,
-		// `class` reaches the element with the other props (see `syncRest`). `style` is named, so
-		// that the size of the content joins it.
-		style,
-		element = $bindable<HTMLDivElement | null>(null),
-		...restProps
-	}: AccordionPanelProps = $props();
+	// `class` reaches the element with the other props (see `syncRest`). `style` is not one of
+	// them: the size of the content joins it. `element` is named only to declare it bindable:
+	// `writeBindable` writes the binding, and Svelte makes no prop signal for it.
+	let { element = $bindable(), ...props }: AccordionPanelProps = $props();
+
+	// The props object itself, not the rest proxy (see `Button.Root`).
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as AccordionPanelProps & Record<string | symbol, unknown>;
 
 	const accordion = useAccordionContext();
 	const item = useAccordionItemContext();
@@ -61,20 +70,20 @@
 
 	const collapse = createCollapseTransition(
 		() => state.open,
-		() => forceMount
+		() => own.forceMount ?? false
 	);
 
 	// The panel hands over its element through `host`, and the content element through
 	// `contentHost`: no effect, binding or block per panel.
 	function bindPanel(node: HTMLDivElement | null) {
 		refs.panel = node;
-		element = node;
+		writeBindable(own, 'element', node);
 		collapse.setPanel(refs.panel, refs.content);
 	}
 
 	const contentHost: ContentHost = {
 		get content() {
-			return children as ContentHost['content'];
+			return own.children as ContentHost['content'];
 		},
 		connect(node) {
 			refs.content = node as HTMLDivElement | null;
@@ -85,12 +94,11 @@
 	// The client renders the panel without a spread, a binding or a block for its content (see
 	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
 	// so that a bundler drops the server copy.
-	// svelte-ignore state_referenced_locally
 	const host = new CollapsePanelPart(
-		restProps,
+		own,
 		OWN_PROPS,
 		collapse,
-		() => style,
+		() => own.style,
 		'accordion',
 		(node) => bindPanel(node as HTMLDivElement | null),
 		// No block for the content: `hostContent` renders it once it is mounted, and takes it
@@ -115,7 +123,7 @@
 	<div
 		id={item.panelId}
 		data-sync={host.sync}
-		role={region ? 'region' : undefined}
+		role={(own.region ?? true) ? 'region' : undefined}
 		aria-labelledby={item.triggerId}
 		hidden={!state.open && collapse.status !== 'ending' ? '' : undefined}
 		inert={!state.open}
@@ -134,13 +142,13 @@
 
 {#snippet panelServer()}
 	<div
-		{...restProps}
+		{...serverRest(own, OWN_PROPS)}
 		id={item.panelId}
-		role={region ? 'region' : undefined}
+		role={(own.region ?? true) ? 'region' : undefined}
 		aria-labelledby={item.triggerId}
 		hidden={(!state.open && collapse.status !== 'ending') || undefined}
 		inert={!state.open}
-		style={collapse.style(style, 'accordion')}
+		style={collapse.style(own.style, 'accordion')}
 		data-accordion-panel="true"
 		data-accordion-value={`${item.value}`}
 		data-accordion-value-type={typeof item.value}

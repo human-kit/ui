@@ -2,9 +2,15 @@
 	import { BUTTON_EVENT_PROPS } from '../../primitives/button-interaction.svelte.js';
 
 	// The props that the trigger renders or handles itself: a prop of the same name does not
-	// replace them.
+	// replace them. The names of Svelte too: the trigger reads the props object itself (see
+	// `Button.Root`).
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
 		...BUTTON_EVENT_PROPS,
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'children',
+		'element',
 		'id',
 		'type',
 		'aria-expanded',
@@ -29,6 +35,8 @@
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
+	import { serverRest } from '../../primitives/rest-props.svelte.js';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import {
 		ButtonInteraction,
 		FOCUSED,
@@ -48,13 +56,14 @@
 
 	// `class`, `onfocus` and `onblur` reach the button with the other props (see `syncRest`); the
 	// trigger itself listens to `focusin` / `focusout`, which Svelte delegates. The handlers of
-	// the events of the trigger stay in `restProps` too, and the trigger calls them (see
-	// `forwardButtonEvent`).
-	let {
-		children,
-		element = $bindable<HTMLButtonElement | null>(null),
-		...restProps
-	}: AccordionTriggerProps = $props();
+	// the events of the trigger stay in the props too, and the trigger calls them (see
+	// `forwardButtonEvent`). `element` is named only to declare it bindable: `writeBindable`
+	// writes the binding, and Svelte makes no prop signal for it.
+	let { element = $bindable(), ...props }: AccordionTriggerProps = $props();
+
+	// The props object itself, not the rest proxy (see `Button.Root`).
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as AccordionTriggerProps & Record<string | symbol, unknown>;
 
 	const accordion = useAccordionContext();
 	const item = useAccordionItemContext();
@@ -117,7 +126,7 @@
 				}
 				break;
 		}
-		forwardButtonEvent(restProps, event);
+		forwardButtonEvent(own, event);
 	}
 
 	$effect(() => {
@@ -169,17 +178,10 @@
 	// The client renders the trigger without a spread, a binding or a block for the children (see
 	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
 	// so that a bundler drops the server copy.
-	// svelte-ignore state_referenced_locally
-	const host = new ElementPart(
-		restProps,
-		OWN_PROPS,
-		undefined,
-		(node) => {
-			buttonRef = node as HTMLButtonElement | null;
-			element = buttonRef;
-		},
-		() => children
-	);
+	const host = new ElementPart(own, OWN_PROPS, undefined, (node) => {
+		buttonRef = node as HTMLButtonElement | null;
+		writeBindable(own, 'element', node);
+	});
 	const render = BROWSER ? triggerClient : triggerServer;
 </script>
 
@@ -218,7 +220,7 @@
 
 {#snippet triggerServer()}
 	<button
-		{...restProps}
+		{...serverRest(own, OWN_PROPS)}
 		id={item.triggerId}
 		type="button"
 		aria-expanded={state.open ? 'true' : 'false'}
@@ -236,7 +238,7 @@
 		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !state.disabled) || undefined}
 		data-orientation={accordion.orientation}
 	>
-		{@render children?.()}
+		{@render own.children?.()}
 	</button>
 {/snippet}
 
