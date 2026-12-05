@@ -36,8 +36,8 @@
 		 */
 		virtualizer?: { rowHeight?: number; overscan?: number };
 		/**
-		 * What the list shows when no item agrees with the search text, for a virtualized list:
-		 * there, `children` draws one row and has no place for `Autocomplete.Empty`.
+		 * What a virtualized list shows when no item agrees with the search text. There,
+		 * `children` draws one row and has no place for `Autocomplete.Empty`.
 		 */
 		empty?: Snippet;
 	};

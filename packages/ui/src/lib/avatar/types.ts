@@ -67,6 +67,7 @@ export type AvatarImageProps = Omit<HTMLImgAttributes, 'class' | 'src' | 'alt' |
 	/**
 	 * `lazy` starts the load when the avatar comes into view, and not on mount. Use it on a long
 	 * list of avatars, thus the ones below the fold do not all load at once.
+	 * @default 'eager'
 	 */
 	loading?: 'eager' | 'lazy';
 	/**
@@ -90,6 +91,7 @@ export type AvatarFallbackProps = Omit<HTMLAttributes<HTMLSpanElement>, 'childre
 	 * The time in milliseconds before the fallback shows while the image loads. A fallback that
 	 * flashes before a fast image is noise: 300 or 600 hides it on a good connection. It shows at
 	 * once when the image fails, or when there is no image.
+	 * @default 0
 	 */
 	delay?: number;
 	/** The fallback element, while it is on the screen. Use `bind:element` to read it. */

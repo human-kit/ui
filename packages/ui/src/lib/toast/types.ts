@@ -14,11 +14,15 @@ export type {
 } from './provider/toast-manager.svelte.js';
 
 export type ToastProviderProps = {
-	/** The default time a toast stays, in milliseconds. `0` keeps each toast until a close. */
+	/**
+	 * The default time a toast stays, in milliseconds. `0` keeps each toast until a close.
+	 * @default 5000
+	 */
 	timeout?: number;
 	/**
 	 * The count of toasts on the screen. The older ones past it wait behind, hidden and inert,
 	 * with their timers stopped, and they come forward as the newer ones close.
+	 * @default 3
 	 */
 	limit?: number;
 	/**
@@ -41,6 +45,7 @@ export type ToastViewportProps = Omit<
 	/**
 	 * Renders the viewport at the end of `<body>`, thus it draws above the page. Set it to
 	 * `false` to render it in place.
+	 * @default true
 	 */
 	portal?: boolean;
 	/** The bindable viewport element. */
@@ -61,6 +66,7 @@ export type ToastRootProps = Omit<
 	 * The sides a swipe can push the toast out through: `bottom` and `right` by default. One side
 	 * per axis counts. An empty array turns the swipe off. A swipe on `Toast.Close` or
 	 * `Toast.Action` never starts.
+	 * @default ['bottom', 'right']
 	 */
 	swipeDirection?: SwipeSide[];
 	/** The bindable toast element. */
@@ -120,7 +126,10 @@ export type ToastActionProps = Omit<HTMLButtonAttributes, 'type' | 'class' | 'ch
 	children?: Snippet;
 	/** The CSS class names of the element. */
 	class?: string;
-	/** Keeps the toast open after the press. By default, the press closes it. */
+	/**
+	 * Keeps the toast open after the press. By default, the press closes it.
+	 * @default false
+	 */
 	keepOpen?: boolean;
 	/** The bindable button element. */
 	element?: HTMLButtonElement | null;

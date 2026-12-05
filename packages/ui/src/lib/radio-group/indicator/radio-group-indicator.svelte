@@ -7,7 +7,10 @@
 	import { RadioIndicatorState } from '../item/radio-item-state.svelte.js';
 
 	type RadioGroupIndicatorProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class'> & {
-		/** Keeps the indicator in the DOM while the radio is not checked, for exit animations. */
+		/**
+		 * Keeps the indicator in the DOM while the radio is not checked, for exit animations.
+		 * @default false
+		 */
 		forceMount?: boolean;
 		/** The mark itself. */
 		children?: Snippet;

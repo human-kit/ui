@@ -115,9 +115,9 @@
 		pressed?: boolean;
 		/**
 		 * The attributes and handlers of a component that wraps the item, which the item renders in
-		 * place of its other props. The wrapper passes the props of the item by name and the rest
-		 * through this prop, instead of a spread: a spread makes every read of a prop go through the
-		 * merged object, a cost that a long list pays on each item.
+		 * place of its other props. The wrapper passes the props of the item by name, and the rest
+		 * through this prop. Do not use a spread: with a spread, each read of a prop goes through the
+		 * merged object. A long list pays that cost on each item.
 		 */
 		forwardedProps?: Record<string | symbol, unknown>;
 	};

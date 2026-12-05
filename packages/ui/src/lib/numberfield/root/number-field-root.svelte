@@ -110,16 +110,26 @@
 		formatOptions?: Intl.NumberFormatOptions;
 		min?: number;
 		max?: number;
+		/** @default 1 */
 		step?: NumberFieldStep;
+		/** @default 0.1 */
 		smallStep?: number;
+		/** @default 10 */
 		largeStep?: number;
+		/** @default false */
 		disabled?: boolean;
+		/** @default false */
 		readonly?: boolean;
+		/** @default false */
 		required?: boolean;
+		/** @default false */
 		invalid?: boolean;
 		'aria-invalid'?: HTMLAttributes<HTMLDivElement>['aria-invalid'];
+		/** @default false */
 		allowWheelScrub?: boolean;
+		/** @default false */
 		allowOutOfRange?: boolean;
+		/** @default false */
 		snapOnStep?: boolean;
 		name?: string;
 		incrementAriaLabel?: string;
