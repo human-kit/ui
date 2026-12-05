@@ -1,7 +1,22 @@
+<script lang="ts" module>
+	// The attributes that the part renders (see `DialogPart`).
+	const NAMES: ReadonlySet<string> = new Set([
+		'class',
+		'aria-modal',
+		'aria-labelledby',
+		'aria-describedby',
+		'inert',
+		'data-state',
+		'data-entering',
+		'data-exiting'
+	]);
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, onDestroy } from 'svelte';
+	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
 	import { focusTrap } from '../../primitives/focus-trap.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
@@ -9,6 +24,7 @@
 	import { ariaHideOutside } from '../../primitives/aria-hide-outside.js';
 	import { getDialogContext } from '../root/context.js';
 	import { getDialogPresenceContext } from '../root/presence-context.js';
+	import { DialogPart } from '../root/dialog-part.js';
 	import {
 		pushDialog,
 		popDialog,
@@ -133,6 +149,32 @@
 
 	// Calculate z-index based on dialog level
 	const zIndex = $derived(getContentZIndex(dialogLevel));
+
+	// The attributes that follow the state. `inert` already removes the closed dialog from the
+	// a11y tree AND prevents focus, so no `aria-hidden` is needed: setting both meant that during
+	// the exit animation (content still mounted, `isOpen` already false) a descendant that
+	// retained focus sat under `aria-hidden`, tripping the browser's "aria-hidden on a focused
+	// element" warning.
+	// svelte-ignore state_referenced_locally
+	const part = new DialogPart(restProps, NAMES, () => ({
+		class: className,
+		'aria-modal': isOpen ? 'true' : undefined,
+		'aria-labelledby': dialogCtx.labelledBy,
+		'aria-describedby': dialogCtx.describedBy,
+		inert: isOpen ? undefined : '',
+		'data-state': isOpen ? 'open' : 'closed',
+		'data-entering': presence?.isEntering ? 'true' : undefined,
+		'data-exiting': presence?.isExiting ? 'true' : undefined
+	}));
+
+	function bindDialog(node: HTMLElement | null) {
+		dialogRef = node ?? undefined;
+		part.connect(node);
+	}
+
+	// The client renders the panel without a spread; the server renders it with one. A client
+	// build drops the server copy.
+	const render = BROWSER ? clientDialog : serverDialog;
 </script>
 
 <!--
@@ -150,14 +192,32 @@
 		place-items: center;
 	"
 >
-	<!--
-		`inert` already removes the closed dialog from the a11y tree AND prevents focus, so
-		no `aria-hidden` is needed. Setting both meant that during the exit animation (content
-		still mounted, `isOpen` already false) a descendant that retained focus sat under
-		`aria-hidden`, tripping the browser's "aria-hidden on a focused element" warning.
-	-->
+	{@render render()}
+</div>
+
+{#snippet clientDialog()}
 	<div
-		bind:this={dialogRef}
+		bind:this={() => dialogRef, bindDialog}
+		role="dialog"
+		data-dialog-content
+		data-sync={part.sync}
+		use:clickOutside={{
+			handler: closeIfTopmost,
+			enabled: isOpen && shouldCloseOnInteractOutside,
+			ignore: [dialogCtx.triggerRef]
+		}}
+		use:focusTrap={isOpen}
+		use:scrollLock={shouldLockScroll}
+		use:ariaHideOutside={isOpen}
+	>
+		{#if children}
+			{@render children()}
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet serverDialog()}
+	<div
 		class={className}
 		role="dialog"
 		aria-modal={isOpen ? 'true' : undefined}
@@ -168,18 +228,10 @@
 		data-state={isOpen ? 'open' : 'closed'}
 		data-entering={presence?.isEntering || undefined}
 		data-exiting={presence?.isExiting || undefined}
-		use:clickOutside={{
-			handler: closeIfTopmost,
-			enabled: isOpen && shouldCloseOnInteractOutside,
-			ignore: [dialogCtx.triggerRef]
-		}}
-		use:focusTrap={isOpen}
-		use:scrollLock={shouldLockScroll}
-		use:ariaHideOutside={isOpen}
 		{...restProps}
 	>
 		{#if children}
 			{@render children()}
 		{/if}
 	</div>
-</div>
+{/snippet}
