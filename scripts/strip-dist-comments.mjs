@@ -47,13 +47,19 @@ const isBlank = (text) => /^[ \t]*$/.test(text);
 /**
  * Removes `ranges` from `source`. A range alone on its lines goes with the lines; any other
  * goes with the blanks before it, and a block that spans lines leaves a line break, so that no
- * two tokens end up on one line that a line break kept apart (automatic semicolons).
+ * two tokens end up on one line that a line break kept apart (automatic semicolons). A range
+ * with a `replacement` is swapped for it as is, blanks and lines untouched.
  */
 function removeRanges(source, ranges) {
 	let out = '';
 	let cursor = 0;
-	for (const { start, end } of [...ranges].sort((a, b) => a.start - b.start)) {
+	for (const { start, end, replacement } of [...ranges].sort((a, b) => a.start - b.start)) {
 		if (start < cursor) continue;
+		if (replacement !== undefined) {
+			out += source.slice(cursor, start) + replacement;
+			cursor = end;
+			continue;
+		}
 		const lineStart = source.lastIndexOf('\n', start - 1) + 1;
 		let lineEnd = source.indexOf('\n', end);
 		if (lineEnd === -1) lineEnd = source.length;
@@ -77,23 +83,49 @@ function removeRanges(source, ranges) {
 	return out + source.slice(cursor);
 }
 
-/** The HTML comments of the markup of a component, but for the ones that a tool reads. */
-function markupComments(node, found = []) {
+const isMarkupComment = (node) => node?.type === 'Comment' && typeof node.start === 'number';
+
+function removableMarkupComment(node) {
+	const data = node.data.trim();
+	return !data.startsWith('svelte-ignore') && !data.startsWith('@component');
+}
+
+/**
+ * The HTML comments of the markup of a component, but for the ones that a tool reads.
+ *
+ * A comment splits the text around it into two nodes, and the compiler collapses the blanks of
+ * each one on its own: `</div> <!-- a --> {x}` keeps two spaces where `</div> {x}` keeps one.
+ * With `keepTextsApart`, a comment between two texts becomes an empty `<!---->` instead, which
+ * the compiler drops just the same but which still keeps the texts apart.
+ */
+function markupComments(node, keepTextsApart, found = []) {
 	if (!node || typeof node !== 'object') return found;
 	if (Array.isArray(node)) {
-		for (const child of node) markupComments(child, found);
+		let textBefore = false;
+		let removed = [];
+		for (const child of node) {
+			if (isMarkupComment(child) && removableMarkupComment(child)) {
+				removed.push({ start: child.start, end: child.end });
+				continue;
+			}
+			if (keepTextsApart && child?.type === 'Text' && textBefore) {
+				for (const range of removed) range.replacement = '<!---->';
+			}
+			found.push(...removed);
+			removed = [];
+			textBefore = child?.type === 'Text';
+			if (!isMarkupComment(child)) markupComments(child, keepTextsApart, found);
+		}
+		found.push(...removed);
 		return found;
 	}
-	if (node.type === 'Comment' && typeof node.start === 'number') {
-		const data = node.data.trim();
-		if (!data.startsWith('svelte-ignore') && !data.startsWith('@component')) {
-			found.push({ start: node.start, end: node.end });
-		}
+	if (isMarkupComment(node)) {
+		if (removableMarkupComment(node)) found.push({ start: node.start, end: node.end });
 		return found;
 	}
 	for (const [key, value] of Object.entries(node)) {
 		if (key === 'expression' || key === 'content' || key === 'metadata') continue;
-		if (value && typeof value === 'object') markupComments(value, found);
+		if (value && typeof value === 'object') markupComments(value, keepTextsApart, found);
 	}
 	return found;
 }
@@ -105,10 +137,10 @@ function stripScript(code) {
 	);
 }
 
-function stripComponent(source) {
+function stripComponent(source, keepTextsApart) {
 	const ast = parse(source, { modern: true });
 	const ranges = (ast.comments ?? []).filter((comment) => !KEEP.test(comment.value));
-	return removeRanges(source, [...ranges, ...markupComments(ast.fragment)]);
+	return removeRanges(source, [...ranges, ...markupComments(ast.fragment, keepTextsApart)]);
 }
 
 function sameTokens(a, b) {
@@ -127,6 +159,29 @@ function sameComponent(before, after, filename) {
 	return true;
 }
 
+/**
+ * The component without its comments, or `undefined` if that changes its code. Texts kept apart
+ * cost an empty comment each, so that is only the fallback, for the components that need it.
+ */
+function strippedComponent(source, filename) {
+	for (const keepTextsApart of [false, true]) {
+		const stripped = stripComponent(source, keepTextsApart);
+		if (sameComponent(source, stripped, filename)) return stripped;
+	}
+	return undefined;
+}
+
+// The cases that once changed the output, checked on every run before touching `dist`.
+const FIXTURES = [
+	// Two comments between two texts: removing both would join the texts (#196).
+	'<div></div>\n\t<!-- one -->\n\t<!-- two -->\n\t{@html x}\n<p>a <!-- c --> b</p>'
+];
+for (const fixture of FIXTURES) {
+	if (strippedComponent(fixture, 'Fixture.svelte') === undefined) {
+		throw new Error(`strip-dist-comments: the fixture changed its code:\n${fixture}`);
+	}
+}
+
 const dist = process.argv[2];
 if (!dist) {
 	console.error('usage: strip-dist-comments.mjs <dist directory>');
@@ -138,9 +193,10 @@ let after = 0;
 for (const file of files(dist)) {
 	const source = readFileSync(file, 'utf8');
 	const component = file.endsWith('.svelte');
-	const stripped = component ? stripComponent(source) : stripScript(source);
-	const same = component ? sameComponent(source, stripped, file) : sameTokens(source, stripped);
-	if (!same) throw new Error(`stripping the comments changed the code of ${relative(dist, file)}`);
+	let stripped = component ? strippedComponent(source, file) : stripScript(source);
+	if (!component && !sameTokens(source, stripped)) stripped = undefined;
+	if (stripped === undefined)
+		throw new Error(`stripping the comments changed the code of ${relative(dist, file)}`);
 	before += source.length;
 	after += stripped.length;
 	if (stripped !== source) writeFileSync(file, stripped);
