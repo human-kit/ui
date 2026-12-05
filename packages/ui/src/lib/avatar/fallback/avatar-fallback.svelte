@@ -83,10 +83,6 @@
 		return () => clearTimeout(timer);
 	});
 
-	const shown = $derived(
-		avatar.status === 'error' || (avatar.status === 'loading' && (delay <= 0 || delayPassed))
-	);
-
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
 	const render = BROWSER ? clientFallback : serverSpan;
@@ -96,6 +92,7 @@
 	<span data-avatar-fallback="true" data-sync={part.sync}>{@render hostContent(part)}</span>
 {/snippet}
 
-{#if shown}
+<!-- Read by the block itself: a derived for one boolean costs more than it saves. -->
+{#if avatar.status === 'error' || (avatar.status === 'loading' && (delay <= 0 || delayPassed))}
 	{@render render(part)}
 {/if}

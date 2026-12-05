@@ -68,7 +68,9 @@
 		OWN_PROPS,
 		undefined,
 		(node) => bindPanel(node as HTMLDivElement | null),
-		() => content
+		// No block for the content: `hostContent` renders it once it is mounted, and takes it
+		// away after the exit. A page of closed panels mounts none of it.
+		() => (collapse.mounted ? content : undefined)
 	);
 	const render = BROWSER ? panelClient : panelServer;
 </script>
@@ -81,17 +83,18 @@
 	panel out of focus order and the accessibility tree.
 -->
 {#snippet content()}
-	{#if collapse.mounted}
-		<div bind:this={() => refs.content, bindContent} data-collapsible-panel-content="true">
-			{@render children?.()}
-		</div>
-	{/if}
+	<div bind:this={() => refs.content, bindContent} data-collapsible-panel-content="true">
+		{@render children?.()}
+	</div>
 {/snippet}
 
 {#snippet panelClient()}
+	<!-- `data-sync` reads a getter: a call there would be a derived per element. A string for
+	     `hidden` is set as it is; a boolean is looked up among the properties first. -->
 	<div
-		id={host.synced(collapsible.panelId)}
-		hidden={(!collapsible.isOpen && collapse.status !== 'ending') || undefined}
+		id={collapsible.panelId}
+		data-sync={host.sync}
+		hidden={!collapsible.isOpen && collapse.status !== 'ending' ? '' : undefined}
 		inert={!collapsible.isOpen}
 		class={className}
 		{style}
@@ -131,7 +134,7 @@
 			? `${collapse.width}px`
 			: undefined}
 	>
-		{@render content()}
+		{@render (collapse.mounted ? content : undefined)?.()}
 	</div>
 {/snippet}
 

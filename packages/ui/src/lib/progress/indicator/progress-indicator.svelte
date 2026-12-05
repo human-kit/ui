@@ -41,11 +41,25 @@
 	const part = new IndicatorPart(props, useProgressContext('Progress.Indicator'), OWN_PROPS, {
 		'data-progress-indicator': 'true'
 	});
-	const render = BROWSER ? clientIndicator : serverDiv;
+	// The root syncs the element of a part that it registered (see `PartRegistry`).
+	const render = BROWSER ? (part.registry ? clientIndicator : syncedIndicator) : serverDiv;
 </script>
 
 {#snippet clientIndicator(part: IndicatorPart)}
-	<div data-progress-indicator="true" data-sync={part.sync}>{@render hostContent(part)}</div>
+	<div data-progress-indicator="true" data-orientation="horizontal" data-progressing="true">
+		{@render hostContent(part)}
+	</div>
+{/snippet}
+
+{#snippet syncedIndicator(part: IndicatorPart)}
+	<div
+		data-progress-indicator="true"
+		data-orientation="horizontal"
+		data-progressing="true"
+		data-sync={part.sync}
+	>
+		{@render hostContent(part)}
+	</div>
 {/snippet}
 
 {@render render(part)}

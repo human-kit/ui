@@ -47,4 +47,41 @@ describe('Progress, hydrated', () => {
 		expect((indicator as HTMLElement).style.width).toBe('50%');
 		expect(page.querySelector('[data-testid="value"]')?.textContent?.trim()).toBe('50%');
 	});
+	async function hydrateWith(props: Record<string, unknown>) {
+		target = document.createElement('div');
+		target.innerHTML = await commands.renderOnServer(FIXTURE, props);
+		document.body.append(target);
+		const page = target;
+		const value = page.querySelector('[data-testid="value"]');
+		const warn = vi.spyOn(console, 'warn');
+		try {
+			app = hydrate(ProgressTest, { target: page, props });
+			flushSync();
+			expect(warn).not.toHaveBeenCalled();
+		} finally {
+			warn.mockRestore();
+		}
+		expect(page.querySelector('[data-testid="value"]')).toBe(value);
+		return page;
+	}
+
+	it('hydrates an indeterminate bar with an empty value', async () => {
+		const page = await hydrateWith({ value: null });
+		const bar = page.querySelector('[data-testid="progress"]');
+		expect(bar?.hasAttribute('aria-valuenow')).toBe(false);
+		expect(page.querySelector('[data-testid="value"]')?.textContent?.trim()).toBe('');
+
+		(page.querySelector('[data-set-value="50"]') as HTMLButtonElement).click();
+		flushSync();
+		expect(page.querySelector('[data-testid="value"]')?.textContent?.trim()).toBe('50%');
+	});
+
+	it('hydrates a value with its own content', async () => {
+		const page = await hydrateWith({ customValue: true });
+		expect(page.querySelector('[data-testid="value"]')?.textContent?.trim()).toBe('31 of 100');
+
+		(page.querySelector('[data-set-value="50"]') as HTMLButtonElement).click();
+		flushSync();
+		expect(page.querySelector('[data-testid="value"]')?.textContent?.trim()).toBe('50 of 100');
+	});
 });

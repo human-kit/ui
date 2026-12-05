@@ -66,6 +66,15 @@ export class ElementPart implements ContentHost, RestOwner {
 		return NO_ATTRIBUTES;
 	}
 
+	/**
+	 * The `attributes` that the client template has from the start, with the values that
+	 * `attributes` gives them: the first `sync` of an element sets only the ones that differ. A
+	 * page of parts then clones them with the template instead of setting each one.
+	 */
+	get templateAttributes(): Attributes | null {
+		return null;
+	}
+
 	get content(): ContentHost['content'] {
 		return (this.#content ? this.#content() : this.props.children) as ContentHost['content'];
 	}
@@ -93,7 +102,7 @@ export class ElementPart implements ContentHost, RestOwner {
 		const element = this.element;
 		if (element) {
 			if (next !== NO_ATTRIBUTES) {
-				const applied = this.#applied;
+				const applied = this.#applied ?? this.templateAttributes;
 				for (const name in next) {
 					const value = next[name];
 					if (applied ? applied[name] === value : value == null) continue;

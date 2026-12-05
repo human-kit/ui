@@ -69,11 +69,14 @@
 </script>
 
 {#snippet triggerClient()}
+	<!-- `data-sync` reads a getter: a call there would be a derived per element. A string for
+	     `aria-expanded` is set as it is; a boolean is looked up among the properties first. -->
 	<button
-		id={host.synced(collapsible.triggerId)}
+		id={collapsible.triggerId}
+		data-sync={host.sync}
 		type="button"
 		disabled={collapsible.isDisabled}
-		aria-expanded={collapsible.isOpen}
+		aria-expanded={collapsible.isOpen ? 'true' : 'false'}
 		aria-controls={collapsible.panelId}
 		class={className}
 		data-button-root="true"

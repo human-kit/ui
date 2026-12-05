@@ -64,6 +64,23 @@ describe('Avatar', () => {
 		await expect.poll(() => byTestId('fallback')?.getAttribute('aria-label')).toBe('Grace Hopper');
 	});
 
+	it('updates the alt of a loaded image', async () => {
+		const screen = render(AvatarTest, { src: PIXEL, alt: 'Ada Lovelace' });
+		await expect.poll(() => byTestId('image')?.getAttribute('alt')).toBe('Ada Lovelace');
+
+		await screen.rerender({ src: PIXEL, alt: 'Grace Hopper' });
+		await expect.poll(() => byTestId('image')?.getAttribute('alt')).toBe('Grace Hopper');
+	});
+
+	it('removes the image, and lets go of its element, when the image part leaves', async () => {
+		const screen = render(AvatarTest, { src: PIXEL });
+		await expect.poll(() => byTestId('image-tag')?.textContent).toBe('IMG');
+
+		await screen.rerender({ src: PIXEL, showImage: false });
+		await expect.poll(() => byTestId('image-tag')?.textContent).toBe('none');
+		expect(document.querySelector('img')).toBeNull();
+	});
+
 	it('shows the fallback at once without a source', async () => {
 		render(AvatarTest, { src: null });
 

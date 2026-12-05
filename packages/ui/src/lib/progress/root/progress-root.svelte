@@ -4,7 +4,8 @@
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { serverDiv } from '../../primitives/server-element.svelte';
-	import { ProgressPart, PART_PROPS } from './part.js';
+	import type { ElementPart } from '../../primitives/element-part.js';
+	import { ProgressPart, PART_PROPS, TEMPLATE_STATE, type PartRegistry } from './part.js';
 	import type { ProgressContext, ProgressOrientation } from './context.js';
 	import {
 		clampProgressValue,
@@ -52,12 +53,18 @@
 		return () => current;
 	}
 
+	// The template of the root has the range of a bar without `min` and `max` too.
+	const TEMPLATE = Object.freeze({ ...TEMPLATE_STATE, 'aria-valuemin': 0, 'aria-valuemax': 100 });
+
 	// The numbers are getters, not deriveds: a clamp is cheaper to redo than a derived to make.
-	class ProgressState extends ProgressPart implements ProgressContext {
+	class ProgressState extends ProgressPart implements ProgressContext, PartRegistry {
 		declare readonly props: RootProps;
 		readonly id: string;
 		#locale: (() => string | undefined) | undefined;
 		#labels = $state.raw<string[]>([]);
+		// The parts whose elements are in the page; `#partsChanged` tells the template effect.
+		readonly #parts = new Set<ElementPart>();
+		#partsChanged = $state(0);
 
 		constructor(
 			props: RootProps,
@@ -68,6 +75,10 @@
 			super(props, null, OWN_PROPS, { role: 'progressbar', 'data-progress-root': 'true' }, bind);
 			this.id = id;
 			this.#locale = locale && followLocale(locale);
+		}
+
+		override get templateAttributes() {
+			return TEMPLATE;
 		}
 
 		override get attributes() {
@@ -121,6 +132,23 @@
 			return this.props['aria-labelledby'] ?? (labels.length > 0 ? labels.join(' ') : undefined);
 		}
 
+		/** Syncs the root, then the parts (see `PartRegistry`), in the template effect of the root. */
+		override get sync(): undefined {
+			void super.sync;
+			void this.#partsChanged;
+			for (const part of this.#parts) void part.sync;
+			return undefined;
+		}
+
+		registerPart(part: ElementPart) {
+			if (this.#parts.has(part)) return;
+			this.#parts.add(part);
+			this.#partsChanged++;
+		}
+		unregisterPart(part: ElementPart) {
+			if (this.#parts.delete(part)) this.#partsChanged++;
+		}
+
 		// `untrack`: a label that registers from an effect must not depend on what it writes.
 		registerLabel(id: string) {
 			untrack(() => (this.#labels = [...this.#labels, id]));
@@ -167,7 +195,15 @@
 </script>
 
 {#snippet clientRoot(state: ProgressState)}
-	<div role="progressbar" data-progress-root="true" data-sync={state.sync}>
+	<div
+		role="progressbar"
+		data-progress-root="true"
+		data-orientation="horizontal"
+		data-progressing="true"
+		aria-valuemin="0"
+		aria-valuemax="100"
+		data-sync={state.sync}
+	>
 		{@render hostContent(state)}
 	</div>
 {/snippet}

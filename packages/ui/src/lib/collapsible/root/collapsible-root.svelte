@@ -87,8 +87,10 @@
 </script>
 
 {#snippet rootClient()}
+	<!-- `data-sync` reads a getter: a call there would be a derived per element. -->
 	<div
-		id={host.synced(instanceId)}
+		id={instanceId}
+		data-sync={host.sync}
 		class={className}
 		data-collapsible-root="true"
 		data-open={isOpen || undefined}

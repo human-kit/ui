@@ -1,15 +1,22 @@
 <script lang="ts" module>
 	import { serverDiv } from '../../primitives/server-element.svelte';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ProgressPart, PART_PROPS } from '../root/part.js';
+	import { ProgressPart, PART_PROPS, TEMPLATE_STATE } from '../root/part.js';
 
 	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'style', 'data-progress-track']);
 
+	const TRACK_STYLE = 'position: relative; overflow: hidden;';
+	const TEMPLATE = Object.freeze({ ...TEMPLATE_STATE, style: TRACK_STYLE });
+
 	class TrackPart extends ProgressPart {
+		override get templateAttributes() {
+			return TEMPLATE;
+		}
+
 		override get attributes() {
 			const attributes = super.attributes;
 			const style = this.props.style;
-			attributes.style = `position: relative; overflow: hidden;${style ? ` ${style}` : ''}`;
+			attributes.style = style ? `${TRACK_STYLE} ${style}` : TRACK_STYLE;
 			return attributes;
 		}
 	}
@@ -32,11 +39,31 @@
 	const part = new TrackPart(props, useProgressContext('Progress.Track'), OWN_PROPS, {
 		'data-progress-track': 'true'
 	});
-	const render = BROWSER ? clientTrack : serverDiv;
+	// The root syncs the element of a part that it registered (see `PartRegistry`).
+	const render = BROWSER ? (part.registry ? clientTrack : syncedTrack) : serverDiv;
 </script>
 
 {#snippet clientTrack(part: TrackPart)}
-	<div data-progress-track="true" data-sync={part.sync}>{@render hostContent(part)}</div>
+	<div
+		data-progress-track="true"
+		data-orientation="horizontal"
+		data-progressing="true"
+		style="position: relative; overflow: hidden;"
+	>
+		{@render hostContent(part)}
+	</div>
+{/snippet}
+
+{#snippet syncedTrack(part: TrackPart)}
+	<div
+		data-progress-track="true"
+		data-orientation="horizontal"
+		data-progressing="true"
+		style="position: relative; overflow: hidden;"
+		data-sync={part.sync}
+	>
+		{@render hostContent(part)}
+	</div>
 {/snippet}
 
 {@render render(part)}

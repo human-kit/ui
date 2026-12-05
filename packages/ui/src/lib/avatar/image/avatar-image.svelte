@@ -1,7 +1,8 @@
 <script lang="ts" module>
-	import { serverImg } from '../../primitives/server-element.svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { stopRest } from '../../primitives/rest-props.svelte.js';
+	import type { AvatarContext } from '../root/context.js';
 
 	const OWN_PROPS = new Set<string | symbol>([
 		'src',
@@ -14,10 +15,13 @@
 		'data-avatar-image'
 	]);
 
-	/** The `<img>`. It has no children: `bind:this` hands it over, after the template effect. */
+	/** The `<img>`, made and put in place by `clientImage`. */
 	class ImagePart extends ElementPart {
+		readonly avatar: AvatarContext;
+
 		constructor(
 			props: Record<string | symbol, unknown>,
+			avatar: AvatarContext,
 			bind: (element: HTMLImageElement | null) => void
 		) {
 			super(
@@ -26,10 +30,14 @@
 				{ 'data-avatar-image': 'true' },
 				bind as (element: HTMLElement | null) => void
 			);
+			this.avatar = avatar;
 		}
 
-		// `bind:this` hands the element over after the template effect: `connect` applies what
-		// that effect could not.
+		/** The image is on the screen once it loaded. */
+		get shown() {
+			return this.avatar.status === 'loaded' && !!this.props.src;
+		}
+
 		setElement(element: HTMLImageElement | null) {
 			if (element === this.element) return;
 			// A new `<img>` is a new element: what was applied went away with the old one.
@@ -51,10 +59,50 @@
 			};
 		}
 	}
+
+	// Cloned for each image: cheaper than making an element and setting its fixed attribute.
+	let template: HTMLImageElement | undefined;
+
+	function createImage() {
+		if (!template) {
+			template = document.createElement('img');
+			template.setAttribute('data-avatar-image', 'true');
+		}
+		return template.cloneNode() as HTMLImageElement;
+	}
+
+	/**
+	 * The client copy of the image: a snippet that makes the `<img>` itself, before `anchor`, once
+	 * the image loaded, and takes it away when it is not loaded anymore.
+	 *
+	 * A page of avatars swaps the fallback for the image of each one in the same frame, often the
+	 * first one. An `{#if}` block made that swap pay a branch, its bookkeeping, a `bind:this` and a
+	 * template effect per image. Here it is one effect that follows whether the image shows, and
+	 * one inside it that applies the attributes while it does: no element, no effect for the
+	 * attributes, while the image loads. The server never renders the image (it does not load
+	 * it), thus there is nothing to hydrate.
+	 */
+	function clientImage(anchor: { before(node: Node): void }, getPart: () => ImagePart) {
+		const part = getPart();
+		$effect.pre(() => {
+			if (!part.shown) return;
+			const image = createImage();
+			// Handed over first: `sync` then sets the attributes before the image is in the page.
+			untrack(() => part.setElement(image));
+			$effect.pre(() => void part.sync);
+			anchor.before(image);
+			return () => {
+				image.remove();
+				part.setElement(null);
+			};
+		});
+	}
+
+	// The server renders no image: it does not load it.
+	function serverImage() {}
 </script>
 
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import type { AvatarImageProps } from '../types.js';
 	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
@@ -74,10 +122,9 @@
 
 	const avatar = useAvatarContext('Avatar.Image');
 	// svelte-ignore state_referenced_locally
-	const part = new ImagePart(props, (node) => (element = node));
-	// The client renders the element without a spread; the server renders the same attributes
-	// with one. A client build drops the server copy.
-	const renderImage = BROWSER ? clientImage : serverImg;
+	const part = new ImagePart(props, avatar, (node) => (element = node));
+	// A client build drops the server copy.
+	const renderImage = BROWSER ? clientImage : serverImage;
 
 	// The fallback takes the name of the image, thus a failed image is not a nameless avatar. The
 	// root reads it through this getter, set during setup, thus the fallback has its name on its
@@ -156,16 +203,4 @@
 	});
 </script>
 
-{#snippet clientImage(part: ImagePart)}
-	<!-- `sync` sets `src` and `alt` (see `ImagePart`). -->
-	<!-- svelte-ignore a11y_missing_attribute -->
-	<img
-		bind:this={() => part.element as HTMLImageElement | null, (node) => part.setElement(node)}
-		data-avatar-image="true"
-		data-sync={part.sync}
-	/>
-{/snippet}
-
-{#if avatar.status === 'loaded' && props.src}
-	{@render renderImage(part)}
-{/if}
+{@render (renderImage as unknown as Snippet<[ImagePart]>)(part)}
