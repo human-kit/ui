@@ -23,7 +23,10 @@
 	type PopoverRootProps = {
 		/** The open state. By default it goes in the two directions: use `bind:open`. */
 		open?: boolean;
-		/** The open state at the start, for when you give no `open`. */
+		/**
+		 * The open state at the start, for when you give no `open`.
+		 * @default false
+		 */
 		defaultOpen?: boolean;
 		/**
 		 * Give your own code full control of the open state. The component stops to write back to
@@ -32,6 +35,7 @@
 		 * case and it needs the write-back.
 		 *
 		 * To refuse one change, use `details.cancel()`. That function works in the two modes.
+		 * @default false
 		 */
 		controlledOpen?: boolean;
 		/** The component calls it when the open state changes. */
@@ -46,8 +50,8 @@
 
 	let {
 		open = $bindable(),
-		defaultOpen = false,
-		controlledOpen = false,
+		defaultOpen,
+		controlledOpen,
 		onOpenChange,
 		triggerRef = $bindable<HTMLElement | null>(null),
 		children
@@ -57,7 +61,7 @@
 	let pendingTriggerCloseFocusFrame: number | undefined;
 
 	// Use function to capture initial value only (not reactive)
-	let isOpenInternal = $state((() => defaultOpen)());
+	let isOpenInternal = $state((() => !!defaultOpen)());
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
@@ -174,6 +178,4 @@
 	});
 </script>
 
-{#if children}
-	{@render children()}
-{/if}
+{@render children?.()}

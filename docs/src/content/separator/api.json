@@ -24,7 +24,7 @@
 					"type": "number",
 					"required": false,
 					"default": null,
-					"description": "Makes the separator a window splitter the user moves: the size of the pane before it, as a\nnumber between `min` and `max`. Use `bind:value` and give the pane its size from it. The\nsplitter is a tab stop. The arrow keys move it, `Home` and `End` send it to the ends, and\n`Enter` folds the pane and unfolds it. The pointer drags it along its parent."
+					"description": "Makes the separator a window splitter the user moves: the size of the pane before it, as a\nnumber between `min` and `max`. Use `bind:value` and give the pane its size from it. The\nsplitter is a tab stop. The arrow keys move it, `Home` and `End` send it to the ends, and\n`Enter` folds the pane and unfolds it. The pointer drags it. Point `aria-controls` at the\npane, and the line stays under the pointer."
 				},
 				{
 					"name": "min",
@@ -66,7 +66,7 @@
 					"type": "string",
 					"required": false,
 					"default": null,
-					"description": "The id of the pane the splitter sizes, for `aria-controls`."
+					"description": "The id of the pane the splitter sizes. A drag measures this pane to keep the line under\nthe pointer. Without it, a drag spreads the parent over the range."
 				},
 				{
 					"name": "disabled",

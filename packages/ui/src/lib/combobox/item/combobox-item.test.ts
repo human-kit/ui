@@ -202,8 +202,8 @@ describe('ComboBox.Item', () => {
 			const options = listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])');
 			const hoveredOption = options[options.length - 1] as HTMLElement;
 
-			hoveredOption.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
-			hoveredOption.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+			hoveredOption.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+			hoveredOption.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
 
 			await expect
 				.poll(() => input.element().getAttribute('aria-activedescendant'))

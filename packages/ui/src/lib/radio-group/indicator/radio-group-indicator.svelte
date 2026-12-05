@@ -1,43 +1,44 @@
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { Snippet } from 'svelte';
+	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import { useRadioGroupItemContext } from '../item/context.js';
+	import { RadioIndicatorState } from '../item/radio-item-state.svelte.js';
 
 	type RadioGroupIndicatorProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class'> & {
-		/** Keeps the indicator in the DOM while the radio is not checked, for exit animations. */
+		/**
+		 * Keeps the indicator in the DOM while the radio is not checked, for exit animations.
+		 * @default false
+		 */
 		forceMount?: boolean;
 		/** The mark itself. */
 		children?: Snippet;
 		class?: string;
 	};
 
-	let {
-		forceMount = false,
-		children,
-		class: className = '',
-		...restProps
-	}: RadioGroupIndicatorProps = $props();
+	// The props object itself, not a rest proxy: the indicator reads every prop from it.
+	let { ...props }: RadioGroupIndicatorProps = $props();
 
 	const radio = useRadioGroupItemContext();
-	const visible = $derived(radio.isChecked);
+	// svelte-ignore state_referenced_locally
+	const indicator = new RadioIndicatorState(props.valueOf() as Record<string, unknown>, radio);
+
+	// The client renders the indicator without a spread (see `syncRest`); the server renders the
+	// same attributes with one.
+	const render = BROWSER ? clientIndicator : serverIndicator;
 </script>
 
-{#if forceMount || visible}
-	<span
-		{...restProps}
-		data-radio-group-indicator="true"
-		data-checked={radio.isChecked || undefined}
-		data-unchecked={!radio.isChecked || undefined}
-		data-pressed={radio.pressed || undefined}
-		data-disabled={radio.isDisabled || undefined}
-		data-readonly={radio.isReadOnly || undefined}
-		data-required={radio.required || undefined}
-		data-focused={radio.focused || undefined}
-		data-focus-visible={radio.focusVisible || undefined}
-		hidden={forceMount && !visible}
-		aria-hidden={forceMount && !visible ? 'true' : undefined}
-		class={className}
+{#snippet clientIndicator(indicator: RadioIndicatorState)}
+	<span data-radio-group-indicator="true">{@render syncedContent(indicator)}</span>
+{/snippet}
+
+{#snippet serverIndicator(indicator: RadioIndicatorState)}
+	<span {...indicator.serverAttributes({ 'data-radio-group-indicator': 'true' })}
+		>{@render (indicator.props.children as Snippet | undefined)?.()}</span
 	>
-		{@render children?.()}
-	</span>
+{/snippet}
+
+{#if props.forceMount || radio.isChecked}
+	{@render render(indicator)}
 {/if}

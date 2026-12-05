@@ -18,7 +18,8 @@ function getRadio(testId: string) {
 }
 
 function getInput(testId: string) {
-	const input = getRadio(testId).querySelector<HTMLInputElement>('[data-radio-group-input]');
+	const input = getRadio(testId).previousElementSibling as HTMLInputElement | null;
+	expect(input?.matches('[data-radio-group-input]')).toBe(true);
 	expect(input).not.toBeNull();
 	return input as HTMLInputElement;
 }
@@ -332,5 +333,16 @@ describe('RadioGroup.Root', () => {
 
 	it('rejects a radio with no group', () => {
 		expect(() => render(RadioGroupOrphanTest)).toThrowError(/must be used within RadioGroup.Root/);
+	});
+
+	it('keeps each hidden input out of its radio (no nested interactive content)', () => {
+		// axe `nested-interactive`: a focusable input inside an element with a widget role.
+		render(RadioGroupTest);
+		for (const radio of document.querySelectorAll<HTMLElement>('[role="radio"]')) {
+			const input = radio.previousElementSibling as HTMLInputElement;
+			expect(input.matches('[data-radio-group-input]')).toBe(true);
+			expect(input.tabIndex).toBe(-1);
+			expect(radio.querySelector('input, button, select, textarea, [tabindex]')).toBeNull();
+		}
 	});
 });

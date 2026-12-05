@@ -12,11 +12,24 @@ describe('ComboBox.Popover forwarded props', () => {
 		const input = screen.getByRole('combobox');
 
 		await input.click();
-		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
+		await expect.poll(() => document.querySelector('[data-combobox-popover]')).toBeTruthy();
 
 		await expect
-			.poll(() => document.querySelector('[role="dialog"]')?.getAttribute('data-placement'))
+			.poll(() => document.querySelector('[data-combobox-popover]')?.getAttribute('data-placement'))
 			.toBe('top');
+	});
+
+	it('renders the panel as a presentation container, not an unnamed dialog', async () => {
+		// axe `aria-dialog-name`: the popup of a combobox is its listbox; a `role="dialog"` with no
+		// name around it was a violation.
+		const screen = render(ComboBoxPopoverPropsTest, {});
+		await screen.getByRole('combobox').click();
+		await expect.element(screen.getByRole('listbox')).toBeVisible();
+
+		const panel = document.querySelector('[data-combobox-popover]');
+		expect(panel?.getAttribute('role')).toBe('presentation');
+		expect(panel?.hasAttribute('aria-modal')).toBe(false);
+		expect(document.querySelector('[role="dialog"]')).toBeNull();
 	});
 
 	it('forwards shouldCloseOnEscape=false to keep the popover open', async () => {

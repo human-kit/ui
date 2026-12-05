@@ -299,12 +299,36 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
+					"name": "data-disabled",
+					"description": ""
+				},
+				{
+					"name": "data-focus-visible",
+					"description": ""
+				},
+				{
+					"name": "data-focused",
+					"description": ""
+				},
+				{
+					"name": "data-hovered",
+					"description": ""
+				},
+				{
 					"name": "data-invalid",
 					"description": "Present when the value is invalid."
 				},
 				{
 					"name": "data-placeholder",
 					"description": "Present while nothing is selected."
+				},
+				{
+					"name": "data-pressed",
+					"description": ""
 				},
 				{
 					"name": "data-readonly",
@@ -462,18 +486,25 @@
 					"description": "The content of the list. From an array of items, it receives one item."
 				},
 				{
+					"name": "getItemKey",
+					"type": "(item: T) => SelectKey",
+					"required": false,
+					"default": null,
+					"description": "Reads the key of an item. By default the `id` of the item, else its `value`: the same key\nthe root reads. A virtualized list needs it to reach the rows that are not rendered."
+				},
+				{
+					"name": "getItemText",
+					"type": "(item: T) => string",
+					"required": false,
+					"default": null,
+					"description": "Reads the text of an item for the typeahead. By default its `textValue`, `label` or\n`name`."
+				},
+				{
 					"name": "emptyPlaceholder",
 					"type": "string | Snippet",
 					"required": false,
 					"default": "'No items selected'",
 					"description": "The content while the list is empty. It can be a string or a Snippet."
-				},
-				{
-					"name": "getItemKey",
-					"type": "(item: T) => string | number",
-					"required": false,
-					"default": null,
-					"description": "Reads the key of an item. This is the same value as the `id` of `ListBox.Item`.\n\nYou need it only with `virtualizer`. Without it, a Shift range is measured over the options in\nthe DOM. In a virtualized list, those are only the rows near the viewport, thus the range\nstops at the scroll position of the user."
 				},
 				{
 					"name": "header",
@@ -542,6 +573,13 @@
 					"required": false,
 					"default": null,
 					"description": "The content of the item."
+				},
+				{
+					"name": "forwardedProps",
+					"type": "Record<string | symbol, unknown>",
+					"required": false,
+					"default": null,
+					"description": "The attributes and handlers of a component that wraps the item, which the item renders in\nplace of its other props. The wrapper passes the props of the item by name, and the rest\nthrough this prop. Do not use a spread: with a spread, each read of a prop goes through the\nmerged object. A long list pays that cost on each item."
 				}
 			],
 			"dataAttributes": [

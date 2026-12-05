@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import NumericStringTabsTest from './tabs-numeric-string-test.svelte';
 import TabsTest from './tabs-test.svelte';
+import TabsButtonStateTest from './tabs-button-state-test.svelte';
 
 function selectedTabValue() {
 	return document
@@ -11,6 +12,38 @@ function selectedTabValue() {
 }
 
 describe('Tabs', () => {
+	describe('the button state of a tab', () => {
+		it('shows hover and press as a button does', async () => {
+			const screen = render(TabsButtonStateTest);
+			const tab = screen.getByRole('tab', { name: 'One' }).element() as HTMLButtonElement;
+
+			expect(tab.getAttribute('data-button-root')).toBe('true');
+			expect(tab.getAttribute('type')).toBe('button');
+
+			await userEvent.hover(tab);
+			await expect.poll(() => tab.getAttribute('data-hovered')).toBe('true');
+
+			tab.dispatchEvent(
+				new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
+			);
+			await expect.poll(() => tab.getAttribute('data-pressed')).toBe('true');
+			tab.dispatchEvent(
+				new PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' })
+			);
+			await expect.poll(() => tab.getAttribute('data-pressed')).toBeNull();
+		});
+
+		it('selects on a click and calls the focusin handler of the consumer', async () => {
+			const screen = render(TabsButtonStateTest);
+			const two = screen.getByRole('tab', { name: 'Two' });
+
+			await two.click();
+			await expect.element(two).toHaveAttribute('aria-selected', 'true');
+			await expect.element(two).toHaveAttribute('data-focused', 'true');
+			expect(document.querySelector('[data-testid="focusins"]')?.textContent).toBe('1');
+		});
+	});
+
 	it('links tabs and panels with accessible roles and ARIA attributes', async () => {
 		const screen = render(TabsTest, { defaultValue: 'overview' });
 		const tabList = screen.getByRole('tablist', { name: 'Account sections' });
@@ -293,5 +326,14 @@ describe('Tabs', () => {
 		await expect
 			.poll(() => indicator.element()?.style.getPropertyValue('--active-tab-height'))
 			.not.toBe('');
+	});
+
+	it('renders only tabs inside the tablist', () => {
+		// axe `aria-required-children`: a `role="status"` next to every tab (the old live region of
+		// Button) is not a child a tablist may own.
+		render(TabsTest, { defaultValue: 'overview' });
+		const tablist = document.querySelector('[role="tablist"]') as HTMLElement;
+		expect(tablist.querySelector('[role]:not([role="tab"])')).toBeNull();
+		expect(tablist.querySelectorAll('[role="tab"]').length).toBeGreaterThan(0);
 	});
 });

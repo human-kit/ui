@@ -15,6 +15,7 @@
 		showLabel?: boolean;
 		showSecondLabel?: boolean;
 		customValue?: boolean;
+		labelId?: string;
 	};
 
 	let {
@@ -29,7 +30,8 @@
 		orientation,
 		showLabel = true,
 		showSecondLabel = false,
-		customValue = false
+		customValue = false,
+		labelId
 	}: Props = $props();
 
 	let context = $state<ProgressContext>();
@@ -59,7 +61,7 @@
 	data-testid="progress"
 >
 	{#if renderedShowLabel}
-		<Progress.Label data-testid="label">Export data</Progress.Label>
+		<Progress.Label id={labelId} data-testid="label">Export data</Progress.Label>
 	{/if}
 	{#if showSecondLabel}
 		<Progress.Label data-testid="label-2">to the archive</Progress.Label>

@@ -1,4 +1,5 @@
-import { trackMotionEnd, type MotionTracker } from './motion.js';
+import { untrack } from 'svelte';
+import { ElementPart } from './element-part.js';
 
 export type CollapseTransitionStatus = 'starting' | 'ending' | undefined;
 
@@ -18,6 +19,16 @@ export type CollapseTransition = {
 	 * Falls back to the panel when no content element is given.
 	 */
 	setPanel: (panel: HTMLElement | null, content?: HTMLElement | null) => void;
+	/**
+	 * The `style` of the panel: `style` of the consumer, then `--<name>-panel-height` and
+	 * `--<name>-panel-width` with the measured size.
+	 */
+	style: (style: string | null | undefined, name: string) => string | undefined;
+	/**
+	 * Follows `open`: call it in an effect that renders the panel, such as its template effect
+	 * (see `CollapsePanelPart`). It reads `open`, and starts the transition when it changed.
+	 */
+	follow: () => void;
 };
 
 /**
@@ -34,125 +45,227 @@ export function exactSize(scrollSize: number, boxSize: number): number {
 }
 
 /**
- * Drives a collapsible panel's enter/exit transitions the way Base UI's Collapsible does:
+ * Calls `done` once the transitions and animations of the element end, and returns a function
+ * that cancels it. It asks the element for them a frame after the exit starts (`getAnimations`
+ * applies the styles that are pending, so the transitions exist then), and waits for each one to
+ * finish or to be cancelled. Without any (no motion, or reduced motion), that is the next frame.
+ * An animation that repeats without end does not hold the panel open.
+ */
+function afterMotion(element: HTMLElement, done: () => void): () => void {
+	let live = true;
+	const finish = () => {
+		if (live) {
+			live = false;
+			done();
+		}
+	};
+	const frame = requestAnimationFrame(() => {
+		// Without `getAnimations` (a DOM without animations, as in some test runners), the exit
+		// ends at once.
+		void Promise.allSettled(
+			(element.getAnimations?.() ?? [])
+				.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+				.map((animation) => animation.finished)
+		).then(finish);
+	});
+	return () => {
+		live = false;
+		cancelAnimationFrame(frame);
+	};
+}
+
+/**
+ * Drives a collapsible panel's enter/exit transitions:
  * - keeps the content mounted for the full exit animation, then unmounts it (or, with
  *   `forceMount`, leaves it mounted to be `hidden` at rest);
  * - exposes `status` so the panel can paint `data-starting-style` / `data-ending-style`;
  * - measures the content so the panel can transition to a real `height`/`width` instead of relying
  *   on a CSS trick that fights `[hidden] { display: none }`.
  *
- * Pass reactive getters for `open` and `forceMount`.
+ * Pass reactive getters for `open` and `forceMount`. It makes no effect of its own: the panel calls
+ * `follow` from the effect that renders it, and `setPanel(null)` when it goes.
  */
 export function createCollapseTransition(
 	open: () => boolean,
 	forceMount: () => boolean
 ): CollapseTransition {
-	let mounted = $state(open() || forceMount());
-	let status = $state<CollapseTransitionStatus>(undefined);
-	let height = $state<number | undefined>(undefined);
-	let width = $state<number | undefined>(undefined);
+	return new Transition(open, forceMount);
+}
 
-	let panel: HTMLElement | null = null;
-	// Element actually measured/observed: the content when one is given (its natural size
-	// tracks the real content), otherwise the panel itself.
-	let measured: HTMLElement | null = null;
-	let resizeObserver: ResizeObserver | undefined;
-	let tracker: MotionTracker | undefined;
-	let releaseFrame: number | undefined;
-	let previousOpen = open();
+// A class, not a closure per step: a page mounts one per panel, and its methods live on the
+// prototype instead of being made again for every panel.
+class Transition implements CollapseTransition {
+	mounted: boolean;
+	status: CollapseTransitionStatus;
+	height: number | undefined;
+	width: number | undefined;
 
-	function measure() {
-		// Freeze the size while collapsing so the exit animates from the open height, not from 0.
-		if (!measured || status === 'ending') return;
-		height = exactSize(measured.scrollHeight, measured.getBoundingClientRect().height);
-		width = exactSize(measured.scrollWidth, measured.getBoundingClientRect().width);
-	}
+	readonly #open: () => boolean;
+	readonly #forceMount: () => boolean;
+	#panel: HTMLElement | null = null;
+	// The element measured and observed: the content when one is given (its natural size tracks
+	// the real content), otherwise the panel itself.
+	#measured: HTMLElement | null = null;
+	#resizeObserver: ResizeObserver | undefined;
+	#stopTracker: (() => void) | undefined;
+	#releaseFrame: number | undefined;
+	#previousOpen: boolean;
 
-	function cancelRelease() {
-		if (releaseFrame !== undefined) {
-			cancelAnimationFrame(releaseFrame);
-			releaseFrame = undefined;
-		}
-	}
-
-	function cancelTracker() {
-		tracker?.cancel();
-		tracker = undefined;
-	}
-
-	function finishExit() {
-		status = undefined;
-		if (!forceMount()) mounted = false;
-	}
-
-	$effect(() => {
+	constructor(open: () => boolean, forceMount: () => boolean) {
+		this.#open = open;
+		this.#forceMount = forceMount;
 		const isOpen = open();
-		// Re-runs that aren't an open/close transition (e.g. `mounted` settling) must neither restart
-		// nor abort an in-flight animation.
-		if (isOpen === previousOpen) {
-			if (isOpen) mounted = true;
+		this.#previousOpen = isOpen;
+		this.mounted = $state(isOpen || forceMount());
+		this.status = $state(undefined);
+		// A closed panel is hidden, so its measure is 0: it starts there instead of measuring it.
+		this.height = $state(isOpen ? undefined : 0);
+		this.width = $state(isOpen ? undefined : 0);
+	}
+
+	follow() {
+		const isOpen = this.#open();
+		untrack(() => this.#transition(isOpen));
+	}
+
+	setPanel(panel: HTMLElement | null, content?: HTMLElement | null) {
+		const nextPanel = panel ?? null;
+		const nextMeasured = content ?? panel ?? null;
+		if (nextPanel === this.#panel && nextMeasured === this.#measured) return;
+		// Without a panel (it goes), the frames and the exit tracker end too.
+		if (nextPanel) this.#disconnect();
+		else this.#stop();
+		this.#panel = nextPanel;
+		this.#measured = nextMeasured;
+		if (!nextMeasured) return;
+		// A closed panel at rest is `hidden`: a measure would force a layout to read 0, and an
+		// observer would watch a box that cannot change. A page of closed panels paid both per
+		// panel at mount. The open transition measures the content when it shows it.
+		if (!this.#open() && this.status !== 'ending') {
+			this.height = 0;
+			this.width = 0;
 			return;
 		}
-		previousOpen = isOpen;
-		cancelRelease();
-		cancelTracker();
+		this.#measure();
+		this.#observe();
+	}
+
+	style(style: string | null | undefined, name: string) {
+		const { height, width } = this;
+		return (
+			[
+				style,
+				height !== undefined && `--${name}-panel-height: ${height}px`,
+				width !== undefined && `--${name}-panel-width: ${width}px`
+			]
+				.filter(Boolean)
+				.join('; ') || undefined
+		);
+	}
+
+	#measure() {
+		const measured = this.#measured;
+		// Freeze the size while collapsing so the exit animates from the open height, not from 0.
+		if (!measured || this.status === 'ending') return;
+		const box = measured.getBoundingClientRect();
+		this.height = exactSize(measured.scrollHeight, box.height);
+		this.width = exactSize(measured.scrollWidth, box.width);
+	}
+
+	// The observer starts with the first open: a `forceMount` panel keeps its content element,
+	// so no new `setPanel` call comes to start it.
+	#observe() {
+		if (!this.#measured || this.#resizeObserver) return;
+		this.#resizeObserver = new ResizeObserver(() => this.#measure());
+		this.#resizeObserver.observe(this.#measured);
+	}
+
+	#disconnect() {
+		this.#resizeObserver?.disconnect();
+		this.#resizeObserver = undefined;
+	}
+
+	#stop() {
+		if (this.#releaseFrame !== undefined) {
+			cancelAnimationFrame(this.#releaseFrame);
+			this.#releaseFrame = undefined;
+		}
+		this.#stopTracker?.();
+		this.#stopTracker = undefined;
+		this.#disconnect();
+	}
+
+	#finishExit() {
+		this.status = undefined;
+		if (!this.#forceMount()) this.mounted = false;
+	}
+
+	#transition(isOpen: boolean) {
+		if (isOpen === this.#previousOpen) {
+			if (isOpen) this.mounted = true;
+			return;
+		}
+		this.#previousOpen = isOpen;
+		// The frames, the exit tracker and the observer of the step before end here (a closed
+		// panel needs no observer; the next open makes one).
+		this.#stop();
 
 		if (isOpen) {
-			mounted = true;
-			status = 'starting';
-			// Measure the now-rendered content, let the collapsed "starting" state paint, then release
-			// so the panel transitions to the open size.
-			releaseFrame = requestAnimationFrame(() => {
-				measure();
-				releaseFrame = requestAnimationFrame(() => {
-					if (open()) status = undefined;
+			this.mounted = true;
+			this.status = 'starting';
+			// Measure the now-rendered content, let the collapsed "starting" state paint, then
+			// release so the panel transitions to the open size.
+			this.#releaseFrame = requestAnimationFrame(() => {
+				this.#measure();
+				this.#observe();
+				this.#releaseFrame = requestAnimationFrame(() => {
+					if (this.#open()) this.status = undefined;
 				});
 			});
 			return;
 		}
 
-		if (!mounted) {
-			status = undefined;
+		if (!this.mounted) {
+			this.status = undefined;
 			return;
 		}
-		status = 'ending';
-		if (panel) {
-			tracker = trackMotionEnd(panel, finishExit);
+		this.status = 'ending';
+		if (this.#panel) {
+			this.#stopTracker = afterMotion(this.#panel, () => this.#finishExit());
 		} else {
-			finishExit();
+			this.#finishExit();
 		}
-	});
+	}
+}
 
-	$effect(() => () => {
-		cancelRelease();
-		cancelTracker();
-		resizeObserver?.disconnect();
-	});
+/**
+ * The element of a collapsible panel (see `ElementPart`), which sets its `style` itself: `style`
+ * of the consumer and the measured size. The style attribute and the `style:` directives of a
+ * template bring the style handling of Svelte into the bundle. It also follows `open` for the
+ * transition, in the template effect of the panel: a page of panels makes no effect for it.
+ */
+export class CollapsePanelPart extends ElementPart {
+	readonly #collapse: CollapseTransition;
+	readonly #style: () => string | null | undefined;
+	readonly #name: string;
 
-	return {
-		get mounted() {
-			return mounted;
-		},
-		get status() {
-			return status;
-		},
-		get height() {
-			return height;
-		},
-		get width() {
-			return width;
-		},
-		setPanel(panelElement, content) {
-			const nextPanel = panelElement ?? null;
-			const nextMeasured = content ?? panelElement ?? null;
-			if (nextPanel === panel && nextMeasured === measured) return;
-			resizeObserver?.disconnect();
-			panel = nextPanel;
-			measured = nextMeasured;
-			if (!measured) return;
-			measure();
-			resizeObserver = new ResizeObserver(() => measure());
-			resizeObserver.observe(measured);
-		}
-	};
+	constructor(
+		props: Record<string | symbol, unknown>,
+		own: ReadonlySet<string | symbol>,
+		collapse: CollapseTransition,
+		style: () => string | null | undefined,
+		name: string,
+		bind: (element: HTMLElement | null) => void,
+		content: () => unknown
+	) {
+		super(props, own, undefined, bind, content);
+		this.#collapse = collapse;
+		this.#style = style;
+		this.#name = name;
+	}
+
+	override get attributes() {
+		this.#collapse.follow();
+		return { style: this.#collapse.style(this.#style(), this.#name) };
+	}
 }

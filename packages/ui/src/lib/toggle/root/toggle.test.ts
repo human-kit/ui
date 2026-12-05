@@ -7,6 +7,7 @@ import {
 } from '../../test-utils/focus-contract.js';
 import ToggleTest from './toggle-test.svelte';
 import ToggleUncontrolledTest from './toggle-uncontrolled-test.svelte';
+import ToggleBindTest from './toggle-bind-test.svelte';
 
 describe('Toggle.Root', () => {
 	it('renders a native toggle button with unselected state by default', () => {
@@ -255,5 +256,28 @@ describe('Toggle.Root', () => {
 		expect(element.hasAttribute('data-focus-visible')).toBe(false);
 		await userEvent.keyboard('a');
 		await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	it('binds its element, and unbinds it when it goes away', async () => {
+		render(ToggleBindTest);
+		const bound = () => document.querySelector('[data-testid="bound"]')?.textContent;
+		expect(bound()).toBe('Bold');
+
+		await userEvent.click(document.querySelector<HTMLButtonElement>('[data-hide]')!);
+		expect(bound()).toBe('null');
+	});
+
+	it('holds a click on a selected prop without a binding until the parent passes a new value', async () => {
+		const screen = render(ToggleBindTest);
+		const toggle = screen.getByRole('button', { name: 'Bold' });
+		const pressed = () => toggle.element()?.getAttribute('aria-pressed');
+
+		await userEvent.click(toggle.element() as HTMLElement);
+		expect(pressed()).toBe('true');
+
+		await userEvent.click(document.querySelector<HTMLButtonElement>('[data-select]')!);
+		expect(pressed()).toBe('true');
+		await userEvent.click(document.querySelector<HTMLButtonElement>('[data-unselect]')!);
+		expect(pressed()).toBe('false');
 	});
 });

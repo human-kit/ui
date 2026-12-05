@@ -1,8 +1,21 @@
+<script lang="ts" module>
+	// The attributes that the part renders (see `DialogPart`).
+	const NAMES: ReadonlySet<string> = new Set([
+		'class',
+		'data-state',
+		'data-entering',
+		'data-exiting',
+		'style'
+	]);
+</script>
+
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { BROWSER } from 'esm-env';
 	import { getDialogContext } from '../root/context.js';
 	import { getDialogPresenceContext } from '../root/presence-context.js';
 	import { getOverlayZIndex } from '../root/dialog-stack.js';
+	import { DialogPart } from '../root/dialog-part.js';
 
 	/**
 	 * Dialog.Overlay - The backdrop overlay behind the dialog.
@@ -29,18 +42,41 @@
 
 	// Calculate z-index based on dialog level from context
 	const zIndex = $derived(getOverlayZIndex(dialogCtx.stackLevel));
+
+	// svelte-ignore state_referenced_locally
+	const part = new DialogPart(restProps, NAMES, () => ({
+		class: className,
+		'data-state': presence ? presence.state : 'open',
+		'data-entering': presence?.isEntering ? 'true' : undefined,
+		'data-exiting': presence?.isExiting ? 'true' : undefined,
+		style: `position: fixed; inset: 0; z-index: ${zIndex};`
+	}));
+	// The client renders the overlay without a spread; the server renders it with one.
+	const render = BROWSER ? clientOverlay : serverOverlay;
 </script>
 
-<div
-	class={className}
-	data-dialog-overlay
-	data-state={presence ? presence.state : 'open'}
-	data-entering={presence?.isEntering || undefined}
-	data-exiting={presence?.isExiting || undefined}
-	style="
-		position: fixed;
-		inset: 0;
-		z-index: {zIndex};
-	"
-	{...restProps}
-></div>
+{#snippet clientOverlay()}
+	<div
+		bind:this={() => part.element, (node) => part.connect(node)}
+		data-dialog-overlay
+		data-sync={part.sync}
+	></div>
+{/snippet}
+
+{#snippet serverOverlay()}
+	<div
+		class={className}
+		data-dialog-overlay
+		data-state={presence ? presence.state : 'open'}
+		data-entering={presence?.isEntering || undefined}
+		data-exiting={presence?.isExiting || undefined}
+		style="
+			position: fixed;
+			inset: 0;
+			z-index: {zIndex};
+		"
+		{...restProps}
+	></div>
+{/snippet}
+
+{@render render()}

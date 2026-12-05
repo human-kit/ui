@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
 	import { dev } from '../../internal/environment.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		RATING_EMPTY,
+		RATING_LABEL,
+		RATING_VALUE_TEXT,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
@@ -64,7 +68,7 @@
 		...restProps
 	}: RatingRootProps = $props();
 
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = getLocaleContext()?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `rating-${instanceId}`;
@@ -144,8 +148,8 @@
 	// --- Text ---------------------------------------------------------------------------------
 
 	function defaultValueText(val: number): string {
-		if (val === 0) return resolveLocalizedString(resolvedLocale, 'rating.empty');
-		return resolveLocalizedString(resolvedLocale, 'rating.valueText', {
+		if (val === 0) return localize(resolvedLocale, RATING_EMPTY);
+		return localize(resolvedLocale, RATING_VALUE_TEXT, {
 			value: val,
 			count: resolvedCount
 		});
@@ -157,7 +161,7 @@
 
 	function itemLabelOf(val: number): string {
 		if (getItemLabel) return getItemLabel(val, resolvedCount);
-		return resolveLocalizedString(resolvedLocale, 'rating.valueText', {
+		return localize(resolvedLocale, RATING_VALUE_TEXT, {
 			value: val,
 			count: resolvedCount
 		});
@@ -448,7 +452,7 @@
 	setRatingContext(ratingContext);
 	context = ratingContext;
 
-	const defaultLabel = $derived(resolveLocalizedString(resolvedLocale, 'rating.label'));
+	const defaultLabel = $derived(localize(resolvedLocale, RATING_LABEL));
 	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
 	const sliderTabIndex = $derived(isRadioGroup || disabled ? undefined : 0);
 	const inlineStyle = $derived(

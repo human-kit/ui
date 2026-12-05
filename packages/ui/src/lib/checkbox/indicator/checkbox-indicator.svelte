@@ -1,43 +1,46 @@
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { Snippet } from 'svelte';
+	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import { useCheckboxContext } from '../root/context.js';
+	import { CheckboxIndicatorState } from '../root/checkbox-state.svelte.js';
 
 	type CheckboxIndicatorProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class'> & {
-		/** Keeps the indicator in the DOM even while the checkbox is unchecked. */
+		/**
+		 * Keeps the indicator in the DOM even while the checkbox is unchecked.
+		 * @default false
+		 */
 		forceMount?: boolean;
 		children?: Snippet;
 		class?: string;
 	};
 
-	let {
-		forceMount = false,
-		children,
-		class: className = '',
-		...restProps
-	}: CheckboxIndicatorProps = $props();
+	// The props object itself, not a rest proxy: the indicator reads every prop from it.
+	let { ...props }: CheckboxIndicatorProps = $props();
 
 	const checkbox = useCheckboxContext();
-	const visible = $derived(checkbox.state !== 'unchecked');
+	// svelte-ignore state_referenced_locally
+	const indicator = new CheckboxIndicatorState(
+		props.valueOf() as Record<string, unknown>,
+		checkbox
+	);
+
+	// The client renders the indicator without a spread (see `syncRest`); the server renders the
+	// same attributes with one.
+	const render = BROWSER ? clientIndicator : serverIndicator;
 </script>
 
-{#if forceMount || visible}
-	<span
-		{...restProps}
-		data-checkbox-indicator="true"
-		data-checked={checkbox.isChecked || undefined}
-		data-unchecked={checkbox.state === 'unchecked' || undefined}
-		data-indeterminate={checkbox.isIndeterminate || undefined}
-		data-pressed={checkbox.pressed || undefined}
-		data-disabled={checkbox.isDisabled || undefined}
-		data-readonly={checkbox.isReadOnly || undefined}
-		data-required={checkbox.required || undefined}
-		data-focused={checkbox.focused || undefined}
-		data-focus-visible={checkbox.focusVisible || undefined}
-		hidden={forceMount && !visible}
-		aria-hidden={forceMount && !visible ? 'true' : undefined}
-		class={className}
+{#snippet clientIndicator(indicator: CheckboxIndicatorState)}
+	<span data-checkbox-indicator="true">{@render syncedContent(indicator)}</span>
+{/snippet}
+
+{#snippet serverIndicator(indicator: CheckboxIndicatorState)}
+	<span {...indicator.serverAttributes({ 'data-checkbox-indicator': 'true' })}
+		>{@render (indicator.props.children as Snippet | undefined)?.()}</span
 	>
-		{@render children?.()}
-	</span>
+{/snippet}
+
+{#if props.forceMount || checkbox.state !== 'unchecked'}
+	{@render render(indicator)}
 {/if}

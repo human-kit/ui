@@ -1,7 +1,20 @@
+<script lang="ts" module>
+	// The attributes that the list renders itself. A prop of the same name replaces one, as the
+	// spread after them did (see `syncOver`).
+	const OWN_PROPS: ReadonlySet<string> = new Set([
+		'role',
+		'aria-multiselectable',
+		'tabindex',
+		'data-focus-within'
+	]);
+</script>
+
 <script lang="ts" generics="T extends object = object">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { onMount, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
@@ -85,7 +98,12 @@
 		 * the last one.
 		 */
 		loop?: boolean;
-		/** When the user types a character, the focus moves to the option whose text agrees with it. */
+		/**
+		 * When the user types a character, the focus moves to the option whose text agrees with it.
+		 *
+		 * The default is `true`. With `disableFocusHandling`, the default is `false`, because the
+		 * characters go to the element that has the focus, for example a combobox input.
+		 */
 		typeahead?: boolean;
 		/**
 		 * Makes only the rows near the viewport, and not all of the rows.
@@ -127,7 +145,7 @@
 		onChange,
 		disableFocusHandling = false,
 		loop = false,
-		typeahead = false,
+		typeahead,
 		virtualizer,
 		context = $bindable(),
 		element = $bindable(),
@@ -141,10 +159,26 @@
 
 	let listboxElement: HTMLElement;
 
-	// Expose element via bindable prop
+	// Expose the element through the bindable prop, and apply the props of the consumer to it by
+	// hand instead of with a spread (see `syncOver`): once the element is bound, and then last in
+	// the template effect, after the attributes that a prop replaces.
+	const rest: OverOwner & { readonly sync: undefined } = {
+		rest: null,
+		get sync() {
+			if (listboxElement) syncOver(rest, listboxElement, restProps, OWN_PROPS);
+			return undefined;
+		}
+	};
 	$effect(() => {
 		element = listboxElement;
+		void rest.sync;
 	});
+
+	// The setter of `bind:this`: an element that goes away takes what was applied with it.
+	function bindList(node: HTMLElement | null) {
+		listboxElement = node as HTMLElement;
+		if (!node) stopRest(rest);
+	}
 
 	function parseSelection(val: Iterable<string | number> | undefined): Set<string | number> {
 		if (val === undefined) return new Set();
@@ -172,7 +206,8 @@
 			return loop;
 		},
 		get typeahead() {
-			return typeahead;
+			// On by default, as the APG recommends; a virtual-focus host types into its own input.
+			return typeahead ?? !disableFocusHandling;
 		},
 		// Use function to capture initial value only (not reactive)
 		initialSelection: (() => parseSelection(value ?? defaultValue))(),
@@ -210,15 +245,16 @@
 		});
 	});
 
+	// The count for the empty state. Subscribed during setup, not in an effect: the items
+	// register while they set up, before the empty block reads the count, so the block is right
+	// the first time. A write from a mount effect made Svelte re-run that block once per list.
+	// No unsubscribe: the context is this component's own and goes away with it.
 	let itemCount = $state(0);
-
-	// Subscribe to item count changes for reactive empty state
-	$effect(() => {
-		const unsubscribe = ctx.subscribeToItemCount((count) => {
+	untrack(() =>
+		ctx.subscribeToItemCount((count) => {
 			itemCount = count;
-		});
-		return unsubscribe;
-	});
+		})
+	);
 
 	const itemsArray = $derived(items ? Array.from(items) : []);
 	const hasDynamicItems = $derived(items !== undefined);
@@ -622,17 +658,11 @@
 		return () => ctx.setCollection(null);
 	});
 
-	let hasMounted = $state(false);
-	const registeredItemCount = $derived(hasMounted ? itemCount : ctx.getItemCount());
 	const shouldShowEmptyPlaceholder = $derived(
-		hasDynamicItems ? itemsArray.length === 0 : !children || registeredItemCount === 0
+		hasDynamicItems ? itemsArray.length === 0 : !children || itemCount === 0
 	);
 
 	let focusWithin = $state(false);
-
-	onMount(() => {
-		hasMounted = true;
-	});
 
 	function syncFocusWithin() {
 		focusWithin =
@@ -681,26 +711,51 @@
 			external?.(event);
 		};
 	}
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? listClient : listServer;
 </script>
 
-<div
-	bind:this={listboxElement}
-	role="listbox"
-	{id}
-	aria-multiselectable={selectionMode === 'multiple'}
-	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledBy}
-	class={className}
-	tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
-	data-focus-within={focusWithin || undefined}
-	use:keyboardAction
-	onfocusin={compose(handleFocusIn, onFocusInExternal)}
-	onfocusout={compose(handleFocusOut, onFocusOutExternal)}
-	onmousedown={compose(handleMouseDown, onMouseDownExternal)}
-	onkeydown={compose(handleKeyDown, onKeyDownExternal)}
-	onscroll={compose(handleScroll, onScrollExternal)}
-	{...restProps}
->
+{#snippet listClient()}
+	<div
+		bind:this={() => listboxElement, bindList}
+		role="listbox"
+		{id}
+		aria-multiselectable={selectionMode === 'multiple'}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledBy}
+		class={className}
+		tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
+		data-focus-within={rest.sync ?? (focusWithin || undefined)}
+		use:keyboardAction
+		onfocusin={compose(handleFocusIn, onFocusInExternal)}
+		onfocusout={compose(handleFocusOut, onFocusOutExternal)}
+		onmousedown={compose(handleMouseDown, onMouseDownExternal)}
+		onkeydown={compose(handleKeyDown, onKeyDownExternal)}
+		onscroll={compose(handleScroll, onScrollExternal)}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+{#snippet listServer()}
+	<div
+		role="listbox"
+		{id}
+		aria-multiselectable={selectionMode === 'multiple'}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledBy}
+		class={className}
+		tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
+		data-focus-within={focusWithin || undefined}
+		{...restProps}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+<!-- The rows and the placeholder, in the element of the client or of the server. -->
+{#snippet content()}
 	{#if header}
 		{@render header()}
 	{/if}
@@ -742,4 +797,6 @@
 			{@render emptyPlaceholder()}
 		{/if}
 	{/if}
-</div>
+{/snippet}
+
+{@render render()}

@@ -1,26 +1,60 @@
+<script lang="ts" module>
+	// The attributes that the input renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'aria-readonly',
+		'aria-required',
+		'data-input-root',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-required',
+		'data-hovered',
+		'data-focused',
+		'data-focus-visible'
+	]);
+
+	// The interaction state in one signal.
+	const HOVERED = 1;
+	const FOCUSED = 2;
+	const FOCUS_VISIBLE = 4;
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { stopRest, syncRest, type RestOwner } from '../primitives/rest-props.svelte.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
-	import { composeEventHandlers } from '../utils/compose-event-handlers.js';
 
 	type AriaInvalidValue = HTMLInputAttributes['aria-invalid'];
 
 	type InputProps = HTMLInputAttributes & {
 		class?: ClassValue;
-		/** Disables the input, with the native attribute. */
+		/**
+		 * Disables the input, with the native attribute.
+		 * @default false
+		 */
 		disabled?: boolean | null;
-		/** The native `readonly` attribute. The component also sets `aria-readonly`. */
+		/**
+		 * The native `readonly` attribute. The component also sets `aria-readonly`.
+		 * @default false
+		 */
 		readonly?: boolean | null;
-		/** Marks the value as not valid. The component sets `aria-invalid` and `data-invalid`. */
+		/**
+		 * Marks the value as not valid. The component sets `aria-invalid` and `data-invalid`.
+		 * @default false
+		 */
 		invalid?: boolean;
-		/** The native `required` attribute. The component also sets `aria-required`. */
+		/**
+		 * The native `required` attribute. The component also sets `aria-required`.
+		 * @default false
+		 */
 		required?: boolean | null;
 		/** The value. You can bind it. */
 		value?: HTMLInputAttributes['value'];
@@ -30,16 +64,18 @@
 
 	const generatedId = $props.id();
 
+	// The other handlers of the consumer (`onmouseenter`, `onchange`...) need nothing from the
+	// input: they reach the element with the rest of the props.
 	let {
 		id,
 		type = 'text',
 		class: className,
-		disabled = false,
-		readonly = false,
-		required = false,
-		invalid = false,
+		disabled,
+		readonly,
+		required,
+		invalid,
 		'aria-invalid': ariaInvalidProp,
-		autofocus = false,
+		autofocus,
 		value = $bindable<HTMLInputElement['value']>(),
 		element = $bindable<HTMLInputElement | null>(null),
 		oninput: onInputExternal,
@@ -48,18 +84,16 @@
 		onkeydown: onKeyDownExternal,
 		onmousedown: onMouseDownExternal,
 		onpointerdown: onPointerDownExternal,
-		onmouseenter: onMouseEnterExternal,
-		onmouseleave: onMouseLeaveExternal,
 		...restProps
 	}: InputProps = $props();
 
 	const resolvedId = untrack(() => id) ?? generatedId;
 
 	let inputRef: HTMLInputElement | null = $state(null);
-	const typed = new TypedBeforeHydration(() => inputRef);
-	let hovered = $state(false);
-	let focused = $state(false);
-	let focusVisible = $state(false);
+	// Handed the element by `bindElement` rather than in an effect of its own.
+	const typed = new TypedBeforeHydration();
+	// `HOVERED`, `FOCUSED` and `FOCUS_VISIBLE`.
+	let flags = $state(0);
 
 	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalidProp)));
 	const renderedAriaInvalid = $derived.by<AriaInvalidValue | undefined>(() => {
@@ -69,38 +103,39 @@
 			: 'true';
 	});
 
-	$effect(() => {
-		element = inputRef;
-		return () => {
-			element = null;
-		};
-	});
-
-	// Native `autofocus` only focuses the first autofocus element inserted per document, so it
-	// silently fails for inputs that mount inside an already-open popover/dialog or remount as a
-	// view swaps. Focus the element on mount instead so it works every time it appears.
-	$effect(() => {
-		if (autofocus && inputRef) {
-			inputRef.focus();
+	// The props of the consumer go to the element by hand instead of with a spread, which brings
+	// a large part of the runtime of Svelte into the bundle (see `syncRest`). The template reads
+	// `sync` in its one effect, which runs again once the element is bound.
+	const rest: RestOwner & { readonly sync: undefined } = {
+		rest: null,
+		get sync() {
+			if (inputRef) syncRest(rest, inputRef, restProps, OWN_PROPS);
+			return undefined;
 		}
-	});
+	};
 
-	$effect(() => {
-		if (!disabled) return;
-		hovered = false;
-		focused = false;
-		focusVisible = false;
-	});
-
-	function handleFocus() {
-		if (disabled) return;
-		focused = true;
-		focusVisible = shouldShowFocusVisible(inputRef);
+	// The setter of `bind:this`, in place of an effect: it hands the element to `element`, and to
+	// `typed` after the `bind:value` has read what hydration found.
+	function bindElement(node: HTMLInputElement | null) {
+		inputRef = node;
+		element = node;
+		if (!node) {
+			stopRest(rest);
+			return;
+		}
+		typed.settle(node);
+		// Native `autofocus` only focuses the first autofocus element inserted per document, so
+		// it silently fails for inputs that mount inside an already-open popover/dialog or remount
+		// as a view swaps. Focus the element on mount instead so it works every time it appears.
+		if (untrack(() => autofocus)) node.focus();
 	}
 
-	function handleBlur() {
-		focused = false;
-		focusVisible = false;
+	$effect(() => {
+		if (disabled) flags = 0;
+	});
+
+	function setFlags(next: number) {
+		if (next !== flags) flags = next;
 	}
 
 	// The binding below compares a number input's value as a number (`bind:value` does), so it
@@ -113,66 +148,112 @@
 		return Number.isNaN(numeric) ? shown : numeric;
 	}
 
-	function handleInput(event: Event) {
-		value = (event.currentTarget as HTMLInputElement).value;
-	}
+	type Handler = ((event: Event) => void) | null | undefined;
 
-	function handleKeyDown(event: KeyboardEvent) {
-		trackInteractionModality(event, inputRef);
-		focusVisible = focused ? true : shouldShowFocusVisible(inputRef);
-	}
-
-	function handleMouseDown(event: MouseEvent) {
-		trackInteractionModality(event, inputRef);
-		focusVisible = false;
-	}
-
-	function handlePointerDown(event: PointerEvent) {
-		trackInteractionModality(event, inputRef);
-		focusVisible = false;
-	}
-
-	function handleMouseEnter() {
-		if (disabled) {
-			hovered = false;
-			return;
+	// One handler for every event of the input, which Svelte delegates to the root of the app.
+	// The handler of the input runs first, then the one of the consumer. `focusin`/`focusout` and
+	// `mouseover`/`mouseout` stand in for `focus`/`blur` and `mouseenter`/`mouseleave`: an input
+	// has no descendants, so they are the same moments, and they are delegated.
+	function handleEvent(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		let external: unknown;
+		switch (event.type) {
+			case 'input':
+				value = input.value;
+				external = onInputExternal;
+				break;
+			case 'focusin':
+				if (!disabled) {
+					setFlags(
+						(flags & HOVERED) | FOCUSED | (shouldShowFocusVisible(input) ? FOCUS_VISIBLE : 0)
+					);
+				}
+				external = onFocusExternal;
+				break;
+			case 'focusout':
+				setFlags(flags & HOVERED);
+				external = onBlurExternal;
+				break;
+			case 'keydown':
+				trackInteractionModality(event, input);
+				setFlags(
+					flags & FOCUSED || shouldShowFocusVisible(input)
+						? flags | FOCUS_VISIBLE
+						: flags & ~FOCUS_VISIBLE
+				);
+				external = onKeyDownExternal;
+				break;
+			case 'mousedown':
+			case 'pointerdown':
+				trackInteractionModality(event, input);
+				setFlags(flags & ~FOCUS_VISIBLE);
+				external = event.type === 'mousedown' ? onMouseDownExternal : onPointerDownExternal;
+				break;
+			case 'mouseover':
+				setFlags(disabled ? flags & ~HOVERED : flags | HOVERED);
+				return;
+			case 'mouseout':
+				setFlags(flags & ~HOVERED);
+				return;
 		}
-
-		hovered = true;
+		(external as Handler)?.(event);
 	}
 
-	function handleMouseLeave() {
-		hovered = false;
-	}
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? inputClient : inputServer;
 </script>
 
-<input
-	{...restProps}
-	bind:this={inputRef}
-	id={resolvedId}
-	{type}
-	bind:value={boundValue, typed.adopt}
-	{disabled}
-	{readonly}
-	{required}
-	aria-invalid={renderedAriaInvalid}
-	aria-readonly={readonly || undefined}
-	aria-required={required || undefined}
-	data-input-root="true"
-	data-disabled={disabled || undefined}
-	data-readonly={readonly || undefined}
-	data-invalid={resolvedInvalid || undefined}
-	data-required={required || undefined}
-	data-hovered={hovered || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
-	oninput={composeEventHandlers(handleInput, onInputExternal ?? undefined)}
-	onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
-	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
-	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
-	onmousedown={composeEventHandlers(handleMouseDown, onMouseDownExternal ?? undefined)}
-	onpointerdown={composeEventHandlers(handlePointerDown, onPointerDownExternal ?? undefined)}
-	onmouseenter={composeEventHandlers(handleMouseEnter, onMouseEnterExternal ?? undefined)}
-	onmouseleave={composeEventHandlers(handleMouseLeave, onMouseLeaveExternal ?? undefined)}
-	class={className}
-/>
+{#snippet inputClient()}
+	<input
+		bind:this={() => inputRef, bindElement}
+		id={rest.sync ?? resolvedId}
+		{type}
+		bind:value={boundValue, typed.adopt}
+		{disabled}
+		{readonly}
+		{required}
+		aria-invalid={renderedAriaInvalid}
+		aria-readonly={readonly || undefined}
+		aria-required={required || undefined}
+		data-input-root="true"
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-invalid={resolvedInvalid || undefined}
+		data-required={required || undefined}
+		data-hovered={(flags & HOVERED) !== 0 || undefined}
+		data-focused={(flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={(flags & FOCUS_VISIBLE) !== 0 || undefined}
+		oninput={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+		onkeydown={handleEvent}
+		onmousedown={handleEvent}
+		onpointerdown={handleEvent}
+		onmouseover={handleEvent}
+		onmouseout={handleEvent}
+		class={className}
+	/>
+{/snippet}
+
+{#snippet inputServer()}
+	<input
+		{...restProps}
+		id={resolvedId}
+		{type}
+		{value}
+		{disabled}
+		{readonly}
+		{required}
+		aria-invalid={renderedAriaInvalid}
+		aria-readonly={readonly || undefined}
+		aria-required={required || undefined}
+		data-input-root="true"
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-invalid={resolvedInvalid || undefined}
+		data-required={required || undefined}
+		class={className}
+	/>
+{/snippet}
+
+{@render render()}

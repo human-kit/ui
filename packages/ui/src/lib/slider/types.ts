@@ -21,6 +21,7 @@ export type SliderRootProps = {
 	 * and it reports only through `onChange`. Thus the parent can refuse a change: the parent does
 	 * not send the new value down. The default is off, because `bind:value` is the usual case and
 	 * it needs the write-back.
+	 * @default false
 	 */
 	controlledValue?: boolean;
 	/** The component calls it on each change, also on each move of a drag. */
@@ -31,26 +32,50 @@ export type SliderRootProps = {
 	 * not run on each move.
 	 */
 	onChangeEnd?: (value: SliderValue, details: SliderChangeDetails) => void;
-	/** The lowest value. The default is 0. */
+	/**
+	 * The lowest value. The default is 0.
+	 * @default 0
+	 */
 	min?: number;
-	/** The highest value. The default is 100. */
+	/**
+	 * The highest value. The default is 100.
+	 * @default 100
+	 */
 	max?: number;
-	/** The distance between two values. The default is 1. */
+	/**
+	 * The distance between two values. The default is 1.
+	 * @default 1
+	 */
 	step?: number;
 	/**
 	 * The distance of `PageUp`, `PageDown` and `Shift+Arrow`. The default is one tenth of the
 	 * range, and never less than one step.
 	 */
 	largeStep?: number;
-	/** The steps that two thumbs of a range keep between them. The default is 0: they can meet. */
+	/**
+	 * The steps that two thumbs of a range keep between them. The default is 0: they can meet.
+	 * @default 0
+	 */
 	minStepsBetweenThumbs?: number;
-	/** The direction of the track. The default is horizontal. */
+	/**
+	 * The direction of the track. The default is horizontal.
+	 * @default 'horizontal'
+	 */
 	orientation?: SliderOrientation;
-	/** Disables the slider. The native inputs are disabled, and the thumbs leave the tab order. */
+	/**
+	 * Disables the slider. The native inputs are disabled, and the thumbs leave the tab order.
+	 * @default false
+	 */
 	disabled?: boolean;
-	/** Keeps the thumbs in the tab order, but the value does not change. */
+	/**
+	 * Keeps the thumbs in the tab order, but the value does not change.
+	 * @default false
+	 */
 	readonly?: boolean;
-	/** Marks the value as invalid. The thumbs get `aria-invalid`. */
+	/**
+	 * Marks the value as invalid. The thumbs get `aria-invalid`.
+	 * @default false
+	 */
 	invalid?: boolean;
 	/** The name of the native inputs. A `Slider.Thumb` can give its own. */
 	name?: string;

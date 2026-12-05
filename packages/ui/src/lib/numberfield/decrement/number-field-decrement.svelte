@@ -1,14 +1,35 @@
+<script lang="ts" module>
+	import { stepperClient, stepperServer } from '../internal/stepper-button.svelte';
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import NumberFieldStepper from '../internal/number-field-stepper.svelte';
+	import { StepperPart } from '../internal/stepper-part.svelte.js';
+	import { useNumberFieldContext } from '../root/context.js';
 
 	type NumberFieldDecrementProps = HTMLButtonAttributes & {
 		class?: string;
 		children?: Snippet;
 	};
 
-	let props: NumberFieldDecrementProps = $props();
+	let { children, ...restProps }: NumberFieldDecrementProps = $props();
+
+	const generatedId = $props.id();
+
+	// svelte-ignore state_referenced_locally
+	const stepper = new StepperPart(
+		useNumberFieldContext(),
+		-1,
+		restProps,
+		generatedId,
+		() => children ?? sign
+	);
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? stepperClient : stepperServer;
 </script>
 
-<NumberFieldStepper {...props} direction={-1} />
+{#snippet sign()}-{/snippet}
+
+{@render render(stepper)}

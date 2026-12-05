@@ -1,4 +1,33 @@
-import { writable, type Writable } from 'svelte/store';
+import type { Writable } from 'svelte/store';
+
+/**
+ * A writable store with the contract of `svelte/store` (and its `safe_not_equal` check), without
+ * the store module: a list that never reads its focus as a store does not carry it.
+ */
+function writable<T>(value: T): Writable<T> {
+	const subscribers = new Set<(value: T) => void>();
+	const set = (next: T) => {
+		const changed =
+			// NaN is equal to NaN here, as in Svelte.
+			value !== value
+				? next === next
+				: value !== next ||
+					(value !== null && typeof value === 'object') ||
+					typeof value === 'function';
+		if (!changed) return;
+		value = next;
+		for (const run of [...subscribers]) run(value);
+	};
+	return {
+		subscribe(run) {
+			subscribers.add(run);
+			run(value);
+			return () => subscribers.delete(run);
+		},
+		set,
+		update: (updater) => set(updater(value))
+	};
+}
 
 export type KeyboardNavigationOrientation = 'vertical' | 'horizontal' | 'both';
 

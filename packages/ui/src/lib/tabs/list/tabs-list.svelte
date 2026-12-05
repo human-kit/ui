@@ -1,4 +1,19 @@
+<script lang="ts" module>
+	// The attributes that the list renders or handles itself: a prop of the same name does not
+	// replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'role',
+		'aria-orientation',
+		'data-tabs-list',
+		'data-orientation',
+		'data-disabled'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { TabsListProps, TabsValue } from '../types.js';
 	import { useTabsContext } from '../root/context.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
@@ -13,7 +28,7 @@
 
 	let {
 		children,
-		class: className = '',
+		// `class` reaches the element with the other props (see `syncRest`).
 		element = $bindable<HTMLDivElement | null>(null),
 		onkeydown: onKeyDownExternal,
 		onmousedown: onMouseDownExternal,
@@ -22,20 +37,14 @@
 
 	const tabs = useTabsContext();
 
-	let listRef: HTMLDivElement | null = $state(null);
-
-	const orientation = $derived(tabs.orientation);
-	const isDisabled = $derived(tabs.isDisabled);
-
-	$effect(() => {
-		element = listRef;
-		tabs.setListElement(listRef);
-		return () => {
-			if (tabs.listElement === listRef) {
-				tabs.setListElement(null);
-			}
-		};
-	});
+	// The element comes through `host`: no binding or effect.
+	let listNode: HTMLDivElement | null = null;
+	function connect(node: HTMLDivElement | null) {
+		const previous = listNode;
+		listNode = element = node;
+		if (node) tabs.setListElement(node);
+		else if (previous && tabs.listElement === previous) tabs.setListElement(null);
+	}
 
 	function moveFocus(value: TabsValue | null) {
 		if (value === null) return;
@@ -58,6 +67,7 @@
 		const currentValue = getCurrentValue();
 		// In horizontal orientation the arrows are physical: under RTL the
 		// visual "next" tab is the previous one in DOM order (APG).
+		const orientation = tabs.orientation;
 		const rtl = orientation === 'horizontal' && isRtl(event.currentTarget);
 		const nextKeys =
 			orientation === 'horizontal' ? [rtl ? 'ArrowLeft' : 'ArrowRight'] : ['ArrowDown'];
@@ -110,19 +120,50 @@
 		tabs.setFocusVisible(false);
 		onMouseDownExternal?.(event);
 	}
+
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
+		(node) => connect(node as HTMLDivElement | null),
+		() => children
+	);
+	const render = BROWSER ? listClient : listServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={listRef}
-	role="tablist"
-	aria-orientation={orientation}
-	class={className}
-	data-tabs-list="true"
-	data-orientation={orientation}
-	data-disabled={isDisabled || undefined}
-	onkeydown={handleKeyDown}
-	onmousedown={handleMouseDown}
->
-	{@render children?.()}
-</div>
+{#snippet listClient()}
+	<!-- `data-sync` reads a getter: a call there would be a derived per element. The tabs inside
+	     take the focus, not the list. -->
+	<!-- svelte-ignore a11y_interactive_supports_focus -->
+	<div
+		data-sync={host.sync}
+		role="tablist"
+		aria-orientation={tabs.orientation}
+		data-tabs-list="true"
+		data-orientation={tabs.orientation}
+		data-disabled={tabs.isDisabled || undefined}
+		onkeydown={handleKeyDown}
+		onmousedown={handleMouseDown}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet listServer()}
+	<div
+		{...restProps}
+		role="tablist"
+		aria-orientation={tabs.orientation}
+		data-tabs-list="true"
+		data-orientation={tabs.orientation}
+		data-disabled={tabs.isDisabled || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

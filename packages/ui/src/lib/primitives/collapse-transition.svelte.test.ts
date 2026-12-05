@@ -42,6 +42,32 @@ describe('createCollapseTransition', () => {
 		await expect.poll(() => panel()?.getAttribute('data-mounted')).toBe('false');
 		expect(panel()?.getAttribute('data-status')).toBe('idle');
 	});
+
+	it('keeps the content through the whole exit transition', async () => {
+		const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+		render(CollapseTransitionTest, { duration: 300 });
+		await userEvent.click(toggle());
+		await expect.poll(() => panel()?.getAttribute('data-status')).toBe('idle');
+		// The open transition ends first: a close in the middle of it reverses it, shorter.
+		await wait(400);
+		await userEvent.click(toggle());
+		await expect.poll(() => panel()?.getAttribute('data-status')).toBe('ending');
+		await wait(120);
+		expect(panel()?.getAttribute('data-mounted')).toBe('true');
+		await expect.poll(() => panel()?.getAttribute('data-mounted')).toBe('false');
+	});
+
+	it('does not wait for an animation that repeats without end', async () => {
+		render(CollapseTransitionTest);
+		await userEvent.click(toggle());
+		await expect.poll(() => panel()?.getAttribute('data-status')).toBe('idle');
+		(panel() as HTMLElement).animate([{ opacity: 1 }, { opacity: 0.9 }], {
+			duration: 100,
+			iterations: Infinity
+		});
+		await userEvent.click(toggle());
+		await expect.poll(() => panel()?.getAttribute('data-mounted')).toBe('false');
+	});
 });
 
 describe('exactSize', () => {

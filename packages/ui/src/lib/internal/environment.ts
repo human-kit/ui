@@ -6,7 +6,6 @@ type ImportMetaWithEnv = ImportMeta & {
 
 export const browser = typeof window !== 'undefined' && typeof document !== 'undefined';
 export const dev = (import.meta as ImportMetaWithEnv).env?.DEV ?? false;
-
 /**
  * Whether the platform uses Cmd where the rest use Ctrl.
  *

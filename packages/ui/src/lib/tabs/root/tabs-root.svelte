@@ -1,5 +1,17 @@
+<script lang="ts" module>
+	// The attributes that the root renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-tabs-root',
+		'data-orientation',
+		'data-disabled'
+	]);
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { TabsRootProps } from '../types.js';
 	import { createTabsContext, setTabsContext } from './context.svelte.js';
 
@@ -15,7 +27,7 @@
 		disabledKeys,
 		onChange,
 		children,
-		class: className = '',
+		// `class` reaches the element with the other props (see `syncRest`).
 		id,
 		element = $bindable<HTMLDivElement | null>(null),
 		context = $bindable(),
@@ -28,8 +40,6 @@
 	// not reject a change; the tab moved regardless of what `onChange` decided.
 	const isValueControlled = untrack(() => controlledValue);
 	const instanceId = untrack(() => id) ?? generatedId;
-
-	let rootRef: HTMLDivElement | null = $state(null);
 
 	const tabs = setTabsContext(
 		createTabsContext({
@@ -56,20 +66,19 @@
 
 	context = tabs;
 
+	// One effect for the three setters, which do nothing when the value is the same: an effect
+	// each cost three effects per `Tabs.Root` for props that rarely change.
+	// The setters run untracked: what they read of the tabs' own state must not make the effect
+	// run again.
 	$effect(() => {
-		element = rootRef;
-	});
-
-	$effect(() => {
-		tabs.setKeyboardActivation(keyboardActivation);
-	});
-
-	$effect(() => {
-		tabs.setOrientation(orientation);
-	});
-
-	$effect(() => {
-		tabs.setDisabled(disabled);
+		const nextKeyboardActivation = keyboardActivation;
+		const nextOrientation = orientation;
+		const nextDisabled = disabled;
+		untrack(() => {
+			tabs.setKeyboardActivation(nextKeyboardActivation);
+			tabs.setOrientation(nextOrientation);
+			tabs.setDisabled(nextDisabled);
+		});
 	});
 
 	$effect(() => {
@@ -83,20 +92,49 @@
 	// defines it, and the component would then re-adopt the echo of its own change.
 	const adoptsValueProp = untrack(() => value !== undefined);
 
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		tabs.setSelectedValue(value ?? null);
-	});
+	if (adoptsValueProp) {
+		$effect(() => {
+			tabs.setSelectedValue(value ?? null);
+		});
+	}
+
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
+		(node) => (element = node as HTMLDivElement | null),
+		() => children
+	);
+	const render = BROWSER ? rootClient : rootServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	id={instanceId}
-	class={className}
-	data-tabs-root="true"
-	data-orientation={orientation}
-	data-disabled={disabled || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet rootClient()}
+	<!-- `data-sync` reads a getter: a call there would be a derived per element. -->
+	<div
+		data-sync={host.sync}
+		id={instanceId}
+		data-tabs-root="true"
+		data-orientation={orientation}
+		data-disabled={disabled || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet rootServer()}
+	<div
+		{...restProps}
+		id={instanceId}
+		data-tabs-root="true"
+		data-orientation={orientation}
+		data-disabled={disabled || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

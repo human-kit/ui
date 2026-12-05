@@ -40,7 +40,7 @@ The component has one part. The part makes a native `<button>` element. The `chi
 
 ## Pending state
 
-The `pending` prop keeps the button focusable, but it stops the activation and the hover state. An internal polite live region announces the pending state. If the type is `submit` and `pending` is `true`, the component makes the element with the type `button`. Thus the form does not submit.
+The `pending` prop keeps the button focusable, but it stops the activation and the hover state. One polite live region, shared by the whole page, announces the change to pending. If the type is `submit` and `pending` is `true`, the component makes the element with the type `button`. Thus the form does not submit.
 
 <Demo source={pendingSource}><Pending /></Demo>
 

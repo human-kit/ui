@@ -10,9 +10,11 @@ export type ToggleRootProps = Omit<
 	'children' | 'class' | 'disabled' | 'aria-pressed' | 'type' | 'value'
 > & {
 	value?: ToggleGroupValue;
+	/** @default false */
 	defaultSelected?: boolean;
 	selected?: boolean;
 	onChange?: (selected: boolean) => void;
+	/** @default false */
 	disabled?: boolean;
 	children?: Snippet<[ToggleRenderState]> | Snippet;
 	class?: string;

@@ -28,9 +28,15 @@ export type CheckboxGroupRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'child
 	onChange?: (value: CheckboxGroupValue[]) => void;
 	/** The `name` of the hidden input of every checkbox in the group, for form submission. */
 	name?: string;
-	/** Disables each checkbox in the group. */
+	/**
+	 * Disables each checkbox in the group.
+	 * @default false
+	 */
 	disabled?: boolean;
-	/** Shows the value of the group, and refuses each change from the user. */
+	/**
+	 * Shows the value of the group, and refuses each change from the user.
+	 * @default false
+	 */
 	readonly?: boolean;
 	/**
 	 * Records that the group needs an answer. It gives `data-required` for your styles, and it
@@ -38,11 +44,13 @@ export type CheckboxGroupRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'child
 	 * `aria-required`: `role="group"` does not support that property, and native `required` on a
 	 * box demands that one box. Say it in the group label, and give the reason with
 	 * `aria-describedby`.
+	 * @default false
 	 */
 	required?: boolean;
 	/**
 	 * The orientation of the layout. It sets `data-orientation` for your styles. It does not change
 	 * the keyboard behavior: each checkbox keeps its own tab stop.
+	 * @default 'vertical'
 	 */
 	orientation?: CheckboxGroupOrientation;
 	/** The checkboxes of the group. */

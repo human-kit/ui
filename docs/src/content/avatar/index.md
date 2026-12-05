@@ -39,6 +39,8 @@ description: A picture of a person or a thing, with a fallback for when the pict
 
 `Avatar.Image` loads the image off the screen, and it renders the `<img>` once the image is there. Without a `src`, or when the image fails, the `<img>` never renders and the fallback shows. A new `src` starts a new load.
 
+The `<img>` has `decoding="async"`, thus the browser decodes the image off the main thread. Give `decoding` to `Avatar.Image` to change it.
+
 ## The fallback
 
 `Avatar.Fallback` shows while the image is not on the screen, with the name of the image as its own. Give `delay` in milliseconds to hold it back while the image loads. A fallback that flashes before a fast image is noise, and 600 hides it on a good connection. It shows at once when the image fails, or when there is no image.

@@ -3,12 +3,14 @@
 
 	type Props = {
 		readonly?: boolean;
+		/** An empty string leaves the name to the `<label>`. */
+		ariaLabel?: string;
 	};
 
-	let { readonly = false }: Props = $props();
+	let { readonly = false, ariaLabel = 'Notifications' }: Props = $props();
 </script>
 
 <label for="notifications">Notifications</label>
-<Switch.Root id="notifications" {readonly} aria-label="Notifications">
+<Switch.Root id="notifications" {readonly} aria-label={ariaLabel || undefined}>
 	<Switch.Thumb />
 </Switch.Root>

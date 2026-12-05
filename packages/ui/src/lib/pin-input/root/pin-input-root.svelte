@@ -1,11 +1,34 @@
+<script lang="ts" module>
+	// The attributes that the root renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'role',
+		'aria-disabled',
+		'data-pin-input-root',
+		'data-complete',
+		'data-disabled',
+		'data-readonly',
+		'data-required',
+		'data-invalid',
+		'data-focus-within',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
 	import { dev } from '../../internal/environment.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { storeReader } from '../../internal/store-reader.js';
+	import {
+		PIN_INPUT_CHARACTER_LABEL,
+		PIN_INPUT_DIGIT_LABEL,
+		PIN_INPUT_LABEL,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import type { PinInputRootProps } from '../types.js';
 	import {
 		setPinInputContext,
@@ -31,57 +54,134 @@
 	 */
 	const generatedId = $props.id();
 
+	// No defaults in the destructuring: a default costs a prop signal per instance. The defaults
+	// live where the value is read.
 	let {
 		id: idProp,
 		value = $bindable(),
 		defaultValue,
-		controlledValue = false,
+		controlledValue,
 		onChange,
 		onComplete,
-		length = 6,
-		type = 'numeric',
+		length,
+		type: typeProp,
 		pattern,
-		otp = false,
-		mask = false,
+		otp,
+		mask,
 		placeholder,
-		blurOnComplete = false,
-		disabled = false,
-		readonly = false,
-		required = false,
-		invalid = false,
+		blurOnComplete,
+		disabled,
+		readonly,
+		required,
+		invalid,
 		name,
 		form,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		children,
-		class: className = '',
 		element = $bindable<HTMLDivElement | null>(null),
 		context = $bindable(),
 		...restProps
 	}: PinInputRootProps = $props();
 
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	// Read through `storeReader` rather than `$store`, which costs every instance an effect.
+	const readLocale = storeReader(getLocaleContext()?.locale);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `pin-input-${instanceId}`;
 
-	let rootRef: HTMLDivElement | null = $state(null);
-	let hiddenInputRef: HTMLInputElement | null = $state(null);
+	// Not reactive: `hostContent` hands the element over before the template effect first runs.
+	let rootRef: HTMLDivElement | null = null;
+	// The hidden input of the form, and the form whose reset it listens for. Not reactive: the
+	// template effect of the root keeps them (see `syncHiddenInput`).
+	let hiddenInput: HTMLInputElement | null = null;
+	let resetForm: HTMLFormElement | null = null;
+	// The template effect has run: the children are in.
+	let ready = false;
 	let labelId: string | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	let focusVisible = $state(false);
 
 	type CellRegistration = { inputRef: () => HTMLInputElement | null };
-	const cells = new SvelteMap<number, CellRegistration>();
+	// Not reactive: only the handlers read it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const cells = new Map<number, CellRegistration>();
 
-	const resolvedLength = $derived(Math.max(1, Math.floor(length)));
-	const resolvedPattern = $derived(getPinInputPattern(type, pattern));
-	const resolvedLocale = $derived($localeStore);
+	// Functions rather than deriveds: each one is cheap, and a derived is memory per instance.
+	const resolvedLength = () => Math.max(1, Math.floor(length ?? 6));
+	const type = () => typeProp ?? 'numeric';
 
-	$effect(() => {
-		element = rootRef;
-	});
+	// The props of the consumer go to the element by hand instead of with a spread, which brings
+	// a large part of the runtime of Svelte into the bundle (see `syncRest`). The template reads
+	// `sync` in its one effect. `hostContent` renders the children without a block, and hands the
+	// element over (see `connect`) in place of a binding.
+	const host: ContentHost & RestOwner & { readonly sync: undefined } = {
+		rest: null,
+		get sync() {
+			if (rootRef) {
+				syncRest(host, rootRef, restProps, OWN_PROPS);
+				syncHiddenInput(rootRef);
+			}
+			return undefined;
+		},
+		get content() {
+			return children;
+		},
+		connect(node) {
+			if (node) {
+				if (!ready) {
+					// Hydration goes through the children of the server's markup before the template
+					// effect runs, and finds nothing after them: the server's input steps out of the
+					// way, and the template effect puts it back.
+					hiddenInput = node.querySelector(':scope > [data-pin-input-value]');
+					hiddenInput?.remove();
+				}
+				rootRef = node as HTMLDivElement;
+				element = rootRef;
+				// New children empty the element first (see `hostContent`): the input goes back.
+				if (ready) untrack(() => syncHiddenInput(rootRef!));
+			} else {
+				rootRef = null;
+				element = null;
+				stopRest(host);
+				listenForReset(null);
+			}
+		}
+	};
+
+	/**
+	 * The hidden input that carries the whole value in a form, after the cells, with a `name`
+	 * only. It is kept by hand in the template effect of the root, as the rest props are, rather
+	 * than with a block and a binding.
+	 */
+	function syncHiddenInput(root: HTMLDivElement) {
+		const current = currentValue();
+		ready = true;
+		if (!name) {
+			hiddenInput?.remove();
+			listenForReset(null);
+			return;
+		}
+		if (!hiddenInput) {
+			hiddenInput = document.createElement('input');
+			hiddenInput.type = 'hidden';
+			hiddenInput.setAttribute('data-pin-input-value', 'true');
+		}
+		if (hiddenInput.parentNode !== root) root.appendChild(hiddenInput);
+		hiddenInput.name = name;
+		if (form) hiddenInput.setAttribute('form', form);
+		else hiddenInput.removeAttribute('form');
+		hiddenInput.value = current;
+		listenForReset(hiddenInput.form);
+	}
+
+	function listenForReset(next: HTMLFormElement | null) {
+		if (next === resetForm) return;
+		resetForm?.removeEventListener('reset', handleFormReset);
+		resetForm = next;
+		next?.addEventListener('reset', handleFormReset);
+	}
 
 	// Read one time: the component writes the value back, thus a check that follows the value
 	// would report the echo of its own write.
@@ -96,51 +196,47 @@
 
 	const initialValue = (untrack(() => value) ?? untrack(() => defaultValue) ?? '').slice(
 		0,
-		untrack(() => Math.max(1, Math.floor(length)))
+		untrack(() => Math.max(1, Math.floor(length ?? 6)))
 	);
 	let valueInternal = $state(initialValue);
 
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever the consumer supplies it.
-	const currentValue = $derived(
+	const currentValue = () =>
 		(controlledValue || value !== undefined ? (value ?? valueInternal) : valueInternal).slice(
 			0,
-			resolvedLength
-		)
-	);
+			resolvedLength()
+		);
 
 	// A `bind:value` that starts undefined gets the value at mount, thus the parent reads the
 	// default without a first change.
-	$effect(() => {
-		if (controlledValue) return;
-		untrack(() => {
-			if (value === undefined) value = valueInternal;
-		});
-	});
+	if (untrack(() => !controlledValue && value === undefined)) value = initialValue;
 
 	function publish(next: string, details: PinInputChangeDetails) {
-		if (next === currentValue) return;
+		if (next === currentValue()) return;
 		if (!controlledValue) {
 			valueInternal = next;
 			value = next;
 		}
 		onChange?.(next, details);
-		if (next.length === resolvedLength) onComplete?.(next);
+		if (next.length === resolvedLength()) onComplete?.(next);
 	}
 
 	function insertText(index: number, text: string, details: PinInputChangeDetails) {
 		if (disabled || readonly) return;
-		const characters = filterPinInputText(text, resolvedPattern);
+		const characters = filterPinInputText(text, getPinInputPattern(type(), pattern));
 		if (!characters) return;
 
-		const at = Math.min(Math.max(index, 0), currentValue.length);
-		const next = insertPinInputText(currentValue, at, characters, resolvedLength);
+		const current = currentValue();
+		const length = resolvedLength();
+		const at = Math.min(Math.max(index, 0), current.length);
+		const next = insertPinInputText(current, at, characters, length);
 		publish(next, details);
 		focusCell(at + characters.length);
 		// The focus goes off after it moves: the move above would take it back.
-		if (blurOnComplete && next.length === resolvedLength) {
+		if (blurOnComplete && next.length === length) {
 			cells
-				.get(resolvedLength - 1)
+				.get(length - 1)
 				?.inputRef()
 				?.blur();
 		}
@@ -148,7 +244,7 @@
 
 	function deleteCharacter(index: number, details: PinInputChangeDetails) {
 		if (disabled || readonly) return;
-		publish(deletePinInputCharacter(currentValue, index), details);
+		publish(deletePinInputCharacter(currentValue(), index), details);
 	}
 
 	function clear(event?: Event) {
@@ -161,7 +257,7 @@
 
 	function focusCell(index: number, modality: 'keyboard' | 'pointer' = 'keyboard') {
 		if (disabled) return;
-		const target = clampPinInputIndex(index, currentValue, resolvedLength);
+		const target = clampPinInputIndex(index, currentValue(), resolvedLength());
 		const input = cells.get(target)?.inputRef();
 		if (!input) return;
 		if (document.activeElement === input) {
@@ -179,25 +275,17 @@
 
 	// --- Form reset ---------------------------------------------------------------------------
 
-	$effect(() => {
-		const formElement = hiddenInputRef?.form;
-		if (!formElement) return;
-
-		const handleFormReset = () => {
-			// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-			queueMicrotask(() => {
-				if (currentValue === initialValue) return;
-				if (!controlledValue) {
-					valueInternal = initialValue;
-					value = initialValue;
-				}
-				onChange?.(initialValue, { reason: 'form-reset' });
-			});
-		};
-
-		formElement.addEventListener('reset', handleFormReset);
-		return () => formElement.removeEventListener('reset', handleFormReset);
-	});
+	function handleFormReset() {
+		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
+		queueMicrotask(() => {
+			if (currentValue() === initialValue) return;
+			if (!controlledValue) {
+				valueInternal = initialValue;
+				value = initialValue;
+			}
+			onChange?.(initialValue, { reason: 'form-reset' });
+		});
+	}
 
 	// --- Context ------------------------------------------------------------------------------
 
@@ -208,34 +296,34 @@
 			return labelId;
 		},
 		get value() {
-			return currentValue;
+			return currentValue();
 		},
 		get length() {
-			return resolvedLength;
+			return resolvedLength();
 		},
 		get type() {
-			return type;
+			return type();
 		},
 		get mask() {
-			return mask;
+			return !!mask;
 		},
 		get otp() {
-			return otp;
+			return !!otp;
 		},
 		get placeholder() {
 			return placeholder;
 		},
 		get isDisabled() {
-			return disabled;
+			return !!disabled;
 		},
 		get isReadOnly() {
-			return readonly;
+			return !!readonly;
 		},
 		get isRequired() {
-			return required;
+			return !!required;
 		},
 		get isInvalid() {
-			return invalid;
+			return !!invalid;
 		},
 		get focusedIndex() {
 			return focusedIndex;
@@ -273,13 +361,13 @@
 			return `${rootId}-cell-${index}`;
 		},
 		getCellCharacter(index) {
-			return currentValue[index] ?? '';
+			return currentValue()[index] ?? '';
 		},
 		getCellLabel(index) {
-			const key = type === 'numeric' ? 'pinInput.digitLabel' : 'pinInput.characterLabel';
-			return resolveLocalizedString(resolvedLocale, key, {
+			const key = type() === 'numeric' ? PIN_INPUT_DIGIT_LABEL : PIN_INPUT_CHARACTER_LABEL;
+			return localize(readLocale(), key, {
 				index: index + 1,
-				count: resolvedLength
+				count: resolvedLength()
 			});
 		},
 		insertText,
@@ -302,40 +390,72 @@
 	setPinInputContext(pinInputContext);
 	context = pinInputContext;
 
-	const defaultLabel = $derived(
-		otp ? resolveLocalizedString(resolvedLocale, 'pinInput.label') : undefined
-	);
-	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+	// The template reads these as properties: Svelte memoizes a call in the template with a
+	// derived of its own, one more per instance.
+	const view = {
+		get labelledBy() {
+			return ariaLabelledBy ?? labelId ?? undefined;
+		},
+		get label() {
+			if (ariaLabelledBy ?? labelId) return undefined;
+			return ariaLabel ?? (otp ? localize(readLocale(), PIN_INPUT_LABEL) : undefined);
+		},
+		get complete() {
+			return currentValue().length === resolvedLength() || undefined;
+		}
+	};
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? rootClient : rootServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	id={rootId}
-	role="group"
-	aria-labelledby={labelledBy}
-	aria-label={labelledBy ? undefined : (ariaLabel ?? defaultLabel)}
-	aria-describedby={ariaDescribedBy}
-	aria-disabled={disabled || undefined}
-	class={className}
-	data-pin-input-root="true"
-	data-complete={currentValue.length === resolvedLength || undefined}
-	data-disabled={disabled || undefined}
-	data-readonly={readonly || undefined}
-	data-required={required || undefined}
-	data-invalid={invalid || undefined}
-	data-focus-within={focusedIndex !== null || undefined}
-	data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
->
-	{#if name}
-		<input
-			bind:this={hiddenInputRef}
+{#snippet rootClient()}
+	<div
+		id={host.sync ?? rootId}
+		role="group"
+		aria-labelledby={view.labelledBy}
+		aria-label={view.label}
+		aria-describedby={ariaDescribedBy}
+		aria-disabled={disabled || undefined}
+		data-pin-input-root="true"
+		data-complete={view.complete}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-required={required || undefined}
+		data-invalid={invalid || undefined}
+		data-focus-within={focusedIndex !== null || undefined}
+		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet rootServer()}
+	<div
+		{...restProps}
+		id={rootId}
+		role="group"
+		aria-labelledby={view.labelledBy}
+		aria-label={view.label}
+		aria-describedby={ariaDescribedBy}
+		aria-disabled={disabled || undefined}
+		data-pin-input-root="true"
+		data-complete={view.complete}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-required={required || undefined}
+		data-invalid={invalid || undefined}
+	>
+		<!-- Without a block, which would leave its markers after the children: the client drops
+		     the input when there is no `name`. -->
+		{@render children?.()}<input
 			type="hidden"
 			{name}
 			{form}
-			value={currentValue}
+			value={pinInputContext.value}
 			data-pin-input-value="true"
 		/>
-	{/if}
-	{@render children?.()}
-</div>
+	</div>
+{/snippet}
+
+{@render render()}

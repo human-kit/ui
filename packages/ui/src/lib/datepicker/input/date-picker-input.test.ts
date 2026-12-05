@@ -171,4 +171,35 @@ describe('DatePicker.Input', () => {
 		expect(document.querySelector('[data-focus-within="true"]')).toBeNull();
 		expect(document.querySelector('[data-focus-visible="true"]')).toBeNull();
 	});
+
+	function placeButtonBefore(target: Element) {
+		const button = document.createElement('button');
+		button.textContent = 'Before';
+		target.parentElement?.insertBefore(button, target);
+		return button;
+	}
+
+	it('moves focus to the first segment, not the last, on Tab into a filled field', async () => {
+		const screen = render(DatePickerTest);
+		const group = screen.getByRole('group', { name: 'Date input' }).element();
+		const before = placeButtonBefore(group);
+		before.focus();
+
+		await userEvent.keyboard('{Tab}');
+
+		const segments = document.querySelectorAll<HTMLElement>('[data-date-picker-segment="true"]');
+		await expect.poll(() => document.activeElement).toBe(segments[0]);
+		before.remove();
+	});
+
+	it('moves focus to the last segment on Shift+Tab from the element after the field', async () => {
+		const screen = render(DatePickerTest);
+		const trigger = screen.getByRole('button', { name: 'Open calendar' }).element();
+		trigger.focus();
+
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+
+		const segments = document.querySelectorAll<HTMLElement>('[data-date-picker-segment="true"]');
+		await expect.poll(() => document.activeElement).toBe(segments[segments.length - 1]);
+	});
 });

@@ -191,6 +191,18 @@ describe('Progress.Label', () => {
 		expect(byTestId('label').getAttribute('data-progress-label')).toBe('true');
 	});
 
+	it('follows a new id of the label', async () => {
+		const screen = render(ProgressTest, { value: 31, labelId: 'first' });
+		const bar = byTestId('progress');
+
+		await expect.poll(() => bar.getAttribute('aria-labelledby')).toBe('first');
+
+		await screen.rerender({ value: 31, labelId: 'second' });
+
+		expect(byTestId('label').id).toBe('second');
+		await expect.poll(() => bar.getAttribute('aria-labelledby')).toBe('second');
+	});
+
 	it('leaves the bar unnamed when the label goes away', async () => {
 		render(ProgressTest, { value: 31 });
 		const bar = byTestId('progress');

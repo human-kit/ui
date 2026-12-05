@@ -1,11 +1,42 @@
+<script lang="ts" module>
+	// The attributes that the cell renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'id',
+		'type',
+		'value',
+		'inputmode',
+		'autocomplete',
+		'autocorrect',
+		'autocapitalize',
+		'spellcheck',
+		'placeholder',
+		'disabled',
+		'readonly',
+		'required',
+		'aria-describedby',
+		'aria-invalid',
+		'data-pin-input-cell',
+		'data-index',
+		'data-filled',
+		'data-active',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-focused',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
 	import { isRtl } from '../../internal/rtl.js';
-	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { usePinInputContext } from '../root/context.js';
 	import type { PinInputCellProps } from '../types.js';
 
@@ -17,16 +48,15 @@
 	 * that arrives in one cell, from a message or from the clipboard, goes across the cells from
 	 * this one.
 	 */
+	// `onfocus` and `onblur` of the consumer are not taken here: they reach the element with the
+	// other props, and run before the handlers of the cell, as before.
 	let {
 		index: indexProp,
 		'aria-label': ariaLabel,
-		class: className = '',
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable<HTMLInputElement | null>(),
 		oninput,
 		onkeydown,
 		onpaste,
-		onfocus,
-		onblur,
 		onpointerdown,
 		...restProps
 	}: PinInputCellProps = $props();
@@ -34,6 +64,7 @@
 	const ctx = usePinInputContext('PinInput.Cell');
 
 	let inputRef: HTMLInputElement | null = $state(null);
+	let stopFocusVisible: (() => void) | null = null;
 
 	const registration = ctx.registerCell({
 		index: untrack(() => indexProp),
@@ -41,41 +72,69 @@
 	});
 	const index = registration.index;
 
-	$effect(() => {
-		element = inputRef;
-		return () => {
-			element = null;
-		};
-	});
-
 	$effect(() => registration.unregister);
 
-	const character = $derived(ctx.getCellCharacter(index));
-	const filled = $derived(character !== '');
-	const focused = $derived(ctx.focusedIndex === index);
-	const focusVisible = $derived(focused && ctx.isFocusVisible);
-	/** The cell that takes the next character: the first empty one. */
-	const active = $derived(focused || (ctx.focusedIndex === null && ctx.value.length === index));
+	// The state of the cell as getters rather than deriveds: a page mounts a cell for each
+	// character, and each one is cheap to compute. The template reads them as properties, which
+	// Svelte does not memoize with a derived of its own as it does a call.
+	const cell = {
+		get id() {
+			return ctx.getCellId(index);
+		},
+		get label() {
+			return ariaLabel ?? ctx.getCellLabel(index);
+		},
+		get character() {
+			return ctx.getCellCharacter(index);
+		},
+		get focused() {
+			return ctx.focusedIndex === index;
+		},
+		get focusVisible() {
+			return ctx.focusedIndex === index && ctx.isFocusVisible;
+		},
+		/** The cell that takes the next character: the first empty one. */
+		get active() {
+			return (
+				ctx.focusedIndex === index || (ctx.focusedIndex === null && ctx.value.length === index)
+			);
+		},
+		// The props of the consumer go to the element by hand instead of with a spread, which brings
+		// a large part of the runtime of Svelte into the bundle (see `syncRest`). The input holds one
+		// character, and the context holds the value: a key that the value refuses leaves the
+		// character of the DOM ahead of it, thus the two are made equal again after each change, in
+		// the one effect of the template rather than in one of their own. The template reads `sync`
+		// in that effect, which runs again once the element is bound.
+		get sync() {
+			const node = inputRef;
+			if (node) {
+				syncRest(rest, node, restProps, OWN_PROPS);
+				const character = ctx.getCellCharacter(index);
+				if (node.value !== character) node.value = character;
+			}
+			return undefined;
+		}
+	};
+	const rest: RestOwner = { rest: null };
 
-	// The input holds one character, and the context holds the value. A key that the value
-	// refuses leaves the character of the DOM ahead of it, thus the two are made equal again
-	// after each change.
-	$effect(() => {
-		const node = inputRef;
-		if (!node) return;
-		if (node.value !== character) node.value = character;
-	});
+	// The setter of `bind:this`, in place of an effect.
+	function bindElement(node: HTMLInputElement | null) {
+		inputRef = node;
+		element = node;
+		if (!node) {
+			stopFocusVisible?.();
+			stopRest(rest);
+		}
+	}
 
-	watchFocusVisible({
-		isFocused: () => focused,
-		element: () => inputRef,
-		set: (visible) => ctx.setFocusVisible(visible)
-	});
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? cellClient : cellServer;
 
 	function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
 		oninput?.(event as never);
 		const node = event.currentTarget;
 		const raw = node.value;
+		const character = cell.character;
 		// A browser that fills a code from a message writes it whole into one cell. What the user
 		// typed is what the cell has past the character it had.
 		const inserted =
@@ -100,7 +159,7 @@
 		switch (event.key) {
 			case 'Backspace':
 				event.preventDefault();
-				if (filled) {
+				if (cell.character !== '') {
 					ctx.deleteCharacter(index, { reason: 'delete', event });
 					ctx.focusCell(index);
 				} else if (index > 0) {
@@ -142,22 +201,29 @@
 		ctx.insertText(index, text, { reason: 'paste', event });
 	}
 
+	// `focusin` and `focusout` stand in for `focus` and `blur`: an input has no descendants, so
+	// they are the same moments, and Svelte delegates them to the root of the app instead of a
+	// listener on each cell.
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
-		onfocus?.(event as never);
-		trackInteractionModality(event, inputRef);
+		const node = event.currentTarget;
+		trackInteractionModality(event, node);
 		// The value has no holes: a press on a cell past the first empty one goes to that one.
 		if (index > ctx.value.length) {
 			ctx.focusCell(ctx.value.length);
 			return;
 		}
 		ctx.setCellFocus(index, true);
-		ctx.setFocusVisible(shouldShowFocusVisible(inputRef));
+		ctx.setFocusVisible(shouldShowFocusVisible(node));
+		// The ring follows the modality while the cell has the focus, without an effect per cell.
+		stopFocusVisible?.();
+		stopFocusVisible = followFocusVisible(node, (visible) => ctx.setFocusVisible(visible));
 		// The character is selected, thus the next key replaces it instead of a second one.
-		event.currentTarget.select();
+		node.select();
 	}
 
-	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
-		onblur?.(event as never);
+	function handleBlur() {
+		stopFocusVisible?.();
+		stopFocusVisible = null;
 		ctx.setCellFocus(index, false);
 	}
 
@@ -173,38 +239,67 @@
 	}
 </script>
 
-<input
-	{...restProps}
-	bind:this={inputRef}
-	id={ctx.getCellId(index)}
-	type={ctx.mask ? 'password' : 'text'}
-	inputmode={ctx.type === 'numeric' ? 'numeric' : 'text'}
-	autocomplete={ctx.otp ? 'one-time-code' : 'off'}
-	autocorrect="off"
-	autocapitalize="off"
-	spellcheck="false"
-	value={character}
-	placeholder={ctx.placeholder}
-	disabled={ctx.isDisabled}
-	readonly={ctx.isReadOnly}
-	required={ctx.isRequired}
-	aria-label={ariaLabel ?? ctx.getCellLabel(index)}
-	aria-describedby={ctx.ariaDescribedBy}
-	aria-invalid={ctx.isInvalid || undefined}
-	class={className}
-	data-pin-input-cell="true"
-	data-index={index}
-	data-filled={filled || undefined}
-	data-active={active || undefined}
-	data-disabled={ctx.isDisabled || undefined}
-	data-readonly={ctx.isReadOnly || undefined}
-	data-invalid={ctx.isInvalid || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
-	oninput={handleInput}
-	onkeydown={handleKeyDown}
-	onpaste={handlePaste}
-	onfocus={handleFocus}
-	onblur={handleBlur}
-	onpointerdown={handlePointerDown}
-/>
+{#snippet cellClient()}
+	<input
+		bind:this={() => inputRef, bindElement}
+		id={cell.sync ?? cell.id}
+		type={ctx.mask ? 'password' : 'text'}
+		inputmode={ctx.type === 'numeric' ? 'numeric' : 'text'}
+		autocomplete={ctx.otp ? 'one-time-code' : 'off'}
+		autocorrect="off"
+		autocapitalize="off"
+		spellcheck="false"
+		placeholder={ctx.placeholder}
+		disabled={ctx.isDisabled}
+		readonly={ctx.isReadOnly}
+		required={ctx.isRequired}
+		aria-label={cell.label}
+		aria-describedby={ctx.ariaDescribedBy}
+		aria-invalid={ctx.isInvalid || undefined}
+		data-pin-input-cell="true"
+		data-index={index}
+		data-filled={cell.character !== '' || undefined}
+		data-active={cell.active || undefined}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-focused={cell.focused || undefined}
+		data-focus-visible={cell.focusVisible || undefined}
+		oninput={handleInput}
+		onkeydown={handleKeyDown}
+		onpaste={handlePaste}
+		onfocusin={handleFocus}
+		onfocusout={handleBlur}
+		onpointerdown={handlePointerDown}
+	/>
+{/snippet}
+
+{#snippet cellServer()}
+	<input
+		{...restProps}
+		id={cell.id}
+		type={ctx.mask ? 'password' : 'text'}
+		inputmode={ctx.type === 'numeric' ? 'numeric' : 'text'}
+		autocomplete={ctx.otp ? 'one-time-code' : 'off'}
+		autocorrect="off"
+		autocapitalize="off"
+		spellcheck="false"
+		value={cell.character}
+		placeholder={ctx.placeholder}
+		disabled={ctx.isDisabled}
+		readonly={ctx.isReadOnly}
+		required={ctx.isRequired}
+		aria-label={cell.label}
+		aria-describedby={ctx.ariaDescribedBy}
+		aria-invalid={ctx.isInvalid || undefined}
+		data-pin-input-cell="true"
+		data-index={index}
+		data-filled={cell.character !== '' || undefined}
+		data-active={cell.active || undefined}
+		data-disabled={ctx.isDisabled || undefined}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+	/>
+{/snippet}
+
+{@render render()}

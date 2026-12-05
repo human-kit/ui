@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack, type Snippet } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
+	import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import {
 		setAutocompleteContext,
 		defaultAutocompleteFilter,
@@ -152,7 +152,7 @@
 	// Visible items (including disabled-but-visible ones). Kept separately from
 	// the navigation registration, which only tracks enabled items, so Empty and
 	// Status reflect what is actually rendered on screen.
-	const visibleItemIds = new SvelteSet<string | number>();
+	const visibleItemIds = new VersionedSet<string | number>();
 
 	// Auto-highlight the first match (and keep the highlight valid) as items filter.
 	$effect(() => {

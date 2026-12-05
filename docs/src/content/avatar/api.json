@@ -16,14 +16,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The root element. Use `bind:element` to read it."
 				},
 				{
@@ -78,14 +78,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
 					"name": "element",
 					"type": "HTMLImageElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The image element, once the image is on the screen. Use `bind:element` to read it."
 				}
 			],
@@ -111,7 +111,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the element."
 				},
 				{
@@ -125,7 +125,7 @@
 					"name": "element",
 					"type": "HTMLSpanElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The fallback element, while it is on the screen. Use `bind:element` to read it."
 				}
 			],
