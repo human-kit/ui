@@ -9,3 +9,5 @@ Tabs, Accordion and Collapsible ship less code to the browser. A page with Tabs 
 - The tabs and the accordion keep their lists of parts in plain collections with one version signal each.
 - Collapsible.Panel and Accordion.Panel set their `style` (yours, then `--collapsible-panel-height` or `--accordion-panel-height` and the width) themselves.
 - Collapsible.Panel and Accordion.Panel ask the browser for the transitions and animations of a closing panel, and remove its content when they end. An animation that repeats without end does not delay the removal.
+- Accordion.Item, Accordion.Trigger and Accordion.Panel read their state through getters, so an item no longer makes a derived for each of its attributes. 100 accordions mount with about a third less memory.
+- Collapsible.Panel and Accordion.Panel follow `open` in the effect that renders them, instead of an effect of their own.

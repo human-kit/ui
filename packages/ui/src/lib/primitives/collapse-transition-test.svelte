@@ -15,6 +15,9 @@
 		() => forceMount
 	);
 
+	// The panels follow `open` in their template effect; this fixture follows it in an effect.
+	$effect.pre(() => collapse.follow());
+
 	$effect(() => {
 		collapse.setPanel(panelRef);
 	});

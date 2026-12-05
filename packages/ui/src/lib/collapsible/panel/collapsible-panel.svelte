@@ -73,7 +73,9 @@
 	const host = new CollapsePanelPart(
 		restProps,
 		OWN_PROPS,
-		() => collapse.style(style, 'collapsible'),
+		collapse,
+		() => style,
+		'collapsible',
 		(node) => bindPanel(node as HTMLDivElement | null),
 		// No block for the content: `hostContent` renders it once it is mounted, and takes it
 		// away after the exit. A page of closed panels mounts none of it.

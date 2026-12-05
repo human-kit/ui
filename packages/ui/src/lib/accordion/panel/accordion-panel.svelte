@@ -42,9 +42,6 @@
 	const accordion = useAccordionContext();
 	const item = useAccordionItemContext();
 
-	const panelId = () => accordion.getPanelId(item.value);
-	const triggerId = () => accordion.getTriggerId(item.value);
-
 	// Natural-height wrapper around the content: the panel carries the animated, pinned
 	// `height` + `overflow: hidden`, so it's this inner element that must be observed for the
 	// measured size to track content that grows or shrinks while the panel stays open.
@@ -54,11 +51,16 @@
 		content: null
 	};
 
-	const open = () => accordion.isOpen(item.value);
-	const orientation = () => accordion.orientation;
+	// Getters, not functions: Svelte memoizes each template expression that calls a function in a
+	// derived of its own, and an item renders many of them.
+	const state = {
+		get open() {
+			return accordion.isOpen(item.value);
+		}
+	};
 
 	const collapse = createCollapseTransition(
-		() => open(),
+		() => state.open,
 		() => forceMount
 	);
 
@@ -87,7 +89,9 @@
 	const host = new CollapsePanelPart(
 		restProps,
 		OWN_PROPS,
-		() => collapse.style(style, 'accordion'),
+		collapse,
+		() => style,
+		'accordion',
 		(node) => bindPanel(node as HTMLDivElement | null),
 		// No block for the content: `hostContent` renders it once it is mounted, and takes it
 		// away after the exit. A page of closed panels mounts none of it.
@@ -109,20 +113,20 @@
 
 {#snippet panelClient()}
 	<div
-		id={panelId()}
+		id={item.panelId}
 		data-sync={host.sync}
 		role={region ? 'region' : undefined}
-		aria-labelledby={triggerId()}
-		hidden={!open() && collapse.status !== 'ending' ? '' : undefined}
-		inert={!open()}
+		aria-labelledby={item.triggerId}
+		hidden={!state.open && collapse.status !== 'ending' ? '' : undefined}
+		inert={!state.open}
 		data-accordion-panel="true"
-		data-accordion-value={String(item.value)}
+		data-accordion-value={`${item.value}`}
 		data-accordion-value-type={typeof item.value}
-		data-open={open() || undefined}
-		data-closed={!open() || undefined}
+		data-open={state.open || undefined}
+		data-closed={!state.open || undefined}
 		data-starting-style={collapse.status === 'starting' || undefined}
 		data-ending-style={collapse.status === 'ending' || undefined}
-		data-orientation={orientation()}
+		data-orientation={accordion.orientation}
 	>
 		{@render hostContent(host)}
 	</div>
@@ -131,20 +135,20 @@
 {#snippet panelServer()}
 	<div
 		{...restProps}
-		id={panelId()}
+		id={item.panelId}
 		role={region ? 'region' : undefined}
-		aria-labelledby={triggerId()}
-		hidden={(!open() && collapse.status !== 'ending') || undefined}
-		inert={!open()}
+		aria-labelledby={item.triggerId}
+		hidden={(!state.open && collapse.status !== 'ending') || undefined}
+		inert={!state.open}
 		style={collapse.style(style, 'accordion')}
 		data-accordion-panel="true"
-		data-accordion-value={String(item.value)}
+		data-accordion-value={`${item.value}`}
 		data-accordion-value-type={typeof item.value}
-		data-open={open() || undefined}
-		data-closed={!open() || undefined}
+		data-open={state.open || undefined}
+		data-closed={!state.open || undefined}
 		data-starting-style={collapse.status === 'starting' || undefined}
 		data-ending-style={collapse.status === 'ending' || undefined}
-		data-orientation={orientation()}
+		data-orientation={accordion.orientation}
 	>
 		{@render (collapse.mounted ? content : undefined)?.()}
 	</div>

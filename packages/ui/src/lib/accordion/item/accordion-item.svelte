@@ -29,9 +29,16 @@
 
 	const accordion = useAccordionContext();
 
-	const open = () => accordion.isOpen(value);
-	const disabled = () => accordion.isItemDisabled(value);
-	const orientation = () => accordion.orientation;
+	// Getters, not functions: Svelte memoizes each template expression that calls a function in a
+	// derived of its own, and an item renders many of them.
+	const state = {
+		get open() {
+			return accordion.isOpen(value);
+		},
+		get disabled() {
+			return accordion.isItemDisabled(value);
+		}
+	};
 
 	setAccordionItemContext({
 		get value() {
@@ -66,11 +73,11 @@
 	<div
 		data-sync={host.sync}
 		data-accordion-item="true"
-		data-accordion-value={String(value)}
+		data-accordion-value={`${value}`}
 		data-accordion-value-type={typeof value}
-		data-open={open() || undefined}
-		data-disabled={disabled() || undefined}
-		data-orientation={orientation()}
+		data-open={state.open || undefined}
+		data-disabled={state.disabled || undefined}
+		data-orientation={accordion.orientation}
 	>
 		{@render hostContent(host)}
 	</div>
@@ -80,11 +87,11 @@
 	<div
 		{...restProps}
 		data-accordion-item="true"
-		data-accordion-value={String(value)}
+		data-accordion-value={`${value}`}
 		data-accordion-value-type={typeof value}
-		data-open={open() || undefined}
-		data-disabled={disabled() || undefined}
-		data-orientation={orientation()}
+		data-open={state.open || undefined}
+		data-disabled={state.disabled || undefined}
+		data-orientation={accordion.orientation}
 	>
 		{@render children?.()}
 	</div>

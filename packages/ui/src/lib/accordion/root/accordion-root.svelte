@@ -80,10 +80,12 @@
 	// defines it, and the component would then re-adopt the echo of its own change.
 	const adoptsValueProp = untrack(() => value !== undefined);
 
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		accordion.setOpenValues(value);
-	});
+	// Made only when it has something to do: an accordion without `value` saves the effect.
+	if (adoptsValueProp) {
+		$effect(() => {
+			accordion.setOpenValues(value);
+		});
+	}
 
 	// The client renders the element without a spread, a binding or a block for the children
 	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,

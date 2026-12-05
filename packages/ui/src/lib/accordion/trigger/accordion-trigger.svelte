@@ -59,9 +59,6 @@
 	const accordion = useAccordionContext();
 	const item = useAccordionItemContext();
 
-	const triggerId = () => accordion.getTriggerId(item.value);
-	const panelId = () => accordion.getPanelId(item.value);
-
 	// Not reactive: the effect below reads it after the element is in place, and the handlers
 	// read it as they run.
 	let buttonRef: HTMLButtonElement | null = null;
@@ -71,9 +68,16 @@
 		accordion.registerItem(registeredValue, { isDisabled: item.isDisabled });
 	});
 
-	const open = () => accordion.isOpen(item.value);
-	const disabled = () => accordion.isItemDisabled(item.value);
-	const orientation = () => accordion.orientation;
+	// Getters, not functions: Svelte memoizes each template expression that calls a function in a
+	// derived of its own, and an item renders many of them.
+	const state = {
+		get open() {
+			return accordion.isOpen(item.value);
+		},
+		get disabled() {
+			return accordion.isItemDisabled(item.value);
+		}
+	};
 
 	// The hover, press and focus state of a `Button.Root`, without its component. The trigger
 	// handles the event after it, then the handler of the consumer runs; a disabled trigger gets
@@ -81,7 +85,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, disabled(), handleEvent);
+		interaction.update(event, state.disabled, handleEvent);
 		const allowed = !event.defaultPrevented;
 		switch (event.type) {
 			case 'click':
@@ -101,7 +105,7 @@
 				}
 				break;
 			case 'focusin':
-				if (event.target === buttonRef && !disabled()) {
+				if (event.target === buttonRef && !state.disabled) {
 					accordion.setFocusedValue(item.value);
 					accordion.setFocusVisible(shouldShowFocusVisible(buttonRef));
 				}
@@ -141,10 +145,10 @@
 			accordion.setFocusVisible(true);
 		}
 
-		if (disabled() || accordion.isDisabled) return;
+		if (state.disabled || accordion.isDisabled) return;
 		// In horizontal orientation the arrows are physical: under RTL the visual "next" trigger
 		// is the previous one in DOM order (APG).
-		const horizontal = orientation() === 'horizontal';
+		const horizontal = accordion.orientation === 'horizontal';
 		const rtl = horizontal && isRtl(buttonRef);
 		const key = event.key;
 		const target =
@@ -181,23 +185,23 @@
 
 {#snippet triggerClient()}
 	<button
-		id={triggerId()}
+		id={item.triggerId}
 		data-sync={host.sync}
 		type="button"
-		aria-expanded={open() ? 'true' : 'false'}
-		aria-controls={panelId()}
-		disabled={disabled()}
+		aria-expanded={state.open ? 'true' : 'false'}
+		aria-controls={item.panelId}
+		disabled={state.disabled}
 		data-button-root="true"
 		data-accordion-trigger="true"
-		data-accordion-value={String(item.value)}
+		data-accordion-value={`${item.value}`}
 		data-accordion-value-type={typeof item.value}
-		data-open={open() || undefined}
-		data-disabled={disabled() || undefined}
-		data-hovered={((interaction.flags & HOVERED) !== 0 && !disabled()) || undefined}
-		data-pressed={((interaction.flags & PRESSED) !== 0 && !disabled()) || undefined}
+		data-open={state.open || undefined}
+		data-disabled={state.disabled || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !state.disabled) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !state.disabled) || undefined}
 		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled()) || undefined}
-		data-orientation={orientation()}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !state.disabled) || undefined}
+		data-orientation={accordion.orientation}
 		onclick={handleEvent}
 		onkeydown={handleEvent}
 		onkeyup={handleEvent}
@@ -215,22 +219,22 @@
 {#snippet triggerServer()}
 	<button
 		{...restProps}
-		id={triggerId()}
+		id={item.triggerId}
 		type="button"
-		aria-expanded={open() ? 'true' : 'false'}
-		aria-controls={panelId()}
-		disabled={disabled()}
+		aria-expanded={state.open ? 'true' : 'false'}
+		aria-controls={item.panelId}
+		disabled={state.disabled}
 		data-button-root="true"
 		data-accordion-trigger="true"
-		data-accordion-value={String(item.value)}
+		data-accordion-value={`${item.value}`}
 		data-accordion-value-type={typeof item.value}
-		data-open={open() || undefined}
-		data-disabled={disabled() || undefined}
-		data-hovered={((interaction.flags & HOVERED) !== 0 && !disabled()) || undefined}
-		data-pressed={((interaction.flags & PRESSED) !== 0 && !disabled()) || undefined}
+		data-open={state.open || undefined}
+		data-disabled={state.disabled || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !state.disabled) || undefined}
+		data-pressed={((interaction.flags & PRESSED) !== 0 && !state.disabled) || undefined}
 		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled()) || undefined}
-		data-orientation={orientation()}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !state.disabled) || undefined}
+		data-orientation={accordion.orientation}
 	>
 		{@render children?.()}
 	</button>

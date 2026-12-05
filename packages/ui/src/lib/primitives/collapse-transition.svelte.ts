@@ -24,6 +24,11 @@ export type CollapseTransition = {
 	 * `--<name>-panel-width` with the measured size.
 	 */
 	style: (style: string | null | undefined, name: string) => string | undefined;
+	/**
+	 * Follows `open`: call it in an effect that renders the panel, such as its template effect
+	 * (see `CollapsePanelPart`). It reads `open`, and starts the transition when it changed.
+	 */
+	follow: () => void;
 };
 
 /**
@@ -77,8 +82,8 @@ function afterMotion(element: HTMLElement, done: () => void): () => void {
  * - measures the content so the panel can transition to a real `height`/`width` instead of relying
  *   on a CSS trick that fights `[hidden] { display: none }`.
  *
- * Pass reactive getters for `open` and `forceMount`. Call it while a component initialises: it
- * starts one effect that follows `open`.
+ * Pass reactive getters for `open` and `forceMount`. It makes no effect of its own: the panel calls
+ * `follow` from the effect that renders it, and `setPanel(null)` when it goes.
  */
 export function createCollapseTransition(
 	open: () => boolean,
@@ -116,22 +121,20 @@ class Transition implements CollapseTransition {
 		// A closed panel is hidden, so its measure is 0: it starts there instead of measuring it.
 		this.height = $state(isOpen ? undefined : 0);
 		this.width = $state(isOpen ? undefined : 0);
+	}
 
-		// One effect per panel, and it depends on `open` alone: its teardown runs only when the
-		// panel opens or closes, or unmounts. Each of those ends the frame, the exit tracker and the
-		// observer of the step before (a closed panel needs no observer; the next open makes one).
-		$effect(() => {
-			const isOpen = this.#open();
-			untrack(() => this.#transition(isOpen));
-			return () => this.#stop();
-		});
+	follow() {
+		const isOpen = this.#open();
+		untrack(() => this.#transition(isOpen));
 	}
 
 	setPanel(panel: HTMLElement | null, content?: HTMLElement | null) {
 		const nextPanel = panel ?? null;
 		const nextMeasured = content ?? panel ?? null;
 		if (nextPanel === this.#panel && nextMeasured === this.#measured) return;
-		this.#disconnect();
+		// Without a panel (it goes), the frames and the exit tracker end too.
+		if (nextPanel) this.#disconnect();
+		else this.#stop();
 		this.#panel = nextPanel;
 		this.#measured = nextMeasured;
 		if (!nextMeasured) return;
@@ -203,6 +206,9 @@ class Transition implements CollapseTransition {
 			return;
 		}
 		this.#previousOpen = isOpen;
+		// The frames, the exit tracker and the observer of the step before end here (a closed
+		// panel needs no observer; the next open makes one).
+		this.#stop();
 
 		if (isOpen) {
 			this.mounted = true;
@@ -235,23 +241,31 @@ class Transition implements CollapseTransition {
 /**
  * The element of a collapsible panel (see `ElementPart`), which sets its `style` itself: `style`
  * of the consumer and the measured size. The style attribute and the `style:` directives of a
- * template bring the style handling of Svelte into the bundle.
+ * template bring the style handling of Svelte into the bundle. It also follows `open` for the
+ * transition, in the template effect of the panel: a page of panels makes no effect for it.
  */
 export class CollapsePanelPart extends ElementPart {
-	readonly #style: () => string | undefined;
+	readonly #collapse: CollapseTransition;
+	readonly #style: () => string | null | undefined;
+	readonly #name: string;
 
 	constructor(
 		props: Record<string | symbol, unknown>,
 		own: ReadonlySet<string | symbol>,
-		style: () => string | undefined,
+		collapse: CollapseTransition,
+		style: () => string | null | undefined,
+		name: string,
 		bind: (element: HTMLElement | null) => void,
 		content: () => unknown
 	) {
 		super(props, own, undefined, bind, content);
+		this.#collapse = collapse;
 		this.#style = style;
+		this.#name = name;
 	}
 
 	override get attributes() {
-		return { style: this.#style() };
+		this.#collapse.follow();
+		return { style: this.#collapse.style(this.#style(), this.#name) };
 	}
 }
