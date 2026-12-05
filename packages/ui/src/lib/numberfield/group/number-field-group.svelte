@@ -63,8 +63,8 @@
 
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => children);
-	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
-	// memoizes a call in an attribute with a derived of its own, one more per instance.
+	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
+	// a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? groupClient : groupServer;
 </script>
 
