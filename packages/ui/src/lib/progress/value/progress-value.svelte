@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { serverSpan } from '../../primitives/server-element.svelte';
 	import { serverRest } from '../../primitives/rest-props.svelte.js';
-	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { partContent } from '../root/part-content.svelte.js';
 	import type { ProgressContext } from '../root/context.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 	import type { ProgressValueState } from '../types.js';
@@ -21,19 +21,6 @@
 				'aria-hidden': 'true',
 				'data-progress-value': 'true'
 			});
-		}
-
-		override get content() {
-			return this.props.children as ContentHost['content'];
-		}
-
-		/** The attributes that the server spreads, as `serverSpan` does. */
-		get serverAttributes() {
-			return {
-				...serverRest(this.props as Record<string, unknown>, this.own),
-				...this.attributes,
-				...this.fixed
-			};
 		}
 
 		override get sync(): undefined {
@@ -56,6 +43,16 @@
 			return this.progress.status;
 		}
 	}
+
+	/** The attributes that the server spreads, as `serverSpan` does. A function, so that a client
+	 * build drops it with the server snippet. */
+	function serverAttributes(part: ValuePart): Record<string, unknown> {
+		return {
+			...serverRest(part.props as Record<string, unknown>, part.own),
+			...part.attributes,
+			...part.fixed
+		};
+	}
 </script>
 
 <script lang="ts">
@@ -73,22 +70,18 @@
 	const props: ProgressValueProps = $props();
 
 	// svelte-ignore state_referenced_locally
-	const part = new ValuePart(props, useProgressContext('Progress.Value'));
+	const part = new ValuePart(
+		props.valueOf() as Record<string | symbol, unknown>,
+		useProgressContext('Progress.Value')
+	);
 
-	// The root syncs the element of a part that it registered (see `PartRegistry`).
 	// svelte-ignore state_referenced_locally
-	const render = BROWSER
-		? part.registry
-			? clientValue
-			: syncedValue
-		: props.children
-			? serverSpan
-			: serverText;
+	const render = BROWSER ? clientValue : props.children ? serverSpan : serverText;
 </script>
 
 <!-- The text alone in the element: on the client, `hostContent` takes it as its anchor. -->
 {#snippet serverText(part: ValuePart)}
-	<span {...part.serverAttributes}>{part.formattedValue}</span>
+	<span {...serverAttributes(part)}>{part.formattedValue}</span>
 {/snippet}
 
 {#snippet clientValue(part: ValuePart)}
@@ -96,17 +89,7 @@
 		aria-hidden="true"
 		data-progress-value="true"
 		data-orientation="horizontal"
-		data-progressing="true">{@render hostContent(part)}</span
-	>
-{/snippet}
-
-{#snippet syncedValue(part: ValuePart)}
-	<span
-		aria-hidden="true"
-		data-progress-value="true"
-		data-orientation="horizontal"
-		data-progressing="true"
-		data-sync={part.sync}>{@render hostContent(part)}</span
+		data-progressing="true">{@render partContent(part)}</span
 	>
 {/snippet}
 

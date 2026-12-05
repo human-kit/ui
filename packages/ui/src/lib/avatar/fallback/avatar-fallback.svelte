@@ -1,10 +1,16 @@
 <script lang="ts" module>
 	import { serverSpan } from '../../primitives/server-element.svelte';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import type { AvatarContext } from '../root/context.js';
 
+	// The names of Svelte too: the part reads the props object itself (see `Button.Root`).
 	const OWN_PROPS = new Set<string | symbol>([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'element',
 		'children',
 		'class',
 		'delay',
@@ -58,23 +64,21 @@
 	 * the letters of her initials. An empty `alt` makes the fallback decorative, the same as it
 	 * makes the image.
 	 */
-	let {
-		delay = 0,
-		element = $bindable<HTMLSpanElement | null>(null),
-		...props
-	}: AvatarFallbackProps = $props();
+	// `element` is named only to declare it bindable: `writeBindable` writes the binding, and
+	// Svelte makes no prop signal for it.
+	let { element = $bindable(), ...props }: AvatarFallbackProps = $props();
 
 	const avatar = useAvatarContext('Avatar.Fallback');
 	// svelte-ignore state_referenced_locally
-	const part = new FallbackPart(
-		props,
-		avatar,
-		(node) => (element = node as HTMLSpanElement | null)
-	);
+	const own = props.valueOf() as Record<string | symbol, unknown>;
+	const part = new FallbackPart(own, avatar, (node) => writeBindable(own, 'element', node));
+	// Read from the props object: a default in the destructuring is a prop signal.
+	const delayOf = () => (props.delay as number | undefined) ?? 0;
 
 	// True once `delay` has passed since the load started. It resets with each load.
 	let delayPassed = $state(false);
 	$effect(() => {
+		const delay = delayOf();
 		if (avatar.status !== 'loading' || delay <= 0) return;
 		delayPassed = false;
 		const timer = setTimeout(() => {
@@ -89,10 +93,10 @@
 </script>
 
 {#snippet clientFallback(part: FallbackPart)}
-	<span data-avatar-fallback="true" data-sync={part.sync}>{@render hostContent(part)}</span>
+	<span data-avatar-fallback="true">{@render syncedContent(part)}</span>
 {/snippet}
 
 <!-- Read by the block itself: a derived for one boolean costs more than it saves. -->
-{#if avatar.status === 'error' || (avatar.status === 'loading' && (delay <= 0 || delayPassed))}
+{#if avatar.status === 'error' || (avatar.status === 'loading' && (delayOf() <= 0 || delayPassed))}
 	{@render render(part)}
 {/if}

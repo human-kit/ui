@@ -4,7 +4,12 @@
 	import { stopRest } from '../../primitives/rest-props.svelte.js';
 	import type { AvatarContext } from '../root/context.js';
 
+	// The names of Svelte too: the part reads the props object itself (see `Button.Root`).
 	const OWN_PROPS = new Set<string | symbol>([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'element',
 		'src',
 		'alt',
 		'loading',
@@ -107,6 +112,7 @@
 	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
 	import { useAvatarContext } from '../root/context.js';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import { loadImage } from './image-loader.js';
 
 	/**
@@ -118,11 +124,14 @@
 	 * `loading="lazy"`, the load waits for the root to come into view. Avatars of the same image
 	 * share one load (see `loadImage`).
 	 */
-	let { element = $bindable<HTMLImageElement | null>(null), ...props }: AvatarImageProps = $props();
+	// `element` is named only to declare it bindable: `writeBindable` writes the binding, and
+	// Svelte makes no prop signal for it.
+	let { element = $bindable(), ...props }: AvatarImageProps = $props();
 
 	const avatar = useAvatarContext('Avatar.Image');
 	// svelte-ignore state_referenced_locally
-	const part = new ImagePart(props, avatar, (node) => (element = node));
+	const own = props.valueOf() as Record<string | symbol, unknown>;
+	const part = new ImagePart(own, avatar, (node) => writeBindable(own, 'element', node));
 	// A client build drops the server copy.
 	const renderImage = BROWSER ? clientImage : serverImage;
 

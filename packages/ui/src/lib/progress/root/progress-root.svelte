@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import { BROWSER } from 'esm-env';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { partContent } from './part-content.svelte.js';
 	import { serverDiv } from '../../primitives/server-element.svelte';
 	import type { ElementPart } from '../../primitives/element-part.js';
 	import { ProgressPart, PART_PROPS, TEMPLATE_STATE, type PartRegistry } from './part.js';
@@ -30,7 +30,9 @@
 		'aria-valuemin',
 		'aria-valuemax',
 		'aria-valuenow',
-		'data-progress-root'
+		'data-progress-root',
+		'element',
+		'context'
 	]);
 
 	type RootProps = Record<string | symbol, unknown> & {
@@ -132,7 +134,7 @@
 			return this.props['aria-labelledby'] ?? (labels.length > 0 ? labels.join(' ') : undefined);
 		}
 
-		/** Syncs the root, then the parts (see `PartRegistry`), in the template effect of the root. */
+		/** Syncs the root, then the parts (see `PartRegistry`), in the effect of the root. */
 		override get sync(): undefined {
 			void super.sync;
 			void this.#partsChanged;
@@ -161,6 +163,7 @@
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import type { ProgressRootProps } from '../types.js';
 	import { setProgressContext } from './context.js';
+	import { writeBindable } from '../../primitives/bindable.js';
 
 	/**
 	 * Progress.Root — the status of a task that takes time.
@@ -172,23 +175,25 @@
 	 */
 	const generatedId = $props.id();
 
-	let {
-		element = $bindable<HTMLDivElement | null>(null),
-		context = $bindable(),
-		...props
-	}: ProgressRootProps = $props();
+	// `element` and `context` are named only to declare them bindable. The root never assigns
+	// them, so Svelte makes no prop signal for them; `writeBindable` writes the bindings.
+	let { element = $bindable(), context = $bindable(), ...props }: ProgressRootProps = $props();
+
+	// The props object itself, not the rest proxy (see `Button.Root`): the root reads every prop
+	// from it, and `OWN_PROPS` names the ones that do not go to the element.
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as RootProps;
 
 	// The id is fixed at creation: the labels and the consumer refer to it.
-	// svelte-ignore state_referenced_locally
 	const progress = new ProgressState(
-		props as RootProps,
-		untrack(() => props.id) ?? generatedId,
+		own,
+		untrack(() => own.id as string | undefined) ?? generatedId,
 		getLocaleContext()?.locale,
-		(node) => (element = node as HTMLDivElement | null)
+		(node) => writeBindable(own, 'element', node)
 	);
 
 	setProgressContext(progress);
-	context = progress;
+	writeBindable(own, 'context', progress);
 
 	// The client renders the element without a spread (see `ElementPart`).
 	const render = BROWSER ? clientRoot : serverDiv;
@@ -202,9 +207,8 @@
 		data-progressing="true"
 		aria-valuemin="0"
 		aria-valuemax="100"
-		data-sync={state.sync}
 	>
-		{@render hostContent(state)}
+		{@render partContent(state)}
 	</div>
 {/snippet}
 
