@@ -8,7 +8,7 @@ type Load = {
 	listeners: Set<Listener>;
 };
 
-// The loads in flight or done, by source and request options, while an avatar waits on them.
+// The loads in flight, by source and request options, while an avatar waits on them.
 const loads = new Map<string, Load>();
 
 /**
@@ -17,8 +17,11 @@ const loads = new Map<string, Load>();
  * one request per image and one update for all of its avatars, not one per avatar.
  *
  * It answers the status now (`loaded` for an image already decoded, as from the cache), and a
- * function that stops listening. The load goes away with its last listener, so a later avatar
- * tries a failed image again.
+ * function that stops listening. A load goes away once it settles, or with its last listener: a
+ * later avatar asks again, and gets `loaded` at once for an image that the browser still holds,
+ * or tries a failed image again. Nothing global then holds the avatars: a load that kept its
+ * listeners after it settled kept every avatar of the page, and the effects that each one runs,
+ * in memory for as long as the page lived.
  */
 export function loadImage(
 	src: string,
@@ -36,7 +39,11 @@ export function loadImage(
 		const created: Load = { image, status: 'loading', listeners: new Set() };
 		const settle = (status: AvatarStatus) => {
 			created.status = status;
-			for (const notify of [...created.listeners]) notify(status);
+			const listeners = [...created.listeners];
+			created.listeners.clear();
+			image.onload = image.onerror = null;
+			if (loads.get(key) === created) loads.delete(key);
+			for (const notify of listeners) notify(status);
 		};
 		image.onload = () => settle('loaded');
 		image.onerror = () => settle('error');
