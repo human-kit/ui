@@ -1,5 +1,31 @@
+<script lang="ts" module>
+	import { BUTTON_EVENT_PROPS } from '../../primitives/button-interaction.svelte.js';
+
+	// The attributes and handlers that the trigger renders itself: a prop of the same name does
+	// not replace them. The handlers of the consumer that the trigger takes over are called by
+	// `forwardButtonEvent`.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		...BUTTON_EVENT_PROPS,
+		'type',
+		'aria-expanded',
+		'aria-controls',
+		'aria-disabled',
+		'aria-busy',
+		'disabled',
+		'data-button-root',
+		'data-disabled',
+		'data-pending',
+		'data-hovered',
+		'data-pressed',
+		'data-focused',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
 	import {
@@ -98,6 +124,19 @@
 
 	// The change to pending is announced through the shared live region, as `Button.Root` does.
 	let element: HTMLButtonElement | null = null;
+
+	// The props of the consumer go to the button by hand instead of with a spread (see
+	// `syncRest`), once `bind:this` handed the element over.
+	const rest: RestOwner = { rest: null };
+	$effect(() => {
+		if (element) syncRest(rest, element, restProps, OWN_PROPS);
+	});
+
+	// The setter of `bind:this`: a button that goes away takes what was applied with it.
+	function bindElement(node: HTMLButtonElement | null) {
+		element = node;
+		if (!node) stopRest(rest);
+	}
 	let pendingMessage = '';
 	let firstPending = true;
 	$effect(() => {
@@ -119,42 +158,78 @@
 			}
 		});
 	});
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? triggerClient : triggerServer;
 </script>
 
-<button
-	{...restProps}
-	bind:this={() => element, (node) => (element = node)}
-	type="button"
-	{tabindex}
-	class={className}
-	aria-label={label}
-	aria-expanded={ctx.isOpen}
-	aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
-	aria-disabled={ctx.isPending || undefined}
-	aria-busy={ctx.isPending || undefined}
-	{disabled}
-	data-button-root="true"
-	data-disabled={disabled || undefined}
-	data-pending={ctx.isPending || undefined}
-	data-hovered={((interaction.flags & HOVERED) !== 0 && !isTriggerDisabled) || undefined}
-	data-pressed={(ctx.isOpen && !ctx.isPending) ||
-		((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
-		undefined}
-	data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-	data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
-		undefined}
-	onclick={handleEvent}
-	onkeydown={handleEvent}
-	onkeyup={handleEvent}
-	onpointerdown={handleEvent}
-	onpointerup={handleEvent}
-	onpointerover={handleEvent}
-	onpointerout={handleEvent}
-	onmousedown={handleEvent}
-	onmouseup={handleEvent}
-	onfocusin={handleEvent}
-	onfocusout={handleEvent}
->
+{#snippet triggerClient()}
+	<button
+		bind:this={() => element, bindElement}
+		type="button"
+		{tabindex}
+		class={className}
+		aria-label={label}
+		aria-expanded={ctx.isOpen}
+		aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
+		aria-disabled={ctx.isPending || undefined}
+		aria-busy={ctx.isPending || undefined}
+		{disabled}
+		data-button-root="true"
+		data-disabled={disabled || undefined}
+		data-pending={ctx.isPending || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !isTriggerDisabled) || undefined}
+		data-pressed={(ctx.isOpen && !ctx.isPending) ||
+			((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
+			undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
+			undefined}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+	>
+		{@render content()}
+	</button>
+{/snippet}
+
+{#snippet triggerServer()}
+	<button
+		{...restProps}
+		type="button"
+		{tabindex}
+		class={className}
+		aria-label={label}
+		aria-expanded={ctx.isOpen}
+		aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
+		aria-disabled={ctx.isPending || undefined}
+		aria-busy={ctx.isPending || undefined}
+		{disabled}
+		data-button-root="true"
+		data-disabled={disabled || undefined}
+		data-pending={ctx.isPending || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !isTriggerDisabled) || undefined}
+		data-pressed={(ctx.isOpen && !ctx.isPending) ||
+			((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
+			undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
+			undefined}
+	>
+		{@render content()}
+	</button>
+{/snippet}
+
+<!-- The children, or the chevron. -->
+{#snippet content()}
 	{#if children}
 		{@render children()}
 	{:else}
@@ -174,4 +249,6 @@
 			<path d="m6 9 6 6 6-6" />
 		</svg>
 	{/if}
-</button>
+{/snippet}
+
+{@render render()}

@@ -1,7 +1,19 @@
+<script lang="ts" module>
+	// The attributes that the list renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'role',
+		'aria-multiselectable',
+		'tabindex',
+		'data-focus-within'
+	]);
+</script>
+
 <script lang="ts" generics="T extends object = object">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { tick, untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
@@ -146,10 +158,19 @@
 
 	let listboxElement: HTMLElement;
 
-	// Expose element via bindable prop
+	// Expose the element through the bindable prop, and apply the props of the consumer to it by
+	// hand instead of with a spread (see `syncRest`).
+	const rest: RestOwner = { rest: null };
 	$effect(() => {
 		element = listboxElement;
+		if (listboxElement) syncRest(rest, listboxElement, restProps, OWN_PROPS);
 	});
+
+	// The setter of `bind:this`: an element that goes away takes what was applied with it.
+	function bindList(node: HTMLElement | null) {
+		listboxElement = node as HTMLElement;
+		if (!node) stopRest(rest);
+	}
 
 	function parseSelection(val: Iterable<string | number> | undefined): Set<string | number> {
 		if (val === undefined) return new Set();
@@ -682,26 +703,51 @@
 			external?.(event);
 		};
 	}
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? listClient : listServer;
 </script>
 
-<div
-	bind:this={listboxElement}
-	role="listbox"
-	{id}
-	aria-multiselectable={selectionMode === 'multiple'}
-	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledBy}
-	class={className}
-	tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
-	data-focus-within={focusWithin || undefined}
-	use:keyboardAction
-	onfocusin={compose(handleFocusIn, onFocusInExternal)}
-	onfocusout={compose(handleFocusOut, onFocusOutExternal)}
-	onmousedown={compose(handleMouseDown, onMouseDownExternal)}
-	onkeydown={compose(handleKeyDown, onKeyDownExternal)}
-	onscroll={compose(handleScroll, onScrollExternal)}
-	{...restProps}
->
+{#snippet listClient()}
+	<div
+		bind:this={() => listboxElement, bindList}
+		role="listbox"
+		{id}
+		aria-multiselectable={selectionMode === 'multiple'}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledBy}
+		class={className}
+		tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
+		data-focus-within={focusWithin || undefined}
+		use:keyboardAction
+		onfocusin={compose(handleFocusIn, onFocusInExternal)}
+		onfocusout={compose(handleFocusOut, onFocusOutExternal)}
+		onmousedown={compose(handleMouseDown, onMouseDownExternal)}
+		onkeydown={compose(handleKeyDown, onKeyDownExternal)}
+		onscroll={compose(handleScroll, onScrollExternal)}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+{#snippet listServer()}
+	<div
+		{...restProps}
+		role="listbox"
+		{id}
+		aria-multiselectable={selectionMode === 'multiple'}
+		aria-label={ariaLabel}
+		aria-labelledby={ariaLabelledBy}
+		class={className}
+		tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
+		data-focus-within={focusWithin || undefined}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+<!-- The rows and the placeholder, in the element of the client or of the server. -->
+{#snippet content()}
 	{#if header}
 		{@render header()}
 	{/if}
@@ -743,4 +789,6 @@
 			{@render emptyPlaceholder()}
 		{/if}
 	{/if}
-</div>
+{/snippet}
+
+{@render render()}

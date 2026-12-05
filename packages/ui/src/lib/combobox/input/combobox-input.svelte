@@ -3,11 +3,33 @@
 	const HOVERED = 1;
 	const FOCUSED = 2;
 	const FOCUS_VISIBLE = 4;
+
+	// The attributes that the input renders after the props of the consumer: a prop of the same
+	// name does not replace them. The ones that it renders before them (`role`, `autocomplete`,
+	// the ARIA of the list...) are defaults that a prop replaces.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'aria-expanded',
+		'aria-controls',
+		'aria-activedescendant',
+		'value',
+		'aria-readonly',
+		'aria-required',
+		'data-input-root',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-required',
+		'data-hovered',
+		'data-focused',
+		'data-focus-visible'
+	]);
 </script>
 
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { getComboBoxTagDomId, useComboBoxContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -78,7 +100,10 @@
 	// to `typed` after the `bind:value` has read what hydration found.
 	function bindElement(node: HTMLInputElement | null) {
 		inputRef = node;
-		if (!node) return;
+		if (!node) {
+			stopRest(rest);
+			return;
+		}
 		ctx.setInputRef(node);
 		ctx.setTriggerRef(node);
 		typed.settle(node);
@@ -200,7 +225,18 @@
 		(external as ((event: Event) => void) | null | undefined)?.(event);
 	}
 
+	// The props of the consumer go to the input by hand instead of with a spread (see
+	// `syncRest`), once `bind:this` handed the element over. They replace the defaults that the
+	// template renders, as the spread did; the dynamic ones read the prop in the template.
+	const rest: RestOwner = { rest: null };
+	$effect(() => {
+		if (inputRef) syncRest(rest, inputRef, restProps, OWN_PROPS);
+	});
+
 	const invalidValue = () => Boolean(invalid || isAriaInvalidValue(ariaInvalidProp));
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? inputClient : inputServer;
 </script>
 
 <!--
@@ -215,51 +251,102 @@
 	a stylesheet written for the inputs of the page reaches this one too. A disabled input shows
 	no interaction state.
 -->
-<input
-	role="combobox"
-	aria-autocomplete="list"
-	aria-expanded={ctx.isOpen}
-	aria-haspopup="listbox"
-	aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
-	aria-activedescendant={ctx.focusedTagId !== null
-		? getComboBoxTagDomId(ctx.instanceId, ctx.focusedTagId)
-		: ctx.focusedItemId !== null
-			? `combobox-item-${ctx.instanceId}-${ctx.focusedItemId}`
+{#snippet inputClient()}
+	<input
+		role="combobox"
+		aria-autocomplete="list"
+		aria-expanded={'aria-expanded' in restProps ? restProps['aria-expanded'] : ctx.isOpen}
+		aria-haspopup="listbox"
+		aria-controls={'aria-controls' in restProps
+			? restProps['aria-controls']
+			: ctx.isOpen
+				? `combobox-listbox-${ctx.instanceId}`
+				: undefined}
+		aria-activedescendant={'aria-activedescendant' in restProps
+			? restProps['aria-activedescendant']
+			: ctx.focusedTagId !== null
+				? getComboBoxTagDomId(ctx.instanceId, ctx.focusedTagId)
+				: ctx.focusedItemId !== null
+					? `combobox-item-${ctx.instanceId}-${ctx.focusedItemId}`
+					: undefined}
+		autocomplete="new-password"
+		data-1p-ignore
+		data-lpignore="true"
+		data-form-type="other"
+		bind:this={() => inputRef, bindElement}
+		id={resolvedId}
+		type={type ?? 'text'}
+		bind:value={() => typed.read(ctx.displayValue), typed.adopt}
+		disabled={disabled ?? ctx.isDisabled}
+		readonly={readonly ?? ctx.isReadOnly}
+		required={required ?? false}
+		aria-invalid={invalidValue()
+			? ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
+				? ariaInvalidProp
+				: 'true'
 			: undefined}
-	autocomplete="new-password"
-	data-1p-ignore
-	data-lpignore="true"
-	data-form-type="other"
-	{...restProps}
-	bind:this={() => inputRef, bindElement}
-	id={resolvedId}
-	type={type ?? 'text'}
-	bind:value={() => typed.read(ctx.displayValue), typed.adopt}
-	disabled={disabled ?? ctx.isDisabled}
-	readonly={readonly ?? ctx.isReadOnly}
-	required={required ?? false}
-	aria-invalid={invalidValue()
-		? ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
-			? ariaInvalidProp
-			: 'true'
-		: undefined}
-	aria-readonly={(readonly ?? ctx.isReadOnly) || undefined}
-	aria-required={required || undefined}
-	data-input-root="true"
-	data-disabled={isDisabled() || undefined}
-	data-readonly={(readonly ?? ctx.isReadOnly) || undefined}
-	data-invalid={invalidValue() || undefined}
-	data-required={required || undefined}
-	data-hovered={(!isDisabled() && (flags & HOVERED) !== 0) || undefined}
-	data-focused={(!isDisabled() && (flags & FOCUSED) !== 0) || undefined}
-	data-focus-visible={(!isDisabled() && (flags & FOCUS_VISIBLE) !== 0) || undefined}
-	oninput={handleEvent}
-	onfocus={handleEvent}
-	onblur={handleEvent}
-	onkeydown={handleEvent}
-	onmousedown={handleEvent}
-	onpointerdown={handleEvent}
-	onmouseenter={handleEvent}
-	onmouseleave={handleEvent}
-	class={className}
-/>
+		aria-readonly={(readonly ?? ctx.isReadOnly) || undefined}
+		aria-required={required || undefined}
+		data-input-root="true"
+		data-disabled={isDisabled() || undefined}
+		data-readonly={(readonly ?? ctx.isReadOnly) || undefined}
+		data-invalid={invalidValue() || undefined}
+		data-required={required || undefined}
+		data-hovered={(!isDisabled() && (flags & HOVERED) !== 0) || undefined}
+		data-focused={(!isDisabled() && (flags & FOCUSED) !== 0) || undefined}
+		data-focus-visible={(!isDisabled() && (flags & FOCUS_VISIBLE) !== 0) || undefined}
+		oninput={handleEvent}
+		onfocus={handleEvent}
+		onblur={handleEvent}
+		onkeydown={handleEvent}
+		onmousedown={handleEvent}
+		onpointerdown={handleEvent}
+		onmouseenter={handleEvent}
+		onmouseleave={handleEvent}
+		class={className}
+	/>
+{/snippet}
+
+{#snippet inputServer()}
+	<input
+		role="combobox"
+		aria-autocomplete="list"
+		aria-expanded={ctx.isOpen}
+		aria-haspopup="listbox"
+		aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
+		aria-activedescendant={ctx.focusedTagId !== null
+			? getComboBoxTagDomId(ctx.instanceId, ctx.focusedTagId)
+			: ctx.focusedItemId !== null
+				? `combobox-item-${ctx.instanceId}-${ctx.focusedItemId}`
+				: undefined}
+		autocomplete="new-password"
+		data-1p-ignore
+		data-lpignore="true"
+		data-form-type="other"
+		{...restProps}
+		id={resolvedId}
+		type={type ?? 'text'}
+		bind:value={() => typed.read(ctx.displayValue), typed.adopt}
+		disabled={disabled ?? ctx.isDisabled}
+		readonly={readonly ?? ctx.isReadOnly}
+		required={required ?? false}
+		aria-invalid={invalidValue()
+			? ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
+				? ariaInvalidProp
+				: 'true'
+			: undefined}
+		aria-readonly={(readonly ?? ctx.isReadOnly) || undefined}
+		aria-required={required || undefined}
+		data-input-root="true"
+		data-disabled={isDisabled() || undefined}
+		data-readonly={(readonly ?? ctx.isReadOnly) || undefined}
+		data-invalid={invalidValue() || undefined}
+		data-required={required || undefined}
+		data-hovered={(!isDisabled() && (flags & HOVERED) !== 0) || undefined}
+		data-focused={(!isDisabled() && (flags & FOCUSED) !== 0) || undefined}
+		data-focus-visible={(!isDisabled() && (flags & FOCUS_VISIBLE) !== 0) || undefined}
+		class={className}
+	/>
+{/snippet}
+
+{@render render()}
