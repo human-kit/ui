@@ -25,7 +25,8 @@
 		onOpenChange,
 		disabled = false,
 		children,
-		class: className = '',
+		// `class` is not taken out: it reaches the element with the other props (see `syncRest`),
+		// which keeps the class handling of Svelte out of the bundle.
 		element = $bindable<HTMLDivElement | null>(null),
 		context = $bindable(),
 		...restProps
@@ -40,10 +41,12 @@
 	// Controlled-ness is NOT inferred from `open` being defined: `bind:open={value}` and
 	// `open={value}` are indistinguishable at runtime, so inferring it silently broke
 	// every `bind:open` seeded with `false`. It is opt-in via `controlledOpen` instead.
-	const isOpen = $derived(controlledOpen ? Boolean(openProp) : (openProp ?? internalOpen));
+	// A getter, not a derived: it is cheap to read again, and a page of collapsibles saves one
+	// derived each.
+	const isOpen = () => (controlledOpen ? Boolean(openProp) : (openProp ?? internalOpen));
 
 	function setOpen(next: boolean) {
-		if (disabled || next === isOpen) return;
+		if (disabled || next === isOpen()) return;
 		if (!controlledOpen) {
 			// Apply the change and keep `bind:open` in sync.
 			internalOpen = next;
@@ -54,12 +57,12 @@
 	}
 
 	function toggle() {
-		setOpen(!isOpen);
+		setOpen(!isOpen());
 	}
 
 	const collapsible: CollapsibleContext = setCollapsibleContext({
 		get isOpen() {
-			return isOpen;
+			return isOpen();
 		},
 		get isDisabled() {
 			return disabled;
@@ -91,9 +94,8 @@
 	<div
 		id={instanceId}
 		data-sync={host.sync}
-		class={className}
 		data-collapsible-root="true"
-		data-open={isOpen || undefined}
+		data-open={collapsible.isOpen || undefined}
 		data-disabled={disabled || undefined}
 	>
 		{@render hostContent(host)}
@@ -104,9 +106,8 @@
 	<div
 		{...restProps}
 		id={instanceId}
-		class={className}
 		data-collapsible-root="true"
-		data-open={isOpen || undefined}
+		data-open={collapsible.isOpen || undefined}
 		data-disabled={disabled || undefined}
 	>
 		{@render children?.()}

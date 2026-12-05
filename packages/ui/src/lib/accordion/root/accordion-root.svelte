@@ -29,7 +29,7 @@
 		disallowEmptySelection = false,
 		loop = true,
 		children,
-		class: className = '',
+		// `class` reaches the element with the other props (see `syncRest`).
 		element = $bindable<HTMLDivElement | null>(null),
 		context = $bindable(),
 		...restProps
@@ -63,9 +63,6 @@
 
 	context = accordion;
 
-	const disabled = $derived(accordion.isDisabled);
-	const currentOrientation = $derived(accordion.orientation);
-
 	// One effect for the five props: each setter does nothing when its value did not change,
 	// and one effect per prop cost five effects per accordion at mount.
 	$effect(() => {
@@ -83,10 +80,12 @@
 	// defines it, and the component would then re-adopt the echo of its own change.
 	const adoptsValueProp = untrack(() => value !== undefined);
 
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		accordion.setOpenValues(value);
-	});
+	// Made only when it has something to do: an accordion without `value` saves the effect.
+	if (adoptsValueProp) {
+		$effect(() => {
+			accordion.setOpenValues(value);
+		});
+	}
 
 	// The client renders the element without a spread, a binding or a block for the children
 	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
@@ -106,10 +105,9 @@
 	<div
 		id={instanceId}
 		data-sync={host.sync}
-		class={className}
 		data-accordion-root="true"
-		data-orientation={currentOrientation}
-		data-disabled={disabled || undefined}
+		data-orientation={accordion.orientation}
+		data-disabled={accordion.isDisabled || undefined}
 	>
 		{@render hostContent(host)}
 	</div>
@@ -119,10 +117,9 @@
 	<div
 		{...restProps}
 		id={instanceId}
-		class={className}
 		data-accordion-root="true"
-		data-orientation={currentOrientation}
-		data-disabled={disabled || undefined}
+		data-orientation={accordion.orientation}
+		data-disabled={accordion.isDisabled || undefined}
 	>
 		{@render children?.()}
 	</div>

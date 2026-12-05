@@ -38,7 +38,7 @@
 
 	let {
 		children,
-		class: className = '',
+		// `class` reaches the element with the other props (see `syncRest`).
 		element = $bindable<HTMLButtonElement | null>(null),
 		...restProps
 	}: CollapsibleTriggerProps = $props();
@@ -78,7 +78,6 @@
 		disabled={collapsible.isDisabled}
 		aria-expanded={collapsible.isOpen ? 'true' : 'false'}
 		aria-controls={collapsible.panelId}
-		class={className}
 		data-button-root="true"
 		data-collapsible-trigger="true"
 		data-open={collapsible.isOpen || undefined}
@@ -110,7 +109,6 @@
 		disabled={collapsible.isDisabled}
 		aria-expanded={collapsible.isOpen}
 		aria-controls={collapsible.panelId}
-		class={className}
 		data-button-root="true"
 		data-collapsible-trigger="true"
 		data-open={collapsible.isOpen || undefined}
