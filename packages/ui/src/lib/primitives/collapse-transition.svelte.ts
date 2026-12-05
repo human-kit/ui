@@ -35,146 +35,151 @@ export function exactSize(scrollSize: number, boxSize: number): number {
 }
 
 /**
- * Drives a collapsible panel's enter/exit transitions the way Base UI's Collapsible does:
+ * Drives a collapsible panel's enter/exit transitions:
  * - keeps the content mounted for the full exit animation, then unmounts it (or, with
  *   `forceMount`, leaves it mounted to be `hidden` at rest);
  * - exposes `status` so the panel can paint `data-starting-style` / `data-ending-style`;
  * - measures the content so the panel can transition to a real `height`/`width` instead of relying
  *   on a CSS trick that fights `[hidden] { display: none }`.
  *
- * Pass reactive getters for `open` and `forceMount`.
+ * Pass reactive getters for `open` and `forceMount`. Call it while a component initialises: it
+ * starts one effect that follows `open`.
  */
 export function createCollapseTransition(
 	open: () => boolean,
 	forceMount: () => boolean
 ): CollapseTransition {
-	let mounted = $state(open() || forceMount());
-	let status = $state<CollapseTransitionStatus>(undefined);
-	// A closed panel is hidden, so its measure is 0: start there instead of measuring it.
-	let height = $state<number | undefined>(open() ? undefined : 0);
-	let width = $state<number | undefined>(open() ? undefined : 0);
+	return new Transition(open, forceMount);
+}
 
-	let panel: HTMLElement | null = null;
-	// Element actually measured/observed: the content when one is given (its natural size
-	// tracks the real content), otherwise the panel itself.
-	let measured: HTMLElement | null = null;
-	let resizeObserver: ResizeObserver | undefined;
-	let tracker: MotionTracker | undefined;
-	let releaseFrame: number | undefined;
-	let previousOpen = open();
+// A class, not a closure per step: a page mounts one per panel, and its methods live on the
+// prototype instead of being made again for every panel.
+class Transition implements CollapseTransition {
+	mounted: boolean;
+	status: CollapseTransitionStatus;
+	height: number | undefined;
+	width: number | undefined;
 
-	function measure() {
+	readonly #open: () => boolean;
+	readonly #forceMount: () => boolean;
+	#panel: HTMLElement | null = null;
+	// The element measured and observed: the content when one is given (its natural size tracks
+	// the real content), otherwise the panel itself.
+	#measured: HTMLElement | null = null;
+	#resizeObserver: ResizeObserver | undefined;
+	#tracker: MotionTracker | undefined;
+	#releaseFrame: number | undefined;
+	#previousOpen: boolean;
+
+	constructor(open: () => boolean, forceMount: () => boolean) {
+		this.#open = open;
+		this.#forceMount = forceMount;
+		const isOpen = open();
+		this.#previousOpen = isOpen;
+		this.mounted = $state(isOpen || forceMount());
+		this.status = $state(undefined);
+		// A closed panel is hidden, so its measure is 0: it starts there instead of measuring it.
+		this.height = $state(isOpen ? undefined : 0);
+		this.width = $state(isOpen ? undefined : 0);
+
+		// One effect per panel, and it depends on `open` alone: its teardown runs only when the
+		// panel opens or closes, or unmounts. Each of those ends the frame, the exit tracker and the
+		// observer of the step before (a closed panel needs no observer; the next open makes one).
+		$effect(() => {
+			const isOpen = this.#open();
+			untrack(() => this.#transition(isOpen));
+			return () => this.#stop();
+		});
+	}
+
+	setPanel(panel: HTMLElement | null, content?: HTMLElement | null) {
+		const nextPanel = panel ?? null;
+		const nextMeasured = content ?? panel ?? null;
+		if (nextPanel === this.#panel && nextMeasured === this.#measured) return;
+		this.#disconnect();
+		this.#panel = nextPanel;
+		this.#measured = nextMeasured;
+		if (!nextMeasured) return;
+		// A closed panel at rest is `hidden`: a measure would force a layout to read 0, and an
+		// observer would watch a box that cannot change. A page of closed panels paid both per
+		// panel at mount. The open transition measures the content when it shows it.
+		if (!this.#open() && this.status !== 'ending') {
+			this.height = 0;
+			this.width = 0;
+			return;
+		}
+		this.#measure();
+		this.#observe();
+	}
+
+	#measure() {
+		const measured = this.#measured;
 		// Freeze the size while collapsing so the exit animates from the open height, not from 0.
-		if (!measured || status === 'ending') return;
-		height = exactSize(measured.scrollHeight, measured.getBoundingClientRect().height);
-		width = exactSize(measured.scrollWidth, measured.getBoundingClientRect().width);
+		if (!measured || this.status === 'ending') return;
+		const box = measured.getBoundingClientRect();
+		this.height = exactSize(measured.scrollHeight, box.height);
+		this.width = exactSize(measured.scrollWidth, box.width);
 	}
 
 	// The observer starts with the first open: a `forceMount` panel keeps its content element,
 	// so no new `setPanel` call comes to start it.
-	function observe() {
-		if (!measured || resizeObserver) return;
-		resizeObserver = new ResizeObserver(() => measure());
-		resizeObserver.observe(measured);
+	#observe() {
+		if (!this.#measured || this.#resizeObserver) return;
+		this.#resizeObserver = new ResizeObserver(() => this.#measure());
+		this.#resizeObserver.observe(this.#measured);
 	}
 
-	function cancelRelease() {
-		if (releaseFrame !== undefined) {
-			cancelAnimationFrame(releaseFrame);
-			releaseFrame = undefined;
+	#disconnect() {
+		this.#resizeObserver?.disconnect();
+		this.#resizeObserver = undefined;
+	}
+
+	#stop() {
+		if (this.#releaseFrame !== undefined) {
+			cancelAnimationFrame(this.#releaseFrame);
+			this.#releaseFrame = undefined;
 		}
+		this.#tracker?.cancel();
+		this.#tracker = undefined;
+		this.#disconnect();
 	}
 
-	function cancelTracker() {
-		tracker?.cancel();
-		tracker = undefined;
+	#finishExit() {
+		this.status = undefined;
+		if (!this.#forceMount()) this.mounted = false;
 	}
 
-	function finishExit() {
-		status = undefined;
-		if (!forceMount()) mounted = false;
-	}
-
-	function transition(isOpen: boolean) {
-		if (isOpen === previousOpen) {
-			if (isOpen) mounted = true;
+	#transition(isOpen: boolean) {
+		if (isOpen === this.#previousOpen) {
+			if (isOpen) this.mounted = true;
 			return;
 		}
-		previousOpen = isOpen;
+		this.#previousOpen = isOpen;
 
 		if (isOpen) {
-			mounted = true;
-			status = 'starting';
-			// Measure the now-rendered content, let the collapsed "starting" state paint, then release
-			// so the panel transitions to the open size.
-			releaseFrame = requestAnimationFrame(() => {
-				measure();
-				observe();
-				releaseFrame = requestAnimationFrame(() => {
-					if (open()) status = undefined;
+			this.mounted = true;
+			this.status = 'starting';
+			// Measure the now-rendered content, let the collapsed "starting" state paint, then
+			// release so the panel transitions to the open size.
+			this.#releaseFrame = requestAnimationFrame(() => {
+				this.#measure();
+				this.#observe();
+				this.#releaseFrame = requestAnimationFrame(() => {
+					if (this.#open()) this.status = undefined;
 				});
 			});
 			return;
 		}
 
-		if (!mounted) {
-			status = undefined;
+		if (!this.mounted) {
+			this.status = undefined;
 			return;
 		}
-		status = 'ending';
-		if (panel) {
-			tracker = trackMotionEnd(panel, finishExit);
+		this.status = 'ending';
+		if (this.#panel) {
+			this.#tracker = trackMotionEnd(this.#panel, () => this.#finishExit());
 		} else {
-			finishExit();
+			this.#finishExit();
 		}
 	}
-
-	// One effect per panel, and it depends on `open` alone: its teardown runs only when the panel
-	// opens or closes, or unmounts. Each of those ends the frame, the exit tracker and the
-	// observer of the step before (a closed panel needs no observer; the next open makes one).
-	$effect(() => {
-		const isOpen = open();
-		untrack(() => transition(isOpen));
-		return () => {
-			cancelRelease();
-			cancelTracker();
-			resizeObserver?.disconnect();
-			resizeObserver = undefined;
-		};
-	});
-
-	return {
-		get mounted() {
-			return mounted;
-		},
-		get status() {
-			return status;
-		},
-		get height() {
-			return height;
-		},
-		get width() {
-			return width;
-		},
-		setPanel(panelElement, content) {
-			const nextPanel = panelElement ?? null;
-			const nextMeasured = content ?? panelElement ?? null;
-			if (nextPanel === panel && nextMeasured === measured) return;
-			resizeObserver?.disconnect();
-			resizeObserver = undefined;
-			panel = nextPanel;
-			measured = nextMeasured;
-			if (!measured) return;
-			// A closed panel at rest is `hidden`: a measure would force a layout to read 0, and an
-			// observer would watch a box that cannot change. A page of closed panels paid both per
-			// panel at mount. The open transition measures the content when it shows it.
-			if (!open() && status !== 'ending') {
-				height = 0;
-				width = 0;
-				return;
-			}
-			measure();
-			observe();
-		}
-	};
 }

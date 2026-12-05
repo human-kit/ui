@@ -69,11 +69,23 @@
 	// svelte-ignore state_referenced_locally
 	const part = new LabelPart(props, useProgressContext('Progress.Label'), generatedId);
 
-	const render = BROWSER ? clientLabel : serverSpan;
+	// The root syncs the element of a part that it registered (see `PartRegistry`).
+	const render = BROWSER ? (part.registry ? clientLabel : syncedLabel) : serverSpan;
 </script>
 
 {#snippet clientLabel(part: LabelPart)}
-	<span data-progress-label="true" data-sync={part.sync}>{@render hostContent(part)}</span>
+	<span data-progress-label="true" data-orientation="horizontal" data-progressing="true"
+		>{@render hostContent(part)}</span
+	>
+{/snippet}
+
+{#snippet syncedLabel(part: LabelPart)}
+	<span
+		data-progress-label="true"
+		data-orientation="horizontal"
+		data-progressing="true"
+		data-sync={part.sync}>{@render hostContent(part)}</span
+	>
 {/snippet}
 
 {@render render(part)}

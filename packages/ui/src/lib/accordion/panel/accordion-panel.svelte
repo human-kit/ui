@@ -82,7 +82,9 @@
 		OWN_PROPS,
 		undefined,
 		(node) => bindPanel(node as HTMLDivElement | null),
-		() => content
+		// No block for the content: `hostContent` renders it once it is mounted, and takes it
+		// away after the exit. A page of closed panels mounts none of it.
+		() => (collapse.mounted ? content : undefined)
 	);
 	const render = BROWSER ? panelClient : panelServer;
 </script>
@@ -95,19 +97,18 @@
 	panel out of focus order and the accessibility tree.
 -->
 {#snippet content()}
-	{#if collapse.mounted}
-		<div bind:this={() => refs.content, bindContent} data-accordion-panel-content="true">
-			{@render children?.()}
-		</div>
-	{/if}
+	<div bind:this={() => refs.content, bindContent} data-accordion-panel-content="true">
+		{@render children?.()}
+	</div>
 {/snippet}
 
 {#snippet panelClient()}
 	<div
-		id={host.synced(panelId())}
+		id={panelId()}
+		data-sync={host.sync}
 		role={region ? 'region' : undefined}
 		aria-labelledby={triggerId()}
-		hidden={(!open() && collapse.status !== 'ending') || undefined}
+		hidden={!open() && collapse.status !== 'ending' ? '' : undefined}
 		inert={!open()}
 		class={className}
 		{style}
@@ -151,7 +152,7 @@
 			: undefined}
 		style:--accordion-panel-width={collapse.width !== undefined ? `${collapse.width}px` : undefined}
 	>
-		{@render content()}
+		{@render (collapse.mounted ? content : undefined)?.()}
 	</div>
 {/snippet}
 

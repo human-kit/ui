@@ -7,12 +7,14 @@
 		alt = 'Ada Lovelace',
 		delay = 0,
 		lazy = false,
+		showImage = true,
 		onStatusChange
 	}: {
 		src?: string | null;
 		alt?: string;
 		delay?: number;
 		lazy?: boolean;
+		showImage?: boolean;
 		onStatusChange?: (status: AvatarStatus) => void;
 	} = $props();
 
@@ -24,14 +26,16 @@
 	<div style="height: 300vh"></div>
 {/if}
 <Avatar.Root data-testid="root" class="avatar" {onStatusChange}>
-	<Avatar.Image
-		{src}
-		{alt}
-		loading={lazy ? 'lazy' : 'eager'}
-		data-testid="image"
-		class="image"
-		bind:element={image}
-	/>
+	{#if showImage}
+		<Avatar.Image
+			{src}
+			{alt}
+			loading={lazy ? 'lazy' : 'eager'}
+			data-testid="image"
+			class="image"
+			bind:element={image}
+		/>
+	{/if}
 	<Avatar.Fallback {delay} data-testid="fallback" class="fallback" bind:element={fallback}>
 		AL
 	</Avatar.Fallback>
