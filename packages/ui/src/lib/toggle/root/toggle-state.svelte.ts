@@ -4,6 +4,7 @@ import {
 	trackInteractionModality
 } from '../../primitives/input-modality.js';
 import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+import { writeBindable } from '../../primitives/bindable.js';
 import type { ContentHost } from '../../primitives/content-host.svelte.js';
 import {
 	serverRest,
@@ -38,6 +39,11 @@ export const TABBABLE = 64;
 // The props that the toggle renders or handles itself; the others go to the element as they
 // are (see `syncRest`).
 const OWN_PROPS = new Set<string | symbol>([
+	'$$slots',
+	'$$events',
+	'$$legacy',
+	'element',
+	'selected',
 	'children',
 	'value',
 	'defaultSelected',
@@ -89,6 +95,7 @@ function entersOrLeaves(event: PointerEvent, element: HTMLElement): boolean {
 
 export type ToggleProps = Record<string | symbol, unknown> & {
 	children?: unknown;
+	selected?: boolean;
 	id?: string;
 	value?: ToggleGroupValue;
 	defaultSelected?: boolean;
@@ -105,6 +112,9 @@ export function handleToggleEvent(this: Element, event: Event) {
 	(this as Element & { [STATE]?: ToggleState })[STATE]?.handle(event);
 }
 
+// `#base` when the toggle follows its `selected` prop.
+const FOLLOWS_PROP = Symbol('follows the prop');
+
 /**
  * Everything a toggle holds, in one object whose methods and getters live on the prototype:
  * the interaction flags, the attributes it applied, and the render state that the `children`
@@ -116,19 +126,29 @@ export function handleToggleEvent(this: Element, event: Event) {
 export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 	rest: RestOwner['rest'] = null;
 	element: HTMLButtonElement | null = null;
+	/** The props object that the component got, not a rest copy (see `Button.Root`). */
 	readonly props: ToggleProps;
 	readonly generatedId: string;
 	/** The group of the toggle; set by the grouped toggle. */
 	group: ToggleGroupContext | undefined = undefined;
-	/** The hover, press and focus bits. */
-	flags = $state(0);
-	// The selected state of a standalone toggle that nobody controls yet.
-	#current = $state(false);
+	// The hover, press and focus bits, and the selected state that the toggle holds itself, as
+	// plain values. A change applies the attributes right away (see `#refresh`), so their effect
+	// does not track them, and a toggle whose props never change keeps no effect for its
+	// attributes. A snippet that reads the render state tracks `#version` instead, which changes
+	// only once a reaction has read them: writing a signal makes Svelte schedule an update even
+	// when nothing reads it, and a press changes the flags four or five times.
+	#bits = 0;
+	#held = false;
+	#version = $state(0);
+	#changes = 0;
+	#observed = false;
 	// Set the first time `selected` has a value, after which the toggle follows it.
 	#synced: boolean;
-	// The `selected` prop: read it with no argument, write it with one.
-	readonly #selected: (next?: boolean) => boolean | undefined;
-	readonly #bind: (element: HTMLButtonElement | null) => void;
+	// The value of `selected` when the toggle took the state over, for a `selected` without a
+	// binding to write: the toggle shows `#held` until the parent passes another value.
+	#base: unknown = FOLLOWS_PROP;
+	// While `sync` reads the view: its effect does not track `#version`.
+	#untracked = false;
 	// Not reactive: nothing renders the key, only the handlers compare it.
 	#pressedKey: 'Enter' | 'Space' | null = null;
 	#stopFocusVisible: (() => void) | null = null;
@@ -137,20 +157,32 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 	#id: string | undefined;
 	#value: string | undefined;
 	#tabindex: string | undefined;
+	// The template renders no `disabled`.
+	#disabled = false;
 
-	constructor(
-		props: ToggleProps,
-		generatedId: string,
-		selected: (next?: boolean) => boolean | undefined,
-		bind: (element: HTMLButtonElement | null) => void
-	) {
+	constructor(props: ToggleProps, generatedId: string) {
 		this.props = props;
 		this.generatedId = generatedId;
-		this.#selected = selected;
-		this.#bind = bind;
-		const initial = untrack(() => selected());
+		const initial = untrack(() => props.selected);
 		this.#synced = initial !== undefined;
-		this.#current = Boolean(initial ?? untrack(() => props.defaultSelected));
+		this.#held = Boolean(initial ?? untrack(() => props.defaultSelected));
+	}
+
+	/** The hover, press and focus bits. */
+	get flags(): number {
+		this.#track();
+		return this.#bits;
+	}
+	set flags(next: number) {
+		this.#bits = next;
+		this.#refresh();
+	}
+
+	#track() {
+		if (!this.#untracked && $effect.tracking()) {
+			this.#observed = true;
+			void this.#version;
+		}
 	}
 
 	get content() {
@@ -160,24 +192,32 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 	connect(element: Element | null) {
 		if (element) (element as Element & { [STATE]?: ToggleState })[STATE] = this;
 		this.element = element as HTMLButtonElement | null;
-		this.#bind(this.element);
+		writeBindable(this.props, 'element', element);
 		// Gone for good, unless the same effect renders a new snippet right away.
 		if (!element && this.rest) queueMicrotask(() => this.element || stopRest(this));
 	}
 
-	/** Everything the element shows, in one number. */
-	get view(): number {
-		const selected = this.#selected();
-		let isSelected: boolean;
+	#isSelected(): boolean {
+		const selected = this.props.selected;
+		this.#track();
+		const current = this.#held;
+		if (this.#base !== FOLLOWS_PROP) {
+			if (Object.is(selected, this.#base)) return current;
+			// The parent passed another value: the toggle follows it again.
+			this.#base = FOLLOWS_PROP;
+		}
 		if (selected !== undefined) {
 			this.#synced = true;
-			isSelected = Boolean(selected);
-		} else {
-			// A controlled toggle whose `selected` goes back to `undefined` reads as unselected.
-			isSelected = this.#synced ? false : this.#current;
+			return Boolean(selected);
 		}
+		// A controlled toggle whose `selected` goes back to `undefined` reads as unselected.
+		return this.#synced ? false : current;
+	}
+
+	/** Everything the element shows, in one number. */
+	get view(): number {
 		return (
-			(isSelected ? SELECTED : 0) |
+			(this.#isSelected() ? SELECTED : 0) |
 			// A disabled toggle shows no interaction state.
 			(this.props.disabled ? DISABLED : this.flags & (HOVERED | PRESSED | FOCUSED | FOCUS_VISIBLE))
 		);
@@ -209,18 +249,29 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 		return this.props.tabindex;
 	}
 
+	/** The view that the element shows, without tracking the state of the toggle itself. */
+	#shownView(): number {
+		this.#untracked = true;
+		try {
+			const view = this.view;
+			// A disabled toggle shows no press or hover.
+			return view & DISABLED ? view & ~(PRESSED | HOVERED) : view;
+		} finally {
+			this.#untracked = false;
+		}
+	}
+
 	/**
-	 * Applies the attributes of the toggle, and returns its `disabled` property. Read from the
-	 * template, which sets that property: the template effect then tracks everything that the
-	 * attributes read.
+	 * Applies the attributes and the `disabled` property of the toggle. Called from one effect
+	 * (see `Toggle.Root`), which then tracks every prop (and state of the group) that they read.
 	 */
-	get sync(): boolean {
+	sync() {
 		const props = this.props;
-		let view = this.view;
-		// A disabled toggle shows no press or hover.
-		if (view & DISABLED) view &= ~(PRESSED | HOVERED);
+		const view = this.#shownView();
 		const element = this.element;
 		if (element) {
+			const disabled = (view & DISABLED) !== 0;
+			if (disabled !== this.#disabled) element.disabled = this.#disabled = disabled;
 			const id = props.id ?? this.generatedId;
 			if (id !== this.#id) element.setAttribute('id', (this.#id = id));
 			const value = props.value === undefined ? undefined : `${props.value}`;
@@ -229,28 +280,40 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 				else element.setAttribute('value', value);
 				this.#value = value;
 			}
-			const tabIndex = this.tabIndexFor(view);
-			const tabindex = tabIndex == null ? undefined : `${tabIndex}`;
-			if (tabindex !== this.#tabindex) {
-				if (tabindex === undefined) element.removeAttribute('tabindex');
-				else element.setAttribute('tabindex', tabindex);
-				this.#tabindex = tabindex;
-			}
-			const first = this.#view === -1;
-			const changed = first ? -1 : view ^ this.#view;
-			if (changed & SELECTED) {
-				element.setAttribute('aria-pressed', view & SELECTED ? 'true' : 'false');
-			}
-			for (const [bit, name, whenSet] of STATE_ATTRIBUTES) {
-				if (!(changed & bit)) continue;
-				if (((view & bit) !== 0) === whenSet) element.setAttribute(name, 'true');
-				else if (!first) element.removeAttribute(name);
-			}
-			if (first && this.group) element.setAttribute('data-grouped', 'true');
-			this.#view = view;
+			this.#apply(element, view);
 			syncRest(this, element, props, OWN_PROPS);
 		}
-		return (view & DISABLED) !== 0;
+	}
+
+	/** Applies the attributes that follow the view. */
+	#apply(element: HTMLButtonElement, view: number) {
+		const tabIndex = this.tabIndexFor(view);
+		const tabindex = tabIndex == null ? undefined : `${tabIndex}`;
+		if (tabindex !== this.#tabindex) {
+			if (tabindex === undefined) element.removeAttribute('tabindex');
+			else element.setAttribute('tabindex', tabindex);
+			this.#tabindex = tabindex;
+		}
+		const first = this.#view === -1;
+		const changed = first ? -1 : view ^ this.#view;
+		this.#view = view;
+		if (changed & SELECTED) {
+			element.setAttribute('aria-pressed', view & SELECTED ? 'true' : 'false');
+		}
+		for (const [bit, name, whenSet] of STATE_ATTRIBUTES) {
+			if (!(changed & bit)) continue;
+			if (((view & bit) !== 0) === whenSet) element.setAttribute(name, 'true');
+			else if (!first) element.removeAttribute(name);
+		}
+		if (first && this.group) element.setAttribute('data-grouped', 'true');
+	}
+
+	// Applies a change of the state of the toggle itself, which the template does not track.
+	#refresh() {
+		// Not `#version++`, which would read the signal: `setSelected` may run in an effect.
+		if (this.#observed) this.#version = ++this.#changes;
+		const element = this.element;
+		if (element && this.#view !== -1) untrack(() => this.#apply(element, this.#shownView()));
 	}
 
 	setFlag(flag: number, on: boolean) {
@@ -274,9 +337,14 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 
 	setSelected(nextSelected: boolean) {
 		if (this.view & DISABLED) return;
-		if (!this.#synced) this.#current = nextSelected;
-		this.#selected(nextSelected);
-		this.props.onChange?.(nextSelected);
+		const props = this.props;
+		const selected = props.selected;
+		// Without a binding to write, the toggle holds the state until the parent passes another
+		// value, as a prop that a component assigns does.
+		if (!writeBindable(props, 'selected', nextSelected)) this.#base = selected;
+		this.#held = nextSelected;
+		this.#refresh();
+		props.onChange?.(nextSelected);
 	}
 
 	/**
