@@ -3,7 +3,7 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
 import { isRtl } from '../../internal/rtl.js';
 
-const DATAGRID_KEY = Symbol('table');
+const DATAGRID_KEY = Symbol('datagrid');
 const DATAGRID_SECTION_KEY = Symbol('datagrid-section');
 const DATAGRID_ROW_KEY = Symbol('datagrid-row');
 const DATAGRID_COLUMN_KEY = Symbol('datagrid-column');
