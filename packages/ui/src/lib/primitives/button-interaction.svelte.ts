@@ -29,9 +29,12 @@ function crossesBoundary(event: PointerEvent): boolean {
  * `enter`/`leave` and `focus`/`blur` pairs it cannot delegate are read from `over`/`out` and
  * `focusin`/`focusout`.
  */
-export class ButtonInteraction {
-	/** The `HOVERED`, `PRESSED`, `FOCUSED` and `FOCUS_VISIBLE` bits. */
-	flags = $state(0);
+export abstract class ButtonInteractionBase {
+	/**
+	 * The `HOVERED`, `PRESSED`, `FOCUSED` and `FOCUS_VISIBLE` bits. The subclass stores them:
+	 * `ButtonInteraction` in a signal, `Button.Root` in a plain field that it applies itself.
+	 */
+	abstract flags: number;
 	// Not reactive: nothing renders the key, only the handlers compare it.
 	#pressedKey: 'Enter' | 'Space' | null = null;
 	#stopFocusVisible: (() => void) | null = null;
@@ -150,6 +153,11 @@ export class ButtonInteraction {
 		}
 		if (next !== this.flags) this.flags = next;
 	}
+}
+
+/** The interaction state with its flags in a signal, for a part whose template reads them. */
+export class ButtonInteraction extends ButtonInteractionBase {
+	flags = $state(0);
 }
 
 // The events that a component gives to its one handler (`onclick={handleEvent}`...). On an

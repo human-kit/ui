@@ -10,6 +10,7 @@ import ButtonTest from './button-test.svelte';
 import ButtonExpandedTest from './button-expanded-test.svelte';
 import ButtonCopiesTest from './button-copies-test.svelte';
 import ButtonRestTest from './button-rest-test.svelte';
+import ButtonBindTest from './button-bind-test.svelte';
 
 describe('Button.Root', () => {
 	it('renders a native button with default type button', () => {
@@ -361,5 +362,14 @@ describe('Button.Root', () => {
 
 			expect(made).toBe(0);
 		});
+	});
+
+	it('binds its element, and unbinds it when it goes away', async () => {
+		render(ButtonBindTest);
+		const bound = () => document.querySelector('[data-testid="bound"]')?.textContent;
+		expect(bound()).toBe('Bound');
+
+		await userEvent.click(document.querySelector<HTMLButtonElement>('[data-hide]')!);
+		expect(bound()).toBe('null');
 	});
 });

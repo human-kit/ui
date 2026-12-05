@@ -19,14 +19,8 @@ import type { ToggleGroupContext, ToggleGroupValue } from './context.svelte.js';
 class GroupedToggleState extends ToggleState {
 	declare group: ToggleGroupContext;
 
-	constructor(
-		group: ToggleGroupContext,
-		props: ToggleProps,
-		generatedId: string,
-		selected: (next?: boolean) => boolean | undefined,
-		bind: (element: HTMLButtonElement | null) => void
-	) {
-		super(props, generatedId, selected, bind);
+	constructor(group: ToggleGroupContext, props: ToggleProps, generatedId: string) {
+		super(props, generatedId);
 		this.group = group;
 	}
 
@@ -101,11 +95,9 @@ class GroupedToggleState extends ToggleState {
 export function createGroupedToggle(
 	group: ToggleGroupContext,
 	props: ToggleProps,
-	generatedId: string,
-	selected: (next?: boolean) => boolean | undefined,
-	bind: (element: HTMLButtonElement | null) => void
+	generatedId: string
 ): ToggleState {
-	const toggle = new GroupedToggleState(group, props, generatedId, selected, bind);
+	const toggle = new GroupedToggleState(group, props, generatedId);
 	let registeredValue: ToggleGroupValue | undefined = untrack(() => props.value);
 	untrack(() => toggle.register());
 

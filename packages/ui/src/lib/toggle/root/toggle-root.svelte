@@ -60,27 +60,19 @@
 
 	const generatedId = $props.id();
 
-	// Only the bindable props are named: the toggle reads every other prop from `props`.
-	let {
-		selected = $bindable(),
-		element = $bindable<HTMLButtonElement | null>(null),
-		...props
-	}: ToggleRootProps = $props();
+	// The bindable props are named only to declare them bindable. The toggle never assigns them,
+	// so Svelte makes no prop signal for them; the toggle writes the bindings itself (see
+	// `writeBindable`).
+	let { selected = $bindable(), element = $bindable(), ...props }: ToggleRootProps = $props();
 
 	const toggleGroup = getToggleGroupContext();
-	const selectedProp = (next?: boolean) => (next === undefined ? selected : (selected = next));
-	const bindElement = (node: HTMLButtonElement | null) => (element = node);
-	// `props` is the rest object of the props, the same object for the life of the toggle.
+	// The props object itself, not the rest proxy, as in `Button.Root`: the toggle reads every
+	// prop from it, as it is, for its life.
 	// svelte-ignore state_referenced_locally
+	const ownProps = props.valueOf() as ToggleProps;
 	const toggle = toggleGroup
-		? getGroupedToggleFactory()!(
-				toggleGroup,
-				props as ToggleProps,
-				generatedId,
-				selectedProp,
-				bindElement
-			)
-		: new ToggleState(props as ToggleProps, generatedId, selectedProp, bindElement);
+		? getGroupedToggleFactory()!(toggleGroup, ownProps, generatedId)
+		: new ToggleState(ownProps, generatedId);
 
 	// The client renders the button without a spread (see `syncRest`); the server renders the
 	// same attributes with one. `BROWSER` is a constant of the build, read here rather than
