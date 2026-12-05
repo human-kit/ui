@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { trackMotionEnd, type MotionTracker } from './motion.js';
+import { ElementPart } from './element-part.js';
 
 export type CollapseTransitionStatus = 'starting' | 'ending' | undefined;
 
@@ -19,6 +19,11 @@ export type CollapseTransition = {
 	 * Falls back to the panel when no content element is given.
 	 */
 	setPanel: (panel: HTMLElement | null, content?: HTMLElement | null) => void;
+	/**
+	 * The `style` of the panel: `style` of the consumer, then `--<name>-panel-height` and
+	 * `--<name>-panel-width` with the measured size.
+	 */
+	style: (style: string | null | undefined, name: string) => string | undefined;
 };
 
 /**
@@ -32,6 +37,36 @@ export type CollapseTransition = {
  */
 export function exactSize(scrollSize: number, boxSize: number): number {
 	return Math.abs(scrollSize - boxSize) < 1 ? boxSize : scrollSize;
+}
+
+/**
+ * Calls `done` once the transitions and animations of the element end, and returns a function
+ * that cancels it. It asks the element for them a frame after the exit starts (`getAnimations`
+ * applies the styles that are pending, so the transitions exist then), and waits for each one to
+ * finish or to be cancelled. Without any (no motion, or reduced motion), that is the next frame.
+ * An animation that repeats without end does not hold the panel open.
+ */
+function afterMotion(element: HTMLElement, done: () => void): () => void {
+	let live = true;
+	const finish = () => {
+		if (live) {
+			live = false;
+			done();
+		}
+	};
+	const frame = requestAnimationFrame(() => {
+		// Without `getAnimations` (a DOM without animations, as in some test runners), the exit
+		// ends at once.
+		void Promise.allSettled(
+			(element.getAnimations?.() ?? [])
+				.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+				.map((animation) => animation.finished)
+		).then(finish);
+	});
+	return () => {
+		live = false;
+		cancelAnimationFrame(frame);
+	};
 }
 
 /**
@@ -67,7 +102,7 @@ class Transition implements CollapseTransition {
 	// the real content), otherwise the panel itself.
 	#measured: HTMLElement | null = null;
 	#resizeObserver: ResizeObserver | undefined;
-	#tracker: MotionTracker | undefined;
+	#stopTracker: (() => void) | undefined;
 	#releaseFrame: number | undefined;
 	#previousOpen: boolean;
 
@@ -112,6 +147,19 @@ class Transition implements CollapseTransition {
 		this.#observe();
 	}
 
+	style(style: string | null | undefined, name: string) {
+		const { height, width } = this;
+		return (
+			[
+				style,
+				height !== undefined && `--${name}-panel-height: ${height}px`,
+				width !== undefined && `--${name}-panel-width: ${width}px`
+			]
+				.filter(Boolean)
+				.join('; ') || undefined
+		);
+	}
+
 	#measure() {
 		const measured = this.#measured;
 		// Freeze the size while collapsing so the exit animates from the open height, not from 0.
@@ -139,8 +187,8 @@ class Transition implements CollapseTransition {
 			cancelAnimationFrame(this.#releaseFrame);
 			this.#releaseFrame = undefined;
 		}
-		this.#tracker?.cancel();
-		this.#tracker = undefined;
+		this.#stopTracker?.();
+		this.#stopTracker = undefined;
 		this.#disconnect();
 	}
 
@@ -177,9 +225,33 @@ class Transition implements CollapseTransition {
 		}
 		this.status = 'ending';
 		if (this.#panel) {
-			this.#tracker = trackMotionEnd(this.#panel, () => this.#finishExit());
+			this.#stopTracker = afterMotion(this.#panel, () => this.#finishExit());
 		} else {
 			this.#finishExit();
 		}
+	}
+}
+
+/**
+ * The element of a collapsible panel (see `ElementPart`), which sets its `style` itself: `style`
+ * of the consumer and the measured size. The style attribute and the `style:` directives of a
+ * template bring the style handling of Svelte into the bundle.
+ */
+export class CollapsePanelPart extends ElementPart {
+	readonly #style: () => string | undefined;
+
+	constructor(
+		props: Record<string | symbol, unknown>,
+		own: ReadonlySet<string | symbol>,
+		style: () => string | undefined,
+		bind: (element: HTMLElement | null) => void,
+		content: () => unknown
+	) {
+		super(props, own, undefined, bind, content);
+		this.#style = style;
+	}
+
+	override get attributes() {
+		return { style: this.#style() };
 	}
 }

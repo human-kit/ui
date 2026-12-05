@@ -29,7 +29,7 @@
 		disallowEmptySelection = false,
 		loop = true,
 		children,
-		class: className = '',
+		// `class` reaches the element with the other props (see `syncRest`).
 		element = $bindable<HTMLDivElement | null>(null),
 		context = $bindable(),
 		...restProps
@@ -62,9 +62,6 @@
 	);
 
 	context = accordion;
-
-	const disabled = $derived(accordion.isDisabled);
-	const currentOrientation = $derived(accordion.orientation);
 
 	// One effect for the five props: each setter does nothing when its value did not change,
 	// and one effect per prop cost five effects per accordion at mount.
@@ -106,10 +103,9 @@
 	<div
 		id={instanceId}
 		data-sync={host.sync}
-		class={className}
 		data-accordion-root="true"
-		data-orientation={currentOrientation}
-		data-disabled={disabled || undefined}
+		data-orientation={accordion.orientation}
+		data-disabled={accordion.isDisabled || undefined}
 	>
 		{@render hostContent(host)}
 	</div>
@@ -119,10 +115,9 @@
 	<div
 		{...restProps}
 		id={instanceId}
-		class={className}
 		data-accordion-root="true"
-		data-orientation={currentOrientation}
-		data-disabled={disabled || undefined}
+		data-orientation={accordion.orientation}
+		data-disabled={accordion.isDisabled || undefined}
 	>
 		{@render children?.()}
 	</div>

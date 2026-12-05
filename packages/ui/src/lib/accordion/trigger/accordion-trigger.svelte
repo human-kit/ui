@@ -5,8 +5,6 @@
 	// replace them.
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
 		...BUTTON_EVENT_PROPS,
-		'onfocus',
-		'onblur',
 		'id',
 		'type',
 		'aria-expanded',
@@ -27,7 +25,7 @@
 </script>
 
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
@@ -48,25 +46,13 @@
 	import { isRtl } from '../../internal/rtl.js';
 	import type { AccordionTriggerProps } from '../types.js';
 
-	type AccordionTriggerMouseEvent = MouseEvent & {
-		currentTarget: EventTarget & HTMLButtonElement;
-	};
-	type AccordionTriggerFocusEvent = FocusEvent & {
-		currentTarget: EventTarget & HTMLButtonElement;
-	};
-	type AccordionTriggerKeyboardEvent = KeyboardEvent & {
-		currentTarget: EventTarget & HTMLButtonElement;
-	};
-
+	// `class`, `onfocus` and `onblur` reach the button with the other props (see `syncRest`); the
+	// trigger itself listens to `focusin` / `focusout`, which Svelte delegates. The handlers of
+	// the events of the trigger stay in `restProps` too, and the trigger calls them (see
+	// `forwardButtonEvent`).
 	let {
 		children,
-		class: className = '',
 		element = $bindable<HTMLButtonElement | null>(null),
-		onclick: onClickExternal,
-		onfocus: onFocusExternal,
-		onblur: onBlurExternal,
-		onkeydown: onKeyDownExternal,
-		onmousedown: onMouseDownExternal,
 		...restProps
 	}: AccordionTriggerProps = $props();
 
@@ -89,22 +75,43 @@
 	const disabled = () => accordion.isItemDisabled(item.value);
 	const orientation = () => accordion.orientation;
 
-	// The hover, press and focus state of a `Button.Root`, without its component. The handlers of
-	// the trigger run after it, and they call the handlers of the consumer.
+	// The hover, press and focus state of a `Button.Root`, without its component. The trigger
+	// handles the event after it, then the handler of the consumer runs; a disabled trigger gets
+	// its activations prevented by `interaction`.
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
 		interaction.update(event, disabled(), handleEvent);
+		const allowed = !event.defaultPrevented;
 		switch (event.type) {
 			case 'click':
-				if (!event.defaultPrevented) handleClick(event as AccordionTriggerMouseEvent);
-				return;
+				if (allowed) {
+					accordion.setFocusVisible(false);
+					accordion.setFocusedValue(item.value);
+					accordion.toggleValue(item.value);
+				}
+				break;
 			case 'keydown':
-				if (!event.defaultPrevented) handleKeyDown(event as AccordionTriggerKeyboardEvent);
-				return;
+				if (allowed) handleKeyDown(event as KeyboardEvent);
+				break;
 			case 'mousedown':
-				if (!event.defaultPrevented) handleMouseDown(event as AccordionTriggerMouseEvent);
-				return;
+				if (allowed) {
+					trackInteractionModality(event, buttonRef);
+					accordion.setFocusVisible(false);
+				}
+				break;
+			case 'focusin':
+				if (event.target === buttonRef && !disabled()) {
+					accordion.setFocusedValue(item.value);
+					accordion.setFocusVisible(shouldShowFocusVisible(buttonRef));
+				}
+				break;
+			case 'focusout':
+				if (event.target === buttonRef && accordion.isFocused(item.value)) {
+					accordion.setFocusedValue(null);
+					accordion.setFocusVisible(false);
+				}
+				break;
 		}
 		forwardButtonEvent(restProps, event);
 	}
@@ -117,9 +124,9 @@
 		accordion.registerItem(registeredValue, { isDisabled: item.isDisabled, element: buttonRef });
 	});
 
-	onDestroy(() => {
-		accordion.unregisterItem(registeredValue);
-	});
+	// The teardown of an effect that reads nothing runs when the part goes: `onDestroy`, without
+	// its code in the bundle.
+	$effect(() => () => accordion.unregisterItem(registeredValue));
 
 	function moveFocus(value: ReturnType<typeof accordion.getFirstEnabledValue>) {
 		if (value === null) return;
@@ -127,81 +134,32 @@
 		accordion.focusValue(value);
 	}
 
-	function handleClick(event: AccordionTriggerMouseEvent) {
-		if (disabled()) {
-			event.preventDefault();
-			onClickExternal?.(event);
-			return;
-		}
-
-		accordion.setFocusVisible(false);
-		accordion.setFocusedValue(item.value);
-		accordion.toggleValue(item.value);
-		onClickExternal?.(event);
-	}
-
-	function handleFocus(event: AccordionTriggerFocusEvent) {
-		if (!disabled()) {
-			accordion.setFocusedValue(item.value);
-			accordion.setFocusVisible(shouldShowFocusVisible(buttonRef));
-		}
-		onFocusExternal?.(event);
-	}
-
-	function handleBlur(event: AccordionTriggerFocusEvent) {
-		if (accordion.isFocused(item.value)) {
-			accordion.setFocusedValue(null);
-			accordion.setFocusVisible(false);
-		}
-		onBlurExternal?.(event);
-	}
-
-	function handleKeyDown(event: AccordionTriggerKeyboardEvent) {
+	// A key that moves the focus is prevented: the handler of the consumer does not get it.
+	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, buttonRef);
 		if (accordion.isFocused(item.value)) {
 			accordion.setFocusVisible(true);
 		}
 
-		if (!disabled() && !accordion.isDisabled) {
-			// In horizontal orientation the arrows are physical: under RTL the
-			// visual "next" trigger is the previous one in DOM order (APG).
-			const horizontal = orientation() === 'horizontal';
-			const rtl = horizontal && isRtl(buttonRef);
-			const nextKeys = horizontal ? [rtl ? 'ArrowLeft' : 'ArrowRight'] : ['ArrowDown'];
-			const previousKeys = horizontal ? [rtl ? 'ArrowRight' : 'ArrowLeft'] : ['ArrowUp'];
-
-			if (nextKeys.includes(event.key)) {
-				event.preventDefault();
-				moveFocus(accordion.getNextEnabledValue(item.value, 1));
-				return;
-			}
-
-			if (previousKeys.includes(event.key)) {
-				event.preventDefault();
-				moveFocus(accordion.getNextEnabledValue(item.value, -1));
-				return;
-			}
-
-			if (event.key === 'Home') {
-				event.preventDefault();
-				moveFocus(accordion.getFirstEnabledValue());
-				return;
-			}
-
-			if (event.key === 'End') {
-				event.preventDefault();
-				moveFocus(accordion.getLastEnabledValue());
-				return;
-			}
-		}
-
-		onKeyDownExternal?.(event);
-	}
-
-	function handleMouseDown(event: AccordionTriggerMouseEvent) {
-		trackInteractionModality(event, buttonRef);
-		accordion.setFocusVisible(false);
-		onMouseDownExternal?.(event);
+		if (disabled() || accordion.isDisabled) return;
+		// In horizontal orientation the arrows are physical: under RTL the visual "next" trigger
+		// is the previous one in DOM order (APG).
+		const horizontal = orientation() === 'horizontal';
+		const rtl = horizontal && isRtl(buttonRef);
+		const key = event.key;
+		const target =
+			key === (horizontal ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown')
+				? accordion.getNextEnabledValue(item.value, 1)
+				: key === (horizontal ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp')
+					? accordion.getNextEnabledValue(item.value, -1)
+					: key === 'Home'
+						? accordion.getFirstEnabledValue()
+						: key === 'End'
+							? accordion.getLastEnabledValue()
+							: undefined;
+		if (target === undefined) return;
+		event.preventDefault();
+		moveFocus(target);
 	}
 
 	// The client renders the trigger without a spread, a binding or a block for the children (see
@@ -229,7 +187,6 @@
 		aria-expanded={open() ? 'true' : 'false'}
 		aria-controls={panelId()}
 		disabled={disabled()}
-		class={className}
 		data-button-root="true"
 		data-accordion-trigger="true"
 		data-accordion-value={String(item.value)}
@@ -241,8 +198,6 @@
 		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
 		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled()) || undefined}
 		data-orientation={orientation()}
-		onfocus={handleFocus}
-		onblur={handleBlur}
 		onclick={handleEvent}
 		onkeydown={handleEvent}
 		onkeyup={handleEvent}
@@ -265,7 +220,6 @@
 		aria-expanded={open() ? 'true' : 'false'}
 		aria-controls={panelId()}
 		disabled={disabled()}
-		class={className}
 		data-button-root="true"
 		data-accordion-trigger="true"
 		data-accordion-value={String(item.value)}

@@ -19,10 +19,12 @@
 
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementPart } from '../../primitives/element-part.js';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import type { AccordionPanelProps } from '../types.js';
-	import { createCollapseTransition } from '../../primitives/collapse-transition.svelte.js';
+	import {
+		CollapsePanelPart,
+		createCollapseTransition
+	} from '../../primitives/collapse-transition.svelte.js';
 	import { useAccordionContext } from '../root/context.svelte.js';
 	import { useAccordionItemContext } from '../item/context.js';
 
@@ -30,8 +32,8 @@
 		forceMount = false,
 		region = true,
 		children,
-		class: className = '',
-		// Named, so that the style directives below merge with it.
+		// `class` reaches the element with the other props (see `syncRest`). `style` is named, so
+		// that the size of the content joins it.
 		style,
 		element = $bindable<HTMLDivElement | null>(null),
 		...restProps
@@ -60,27 +62,32 @@
 		() => forceMount
 	);
 
-	// The panel hands over its element through `host`, and the content element through a
-	// function binding: no effect per panel.
+	// The panel hands over its element through `host`, and the content element through
+	// `contentHost`: no effect, binding or block per panel.
 	function bindPanel(node: HTMLDivElement | null) {
 		refs.panel = node;
 		element = node;
 		collapse.setPanel(refs.panel, refs.content);
 	}
 
-	function bindContent(node: HTMLDivElement | null) {
-		refs.content = node;
-		collapse.setPanel(refs.panel, refs.content);
-	}
+	const contentHost: ContentHost = {
+		get content() {
+			return children as ContentHost['content'];
+		},
+		connect(node) {
+			refs.content = node as HTMLDivElement | null;
+			collapse.setPanel(refs.panel, refs.content);
+		}
+	};
 
 	// The client renders the panel without a spread, a binding or a block for its content (see
 	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
 	// so that a bundler drops the server copy.
 	// svelte-ignore state_referenced_locally
-	const host = new ElementPart(
+	const host = new CollapsePanelPart(
 		restProps,
 		OWN_PROPS,
-		undefined,
+		() => collapse.style(style, 'accordion'),
 		(node) => bindPanel(node as HTMLDivElement | null),
 		// No block for the content: `hostContent` renders it once it is mounted, and takes it
 		// away after the exit. A page of closed panels mounts none of it.
@@ -97,9 +104,7 @@
 	panel out of focus order and the accessibility tree.
 -->
 {#snippet content()}
-	<div bind:this={() => refs.content, bindContent} data-accordion-panel-content="true">
-		{@render children?.()}
-	</div>
+	<div data-accordion-panel-content="true">{@render hostContent(contentHost)}</div>
 {/snippet}
 
 {#snippet panelClient()}
@@ -110,8 +115,6 @@
 		aria-labelledby={triggerId()}
 		hidden={!open() && collapse.status !== 'ending' ? '' : undefined}
 		inert={!open()}
-		class={className}
-		{style}
 		data-accordion-panel="true"
 		data-accordion-value={String(item.value)}
 		data-accordion-value-type={typeof item.value}
@@ -120,10 +123,6 @@
 		data-starting-style={collapse.status === 'starting' || undefined}
 		data-ending-style={collapse.status === 'ending' || undefined}
 		data-orientation={orientation()}
-		style:--accordion-panel-height={collapse.height !== undefined
-			? `${collapse.height}px`
-			: undefined}
-		style:--accordion-panel-width={collapse.width !== undefined ? `${collapse.width}px` : undefined}
 	>
 		{@render hostContent(host)}
 	</div>
@@ -137,8 +136,7 @@
 		aria-labelledby={triggerId()}
 		hidden={(!open() && collapse.status !== 'ending') || undefined}
 		inert={!open()}
-		class={className}
-		{style}
+		style={collapse.style(style, 'accordion')}
 		data-accordion-panel="true"
 		data-accordion-value={String(item.value)}
 		data-accordion-value-type={typeof item.value}
@@ -147,10 +145,6 @@
 		data-starting-style={collapse.status === 'starting' || undefined}
 		data-ending-style={collapse.status === 'ending' || undefined}
 		data-orientation={orientation()}
-		style:--accordion-panel-height={collapse.height !== undefined
-			? `${collapse.height}px`
-			: undefined}
-		style:--accordion-panel-width={collapse.width !== undefined ? `${collapse.width}px` : undefined}
 	>
 		{@render (collapse.mounted ? content : undefined)?.()}
 	</div>

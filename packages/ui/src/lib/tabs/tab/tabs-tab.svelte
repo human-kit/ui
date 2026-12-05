@@ -1,21 +1,49 @@
 <script lang="ts" module>
+	import { BUTTON_EVENT_PROPS } from '../../primitives/button-interaction.svelte.js';
+
 	// The bits of the rendered `view`.
 	const SELECTED = 1;
 	const DISABLED = 2;
 	const TABBABLE = 4;
+
+	// The props that the tab renders or handles itself: a prop of the same name does not replace
+	// them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		...BUTTON_EVENT_PROPS,
+		'id',
+		'type',
+		'role',
+		'aria-selected',
+		'aria-controls',
+		'tabindex',
+		'disabled',
+		'data-button-root',
+		'data-tabs-tab',
+		'data-tabs-value',
+		'data-tabs-value-type',
+		'data-selected',
+		'data-disabled',
+		'data-hovered',
+		'data-pressed',
+		'data-focused',
+		'data-focus-visible',
+		'data-orientation',
+		'data-activation-direction'
+	]);
 </script>
 
 <script lang="ts">
-	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
-	import { onDestroy, untrack } from 'svelte';
-	import { browser } from '../../internal/environment.js';
-	import { LateProps } from '../../primitives/late-props.js';
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
+	import { untrack } from 'svelte';
 	import {
 		ButtonInteraction,
 		FOCUSED,
 		FOCUS_VISIBLE,
 		HOVERED,
-		PRESSED
+		PRESSED,
+		forwardButtonEvent
 	} from '../../primitives/button-interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
@@ -24,28 +52,16 @@
 	import { useTabsContext } from '../root/context.svelte.js';
 	import type { TabsTabProps } from '../types.js';
 
-	type TabsTabEvent<T extends Event> = T & { currentTarget: EventTarget & HTMLButtonElement };
-
 	// No defaults in the destructuring (but the bindable `element`): each default costs a prop
-	// signal per tab. The `onfocus` / `onblur` of the consumer go to the button through
-	// `restProps`; the tab itself listens to `focusin` / `focusout`, which Svelte delegates.
+	// signal per tab. `class`, `onfocus` and `onblur` of the consumer go to the button through
+	// `restProps` (see `syncRest`); the tab itself listens to `focusin` / `focusout`, which Svelte
+	// delegates. The handlers of the events of the tab stay in `restProps` too, and the tab calls
+	// them (see `forwardButtonEvent`).
 	let {
 		value,
 		disabled: disabledProp,
 		children,
-		class: className,
 		element = $bindable<HTMLButtonElement | null>(null),
-		onclick: onClickExternal,
-		onkeydown: onKeyDownExternal,
-		onkeyup: onKeyUpExternal,
-		onmousedown: onMouseDownExternal,
-		onmouseup: onMouseUpExternal,
-		onpointerdown: onPointerDownExternal,
-		onpointerup: onPointerUpExternal,
-		onpointerover: onPointerOverExternal,
-		onpointerout: onPointerOutExternal,
-		onfocusin: onFocusInExternal,
-		onfocusout: onFocusOutExternal,
 		...restProps
 	}: TabsTabProps = $props();
 
@@ -64,9 +80,9 @@
 		tabs.registerTab(registeredValue, { isDisabled: Boolean(disabledProp), element });
 	});
 
-	onDestroy(() => {
-		tabs.unregisterTab(registeredValue);
-	});
+	// The teardown of an effect that reads nothing runs when the part goes: `onDestroy`, without
+	// its code in the bundle.
+	$effect(() => () => tabs.unregisterTab(registeredValue));
 
 	// What the template shows from the tabs, in one number and one pair of ids. The template reads
 	// them with plain expressions: Svelte puts an expression that calls a function in a derived of
@@ -84,100 +100,66 @@
 	const interaction = new ButtonInteraction();
 
 	// One handler for every event of the tab. The button state updates first, then the tab, then
-	// the handler of the consumer: the order that a `Button.Root` around the tab gave.
+	// the handler of the consumer: the order that a `Button.Root` around the tab gave. A disabled
+	// tab gets its activations prevented by `interaction`.
 	function handleEvent(event: Event) {
 		const button = event.currentTarget as HTMLButtonElement;
 		interaction.update(event, (view & DISABLED) !== 0, handleEvent);
+		const allowed = !event.defaultPrevented;
 		switch (event.type) {
-			case 'click': {
-				if (event.defaultPrevented) return;
-				if (tabs.isTabDisabled(value)) {
-					event.preventDefault();
-				} else {
+			case 'click':
+				if (allowed) {
 					tabs.setFocusVisible(false);
 					tabs.setFocusedValue(value);
 					tabs.activateTab(value);
 				}
-				onClickExternal?.(event as TabsTabEvent<MouseEvent>);
-				return;
-			}
+				break;
 			case 'focusin':
-				if (event.target === button && !tabs.isTabDisabled(value)) {
+				if (event.target === button && !(view & DISABLED)) {
 					tabs.setFocusedValue(value);
 					tabs.setFocusVisible(shouldShowFocusVisible(button));
 				}
-				onFocusInExternal?.(event as TabsTabEvent<FocusEvent>);
-				return;
+				break;
 			case 'focusout':
 				if (event.target === button && tabs.isFocused(value)) {
 					tabs.setFocusedValue(null);
 					tabs.setFocusVisible(false);
 				}
-				onFocusOutExternal?.(event as TabsTabEvent<FocusEvent>);
-				return;
+				break;
 			case 'keydown':
-				if (event.defaultPrevented) return;
-				trackInteractionModality(event, button);
-				if (tabs.isFocused(value)) tabs.setFocusVisible(true);
-				onKeyDownExternal?.(event as TabsTabEvent<KeyboardEvent>);
-				return;
-			case 'keyup':
-				if (!event.defaultPrevented) onKeyUpExternal?.(event as TabsTabEvent<KeyboardEvent>);
-				return;
-			case 'mousedown':
-				if (event.defaultPrevented) return;
-				trackInteractionModality(event, button);
-				tabs.setFocusVisible(false);
-				onMouseDownExternal?.(event as TabsTabEvent<MouseEvent>);
-				return;
-			case 'pointerdown':
-				if (!event.defaultPrevented) {
-					onPointerDownExternal?.(event as TabsTabEvent<PointerEvent>);
+				if (allowed) {
+					trackInteractionModality(event, button);
+					if (tabs.isFocused(value)) tabs.setFocusVisible(true);
 				}
-				return;
-			case 'pointerup':
-				onPointerUpExternal?.(event as TabsTabEvent<PointerEvent>);
-				return;
-			case 'mouseup':
-				onMouseUpExternal?.(event as TabsTabEvent<MouseEvent>);
-				return;
-			case 'pointerover':
-				onPointerOverExternal?.(event as TabsTabEvent<PointerEvent>);
-				return;
-			case 'pointerout':
-				onPointerOutExternal?.(event as TabsTabEvent<PointerEvent>);
-				return;
+				break;
+			case 'mousedown':
+				if (allowed) {
+					trackInteractionModality(event, button);
+					tabs.setFocusVisible(false);
+				}
+				break;
 		}
+		forwardButtonEvent(restProps, event);
 	}
 
-	// The children render inside the effect that hands the element to the tab (see
-	// `hostContent`): one effect for both, and a different snippet later renders too.
-	const host: ContentHost = {
-		get content() {
-			return children as ContentHost['content'];
-		},
-		connect(node) {
-			element = node as HTMLButtonElement | null;
-		}
-	};
-
-	// Two copies of the button: with the spread of `restProps`, and without it when nothing is left
-	// to spread. Which copy is chosen at mount; an attribute whose name appears later (a parent
-	// spread that gains a key) reaches the plain copy through `late`, without a block to
-	// switch copies. The server always renders the spread.
-	const render = untrack(() => browser && Reflect.ownKeys(restProps).length === 0)
-		? tabPlain
-		: tabWithSpread;
-	const late = new LateProps(
-		() => element,
-		() => restProps,
-		new Set()
+	// The client renders the button without a spread, a binding or a block for the children (see
+	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// so that a bundler drops the server copy.
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
+		(node) => (element = node as HTMLButtonElement | null),
+		() => children
 	);
+	const render = BROWSER ? tabClient : tabServer;
 </script>
 
-{#snippet tabWithSpread()}
+{#snippet tabClient()}
+	<!-- `data-sync` reads a getter: a call there would be a derived per element. -->
 	<button
-		{...restProps}
+		data-sync={host.sync}
 		id={ids.tab}
 		type="button"
 		role="tab"
@@ -185,7 +167,6 @@
 		aria-controls={ids.panel}
 		tabindex={view & TABBABLE ? 0 : -1}
 		disabled={(view & DISABLED) !== 0}
-		class={className || undefined}
 		data-button-root="true"
 		data-tabs-tab="true"
 		data-tabs-value={`${value}`}
@@ -218,9 +199,9 @@
 	</button>
 {/snippet}
 
-{#snippet tabPlain()}
+{#snippet tabServer()}
 	<button
-		data-late-props={late.track}
+		{...restProps}
 		id={ids.tab}
 		type="button"
 		role="tab"
@@ -228,7 +209,6 @@
 		aria-controls={ids.panel}
 		tabindex={view & TABBABLE ? 0 : -1}
 		disabled={(view & DISABLED) !== 0}
-		class={className || undefined}
 		data-button-root="true"
 		data-tabs-tab="true"
 		data-tabs-value={`${value}`}
@@ -245,19 +225,8 @@
 			undefined}
 		data-orientation={tabs.orientation}
 		data-activation-direction={tabs.activationDirection ?? undefined}
-		onclick={handleEvent}
-		onkeydown={handleEvent}
-		onkeyup={handleEvent}
-		onpointerdown={handleEvent}
-		onpointerup={handleEvent}
-		onpointerover={handleEvent}
-		onpointerout={handleEvent}
-		onmousedown={handleEvent}
-		onmouseup={handleEvent}
-		onfocusin={handleEvent}
-		onfocusout={handleEvent}
 	>
-		{@render hostContent(host)}
+		{@render children?.()}
 	</button>
 {/snippet}
 

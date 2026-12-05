@@ -25,7 +25,8 @@
 		onOpenChange,
 		disabled = false,
 		children,
-		class: className = '',
+		// `class` is not taken out: it reaches the element with the other props (see `syncRest`),
+		// which keeps the class handling of Svelte out of the bundle.
 		element = $bindable<HTMLDivElement | null>(null),
 		context = $bindable(),
 		...restProps
@@ -91,7 +92,6 @@
 	<div
 		id={instanceId}
 		data-sync={host.sync}
-		class={className}
 		data-collapsible-root="true"
 		data-open={isOpen || undefined}
 		data-disabled={disabled || undefined}
@@ -104,7 +104,6 @@
 	<div
 		{...restProps}
 		id={instanceId}
-		class={className}
 		data-collapsible-root="true"
 		data-open={isOpen || undefined}
 		data-disabled={disabled || undefined}

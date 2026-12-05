@@ -22,7 +22,7 @@
 		value,
 		disabled: disabledProp = false,
 		children,
-		class: className = '',
+		// `class` reaches the element with the other props (see `syncRest`).
 		element = $bindable<HTMLDivElement | null>(null),
 		...restProps
 	}: AccordionItemProps = $props();
@@ -64,7 +64,6 @@
 
 {#snippet partClient()}
 	<div
-		class={className}
 		data-sync={host.sync}
 		data-accordion-item="true"
 		data-accordion-value={String(value)}
@@ -80,7 +79,6 @@
 {#snippet partServer()}
 	<div
 		{...restProps}
-		class={className}
 		data-accordion-item="true"
 		data-accordion-value={String(value)}
 		data-accordion-value-type={typeof value}

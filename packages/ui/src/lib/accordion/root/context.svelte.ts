@@ -1,18 +1,19 @@
+/* eslint-disable svelte/prefer-svelte-reactivity --
+   The open values are a new set on each change, in a signal; the items are tracked by
+   `itemsVersion` and by their entries. */
 import { getContext, setContext } from 'svelte';
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
 
 export type AccordionValue = string | number;
 export type AccordionSelectionMode = 'single' | 'multiple';
 export type AccordionOrientation = 'horizontal' | 'vertical';
 
-type AccordionItemRegistration = {
-	value: AccordionValue;
-	triggerId: string;
-	panelId: string;
-	isDisabled: boolean;
-	element?: HTMLButtonElement | null;
-};
+// A registered item. `isDisabled` is a signal of its own: an item that registers or changes does
+// not make the parts of the other items render again.
+class AccordionItemEntry {
+	isDisabled = $state(false);
+	element: HTMLButtonElement | null | undefined;
+}
 
 export type CreateAccordionContextOptions = {
 	instanceId: string;
@@ -68,49 +69,32 @@ function normalizeIdSegment(value: AccordionValue) {
 	return `${typeof value}-${encodeURIComponent(String(value)).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 }
 
-function valuesMatch(left: AccordionValue, right: AccordionValue) {
-	return Object.is(left, right);
+const valuesMatch: (left: AccordionValue, right: AccordionValue) => boolean = Object.is;
+
+function includes(values: AccordionValue[], value: AccordionValue) {
+	return values.some((candidate) => valuesMatch(candidate, value));
 }
 
+// The open values as a set: a single accordion keeps one, the first in the order of the items
+// (then the first unknown one).
 function normalizeValues(
-	values: AccordionValue[] | undefined,
+	values: AccordionValue[] = [],
 	selectionMode: AccordionSelectionMode,
 	order: AccordionValue[] = []
-) {
-	const normalized = new SvelteSet<AccordionValue>();
-
-	if (selectionMode === 'single') {
-		const orderedValue = order.find((orderedItem) =>
-			(values ?? []).some((candidate) => valuesMatch(candidate, orderedItem))
-		);
-		const fallbackValue = (values ?? []).find(
-			(candidate) => !order.some((orderedItem) => valuesMatch(candidate, orderedItem))
-		);
-
-		if (orderedValue !== undefined) {
-			normalized.add(orderedValue);
-		} else if (fallbackValue !== undefined) {
-			normalized.add(fallbackValue);
-		}
-
-		return normalized;
-	}
-
-	for (const value of values ?? []) {
-		normalized.add(value);
-	}
-	return normalized;
+): Set<AccordionValue> {
+	if (selectionMode === 'multiple') return new Set(values);
+	const first =
+		order.find((value) => includes(values, value)) ??
+		values.find((value) => !includes(order, value));
+	return new Set(first === undefined ? [] : [first]);
 }
 
-export function valuesToArray(
-	values: Set<AccordionValue>,
-	order: AccordionValue[]
-): AccordionValue[] {
-	const orderedValues = order.filter((value) => values.has(value));
-	const unknownValues = Array.from(values).filter(
-		(value) => !order.some((orderedValue) => valuesMatch(orderedValue, value))
-	);
-	return [...orderedValues, ...unknownValues];
+// The open values in the order of the items, then the unknown ones.
+function valuesToArray(values: Set<AccordionValue>, order: AccordionValue[]): AccordionValue[] {
+	return [
+		...order.filter((value) => values.has(value)),
+		...Array.from(values).filter((value) => !includes(order, value))
+	];
 }
 
 export function createAccordionContext(options: CreateAccordionContextOptions): AccordionContext {
@@ -126,8 +110,19 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 	let focusedValue = $state<AccordionValue | null>(null);
 	let focusVisible = $state(false);
 
-	const items = new SvelteMap<AccordionValue, AccordionItemRegistration>();
-	const itemOrder = $state<AccordionValue[]>([]);
+	// A plain map and array, and a signal that counts the items that come and go: the reactive
+	// collections of Svelte cost their code in the bundle, and a `$state` array is a deep proxy.
+	const items = new Map<AccordionValue, AccordionItemEntry>();
+	const itemOrder: AccordionValue[] = [];
+	let itemsVersion = $state(0);
+
+	// A reader of a missing item follows `itemsVersion`, for when it registers; a reader of a
+	// registered one follows its entry.
+	function readItem(value: AccordionValue) {
+		const item = items.get(value);
+		if (item === undefined) void itemsVersion;
+		return item;
+	}
 
 	function getTriggerId(value: AccordionValue) {
 		return `${options.instanceId}-trigger-${normalizeIdSegment(value)}`;
@@ -138,33 +133,25 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 	}
 
 	function isItemDisabled(value: AccordionValue) {
-		return isDisabled || Boolean(items.get(value)?.isDisabled);
+		return isDisabled || Boolean(readItem(value)?.isDisabled);
 	}
 
+	// The registered values in document order (by their triggers), then the ones not in the
+	// document.
 	function getOrderedValues() {
-		const connected: { value: AccordionValue; element: HTMLButtonElement }[] = [];
-		const detachedValues: AccordionValue[] = [];
-
-		for (const value of itemOrder) {
-			const element = items.get(value)?.element;
-			if (element?.isConnected) {
-				connected.push({ value, element });
-			} else {
-				detachedValues.push(value);
-			}
-		}
-
+		void itemsVersion;
+		const element = (value: AccordionValue) => items.get(value)?.element;
+		const connected = itemOrder.filter((value) => element(value)?.isConnected);
 		connected.sort((left, right) =>
-			left.element.compareDocumentPosition(right.element) & Node.DOCUMENT_POSITION_FOLLOWING
+			element(left)!.compareDocumentPosition(element(right)!) & Node.DOCUMENT_POSITION_FOLLOWING
 				? -1
 				: 1
 		);
-
-		return [...connected.map((entry) => entry.value), ...detachedValues];
+		return [...connected, ...itemOrder.filter((value) => !element(value)?.isConnected)];
 	}
 
 	function getEnabledValues() {
-		return getOrderedValues().filter((value) => items.has(value) && !isItemDisabled(value));
+		return getOrderedValues().filter((value) => !isItemDisabled(value));
 	}
 
 	function getFirstEnabledValue() {
@@ -172,81 +159,55 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 	}
 
 	function getLastEnabledValue() {
-		const enabledValues = getEnabledValues();
-		return enabledValues[enabledValues.length - 1] ?? null;
+		return getEnabledValues().at(-1) ?? null;
 	}
 
 	function getNextEnabledValue(current: AccordionValue | null, direction: 1 | -1) {
 		const enabledValues = getEnabledValues();
-		if (enabledValues.length === 0) return null;
-
-		if (current === null) {
-			return direction === 1 ? enabledValues[0] : enabledValues[enabledValues.length - 1];
-		}
-
-		const currentIndex = enabledValues.findIndex((value) => valuesMatch(value, current));
-		if (currentIndex < 0) {
-			return direction === 1 ? enabledValues[0] : enabledValues[enabledValues.length - 1];
-		}
-
-		const nextIndex = currentIndex + direction;
-		if (nextIndex < 0 || nextIndex >= enabledValues.length) {
-			if (!loop) return enabledValues[currentIndex] ?? null;
-			return enabledValues[(nextIndex + enabledValues.length) % enabledValues.length] ?? null;
-		}
-
-		return enabledValues[nextIndex] ?? null;
+		const count = enabledValues.length;
+		const index =
+			current === null ? -1 : enabledValues.findIndex((value) => valuesMatch(value, current));
+		if (index < 0) return enabledValues[direction === 1 ? 0 : count - 1] ?? null;
+		let next = index + direction;
+		if (next < 0 || next >= count) next = loop ? (next + count) % count : index;
+		return enabledValues[next] ?? null;
 	}
 
+	// The first enabled value after `value`, going round.
 	function getFallbackValueAfter(value: AccordionValue) {
-		const enabledValues = getEnabledValues();
-		if (enabledValues.length === 0) return null;
-
 		const orderedValues = getOrderedValues();
-		const currentIndex = orderedValues.findIndex((itemValue) => valuesMatch(itemValue, value));
-		if (currentIndex < 0) return enabledValues[0] ?? null;
-
+		const index = orderedValues.findIndex((itemValue) => valuesMatch(itemValue, value));
+		if (index < 0) return getFirstEnabledValue();
 		for (let offset = 1; offset <= orderedValues.length; offset += 1) {
-			const candidate = orderedValues[(currentIndex + offset) % orderedValues.length];
-			if (candidate !== undefined && items.has(candidate) && !isItemDisabled(candidate)) {
-				return candidate;
-			}
+			const candidate = orderedValues[(index + offset) % orderedValues.length]!;
+			if (!isItemDisabled(candidate)) return candidate;
 		}
-
 		return null;
 	}
 
-	function setOpen(nextValues: Set<AccordionValue>, changeOptions?: { notify?: boolean }) {
+	function setOpen(nextValues: Set<AccordionValue>, notify = true) {
 		const normalizedValues = normalizeValues(Array.from(nextValues), selectionMode, itemOrder);
 		const previousValue = valuesToArray(openValues, itemOrder);
 		const nextValue = valuesToArray(normalizedValues, itemOrder);
-		const didChange =
-			previousValue.length !== nextValue.length ||
-			previousValue.some((value, index) => !valuesMatch(value, nextValue[index] as AccordionValue));
-
-		if (!didChange) return false;
-
-		if (isControlled && changeOptions?.notify !== false) {
-			// Controlled mode: request the change and let the parent apply it via props.
-			options.onValueChange?.(nextValue);
-			return true;
+		if (
+			previousValue.length === nextValue.length &&
+			previousValue.every((value, index) => valuesMatch(value, nextValue[index]!))
+		) {
+			return false;
 		}
 
-		openValues = normalizedValues;
-
-		if (changeOptions?.notify !== false) {
-			options.onValueChange?.(nextValue);
-		}
-
+		// Controlled mode: request the change and let the parent apply it via props.
+		if (!isControlled || !notify) openValues = normalizedValues;
+		if (notify) options.onValueChange?.(nextValue);
 		return true;
 	}
 
-	function reconcileOpen(changedValue?: AccordionValue, changeOptions?: { notify?: boolean }) {
+	function reconcileOpen(changedValue?: AccordionValue, notify?: boolean) {
 		if (isControlled) return;
 
 		// Built only when something changes: every item registers through here at mount, and a
 		// new set per registration was most of the cost of a closed accordion.
-		let nextValues: SvelteSet<AccordionValue> | null = null;
+		let nextValues: Set<AccordionValue> | null = null;
 		let removedValue: AccordionValue | undefined;
 
 		for (const openValue of openValues) {
@@ -255,7 +216,7 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 				registeredItem?.isDisabled ||
 				(registeredItem === undefined && changedValue === openValue)
 			) {
-				(nextValues ??= new SvelteSet(openValues)).delete(openValue);
+				(nextValues ??= new Set(openValues)).delete(openValue);
 				removedValue = openValue;
 			}
 		}
@@ -264,11 +225,11 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 			const fallbackValue =
 				removedValue === undefined ? getFirstEnabledValue() : getFallbackValueAfter(removedValue);
 			if (fallbackValue !== null) {
-				(nextValues ??= new SvelteSet(openValues)).add(fallbackValue);
+				(nextValues ??= new Set(openValues)).add(fallbackValue);
 			}
 		}
 
-		if (nextValues) setOpen(nextValues, changeOptions);
+		if (nextValues) setOpen(nextValues, notify);
 	}
 
 	function registerItem(
@@ -276,71 +237,58 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 		registerOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null } = {}
 	) {
 		const existingItem = items.get(value);
-		const isExisting = existingItem !== undefined;
 		const nextDisabled = Boolean(registerOptions.isDisabled);
+		const item = existingItem ?? new AccordionItemEntry();
+		item.element = registerOptions.element;
 
 		// A second registration that only adds the element (the trigger does it once mounted)
-		// changes nothing a reader tracks: keep the entry, so the readers do not run again.
-		if (existingItem && existingItem.isDisabled === nextDisabled) {
-			existingItem.element = registerOptions.element;
-			return;
-		}
+		// changes nothing a reader tracks: the readers do not run again.
+		if (existingItem && existingItem.isDisabled === nextDisabled) return;
 
-		items.set(value, {
-			value,
-			triggerId: getTriggerId(value),
-			panelId: getPanelId(value),
-			isDisabled: Boolean(registerOptions.isDisabled),
-			element: registerOptions.element
-		});
-
-		if (!isExisting) {
+		item.isDisabled = nextDisabled;
+		if (!existingItem) {
+			items.set(value, item);
 			itemOrder.push(value);
+			itemsVersion += 1;
 		}
 
-		if (focusedValue !== null && valuesMatch(focusedValue, value) && isItemDisabled(value)) {
+		if (isFocused(value) && isItemDisabled(value)) {
 			focusedValue = null;
 			focusVisible = false;
 		}
 
-		reconcileOpen(value, { notify: isExisting });
+		reconcileOpen(value, !!existingItem);
 	}
 
 	function unregisterItem(value: AccordionValue) {
-		if (!items.has(value)) return;
+		const item = items.get(value);
+		if (!item) return;
 		items.delete(value);
-
-		const index = itemOrder.findIndex((itemValue) => valuesMatch(itemValue, value));
-		if (index >= 0) {
-			itemOrder.splice(index, 1);
-		}
-
-		if (focusedValue !== null && valuesMatch(focusedValue, value)) {
-			focusedValue = null;
-		}
-
+		// The readers of the entry read `false` from now on, as for a missing item.
+		item.isDisabled = false;
+		itemsVersion += 1;
+		itemOrder.splice(
+			itemOrder.findIndex((itemValue) => valuesMatch(itemValue, value)),
+			1
+		);
+		if (isFocused(value)) focusedValue = null;
 		reconcileOpen(value);
 	}
 
 	function setSelectionMode(mode: AccordionSelectionMode) {
 		if (selectionMode === mode) return;
 		selectionMode = mode;
-		setOpen(openValues, { notify: !isControlled });
+		setOpen(openValues, !isControlled);
 		reconcileOpen();
 	}
 
 	function setDisabled(disabled: boolean) {
 		if (isDisabled === disabled) return;
 		isDisabled = disabled;
-		if (isDisabled) {
+		if (disabled) {
 			focusedValue = null;
 			focusVisible = false;
 		}
-	}
-
-	function setOrientation(nextOrientation: AccordionOrientation) {
-		if (orientation === nextOrientation) return;
-		orientation = nextOrientation;
 	}
 
 	function setDisallowEmptySelection(disallow: boolean) {
@@ -349,75 +297,40 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 		reconcileOpen();
 	}
 
-	function setLoop(nextLoop: boolean) {
-		if (loop === nextLoop) return;
-		loop = nextLoop;
-	}
-
 	function setOpenValues(values?: AccordionValue[]) {
-		setOpen(normalizeValues(values, selectionMode, itemOrder), { notify: false });
-		reconcileOpen(undefined, { notify: false });
+		setOpen(normalizeValues(values, selectionMode, itemOrder), false);
+		reconcileOpen(undefined, false);
 	}
 
 	function toggleValue(value: AccordionValue): boolean | null {
 		if (isItemDisabled(value)) return null;
 
 		const isValueOpen = openValues.has(value);
-		const nextValues = new SvelteSet(openValues);
+		// A single accordion opens only `value`.
+		const nextValues = new Set(selectionMode === 'single' ? [] : openValues);
 
-		if (selectionMode === 'single') {
-			if (isValueOpen) {
-				if (disallowEmptySelection) return null;
-				nextValues.delete(value);
-			} else {
-				nextValues.clear();
-				nextValues.add(value);
-			}
-		} else if (isValueOpen) {
+		if (isValueOpen) {
 			if (disallowEmptySelection && openValues.size === 1) return null;
+			// Closing the open value of a single accordion leaves it empty.
 			nextValues.delete(value);
 		} else {
 			nextValues.add(value);
 		}
 
-		const changed = setOpen(nextValues);
-		return changed ? !isValueOpen : null;
-	}
-
-	function setFocusedValue(value: AccordionValue | null) {
-		if (
-			focusedValue === value ||
-			(focusedValue !== null && value !== null && valuesMatch(focusedValue, value))
-		) {
-			return;
-		}
-		focusedValue = value;
+		return setOpen(nextValues) ? !isValueOpen : null;
 	}
 
 	function focusValue(value: AccordionValue) {
 		if (isItemDisabled(value)) return;
-		const item = items.get(value);
-		setFocusedValue(value);
-		item?.element?.focus();
-	}
-
-	function setFocusVisible(visible: boolean) {
-		if (focusVisible === visible) return;
-		focusVisible = visible;
-	}
-
-	function isOpen(value: AccordionValue) {
-		return openValues.has(value);
+		focusedValue = value;
+		items.get(value)?.element?.focus();
 	}
 
 	function isFocused(value: AccordionValue) {
 		return focusedValue !== null && valuesMatch(focusedValue, value);
 	}
 
-	function isFocusVisible(value: AccordionValue) {
-		return focusVisible && isFocused(value);
-	}
-
+	// The setters that only write a signal need no check: a signal ignores the same value.
 	return {
 		instanceId: options.instanceId,
 		get selectionMode() {
@@ -447,17 +360,17 @@ export function createAccordionContext(options: CreateAccordionContextOptions): 
 		unregisterItem: asCommand(unregisterItem),
 		setSelectionMode: asCommand(setSelectionMode),
 		setDisabled: asCommand(setDisabled),
-		setOrientation: asCommand(setOrientation),
+		setOrientation: (next) => (orientation = next),
 		setDisallowEmptySelection: asCommand(setDisallowEmptySelection),
-		setLoop: asCommand(setLoop),
+		setLoop: (next) => (loop = next),
 		setOpenValues: asCommand(setOpenValues),
 		toggleValue: asCommand(toggleValue),
-		setFocusedValue: asCommand(setFocusedValue),
+		setFocusedValue: (value) => (focusedValue = value),
 		focusValue: asCommand(focusValue),
-		setFocusVisible: asCommand(setFocusVisible),
-		isOpen,
+		setFocusVisible: (visible) => (focusVisible = visible),
+		isOpen: (value) => openValues.has(value),
 		isFocused,
-		isFocusVisible,
+		isFocusVisible: (value) => focusVisible && isFocused(value),
 		isItemDisabled,
 		getEnabledValues,
 		getNextEnabledValue,
