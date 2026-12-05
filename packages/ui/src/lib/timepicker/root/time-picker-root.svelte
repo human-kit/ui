@@ -4,6 +4,7 @@
 	import type { TimePickerOpenChangeDetails, TimePickerOpenChangeReason } from './context.js';
 	import { setTimePickerContext, type TimePickerContext } from './context.js';
 	import { createTimeSelectionState } from '../../clock/root/create-time-selection-state.svelte.js';
+	import type { WheelSelection } from '../../clock/root/wheel-selection.js';
 	import {
 		adjustSegmentWithStep,
 		buildTimePickerSegments,
@@ -93,6 +94,9 @@
 		second: null,
 		dayPeriod: null
 	};
+
+	// The wheel, built by `TimePicker.Clock` (see `installWheel`).
+	let wheel: WheelSelection | null = null;
 
 	const timeSelection = createTimeSelectionState({
 		value: () => value,
@@ -431,9 +435,10 @@
 		focusPreviousSegment,
 		focusFirstSegment,
 		focusLastSegment,
-		selectWheelValue: timeSelection.selectWheelValue,
+		selectWheelValue: (type, value) => wheel?.selectWheelValue(type, value),
 		getSelectedWheelValue: timeSelection.getSelectedWheelValue,
-		getWheelOptions: timeSelection.getWheelOptions
+		getWheelOptions: (type) => wheel?.getWheelOptions(type) ?? [],
+		installWheel: (create) => (wheel ??= create(timeSelection))
 	};
 
 	setTimePickerContext(context);

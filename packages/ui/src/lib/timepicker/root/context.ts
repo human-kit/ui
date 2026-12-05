@@ -8,6 +8,8 @@ import type {
 	TimePickerTimeValue
 } from './time-utils.js';
 import type { PopoverChangeReason, PopoverOpenChangeDetails } from '../../popover/root/context.js';
+import type { TimeSelectionState } from '../../clock/root/create-time-selection-state.svelte.js';
+import type { WheelSelection } from '../../clock/root/wheel-selection.js';
 
 const KEY = Symbol('time-picker');
 
@@ -54,11 +56,18 @@ export type TimePickerContext = {
 	focusPreviousSegment: (type: TimePickerEditableSegmentType) => boolean;
 	focusFirstSegment: () => boolean;
 	focusLastSegment: () => boolean;
+	/** Picks an option of a wheel. It works once a `TimePicker.Clock` is in the picker. */
 	selectWheelValue: (type: TimePickerEditableSegmentType, value: string) => void;
 	getSelectedWheelValue: (type: TimePickerEditableSegmentType) => string | null;
+	/** The options of a wheel. Empty until a `TimePicker.Clock` is in the picker. */
 	getWheelOptions: (
 		type: TimePickerEditableSegmentType
 	) => Array<{ value: string; label: string; disabled: boolean }>;
+	/**
+	 * Builds the wheel of the picker once, with `create`, and returns it. `TimePicker.Clock`
+	 * calls it: a field without a clock does not carry the code of the wheel.
+	 */
+	installWheel: (create: (selection: TimeSelectionState) => WheelSelection) => WheelSelection;
 };
 
 export function setTimePickerContext(context: TimePickerContext) {
