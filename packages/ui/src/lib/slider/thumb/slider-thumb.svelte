@@ -259,7 +259,7 @@
 		// other one if `children` comes or goes.
 		() => (children ? inputAndChildren : input)
 	);
-	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// The template reads `sync` as a property (`sync ?? value`), not through a method call: Svelte
 	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? thumbClient : thumbServer;
 </script>

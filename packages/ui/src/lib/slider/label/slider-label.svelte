@@ -79,7 +79,7 @@
 	// read here so that a bundler drops the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new LabelPart(restProps, () => children, followId);
-	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
+	// The template reads `sync` as a property (`sync ?? value`), not through a method call: Svelte
 	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? partClient : partServer;
 </script>
