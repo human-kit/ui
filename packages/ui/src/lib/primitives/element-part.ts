@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import type { ContentHost } from './content-host.svelte.js';
-import { serverRest, stopRest, syncRest, type RestOwner } from './rest-props.svelte.js';
+import { stopRest, syncRest, type RestOwner } from './rest-props.svelte.js';
 
 type Attributes = Record<string, unknown>;
 
@@ -17,7 +17,7 @@ const NO_ATTRIBUTES: Attributes = {};
  * and calls `connect`. A part can keep its attributes in its template instead: `attributes` is
  * then empty, and only the props are applied.
  *
- * The server spreads `serverAttributes` (`serverDiv` and the like), or renders a copy of the
+ * The server spreads the same attributes (`serverDiv` and the like), or renders a copy of the
  * template with a spread. `fixed` holds the attributes that the client template has as is.
  */
 export class ElementPart implements ContentHost, RestOwner {
@@ -25,8 +25,10 @@ export class ElementPart implements ContentHost, RestOwner {
 	/** The element, once it is in the document. Not reactive: nothing renders from it. */
 	element: HTMLElement | null = null;
 	readonly props: Record<string | symbol, unknown>;
-	readonly #own: ReadonlySet<string | symbol>;
-	readonly #fixed: Attributes;
+	/** The props that the part handles itself. */
+	readonly own: ReadonlySet<string | symbol>;
+	/** The attributes that the client template has as is. */
+	readonly fixed: Attributes;
 	readonly #bind: ((element: HTMLElement | null) => void) | undefined;
 	readonly #content: (() => unknown) | undefined;
 	#applied: Attributes | null = null;
@@ -50,8 +52,8 @@ export class ElementPart implements ContentHost, RestOwner {
 		content?: () => unknown
 	) {
 		this.props = props;
-		this.#own = own;
-		this.#fixed = fixed;
+		this.own = own;
+		this.fixed = fixed;
 		this.#bind = bind;
 		this.#content = content;
 	}
@@ -100,7 +102,7 @@ export class ElementPart implements ContentHost, RestOwner {
 				}
 				this.#applied = next;
 			}
-			syncRest(this, element, this.props, this.#own);
+			syncRest(this, element, this.props, this.own);
 			this.#restOn = element;
 		} else {
 			// Not handed over yet: read the props, to follow them.
@@ -114,13 +116,5 @@ export class ElementPart implements ContentHost, RestOwner {
 	synced<T>(value: T): T {
 		void this.sync;
 		return value;
-	}
-
-	get serverAttributes(): Attributes {
-		return {
-			...serverRest(this.props as Attributes, this.#own),
-			...this.attributes,
-			...this.#fixed
-		};
 	}
 }
