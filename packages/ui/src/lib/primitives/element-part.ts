@@ -10,12 +10,11 @@ const NO_ATTRIBUTES: Attributes = {};
  * The element of a part that a page mounts by the hundred, with no spread, no binding and no
  * block for its children on the client.
  *
- * The client template reads `sync` from one attribute (`data-sync={part.sync}`), or reads
- * `synced(value)` as the value of one of its attributes (`id={part.synced(id)}`). Either one
- * sets the `attributes` that changed and applies the props that `own` does not name (see
- * `syncRest`), in the one template effect of the element. `hostContent` renders the children
- * and calls `connect`. A part can keep its attributes in its template instead: `attributes` is
- * then empty, and only the props are applied.
+ * The client template reads `sync` from one attribute (`data-sync={part.sync}`, or
+ * `id={part.sync ?? id}`): it sets the `attributes` that changed and applies the props that
+ * `own` does not name (see `syncRest`), in the one template effect of the element.
+ * `hostContent` renders the children and calls `connect`. A part can keep its attributes in its
+ * template instead: `attributes` is then empty, and only the props are applied.
  *
  * The server spreads the same attributes (`serverDiv` and the like), or renders a copy of the
  * template with a spread. `fixed` holds the attributes that the client template has as is.
@@ -84,22 +83,26 @@ export class ElementPart implements ContentHost, RestOwner {
 		if (!element && from && from !== this.element) return;
 		this.element = element as HTMLElement | null;
 		this.#applied = null;
-		// A different element (a part that switches its tag): what was applied belongs to the old
-		// one, and goes with it.
-		if (element && this.rest && element !== this.#restOn) stopRest(this);
-		if (element && this.#early) {
-			this.#early = false;
-			untrack(() => this.sync);
+		if (element) {
+			// A different element (a part that switches its tag): what was applied belongs to the
+			// old one, and goes with it.
+			if (this.rest && element !== this.#restOn) stopRest(this);
+			if (this.#early) {
+				this.#early = false;
+				untrack(() => this.sync);
+			}
+		} else if (this.rest) {
+			// Gone for good, unless the same effect renders a new snippet right away.
+			queueMicrotask(() => this.element || stopRest(this));
 		}
 		this.#bind?.(this.element);
-		// Gone for good, unless the same effect renders a new snippet right away.
-		if (!element && this.rest) queueMicrotask(() => this.element || stopRest(this));
 	}
 
 	/** Always `undefined`, thus Svelte never sets the attribute that reads it. */
 	get sync(): undefined {
 		const next = this.attributes;
 		const element = this.element;
+		const props = this.props;
 		if (element) {
 			if (next !== NO_ATTRIBUTES) {
 				const applied = this.#applied ?? this.templateAttributes;
@@ -111,19 +114,13 @@ export class ElementPart implements ContentHost, RestOwner {
 				}
 				this.#applied = next;
 			}
-			syncRest(this, element, this.props, this.own);
+			syncRest(this, element, props, this.own);
 			this.#restOn = element;
 		} else {
-			// Not handed over yet: read the props, to follow them.
-			for (const key of Reflect.ownKeys(this.props)) void this.props[key];
+			// Not handed over yet: read the props (a copy reads each one), to follow them.
+			void { ...props };
 			this.#early = true;
 		}
 		return undefined;
-	}
-
-	/** Runs `sync`, and returns `value`: for a template that reads it from an attribute it sets. */
-	synced<T>(value: T): T {
-		void this.sync;
-		return value;
 	}
 }

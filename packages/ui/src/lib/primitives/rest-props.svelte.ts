@@ -15,95 +15,58 @@ import { on } from 'svelte/events';
  *
  * The rules follow the spread of Svelte: `null` and `undefined` remove the attribute, a string
  * is set as an attribute, another value goes to the property of the same name when the element
- * has a setter for it (`hidden`, `inert`, `tabIndex`...), an `on*` function is a listener (added
+ * has a writable one (`hidden`, `inert`, `tabIndex`...), an `on*` function is a listener (added
  * with `on` of `svelte/events`, so it keeps its order with the handlers that Svelte delegates;
  * an `on*capture` name listens in the capture phase), and an `{@attach}` runs as an attachment.
  */
 
-type Applied = { value: unknown; stop: (() => void) | null };
+// `stop` ends the listener or the attachment of the entry; an attribute has none.
+type Applied = { value: unknown; stop?: (() => void) | null };
 
 /** The object that holds what `syncRest` applied: a field on the state of the part. */
 export type RestOwner = { rest: Map<string | symbol, Applied> | null };
 
-// The key of an `{@attach}` passed to a component is a symbol with this description.
-const ATTACHMENT = '@attach';
-
-// The properties with a setter, by lower-case name, per prototype: `tabindex` finds `tabIndex`.
-const settersByPrototype = new WeakMap<object, Map<string, string>>();
-
-function propertyFor(element: Element, name: string): string | undefined {
-	if (name.includes('-')) return undefined;
-	const prototype = Object.getPrototypeOf(element) as object;
-	let setters = settersByPrototype.get(prototype);
-	if (!setters) {
-		setters = new Map();
-		for (
-			let p: object | null = prototype;
-			p && p !== Object.prototype;
-			p = Object.getPrototypeOf(p)
-		) {
-			for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(p))) {
-				const lower = key.toLowerCase();
-				if (descriptor.set && !setters.has(lower)) setters.set(lower, key);
-			}
-		}
-		settersByPrototype.set(prototype, setters);
-	}
-	return setters.get(name.toLowerCase());
-}
-
-function setAttribute(element: Element, name: string, value: unknown) {
-	if (value == null || typeof value === 'function') {
-		element.removeAttribute(name);
-		return;
-	}
-	if (name === 'autofocus' && value) {
-		// Svelte focuses the element itself: the browser autofocuses only on page load.
-		queueMicrotask(() => (element as HTMLElement).focus());
-	}
-	const property = typeof value === 'string' ? undefined : propertyFor(element, name);
-	if (property) {
-		(element as unknown as Record<string, unknown>)[property] = value;
-	} else {
-		element.setAttribute(name, String(value));
-	}
-}
-
 function apply(element: Element, key: string | symbol, entry: Applied) {
 	const value = entry.value;
 	if (typeof key === 'symbol') {
-		if (key.description === ATTACHMENT && typeof value === 'function') {
+		// The key of an `{@attach}` passed to a component is a symbol with this description.
+		if (key.description === '@attach' && typeof value === 'function') {
 			entry.stop = $effect.root(() => {
 				$effect(() => (value as (element: Element) => void | (() => void))(element));
 			});
 		}
-		return;
-	}
-	if (key.startsWith('on') && typeof value === 'function') {
-		let type = key.slice(2);
-		const capture =
-			type.endsWith('capture') && type !== 'gotpointercapture' && type !== 'lostpointercapture';
-		if (capture) type = type.slice(0, -7);
+	} else if (typeof value === 'function' && key.startsWith('on')) {
+		// `onclickcapture` listens in the capture phase; `ongotpointercapture` is an event.
+		const capture = key.endsWith('capture') && !key.endsWith('pointercapture');
 		// The listener reads the entry, so a new handler under the same name needs no new listener.
 		entry.stop = on(
 			element,
-			type,
+			key.slice(2, capture ? -7 : undefined),
 			function (this: Element, event: Event) {
 				(entry.value as (event: Event) => void).call(this, event);
 			},
 			{ capture }
 		);
-		return;
-	}
-	setAttribute(element, key, value);
-}
-
-function remove(element: Element, key: string | symbol, entry: Applied) {
-	if (entry.stop) {
-		entry.stop();
-		entry.stop = null;
-	} else if (typeof key === 'string') {
+	} else if (value == null || typeof value === 'function') {
 		element.removeAttribute(key);
+	} else {
+		// Svelte focuses the element itself: the browser autofocuses only on page load.
+		if (key === 'autofocus' && value) queueMicrotask(() => (element as HTMLElement).focus());
+		// Not a string: the property of the same name, whatever its case (`tabindex` is
+		// `tabIndex`), when the element has one that takes it. Rare enough to look it up each time.
+		if (typeof value !== 'string' && !key.includes('-')) {
+			for (const property in element) {
+				if (property.toLowerCase() !== key.toLowerCase()) continue;
+				try {
+					(element as unknown as Record<string, unknown>)[property] = value;
+					return;
+				} catch {
+					// A property without a setter: the attribute, then.
+					break;
+				}
+			}
+		}
+		element.setAttribute(key, String(value));
 	}
 }
 
@@ -117,40 +80,31 @@ export function syncRest(
 	props: Record<string | symbol, unknown>,
 	own: ReadonlySet<string | symbol>
 ) {
-	let applied = owner.rest;
-	if (applied) {
-		for (const [key, entry] of applied) {
-			if (!(key in props)) {
-				remove(element, key, entry);
-				applied.delete(key);
-			}
-		}
-	}
+	const applied = owner.rest;
+	applied?.forEach((entry, key) => {
+		if (key in props) return;
+		applied.delete(key);
+		if (entry.stop) entry.stop();
+		else if (typeof key === 'string') element.removeAttribute(key);
+	});
 	for (const key of Reflect.ownKeys(props)) {
 		if (own.has(key)) continue;
 		const value = props[key];
-		const entry = applied?.get(key);
+		let entry = applied?.get(key);
 		if (entry) {
 			if (entry.value === value) continue;
-			// A handler that stays a handler only needs the new function.
-			if (
-				typeof key === 'string' &&
-				key.startsWith('on') &&
-				entry.stop &&
-				typeof value === 'function' &&
-				typeof entry.value === 'function'
-			) {
-				entry.value = value;
-				continue;
-			}
-			remove(element, key, entry);
 			entry.value = value;
-			apply(element, key, entry);
+			if (entry.stop) {
+				// A handler that stays a handler only needs the new function.
+				if (typeof key === 'string' && typeof value === 'function') continue;
+				entry.stop();
+				entry.stop = null;
+			}
 		} else {
-			const created: Applied = { value, stop: null };
-			(applied ??= owner.rest = new Map()).set(key, created);
-			apply(element, key, created);
+			// The map comes with the first extra prop: most elements never get one.
+			(owner.rest ??= new Map()).set(key, (entry = { value }));
 		}
+		apply(element, key, entry);
 	}
 }
 
@@ -159,10 +113,8 @@ export function syncRest(
  * an attachment has a cleanup to run, and it lives in an effect root of its own.
  */
 export function stopRest(owner: RestOwner) {
-	const applied = owner.rest;
-	if (!applied) return;
+	owner.rest?.forEach((entry) => entry.stop?.());
 	owner.rest = null;
-	for (const entry of applied.values()) entry.stop?.();
 }
 
 /** The props of `props` that `own` does not name, for the spread that the server renders. */

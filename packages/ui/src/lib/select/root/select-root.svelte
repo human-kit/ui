@@ -1,5 +1,21 @@
+<script lang="ts" module>
+	// The attributes that the root renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-select',
+		'data-state',
+		'data-disabled',
+		'data-readonly',
+		'data-required',
+		'data-invalid',
+		'data-focus-within',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts" generics="T extends object = object">
 	import { untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { dev } from '../../internal/environment.js';
@@ -80,9 +96,19 @@
 	const itemLabels = new VersionedMap<SelectKey, string>();
 	const resolvedDisabledKeys = new VersionedSet<SelectKey>();
 
+	// The props of the consumer go to the element by hand instead of with a spread (see
+	// `syncRest`), from the effect that hands the element over.
+	const rest: RestOwner = { rest: null };
 	$effect(() => {
 		element = rootRef;
+		if (rootRef) syncRest(rest, rootRef, restProps, OWN_PROPS);
 	});
+
+	// The setter of `bind:this`: an element that goes away takes what was applied with it.
+	function bindRoot(node: HTMLDivElement | null) {
+		rootRef = node;
+		if (!node) stopRest(rest);
+	}
 
 	$effect(() => {
 		const keys = disabledKeys ? Array.from(disabledKeys) : [];
@@ -458,21 +484,47 @@
 
 	setSelectContext(ctx);
 	context = ctx;
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? rootClient : rootServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	class={className}
-	data-select
-	data-state={currentIsOpen ? 'open' : 'closed'}
-	data-disabled={disabled || undefined}
-	data-readonly={readonly || undefined}
-	data-required={required || undefined}
-	data-invalid={invalid || undefined}
-	data-focus-within={focusWithin || undefined}
-	data-focus-visible={focusVisible || undefined}
->
+{#snippet rootClient()}
+	<div
+		bind:this={() => rootRef, bindRoot}
+		class={className}
+		data-select
+		data-state={currentIsOpen ? 'open' : 'closed'}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-required={required || undefined}
+		data-invalid={invalid || undefined}
+		data-focus-within={focusWithin || undefined}
+		data-focus-visible={focusVisible || undefined}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+{#snippet rootServer()}
+	<div
+		{...restProps}
+		class={className}
+		data-select
+		data-state={currentIsOpen ? 'open' : 'closed'}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-required={required || undefined}
+		data-invalid={invalid || undefined}
+		data-focus-within={focusWithin || undefined}
+		data-focus-visible={focusVisible || undefined}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+<!-- The children and the native control, in the root element of the client or of the server. -->
+{#snippet content()}
 	{#if children}
 		{@render children()}
 	{/if}
@@ -525,4 +577,6 @@
 			</select>
 		{/if}
 	</div>
-</div>
+{/snippet}
+
+{@render render()}

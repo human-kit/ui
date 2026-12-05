@@ -1,8 +1,26 @@
+<script lang="ts" module>
+	// The attributes that the panel renders itself. A prop of the same name replaces one (`role`,
+	// or `aria-modal={undefined}` to leave it out), as the spread of the panel did: see `attr`.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'role',
+		'aria-modal',
+		'aria-hidden',
+		'inert',
+		'data-state',
+		'data-entering',
+		'data-exiting',
+		'data-placement',
+		'style'
+	]);
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy } from 'svelte';
+	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
 	import type { FocusTrapOptions } from '../../primitives/focus-trap.js';
 	import { allowScrollWithin } from '../../primitives/scroll-lock.js';
@@ -118,6 +136,24 @@
 	const closesOnInteractOutside = $derived(shouldCloseOnInteractOutside ?? true);
 
 	let popoverRef: HTMLElement | undefined = $state();
+
+	// The props of the consumer go to the panel by hand instead of with a spread (see
+	// `syncRest`).
+	const rest: RestOwner = { rest: null };
+
+	// The value of an attribute of the panel: the prop of the same name when there is one.
+	function attr<T>(name: string, value: T): T {
+		return name in restProps ? ((restProps as Record<string, unknown>)[name] as T) : value;
+	}
+	$effect(() => {
+		if (popoverRef) syncRest(rest, popoverRef, restProps, OWN_PROPS);
+	});
+
+	// The setter of `bind:this`: a panel that goes away takes what was applied with it.
+	function bindPanel(node: HTMLElement | undefined) {
+		popoverRef = node ?? undefined;
+		if (!node) stopRest(rest);
+	}
 	let cleanupStandaloneTriggerBlurListener: (() => void) | undefined;
 	let pendingStandaloneTriggerCloseFocusFrame: number | undefined;
 	let trackedStandaloneTrigger: HTMLElement | null = null;
@@ -340,51 +376,75 @@
 			}
 		}
 	);
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const panel = BROWSER ? panelClient : panelServer;
 </script>
 
 {#if presence.isMounted}
 	<Portal>
-		<div
-			bind:this={popoverRef}
-			class={className}
-			role="dialog"
-			aria-modal={isOpen ? isModal : undefined}
-			aria-hidden={isOpen ? undefined : 'true'}
-			inert={!isOpen}
-			data-state={isOpen ? 'open' : 'closed'}
-			data-entering={presence.isEntering || undefined}
-			data-exiting={presence.isExiting || undefined}
-			data-placement={resolvedPlacement}
-			use:floating={{
-				anchor: triggerRef,
-				offset: offset ?? 4,
-				placement,
-				shouldFlip,
-				boundaryElement,
-				onPositionUpdate: (_, __, finalPlacement) => {
-					resolvedPlacement = resolvePlacementSide(finalPlacement);
-				}
-			}}
-			use:clickOutside={{
-				handler: (event) => {
-					if (!isTopmost()) return;
-					// No preventDefault: the outside press must keep its native behavior
-					// (focusing the clicked element, placing the caret, starting a text
-					// selection) — suppressing it left the first click on an outside
-					// input closing the popover without ever focusing the input.
-					close('outside-press', event);
-				},
-				enabled: isOpen && closesOnInteractOutside,
-				ignore: [triggerRef]
-			}}
-			use:modalActions.focusTrap={{ enabled: isOpen && isModal, restoreFocus: false, initialFocus }}
-			use:modalActions.scrollLock={(isOpen || presence.isExiting) && isModal}
-			use:allowScrollWithin={isOpen && !isModal}
-			use:modalActions.ariaHideOutside={isOpen && isModal}
-			style="position: fixed; z-index: {zIndex};"
-			{...restProps}
-		>
-			{@render children?.()}
-		</div>
+		{@render panel()}
 	</Portal>
 {/if}
+
+{#snippet panelClient()}
+	<div
+		bind:this={() => popoverRef, bindPanel}
+		class={className}
+		role={attr('role', 'dialog')}
+		aria-modal={attr('aria-modal', isOpen ? isModal : undefined)}
+		aria-hidden={attr('aria-hidden', isOpen ? undefined : 'true')}
+		inert={attr('inert', !isOpen)}
+		data-state={attr('data-state', isOpen ? 'open' : 'closed')}
+		data-entering={attr('data-entering', presence.isEntering || undefined)}
+		data-exiting={attr('data-exiting', presence.isExiting || undefined)}
+		data-placement={attr('data-placement', resolvedPlacement)}
+		use:floating={{
+			anchor: triggerRef,
+			offset: offset ?? 4,
+			placement,
+			shouldFlip,
+			boundaryElement,
+			onPositionUpdate: (_, __, finalPlacement) => {
+				resolvedPlacement = resolvePlacementSide(finalPlacement);
+			}
+		}}
+		use:clickOutside={{
+			handler: (event) => {
+				if (!isTopmost()) return;
+				// No preventDefault: the outside press must keep its native behavior
+				// (focusing the clicked element, placing the caret, starting a text
+				// selection) — suppressing it left the first click on an outside
+				// input closing the popover without ever focusing the input.
+				close('outside-press', event);
+			},
+			enabled: isOpen && closesOnInteractOutside,
+			ignore: [triggerRef]
+		}}
+		use:modalActions.focusTrap={{ enabled: isOpen && isModal, restoreFocus: false, initialFocus }}
+		use:modalActions.scrollLock={(isOpen || presence.isExiting) && isModal}
+		use:allowScrollWithin={isOpen && !isModal}
+		use:modalActions.ariaHideOutside={isOpen && isModal}
+		style={attr('style', `position: fixed; z-index: ${zIndex};`)}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{#snippet panelServer()}
+	<div
+		class={className}
+		role="dialog"
+		aria-modal={isOpen ? isModal : undefined}
+		aria-hidden={isOpen ? undefined : 'true'}
+		inert={!isOpen}
+		data-state={isOpen ? 'open' : 'closed'}
+		data-entering={presence.isEntering || undefined}
+		data-exiting={presence.isExiting || undefined}
+		data-placement={resolvedPlacement}
+		style="position: fixed; z-index: {zIndex};"
+		{...restProps}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}

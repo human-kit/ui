@@ -8,6 +8,27 @@
 
 	let pointerPressOwner: PointerPressOwner | null = null;
 
+	// The attributes that the item renders itself: a prop of the same name does not replace them
+	// (see `syncRest`). A handler of the consumer runs as a listener of its own, next to the one
+	// of the item.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'role',
+		'id',
+		'class',
+		'tabindex',
+		'aria-selected',
+		'aria-disabled',
+		'data-navigation-item',
+		'data-item-id',
+		'data-item-id-type',
+		'data-selected',
+		'data-disabled',
+		'data-focused',
+		'data-focus-visible',
+		'data-hovered',
+		'data-pressed'
+	]);
+
 	// A press can end anywhere on the page, so the end of the press is seen on `window`. One
 	// handler, shared by all the items and counted by the mounted items, serves them all. Before,
 	// each item added three listeners, and a list of 1000 items ran 3000 handlers on every
@@ -48,6 +69,13 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useListBoxContext } from '../root/context.js';
 	import { onMount, untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import {
+		serverRest,
+		stopRest,
+		syncRest,
+		type RestOwner
+	} from '../../primitives/rest-props.svelte.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import {
 		focusWithModality,
@@ -152,15 +180,23 @@
 	const listboxCtx = useListBoxContext();
 
 	let elementRef: HTMLElement;
+	// The element is in the page: `hostContent` handed it over and has not taken it back.
+	let connected = false;
 
 	// Renders the children and hands over the element in one effect, in place of `bind:this` and
-	// the block of a `{@render}` (see `hostContent`).
-	const host: ContentHost = {
+	// the block of a `{@render}` (see `hostContent`). The props of the consumer go to the
+	// element by hand, not with a spread (see `syncRest`): a spread is an attribute effect per
+	// item that diffs every attribute and handler on each change.
+	const host: ContentHost & RestOwner = {
+		rest: null,
 		get content() {
 			return children;
 		},
 		connect(element) {
+			connected = !!element;
 			if (element) elementRef = element as HTMLElement;
+			// Gone for good, unless the same effect renders a new snippet right away.
+			else if (host.rest) queueMicrotask(() => connected || stopRest(host));
 		}
 	};
 
@@ -192,6 +228,11 @@
 	// What the template renders, read through getters: Svelte keeps a derived for each function
 	// call in a template, which is nine signals per item for values that are cheap to compute.
 	const view = {
+		/** Applies the props of the consumer; read in the template effect of the element. */
+		get sync() {
+			if (connected) syncRest(host, elementRef, forwardedProps ?? restProps, OWN_PROPS);
+			return undefined;
+		},
 		get tabIndex() {
 			return disableFocusHandling ? undefined : isFocusedComputed() ? 0 : -1;
 		},
@@ -622,38 +663,67 @@
 			clearPressedState();
 		}
 	}
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? itemClient : itemServer;
 </script>
 
-<div
-	role="option"
-	id={customId ?? `listbox-item-${id}`}
-	class={className ?? ''}
-	tabindex={view.tabIndex}
-	aria-selected={view.selected}
-	aria-disabled={view.disabled}
-	data-navigation-item={!disableFocusHandling || undefined}
-	data-item-id={id}
-	data-item-id-type={typeof id === 'number' ? 'number' : 'string'}
-	data-selected={view.selected || undefined}
-	data-disabled={view.disabled}
-	data-focused={view.focused}
-	data-focus-visible={view.focusVisible}
-	data-hovered={view.hovered}
-	data-pressed={view.pressed}
-	onpointerdown={handlePointerDown}
-	onpointerup={handlePointerUp}
-	onpointerover={handlePointerOver}
-	onpointerout={handlePointerOut}
-	onmousedown={handleMouseDown}
-	onmouseup={handleMouseUp}
-	onclick={handleClick}
-	onkeydown={handleKeydown}
-	onkeyup={handleKeyup}
-	onfocusin={handleFocusIn}
-	onfocusout={handleFocusOut}
-	onmouseover={handleMouseOver}
-	onmouseout={handleMouseOut}
-	{...forwardedProps ?? restProps}
->
-	{@render hostContent(host)}
-</div>
+{#snippet itemClient()}
+	<div
+		role="option"
+		id={view.sync ?? customId ?? `listbox-item-${id}`}
+		class={className ?? ''}
+		tabindex={view.tabIndex}
+		aria-selected={view.selected}
+		aria-disabled={view.disabled}
+		data-navigation-item={!disableFocusHandling || undefined}
+		data-item-id={id}
+		data-item-id-type={typeof id === 'number' ? 'number' : 'string'}
+		data-selected={view.selected || undefined}
+		data-disabled={view.disabled}
+		data-focused={view.focused}
+		data-focus-visible={view.focusVisible}
+		data-hovered={view.hovered}
+		data-pressed={view.pressed}
+		onpointerdown={handlePointerDown}
+		onpointerup={handlePointerUp}
+		onpointerover={handlePointerOver}
+		onpointerout={handlePointerOut}
+		onmousedown={handleMouseDown}
+		onmouseup={handleMouseUp}
+		onclick={handleClick}
+		onkeydown={handleKeydown}
+		onkeyup={handleKeyup}
+		onfocusin={handleFocusIn}
+		onfocusout={handleFocusOut}
+		onmouseover={handleMouseOver}
+		onmouseout={handleMouseOut}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet itemServer()}
+	<div
+		role="option"
+		id={customId ?? `listbox-item-${id}`}
+		class={className ?? ''}
+		tabindex={view.tabIndex}
+		aria-selected={view.selected}
+		aria-disabled={view.disabled}
+		data-navigation-item={!disableFocusHandling || undefined}
+		data-item-id={id}
+		data-item-id-type={typeof id === 'number' ? 'number' : 'string'}
+		data-selected={view.selected || undefined}
+		data-disabled={view.disabled}
+		data-focused={view.focused}
+		data-focus-visible={view.focusVisible}
+		data-hovered={view.hovered}
+		data-pressed={view.pressed}
+		{...serverRest(forwardedProps ?? restProps, OWN_PROPS)}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{@render render()}

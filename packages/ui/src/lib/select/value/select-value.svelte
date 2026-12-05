@@ -1,4 +1,15 @@
+<script lang="ts" module>
+	// The attributes that the value renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-select-value',
+		'data-placeholder'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { useSelectContext } from '../root/context.js';
 	import type { SelectValueProps, SelectValueRenderState } from '../types.js';
@@ -38,23 +49,60 @@
 		const texts = selectedKeys.map((key) => ctx.getLabel(key));
 		return listFormat ? listFormat.format(texts) : texts.join(', ');
 	});
-	const renderState = $derived<SelectValueRenderState>({
-		value: ctx.selectionMode === 'single' ? (selectedKeys[0] ?? null) : selectedKeys,
-		label,
-		placeholder: !hasSelection
-	});
+
+	// Renders the content and hands over the element before the template effect runs, where
+	// `sync` applies the props of the consumer by hand instead of with a spread (see `syncRest`).
+	// It is also the render state that the children get, read through getters.
+	let node: Element | null = null;
+	const host: ContentHost & RestOwner & SelectValueRenderState & { readonly sync: undefined } = {
+		rest: null,
+		get content() {
+			return (children ?? labelText) as ContentHost['content'];
+		},
+		connect(element) {
+			node = element;
+			// Gone for good, unless the same effect renders a new snippet right away.
+			if (!node && host.rest) queueMicrotask(() => node || stopRest(host));
+		},
+		get sync() {
+			if (node) syncRest(host, node, restProps, OWN_PROPS);
+			return undefined;
+		},
+		get value() {
+			return ctx.selectionMode === 'single' ? (selectedKeys[0] ?? null) : selectedKeys;
+		},
+		get label() {
+			return label;
+		},
+		get placeholder() {
+			return !hasSelection;
+		}
+	};
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? valueClient : valueServer;
 </script>
 
-<span
-	{...restProps}
-	{id}
-	class={className}
-	data-select-value="true"
-	data-placeholder={hasSelection ? undefined : 'true'}
->
-	{#if children}
-		{@render children(renderState)}
-	{:else}
-		{label}
-	{/if}
-</span>
+<!-- The text of the selection, when the value has no children. -->
+{#snippet labelText()}{label}{/snippet}
+
+{#snippet valueClient()}
+	<span
+		id={host.sync ?? id}
+		class={className}
+		data-select-value="true"
+		data-placeholder={hasSelection ? undefined : 'true'}>{@render hostContent(host)}</span
+	>
+{/snippet}
+
+{#snippet valueServer()}
+	<span
+		{...restProps}
+		{id}
+		class={className}
+		data-select-value="true"
+		data-placeholder={hasSelection ? undefined : 'true'}>{@render hostContent(host)}</span
+	>
+{/snippet}
+
+{@render render()}
