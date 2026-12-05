@@ -55,6 +55,8 @@
 				id={fruit.id}
 				textValue={fruit.name}
 				disabled={disabledKeys.includes(fruit.id)}
+				class="fruit-option"
+				data-fruit={fruit.id}
 			>
 				<!-- Nested content to exercise clicks landing on child elements -->
 				<span data-testid={`label-${fruit.id}`}>{fruit.name}</span>

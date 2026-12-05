@@ -24,7 +24,6 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
-	import { cn } from '../../utils/cn.js';
 	import { useNumberFieldContext } from '../root/context.js';
 
 	type NumberFieldGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class'> & {
@@ -67,7 +66,7 @@
 {#snippet groupClient()}
 	<div
 		role={host.sync ?? 'group'}
-		class={cn(className)}
+		class={className}
 		data-number-field-group="true"
 		data-disabled={numberField.isDisabled || undefined}
 		data-readonly={numberField.isReadOnly || undefined}
@@ -85,7 +84,7 @@
 	<div
 		{...restProps}
 		role="group"
-		class={cn(className)}
+		class={className}
 		data-number-field-group="true"
 		data-disabled={numberField.isDisabled || undefined}
 		data-readonly={numberField.isReadOnly || undefined}

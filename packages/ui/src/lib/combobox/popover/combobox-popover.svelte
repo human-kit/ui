@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { useComboBoxContext } from '../root/context.js';
-	import { Popover } from '../../popover/index.js';
+	// The panel without the modal behaviors (see `popover/content/modal.ts`): the list of a
+	// combobox is never modal, and its app does not carry them.
+	import PopoverRoot from '../../popover/root/popover-root.svelte';
+	import PopoverPanel from '../../popover/content/popover-content.svelte';
 	import { focusWithModality, type InputModality } from '../../primitives/input-modality.js';
 	import { containWheel } from '../../primitives/contain-wheel.js';
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
@@ -15,17 +18,22 @@
 	 * `role="dialog"` around the listbox failed axe `aria-dialog-name`.
 	 */
 	type ComboBoxPopoverProps = Omit<
-		ComponentProps<typeof Popover.Content>,
-		'open' | 'triggerRef' | 'onOpenChange' | 'children'
+		ComponentProps<typeof PopoverPanel>,
+		'open' | 'triggerRef' | 'onOpenChange' | 'children' | 'nonModal'
 	> & {
 		children?: Snippet;
+		/**
+		 * @deprecated The list of a combobox is never modal: a modal panel would hide the input
+		 * from a screen reader and keep the focus away from it. The prop has no effect.
+		 */
+		nonModal?: boolean;
 	};
 
 	let {
 		class: className = '',
 		children,
 		placement = 'bottom-start',
-		nonModal = true,
+		nonModal: _nonModal,
 		shouldCloseOnEscape = true,
 		shouldCloseOnBlur = true,
 		...contentProps
@@ -146,9 +154,9 @@
 	});
 </script>
 
-<Popover.Root open={ctx.isOpen} triggerRef={ctx.triggerRef} onOpenChange={handleOpenChange}>
-	<Popover.Content
-		{nonModal}
+<PopoverRoot open={ctx.isOpen} triggerRef={ctx.triggerRef} onOpenChange={handleOpenChange}>
+	<PopoverPanel
+		nonModal
 		{placement}
 		{shouldCloseOnEscape}
 		{shouldCloseOnBlur}
@@ -163,5 +171,5 @@
 		{#if children}
 			{@render children()}
 		{/if}
-	</Popover.Content>
-</Popover.Root>
+	</PopoverPanel>
+</PopoverRoot>

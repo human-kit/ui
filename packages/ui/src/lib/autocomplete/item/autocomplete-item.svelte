@@ -30,9 +30,21 @@
 		| 'onItemHoverStart'
 		| 'scrollOnFocus'
 		| 'isParentDisabled'
+		| 'forwardedProps'
 	>;
 
-	let { id, ...props }: AutocompleteItemProps = $props();
+	// The props of the inner item go to it by name, and the others (attributes, handlers) through
+	// `forwardedProps`: a spread would make each read of a prop of the item go through the merged
+	// object, on every item of the list.
+	let {
+		id,
+		textValue,
+		disabled,
+		class: className,
+		pressed,
+		children,
+		...props
+	}: AutocompleteItemProps = $props();
 
 	const ctx = useAutocompleteContext();
 
@@ -43,17 +55,15 @@
 		}
 	});
 
-	// Text value for filtering/display. Resolved from rendered content if omitted.
-	let resolvedTextValue = $state<string | null>(untrack(() => props.textValue ?? null));
-	const effectiveTextValue = $derived(resolvedTextValue ?? '');
-
-	$effect(() => {
-		if (props.textValue !== undefined) resolvedTextValue = props.textValue;
-	});
+	// Text value for filtering/display: the prop, else the one read from the rendered content.
+	// Seeded with the prop, so that the report of the mounted item writes the same value and
+	// invalidates nothing.
+	let resolvedTextValue = $state<string | null>(untrack(() => textValue ?? null));
+	const effectiveTextValue = () => textValue || resolvedTextValue || '';
 
 	// Plain functions rather than deriveds: each is cheap, and a derived per value per item is
 	// memory and mount time for a list that mounts every item at once.
-	const isDisabled = () => Boolean(props.disabled) || ctx.isDisabled;
+	const isDisabled = () => Boolean(disabled) || ctx.isDisabled;
 
 	// Visible when there is no query, filtering is disabled, the text value hasn't
 	// resolved yet (keep visible until mount resolves it), or the filter matches.
@@ -61,12 +71,24 @@
 	const isVisible = $derived(
 		ctx.isVirtualized ||
 			!ctx.inputValue.trim() ||
-			!effectiveTextValue ||
+			!effectiveTextValue() ||
 			ctx.filter === null ||
-			ctx.filter(effectiveTextValue, ctx.inputValue)
+			ctx.filter(effectiveTextValue(), ctx.inputValue)
 	);
 
-	const isFocused = () => ctx.focusedItemId === id;
+	// The props of the inner item, read through getters: Svelte keeps a derived for each prop of a
+	// component that is an expression, which is three signals per item.
+	const view = {
+		get customId() {
+			return `autocomplete-item-${ctx.instanceId}-${id}`;
+		},
+		get focused() {
+			return ctx.focusedItemId === id;
+		},
+		get focusVisible() {
+			return ctx.focusedItemId === id && ctx.isFocusVisible;
+		}
+	};
 
 	// Not reactive: only the registration below reads them.
 	let isRegistered = false;
@@ -107,10 +129,10 @@
 	// effect during the mount flush makes Svelte re-run the blocks that read it (Empty,
 	// Status) eagerly, once per item, which cost more than the items themselves. The effect
 	// then finds everything registered and only follows later changes.
-	untrack(() => syncRegistration(isVisible, isDisabled(), effectiveTextValue || String(id), id));
+	untrack(() => syncRegistration(isVisible, isDisabled(), effectiveTextValue() || String(id), id));
 
 	$effect(() => {
-		syncRegistration(isVisible, isDisabled(), effectiveTextValue || String(id), id);
+		syncRegistration(isVisible, isDisabled(), effectiveTextValue() || String(id), id);
 	});
 
 	function handleResolvedTextValue(label: string) {
@@ -149,12 +171,16 @@
 {#if isVisible}
 	<ListBoxItem
 		{id}
-		{...props}
-		textValue={props.textValue}
-		customId={`autocomplete-item-${ctx.instanceId}-${id}`}
+		{textValue}
+		{disabled}
+		class={className}
+		{pressed}
+		{children}
+		forwardedProps={props}
+		customId={view.customId}
 		disableFocusHandling={true}
-		isFocusedOverride={isFocused()}
-		isFocusVisibleOverride={isFocused() && ctx.isFocusVisible}
+		isFocusedOverride={view.focused}
+		isFocusVisibleOverride={view.focusVisible}
 		onItemSelect={handleSelect}
 		onResolvedTextValue={handleResolvedTextValue}
 		onItemHoverStart={handleHoverStart}
