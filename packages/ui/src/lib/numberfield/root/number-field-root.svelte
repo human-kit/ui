@@ -9,12 +9,13 @@
 		NUMBER_FIELD_VALUE_LESS_OR_EQUAL,
 		localize
 	} from '../../internal/localized-strings.js';
+	import { untrack } from 'svelte';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { NumberFieldInputState } from './context.js';
 
 	// The attributes that the root renders itself: a prop of the same name does not replace them.
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
 		'id',
-		'class',
 		'data-number-field-root',
 		'data-disabled',
 		'data-readonly',
@@ -37,6 +38,69 @@
 	const REQUIRED = 128;
 	const INVALID = 256;
 	const OUT_OF_RANGE = 512;
+
+	type FormState = { name?: string; value: string; disabled?: boolean };
+
+	/**
+	 * The element of the root, and the hidden input that carries the value in a form, after the
+	 * children, with a `name` only. The input is kept by hand in the template effect of the root,
+	 * as the rest props are, rather than with a block.
+	 *
+	 * The server renders the input after the children. Hydration goes through the children of the
+	 * server's markup before the template effect runs, and finds nothing after them: the server's
+	 * input steps out of the way when the element comes, and the template effect puts it back.
+	 */
+	class RootPart extends ElementPart {
+		#hidden: HTMLInputElement | null = null;
+		// The template effect has run: the children are in.
+		#ready = false;
+		readonly #form: () => FormState;
+
+		constructor(
+			props: Record<string | symbol, unknown>,
+			form: () => FormState,
+			bind: (element: HTMLElement | null) => void,
+			content: () => unknown
+		) {
+			super(props, OWN_PROPS, undefined, bind, content);
+			this.#form = form;
+		}
+
+		override get sync(): undefined {
+			this.#syncHidden(this.#form());
+			return super.sync;
+		}
+
+		override connect(element: Element | null, from?: Element) {
+			if (element && !this.#ready) {
+				this.#hidden = element.querySelector(':scope > [data-number-field-hidden-input]');
+				this.#hidden?.remove();
+			}
+			super.connect(element, from);
+			// New children empty the element first (see `hostContent`): the input goes back.
+			if (element && this.#ready) untrack(() => this.#syncHidden(this.#form()));
+		}
+
+		#syncHidden(form: FormState) {
+			const root = this.element;
+			if (!root) return;
+			this.#ready = true;
+			let hidden = this.#hidden;
+			if (!form.name) {
+				hidden?.remove();
+				return;
+			}
+			if (!hidden) {
+				hidden = this.#hidden = document.createElement('input');
+				hidden.type = 'hidden';
+				hidden.setAttribute('data-number-field-hidden-input', 'true');
+			}
+			if (hidden.parentNode !== root) root.appendChild(hidden);
+			hidden.name = form.name;
+			hidden.value = form.value;
+			hidden.disabled = !!form.disabled;
+		}
+	}
 
 	function normalizeValue(value: number | null | undefined): number | null {
 		return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -78,10 +142,9 @@
 
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
-	import { untrack, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementPart } from '../../primitives/element-part.js';
 	import { storeReader } from '../../internal/store-reader.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
@@ -145,7 +208,6 @@
 	// can mount hundreds of fields. The defaults live where the value is read.
 	let {
 		children,
-		class: className,
 		id,
 		value = $bindable(),
 		defaultValue,
@@ -180,10 +242,10 @@
 		initialValueProp === undefined ? initialDefaultValue : initialValueProp
 	);
 
-	let valueInternal = $state<number | null>(initialValue);
-	let lastPublishedValue = $state<number | null>(initialValue);
-	let inputValue = $state(formatNumberValue(initialValue, initialLocale, initialFormatOptions));
-	let inputState = $state<NumberFieldInputState>(initialValue === null ? 'empty' : 'synced');
+	let valueInternal = $state.raw<number | null>(initialValue);
+	let lastPublishedValue = $state.raw<number | null>(initialValue);
+	let inputValue = $state.raw(formatNumberValue(initialValue, initialLocale, initialFormatOptions));
+	let inputState = $state.raw<NumberFieldInputState>(initialValue === null ? 'empty' : 'synced');
 	// `FOCUSED`, `FOCUS_VISIBLE`, `FOCUS_WITHIN`, `SCRUBBING` and `INPUT_INVALID`.
 	let flags = $state(0);
 	// Not reactive: nothing renders from them, only the handlers read them.
@@ -532,36 +594,20 @@
 	// renders a spread. `BROWSER` is a constant of the build, read here so that a bundler drops
 	// the server copy.
 	// svelte-ignore state_referenced_locally
-	const host = new ElementPart(
+	const host = new RootPart(
 		restProps,
-		OWN_PROPS,
-		undefined,
+		() => ({ name, value: numberFieldContext.formValue, disabled }),
 		(node) => (rootRef = node),
-		() => content
+		() => children
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
 	// memoizes a call in an attribute with a derived of its own, one more per instance.
 	const render = BROWSER ? rootClient : rootServer;
 </script>
 
-{#snippet content()}
-	{#if name}
-		<input
-			type="hidden"
-			{name}
-			value={valueInternal === null ? '' : String(valueInternal)}
-			disabled={disabled || undefined}
-			data-number-field-hidden-input="true"
-		/>
-	{/if}
-
-	{@render children?.()}
-{/snippet}
-
 {#snippet rootClient()}
 	<div
 		id={host.sync ?? rootId}
-		class={className}
 		data-number-field-root="true"
 		data-disabled={(view & DISABLED) !== 0 || undefined}
 		data-readonly={(view & READONLY) !== 0 || undefined}
@@ -578,7 +624,6 @@
 	<div
 		{...restProps}
 		id={rootId}
-		class={className}
 		data-number-field-root="true"
 		data-disabled={(view & DISABLED) !== 0 || undefined}
 		data-readonly={(view & READONLY) !== 0 || undefined}
@@ -587,7 +632,15 @@
 		data-focus-within={(view & FOCUS_WITHIN) !== 0 || undefined}
 		data-scrubbing={(view & SCRUBBING) !== 0 || undefined}
 	>
-		{@render content()}
+		<!-- Without a block, which would leave its markers after the children: the client drops
+		     the input when there is no `name`. -->
+		{@render children?.()}<input
+			type="hidden"
+			{name}
+			value={numberFieldContext.formValue}
+			disabled={disabled || undefined}
+			data-number-field-hidden-input="true"
+		/>
 	</div>
 {/snippet}
 
