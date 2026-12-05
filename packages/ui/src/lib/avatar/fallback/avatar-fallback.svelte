@@ -48,7 +48,9 @@
 </script>
 
 <script lang="ts">
+	import { untrack, type Snippet } from 'svelte';
 	import { BROWSER } from 'esm-env';
+	import { renderWhile } from '../../primitives/render-while.svelte.js';
 	import type { AvatarFallbackProps } from '../types.js';
 	import { useAvatarContext } from '../root/context.js';
 
@@ -87,16 +89,37 @@
 		return () => clearTimeout(timer);
 	});
 
-	// The client renders the element without a spread; the server renders the same attributes
-	// with one. A client build drops the server copy.
-	const render = BROWSER ? clientFallback : serverSpan;
+	// While the image is not on the screen: at once on a failure, after `delay` while it loads.
+	const shown = () =>
+		avatar.status === 'error' || (avatar.status === 'loading' && (delayOf() <= 0 || delayPassed));
+
+	// The client renders the element without a spread, and without a block (see `renderWhile`);
+	// the server renders the same attributes with one. A client build drops the server copy.
+	function clientRender(anchor: Node) {
+		renderWhile(
+			anchor,
+			shown,
+			(before) =>
+				(clientFallback as unknown as (anchor: Node, part: () => FallbackPart) => void)(
+					before,
+					() => part
+				),
+			() => part.element,
+			// The server never loads the image: it shows the fallback unless a delay holds it back.
+			untrack(delayOf) <= 0
+		);
+	}
+
+	function serverRender(renderer: unknown) {
+		if (shown())
+			(serverSpan as unknown as (renderer: unknown, part: FallbackPart) => void)(renderer, part);
+	}
+
+	const render = (BROWSER ? clientRender : serverRender) as unknown as Snippet;
 </script>
 
 {#snippet clientFallback(part: FallbackPart)}
 	<span data-avatar-fallback="true">{@render syncedContent(part)}</span>
 {/snippet}
 
-<!-- Read by the block itself: a derived for one boolean costs more than it saves. -->
-{#if avatar.status === 'error' || (avatar.status === 'loading' && (delayOf() <= 0 || delayPassed))}
-	{@render render(part)}
-{/if}
+{@render render()}

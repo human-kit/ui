@@ -43,4 +43,52 @@ describe('Avatar, hydrated', () => {
 		expect(page.querySelector('[data-testid="image"]')?.getAttribute('src')).toBe(PIXEL);
 		expect(page.querySelector('[data-testid="fallback"]')).toBeNull();
 	});
+
+	it('takes the server fallback, and removes it, for an image that loaded before hydration', async () => {
+		const loaded = new Image();
+		loaded.src = PIXEL;
+		await loaded.decode();
+		const props = { src: PIXEL };
+		target = document.createElement('div');
+		target.innerHTML = await commands.renderOnServer(FIXTURE, props);
+		document.body.append(target);
+		const page = target;
+		expect(page.querySelector('[data-testid="fallback"]')).not.toBeNull();
+
+		const warn = vi.spyOn(console, 'warn');
+		try {
+			app = hydrate(AvatarTest, { target: page, props });
+			flushSync();
+			expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([]);
+		} finally {
+			warn.mockRestore();
+		}
+
+		await expect.poll(() => page.querySelector('[data-testid="image"]')).not.toBeNull();
+		expect(page.querySelector('[data-testid="fallback"]')).toBeNull();
+		expect(page.querySelector('[data-testid="fallback-tag"]')?.textContent).toBe('none');
+	});
+
+	it('shows a fallback that the server held back, once hydrated, for a missing image', async () => {
+		const props = { src: null, delay: 600 };
+		target = document.createElement('div');
+		target.innerHTML = await commands.renderOnServer(FIXTURE, props);
+		document.body.append(target);
+		const page = target;
+		expect(page.querySelector('[data-testid="fallback"]')).toBeNull();
+
+		const warn = vi.spyOn(console, 'warn');
+		try {
+			app = hydrate(AvatarTest, { target: page, props });
+			flushSync();
+			expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([]);
+		} finally {
+			warn.mockRestore();
+		}
+
+		const fallback = page.querySelector('[data-testid="fallback"]');
+		expect(fallback?.textContent?.trim()).toBe('AL');
+		expect(fallback?.parentElement).toBe(page.querySelector('[data-testid="root"]'));
+		expect(page.querySelector('[data-testid="fallback-tag"]')?.textContent).toBe('SPAN');
+	});
 });
