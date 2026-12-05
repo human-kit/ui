@@ -16,23 +16,25 @@
 
 	/** The `<img>`. It has no children: `bind:this` hands it over, after the template effect. */
 	class ImagePart extends ElementPart {
-		readonly #bind: (element: HTMLImageElement | null) => void;
-
 		constructor(
 			props: Record<string | symbol, unknown>,
 			bind: (element: HTMLImageElement | null) => void
 		) {
-			super(props, OWN_PROPS, { 'data-avatar-image': 'true' });
-			this.#bind = bind;
+			super(
+				props,
+				OWN_PROPS,
+				{ 'data-avatar-image': 'true' },
+				bind as (element: HTMLElement | null) => void
+			);
 		}
 
+		// `bind:this` hands the element over after the template effect: `connect` applies what
+		// that effect could not.
 		setElement(element: HTMLImageElement | null) {
 			if (element === this.element) return;
 			// A new `<img>` is a new element: what was applied went away with the old one.
 			if (this.rest) stopRest(this);
 			this.connect(element);
-			this.#bind(element);
-			if (element) void this.sync;
 		}
 
 		get attributes() {

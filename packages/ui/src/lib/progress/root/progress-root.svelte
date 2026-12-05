@@ -56,7 +56,6 @@
 	class ProgressState extends ProgressPart implements ProgressContext {
 		declare readonly props: RootProps;
 		readonly id: string;
-		#bind: (element: HTMLElement | null) => void;
 		#locale: (() => string | undefined) | undefined;
 		#labels = $state.raw<string[]>([]);
 
@@ -66,9 +65,8 @@
 			locale: Readable<string | undefined> | undefined,
 			bind: (element: HTMLElement | null) => void
 		) {
-			super(props, null, OWN_PROPS, { role: 'progressbar', 'data-progress-root': 'true' });
+			super(props, null, OWN_PROPS, { role: 'progressbar', 'data-progress-root': 'true' }, bind);
 			this.id = id;
-			this.#bind = bind;
 			this.#locale = locale && followLocale(locale);
 		}
 
@@ -81,11 +79,6 @@
 			attributes['aria-valuenow'] = this.value ?? undefined;
 			attributes['aria-valuetext'] = this.valueText;
 			return attributes;
-		}
-
-		override connect(element: Element | null) {
-			super.connect(element);
-			this.#bind(this.element);
 		}
 
 		get #raw() {

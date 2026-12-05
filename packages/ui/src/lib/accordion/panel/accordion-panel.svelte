@@ -20,7 +20,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { AccordionPanelProps } from '../types.js';
 	import { createCollapseTransition } from '../../primitives/collapse-transition.svelte.js';
 	import { useAccordionContext } from '../root/context.svelte.js';
@@ -74,13 +74,15 @@
 	}
 
 	// The client renders the panel without a spread, a binding or a block for its content (see
-	// `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
 	// so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => content,
-		() => restProps,
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
 		(node) => bindPanel(node as HTMLDivElement | null),
-		OWN_PROPS
+		() => content
 	);
 	const render = BROWSER ? panelClient : panelServer;
 </script>
@@ -102,7 +104,7 @@
 
 {#snippet panelClient()}
 	<div
-		id={host.sync(panelId())}
+		id={host.synced(panelId())}
 		role={region ? 'region' : undefined}
 		aria-labelledby={triggerId()}
 		hidden={(!open() && collapse.status !== 'ending') || undefined}

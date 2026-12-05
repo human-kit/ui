@@ -17,21 +17,14 @@
 
 	class FallbackPart extends ElementPart {
 		readonly #avatar: AvatarContext;
-		readonly #bind: (element: HTMLElement | null) => void;
 
 		constructor(
 			props: Record<string | symbol, unknown>,
 			avatar: AvatarContext,
 			bind: (element: HTMLElement | null) => void
 		) {
-			super(props, OWN_PROPS, { 'data-avatar-fallback': 'true' });
+			super(props, OWN_PROPS, { 'data-avatar-fallback': 'true' }, bind);
 			this.#avatar = avatar;
-			this.#bind = bind;
-		}
-
-		override connect(element: Element | null) {
-			super.connect(element);
-			this.#bind(this.element);
 		}
 
 		get attributes() {

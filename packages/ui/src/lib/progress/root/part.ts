@@ -18,9 +18,10 @@ export class ProgressPart extends ElementPart {
 		props: Record<string | symbol, unknown>,
 		progress: ProgressContext | null,
 		own: ReadonlySet<string | symbol>,
-		fixed: Record<string, string>
+		fixed: Record<string, string>,
+		bind?: (element: HTMLElement | null) => void
 	) {
-		super(props, own, fixed);
+		super(props, own, fixed, bind);
 		this.progress = progress ?? (this as unknown as ProgressContext);
 	}
 

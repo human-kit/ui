@@ -30,7 +30,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import {
 		ButtonInteraction,
 		FOCUSED,
@@ -205,23 +205,25 @@
 	}
 
 	// The client renders the trigger without a spread, a binding or a block for the children (see
-	// `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
 	// so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => children,
-		() => restProps,
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
 		(node) => {
 			buttonRef = node as HTMLButtonElement | null;
 			element = buttonRef;
 		},
-		OWN_PROPS
+		() => children
 	);
 	const render = BROWSER ? triggerClient : triggerServer;
 </script>
 
 {#snippet triggerClient()}
 	<button
-		id={host.sync(triggerId())}
+		id={host.synced(triggerId())}
 		type="button"
 		aria-expanded={open() ? 'true' : 'false'}
 		aria-controls={panelId()}

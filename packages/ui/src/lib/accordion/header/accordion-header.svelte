@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { AccordionHeaderProps } from '../types.js';
 	import { useAccordionContext } from '../root/context.svelte.js';
 	import { useAccordionItemContext } from '../item/context.js';
@@ -32,13 +32,15 @@
 	const disabled = () => accordion.isItemDisabled(item.value);
 
 	// The client renders the element without a spread, a binding or a block for the children
-	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
 	// read here so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => children,
-		() => restProps,
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
 		(node) => (element = node as typeof element),
-		OWN_PROPS
+		() => children
 	);
 	const render = BROWSER ? partClient : partServer;
 </script>
@@ -48,7 +50,7 @@
 		spread. -->
 	{#if level === 3}
 		<h3
-			class={host.sync(className)}
+			class={host.synced(className)}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -57,7 +59,7 @@
 		</h3>
 	{:else if level === 1}
 		<h1
-			class={host.sync(className)}
+			class={host.synced(className)}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -66,7 +68,7 @@
 		</h1>
 	{:else if level === 2}
 		<h2
-			class={host.sync(className)}
+			class={host.synced(className)}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -75,7 +77,7 @@
 		</h2>
 	{:else if level === 4}
 		<h4
-			class={host.sync(className)}
+			class={host.synced(className)}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -84,7 +86,7 @@
 		</h4>
 	{:else if level === 5}
 		<h5
-			class={host.sync(className)}
+			class={host.synced(className)}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}
@@ -93,7 +95,7 @@
 		</h5>
 	{:else if level === 6}
 		<h6
-			class={host.sync(className)}
+			class={host.synced(className)}
 			data-accordion-header="true"
 			data-open={open() || undefined}
 			data-disabled={disabled() || undefined}

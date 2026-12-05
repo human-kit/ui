@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { BROWSER } from 'esm-env';
-	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
-	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { ToggleGroupRootProps } from '../types.js';
 	import { createToggleGroupContext, setToggleGroupContext } from './context.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
@@ -104,29 +104,17 @@
 		});
 	}
 
-	// The element, its extra attributes and its content, in one object: the client renders the
-	// root without a spread and applies `restProps` by hand (see `syncRest`), from the template
-	// effect that sets its `id`; the content renders in the effect that hands over the element
-	// (see `hostContent`).
+	// The client renders the root without a spread, a binding or a block for its content (see
+	// `ElementPart`), and applies `restProps` from the template effect that sets its `id`.
 	const NO_OWN_PROPS: ReadonlySet<string | symbol> = new Set();
-	const host: ContentHost & RestOwner & { node: Element | null; readonly id: string } = {
-		rest: null,
-		// The element, not reactive: the template effect must not track the `element` prop.
-		node: null,
-		get content() {
-			return children as ContentHost['content'];
-		},
-		connect(node) {
-			host.node = node;
-			element = node as HTMLDivElement | null;
-			// Gone for good, unless the same effect renders a new snippet right away.
-			if (!node && host.rest) queueMicrotask(() => host.node || stopRest(host));
-		},
-		get id() {
-			if (host.node) syncRest(host, host.node, restProps, NO_OWN_PROPS);
-			return instanceId;
-		}
-	};
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		NO_OWN_PROPS,
+		undefined,
+		(node) => (element = node as HTMLDivElement | null),
+		() => children
+	);
 	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
 	const render = BROWSER ? groupClient : groupServer;
 
@@ -218,7 +206,7 @@
 	<!-- The group moves the focus between its toggles with the arrow keys (APG toolbar pattern). -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
-		id={host.id}
+		id={host.synced(instanceId)}
 		role="group"
 		aria-label={ariaLabel}
 		aria-labelledby={ariaLabelledby}

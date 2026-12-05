@@ -12,7 +12,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderOutputProps, SliderOutputRenderState } from '../types.js';
@@ -41,15 +41,11 @@
 	});
 	const renderState = $derived<SliderOutputRenderState>({ values: ctx.values, texts, text });
 
-	// The client renders the output without a spread (see `ElementHost`); the server renders a
+	// The client renders the output without a spread (see `ElementPart`); the server renders a
 	// spread. `BROWSER` is a constant of the build, read here so that a bundler drops the server
 	// copy.
-	const host = new ElementHost(
-		() => content,
-		() => restProps,
-		undefined,
-		OWN_PROPS
-	);
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => content);
 	const render = BROWSER ? outputClient : outputServer;
 </script>
 
@@ -65,7 +61,7 @@
 	<output
 		for={ctx.thumbInputIds.join(' ')}
 		aria-live="off"
-		class={host.sync(className)}
+		class={host.synced(className)}
 		data-slider-output="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}>{@render hostContent(host)}</output

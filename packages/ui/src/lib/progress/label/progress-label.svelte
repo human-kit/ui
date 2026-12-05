@@ -30,8 +30,8 @@
 			this.#unregister = this.progress.registerLabel(id);
 		}
 
-		override connect(element: Element | null) {
-			super.connect(element);
+		override connect(element: Element | null, from?: Element) {
+			super.connect(element, from);
 			if (element) {
 				if (!this.#unregister) untrack(() => this.#register(this.#id));
 			} else if (this.#unregister) {

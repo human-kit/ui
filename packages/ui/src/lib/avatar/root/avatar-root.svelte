@@ -16,7 +16,6 @@
 
 	/** The state of an avatar: the context of its parts, and the root element. */
 	class AvatarState extends ElementPart implements AvatarContext {
-		readonly #bind: (element: HTMLElement | null) => void;
 		readonly #group: AvatarGroupContext | undefined;
 		readonly #groupId: string;
 		#status = $state<AvatarStatus>('loading');
@@ -28,15 +27,9 @@
 			groupId: string,
 			bind: (element: HTMLElement | null) => void
 		) {
-			super(props, OWN_PROPS, { 'data-avatar-root': 'true' });
+			super(props, OWN_PROPS, { 'data-avatar-root': 'true' }, bind);
 			this.#group = group;
 			this.#groupId = groupId;
-			this.#bind = bind;
-		}
-
-		override connect(element: Element | null) {
-			super.connect(element);
-			this.#bind(this.element);
 		}
 
 		get attributes() {

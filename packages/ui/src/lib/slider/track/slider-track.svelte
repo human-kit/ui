@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderTrackProps } from '../types.js';
 
@@ -48,16 +48,18 @@
 	}
 
 	// The client renders the element without a spread, a binding or a block for the children
-	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
 	// read here so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => children,
-		() => restProps,
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
 		(node) => {
 			element = node as HTMLDivElement | null;
 			ctx.setTrackRef(element);
 		},
-		OWN_PROPS
+		() => children
 	);
 	const render = BROWSER ? partClient : partServer;
 </script>
@@ -66,7 +68,7 @@
 	<!-- A pointer press on the track moves a thumb; the keyboard works on the thumbs. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class={host.sync(className)}
+		class={host.synced(className)}
 		style={resolvedStyle}
 		data-slider-track="true"
 		data-orientation={ctx.orientation}

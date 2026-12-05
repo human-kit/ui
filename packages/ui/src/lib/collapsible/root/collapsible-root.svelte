@@ -11,7 +11,7 @@
 	import { untrack } from 'svelte';
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { CollapsibleRootProps } from '../types.js';
 	import { setCollapsibleContext, type CollapsibleContext } from './context.js';
 
@@ -73,20 +73,22 @@
 	context = collapsible;
 
 	// The client renders the root without a spread, a binding or a block for the children (see
-	// `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
 	// so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => children,
-		() => restProps,
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
 		(node) => (element = node as HTMLDivElement | null),
-		OWN_PROPS
+		() => children
 	);
 	const render = BROWSER ? rootClient : rootServer;
 </script>
 
 {#snippet rootClient()}
 	<div
-		id={host.sync(instanceId)}
+		id={host.synced(instanceId)}
 		class={className}
 		data-collapsible-root="true"
 		data-open={isOpen || undefined}

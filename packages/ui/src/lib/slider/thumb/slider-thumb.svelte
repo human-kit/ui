@@ -16,7 +16,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { SLIDER_MAXIMUM, SLIDER_MINIMUM, localize } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
@@ -240,17 +240,19 @@
 		focused: focused()
 	});
 
-	// The client renders the thumb without a spread or a binding (see `ElementHost`); the server
+	// The client renders the thumb without a spread or a binding (see `ElementPart`); the server
 	// renders a spread. `BROWSER` is a constant of the build, read here so that a bundler drops
 	// the server copy.
-	const host = new ElementHost(
-		() => content,
-		() => restProps,
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
 		(node) => {
 			thumbRef = node as HTMLDivElement | null;
 			element = thumbRef;
 		},
-		OWN_PROPS
+		() => content
 	);
 	const render = BROWSER ? thumbClient : thumbServer;
 </script>
@@ -293,7 +295,7 @@
 	<!-- The native input inside is the control; the element only starts a drag. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class={host.sync(className)}
+		class={host.synced(className)}
 		style={resolvedStyle()}
 		data-slider-thumb="true"
 		data-index={index}

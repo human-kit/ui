@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderFillProps } from '../types.js';
 
@@ -40,20 +40,16 @@
 	const resolvedStyle = $derived(`${positionStyle}${style ? ` ${style}` : ''}`);
 
 	// The client renders the element without a spread, a binding or a block for the children
-	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
 	// read here so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => children,
-		() => restProps,
-		undefined,
-		OWN_PROPS
-	);
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => children);
 	const render = BROWSER ? partClient : partServer;
 </script>
 
 {#snippet partClient()}
 	<div
-		class={host.sync(className)}
+		class={host.synced(className)}
 		style={resolvedStyle}
 		data-slider-fill="true"
 		data-orientation={ctx.orientation}

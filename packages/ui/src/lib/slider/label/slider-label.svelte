@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { useSliderContext } from '../root/context.js';
 	import type { SliderLabelProps } from '../types.js';
@@ -46,14 +46,10 @@
 	}
 
 	// The client renders the element without a spread, a binding or a block for the children
-	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
 	// read here so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => children,
-		() => restProps,
-		undefined,
-		OWN_PROPS
-	);
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => children);
 	const render = BROWSER ? partClient : partServer;
 </script>
 
@@ -63,7 +59,7 @@
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<span
 		{id}
-		class={host.sync(className)}
+		class={host.synced(className)}
 		data-slider-label="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}

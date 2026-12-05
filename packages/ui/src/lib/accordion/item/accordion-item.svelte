@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementHost } from '../../primitives/element-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { AccordionItemProps } from '../types.js';
 	import { useAccordionContext } from '../root/context.svelte.js';
 	import { setAccordionItemContext } from './context.js';
@@ -49,20 +49,22 @@
 	});
 
 	// The client renders the element without a spread, a binding or a block for the children
-	// (see `ElementHost`); the server renders a spread. `BROWSER` is a constant of the build,
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
 	// read here so that a bundler drops the server copy.
-	const host = new ElementHost(
-		() => children,
-		() => restProps,
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
 		(node) => (element = node as typeof element),
-		OWN_PROPS
+		() => children
 	);
 	const render = BROWSER ? partClient : partServer;
 </script>
 
 {#snippet partClient()}
 	<div
-		class={host.sync(className)}
+		class={host.synced(className)}
 		data-accordion-item="true"
 		data-accordion-value={String(value)}
 		data-accordion-value-type={typeof value}
