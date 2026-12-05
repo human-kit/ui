@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { announcePolite, clearAnnouncement } from '../../primitives/live-announcer.js';
 	import {
 		ButtonInteractionBase,
@@ -153,15 +153,18 @@
 		/** The props object that the component got, not a rest copy: reads skip a proxy. */
 		readonly props: ButtonProps;
 		readonly generatedId: string;
-		// The interaction flags, in a signal for a snippet that reads the render state. The
-		// template does not track it: a change applies its attributes right away (see `flags`),
-		// so a button whose props never change keeps no effect for its attributes at all.
+		// The interaction flags, in a signal for a snippet that reads the render state, and as a
+		// plain number for the attributes. Their effect does not track the flags: a change applies
+		// the attributes right away (see `flags`), so a button whose props never change keeps no
+		// effect for its attributes at all.
 		#flags = $state(0);
+		#bits = 0;
 		// What the element shows, to touch only what changed. -1: nothing applied yet.
 		#view = -1;
 		#id: string | undefined;
-		// The template renders `type="button"`.
+		// The template renders `type="button"`, and no `disabled`.
 		#type = 'button';
+		#disabled = false;
 		#pendingMessage = '';
 
 		constructor(props: ButtonProps, generatedId: string) {
@@ -174,7 +177,7 @@
 			return this.#flags;
 		}
 		set flags(next: number) {
-			this.#flags = next;
+			this.#flags = this.#bits = next;
 			const element = this.element;
 			if (element && this.#view !== -1) untrack(() => this.#apply(element));
 		}
@@ -216,31 +219,28 @@
 		}
 
 		/**
-		 * Applies the attributes of the button, and returns its `disabled` property. Read from the
-		 * template, which sets that property: the template effect then tracks every prop that the
-		 * attributes read, with one property in the template instead of a dozen attributes, each
-		 * with a cached value on the element. It does not track the flags (see `flags`).
+		 * Applies the attributes and the `disabled` property of the button. Called from one effect
+		 * (see `clientContent`), which then tracks every prop that they read, instead of a dozen
+		 * attributes in the template, each with a cached value on the element. It does not track
+		 * the flags (see `flags`).
 		 */
-		get sync(): boolean {
+		sync() {
 			const props = this.props;
 			const element = this.element;
-			if (element) {
-				const id = props.id ?? this.generatedId;
-				const type = this.typeFor(!!props.pending);
-				if (id !== this.#id) element.setAttribute('id', (this.#id = id));
-				if (type !== this.#type) element.setAttribute('type', (this.#type = type));
-				this.#apply(element);
-				syncRest(this, element, props, OWN_PROPS);
-			}
-			return !!props.disabled && !props.focusableWhenDisabled;
+			if (!element) return;
+			const id = props.id ?? this.generatedId;
+			const type = this.typeFor(!!props.pending);
+			const disabled = !!props.disabled && !props.focusableWhenDisabled;
+			if (id !== this.#id) element.setAttribute('id', (this.#id = id));
+			if (type !== this.#type) element.setAttribute('type', (this.#type = type));
+			if (disabled !== this.#disabled) element.disabled = this.#disabled = disabled;
+			this.#apply(element);
+			syncRest(this, element, props, OWN_PROPS);
 		}
 
 		/** Applies the state attributes, for the current props and flags. */
 		#apply(element: HTMLButtonElement) {
-			const view = viewOf(
-				untrack(() => this.#flags),
-				this.props
-			);
+			const view = viewOf(this.#bits, this.props);
 			const first = this.#view === -1;
 			const changed = first ? view : view ^ this.#view;
 			this.#view = view;
@@ -278,6 +278,23 @@
 	}
 
 	/**
+	 * The only child of the client `<button>`: its content, then the effect that applies its
+	 * attributes. A plain `$effect.pre` costs less to make than an attribute of the template, and
+	 * it does not set `disabled` on every button that mounts. Typed as a snippet, so that
+	 * `{@render}` takes it.
+	 */
+	const clientContent = ((anchor: Node, getState: () => ButtonState) => {
+		(hostContent as unknown as (anchor: Node, getState: () => ButtonState) => void)(
+			anchor,
+			getState
+		);
+		const button = getState();
+		$effect.pre(() => {
+			button.sync();
+		});
+	}) as unknown as Snippet<[ButtonState]>;
+
+	/**
 	 * The attributes that the server renders: the same that `sync` applies on the client. A
 	 * function rather than a getter, so that a client build drops it with the server snippet.
 	 */
@@ -302,7 +319,6 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { BROWSER } from 'esm-env';
 
@@ -366,7 +382,6 @@
 	<button
 		type="button"
 		data-button-root="true"
-		disabled={button.sync}
 		onclick={handleButtonEvent}
 		onkeydown={handleButtonEvent}
 		onkeyup={handleButtonEvent}
@@ -377,7 +392,7 @@
 		onmousedown={handleButtonEvent}
 		onmouseup={handleButtonEvent}
 		onfocusin={handleButtonEvent}
-		onfocusout={handleButtonEvent}>{@render hostContent(button)}</button
+		onfocusout={handleButtonEvent}>{@render clientContent(button)}</button
 	>
 {/snippet}
 

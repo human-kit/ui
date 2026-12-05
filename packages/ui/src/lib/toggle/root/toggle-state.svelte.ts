@@ -137,12 +137,15 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 	// effect for its attributes.
 	#flags = $state(0);
 	#current = $state(false);
+	// Plain copies of the two signals, which `sync` reads so that its effect does not track them.
+	#bits = 0;
+	#held = false;
 	// Set the first time `selected` has a value, after which the toggle follows it.
 	#synced: boolean;
 	// The value of `selected` when the toggle took the state over, for a `selected` without a
 	// binding to write: the toggle shows `#current` until the parent passes another value.
 	#base: unknown = FOLLOWS_PROP;
-	// While `sync` reads the view: the template effect does not track `#flags` and `#current`.
+	// While `sync` reads the view: it reads the plain copies (`#bits`, `#held`).
 	#untracked = false;
 	// Not reactive: nothing renders the key, only the handlers compare it.
 	#pressedKey: 'Enter' | 'Space' | null = null;
@@ -152,21 +155,23 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 	#id: string | undefined;
 	#value: string | undefined;
 	#tabindex: string | undefined;
+	// The template renders no `disabled`.
+	#disabled = false;
 
 	constructor(props: ToggleProps, generatedId: string) {
 		this.props = props;
 		this.generatedId = generatedId;
 		const initial = untrack(() => props.selected);
 		this.#synced = initial !== undefined;
-		this.#current = Boolean(initial ?? untrack(() => props.defaultSelected));
+		this.#current = this.#held = Boolean(initial ?? untrack(() => props.defaultSelected));
 	}
 
 	/** The hover, press and focus bits. */
 	get flags(): number {
-		return this.#untracked ? untrack(() => this.#flags) : this.#flags;
+		return this.#untracked ? this.#bits : this.#flags;
 	}
 	set flags(next: number) {
-		this.#flags = next;
+		this.#flags = this.#bits = next;
 		this.#refresh();
 	}
 
@@ -184,7 +189,7 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 
 	#isSelected(): boolean {
 		const selected = this.props.selected;
-		const current = this.#untracked ? untrack(() => this.#current) : this.#current;
+		const current = this.#untracked ? this.#held : this.#current;
 		if (this.#base !== FOLLOWS_PROP) {
 			if (Object.is(selected, this.#base)) return current;
 			// The parent passed another value: the toggle follows it again.
@@ -246,15 +251,16 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 	}
 
 	/**
-	 * Applies the attributes of the toggle, and returns its `disabled` property. Read from the
-	 * template, which sets that property: the template effect then tracks every prop (and state
-	 * of the group) that the attributes read.
+	 * Applies the attributes and the `disabled` property of the toggle. Called from one effect
+	 * (see `Toggle.Root`), which then tracks every prop (and state of the group) that they read.
 	 */
-	get sync(): boolean {
+	sync() {
 		const props = this.props;
 		const view = this.#shownView();
 		const element = this.element;
 		if (element) {
+			const disabled = (view & DISABLED) !== 0;
+			if (disabled !== this.#disabled) element.disabled = this.#disabled = disabled;
 			const id = props.id ?? this.generatedId;
 			if (id !== this.#id) element.setAttribute('id', (this.#id = id));
 			const value = props.value === undefined ? undefined : `${props.value}`;
@@ -266,7 +272,6 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 			this.#apply(element, view);
 			syncRest(this, element, props, OWN_PROPS);
 		}
-		return (view & DISABLED) !== 0;
 	}
 
 	/** Applies the attributes that follow the view. */
@@ -324,7 +329,7 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 		// Without a binding to write, the toggle holds the state until the parent passes another
 		// value, as a prop that a component assigns does.
 		if (!writeBindable(props, 'selected', nextSelected)) this.#base = selected;
-		this.#current = nextSelected;
+		this.#current = this.#held = nextSelected;
 		this.#refresh();
 		props.onChange?.(nextSelected);
 	}

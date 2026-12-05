@@ -1,21 +1,37 @@
 <script lang="ts" module>
-	import type { ToggleRenderState as RenderState } from './toggle-state.svelte.js';
+	import type { Snippet } from 'svelte';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ToggleState, type ToggleRenderState as RenderState } from './toggle-state.svelte.js';
 
 	export type ToggleRenderState = RenderState;
+
+	/**
+	 * The only child of the client `<button>`: its content, then the effect that applies its
+	 * attributes. A plain `$effect.pre` costs less to make than an attribute of the template, and
+	 * it does not set `disabled` on every toggle that mounts. Typed as a snippet, so that
+	 * `{@render}` takes it.
+	 */
+	const clientContent = ((anchor: Node, getState: () => ToggleState) => {
+		(hostContent as unknown as (anchor: Node, getState: () => ToggleState) => void)(
+			anchor,
+			getState
+		);
+		const toggle = getState();
+		$effect.pre(() => {
+			toggle.sync();
+		});
+	}) as unknown as Snippet<[ToggleState]>;
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { BROWSER } from 'esm-env';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import {
 		getGroupedToggleFactory,
 		getToggleGroupContext,
 		type ToggleGroupValue
 	} from '../../toggle-group/root/context.svelte.js';
 	import {
-		ToggleState,
 		handleToggleEvent,
 		serverToggleAttributes,
 		type ToggleProps
@@ -85,7 +101,6 @@
 	<button
 		type="button"
 		data-toggle-root="true"
-		disabled={toggle.sync}
 		onclick={handleToggleEvent}
 		onkeydown={handleToggleEvent}
 		onkeyup={handleToggleEvent}
@@ -96,7 +111,7 @@
 		onmousedown={handleToggleEvent}
 		onmouseup={handleToggleEvent}
 		onfocusin={handleToggleEvent}
-		onfocusout={handleToggleEvent}>{@render hostContent(toggle)}</button
+		onfocusout={handleToggleEvent}>{@render clientContent(toggle)}</button
 	>
 {/snippet}
 
