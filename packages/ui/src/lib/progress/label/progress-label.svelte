@@ -1,50 +1,48 @@
 <script lang="ts" module>
 	import { serverSpan } from '../../primitives/server-element.svelte';
 	import { untrack } from 'svelte';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { partContent } from '../root/part-content.svelte.js';
 	import type { ProgressContext } from '../root/context.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 
 	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'id', 'data-progress-label']);
 
 	// Registered during setup, so the bar has its name on its first render; `connect(null)`
-	// unregisters it, and `attributes` follows a new id.
+	// unregisters it, and `attributes` follows a new id. The root untracks what it writes.
 	class LabelPart extends ProgressPart {
 		readonly #generatedId: string;
-		#registeredId = '';
+		#id = '';
 		#unregister: (() => void) | null = null;
 
 		constructor(props: Record<string | symbol, unknown>, progress: ProgressContext, id: string) {
 			super(props, progress, OWN_PROPS, { 'data-progress-label': 'true' });
 			this.#generatedId = id;
-			untrack(() => this.#register(this.#id));
+			untrack(() => this.#register());
 		}
 
-		get #id() {
-			return (this.props.id as string | undefined) ?? this.#generatedId;
-		}
-
-		#register(id: string) {
-			this.#unregister?.();
-			this.#registeredId = id;
-			this.#unregister = this.progress.registerLabel(id);
+		/** Registers the id of the label, again when it changed, and returns it. */
+		#register() {
+			const id = (this.props.id as string | undefined) ?? this.#generatedId;
+			if (!this.#unregister || id !== this.#id) {
+				this.#unregister?.();
+				this.#id = id;
+				this.#unregister = this.progress.registerLabel(id);
+			}
+			return id;
 		}
 
 		override connect(element: Element | null, from?: Element) {
 			super.connect(element, from);
-			if (element) {
-				if (!this.#unregister) untrack(() => this.#register(this.#id));
-			} else if (this.#unregister) {
-				this.#unregister();
+			if (element) this.#register();
+			else {
+				this.#unregister?.();
 				this.#unregister = null;
 			}
 		}
 
 		override get attributes() {
 			const attributes = super.attributes;
-			const id = this.#id;
-			if (this.#unregister && id !== this.#registeredId) untrack(() => this.#register(id));
-			attributes.id = id;
+			attributes.id = this.#unregister ? this.#register() : this.#id;
 			return attributes;
 		}
 	}
@@ -67,24 +65,18 @@
 	const props: ProgressLabelProps = $props();
 
 	// svelte-ignore state_referenced_locally
-	const part = new LabelPart(props, useProgressContext('Progress.Label'), generatedId);
+	const part = new LabelPart(
+		props.valueOf() as Record<string | symbol, unknown>,
+		useProgressContext('Progress.Label'),
+		generatedId
+	);
 
-	// The root syncs the element of a part that it registered (see `PartRegistry`).
-	const render = BROWSER ? (part.registry ? clientLabel : syncedLabel) : serverSpan;
+	const render = BROWSER ? clientLabel : serverSpan;
 </script>
 
 {#snippet clientLabel(part: LabelPart)}
 	<span data-progress-label="true" data-orientation="horizontal" data-progressing="true"
-		>{@render hostContent(part)}</span
-	>
-{/snippet}
-
-{#snippet syncedLabel(part: LabelPart)}
-	<span
-		data-progress-label="true"
-		data-orientation="horizontal"
-		data-progressing="true"
-		data-sync={part.sync}>{@render hostContent(part)}</span
+		>{@render partContent(part)}</span
 	>
 {/snippet}
 

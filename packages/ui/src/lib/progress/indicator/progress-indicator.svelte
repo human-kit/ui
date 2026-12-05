@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import { serverDiv } from '../../primitives/server-element.svelte';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { partContent } from '../root/part-content.svelte.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 
 	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'style', 'data-progress-indicator']);
@@ -38,27 +38,20 @@
 	const props: ProgressIndicatorProps = $props();
 
 	// svelte-ignore state_referenced_locally
-	const part = new IndicatorPart(props, useProgressContext('Progress.Indicator'), OWN_PROPS, {
-		'data-progress-indicator': 'true'
-	});
-	// The root syncs the element of a part that it registered (see `PartRegistry`).
-	const render = BROWSER ? (part.registry ? clientIndicator : syncedIndicator) : serverDiv;
+	const part = new IndicatorPart(
+		props.valueOf() as Record<string | symbol, unknown>,
+		useProgressContext('Progress.Indicator'),
+		OWN_PROPS,
+		{
+			'data-progress-indicator': 'true'
+		}
+	);
+	const render = BROWSER ? clientIndicator : serverDiv;
 </script>
 
 {#snippet clientIndicator(part: IndicatorPart)}
 	<div data-progress-indicator="true" data-orientation="horizontal" data-progressing="true">
-		{@render hostContent(part)}
-	</div>
-{/snippet}
-
-{#snippet syncedIndicator(part: IndicatorPart)}
-	<div
-		data-progress-indicator="true"
-		data-orientation="horizontal"
-		data-progressing="true"
-		data-sync={part.sync}
-	>
-		{@render hostContent(part)}
+		{@render partContent(part)}
 	</div>
 {/snippet}
 

@@ -25,6 +25,46 @@ export function getProgressStatus(value: number | null, min: number, max: number
 	return clampProgressValue(value, min, max) >= max ? 'complete' : 'progressing';
 }
 
+// Languages whose locales write a whole percentage as Latin digits with `%` right after them,
+// and the regions where English writes "31 %" (with the ones near them, to be safe).
+const PLAIN_PERCENT_LANGUAGES = /^(?:en|he|id|it|ja|ko|nl|pl|pt|th|vi|zh)$/i;
+const SPACED_ENGLISH_REGIONS = /^(?:at|be|ch|de|dk|fi|nl|no|se|si|150)$/i;
+let defaultLocale: string | undefined;
+
+function writesPlainPercent(locale: string | undefined): boolean {
+	// The default locale comes from plural rules, which do not load the number data. Only a
+	// language with a script and a region of its own is taken: an extension (`-u-nu-arab`), a
+	// variant or a malformed tag goes to the formatter.
+	const match = /^([a-z]{2})(?:-(?:latn|hans|hant|jpan|kore))?(?:-([a-z]{2}|\d{3}))?$/i.exec(
+		locale ?? (defaultLocale ??= new Intl.PluralRules().resolvedOptions().locale)
+	);
+	return (
+		!!match &&
+		PLAIN_PERCENT_LANGUAGES.test(match[1]) &&
+		!(/^en$/i.test(match[1]) && SPACED_ENGLISH_REGIONS.test(match[2] ?? ''))
+	);
+}
+
+/**
+ * The text that the percent formatter of `locale` gives for `percent`, without building it,
+ * when that text can only be the digits and `%`; `undefined` when it cannot tell.
+ *
+ * A bar formats its value at mount, and the first number formatter of a page costs some 25 ms:
+ * the time the engine takes to load its number data. A whole percentage in a locale that writes
+ * "31%" needs none.
+ */
+export function formatPlainPercent(
+	percent: number,
+	locale: string | undefined
+): string | undefined {
+	return Number.isInteger(percent) &&
+		percent >= 0 &&
+		!Object.is(percent, -0) &&
+		writesPlainPercent(locale)
+		? `${percent}%`
+		: undefined;
+}
+
 // One object for every instance: the formatter cache finds it without serializing it.
 const PERCENT_FORMAT: Intl.NumberFormatOptions = Object.freeze({ style: 'percent' });
 
@@ -49,5 +89,9 @@ export function formatProgressValue(
 ): string {
 	if (value === null) return '';
 	if (format) return createFormatter(locale, format).format(clampProgressValue(value, min, max));
-	return createFormatter(locale, PERCENT_FORMAT).format(getProgressPercent(value, min, max) / 100);
+	const percent = getProgressPercent(value, min, max);
+	return (
+		formatPlainPercent(percent, locale) ??
+		createFormatter(locale, PERCENT_FORMAT).format(percent / 100)
+	);
 }

@@ -1,5 +1,114 @@
+<script lang="ts" module>
+	import type { Snippet } from 'svelte';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { serverDiv } from '../../primitives/server-element.svelte';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import { SVELTE_PROPS, ToastPart } from '../root/toast-part.js';
+	import type { ToastItem } from '../provider/toast-manager.svelte.js';
+
+	// The attributes of the template, kept out of the props that go to the element.
+	const FIXED = {
+		role: 'region',
+		tabindex: '-1',
+		'data-toast-viewport': 'true',
+		'data-hk-hide-outside-exempt': ''
+	};
+	const OWN_PROPS = new Set<string | symbol>([
+		...SVELTE_PROPS,
+		...Object.keys(FIXED),
+		'portal',
+		'style',
+		'aria-label',
+		'data-expanded',
+		'onpointerenter',
+		'onpointerleave',
+		'onpointerdown',
+		'onpointerup',
+		'onpointercancel',
+		'onfocusin',
+		'onfocusout',
+		'onkeydown'
+	]);
+
+	/**
+	 * A toast on the client: its item, the nodes around what it renders, and the effect root that
+	 * renders it.
+	 */
+	class MountedToast {
+		readonly start: Comment;
+		readonly end: Comment;
+		destroy: () => void = () => {};
+		readonly #list: () => readonly ToastItem[];
+		#item: ToastItem;
+
+		constructor(item: ToastItem, list: () => readonly ToastItem[], document: Document) {
+			this.#item = item;
+			this.#list = list;
+			this.start = document.createComment('');
+			this.end = document.createComment('');
+		}
+
+		/**
+		 * The item, read from the list of the manager: the toast then sees a change of its item in
+		 * the same update as the change of the list, as the rest of the stack does. The last one
+		 * stays while the toast goes.
+		 */
+		get item(): ToastItem {
+			const id = this.#item.id;
+			return (this.#item = this.#list().find((item) => item.id === id) ?? this.#item);
+		}
+
+		/** Moves the nodes of the toast before `next`. */
+		moveBefore(next: Node) {
+			const parent = next.parentNode as Node;
+			let node: Node | null = this.start;
+			while (node) {
+				const following: Node | null = node === this.end ? null : node.nextSibling;
+				parent.insertBefore(node, next);
+				node = following;
+			}
+		}
+
+		remove() {
+			this.destroy();
+			let node: Node | null = this.start;
+			while (node) {
+				const following: Node | null = node === this.end ? null : node.nextSibling;
+				node.parentNode?.removeChild(node);
+				node = following;
+			}
+		}
+	}
+
+	/** The region element, with the list of toasts that the server renders in it. */
+	class RegionPart extends ToastPart {
+		readonly toasts: () => readonly ToastItem[];
+
+		constructor(
+			props: Record<string | symbol, unknown>,
+			attributes: () => Record<string, unknown>,
+			bind: (element: HTMLElement | null) => void,
+			content: () => unknown,
+			toasts: () => readonly ToastItem[]
+		) {
+			super(props, OWN_PROPS, FIXED, attributes, bind, content);
+			this.toasts = toasts;
+		}
+	}
+
+	/** A live region: its element, for the announcements that go in it by hand. */
+	class LiveRegion implements ContentHost {
+		element: Element | null = null;
+		readonly content = undefined;
+		connect(element: Element | null) {
+			this.element = element;
+		}
+	}
+</script>
+
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
 	import {
 		TOAST_MULTIPLE_NOTIFICATIONS,
 		TOAST_NOTIFICATIONS,
@@ -8,13 +117,11 @@
 	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { Portal } from '../../portal/index.js';
-	import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE } from '../../primitives/aria-hide-outside.js';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
-	import { visuallyHiddenStyle } from '../../primitives/visually-hidden.js';
 	import { useToastProviderContext } from '../provider/context.js';
-	import type { ToastItem } from '../provider/toast-manager.svelte.js';
 	import type { ToastViewportProps } from '../types.js';
 
 	/**
@@ -32,22 +139,10 @@
 	 * focus is in it, while a tap holds it open, and while the tab is hidden. A toast that closes
 	 * while the user reads it is a toast the user did not read.
 	 */
-	let {
-		children,
-		class: className = '',
-		portal = true,
-		element = $bindable<HTMLDivElement | null>(null),
-		onpointerenter,
-		onpointerleave,
-		onpointerdown,
-		onpointerup,
-		onpointercancel,
-		onfocusin,
-		onfocusout,
-		onkeydown,
-		'aria-label': ariaLabelProp,
-		...restProps
-	}: ToastViewportProps = $props();
+	// `element` is named only to declare it bindable: `writeBindable` writes the binding.
+	let { element = $bindable(), ...props }: ToastViewportProps = $props();
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as ToastViewportProps & Record<string | symbol, unknown>;
 
 	const ctx = useToastProviderContext('Toast.Viewport');
 	const manager = ctx.manager;
@@ -69,18 +164,12 @@
 	// A toast on its way out is not one the user can act on: the name does not count it.
 	const count = $derived(manager.visibleToasts.filter((toast) => toast.status !== 'ending').length);
 	const ariaLabel = $derived.by(() => {
-		if (ariaLabelProp) return ariaLabelProp;
+		if (own['aria-label']) return own['aria-label'];
 		if (count === 1) return localize(locale, TOAST_ONE_NOTIFICATION);
 		if (count > 1) {
 			return localize(locale, TOAST_MULTIPLE_NOTIFICATIONS, { count });
 		}
 		return localize(locale, TOAST_NOTIFICATIONS);
-	});
-
-	$effect(() => {
-		element = regionRef;
-		ctx.setViewportElement(regionRef);
-		return () => ctx.setViewportElement(null);
 	});
 
 	// --- Announcements ------------------------------------------------------------------------
@@ -89,11 +178,9 @@
 	// same tick are two nodes, thus the live region reads both, and the same text twice when two
 	// toasts say the same. A message leaves the region after a while, or the next one would be a
 	// change of a text the screen reader already read.
-	type Announcement = { key: number; text: string };
 	const ANNOUNCEMENT_MS = 2000;
-	let announcementKey = 0;
-	let politeMessages = $state<Announcement[]>([]);
-	let assertiveMessages = $state<Announcement[]>([]);
+	const polite = new LiveRegion();
+	const assertive = new LiveRegion();
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a record of what was said, not state: nothing renders from it.
 	const announced = new Map<string, number>();
 
@@ -101,16 +188,14 @@
 		return [toast.title, toast.description].filter(Boolean).join('. ');
 	}
 
+	// A message is a node of its own, added by hand: nothing renders from it, and a list block
+	// for two live regions would be the heaviest code of the toast.
 	function announce(text: string, priority: 'low' | 'high') {
-		announcementKey += 1;
-		const entry = { key: announcementKey, text };
-		if (priority === 'high') assertiveMessages = [...assertiveMessages, entry];
-		else politeMessages = [...politeMessages, entry];
-		// By key, not by identity: the state holds a proxy of the entry, not the entry.
-		setTimeout(() => {
-			politeMessages = politeMessages.filter((candidate) => candidate.key !== entry.key);
-			assertiveMessages = assertiveMessages.filter((candidate) => candidate.key !== entry.key);
-		}, ANNOUNCEMENT_MS);
+		const region = (priority === 'high' ? assertive : polite).element;
+		if (!region) return;
+		const node = region.appendChild(region.ownerDocument.createElement('div'));
+		node.textContent = text;
+		setTimeout(() => node.remove(), ANNOUNCEMENT_MS);
 	}
 
 	$effect(() => {
@@ -147,7 +232,7 @@
 	function handlePointerDown(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
-		onpointerdown?.(event);
+		own.onpointerdown?.(event);
 		tapStart = null;
 		if (event.pointerType === 'mouse') return;
 		// A press on a button is a press: it must not spread the stack under the finger.
@@ -158,7 +243,7 @@
 	}
 
 	function handlePointerUp(event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onpointerup?.(event);
+		own.onpointerup?.(event);
 		const start = tapStart;
 		tapStart = null;
 		if (!start || start.id !== event.pointerId) return;
@@ -171,7 +256,7 @@
 	function handlePointerCancel(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
-		onpointercancel?.(event);
+		own.onpointercancel?.(event);
 		tapStart = null;
 	}
 
@@ -187,7 +272,7 @@
 	function handlePointerEnter(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
-		onpointerenter?.(event);
+		own.onpointerenter?.(event);
 		if (event.pointerType === 'touch') return;
 		ctx.setHovering(true);
 		syncTimers();
@@ -196,14 +281,14 @@
 	function handlePointerLeave(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
-		onpointerleave?.(event);
+		own.onpointerleave?.(event);
 		if (event.pointerType === 'touch') return;
 		ctx.setHovering(false);
 		syncTimers();
 	}
 
 	function handleFocusIn(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onfocusin?.(event);
+		own.onfocusin?.(event);
 		const target = event.target instanceof HTMLElement ? event.target : null;
 		// A press on a button in a toast is a press, not a visit: the timers keep going.
 		if (!shouldShowFocusVisible(target)) return;
@@ -216,7 +301,7 @@
 	}
 
 	function handleFocusOut(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onfocusout?.(event);
+		own.onfocusout?.(event);
 		const related = event.relatedTarget;
 		if (related instanceof Node && regionRef?.contains(related)) return;
 		ctx.setFocused(false);
@@ -306,7 +391,7 @@
 	// back to where the focus was. The region is at the end of the body, and the page after it is
 	// nothing.
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onkeydown?.(event);
+		own.onkeydown?.(event);
 		if (event.defaultPrevented || event.key !== 'Tab' || !regionRef) return;
 		const tabbables = getFocusableElements(regionRef);
 		if (tabbables.length === 0) return;
@@ -344,51 +429,161 @@
 		const front = manager.stackedToasts[0];
 		return front ? (ctx.heights.get(front.id) ?? null) : null;
 	});
-	const exemptAttribute = { [HIDE_OUTSIDE_EXEMPT_ATTRIBUTE]: '' };
+
+	const region = new RegionPart(
+		own,
+		() => ({
+			'aria-label': ariaLabel,
+			class: own.class,
+			style: `--toast-frontmost-height: ${frontmostHeight === null ? '' : `${frontmostHeight}px`};${own.style ? ` ${own.style}` : ''}`,
+			'data-expanded': ctx.expanded || undefined
+		}),
+		(node) => {
+			regionRef = node as HTMLDivElement | null;
+			writeBindable(own, 'element', node);
+			ctx.setViewportElement(node);
+		},
+		() => (BROWSER ? clientToasts : serverToasts),
+		() => manager.toasts
+	);
+
+	// The toasts, each one rendered in an effect root of its own between two comments, which move
+	// it when the order changes: a list block, which a viewport is the only part to need, would
+	// be the heaviest code of the toast.
+	function clientToasts(anchor: Node) {
+		const region = anchor.parentNode as Element;
+		const document = region.ownerDocument;
+		// After a server render, the region holds the toasts of the server: the client renders its
+		// own in their place.
+		region.textContent = '';
+		const end = region.appendChild(document.createComment(''));
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping: nothing renders from it.
+		const mounted = new Map<string, MountedToast>();
+		let snippet: Snippet<[ToastItem]> | undefined;
+
+		$effect(() => {
+			const list = manager.toasts;
+			const children = own.children;
+			untrack(() => {
+				// A different snippet renders every toast anew.
+				if (children !== snippet) {
+					for (const toast of mounted.values()) toast.remove();
+					mounted.clear();
+					snippet = children;
+				}
+				// The toasts that left go first: the order below then moves no toast that stays, and a
+				// node that moves loses the motion it plays.
+				const ids = new Set(list.map((item) => item.id));
+				for (const [id, toast] of mounted) {
+					if (ids.has(id)) continue;
+					toast.remove();
+					mounted.delete(id);
+				}
+				const added: MountedToast[] = [];
+				// From the last to the first, each one before the one after it.
+				let next: Node = end;
+				for (let index = list.length - 1; index >= 0; index--) {
+					const item = list[index];
+					let toast = mounted.get(item.id);
+					if (!toast) {
+						toast = new MountedToast(item, () => manager.toasts, document);
+						region.insertBefore(toast.start, next);
+						region.insertBefore(toast.end, next);
+						mounted.set(item.id, toast);
+						added.push(toast);
+					} else if (toast.end.nextSibling !== next) {
+						toast.moveBefore(next);
+					}
+					next = toast.start;
+				}
+				if (added.length > 0) renderToasts(added, children);
+			});
+		});
+
+		$effect(() => () => {
+			for (const toast of mounted.values()) toast.remove();
+			mounted.clear();
+		});
+	}
+
+	// The roots of the new toasts go in one root of their own. A root made in an effect leaves
+	// the effect when it runs again, and two such roots side by side would still point at each
+	// other; this one root per run is the only child of the effect. The toasts in it never leave:
+	// each one is destroyed on its own.
+	function renderToasts(added: MountedToast[], snippet: Snippet<[ToastItem]>) {
+		let count = added.length;
+		const destroyGroup = $effect.root(() => {
+			for (const toast of added) {
+				const destroy = $effect.root(() => {
+					(snippet as unknown as (anchor: Comment, item: () => ToastItem) => void)(
+						toast.end,
+						() => toast.item
+					);
+				});
+				toast.destroy = () => {
+					destroy();
+					if (--count === 0) destroyGroup();
+				};
+			}
+		});
+	}
+
+	const renderRegion = BROWSER ? clientRegion : serverDiv;
 </script>
 
-{#snippet viewport()}
-	<div role="status" aria-live="polite" aria-relevant="additions" style={visuallyHiddenStyle}>
-		{#each politeMessages as message (message.key)}
-			<div>{message.text}</div>
-		{/each}
+<!-- Out of the component, thus a client build drops it with the list block it needs. -->
+{#snippet serverToasts(region: RegionPart)}
+	{#each region.toasts() as toast (toast.id)}
+		{@render (region.props.children as Snippet<[ToastItem]>)(toast)}
+	{/each}
+{/snippet}
+
+{#snippet clientRegion(part: RegionPart)}
+	<!-- The handlers watch the toasts in the region: hover, focus and taps pause their timers. -->
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<div
+		role="region"
+		tabindex="-1"
+		data-toast-viewport="true"
+		data-hk-hide-outside-exempt=""
+		onpointerenter={handlePointerEnter}
+		onpointerleave={handlePointerLeave}
+		onpointerdown={handlePointerDown}
+		onpointerup={handlePointerUp}
+		onpointercancel={handlePointerCancel}
+		onfocusin={handleFocusIn}
+		onfocusout={handleFocusOut}
+		onkeydown={handleKeyDown}
+	>
+		{@render syncedContent(part)}
 	</div>
-	<div role="alert" aria-live="assertive" aria-relevant="additions" style={visuallyHiddenStyle}>
-		{#each assertiveMessages as message (message.key)}
-			<div>{message.text}</div>
-		{/each}
+{/snippet}
+
+<!-- The style of the live regions is `visuallyHiddenStyle`, written out: a literal is part of the
+     template, and Svelte sets nothing for it at mount. -->
+{#snippet viewport()}
+	<div
+		role="status"
+		aria-live="polite"
+		aria-relevant="additions"
+		style="position:fixed;top:0;left:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;"
+	>
+		{@render hostContent(polite)}
+	</div>
+	<div
+		role="alert"
+		aria-live="assertive"
+		aria-relevant="additions"
+		style="position:fixed;top:0;left:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;"
+	>
+		{@render hostContent(assertive)}
 	</div>
 	{#if manager.toasts.length > 0}
-		<div
-			{...restProps}
-			{...exemptAttribute}
-			bind:this={regionRef}
-			role="region"
-			tabindex="-1"
-			aria-label={ariaLabel}
-			class={className}
-			style="--toast-frontmost-height: {frontmostHeight === null
-				? ''
-				: `${frontmostHeight}px`};{restProps.style ? ` ${restProps.style}` : ''}"
-			data-toast-viewport="true"
-			data-expanded={ctx.expanded || undefined}
-			onpointerenter={handlePointerEnter}
-			onpointerleave={handlePointerLeave}
-			onpointerdown={handlePointerDown}
-			onpointerup={handlePointerUp}
-			onpointercancel={handlePointerCancel}
-			onfocusin={handleFocusIn}
-			onfocusout={handleFocusOut}
-			onkeydown={handleKeyDown}
-		>
-			{#each manager.toasts as toast (toast.id)}
-				{@render children(toast)}
-			{/each}
-		</div>
+		{@render renderRegion(region)}
 	{/if}
 {/snippet}
 
-{#if portal}
+{#if own.portal ?? true}
 	<Portal>{@render viewport()}</Portal>
 {:else}
 	{@render viewport()}

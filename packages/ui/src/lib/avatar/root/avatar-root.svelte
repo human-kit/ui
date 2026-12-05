@@ -1,11 +1,17 @@
 <script lang="ts" module>
 	import { serverSpan } from '../../primitives/server-element.svelte';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import type { AvatarGroupContext } from '../group/context.js';
 	import type { AvatarContext, AvatarStatus } from './context.js';
 
+	// The names of Svelte too: the root reads the props object itself (see `Button.Root`).
 	const OWN_PROPS = new Set<string | symbol>([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'element',
 		'children',
 		'class',
 		'onStatusChange',
@@ -88,7 +94,9 @@
 	 * In an `Avatar.Group`, it takes a place in the order, and it renders nothing past the
 	 * `max` of the group: a hidden avatar loads no image.
 	 */
-	let { element = $bindable<HTMLSpanElement | null>(null), ...props }: AvatarRootProps = $props();
+	// `element` is named only to declare it bindable: `writeBindable` writes the binding, and
+	// Svelte makes no prop signal for it.
+	let { element = $bindable(), ...props }: AvatarRootProps = $props();
 
 	// Registered at creation, not in an effect: the place in the group must be known before the
 	// first render, or an avatar past the limit would paint once and go.
@@ -100,11 +108,9 @@
 	}
 
 	// svelte-ignore state_referenced_locally
-	const avatar = new AvatarState(
-		props,
-		group,
-		groupId,
-		(node) => (element = node as HTMLSpanElement | null)
+	const own = props.valueOf() as Record<string | symbol, unknown>;
+	const avatar = new AvatarState(own, group, groupId, (node) =>
+		writeBindable(own, 'element', node)
 	);
 	setAvatarContext(avatar);
 
@@ -115,7 +121,7 @@
 </script>
 
 {#snippet clientRoot(state: AvatarState)}
-	<span data-avatar-root="true" data-sync={state.sync}>{@render hostContent(state)}</span>
+	<span data-avatar-root="true">{@render syncedContent(state)}</span>
 {/snippet}
 
 {#snippet groupedRoot(state: AvatarState)}

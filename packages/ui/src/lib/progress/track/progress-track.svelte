@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import { serverDiv } from '../../primitives/server-element.svelte';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { partContent } from '../root/part-content.svelte.js';
 	import { ProgressPart, PART_PROPS, TEMPLATE_STATE } from '../root/part.js';
 
 	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'style', 'data-progress-track']);
@@ -36,11 +36,15 @@
 	const props: ProgressTrackProps = $props();
 
 	// svelte-ignore state_referenced_locally
-	const part = new TrackPart(props, useProgressContext('Progress.Track'), OWN_PROPS, {
-		'data-progress-track': 'true'
-	});
-	// The root syncs the element of a part that it registered (see `PartRegistry`).
-	const render = BROWSER ? (part.registry ? clientTrack : syncedTrack) : serverDiv;
+	const part = new TrackPart(
+		props.valueOf() as Record<string | symbol, unknown>,
+		useProgressContext('Progress.Track'),
+		OWN_PROPS,
+		{
+			'data-progress-track': 'true'
+		}
+	);
+	const render = BROWSER ? clientTrack : serverDiv;
 </script>
 
 {#snippet clientTrack(part: TrackPart)}
@@ -50,19 +54,7 @@
 		data-progressing="true"
 		style="position: relative; overflow: hidden;"
 	>
-		{@render hostContent(part)}
-	</div>
-{/snippet}
-
-{#snippet syncedTrack(part: TrackPart)}
-	<div
-		data-progress-track="true"
-		data-orientation="horizontal"
-		data-progressing="true"
-		style="position: relative; overflow: hidden;"
-		data-sync={part.sync}
-	>
-		{@render hostContent(part)}
+		{@render partContent(part)}
 	</div>
 {/snippet}
 

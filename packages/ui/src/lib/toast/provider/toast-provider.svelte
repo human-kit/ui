@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import type { ToastProviderProps } from '../types.js';
 	import { setToastProviderContext, type ToastProviderContext } from './context.js';
 	import {
@@ -16,23 +17,23 @@
 	 * `bind:manager` for the page, and on `useToastManager()` for a component under the provider.
 	 * Give `manager` to share one list between two providers, such as an app and a dialog in it.
 	 */
-	let {
-		timeout = DEFAULT_TOAST_TIMEOUT,
-		limit = DEFAULT_TOAST_LIMIT,
-		manager: managerProp = $bindable(),
-		children
-	}: ToastProviderProps = $props();
+	// `manager` is named only to declare it bindable: `writeBindable` writes the binding, and
+	// Svelte makes no prop signal for it.
+	let { manager: managerProp = $bindable(), ...props }: ToastProviderProps = $props();
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as ToastProviderProps & Record<string | symbol, unknown>;
+	const timeout = () => own.timeout ?? DEFAULT_TOAST_TIMEOUT;
+	const limit = () => own.limit ?? DEFAULT_TOAST_LIMIT;
 
 	const manager: InternalToastManager = untrack(
 		() =>
-			(managerProp as InternalToastManager | undefined) ??
-			createToastManager({ timeout: () => timeout, limit: () => limit })
+			(own.manager as InternalToastManager | undefined) ?? createToastManager({ timeout, limit })
 	);
-	managerProp = manager;
+	if (own.manager !== manager) writeBindable(own, 'manager', manager);
 
 	// A new limit takes effect on the toasts that are already there.
 	$effect(() => {
-		void limit;
+		void limit();
 		untrack(() => manager.syncLimit());
 	});
 
@@ -98,4 +99,4 @@
 	setToastProviderContext(context);
 </script>
 
-{@render children?.()}
+{@render own.children?.()}

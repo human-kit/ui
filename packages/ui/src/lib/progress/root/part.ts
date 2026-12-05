@@ -2,7 +2,12 @@ import { untrack } from 'svelte';
 import { ElementPart } from '../../primitives/element-part.js';
 import type { ProgressContext } from './context.js';
 
+// The props that every part handles itself. The names of Svelte are among them: a part reads
+// the props object itself, not a rest copy (see `Button.Root`), which costs a proxy per part.
 export const PART_PROPS = [
+	'$$slots',
+	'$$events',
+	'$$legacy',
 	'children',
 	'class',
 	'data-orientation',
@@ -20,12 +25,6 @@ export type PartRegistry = {
 	registerPart: (part: ElementPart) => void;
 	unregisterPart: (part: ElementPart) => void;
 };
-
-/** The registry of a context made by `Progress.Root`; `undefined` for a context made elsewhere. */
-export function partRegistry(progress: ProgressContext): PartRegistry | undefined {
-	const registry = progress as ProgressContext & Partial<PartRegistry>;
-	return registry.registerPart ? (registry as PartRegistry) : undefined;
-}
 
 /**
  * The state attributes that the client template of every part has (`data-orientation="horizontal"
@@ -51,7 +50,9 @@ export class ProgressPart extends ElementPart {
 	) {
 		super(props, own, fixed, bind);
 		this.progress = progress ?? (this as unknown as ProgressContext);
-		this.registry = progress ? partRegistry(progress) : undefined;
+		// The registry of a context made by `Progress.Root`; none for a context made elsewhere.
+		const registry = progress as (ProgressContext & Partial<PartRegistry>) | null;
+		this.registry = registry?.registerPart ? (registry as PartRegistry) : undefined;
 	}
 
 	override connect(element: Element | null, from?: Element) {
