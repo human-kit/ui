@@ -78,7 +78,7 @@
 
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
-	import { get } from 'svelte/store';
+	import { fromStore, get } from 'svelte/store';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
@@ -184,11 +184,10 @@
 		if (next !== flags) flags = next;
 	}
 
-	// A field with no `LocaleProvider` above it reads no store: a subscription per field buys
-	// nothing then.
-	const readLocale = localeStore
-		? () => resolveNumberFieldLocale($localeStore)
-		: () => resolveNumberFieldLocale(undefined);
+	// Read through `fromStore` rather than `$localeStore`: the `$` syntax costs every field an
+	// effect, also without a `LocaleProvider`, where there is no store at all.
+	const localeFromContext = localeStore ? fromStore(localeStore) : undefined;
+	const readLocale = () => resolveNumberFieldLocale(localeFromContext?.current);
 	const resolvedLocale = $derived(readLocale());
 	const formattedValue = $derived(formatNumberValue(valueInternal, resolvedLocale, formatOptions));
 
