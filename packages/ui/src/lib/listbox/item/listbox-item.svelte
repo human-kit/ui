@@ -8,10 +8,10 @@
 
 	let pointerPressOwner: PointerPressOwner | null = null;
 
-	// The attributes that the item renders itself: a prop of the same name does not replace them
-	// (see `syncRest`). A handler of the consumer runs as a listener of its own, next to the one
-	// of the item.
-	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+	// The attributes that the item renders itself. A prop of the same name replaces one, as the
+	// spread after them did (see `syncOver`). A handler of the consumer runs as a listener of its
+	// own, next to the one of the item.
+	const OWN_PROPS: ReadonlySet<string> = new Set([
 		'role',
 		'id',
 		'class',
@@ -70,12 +70,7 @@
 	import { useListBoxContext } from '../root/context.js';
 	import { onMount, untrack } from 'svelte';
 	import { BROWSER } from 'esm-env';
-	import {
-		serverRest,
-		stopRest,
-		syncRest,
-		type RestOwner
-	} from '../../primitives/rest-props.svelte.js';
+	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import {
 		focusWithModality,
@@ -187,7 +182,7 @@
 	// the block of a `{@render}` (see `hostContent`). The props of the consumer go to the
 	// element by hand, not with a spread (see `syncRest`): a spread is an attribute effect per
 	// item that diffs every attribute and handler on each change.
-	const host: ContentHost & RestOwner = {
+	const host: ContentHost & OverOwner = {
 		rest: null,
 		get content() {
 			return children;
@@ -228,9 +223,12 @@
 	// What the template renders, read through getters: Svelte keeps a derived for each function
 	// call in a template, which is nine signals per item for values that are cheap to compute.
 	const view = {
-		/** Applies the props of the consumer; read in the template effect of the element. */
+		/**
+		 * Applies the props of the consumer; read last in the template effect of the element, so
+		 * that a prop replaces the attribute of the same name that the template just set.
+		 */
 		get sync() {
-			if (connected) syncRest(host, elementRef, forwardedProps ?? restProps, OWN_PROPS);
+			if (connected) syncOver(host, elementRef, forwardedProps ?? restProps, OWN_PROPS);
 			return undefined;
 		},
 		get tabIndex() {
@@ -671,7 +669,7 @@
 {#snippet itemClient()}
 	<div
 		role="option"
-		id={view.sync ?? customId ?? `listbox-item-${id}`}
+		id={customId ?? `listbox-item-${id}`}
 		class={className ?? ''}
 		tabindex={view.tabIndex}
 		aria-selected={view.selected}
@@ -684,7 +682,7 @@
 		data-focused={view.focused}
 		data-focus-visible={view.focusVisible}
 		data-hovered={view.hovered}
-		data-pressed={view.pressed}
+		data-pressed={view.sync ?? view.pressed}
 		onpointerdown={handlePointerDown}
 		onpointerup={handlePointerUp}
 		onpointerover={handlePointerOver}
@@ -720,7 +718,7 @@
 		data-focus-visible={view.focusVisible}
 		data-hovered={view.hovered}
 		data-pressed={view.pressed}
-		{...serverRest(forwardedProps ?? restProps, OWN_PROPS)}
+		{...forwardedProps ?? restProps}
 	>
 		{@render hostContent(host)}
 	</div>

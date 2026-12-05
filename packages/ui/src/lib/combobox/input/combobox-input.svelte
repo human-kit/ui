@@ -4,13 +4,25 @@
 	const FOCUSED = 2;
 	const FOCUS_VISIBLE = 4;
 
-	// The attributes that the input renders after the props of the consumer: a prop of the same
-	// name does not replace them. The ones that it renders before them (`role`, `autocomplete`,
-	// the ARIA of the list...) are defaults that a prop replaces.
-	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+	// The attributes that the input renders before the props of the consumer, as its spread did:
+	// defaults that a prop of the same name replaces (see `syncOver`).
+	const DEFAULTS: ReadonlySet<string> = new Set([
+		'role',
+		'aria-autocomplete',
 		'aria-expanded',
+		'aria-haspopup',
 		'aria-controls',
 		'aria-activedescendant',
+		'autocomplete',
+		'data-1p-ignore',
+		'data-lpignore',
+		'data-form-type'
+	]);
+
+	// Those, and the attributes that the input renders after the props: a prop of the same name
+	// does not replace these.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		...DEFAULTS,
 		'value',
 		'aria-readonly',
 		'aria-required',
@@ -29,7 +41,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
 	import { BROWSER } from 'esm-env';
-	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
+	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { getComboBoxTagDomId, useComboBoxContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -102,6 +114,7 @@
 		inputRef = node;
 		if (!node) {
 			stopRest(rest);
+			rest.over = null;
 			return;
 		}
 		ctx.setInputRef(node);
@@ -226,11 +239,17 @@
 	}
 
 	// The props of the consumer go to the input by hand instead of with a spread (see
-	// `syncRest`), once `bind:this` handed the element over. They replace the defaults that the
-	// template renders, as the spread did; the dynamic ones read the prop in the template.
-	const rest: RestOwner = { rest: null };
+	// `syncOver`): once `bind:this` handed the element over, and then last in the template
+	// effect, after the defaults that a prop replaces.
+	const rest: OverOwner & { readonly sync: undefined } = {
+		rest: null,
+		get sync() {
+			if (inputRef) syncOver(rest, inputRef, restProps, OWN_PROPS, DEFAULTS);
+			return undefined;
+		}
+	};
 	$effect(() => {
-		if (inputRef) syncRest(rest, inputRef, restProps, OWN_PROPS);
+		void rest.sync;
 	});
 
 	const invalidValue = () => Boolean(invalid || isAriaInvalidValue(ariaInvalidProp));
@@ -255,20 +274,14 @@
 	<input
 		role="combobox"
 		aria-autocomplete="list"
-		aria-expanded={'aria-expanded' in restProps ? restProps['aria-expanded'] : ctx.isOpen}
+		aria-expanded={ctx.isOpen}
 		aria-haspopup="listbox"
-		aria-controls={'aria-controls' in restProps
-			? restProps['aria-controls']
-			: ctx.isOpen
-				? `combobox-listbox-${ctx.instanceId}`
+		aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
+		aria-activedescendant={ctx.focusedTagId !== null
+			? getComboBoxTagDomId(ctx.instanceId, ctx.focusedTagId)
+			: ctx.focusedItemId !== null
+				? `combobox-item-${ctx.instanceId}-${ctx.focusedItemId}`
 				: undefined}
-		aria-activedescendant={'aria-activedescendant' in restProps
-			? restProps['aria-activedescendant']
-			: ctx.focusedTagId !== null
-				? getComboBoxTagDomId(ctx.instanceId, ctx.focusedTagId)
-				: ctx.focusedItemId !== null
-					? `combobox-item-${ctx.instanceId}-${ctx.focusedItemId}`
-					: undefined}
 		autocomplete="new-password"
 		data-1p-ignore
 		data-lpignore="true"
@@ -303,7 +316,7 @@
 		onpointerdown={handleEvent}
 		onmouseenter={handleEvent}
 		onmouseleave={handleEvent}
-		class={className}
+		class={rest.sync ?? className}
 	/>
 {/snippet}
 

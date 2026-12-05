@@ -1,6 +1,7 @@
 <script lang="ts" module>
-	// The attributes that the list renders itself: a prop of the same name does not replace them.
-	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+	// The attributes that the list renders itself. A prop of the same name replaces one, as the
+	// spread after them did (see `syncOver`).
+	const OWN_PROPS: ReadonlySet<string> = new Set([
 		'role',
 		'aria-multiselectable',
 		'tabindex',
@@ -13,7 +14,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { tick, untrack } from 'svelte';
 	import { BROWSER } from 'esm-env';
-	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
+	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
@@ -159,17 +160,27 @@
 	let listboxElement: HTMLElement;
 
 	// Expose the element through the bindable prop, and apply the props of the consumer to it by
-	// hand instead of with a spread (see `syncRest`).
-	const rest: RestOwner = { rest: null };
+	// hand instead of with a spread (see `syncOver`): once the element is bound, and then last in
+	// the template effect, after the attributes that a prop replaces.
+	const rest: OverOwner & { readonly sync: undefined } = {
+		rest: null,
+		get sync() {
+			if (listboxElement) syncOver(rest, listboxElement, restProps, OWN_PROPS);
+			return undefined;
+		}
+	};
 	$effect(() => {
 		element = listboxElement;
-		if (listboxElement) syncRest(rest, listboxElement, restProps, OWN_PROPS);
+		void rest.sync;
 	});
 
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindList(node: HTMLElement | null) {
 		listboxElement = node as HTMLElement;
-		if (!node) stopRest(rest);
+		if (!node) {
+			stopRest(rest);
+			rest.over = null;
+		}
 	}
 
 	function parseSelection(val: Iterable<string | number> | undefined): Set<string | number> {
@@ -718,7 +729,7 @@
 		aria-labelledby={ariaLabelledBy}
 		class={className}
 		tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
-		data-focus-within={focusWithin || undefined}
+		data-focus-within={rest.sync ?? (focusWithin || undefined)}
 		use:keyboardAction
 		onfocusin={compose(handleFocusIn, onFocusInExternal)}
 		onfocusout={compose(handleFocusOut, onFocusOutExternal)}
@@ -732,7 +743,6 @@
 
 {#snippet listServer()}
 	<div
-		{...restProps}
 		role="listbox"
 		{id}
 		aria-multiselectable={selectionMode === 'multiple'}
@@ -741,6 +751,7 @@
 		class={className}
 		tabindex={disableFocusHandling ? undefined : focusWithin ? -1 : 0}
 		data-focus-within={focusWithin || undefined}
+		{...restProps}
 	>
 		{@render content()}
 	</div>

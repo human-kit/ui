@@ -6,6 +6,7 @@
 	// `forwardButtonEvent`.
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
 		...BUTTON_EVENT_PROPS,
+		'id',
 		'type',
 		'role',
 		'disabled',

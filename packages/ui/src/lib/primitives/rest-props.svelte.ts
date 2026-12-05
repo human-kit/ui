@@ -73,13 +73,15 @@ function apply(element: Element, key: string | symbol, entry: Applied) {
 /**
  * Applies the props of `props` that `own` does not name to `element`, and removes the ones that
  * went away since the last call. Read inside an effect, it tracks the names and the values.
+ * Returns `true` when `props` has a name of `own` (see `syncOver`).
  */
 export function syncRest(
 	owner: RestOwner,
 	element: Element,
 	props: Record<string | symbol, unknown>,
 	own: ReadonlySet<string | symbol>
-) {
+): boolean {
+	let named = false;
 	const applied = owner.rest;
 	applied?.forEach((entry, key) => {
 		if (key in props) return;
@@ -88,7 +90,10 @@ export function syncRest(
 		else if (typeof key === 'string') element.removeAttribute(key);
 	});
 	for (const key of Reflect.ownKeys(props)) {
-		if (own.has(key)) continue;
+		if (own.has(key)) {
+			named = true;
+			continue;
+		}
 		const value = props[key];
 		let entry = applied?.get(key);
 		if (entry) {
@@ -106,6 +111,51 @@ export function syncRest(
 		}
 		apply(element, key, entry);
 	}
+	return named;
+}
+
+// An attribute of the part that a prop replaces: the attribute as `syncOver` left it, and the
+// value of the part, which comes back when the prop goes.
+type Over = { set: string | null; was: string | null };
+
+/** The state of `syncOver`: a `RestOwner` with the attributes that props replace. */
+export type OverOwner = RestOwner & { over?: Map<string, Over> | null };
+
+/**
+ * `syncRest`, for a part whose spread came after its own attributes: a prop named like an
+ * attribute in `over` replaces it, as the spread did. The template of the part sets that
+ * attribute again when its value changes, thus this runs after it, in the same effect, and
+ * applies the prop again. A prop that goes away gives the attribute back its value of the part.
+ * Nothing more to do while no prop has a name of `own`, which holds the names of `over`.
+ */
+export function syncOver(
+	owner: OverOwner,
+	element: Element,
+	props: Record<string | symbol, unknown>,
+	own: ReadonlySet<string | symbol>,
+	over: ReadonlySet<string> = own as ReadonlySet<string>
+) {
+	const replaced = owner.over;
+	if (!syncRest(owner, element, props, own) && !replaced) return;
+	for (const name of over) {
+		const now = element.getAttribute(name);
+		let entry = replaced?.get(name);
+		if (name in props) {
+			const value = props[name];
+			if (!entry) (owner.over ??= new Map()).set(name, (entry = { set: null, was: now }));
+			// The template set it again since: that is the value of the part now.
+			else if (now !== entry.set) entry.was = now;
+			if (value == null) element.removeAttribute(name);
+			else element.setAttribute(name, String(value));
+			entry.set = element.getAttribute(name);
+		} else if (entry) {
+			replaced!.delete(name);
+			const was = now === entry.set ? entry.was : now;
+			if (was == null) element.removeAttribute(name);
+			else element.setAttribute(name, was);
+		}
+	}
+	if (!owner.over?.size) owner.over = null;
 }
 
 /**

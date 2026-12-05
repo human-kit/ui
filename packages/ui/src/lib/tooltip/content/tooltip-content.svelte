@@ -79,7 +79,9 @@
 		const node = contentRef;
 		if (!node) return;
 		const owner: RestOwner = { rest: null };
-		$effect(() => syncRest(owner, node, restProps, OWN_PROPS));
+		$effect(() => {
+			syncRest(owner, node, restProps, OWN_PROPS);
+		});
 		return () => stopRest(owner);
 	});
 
