@@ -1,7 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { BROWSER } from 'esm-env';
 	import { useSwitchContext } from '../root/context.js';
+	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import { SwitchThumbState } from '../root/switch-state.svelte.js';
 
 	type SwitchThumbProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class'> & {
 		/** The content of the thumb. */
@@ -9,25 +12,28 @@
 		class?: string;
 	};
 
-	// No default for `class`: a default costs a prop signal per thumb.
-	let { children, class: className, ...restProps }: SwitchThumbProps = $props();
+	// The props object itself, not a rest proxy: the thumb reads every prop from it.
+	let { ...props }: SwitchThumbProps = $props();
 
-	const switchRoot = useSwitchContext();
+	// svelte-ignore state_referenced_locally
+	const thumb = new SwitchThumbState(
+		props.valueOf() as Record<string, unknown>,
+		useSwitchContext()
+	);
+
+	// The client renders the thumb without a spread (see `syncRest`); the server renders the same
+	// attributes with one.
+	const render = BROWSER ? clientThumb : serverThumb;
 </script>
 
-<span
-	{...restProps}
-	data-switch-thumb="true"
-	data-checked={switchRoot.isChecked || undefined}
-	data-unchecked={!switchRoot.isChecked || undefined}
-	data-pressed={switchRoot.pressed || undefined}
-	data-disabled={switchRoot.isDisabled || undefined}
-	data-readonly={switchRoot.isReadOnly || undefined}
-	data-required={switchRoot.required || undefined}
-	data-focused={switchRoot.focused || undefined}
-	data-focus-visible={switchRoot.focusVisible || undefined}
-	aria-hidden="true"
-	class={className}
->
-	{@render children?.()}
-</span>
+{#snippet clientThumb(thumb: SwitchThumbState)}
+	<span data-switch-thumb="true" aria-hidden="true">{@render syncedContent(thumb)}</span>
+{/snippet}
+
+{#snippet serverThumb(thumb: SwitchThumbState)}
+	<span {...thumb.serverAttributes({ 'data-switch-thumb': 'true', 'aria-hidden': 'true' })}
+		>{@render (thumb.props.children as Snippet | undefined)?.()}</span
+	>
+{/snippet}
+
+{@render render(thumb)}

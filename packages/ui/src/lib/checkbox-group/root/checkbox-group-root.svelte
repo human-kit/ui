@@ -1,65 +1,129 @@
 <script lang="ts" module>
-	// The attributes that the group renders itself: a prop of the same name does not replace them.
+	import { untrack, type Snippet } from 'svelte';
+	import { writeBindable } from '../../primitives/bindable.js';
+	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
+	import type { CheckboxGroupContext } from './context.svelte.js';
+
+	// The props that the group renders or handles itself; the others go to the element as they
+	// are (see `syncRest`). A prop named like an attribute the group renders does not replace it.
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'children',
+		'id',
+		'value',
+		'defaultValue',
+		'onChange',
+		'name',
+		'disabled',
+		'readonly',
+		'required',
+		'orientation',
+		'element',
+		'context',
 		'role',
+		'aria-labelledby',
 		'data-checkbox-group-root',
 		'data-orientation',
 		'data-disabled',
 		'data-readonly',
 		'data-required'
 	]);
+
+	/** The element of the group: its attributes, its props, and the props it hands the group. */
+	class GroupPart extends PlainPart {
+		readonly id: string;
+		readonly group: CheckboxGroupContext;
+
+		constructor(props: Record<string | symbol, unknown>, id: string, group: CheckboxGroupContext) {
+			super(props, OWN_PROPS);
+			this.id = id;
+			this.group = group;
+		}
+
+		connect(element: Element | null) {
+			super.connect(element);
+			writeBindable(this.props, 'element', element);
+		}
+
+		attributes(): Attributes {
+			const group = this.group;
+			return {
+				id: this.id,
+				'aria-labelledby': this.props['aria-labelledby'] ?? group.labelledBy,
+				'data-orientation': group.orientation,
+				'data-disabled': group.isDisabled,
+				'data-readonly': group.isReadOnly,
+				'data-required': group.isRequired
+			};
+		}
+
+		sync() {
+			// The setters do nothing when the value is the same. They run untracked: what they
+			// read of the group's own state must not make the effect run again.
+			const props = this.props;
+			const name = props.name as string | undefined;
+			const disabled = !!props.disabled;
+			const readonly = !!props.readonly;
+			const required = !!props.required;
+			const orientation = (props.orientation ?? 'vertical') as 'horizontal' | 'vertical';
+			const group = this.group;
+			untrack(() => {
+				group.setName(name);
+				group.setDisabled(disabled);
+				group.setReadOnly(readonly);
+				group.setRequired(required);
+				group.setOrientation(orientation);
+			});
+			super.sync();
+		}
+	}
 </script>
 
 <script lang="ts">
 	import { BROWSER } from 'esm-env';
-	import { untrack } from 'svelte';
-	import { hostContent } from '../../primitives/content-host.svelte.js';
-	import { ElementPart } from '../../primitives/element-part.js';
+	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import type { CheckboxGroupRootProps } from '../types.js';
 	import { createCheckboxGroupContext, setCheckboxGroupContext } from './context.svelte.js';
 
 	const generatedId = $props.id();
 
+	// The bindable props are named only to declare them bindable. The group never assigns them,
+	// so Svelte makes no prop signal for them; the group writes the bindings itself (see
+	// `writeBindable`).
 	let {
-		id,
 		value = $bindable(),
-		defaultValue,
-		onChange,
-		name,
-		disabled: disabledProp = false,
-		readonly: readOnlyProp = false,
-		required: requiredProp = false,
-		orientation = 'vertical',
-		children,
-		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
-		'aria-labelledby': ariaLabelledBy,
-		...restProps
+		...rest
 	}: CheckboxGroupRootProps = $props();
 
-	const instanceId = untrack(() => id) ?? generatedId;
+	// The props object itself, not the rest proxy, as in `Toggle.Root`.
+	// svelte-ignore state_referenced_locally
+	const ownProps = rest.valueOf() as CheckboxGroupRootProps & Record<string | symbol, unknown>;
 
 	const checkboxGroup = setCheckboxGroupContext(
-		createCheckboxGroupContext({
-			// `value` seeds the initial selection whenever it is supplied, bound or not.
-			initialValue: untrack(() => value) ?? untrack(() => defaultValue),
-			name: (() => name)(),
-			isDisabled: (() => disabledProp)(),
-			isReadOnly: (() => readOnlyProp)(),
-			isRequired: (() => requiredProp)(),
-			orientation: (() => orientation)(),
-			onValueChange: (nextValue) => {
-				// One path for both usages: with `bind:value` this reaches the parent, and
-				// without a binding the write stays local, so nothing here has to know
-				// which one the caller chose.
-				value = nextValue;
-				onChange?.(nextValue);
-			}
-		})
+		createCheckboxGroupContext(
+			untrack(() => ({
+				// `value` seeds the initial selection whenever it is supplied, bound or not.
+				initialValue: ownProps.value ?? ownProps.defaultValue,
+				name: ownProps.name,
+				isDisabled: ownProps.disabled,
+				isReadOnly: ownProps.readonly,
+				isRequired: ownProps.required,
+				orientation: ownProps.orientation,
+				onValueChange: (nextValue) => {
+					// With `bind:value` this reaches the parent; without a binding the group keeps
+					// the selection until the parent passes another `value`.
+					writeBindable(ownProps, 'value', nextValue);
+					ownProps.onChange?.(nextValue);
+				}
+			}))
+		)
 	);
 
-	context = checkboxGroup;
+	writeBindable(ownProps, 'context', checkboxGroup);
 
 	// Marks the window in which a checkbox disappearing is a real change rather than the group
 	// itself coming or going. `$effect.pre` because Svelte destroys an effect's children
@@ -73,88 +137,37 @@
 		return () => checkboxGroup.setLive(false);
 	});
 
-	// One effect for the five setters, which do nothing when the value is the same: an effect
-	// each cost five effects per group for props that rarely change. The setters run untracked:
-	// what they read of the group's own state must not make the effect run again.
-	$effect(() => {
-		const nextName = name;
-		const nextDisabled = disabledProp;
-		const nextReadOnly = readOnlyProp;
-		const nextRequired = requiredProp;
-		const nextOrientation = orientation;
-		untrack(() => {
-			checkboxGroup.setName(nextName);
-			checkboxGroup.setDisabled(nextDisabled);
-			checkboxGroup.setReadOnly(nextReadOnly);
-			checkboxGroup.setRequired(nextRequired);
-			checkboxGroup.setOrientation(nextOrientation);
-		});
-	});
-
 	// A parent that supplies `value` drives the selection, bound or not. Latched at init,
 	// not reactive — re-checking `value !== undefined` would switch this on the moment our
 	// own write-back defines it, and a `defaultValue`-only group would start following the
 	// echo of its own changes.
-	const adoptsValueProp = untrack(() => value !== undefined);
-
-	if (adoptsValueProp) {
+	if (untrack(() => ownProps.value !== undefined)) {
 		// The group starts with this value already: the first run has nothing to adopt.
-		let adopted = untrack(() => value);
+		let adopted = untrack(() => ownProps.value);
 		$effect(() => {
-			const next = value;
+			const next = ownProps.value;
 			if (next === adopted) return;
 			adopted = undefined;
 			checkboxGroup.setSelectedValues(next);
 		});
 	}
 
-	// The client renders the group without a spread, a binding or a block for the children (see
-	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
-	// so that a bundler drops the server copy.
-	// svelte-ignore state_referenced_locally
-	const host = new ElementPart(
-		restProps,
-		OWN_PROPS,
-		undefined,
-		(node) => (element = node as HTMLDivElement | null),
-		() => children
-	);
-	// The template reads `sync` as a property (`sync ?? value`), not through `synced(value)`: Svelte
-	// memoizes a call in an attribute with a derived of its own, one more per instance.
+	const part = new GroupPart(ownProps, untrack(() => ownProps.id) ?? generatedId, checkboxGroup);
+
+	// The client renders the group without a spread (see `syncRest`); the server renders the
+	// same attributes with one. `BROWSER` is a constant of the build, read here so that a
+	// bundler drops the server copy.
 	const render = BROWSER ? groupClient : groupServer;
 </script>
 
-{#snippet groupClient()}
-	<div
-		id={host.sync ?? instanceId}
-		role="group"
-		aria-labelledby={ariaLabelledBy ?? checkboxGroup.labelledBy}
-		class={className}
-		data-checkbox-group-root="true"
-		data-orientation={checkboxGroup.orientation}
-		data-disabled={checkboxGroup.isDisabled || undefined}
-		data-readonly={checkboxGroup.isReadOnly || undefined}
-		data-required={checkboxGroup.isRequired || undefined}
-	>
-		{@render hostContent(host)}
+{#snippet groupClient(part: GroupPart)}
+	<div role="group" data-checkbox-group-root="true">{@render syncedContent(part)}</div>
+{/snippet}
+
+{#snippet groupServer(part: GroupPart)}
+	<div {...part.serverAttributes({ role: 'group', 'data-checkbox-group-root': 'true' })}>
+		{@render (part.props.children as Snippet | undefined)?.()}
 	</div>
 {/snippet}
 
-{#snippet groupServer()}
-	<div
-		{...restProps}
-		id={instanceId}
-		role="group"
-		aria-labelledby={ariaLabelledBy ?? checkboxGroup.labelledBy}
-		class={className}
-		data-checkbox-group-root="true"
-		data-orientation={checkboxGroup.orientation}
-		data-disabled={checkboxGroup.isDisabled || undefined}
-		data-readonly={checkboxGroup.isReadOnly || undefined}
-		data-required={checkboxGroup.isRequired || undefined}
-	>
-		{@render children?.()}
-	</div>
-{/snippet}
-
-{@render render()}
+{@render render(part)}
