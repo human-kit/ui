@@ -1,193 +1,252 @@
-<script lang="ts">
-	import { untrack } from 'svelte';
-	import type { RadioGroupRootProps } from '../types.js';
-	import { createRadioGroupContext, setRadioGroupContext } from './context.svelte.js';
+<script lang="ts" module>
+	import { untrack, type Snippet } from 'svelte';
+	import { writeBindable } from '../../primitives/bindable.js';
+	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import type { RadioGroupContext, RadioGroupOrientation } from './context.svelte.js';
 
-	type RadioGroupKeyboardEvent = KeyboardEvent & {
-		currentTarget: EventTarget & HTMLDivElement;
-	};
-	type RadioGroupMouseEvent = MouseEvent & {
-		currentTarget: EventTarget & HTMLDivElement;
-	};
+	// The props that the group renders or handles itself; the others go to the element as they
+	// are (see `syncRest`). A prop named like an attribute the group renders does not replace it.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'children',
+		'id',
+		'value',
+		'defaultValue',
+		'onChange',
+		'name',
+		'form',
+		'disabled',
+		'readonly',
+		'required',
+		'orientation',
+		'element',
+		'context',
+		'onkeydown',
+		'onmousedown',
+		'role',
+		'aria-labelledby',
+		'aria-orientation',
+		'aria-required',
+		'aria-disabled',
+		'aria-readonly',
+		'data-radio-group-root',
+		'data-orientation',
+		'data-disabled',
+		'data-readonly',
+		'data-required'
+	]);
 
-	const generatedId = $props.id();
-
-	let {
-		id,
-		value = $bindable(),
-		defaultValue,
-		onChange,
-		name,
-		form,
-		disabled: disabledProp = false,
-		readonly: readOnlyProp = false,
-		required: requiredProp = false,
-		orientation = 'vertical',
-		children,
-		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
-		context = $bindable(),
-		onkeydown: onKeyDownExternal,
-		onmousedown: onMouseDownExternal,
-		'aria-labelledby': ariaLabelledBy,
-		...restProps
-	}: RadioGroupRootProps = $props();
-
-	const instanceId = untrack(() => id) ?? generatedId;
-
-	let rootRef: HTMLDivElement | null = $state(null);
-
-	const radioGroup = setRadioGroupContext(
-		createRadioGroupContext({
-			// `value` seeds the initial selection whenever it is supplied, bound or not.
-			initialValue: untrack(() => value) ?? untrack(() => defaultValue),
-			name: (() => name)(),
-			form: (() => form)(),
-			isDisabled: (() => disabledProp)(),
-			isReadOnly: (() => readOnlyProp)(),
-			isRequired: (() => requiredProp)(),
-			orientation: (() => orientation)(),
-			onValueChange: (nextValue) => {
-				// One path for both usages: with `bind:value` this reaches the parent, and without a
-				// binding the write stays local, so nothing here has to know which one the caller chose.
-				value = nextValue;
-				onChange?.(nextValue);
-			}
-		})
-	);
-
-	context = radioGroup;
-
-	const disabled = $derived(radioGroup.isDisabled);
-	const readOnly = $derived(radioGroup.isReadOnly);
-	const required = $derived(radioGroup.isRequired);
-	const currentOrientation = $derived(radioGroup.orientation);
-
-	$effect(() => {
-		element = rootRef;
-	});
-
-	$effect(() => {
-		radioGroup.setName(name);
-	});
-
-	$effect(() => {
-		radioGroup.setForm(form);
-	});
-
-	$effect(() => {
-		radioGroup.setDisabled(disabledProp);
-	});
-
-	$effect(() => {
-		radioGroup.setReadOnly(readOnlyProp);
-	});
-
-	$effect(() => {
-		radioGroup.setRequired(requiredProp);
-	});
-
-	$effect(() => {
-		radioGroup.setOrientation(orientation);
-	});
-
-	// A parent that supplies `value` drives the selection, bound or not. Latched at init, not
-	// reactive — re-checking `value !== undefined` would switch this on the moment our own
-	// write-back defines it, and a `defaultValue`-only group would start following the echo of
-	// its own changes.
-	const adoptsValueProp = untrack(() => value !== undefined);
-
-	$effect(() => {
-		if (!adoptsValueProp) return;
-		radioGroup.setSelectedValue(value);
-	});
-
-	function getEventRadioTarget(event: KeyboardEvent | MouseEvent) {
+	function radioOf(event: Event) {
 		const target = event.target;
 		if (!(target instanceof Element)) return target;
 		return target.closest('[data-radio-group-item="true"]') ?? target;
 	}
 
-	// The selection follows the focus, which is the rule that parts a radio group from every other
-	// group in this library: the arrows do not only move, they answer the question.
-	function moveSelection(nextValue: string | null) {
-		if (nextValue === null) return;
-		radioGroup.setFocusVisible(true);
-		radioGroup.focusValue(nextValue);
-		radioGroup.selectValue(nextValue);
+	// The radio group of an element, for the handlers that every group shares.
+	const GROUP = Symbol('radio group');
+
+	/** The element of the group: its attributes, its props, and the props it hands the group. */
+	class GroupPart extends PlainPart {
+		readonly id: string;
+		readonly group: RadioGroupContext;
+
+		constructor(props: Record<string | symbol, unknown>, id: string, group: RadioGroupContext) {
+			super(props, OWN_PROPS);
+			this.id = id;
+			this.group = group;
+		}
+
+		connect(element: Element | null) {
+			super.connect(element);
+			if (element) (element as Element & { [GROUP]?: GroupPart })[GROUP] = this;
+			writeBindable(this.props, 'element', element);
+		}
+
+		attributes(): Attributes {
+			const group = this.group;
+			return {
+				id: this.id,
+				'aria-labelledby': this.props['aria-labelledby'] ?? group.labelledBy,
+				'aria-orientation': group.orientation,
+				'aria-required': group.isRequired,
+				'aria-disabled': group.isDisabled,
+				'aria-readonly': group.isReadOnly,
+				'data-orientation': group.orientation,
+				'data-disabled': group.isDisabled,
+				'data-readonly': group.isReadOnly,
+				'data-required': group.isRequired
+			};
+		}
+
+		sync() {
+			// The setters do nothing when the value is the same. They run untracked: what they
+			// read of the group's own state must not make the effect run again.
+			const props = this.props;
+			const name = props.name as string | undefined;
+			const form = props.form as string | undefined;
+			const disabled = !!props.disabled;
+			const readonly = !!props.readonly;
+			const required = !!props.required;
+			const orientation = (props.orientation ?? 'vertical') as RadioGroupOrientation;
+			const group = this.group;
+			untrack(() => {
+				group.setName(name);
+				group.setForm(form);
+				group.setDisabled(disabled);
+				group.setReadOnly(readonly);
+				group.setRequired(required);
+				group.setOrientation(orientation);
+			});
+			super.sync();
+		}
+
+		// The selection follows the focus, which is the rule that parts a radio group from every
+		// other group in this library: the arrows do not only move, they answer the question.
+		#move(nextValue: string | null) {
+			if (nextValue === null) return;
+			const group = this.group;
+			group.setFocusVisible(true);
+			group.focusValue(nextValue);
+			group.selectValue(nextValue);
+		}
+
+		keydown(event: KeyboardEvent) {
+			(this.props.onkeydown as ((event: KeyboardEvent) => void) | undefined)?.(event);
+			if (event.defaultPrevented) return;
+
+			const group = this.group;
+			const radio = radioOf(event);
+			if (!group.isRegisteredElement(radio)) return;
+
+			trackInteractionModality(event, radio as HTMLElement | null);
+
+			if (group.isDisabled) return;
+
+			const currentValue = group.focusedValue ?? group.selectedValue;
+			// In horizontal orientation the arrows are physical: under RTL the visual "next" radio is
+			// the previous one in DOM order (APG). Both axes work in either orientation, which is
+			// what the APG describes and what a native radio group does.
+			const rtl = isRtl(event.currentTarget as Element);
+			const key = event.key;
+			let next: string | null | undefined;
+			if (key === 'ArrowDown' || key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
+				next = group.getNextEnabledValue(currentValue, 1);
+			} else if (key === 'ArrowUp' || key === (rtl ? 'ArrowRight' : 'ArrowLeft')) {
+				next = group.getNextEnabledValue(currentValue, -1);
+			} else if (key === 'Home') {
+				next = group.getFirstEnabledValue();
+			} else if (key === 'End') {
+				next = group.getLastEnabledValue();
+			} else {
+				return;
+			}
+			event.preventDefault();
+			this.#move(next);
+		}
+
+		mousedown(event: MouseEvent) {
+			trackInteractionModality(event, radioOf(event) as HTMLElement | null);
+			this.group.setFocusVisible(false);
+			(this.props.onmousedown as ((event: MouseEvent) => void) | undefined)?.(event);
+		}
 	}
 
-	function handleKeyDown(event: RadioGroupKeyboardEvent) {
-		onKeyDownExternal?.(event);
-		if (event.defaultPrevented) return;
-
-		const radioTarget = getEventRadioTarget(event);
-		if (!radioGroup.isRegisteredElement(radioTarget)) return;
-
-		trackInteractionModality(event, radioTarget as HTMLElement | null);
-
-		if (radioGroup.isDisabled) return;
-
-		const currentValue = radioGroup.focusedValue ?? radioGroup.selectedValue;
-		// In horizontal orientation the arrows are physical: under RTL the visual "next" radio is
-		// the previous one in DOM order (APG). Both axes work in either orientation, which is what
-		// the APG describes and what a native radio group does.
-		const rtl = isRtl(event.currentTarget);
-		const nextKeys = ['ArrowDown', rtl ? 'ArrowLeft' : 'ArrowRight'];
-		const previousKeys = ['ArrowUp', rtl ? 'ArrowRight' : 'ArrowLeft'];
-
-		if (nextKeys.includes(event.key)) {
-			event.preventDefault();
-			moveSelection(radioGroup.getNextEnabledValue(currentValue, 1));
-			return;
-		}
-
-		if (previousKeys.includes(event.key)) {
-			event.preventDefault();
-			moveSelection(radioGroup.getNextEnabledValue(currentValue, -1));
-			return;
-		}
-
-		if (event.key === 'Home') {
-			event.preventDefault();
-			moveSelection(radioGroup.getFirstEnabledValue());
-			return;
-		}
-
-		if (event.key === 'End') {
-			event.preventDefault();
-			moveSelection(radioGroup.getLastEnabledValue());
-		}
+	function handleKeyDown(this: Element, event: KeyboardEvent) {
+		(this as Element & { [GROUP]?: GroupPart })[GROUP]?.keydown(event);
 	}
 
-	function handleMouseDown(event: RadioGroupMouseEvent) {
-		const radioTarget = getEventRadioTarget(event);
-		trackInteractionModality(event, radioTarget as HTMLElement | null);
-		radioGroup.setFocusVisible(false);
-		onMouseDownExternal?.(event);
+	function handleMouseDown(this: Element, event: MouseEvent) {
+		(this as Element & { [GROUP]?: GroupPart })[GROUP]?.mousedown(event);
 	}
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	id={instanceId}
-	role="radiogroup"
-	aria-labelledby={ariaLabelledBy ?? radioGroup.labelledBy}
-	aria-orientation={currentOrientation}
-	aria-required={required || undefined}
-	aria-disabled={disabled || undefined}
-	aria-readonly={readOnly || undefined}
-	class={className}
-	data-radio-group-root="true"
-	data-orientation={currentOrientation}
-	data-disabled={disabled || undefined}
-	data-readonly={readOnly || undefined}
-	data-required={required || undefined}
-	onkeydown={handleKeyDown}
-	onmousedown={handleMouseDown}
->
-	{@render children?.()}
-</div>
+<script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import type { RadioGroupRootProps } from '../types.js';
+	import { createRadioGroupContext, setRadioGroupContext } from './context.svelte.js';
+
+	const generatedId = $props.id();
+
+	// The bindable props are named only to declare them bindable. The group never assigns them,
+	// so Svelte makes no prop signal for them; the group writes the bindings itself (see
+	// `writeBindable`).
+	let {
+		value = $bindable(),
+		element = $bindable(),
+		context = $bindable(),
+		...rest
+	}: RadioGroupRootProps = $props();
+
+	// The props object itself, not the rest proxy, as in `Toggle.Root`.
+	// svelte-ignore state_referenced_locally
+	// The server gets a copy of the props without the bindable ones: it puts them back, to render
+	// their values.
+	const ownProps = (
+		BROWSER ? rest.valueOf() : { ...rest, value, element, context }
+	) as RadioGroupRootProps & Record<string | symbol, unknown>;
+
+	const radioGroup = setRadioGroupContext(
+		createRadioGroupContext(
+			untrack(() => ({
+				// `value` seeds the initial selection whenever it is supplied, bound or not.
+				initialValue: ownProps.value ?? ownProps.defaultValue,
+				name: ownProps.name,
+				form: ownProps.form,
+				isDisabled: ownProps.disabled,
+				isReadOnly: ownProps.readonly,
+				isRequired: ownProps.required,
+				orientation: ownProps.orientation,
+				onValueChange: (nextValue) => {
+					// With `bind:value` this reaches the parent; without a binding the group keeps
+					// the selection until the parent passes another `value`.
+					writeBindable(ownProps, 'value', nextValue);
+					ownProps.onChange?.(nextValue);
+				}
+			}))
+		)
+	);
+
+	writeBindable(ownProps, 'context', radioGroup);
+
+	// A parent that supplies `value` drives the selection, bound or not. Latched at init, not
+	// reactive — re-checking `value !== undefined` would switch this on the moment our own
+	// write-back defines it, and a `defaultValue`-only group would start following the echo of
+	// its own changes.
+	if (untrack(() => ownProps.value !== undefined)) {
+		$effect(() => {
+			radioGroup.setSelectedValue(ownProps.value);
+		});
+	}
+
+	const part = new GroupPart(ownProps, untrack(() => ownProps.id) ?? generatedId, radioGroup);
+
+	// The client renders the group without a spread (see `syncRest`); the server renders the
+	// same attributes with one. `BROWSER` is a constant of the build, read here so that a
+	// bundler drops the server copy.
+	const render = BROWSER ? groupClient : groupServer;
+</script>
+
+{#snippet groupClient(part: GroupPart)}
+	<!-- svelte-ignore a11y_interactive_supports_focus -->
+	<div
+		role="radiogroup"
+		data-radio-group-root="true"
+		onkeydown={handleKeyDown}
+		onmousedown={handleMouseDown}
+	>
+		{@render syncedContent(part)}
+	</div>
+{/snippet}
+
+{#snippet groupServer(part: GroupPart)}
+	<div {...part.serverAttributes({ role: 'radiogroup', 'data-radio-group-root': 'true' })}>
+		{@render (part.props.children as Snippet | undefined)?.()}
+	</div>
+{/snippet}
+
+{@render render(part)}

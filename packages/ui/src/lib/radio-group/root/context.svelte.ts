@@ -1,5 +1,4 @@
 import { getContext, setContext, untrack } from 'svelte';
-import { SvelteMap } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
 
 // Strings only. A radio carries its value on a native `<input>`, which stores it as a string,
@@ -80,7 +79,7 @@ export function createRadioGroupContext(
 	let isReadOnly = $state(options.isReadOnly ?? false);
 	let isRequired = $state(options.isRequired ?? false);
 	let orientation = $state(options.orientation ?? 'vertical');
-	let labelIds = $state<string[]>([]);
+	let labelIds = $state.raw<string[]>([]);
 	let selectedValue = $state<RadioGroupValue | null>(options.initialValue ?? null);
 	let focusedValue = $state<RadioGroupValue | null>(null);
 	let focusVisible = $state(false);
@@ -90,13 +89,22 @@ export function createRadioGroupContext(
 	// been removed, the group has to give the tab stop to somebody else, or Tab skips it.
 	let selectionDetached = $state(false);
 
-	const radios = new SvelteMap<RadioGroupValue, RadioRegistration>();
-	const radioOrder = $state<RadioGroupValue[]>([]);
+	// Plain collections, tracked as a whole by one signal that moves when a radio joins or leaves
+	// the group, or changes its disabled state: a radio that registers again with its element
+	// only orders the values, and nothing renders from it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const radios = new Map<RadioGroupValue, RadioRegistration>();
+	const radioOrder: RadioGroupValue[] = [];
+	let registry = $state(0);
+	// The count behind the signal, written without being read: a registration from an effect
+	// must not make that effect depend on the registry.
+	let registryChanges = 0;
 
 	function getOrderedValues() {
 		const connected: { value: RadioGroupValue; element: HTMLElement }[] = [];
 		const detachedValues: RadioGroupValue[] = [];
 
+		void registry;
 		for (const value of radioOrder) {
 			const element = radios.get(value)?.element;
 			if (element?.isConnected) {
@@ -185,15 +193,22 @@ export function createRadioGroupContext(
 			throw new Error('RadioGroup.Item values must be unique within a RadioGroup.Root.');
 		}
 
-		radios.set(value, {
-			value,
-			isDisabled: Boolean(registerOptions.isDisabled),
-			element: registerOptions.element,
-			owner: registerOptions.owner
-		});
-
-		if (existingRadio === undefined) {
-			radioOrder.push(value);
+		const isDisabled = Boolean(registerOptions.isDisabled);
+		if (
+			existingRadio !== undefined &&
+			existingRadio.owner === registerOptions.owner &&
+			existingRadio.isDisabled === isDisabled
+		) {
+			existingRadio.element = registerOptions.element;
+		} else {
+			radios.set(value, {
+				value,
+				isDisabled,
+				element: registerOptions.element,
+				owner: registerOptions.owner
+			});
+			if (existingRadio === undefined) radioOrder.push(value);
+			registry = ++registryChanges;
 		}
 
 		if (selectedValue === value) {
@@ -214,6 +229,7 @@ export function createRadioGroupContext(
 		if (index >= 0) {
 			radioOrder.splice(index, 1);
 		}
+		registry = ++registryChanges;
 
 		if (focusedValue === value) {
 			focusedValue = null;
@@ -303,7 +319,9 @@ export function createRadioGroupContext(
 	}
 
 	function isRadioDisabled(value: RadioGroupValue) {
-		return isDisabled || Boolean(radios.get(value)?.isDisabled);
+		if (isDisabled) return true;
+		void registry;
+		return Boolean(radios.get(value)?.isDisabled);
 	}
 
 	function isRegisteredElement(element: EventTarget | null) {
