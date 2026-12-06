@@ -208,7 +208,8 @@
 		return untrack(() => ctx.getColumnWidthRules()) + RESIZER_TOUCH_RULE;
 	});
 	let widthStyleElement = $state<HTMLStyleElement | undefined>(undefined);
-	let appliedLayoutEpoch = -1;
+	let appliedRulesText: string | undefined;
+	let appliedSheet: CSSStyleSheet | undefined;
 	let appliedBlocks = new Map<string, string>();
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping of the effect, read by no one else
 	let liveRules = new Map<string, CSSStyleRule>();
@@ -224,16 +225,21 @@
 	}
 
 	$effect(() => {
-		const layoutEpoch = ctx.layoutEpoch;
+		void ctx.layoutEpoch;
 		void ctx.widthEpoch;
+		const rulesText = columnWidthRules;
 		const sheet = widthStyleElement?.sheet;
 		if (!sheet) return;
 		const blocks = untrack(() => ctx.getColumnWidthDeclarations());
 
-		if (layoutEpoch !== appliedLayoutEpoch) {
+		// Only when the text was rewritten. A layout change that leaves it as it was keeps its
+		// rules, and a width written over a rule that already has it restyles every cell the rule
+		// matches: rewriting them all on each change of the rows restyled the whole table.
+		if (rulesText !== appliedRulesText || sheet !== appliedSheet) {
 			// The text was just rewritten: take hold of its rules, and write the widths over them,
 			// since they may have moved between that rewrite and now.
-			appliedLayoutEpoch = layoutEpoch;
+			appliedRulesText = rulesText;
+			appliedSheet = sheet;
 			appliedBlocks = new Map();
 			liveRules = new Map();
 			for (const rule of sheet.cssRules) {
@@ -397,9 +403,15 @@
 		window.addEventListener('resize', scheduleMeasuredLayoutRefresh);
 		window.visualViewport?.addEventListener('resize', scheduleMeasuredLayoutRefresh);
 
+		// The widths depend on the container's width only. A container that grows in height with its
+		// rows (one without a height of its own) re-measured the table on every row added.
+		let observedWidth: number | undefined;
 		const resizeObserver =
 			typeof ResizeObserver !== 'undefined'
-				? new ResizeObserver(() => {
+				? new ResizeObserver((entries) => {
+						const width = entries.at(-1)?.contentRect.width;
+						if (width === observedWidth) return;
+						observedWidth = width;
 						scheduleMeasuredLayoutRefresh();
 					})
 				: null;
