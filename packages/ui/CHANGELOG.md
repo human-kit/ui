@@ -1,5 +1,11 @@
 # @human-kit/ui
 
+## 1.11.1
+
+### Patch Changes
+
+- [#200](https://github.com/human-kit/ui/pull/200) [`2bd9832`](https://github.com/human-kit/ui/commit/2bd9832d3e4e0f0295f1ff5bbcceeb3b6e8a8b5f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - DataGrid no longer measures the table again or restyles every cell when its section rows change. A grouped list that loads a page adds and removes a loading section row, and each change rebuilt the column layout. The column width rules are now written again only when their text changes. The container observer now refreshes the widths only when the container width changes.
+
 ## 1.11.0
 
 ### Minor Changes

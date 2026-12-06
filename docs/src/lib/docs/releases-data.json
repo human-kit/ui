@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.11.1",
+		"date": "2026-12-06T16:55:24.349Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 200,
+						"prUrl": "https://github.com/human-kit/ui/pull/200",
+						"html": "<p>DataGrid no longer measures the table again or restyles every cell when its section rows change. A grouped list that loads a page adds and removes a loading section row, and each change rebuilt the column layout. The column width rules are now written again only when their text changes. The container observer now refreshes the widths only when the container width changes.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.11.0",
-		"date": "2026-12-05T22:35:45.519Z",
+		"date": "2026-12-05T19:41:25-03:00",
 		"sections": [
 			{
 				"type": "Minor",
