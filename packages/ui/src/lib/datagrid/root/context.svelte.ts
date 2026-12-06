@@ -2108,8 +2108,11 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			declaredSectionRowKeys.add(key);
 		}
 		recomputeSelectableBodyRowCount();
-		invalidateLayoutCaches();
-		notifyLayout();
+		// Which rows are sections changes the rows only: a group's loading row comes and goes with
+		// every page a grouped list loads. Throwing the column layout away with it re-measured the
+		// table in the middle of the update, a synchronous layout of every row, and rewrote every
+		// column's width rule, which restyled every cell.
+		notifyBodyLayout();
 		notifySelection();
 	}
 
