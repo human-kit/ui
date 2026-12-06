@@ -39,7 +39,7 @@ describe('a section row coming and going', () => {
 
 		const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect');
 		const write = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
-		const ruleStyles = new Set<CSSStyleDeclaration>(rules.map((rule) => rule.style));
+		const ruleStyles = new Set<unknown>(rules.map((rule) => rule.style));
 
 		for (const items of [loading, base, loading, base]) {
 			await screen.rerender({ items, declareSections: true });
