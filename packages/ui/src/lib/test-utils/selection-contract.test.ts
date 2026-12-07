@@ -242,7 +242,8 @@ describe('listbox', () => {
 		await userEvent.keyboard('{End}');
 		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Orange');
 		await userEvent.keyboard('{ArrowDown}');
-		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe(expected);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(document.activeElement?.textContent?.trim()).toBe(expected);
 	});
 
 	it.each([
