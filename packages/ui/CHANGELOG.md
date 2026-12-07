@@ -1,5 +1,13 @@
 # @human-kit/ui
 
+## 1.11.3
+
+### Patch Changes
+
+- [#210](https://github.com/human-kit/ui/pull/210) [`5d06c6d`](https://github.com/human-kit/ui/commit/5d06c6da7dec4a51647e5b6911df9c5f12317784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix an axe `aria-allowed-attr` violation in the footer cells of Table and DataGrid. A footer cell has no role, and `aria-colindex` is not allowed on an element with no role, so the cell no longer has it.
+
+- [#209](https://github.com/human-kit/ui/pull/209) [`2e28426`](https://github.com/human-kit/ui/commit/2e28426e49c27025cae94f68f989887f1ba847bb) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix an axe `aria-allowed-attr` violation in the required TimePicker. `aria-required` was on the `role="group"` element, which does not support it. Each segment, a spinbutton, now has it instead.
+
 ## 1.11.2
 
 ### Patch Changes
