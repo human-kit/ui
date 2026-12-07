@@ -33,10 +33,10 @@ export default defineConfig({
 			],
 			reporter: ['text-summary', 'json-summary', 'lcov'],
 			reportsDirectory: './coverage',
-			// A floor just under the last measurement (2026-12-07, after the second round of test groups:
-			// lines 92.30, statements 89.33, functions 92.05, branches 78.90). The job fails when a change lowers any of them. Raise
+			// A floor just under the last measurement (2026-12-07, after the third round of test groups:
+			// lines 92.52, statements 89.57, functions 92.05, branches 79.35). The job fails when a change lowers any of them. Raise
 			// the numbers when the coverage rises; never lower them to make a change pass.
-			thresholds: { lines: 92, statements: 89, functions: 92, branches: 78 }
+			thresholds: { lines: 92, statements: 89, functions: 92, branches: 79 }
 		},
 		browser: {
 			enabled: true,
