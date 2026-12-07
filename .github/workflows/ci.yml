@@ -143,6 +143,15 @@ jobs:
         working-directory: packages/ui
         run: pnpm run test:coverage
 
+      # The report, to see which files have the branches that no test reaches.
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: packages/ui/coverage
+          retention-days: 14
+
       - name: Show the coverage
         if: always()
         run: |
