@@ -154,6 +154,38 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  ssr:
+    name: SSR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The server render of the components. The browser tests exclude `*-ssr.test.ts`, so
+      # nothing else runs them. They run in Node, with their own coverage floor.
+      - name: Run the SSR tests with coverage
+        working-directory: packages/ui
+        run: pnpm run test:ssr:coverage
+
+      - name: Show the SSR coverage
+        if: always()
+        run: |
+          {
+            echo '## SSR coverage'
+            echo
+            echo '```'
+            node -e "const t=require('./packages/ui/coverage-ssr/coverage-summary.json').total;for(const k of ['lines','statements','functions','branches'])console.log(k.padEnd(11),t[k].pct+'%  ('+t[k].covered+'/'+t[k].total+')')"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Build
     runs-on: ubuntu-latest
