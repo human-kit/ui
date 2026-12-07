@@ -216,7 +216,9 @@
 	class={className}
 	tabindex={cellTabIndex}
 	scope={row.section === 'body' && resolvedColumn?.isRowHeader ? 'row' : undefined}
-	aria-colindex={!isColumnHidden && visibleColumnIndex >= 0 ? visibleColumnIndex + 1 : undefined}
+	aria-colindex={role && !isColumnHidden && visibleColumnIndex >= 0
+		? visibleColumnIndex + 1
+		: undefined}
 	aria-hidden={isColumnHidden ? true : undefined}
 	aria-describedby={selectionUnavailableDescriptionId}
 	aria-disabled={row.section === 'body' && isRowDisabled ? true : undefined}

@@ -41,7 +41,8 @@ export function cellAttributes(input: CellAttributeInput): CellAttributes {
 
 	const visibleColumnIndex = column?.visibleColumnIndex ?? -1;
 	if (column?.isHidden) attributes['aria-hidden'] = true;
-	else if (visibleColumnIndex >= 0) attributes['aria-colindex'] = visibleColumnIndex + 1;
+	// A cell without a role (the footer) does not take `aria-colindex`: axe aria-allowed-attr.
+	else if (role && visibleColumnIndex >= 0) attributes['aria-colindex'] = visibleColumnIndex + 1;
 	if (state.isSelectionUnavailable) {
 		attributes['aria-describedby'] = input.selectionUnavailableDescriptionId;
 		attributes['data-selection-disabled'] = 'true';
