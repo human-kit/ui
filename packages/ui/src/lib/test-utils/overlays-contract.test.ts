@@ -339,8 +339,10 @@ describe('tooltip', () => {
 	});
 
 	it('closes on Escape', async () => {
-		render(TooltipHarness, { defaultOpen: true, closeDelay: 0 });
-		await expect.poll(() => query('[role="tooltip"]')).toBeTruthy();
+		render(TooltipHarness, { delay: 0, closeDelay: 0 });
+		// The tooltip listens for Escape while its trigger holds the focus.
+		await userEvent.tab();
+		await expect.poll(() => query('[role="tooltip"]'), { timeout: 3000 }).toBeTruthy();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => query('[role="tooltip"]'), { timeout: 3000 }).toBeNull();
 	});
