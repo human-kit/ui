@@ -32,7 +32,11 @@ export default defineConfig({
 				'src/lib/test-mocks/**'
 			],
 			reporter: ['text-summary', 'json-summary', 'lcov'],
-			reportsDirectory: './coverage'
+			reportsDirectory: './coverage',
+			// A floor just under the first measurement (2026-12-07: lines 91.35, statements 88.46,
+			// functions 91.94, branches 77.94). The job fails when a change lowers any of them. Raise
+			// the numbers when the coverage rises; never lower them to make a change pass.
+			thresholds: { lines: 91, statements: 88, functions: 91, branches: 77 }
 		},
 		browser: {
 			enabled: true,
