@@ -21,6 +21,23 @@ export default defineConfig({
 			'$app/navigation': resolve(__dirname, './src/lib/test-mocks/app-navigation.ts'),
 			'$app/stores': resolve(__dirname, './src/lib/test-mocks/app-stores.ts')
 		},
+		coverage: {
+			provider: 'v8',
+			include: ['src/lib/**/*.{ts,svelte}'],
+			exclude: [
+				'src/lib/**/*.test.ts',
+				'src/lib/**/*-test.svelte',
+				'src/lib/**/*.d.ts',
+				'src/lib/test-utils/**',
+				'src/lib/test-mocks/**'
+			],
+			reporter: ['text-summary', 'json-summary', 'lcov'],
+			reportsDirectory: './coverage',
+			// A floor just under the first measurement (2026-12-07: lines 91.35, statements 88.46,
+			// functions 91.94, branches 77.94). The job fails when a change lowers any of them. Raise
+			// the numbers when the coverage rises; never lower them to make a change pass.
+			thresholds: { lines: 91, statements: 88, functions: 91, branches: 77 }
+		},
 		browser: {
 			enabled: true,
 			api: {
