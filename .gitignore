@@ -39,3 +39,7 @@ yarn.lock
 
 # Local skills of coding agents. They hold third-party licenses, which GitHub shows next to the MIT license.
 .agents/
+
+# Coverage reports
+coverage/
+coverage-ssr/
