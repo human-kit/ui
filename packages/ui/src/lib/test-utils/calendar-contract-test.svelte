@@ -67,7 +67,7 @@
 		{disabled}
 		{readonly}
 		isDateUnavailable={(date) => unavailable.includes(date)}
-		onChange={(next) => onChange?.(next)}
+		onChange={(next: string) => onChange?.(next)}
 	>
 		{@render parts()}
 	</Calendar.Root>

@@ -146,7 +146,7 @@ describe('calendar buttons and limits', () => {
 		expect(button.hasAttribute('disabled') || button.getAttribute('aria-disabled') === 'true').toBe(
 			true
 		);
-		button.click();
+		(button as HTMLElement).click();
 		await settle();
 		expect(heading()).toContain('February');
 	});
