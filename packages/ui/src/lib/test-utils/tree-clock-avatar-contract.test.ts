@@ -6,20 +6,7 @@ import AvatarHarness from '../avatar/root/avatar-test.svelte';
 import ClockHarness from '../clock/root/clock-root-test.svelte';
 import TreeHarness from '../tree/root/tree-test.svelte';
 
-const item = (id: string) =>
-	document.querySelector<HTMLElement>(
-		`[role="treeitem"][data-item-id="${id}"], [role="treeitem"]#${id}`
-	) ??
-	[...document.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((element) =>
-		element.textContent?.trim().startsWith(id[0].toUpperCase() + id.slice(1))
-	)!;
 const items = () => [...document.querySelectorAll<HTMLElement>('[role="treeitem"]')];
-const names = () =>
-	items().map(
-		(element) =>
-			element.querySelector('[data-tree-label], span')?.textContent?.trim() ??
-			element.textContent?.trim().split('\n')[0]
-	);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
 describe('tree', () => {
