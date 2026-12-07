@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { axeViolations } from './axe.js';
-import Rating from '../rating/root/rating-test.svelte';
+import Rating from './rating-contract-test.svelte';
 
 const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 80));
