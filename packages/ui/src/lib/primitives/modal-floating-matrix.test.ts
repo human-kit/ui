@@ -17,6 +17,7 @@ import Matrix from './modal-floating-matrix-test.svelte';
 type Floating = ComponentFloating;
 type ComponentFloating =
 	| 'combobox'
+	| 'multi-combobox'
 	| 'select'
 	| 'menu'
 	| 'popover'
@@ -28,6 +29,7 @@ type Container = 'dialog' | 'alertdialog' | 'drawer' | 'nested-dialog' | 'modal-
 
 const FLOATING: Floating[] = [
 	'combobox',
+	'multi-combobox',
 	'select',
 	'menu',
 	'popover',
@@ -49,6 +51,11 @@ const MODAL_FLOATING: Floating[] = ['datepicker', 'daterangepicker', 'timepicker
 
 const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: string }> = {
 	combobox: { surface: '[role="listbox"]', pick: '[role="option"]:nth-of-type(2)', picked: 'br' },
+	'multi-combobox': {
+		surface: '[role="listbox"]',
+		pick: '[role="option"]:nth-of-type(2)',
+		picked: 'br'
+	},
 	select: { surface: '[role="listbox"]', pick: '[role="option"]:nth-of-type(2)', picked: 'br' },
 	menu: { surface: '[role="menu"]', pick: '[role="menuitem"]', picked: 'edit' },
 	popover: {

@@ -14,6 +14,7 @@
 	type Props = {
 		floating:
 			| 'combobox'
+			| 'multi-combobox'
 			| 'select'
 			| 'menu'
 			| 'popover'
@@ -43,6 +44,22 @@
 			<ComboBox.Root trigger="press" onChange={(value) => (picked = String(value))}>
 				<ComboBox.Input aria-label="Country" placeholder="Search countries..." />
 				<ComboBox.Button data-testid="floating-trigger" aria-label="Show countries" />
+				<ComboBox.Popover>
+					<ComboBox.List emptyPlaceholder="No countries found">
+						{#each countries as country (country.id)}
+							<ComboBox.Item id={country.id} textValue={country.name}>{country.name}</ComboBox.Item>
+						{/each}
+					</ComboBox.List>
+				</ComboBox.Popover>
+			</ComboBox.Root>
+		{:else if floating === 'multi-combobox'}
+			<ComboBox.Root
+				trigger="press"
+				selectionMode="multiple"
+				onChange={(value) => (picked = Array.isArray(value) ? value.join(',') : String(value))}
+			>
+				<ComboBox.Input aria-label="Countries" placeholder="Search countries..." />
+				<ComboBox.Trigger data-testid="floating-trigger" aria-label="Show countries" />
 				<ComboBox.Popover>
 					<ComboBox.List emptyPlaceholder="No countries found">
 						{#each countries as country (country.id)}
