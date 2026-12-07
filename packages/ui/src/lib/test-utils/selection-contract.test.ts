@@ -238,7 +238,9 @@ describe('listbox', () => {
 		['stays on the last item when it does not loop', false, 'Orange']
 	])('%s', async (_name, loop, expected) => {
 		render(ListBoxHarness, { loop });
-		options()[4].focus();
+		options()[0].focus();
+		await userEvent.keyboard('{End}');
+		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Orange');
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(() => document.activeElement?.textContent?.trim()).toBe(expected);
 	});
