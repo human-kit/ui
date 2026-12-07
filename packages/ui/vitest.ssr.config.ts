@@ -21,9 +21,9 @@ export default defineConfig({
 			reporter: ['text-summary', 'json-summary'],
 			reportsDirectory: './coverage-ssr',
 			// The server render of the components, alone: its own floor, not merged with the browser
-			// run. First measurement (2026-12-07): lines 26.54, statements 25.45, functions 31.32,
-			// branches 19.56. Raise the numbers when the coverage rises; never lower them.
-			thresholds: { lines: 26, statements: 25, functions: 31, branches: 19 }
+			// run. Last measurement (2026-12-07, with the harness sweep): lines 39.65, statements 38.35,
+			// functions 46.47, branches 32.19. Raise the numbers when the coverage rises; never lower them.
+			thresholds: { lines: 39, statements: 38, functions: 46, branches: 32 }
 		},
 		alias: {
 			$lib: resolve(__dirname, './src/lib'),
