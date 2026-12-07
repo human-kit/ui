@@ -21,6 +21,19 @@ export default defineConfig({
 			'$app/navigation': resolve(__dirname, './src/lib/test-mocks/app-navigation.ts'),
 			'$app/stores': resolve(__dirname, './src/lib/test-mocks/app-stores.ts')
 		},
+		coverage: {
+			provider: 'v8',
+			include: ['src/lib/**/*.{ts,svelte}'],
+			exclude: [
+				'src/lib/**/*.test.ts',
+				'src/lib/**/*-test.svelte',
+				'src/lib/**/*.d.ts',
+				'src/lib/test-utils/**',
+				'src/lib/test-mocks/**'
+			],
+			reporter: ['text-summary', 'json-summary', 'lcov'],
+			reportsDirectory: './coverage'
+		},
 		browser: {
 			enabled: true,
 			api: {

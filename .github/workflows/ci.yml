@@ -93,6 +93,67 @@ jobs:
 
       - run: pnpm run test -- --run
 
+  coverage:
+    name: Coverage
+    # Pinned: when `ubuntu-latest` moved to 26.04 (October 2026), the browser tests began
+    # to lose their iframe in the middle of a run ("Cannot connect to the iframe",
+    # "Failed to fetch dynamically imported module") or to hang, with the same code that
+    # passed on 24.04.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The key is the installed Playwright version. `hashFiles` on the package in
+      # `node_modules` gave an empty hash (pnpm links it from outside the workspace),
+      # so the key never changed and the browsers were downloaded on every run.
+      - name: Read the Playwright version
+        id: playwright-version
+        # `ImageOS` is a variable of the runner, not of the `env` context, so it is read here.
+        run: |
+          echo "version=$(cd packages/ui && pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: cd packages/ui && pnpm exec playwright install chromium --with-deps
+
+      - name: Install Playwright deps (cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: cd packages/ui && pnpm exec playwright install-deps chromium
+
+      # Lines, branches, functions and statements of `src/lib`. The summary of the run shows
+      # them, so a pull request that drops the coverage shows it.
+      - name: Run the tests with coverage
+        working-directory: packages/ui
+        run: pnpm run test:coverage
+
+      - name: Show the coverage
+        if: always()
+        run: |
+          {
+            echo '## Coverage'
+            echo
+            echo '```'
+            node -e "const t=require('./packages/ui/coverage/coverage-summary.json').total;for(const k of ['lines','statements','functions','branches'])console.log(k.padEnd(11),t[k].pct+'%  ('+t[k].covered+'/'+t[k].total+')')"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Build
     runs-on: ubuntu-latest

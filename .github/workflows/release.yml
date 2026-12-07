@@ -30,6 +30,8 @@ concurrency:
 # The whole permission surface: push the release branch, publish, tag.
 permissions:
   contents: write
+  # Read the CI runs of the commit, to hold the publish until they pass.
+  actions: read
   # npm trusted publishing: the job asks GitHub for an OIDC token, and pnpm
   # exchanges it for a short npm token that can publish `@human-kit/ui` only.
   # There is no npm secret.
@@ -105,6 +107,28 @@ jobs:
       # rerun is a no-op, and it recovers a release whose version commit landed
       # but whose publish did not. No `.npmrc` carries a token, so a failed OIDC
       # exchange stops the publish instead of falling back to a stale credential.
+      # The publish waits for the CI of this commit and stops if it did not pass. Branch
+      # protection only guards the pull request: an admin merge, or a CI that failed after the
+      # merge, would otherwise reach npm.
+      - name: Require a green CI
+        if: steps.version.outputs.versioned == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 90); do
+            result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" \
+              --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"' || true)
+            echo "CI of $SHA: ${result:-none yet}"
+            case "$result" in
+              "completed success") exit 0 ;;
+              "completed "*) echo "CI did not pass: the release is not published."; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "CI did not finish in 30 minutes."
+          exit 1
+
       - name: Publish
         if: steps.version.outputs.versioned == 'false'
         run: pnpm run release
