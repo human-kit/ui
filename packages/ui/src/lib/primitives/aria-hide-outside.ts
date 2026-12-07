@@ -27,15 +27,24 @@ export const HIDE_OUTSIDE_EXEMPT_ATTRIBUTE = 'data-hk-hide-outside-exempt';
 const LIVE_REGION_SELECTOR = `[aria-live], [role="status"], [role="alert"], [role="log"], [${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`;
 
 /**
+ * A tooltip portalled while a modal is open describes a control inside the modal: `aria-hidden`
+ * would cut it from the accessible description, and `inert` would block the pointer from
+ * reaching an interactive tooltip. It is not in `TOP_LAYER_SELECTOR`: a click on a tooltip must
+ * still dismiss the popover under it.
+ */
+const TOOLTIP_SELECTOR = '[role="tooltip"], [data-tooltip-content]';
+
+/**
  * Elements the MutationObserver must never hide when they appear while a modal is active:
  * - top layers (dialog/popover/menu — the shared `TOP_LAYER_SELECTOR` from click-outside):
  *   portals append in mount order, so a surface added while this hide is active is stacked
  *   ABOVE the modal (it was spawned from within it) and must stay accessible. Its own modality
  *   handling hides what's below it. Surfaces already present when the hide activates are
  *   still hidden by the initial walk (they sit below the new modal).
+ * - tooltips (see `TOOLTIP_SELECTOR`).
  * - live regions (see `LIVE_REGION_SELECTOR`).
  */
-const EXEMPT_SELECTOR = `${TOP_LAYER_SELECTOR}, ${LIVE_REGION_SELECTOR}`;
+const EXEMPT_SELECTOR = `${TOP_LAYER_SELECTOR}, ${TOOLTIP_SELECTOR}, ${LIVE_REGION_SELECTOR}`;
 
 interface HideOutsideResult {
 	/** Call this to restore the original state */
@@ -122,6 +131,19 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 		}
 	}
 
+	function followsTarget(element: Element): boolean {
+		return targets.some(
+			(target) => (target.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+		);
+	}
+
+	function hasExemptSurface(element: Element): boolean {
+		return (
+			element.matches(TOP_LAYER_SELECTOR + ', ' + TOOLTIP_SELECTOR) ||
+			element.querySelector(TOP_LAYER_SELECTOR + ', ' + TOOLTIP_SELECTOR) !== null
+		);
+	}
+
 	function walk(root: Element): void {
 		const children = root.children;
 		for (let i = 0; i < children.length; i++) {
@@ -141,6 +163,15 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 			// (portals append in mount order), so hiding them is intentional — e.g. a nested
 			// dialog must hide its parent dialog.
 			if (child.matches(LIVE_REGION_SELECTOR)) {
+				continue;
+			}
+
+			// A top layer that follows a target in the document was portalled after the modal
+			// mounted, thus it is stacked above it: opened from inside it, in the frame between the
+			// open and this walk (an input that opens its list on focus). The mutation observer
+			// leaves it alone for the same reason, so the walk must too.
+			if (followsTarget(child) && hasExemptSurface(child)) {
+				processAddedElement(child);
 				continue;
 			}
 
