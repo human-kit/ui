@@ -155,7 +155,6 @@
 	role="group"
 	aria-label={ariaLabel}
 	aria-invalid={isInvalid || undefined}
-	aria-required={timePicker.isRequired || undefined}
 	tabindex={timePicker.isDisabled || timePicker.focusWithin ? -1 : 0}
 	data-disabled={timePicker.isDisabled || undefined}
 	data-readonly={timePicker.isReadOnly || undefined}
