@@ -256,7 +256,7 @@ describe('time picker', () => {
 	it.each([
 		['24 hours', 24, false],
 		['12 hours', 12, true]
-	])('shows the day period only in %s', async (_name, hourCycle, hasPeriod) => {
+	] as const)('shows the day period only in %s', async (_name, hourCycle, hasPeriod) => {
 		const screen = render(TimePickerHarness, { hourCycle, defaultValue: '14:30' });
 		await screen.getByRole('button', { name: 'Open time picker' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
