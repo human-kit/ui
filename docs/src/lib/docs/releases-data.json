@@ -1,7 +1,28 @@
 [
 	{
+		"version": "1.11.3",
+		"date": "2026-12-07T17:03:29.161Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 210,
+						"prUrl": "https://github.com/human-kit/ui/pull/210",
+						"html": "<p>Fix an axe <code>aria-allowed-attr</code> violation in the footer cells of Table and DataGrid. A footer cell has no role, and <code>aria-colindex</code> is not allowed on an element with no role, so the cell no longer has it.</p>"
+					},
+					{
+						"pr": 209,
+						"prUrl": "https://github.com/human-kit/ui/pull/209",
+						"html": "<p>Fix an axe <code>aria-allowed-attr</code> violation in the required TimePicker. <code>aria-required</code> was on the <code>role=&quot;group&quot;</code> element, which does not support it. Each segment, a spinbutton, now has it instead.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.11.2",
-		"date": "2026-12-07T13:39:20.470Z",
+		"date": "2026-12-07T10:49:56-03:00",
 		"sections": [
 			{
 				"type": "Patch",
