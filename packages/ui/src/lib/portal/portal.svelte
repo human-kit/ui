@@ -58,7 +58,7 @@
 	});
 </script>
 
-<div style="display: contents;">
+<div style="display: contents;" data-hk-portal>
 	{@render capture((element) => (wrapper = element))}
 	{#if children}
 		{@render children()}

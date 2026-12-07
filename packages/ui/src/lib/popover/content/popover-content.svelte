@@ -1,8 +1,11 @@
 <script lang="ts" module>
 	// The attributes that the panel renders itself. A prop of the same name replaces one (`role`,
 	// or `aria-modal={undefined}` to leave it out), as the spread of the panel did: see `attr`.
+	// `data-top-layer` marks the panel as a surface above any modal under it, whatever its role:
+	// `ariaHideOutside` must not make it inert (ComboBox and Select set `role="presentation"`).
 	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
 		'role',
+		'data-top-layer',
 		'aria-modal',
 		'aria-hidden',
 		'inert',
@@ -392,6 +395,7 @@
 		bind:this={() => popoverRef, bindPanel}
 		class={className}
 		role={attr('role', 'dialog')}
+		data-top-layer={attr('data-top-layer', '')}
 		aria-modal={attr('aria-modal', isOpen ? isModal : undefined)}
 		aria-hidden={attr('aria-hidden', isOpen ? undefined : 'true')}
 		inert={attr('inert', !isOpen)}
@@ -435,6 +439,7 @@
 	<div
 		class={className}
 		role="dialog"
+		data-top-layer=""
 		aria-modal={isOpen ? isModal : undefined}
 		aria-hidden={isOpen ? undefined : 'true'}
 		inert={!isOpen}
