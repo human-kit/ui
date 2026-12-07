@@ -370,6 +370,7 @@
 			aria-valuenow={valueNow}
 			aria-label={segmentLabel}
 			aria-readonly={timePicker.isReadOnly || undefined}
+			aria-required={timePicker.isRequired || undefined}
 			aria-disabled={timePicker.isDisabled || undefined}
 			contenteditable={!timePicker.isDisabled && !timePicker.isReadOnly}
 			spellcheck="false"
