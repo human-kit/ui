@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.11.2",
+		"date": "2026-12-07T13:39:20.470Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 202,
+						"prUrl": "https://github.com/human-kit/ui/pull/202",
+						"html": "<p>Fix a ComboBox or Select list that was inert inside a modal Dialog or Drawer. Since 1.11.0 the list panel is <code>role=&quot;presentation&quot;</code>, and the modal hide spared only surfaces with a dialog role, so the options could not be chosen. Every <code>Portal</code> now has a <code>data-hk-portal</code> marker, and the modal hide keeps each portal that is in the document after the modal. The exemption no longer depends on a role or on an attribute of the surface. <code>Popover.Content</code> also marks its panel <code>data-top-layer</code>. A surface that is already after the modal when the modal activates, such as an open tooltip, is no longer hidden.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.11.1",
-		"date": "2026-12-06T16:55:24.349Z",
+		"date": "2026-12-06T13:59:59-03:00",
 		"sections": [
 			{
 				"type": "Patch",
