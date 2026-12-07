@@ -328,7 +328,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest",
 		"test:coverage": "vitest run --coverage",
-		"test:ssr": "vitest --config vitest.ssr.config.ts"
+		"test:ssr": "vitest --config vitest.ssr.config.ts",
+		"test:ssr:coverage": "vitest run --config vitest.ssr.config.ts --coverage"
 	},
 	"dependencies": {
 		"@floating-ui/dom": "^1.7.4",
