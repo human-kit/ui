@@ -21,6 +21,8 @@ type ComponentFloating =
 	| 'select'
 	| 'menu'
 	| 'popover'
+	| 'bare-popover'
+	| 'bare-portal'
 	| 'tooltip'
 	| 'datepicker'
 	| 'daterangepicker'
@@ -33,6 +35,8 @@ const FLOATING: Floating[] = [
 	'select',
 	'menu',
 	'popover',
+	'bare-popover',
+	'bare-portal',
 	'tooltip',
 	'datepicker',
 	'daterangepicker',
@@ -62,6 +66,16 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		surface: '[aria-label="Details"]',
 		pick: '[aria-label="Details"] button',
 		picked: 'popover-button'
+	},
+	'bare-popover': {
+		surface: '[role="presentation"] button',
+		pick: '[role="presentation"] button',
+		picked: 'bare-popover'
+	},
+	'bare-portal': {
+		// No pick: a plain element is outside for the dismiss logic of the modal, which is not
+		// what this case checks.
+		surface: '[aria-label="Bare portal"]'
 	},
 	tooltip: { surface: '[role="tooltip"]' },
 	datepicker: {
@@ -156,20 +170,14 @@ describe.each(CONTAINERS)('floating surfaces inside a %s', (container) => {
 		});
 
 		it('closes on Escape and leaves the modal open', async (ctx) => {
-			if (floating === 'datepicker' || floating === 'daterangepicker') {
-				// The calendar keeps its own focus handling: covered by the pointer test.
-			}
+			// A bare Portal has no dismiss logic of its own.
+			if (floating === 'bare-portal') return ctx.skip();
 			render(Matrix, { floating, container });
 			await openContainer(container);
 			await openFloating(floating);
-			if (floating === 'tooltip') {
-				await userEvent.keyboard('{Escape}');
-			} else {
-				await userEvent.keyboard('{Escape}');
-			}
+			await userEvent.keyboard('{Escape}');
 			await expect.poll(() => query(SURFACE[floating].surface), { timeout: 3000 }).toBeNull();
 			expect(query('[data-testid="container"]'), 'Escape closed the modal too').toBeTruthy();
-			void ctx;
 		});
 	});
 });

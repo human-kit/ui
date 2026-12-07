@@ -5,6 +5,7 @@
 	import { ComboBox } from '../combobox/index.js';
 	import { Select } from '../select/index.js';
 	import { Menu } from '../menu/index.js';
+	import { Portal } from '../portal/index.js';
 	import { Tooltip } from '../tooltip/index.js';
 	import DatePicker from '../datepicker/index.js';
 	import DateRangePicker from '../daterangepicker/index.js';
@@ -18,6 +19,8 @@
 			| 'select'
 			| 'menu'
 			| 'popover'
+			| 'bare-popover'
+			| 'bare-portal'
 			| 'tooltip'
 			| 'datepicker'
 			| 'daterangepicker'
@@ -34,6 +37,7 @@
 	];
 
 	let picked = $state('');
+	let barePortalOpen = $state(false);
 </script>
 
 <!-- The floating surface under test. Each variant has a trigger (`data-testid="floating-trigger"`)
@@ -94,6 +98,29 @@
 					<button type="button" onclick={() => (picked = 'popover-button')}>Pick popover</button>
 				</Popover.Content>
 			</Popover.Root>
+		{:else if floating === 'bare-popover'}
+			<!-- Neither a dialog role nor the marker: only the Portal tells the modal hide. -->
+			<Popover.Root>
+				<Popover.Trigger data-testid="floating-trigger">Open bare popover</Popover.Trigger>
+				<Popover.Content nonModal role="presentation" data-top-layer={undefined}>
+					<button type="button" onclick={() => (picked = 'bare-popover')}>Pick bare</button>
+				</Popover.Content>
+			</Popover.Root>
+		{:else if floating === 'bare-portal'}
+			<button type="button" data-testid="floating-trigger" onclick={() => (barePortalOpen = true)}>
+				Open bare portal
+			</button>
+			{#if barePortalOpen}
+				<Portal>
+					<div
+						role="group"
+						aria-label="Bare portal"
+						style="position: fixed; top: 8px; left: 8px; z-index: 100000;"
+					>
+						<button type="button" onclick={() => (picked = 'bare-portal')}>Pick portal</button>
+					</div>
+				</Portal>
+			{/if}
 		{:else if floating === 'tooltip'}
 			<Tooltip.Root delay={0}>
 				<Tooltip.Trigger data-testid="floating-trigger">Hover me</Tooltip.Trigger>

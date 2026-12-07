@@ -35,6 +35,15 @@ const LIVE_REGION_SELECTOR = `[aria-live], [role="status"], [role="alert"], [rol
 const TOOLTIP_SELECTOR = '[role="tooltip"], [data-tooltip-content]';
 
 /**
+ * The wrapper every `Portal` renders. Each floating surface of the library (popover, list,
+ * menu, calendar, tooltip, dialog) goes through a Portal, so a portal that is in the document
+ * after a modal was opened from inside it, and sits above it. This is the exemption that does
+ * not depend on a role or on an attribute of the surface: a role or an attribute can change,
+ * the Portal cannot be skipped.
+ */
+export const PORTAL_SELECTOR = '[data-hk-portal]';
+
+/**
  * Elements the MutationObserver must never hide when they appear while a modal is active:
  * - top layers (dialog/popover/menu — the shared `TOP_LAYER_SELECTOR` from click-outside):
  *   portals append in mount order, so a surface added while this hide is active is stacked
@@ -44,7 +53,8 @@ const TOOLTIP_SELECTOR = '[role="tooltip"], [data-tooltip-content]';
  * - tooltips (see `TOOLTIP_SELECTOR`).
  * - live regions (see `LIVE_REGION_SELECTOR`).
  */
-const EXEMPT_SELECTOR = `${TOP_LAYER_SELECTOR}, ${TOOLTIP_SELECTOR}, ${LIVE_REGION_SELECTOR}`;
+const SURFACE_SELECTOR = `${PORTAL_SELECTOR}, ${TOP_LAYER_SELECTOR}, ${TOOLTIP_SELECTOR}`;
+const EXEMPT_SELECTOR = `${PORTAL_SELECTOR}, ${TOP_LAYER_SELECTOR}, ${TOOLTIP_SELECTOR}, ${LIVE_REGION_SELECTOR}`;
 
 interface HideOutsideResult {
 	/** Call this to restore the original state */
@@ -138,10 +148,7 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 	}
 
 	function hasExemptSurface(element: Element): boolean {
-		return (
-			element.matches(TOP_LAYER_SELECTOR + ', ' + TOOLTIP_SELECTOR) ||
-			element.querySelector(TOP_LAYER_SELECTOR + ', ' + TOOLTIP_SELECTOR) !== null
-		);
+		return element.matches(SURFACE_SELECTOR) || element.querySelector(SURFACE_SELECTOR) !== null;
 	}
 
 	function walk(root: Element): void {
