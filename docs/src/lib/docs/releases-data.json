@@ -1,7 +1,33 @@
 [
 	{
+		"version": "1.13.0",
+		"date": "2026-12-10T17:54:13.314Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 232,
+						"prUrl": "https://github.com/human-kit/ui/pull/232",
+						"html": "<p>Rating: a press on the items now starts a drag. A finger, a pen or the mouse moves the value across the items, with half items and the text direction, until the release. Each change reports <code>onChange</code>, as a slider drag does, and the release reports <code>onChangeEnd</code> one time. A pointer cancel removes the preview.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 231,
+						"prUrl": "https://github.com/human-kit/ui/pull/231",
+						"html": "<p>Collapsible and Accordion panels that are open when the client mounts them (<code>defaultOpen</code>, or inside a dialog or a drawer that renders them on each open) now appear at their full height. They measured their content before it was in the document, took 0 as their size, and then grew to the content under the panel's transition every time they mounted.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.12.2",
-		"date": "2026-12-10T16:08:28.958Z",
+		"date": "2026-12-10T13:30:23-03:00",
 		"sections": [
 			{
 				"type": "Patch",
