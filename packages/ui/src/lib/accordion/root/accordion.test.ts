@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import NumericStringAccordionTest from './accordion-numeric-string-test.svelte';
 import AccordionTest from './accordion-test.svelte';
+import {
+	expectSettledClosed,
+	expectSettledOpen,
+	installCollapseStyles
+} from '../../test-utils/collapse-open.js';
 
 function openTriggerValues() {
 	return Array.from(document.querySelectorAll('[role="button"], [data-accordion-trigger="true"]'))
@@ -239,5 +244,61 @@ describe('Accordion', () => {
 		await expect
 			.poll(() => document.querySelector('[data-testid="numeric-string-value"]')?.textContent)
 			.toBe(JSON.stringify(['number:1', 'string:1']));
+	});
+
+	describe('finishes the open', () => {
+		let removeStyles: (() => void) | undefined;
+		afterEach(() => removeStyles?.());
+
+		const panel = (value: string) =>
+			document.querySelector<HTMLElement>(`[data-testid="panel-${value}"]`)!;
+
+		for (const controlled of [false, true]) {
+			const mode = controlled ? 'controlled' : 'uncontrolled';
+
+			it(`opens one item to its content, closes it and opens it again (single, ${mode})`, async () => {
+				removeStyles = installCollapseStyles('accordion');
+				const screen = render(AccordionTest, { controlled, value: [], defaultValue: [] });
+				const billing = screen.getByRole('button', { name: 'Billing' });
+				await expectSettledClosed(panel('billing'));
+
+				await userEvent.click(billing);
+				await expectSettledOpen(panel('billing'));
+
+				// Another item takes its place in single mode.
+				await userEvent.click(screen.getByRole('button', { name: 'Security' }));
+				await expectSettledOpen(panel('security'));
+				await expectSettledClosed(panel('billing'));
+
+				await userEvent.click(billing);
+				await expectSettledOpen(panel('billing'));
+				await expectSettledClosed(panel('security'));
+
+				await userEvent.click(billing);
+				await expectSettledClosed(panel('billing'));
+			});
+
+			it(`opens several items to their content (multiple, ${mode})`, async () => {
+				removeStyles = installCollapseStyles('accordion');
+				const screen = render(AccordionTest, {
+					controlled,
+					selectionMode: 'multiple',
+					value: [],
+					defaultValue: []
+				});
+
+				await userEvent.click(screen.getByRole('button', { name: 'Overview' }));
+				await userEvent.click(screen.getByRole('button', { name: 'Security' }));
+				await expectSettledOpen(panel('overview'));
+				await expectSettledOpen(panel('security'));
+
+				await userEvent.click(screen.getByRole('button', { name: 'Overview' }));
+				await expectSettledClosed(panel('overview'));
+				await expectSettledOpen(panel('security'));
+
+				await userEvent.click(screen.getByRole('button', { name: 'Overview' }));
+				await expectSettledOpen(panel('overview'));
+			});
+		}
 	});
 });

@@ -132,9 +132,13 @@ class Transition implements CollapseTransition {
 		const nextPanel = panel ?? null;
 		const nextMeasured = content ?? panel ?? null;
 		if (nextPanel === this.#panel && nextMeasured === this.#measured) return;
-		// Without a panel (it goes), the frames and the exit tracker end too.
+		// Without a panel, the exit tracker and the observer end. The release frames do not: the
+		// panel is taken away and handed back in the middle of every open (mounting the content
+		// re-runs the `hostContent` effect, whose teardown hands over `null`), and cancelling them
+		// there left the panel in `starting`, collapsed, for good. A frame that runs after the
+		// panel really went measures nothing and only clears `status`.
 		if (nextPanel) this.#disconnect();
-		else this.#stop();
+		else this.#stopExit();
 		this.#panel = nextPanel;
 		this.#measured = nextMeasured;
 		if (!nextMeasured) return;
@@ -190,6 +194,10 @@ class Transition implements CollapseTransition {
 			cancelAnimationFrame(this.#releaseFrame);
 			this.#releaseFrame = undefined;
 		}
+		this.#stopExit();
+	}
+
+	#stopExit() {
 		this.#stopTracker?.();
 		this.#stopTracker = undefined;
 		this.#disconnect();
@@ -219,6 +227,7 @@ class Transition implements CollapseTransition {
 				this.#measure();
 				this.#observe();
 				this.#releaseFrame = requestAnimationFrame(() => {
+					this.#releaseFrame = undefined;
 					if (this.#open()) this.status = undefined;
 				});
 			});

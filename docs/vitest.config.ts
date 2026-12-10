@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { resolve } from 'path';
 
@@ -8,7 +9,9 @@ import { resolve } from 'path';
 // in a real browser with component lifecycle — e.g. the TOC registry across
 // client-side page swaps.
 export default defineConfig({
-	plugins: [svelte({ hot: false })],
+	// Tailwind, so that a test that imports `app.css` gets the classes the site ships: the
+	// open/close of a panel lives in them, and without them a panel stuck closed looks open.
+	plugins: [tailwindcss(), svelte({ hot: false })],
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		globals: true,
