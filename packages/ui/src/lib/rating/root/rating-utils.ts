@@ -56,3 +56,29 @@ export function getRatingItemFill(itemValue: number, value: number): number {
 	const fill = value - (itemValue - 1);
 	return Math.min(Math.max(fill, 0), 1);
 }
+
+/**
+ * The value under the pointer during a drag, measured on the rects of all the items in index
+ * order. A finger keeps sending its moves to the item it pressed first, thus the event target
+ * says nothing: the position does. Before the first item the value is `lowest`, in the gap
+ * between two items it is the item before the gap, and after the last item it is the count.
+ */
+export function getRatingValueFromItems(
+	clientX: number,
+	rects: ReadonlyArray<{ left: number; width: number }>,
+	options: { precision: number; rtl: boolean; lowest: number }
+): number {
+	const { precision, rtl, lowest } = options;
+	const count = rects.length;
+	for (let index = 0; index < count; index += 1) {
+		const rect = rects[index];
+		const right = rect.left + rect.width;
+		// A right-to-left row is mirrored: its items start at their right edge.
+		if (rtl ? clientX > right : clientX < rect.left) return index === 0 ? lowest : index;
+		if (rtl ? clientX < rect.left : clientX > right) continue;
+		if (precision === 1) return index + 1;
+		const inside = getRatingValueFromPointer(clientX, rect, { count: 1, precision, rtl });
+		return snapRatingValue(index + inside, count, precision);
+	}
+	return count;
+}

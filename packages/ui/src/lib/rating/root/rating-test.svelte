@@ -71,7 +71,10 @@
 		{/if}
 		<Rating.Output data-testid="output" />
 		{#each { length: count } as _, index (index)}
-			<Rating.Item data-testid="item-{index}" style="width: 20px; height: 20px;" />
+			<Rating.Item
+				data-testid="item-{index}"
+				style="display: inline-block; width: 20px; height: 20px;"
+			/>
 		{/each}
 	</Rating.Root>
 	<button data-testid="after">After</button>

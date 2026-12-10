@@ -19,8 +19,8 @@ export type RatingRootProps = {
 	/** The component calls it on each change. */
 	onChange?: (value: number, details: RatingChangeDetails) => void;
 	/**
-	 * The component calls it when a sequence of changes ends: at the release of a key, and at the
-	 * press on an item. Use it for work that must not run on each key repeat.
+	 * The component calls it when a sequence of changes ends: at the release of a key or of a drag.
+	 * Use it for work that must not run on each change.
 	 */
 	onChangeEnd?: (value: number, details: RatingChangeDetails) => void;
 	/** The count of items. The default is 5. */
