@@ -22,7 +22,28 @@
 	const sortLabels: Record<string, string> = { name: 'Name', date: 'Date modified', size: 'Size' };
 </script>
 
-<div class="flex flex-col items-center gap-4">
+<!-- The values sit before the triggers, so an open menu does not cover them. -->
+<div class="flex flex-wrap items-start justify-center gap-x-10 gap-y-4">
+	<dl
+		class="grid min-w-48 grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm text-neutral-500 dark:text-neutral-400"
+	>
+		<dt>Sort by</dt>
+		<dd class="text-neutral-900 dark:text-neutral-100">
+			{sortLabels[sort]}
+		</dd>
+		<dt>Show grid</dt>
+		<dd class="text-neutral-900 dark:text-neutral-100">
+			{showGrid ? 'On' : 'Off'}
+		</dd>
+		<dt>Show rulers</dt>
+		<dd class="text-neutral-900 dark:text-neutral-100">
+			{showRulers ? 'On' : 'Off'}
+		</dd>
+		<dt>Word wrap</dt>
+		<dd class="text-neutral-900 dark:text-neutral-100">
+			{wordWrap ? 'On' : 'Off'}
+		</dd>
+	</dl>
 	<div class="flex gap-3">
 		<Menu.Root>
 			<Menu.Trigger class={triggerClass}>Sort</Menu.Trigger>
@@ -61,25 +82,4 @@
 			</Menu.Content>
 		</Menu.Root>
 	</div>
-
-	<dl
-		class="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm text-neutral-500 dark:text-neutral-400"
-	>
-		<dt>Sort by</dt>
-		<dd class="text-neutral-900 dark:text-neutral-100" data-demo-value="sort">
-			{sortLabels[sort]}
-		</dd>
-		<dt>Show grid</dt>
-		<dd class="text-neutral-900 dark:text-neutral-100" data-demo-value="grid">
-			{showGrid ? 'On' : 'Off'}
-		</dd>
-		<dt>Show rulers</dt>
-		<dd class="text-neutral-900 dark:text-neutral-100" data-demo-value="rulers">
-			{showRulers ? 'On' : 'Off'}
-		</dd>
-		<dt>Word wrap</dt>
-		<dd class="text-neutral-900 dark:text-neutral-100" data-demo-value="wrap">
-			{wordWrap ? 'On' : 'Off'}
-		</dd>
-	</dl>
 </div>
