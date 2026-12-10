@@ -5,6 +5,7 @@ import NumericStringAccordionTest from './accordion-numeric-string-test.svelte';
 import AccordionTest from './accordion-test.svelte';
 import {
 	expectSettledClosed,
+	expectOpenWithoutMotion,
 	expectSettledOpen,
 	installCollapseStyles
 } from '../../test-utils/collapse-open.js';
@@ -252,6 +253,12 @@ describe('Accordion', () => {
 
 		const panel = (value: string) =>
 			document.querySelector<HTMLElement>(`[data-testid="panel-${value}"]`)!;
+
+		it('mounts an item open at its full height, with nothing to animate', async () => {
+			removeStyles = installCollapseStyles('accordion', 300);
+			render(AccordionTest, { defaultValue: ['billing'] });
+			await expectOpenWithoutMotion(panel('billing'), 'accordion');
+		});
 
 		for (const controlled of [false, true]) {
 			const mode = controlled ? 'controlled' : 'uncontrolled';
