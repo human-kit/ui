@@ -42,6 +42,39 @@ async function pointer(target: Element, type: string, clientX?: number) {
 	await tick();
 }
 
+/**
+ * Dispatches one event of a drag on `target`, at a fraction of the width of `over`. A finger
+ * sends each move to the item it pressed first, thus the target stays the same while the
+ * position goes across the items.
+ */
+async function drag(
+	target: Element,
+	type: string,
+	over: Element,
+	fraction = 0.5,
+	pointerType = 'touch'
+) {
+	const rect = over.getBoundingClientRect();
+	target.dispatchEvent(
+		new PointerEvent(type, {
+			clientX: rect.left + rect.width * fraction,
+			clientY: rect.top + rect.height / 2,
+			pointerId: 9,
+			pointerType,
+			button: 0,
+			buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
+			bubbles: true,
+			cancelable: true,
+			composed: true
+		})
+	);
+	await tick();
+}
+
+function outputText(): string | undefined {
+	return byTestId('output').textContent?.trim();
+}
+
 /** A press on the left part of an item, where a half rating is. */
 async function pressHalf(target: Element) {
 	const rect = target.getBoundingClientRect();
@@ -88,6 +121,10 @@ describe('Rating', () => {
 		expect(changes).toHaveLength(1);
 		expect(changes[0][0]).toBe(4);
 		expect(changes[0][1].reason).toBe('pointer');
+		// The press starts a drag: its end comes at the release.
+		expect(ends).toEqual([]);
+
+		await pointer(item(3), 'pointerup');
 		expect(ends).toEqual([4]);
 	});
 
@@ -163,6 +200,189 @@ describe('Rating', () => {
 		expect(boundValue()).toBe(4);
 		expect(byTestId('root').hasAttribute('data-hovering')).toBe(false);
 		expect(byTestId('output').textContent?.trim()).toBe('4 of 5');
+	});
+
+	describe('drag', () => {
+		it('follows a finger across the items, and reports one end at the release', async () => {
+			const changes: number[] = [];
+			const ends: number[] = [];
+			render(RatingTest, {
+				onChange: (value) => changes.push(value),
+				onChangeEnd: (value) => ends.push(value)
+			});
+
+			const first = item(0);
+			await drag(first, 'pointerdown', first);
+			expect(boundValue()).toBe(1);
+
+			for (const index of [1, 2, 3]) {
+				await drag(first, 'pointermove', item(index));
+				expect(boundValue()).toBe(index + 1);
+				expect(outputText()).toBe(`${index + 1} of 5`);
+				expect(item(index).getAttribute('data-highlighted')).toBe('true');
+			}
+
+			await drag(first, 'pointermove', item(2));
+			expect(boundValue()).toBe(3);
+			expect(ends).toEqual([]);
+
+			await drag(first, 'pointerup', item(2));
+
+			expect(changes).toEqual([1, 2, 3, 4, 3]);
+			expect(ends).toEqual([3]);
+			expect(byTestId('root').hasAttribute('data-hovering')).toBe(false);
+			// In a radio group the focus follows the value.
+			expect(document.activeElement).toBe(item(2));
+		});
+
+		it('takes the last item past the end of the row, and the lowest value past its start', async () => {
+			render(RatingTest, { defaultValue: 1 });
+
+			const pressed = item(1);
+			await drag(pressed, 'pointerdown', pressed);
+			expect(boundValue()).toBe(2);
+			await drag(pressed, 'pointermove', item(4), 3);
+			expect(boundValue()).toBe(5);
+
+			// The lowest value is the one the arrows reach: 0 while allowClear is on.
+			await drag(pressed, 'pointermove', item(0), -2);
+			expect(boundValue()).toBe(0);
+			expect(outputText()).toBe('No rating');
+			await drag(pressed, 'pointerup', item(0), -2);
+		});
+
+		it('stops at the first item past the start of the row when allowClear is off', async () => {
+			render(RatingTest, { defaultValue: 4, allowClear: false });
+
+			const pressed = item(3);
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointermove', item(0), -2);
+
+			expect(boundValue()).toBe(1);
+		});
+
+		it('follows the halves of the items at a precision of 0.5', async () => {
+			const changes: number[] = [];
+			render(RatingTest, { precision: 0.5, onChange: (value) => changes.push(value) });
+
+			const first = item(0);
+			await drag(first, 'pointerdown', first, 0.25);
+			await drag(first, 'pointermove', first, 0.75);
+			await drag(first, 'pointermove', item(1), 0.25);
+			await drag(first, 'pointermove', item(2), 0.75);
+			await drag(first, 'pointerup', item(2), 0.75);
+
+			expect(changes).toEqual([0.5, 1, 1.5, 3]);
+			expect(byTestId('root').getAttribute('aria-valuenow')).toBe('3');
+		});
+
+		it('measures from the right edge in a right-to-left context', async () => {
+			render(RatingTest, { precision: 0.5, dir: 'rtl' });
+
+			// The first item is on the right, and its start is its right edge.
+			expect(item(0).getBoundingClientRect().left).toBeGreaterThan(
+				item(4).getBoundingClientRect().left
+			);
+
+			const first = item(0);
+			await drag(first, 'pointerdown', first, 0.75);
+			expect(boundValue()).toBe(0.5);
+
+			await drag(first, 'pointermove', item(2), 0.25);
+			expect(boundValue()).toBe(3);
+
+			await drag(first, 'pointermove', item(3), 0.75);
+			expect(boundValue()).toBe(3.5);
+
+			await drag(first, 'pointermove', item(4), -3);
+			expect(boundValue()).toBe(5);
+			await drag(first, 'pointerup', item(4), -3);
+		});
+
+		it('shows the drag in controlled mode, and drops the preview at a pointercancel', async () => {
+			const onChange = vi.fn();
+			render(RatingTest, { value: 2, controlledValue: true, onChange });
+
+			const pressed = item(1);
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointermove', item(4));
+
+			// The parent refuses each change, and the reader still sees where the finger is.
+			expect(onChange).toHaveBeenLastCalledWith(5, expect.objectContaining({ reason: 'pointer' }));
+			expect(outputText()).toBe('5 of 5');
+			expect(byTestId('root').getAttribute('data-hovering')).toBe('true');
+
+			await drag(pressed, 'pointercancel', item(4));
+
+			expect(outputText()).toBe('2 of 5');
+			expect(byTestId('root').hasAttribute('data-hovering')).toBe(false);
+
+			// The cancel ended the drag: a later move changes nothing.
+			onChange.mockClear();
+			await drag(pressed, 'pointermove', item(0));
+			expect(onChange).not.toHaveBeenCalled();
+		});
+
+		it('drops the preview of a mouse at a pointercancel', async () => {
+			render(RatingTest);
+
+			const first = item(0);
+			await drag(first, 'pointerdown', first, 0.5, 'mouse');
+			await drag(first, 'pointermove', item(4), 0.5, 'mouse');
+			expect(byTestId('root').getAttribute('data-hovering')).toBe('true');
+
+			await drag(first, 'pointercancel', item(4), 0.5, 'mouse');
+
+			expect(boundValue()).toBe(5);
+			expect(byTestId('root').hasAttribute('data-hovering')).toBe(false);
+			expect(outputText()).toBe('5 of 5');
+		});
+
+		it('ignores a drag while disabled or read only', async () => {
+			for (const props of [{ disabled: true }, { readonly: true }]) {
+				const onChange = vi.fn();
+				const screen = render(RatingTest, { defaultValue: 2, onChange, ...props });
+
+				const pressed = item(1);
+				await drag(pressed, 'pointerdown', pressed);
+				await drag(pressed, 'pointermove', item(4));
+				await drag(pressed, 'pointerup', item(4));
+
+				expect(boundValue()).toBe(2);
+				expect(outputText()).toBe('2 of 5');
+				expect(onChange).not.toHaveBeenCalled();
+				screen.unmount();
+			}
+		});
+
+		it('sets the value one time at a tap of a finger', async () => {
+			const changes: number[] = [];
+			const ends: number[] = [];
+			render(RatingTest, {
+				onChange: (value) => changes.push(value),
+				onChangeEnd: (value) => ends.push(value)
+			});
+
+			const target = item(2);
+			await drag(target, 'pointerdown', target, 0.5);
+			await drag(target, 'pointermove', target, 0.6);
+			await drag(target, 'pointerup', target, 0.6);
+
+			expect(changes).toEqual([3]);
+			expect(ends).toEqual([3]);
+			expect(outputText()).toBe('3 of 5');
+		});
+
+		it('keeps the clear of a tap on the value when the finger moves inside the item', async () => {
+			render(RatingTest, { defaultValue: 3 });
+
+			const target = item(2);
+			await drag(target, 'pointerdown', target, 0.5);
+			await drag(target, 'pointermove', target, 0.7);
+			await drag(target, 'pointerup', target, 0.7);
+
+			expect(boundValue()).toBe(0);
+		});
 	});
 
 	it('moves the value with the arrows, and carries the focus with it', async () => {

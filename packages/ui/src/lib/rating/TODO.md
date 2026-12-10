@@ -12,4 +12,4 @@ Track Rating work with a single mandatory TODO format.
 - [x] [S][P0][Area: Pointer][Owner: Unassigned][Target: Done] Answer a press on an item, take the half of a press at a precision of 0.5, and follow the pointer.
 - [x] [S][P0][Area: Forms][Owner: Unassigned][Target: Done] Send the value with a hidden input, and return to the default on a form reset.
 - [ ] [S][P2][Area: API][Owner: Unassigned][Target: TBD] Add a `precision` of a third, which needs a fill of two parts in one item.
-- [ ] [C][P3][Area: Pointer][Owner: Unassigned][Target: TBD] Add a touch drag across the items, which today answers only the press.
+- [x] [C][P3][Area: Pointer][Owner: Unassigned][Target: Done] Add a drag across the items for a finger, a pen and the mouse.
