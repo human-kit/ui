@@ -45,7 +45,10 @@ export default defineConfig({
 				port: 65121,
 				strictPort: false
 			},
-			provider: playwright(),
+			// The browser takes the locale and the time zone of the machine. The CI runners are en-US and
+			// UTC, and a machine set to en-GB wrote dates day first and the day period as 'am': the tests
+			// that type or read segments then failed on that machine only. Both are fixed to the CI values.
+			provider: playwright({ contextOptions: { locale: 'en-US', timezoneId: 'UTC' } }),
 			instances: [{ browser: 'chromium' }],
 			headless: true,
 			screenshotFailures: false,
