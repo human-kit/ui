@@ -28,6 +28,21 @@ export function focusFellToBody(): boolean {
 	return !active || active === document.body || active === document.documentElement;
 }
 
+/**
+ * Whether the trigger can take the focus back after its panel closed: the focus is on nothing, or
+ * already on the trigger.
+ *
+ * The return of the focus waits one frame, and a frame can last much longer than 16ms in a
+ * background tab. A press in that time gives the focus to another control, such as the trigger of a
+ * second menu. Taking the focus back then moved it out of the menu that the press just opened, and
+ * that menu closed again at once.
+ */
+export function canReturnFocusTo(trigger: HTMLElement): boolean {
+	if (focusFellToBody()) return true;
+	const active = document.activeElement;
+	return active instanceof Node && trigger.contains(active);
+}
+
 export type ApplyTriggerCloseFocusStateOptions = {
 	/**
 	 * Whether the close reason returns the focus to the trigger on its own. An outside press
@@ -44,7 +59,9 @@ export function applyTriggerCloseFocusState(
 	options: ApplyTriggerCloseFocusStateOptions
 ) {
 	const closeModality = resolveCloseInteractionModality(reason, event);
-	if (options.refocus || (reason === 'outside-press' && focusFellToBody())) {
+	// An outside press returns the focus only when it fell to the body, which `canReturnFocusTo`
+	// already requires.
+	if ((options.refocus || reason === 'outside-press') && canReturnFocusTo(trigger)) {
 		focusWithModality(trigger, closeModality);
 	}
 	const holdsFocus = document.activeElement === trigger;
