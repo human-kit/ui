@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.12.0",
+		"date": "2026-12-10T13:48:56.046Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 224,
+						"prUrl": "https://github.com/human-kit/ui/pull/224",
+						"html": "<p>Menu: add <code>Menu.CheckboxItem</code>, <code>Menu.RadioGroup</code>, <code>Menu.RadioItem</code> and <code>Menu.ItemIndicator</code>. A checkbox item has <code>role=&quot;menuitemcheckbox&quot;</code>, a bindable <code>checked</code> and <code>onCheckedChange</code>, and keeps the menu open by default. A radio group has a bindable <code>value</code> and <code>onValueChange</code>, and its items have <code>role=&quot;menuitemradio&quot;</code> and close the menu as <code>Menu.Root</code> sets. Each checkable item sets <code>aria-checked</code>, <code>data-state</code> and <code>data-checked</code>. The items use the same keyboard, typeahead, pointer and submenu operation as <code>Menu.Item</code>, also in a context menu.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.11.3",
-		"date": "2026-12-07T17:03:29.161Z",
+		"date": "2026-12-07T14:15:58-03:00",
 		"sections": [
 			{
 				"type": "Patch",
