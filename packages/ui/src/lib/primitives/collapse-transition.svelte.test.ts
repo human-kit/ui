@@ -3,7 +3,9 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 
 import CollapseTransitionTest from './collapse-transition-test.svelte';
-import { exactSize } from './collapse-transition.svelte.js';
+import { createCollapseTransition, exactSize } from './collapse-transition.svelte.js';
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 function panel() {
 	return document.querySelector('[data-testid="panel"]');
@@ -67,6 +69,66 @@ describe('createCollapseTransition', () => {
 		});
 		await userEvent.click(toggle());
 		await expect.poll(() => panel()?.getAttribute('data-mounted')).toBe('false');
+	});
+});
+
+describe('a panel that hands its element over again while it opens', () => {
+	// The order of the panels: the template effect follows `open` and mounts the content, and
+	// `hostContent` re-runs on it, so it takes the panel away (`setPanel(null)`) and hands it back
+	// before the release frames run. The open must still finish.
+	it('releases the starting style after the panel is taken away and handed back', async () => {
+		let open = $state(false);
+		const collapse = createCollapseTransition(
+			() => open,
+			() => false
+		);
+		const panel = document.createElement('div');
+		const content = document.createElement('div');
+		content.style.height = '40px';
+		panel.append(content);
+		document.body.append(panel);
+		try {
+			collapse.setPanel(panel);
+			open = true;
+			collapse.follow();
+			expect(collapse.status).toBe('starting');
+
+			collapse.setPanel(null);
+			collapse.setPanel(panel);
+			collapse.setPanel(panel, content);
+
+			for (let i = 0; i < 4; i++) await frame();
+			expect(collapse.status).toBeUndefined();
+			expect(collapse.mounted).toBe(true);
+			expect(collapse.height).toBe(40);
+		} finally {
+			panel.remove();
+		}
+	});
+
+	it('does not release the starting style when the panel closed again before the frames', async () => {
+		let open = $state(false);
+		const collapse = createCollapseTransition(
+			() => open,
+			() => false
+		);
+		const panel = document.createElement('div');
+		document.body.append(panel);
+		try {
+			collapse.setPanel(panel);
+			open = true;
+			collapse.follow();
+			collapse.setPanel(null);
+			collapse.setPanel(panel);
+			open = false;
+			collapse.follow();
+			expect(collapse.status).toBe('ending');
+			for (let i = 0; i < 4; i++) await frame();
+			expect(collapse.status).toBeUndefined();
+			expect(collapse.mounted).toBe(false);
+		} finally {
+			panel.remove();
+		}
 	});
 });
 

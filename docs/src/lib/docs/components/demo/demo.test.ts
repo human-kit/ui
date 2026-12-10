@@ -3,6 +3,8 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import Demo from './demo.svelte';
+// The styles of the site: the panel opens through its Tailwind classes.
+import '../../../../app.css';
 
 const source = { code: 'const answer = 42;', html: '<pre class="shiki">const answer = 42;</pre>' };
 const children = createRawSnippet(() => ({
@@ -29,5 +31,29 @@ describe('Demo', () => {
 		expect(codeTrigger().textContent).toContain('Show code');
 		await userEvent.click(codeTrigger());
 		await expect.poll(() => codeTrigger().textContent).toContain('Hide code');
+	});
+
+	it('shows the code once "Show code" is clicked, and hides it again', async () => {
+		render(Demo, { props: { source, children } });
+		const code = () => document.querySelector<HTMLElement>('.demo-source pre.shiki');
+		const panel = () => document.querySelector<HTMLElement>('.demo-source')!;
+
+		await userEvent.click(codeTrigger());
+		await expect.poll(() => code()?.textContent).toBe('const answer = 42;');
+		await expect.poll(() => panel().hasAttribute('data-starting-style')).toBe(false);
+		await expect.poll(() => getComputedStyle(panel()).opacity).toBe('1');
+		await expect
+			.poll(() => Math.round(panel().getBoundingClientRect().height))
+			.toBe(Math.round(code()!.getBoundingClientRect().height));
+		expect(code()!.getBoundingClientRect().height).toBeGreaterThan(0);
+		await expect.element(code()!).toBeVisible();
+
+		await userEvent.click(codeTrigger());
+		await expect.poll(() => panel().hidden).toBe(true);
+
+		await userEvent.click(codeTrigger());
+		await expect.poll(() => panel().hasAttribute('data-starting-style')).toBe(false);
+		await expect.poll(() => getComputedStyle(panel()).opacity).toBe('1');
+		await expect.element(code()!).toBeVisible();
 	});
 });

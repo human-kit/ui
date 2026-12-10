@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import CollapsibleTest from './collapsible-test.svelte';
+import {
+	expectSettledClosed,
+	expectSettledOpen,
+	installCollapseStyles
+} from '../../test-utils/collapse-open.js';
 
 describe('Collapsible', () => {
 	it('links the trigger and panel with accessible ARIA attributes', async () => {
@@ -138,5 +143,30 @@ describe('Collapsible', () => {
 
 		await userEvent.keyboard(' ');
 		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	describe('finishes the open', () => {
+		let removeStyles: (() => void) | undefined;
+		afterEach(() => removeStyles?.());
+
+		for (const controlled of [false, true]) {
+			it(`opens to the content, closes and opens again (${controlled ? 'controlled' : 'uncontrolled'})`, async () => {
+				removeStyles = installCollapseStyles('collapsible');
+				const screen = render(CollapsibleTest, { controlled });
+				const trigger = screen.getByRole('button', { name: 'Details' });
+				const panel = document.querySelector<HTMLElement>('[data-testid="panel"]')!;
+				await expectSettledClosed(panel);
+
+				await userEvent.click(trigger);
+				await expectSettledOpen(panel);
+				expect(panel.textContent).toContain('Panel content');
+
+				await userEvent.click(trigger);
+				await expectSettledClosed(panel);
+
+				await userEvent.click(trigger);
+				await expectSettledOpen(panel);
+			});
+		}
 	});
 });
