@@ -1,5 +1,11 @@
 # @human-kit/ui
 
+## 1.12.1
+
+### Patch Changes
+
+- [#227](https://github.com/human-kit/ui/pull/227) [`df3ff57`](https://github.com/human-kit/ui/commit/df3ff57d6b5666ada9355b7c535e503bd22193d6) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Menu and Popover: the focus returns to the trigger after a close only when the focus is on nothing or on the trigger. The fix also applies to Select, the date pickers and the time picker, which use a popover. Before, a press on a second trigger in the frame after `Escape` opened a second menu, and the late focus return then closed it again. A frame can be long in a background tab, so this occurred in real use.
+
 ## 1.12.0
 
 ### Minor Changes
