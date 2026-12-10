@@ -1,5 +1,15 @@
 # @human-kit/ui
 
+## 1.13.0
+
+### Minor Changes
+
+- [#232](https://github.com/human-kit/ui/pull/232) [`885c5e7`](https://github.com/human-kit/ui/commit/885c5e7db33a13904eeb5d766941448735be3a0c) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Rating: a press on the items now starts a drag. A finger, a pen or the mouse moves the value across the items, with half items and the text direction, until the release. Each change reports `onChange`, as a slider drag does, and the release reports `onChangeEnd` one time. A pointer cancel removes the preview.
+
+### Patch Changes
+
+- [#231](https://github.com/human-kit/ui/pull/231) [`db9039d`](https://github.com/human-kit/ui/commit/db9039dd2347b61677d3aa82031d5d29e76c1ac6) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Collapsible and Accordion panels that are open when the client mounts them (`defaultOpen`, or inside a dialog or a drawer that renders them on each open) now appear at their full height. They measured their content before it was in the document, took 0 as their size, and then grew to the content under the panel's transition every time they mounted.
+
 ## 1.12.2
 
 ### Patch Changes
