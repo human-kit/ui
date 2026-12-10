@@ -20,6 +20,7 @@ type ComponentFloating =
 	| 'multi-combobox'
 	| 'select'
 	| 'menu'
+	| 'menu-checkable'
 	| 'popover'
 	| 'bare-popover'
 	| 'bare-portal'
@@ -34,6 +35,7 @@ const FLOATING: Floating[] = [
 	'multi-combobox',
 	'select',
 	'menu',
+	'menu-checkable',
 	'popover',
 	'bare-popover',
 	'bare-portal',
@@ -62,6 +64,11 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 	},
 	select: { surface: '[role="listbox"]', pick: '[role="option"]:nth-of-type(2)', picked: 'br' },
 	menu: { surface: '[role="menu"]', pick: '[role="menuitem"]', picked: 'edit' },
+	'menu-checkable': {
+		surface: '[role="menu"]',
+		pick: '[role="menuitemcheckbox"]',
+		picked: 'grid:true'
+	},
 	popover: {
 		surface: '[aria-label="Details"]',
 		pick: '[aria-label="Details"] button',
@@ -199,6 +206,22 @@ describe('keyboard inside a modal', () => {
 		await userEvent.keyboard('{ArrowDown}');
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => page.getByTestId('picked').element().textContent).not.toBe('');
+		expect(query('[data-testid="container"]')).toBeTruthy();
+	});
+});
+
+describe('checkable menu items inside a modal', () => {
+	it.each(CONTAINERS)('checks a radio item with the keyboard in a %s', async (container) => {
+		render(Matrix, { floating: 'menu-checkable', container });
+		await openContainer(container);
+		page.getByTestId('floating-trigger').element().focus();
+		await userEvent.keyboard('{ArrowUp}');
+		await expect.poll(() => query('[role="menu"]'), { timeout: 3000 }).toBeTruthy();
+		// The focus is on the last item, Date.
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByTestId('picked')).toHaveTextContent('date');
+		// A radio item closes the menu, and only the menu.
+		await expect.poll(() => query('[role="menu"][data-state="open"]')).toBeNull();
 		expect(query('[data-testid="container"]')).toBeTruthy();
 	});
 });
