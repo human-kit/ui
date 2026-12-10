@@ -18,6 +18,7 @@
 			| 'multi-combobox'
 			| 'select'
 			| 'menu'
+			| 'menu-checkable'
 			| 'popover'
 			| 'bare-popover'
 			| 'bare-portal'
@@ -89,6 +90,19 @@
 				<Menu.Content>
 					<Menu.Item value="edit" onAction={() => (picked = 'edit')}>Edit</Menu.Item>
 					<Menu.Item value="copy" onAction={() => (picked = 'copy')}>Copy</Menu.Item>
+				</Menu.Content>
+			</Menu.Root>
+		{:else if floating === 'menu-checkable'}
+			<Menu.Root>
+				<Menu.Trigger data-testid="floating-trigger">View</Menu.Trigger>
+				<Menu.Content>
+					<Menu.CheckboxItem onCheckedChange={(checked) => (picked = `grid:${checked}`)}>
+						Show grid
+					</Menu.CheckboxItem>
+					<Menu.RadioGroup defaultValue="name" onValueChange={(value) => (picked = value)}>
+						<Menu.RadioItem value="name">Name</Menu.RadioItem>
+						<Menu.RadioItem value="date">Date</Menu.RadioItem>
+					</Menu.RadioGroup>
 				</Menu.Content>
 			</Menu.Root>
 		{:else if floating === 'popover'}
