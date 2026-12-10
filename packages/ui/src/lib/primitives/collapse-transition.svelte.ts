@@ -171,6 +171,12 @@ class Transition implements CollapseTransition {
 		const measured = this.#measured;
 		// Freeze the size while collapsing so the exit animates from the open height, not from 0.
 		if (!measured || this.status === 'ending') return;
+		// The client hands the panel over while its branch is still a fragment, out of the
+		// document, where everything measures 0. A panel open from the start took that 0, and
+		// the observer's first measure then grew it to the content under the consumer's
+		// transition: every open of a drawer holding open panels did it. Left unset, the panel
+		// keeps its own height, and the observer fills the size in once it is laid out.
+		if (!measured.isConnected) return;
 		const box = measured.getBoundingClientRect();
 		this.height = exactSize(measured.scrollHeight, box.height);
 		this.width = exactSize(measured.scrollWidth, box.width);

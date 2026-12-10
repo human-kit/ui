@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import CollapsibleTest from './collapsible-test.svelte';
 import {
 	expectSettledClosed,
+	expectOpenWithoutMotion,
 	expectSettledOpen,
 	installCollapseStyles
 } from '../../test-utils/collapse-open.js';
@@ -168,5 +169,14 @@ describe('Collapsible', () => {
 				await expectSettledOpen(panel);
 			});
 		}
+
+		// The client mounts a panel open from the start (`defaultOpen`, in a dialog or a drawer
+		// that renders it on each open) at its full height, without a transition from 0.
+		it('mounts open at its full height, with nothing to animate', async () => {
+			removeStyles = installCollapseStyles('collapsible', 300);
+			render(CollapsibleTest, { defaultOpen: true });
+			const panel = document.querySelector<HTMLElement>('[data-testid="panel"]')!;
+			await expectOpenWithoutMotion(panel, 'collapsible');
+		});
 	});
 });
