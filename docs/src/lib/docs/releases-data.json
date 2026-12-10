@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.12.2",
+		"date": "2026-12-10T16:08:28.958Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 229,
+						"prUrl": "https://github.com/human-kit/ui/pull/229",
+						"html": "<p>Collapsible and Accordion panels finish opening again. Since 1.10, a panel that opened kept <code>data-starting-style</code> for good: mounting its content handed the panel element over again, and that cancelled the frame that ends the starting style, so a panel styled to collapse under <code>data-starting-style</code> stayed at zero height and transparent. The frame now survives the hand-over.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.12.1",
-		"date": "2026-12-10T14:43:03.392Z",
+		"date": "2026-12-10T11:52:50-03:00",
 		"sections": [
 			{
 				"type": "Patch",
