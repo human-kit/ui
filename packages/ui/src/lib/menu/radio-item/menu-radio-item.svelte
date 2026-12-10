@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import MenuItemBase from '../item/menu-item-base.svelte';
+	import { createMenuItemState } from '../item/menu-item-state.svelte.js';
+	import { setMenuItemCheckedContext } from '../item/checked-context.js';
 	import { useMenuRadioGroupContext } from '../radio-group/context.js';
 
 	/**
@@ -30,23 +31,72 @@
 		element?: HTMLElement | null;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'>;
 
+	const generatedId = $props.id();
+
 	let {
 		value,
 		disabled = false,
 		closeOnSelect,
+		textValue,
+		children,
+		class: className = '',
 		element = $bindable<HTMLElement | null>(null),
+		onclick: onClickExternal,
 		...restProps
 	}: MenuRadioItemProps = $props();
 
 	const group = useMenuRadioGroupContext('Menu.RadioItem');
+
+	const isChecked = $derived(group.value === value);
+	const isDisabled = $derived(disabled || group.disabled);
+
+	setMenuItemCheckedContext({
+		get checked() {
+			return isChecked;
+		}
+	});
+
+	const item = createMenuItemState({
+		part: 'Menu.RadioItem',
+		generatedId,
+		getValue: () => undefined,
+		getTextValue: () => textValue,
+		getDisabled: () => isDisabled,
+		getCloseOnSelect: () => closeOnSelect ?? group.closeOnSelect,
+		getOnAction: () => () => group.select(value),
+		getElement: () => itemRef,
+		getOnClick: () => onClickExternal
+	});
+
+	let itemRef: HTMLElement | null = $state(null);
+
+	$effect(() => {
+		element = itemRef;
+	});
 </script>
 
-<MenuItemBase
+<div
+	bind:this={itemRef}
+	class={className}
 	role="menuitemradio"
-	checked={group.value === value}
-	disabled={disabled || group.disabled}
-	closeOnSelect={closeOnSelect ?? group.closeOnSelect}
-	onAction={() => group.select(value)}
-	bind:element
+	tabindex={item.isHighlighted ? 0 : -1}
+	aria-checked={isChecked ? 'true' : 'false'}
+	data-checked={isChecked || undefined}
+	data-state={isChecked ? 'checked' : 'unchecked'}
+	data-navigation-item
+	data-item-id={item.itemId}
+	data-item-id-type={item.idType}
+	data-text-value={textValue}
+	data-disabled={isDisabled || undefined}
+	aria-disabled={isDisabled || undefined}
+	data-highlighted={item.isHighlighted || undefined}
+	data-pressed={item.isPressed || undefined}
+	onclick={item.handleClick}
+	onpointerdown={item.handlePointerDown}
+	onpointerup={item.handlePointerUp}
+	onpointerenter={item.handlePointerEnter}
+	onpointerleave={item.handlePointerLeave}
 	{...restProps}
-/>
+>
+	{@render children?.()}
+</div>

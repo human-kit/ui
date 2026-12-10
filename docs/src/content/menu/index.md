@@ -11,6 +11,8 @@ description: An accessible dropdown / action menu with arrow-key navigation, typ
 	import groupsSource from './demos/groups.svelte?highlight';
 	import Submenu from './demos/submenu.svelte';
 	import submenuSource from './demos/submenu.svelte?highlight';
+	import Checkable from './demos/checkable.svelte';
+	import checkableSource from './demos/checkable.svelte?highlight';
 	import Context from './demos/context.svelte';
 	import contextSource from './demos/context.svelte?highlight';
 	import api from './api.json';
@@ -51,6 +53,53 @@ Put the items that go together in a `Menu.Group` with a `Menu.GroupLabel`. The g
 
 <Demo source={groupsSource}><Groups /></Demo>
 
+## Checkbox and radio items
+
+Use `Menu.CheckboxItem` for a setting that the user turns on or off. Use `Menu.RadioGroup` with `Menu.RadioItem` parts for a set of choices where one choice is checked. The items use the same keyboard, typeahead, and submenu operation as `Menu.Item`.
+
+<Demo source={checkableSource}><Checkable /></Demo>
+
+```svelte
+<script>
+	import { Menu } from '@human-kit/ui';
+
+	let sort = $state('name');
+	let showGrid = $state(true);
+</script>
+
+<Menu.Root>
+	<Menu.Trigger>View</Menu.Trigger>
+	<Menu.Content>
+		<Menu.CheckboxItem bind:checked={showGrid}>
+			<Menu.ItemIndicator />
+			Show grid
+		</Menu.CheckboxItem>
+		<Menu.Separator />
+		<Menu.RadioGroup bind:value={sort}>
+			<Menu.GroupLabel>Sort by</Menu.GroupLabel>
+			<Menu.RadioItem value="name"><Menu.ItemIndicator />Name</Menu.RadioItem>
+			<Menu.RadioItem value="date"><Menu.ItemIndicator />Date</Menu.RadioItem>
+		</Menu.RadioGroup>
+	</Menu.Content>
+</Menu.Root>
+```
+
+The state of each item is controlled in one of two ways:
+
+- Bind it with `bind:checked` on a `Menu.CheckboxItem`, or with `bind:value` on a `Menu.RadioGroup`.
+- Give only `defaultChecked` or `defaultValue`. Then the component holds the state, and `onCheckedChange` or `onValueChange` tells you each change.
+
+The menu closes after a selection as follows:
+
+- A `Menu.CheckboxItem` keeps the menu open. Thus the user can set more than one item. Set `closeOnSelect` on the item to close the menu.
+- A `Menu.RadioItem` uses the `closeOnSelect` value of `Menu.Root`. The default closes the menu.
+- Set `closeOnSelect` on a `Menu.RadioGroup` to change the value for all of its items. An item can replace the value of its group.
+
+To show the state, use the data attributes or `Menu.ItemIndicator`:
+
+- A checkable item sets `aria-checked`, `data-state` (`checked` or `unchecked`), and `data-checked` while it is checked.
+- `Menu.ItemIndicator` is in the DOM only while its item is checked. The default content is a check mark. Give `children` to show a different mark, and `forceMount` to keep the element in the DOM for each state.
+
 ## Submenus
 
 Put a `Menu.SubmenuRoot` in the menu. It contains a `Menu.SubmenuTrigger` and its own `Menu.Content`. The default placement is `right-start`. A submenu uses a safe triangle for the pointer. While the pointer moves at an angle to the open submenu, the items that the pointer goes over do not close it.
@@ -77,7 +126,8 @@ In a list where each row has the same menu, give each row its own `Menu.Root`. T
 
 - Use `Menu.Root` to share the open state and the reference to the trigger. Put `Menu.Trigger` and `Menu.Content` in it.
 - Use `Menu.Item` for an action. Give it an `onAction` function. You can also give it `disabled`, `closeOnSelect`, or `textValue` for the typeahead.
-- The `closeOnSelect` prop controls the menu after the user activates an item. Set it on `Menu.Root`, or on one `Menu.Item`. The default is `true`, and the menu closes.
+- The `closeOnSelect` prop controls the menu after the user activates an item. Set it on `Menu.Root`, or on one `Menu.Item`. The default is `true`, and the menu closes. A `Menu.CheckboxItem` keeps the menu open by default.
+- Use `Menu.CheckboxItem` for a setting that the user turns on or off. Use `Menu.RadioGroup` and `Menu.RadioItem` for one choice from a set.
 - The `loop` prop moves the focus from the last item to the first item. The default is `true`. The `typeahead` prop moves the focus to an item by the text that the user types. The default is `true`.
 - Put the items that go together in a `Menu.Group` with a `Menu.GroupLabel`. Use `Menu.Separator` to divide the sections.
 - The `onOpenChange(open, details)` function reports the cause of the change in `details.reason`. Call `details.cancel()` to stop the change.
@@ -85,7 +135,9 @@ In a list where each row has the same menu, give each row its own `Menu.Root`. T
 ## Accessibility
 
 - `Menu.Trigger` is a button with `aria-haspopup="menu"` and `aria-expanded`. The `ArrowDown` key, the `Enter` key, and the `Space` key open the menu and move the focus to the first item. The `ArrowUp` key opens the menu and moves the focus to the last item.
-- `Menu.Content` has `role="menu"`, and each item has `role="menuitem"`. The arrow keys move the focus. The typeahead moves the focus to an item by the text that the user types.
+- `Menu.Content` has `role="menu"`, and each item has `role="menuitem"`. A `Menu.CheckboxItem` has `role="menuitemcheckbox"`, and a `Menu.RadioItem` has `role="menuitemradio"`. Both set `aria-checked`. A `Menu.RadioGroup` has `role="group"`, and a `Menu.GroupLabel` in it gives the group its name.
+- The arrow keys move the focus. The typeahead moves the focus to an item by the text that the user types.
+- The `Enter` key and the `Space` key toggle a `Menu.CheckboxItem` and check a `Menu.RadioItem`.
 - The `Escape` key closes the top menu and moves the focus back to its trigger. The `Tab` key and an interaction outside the menu close all of the menus.
 - In a submenu, the `ArrowLeft` key closes that submenu only. On a submenu trigger, the `ArrowRight` key opens the submenu.
 - By default, `Menu.ContextTrigger` is a tab stop (`tabindex={0}`). Thus a keyboard user can go to it and push `Shift+F10`. Set `tabindex={-1}` when the trigger is in a component that already controls the focus with a roving tabindex, for example a table or a tree.

@@ -17,6 +17,9 @@ primitives as `Popover`.
   positions it against the trigger (default placement `bottom-start`).
 - Use `Menu.Item` for actions. Provide `onAction`, and optionally `disabled`, `closeOnSelect`, or
   `textValue` (for typeahead).
+- Use `Menu.CheckboxItem` for a setting that the user turns on or off. Use `Menu.RadioGroup` with
+  `Menu.RadioItem` parts for one choice from a set. Put a `Menu.ItemIndicator` in the item to show
+  the mark of a checked item.
 - Group related items with `Menu.Group` + `Menu.GroupLabel`, and divide sections with
   `Menu.Separator`.
 - Nest a `Menu.SubmenuRoot` containing a `Menu.SubmenuTrigger` and its own `Menu.Content` to build
@@ -26,6 +29,8 @@ primitives as `Popover`.
 
 - `closeOnSelect` (on `Menu.Root`, overridable per `Menu.Item`) controls whether activating an item
   closes the menu. Default `true`.
+- A `Menu.CheckboxItem` keeps the menu open by default. A `Menu.RadioItem` uses the `closeOnSelect`
+  value of its `Menu.RadioGroup`, and then the value of `Menu.Root`. Each item can replace the value.
 - `loop` (default `true`) wraps arrow navigation; `typeahead` (default `true`) focuses items by
   typed text.
 - Escape closes the current (topmost) menu and returns focus to its trigger. `Tab` and outside
@@ -57,6 +62,38 @@ are **not** global ARIA properties: on a generic element they would be invalid, 
 does not claim them. That is a real limit, not an oversight — **a context menu must never be the
 only route to an action.** Give the same `Menu.Root` a visible `Menu.Trigger`, or expose the same
 actions elsewhere in the UI.
+
+## Checkbox and radio items
+
+The checkable items use the same keyboard, typeahead, pointer, and submenu operation as `Menu.Item`.
+
+- `Menu.CheckboxItem` has `role="menuitemcheckbox"`. Use `bind:checked`, or give `defaultChecked`
+  and `onCheckedChange`.
+- `Menu.RadioGroup` has `role="group"`, and a `Menu.GroupLabel` in it gives the group its name.
+  Use `bind:value`, or give `defaultValue` and `onValueChange`.
+- `Menu.RadioItem` has `role="menuitemradio"`. Its `value` is not the identifier for the keyboard.
+  Thus two groups can use the same values.
+- Each checkable item sets `aria-checked`, `data-state` (`checked` or `unchecked`), and
+  `data-checked` while it is checked.
+- `Menu.ItemIndicator` is in the DOM only while its item is checked. The default content is a check
+  mark. Set `forceMount` to keep the element in the DOM for each state.
+
+```svelte
+<Menu.Root>
+	<Menu.Trigger>View</Menu.Trigger>
+	<Menu.Content>
+		<Menu.CheckboxItem bind:checked={showGrid}>
+			<Menu.ItemIndicator />
+			Show grid
+		</Menu.CheckboxItem>
+		<Menu.RadioGroup bind:value={sort}>
+			<Menu.GroupLabel>Sort by</Menu.GroupLabel>
+			<Menu.RadioItem value="name"><Menu.ItemIndicator />Name</Menu.RadioItem>
+			<Menu.RadioItem value="date"><Menu.ItemIndicator />Date</Menu.RadioItem>
+		</Menu.RadioGroup>
+	</Menu.Content>
+</Menu.Root>
+```
 
 ## onOpenChange details
 
@@ -113,6 +150,10 @@ A context menu swaps the trigger and keeps everything else:
 - `Menu.ContextTrigger`
 - `Menu.Content`
 - `Menu.Item`
+- `Menu.CheckboxItem`
+- `Menu.RadioGroup`
+- `Menu.RadioItem`
+- `Menu.ItemIndicator`
 - `Menu.Separator`
 - `Menu.Group`
 - `Menu.GroupLabel`

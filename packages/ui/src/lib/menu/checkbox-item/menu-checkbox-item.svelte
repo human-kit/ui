@@ -2,7 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
-	import MenuItemBase from '../item/menu-item-base.svelte';
+	import { createMenuItemState } from '../item/menu-item-state.svelte.js';
+	import { setMenuItemCheckedContext } from '../item/checked-context.js';
 
 	/**
 	 * Menu.CheckboxItem - A menu item that turns a setting on or off (role="menuitemcheckbox").
@@ -40,18 +41,27 @@
 		element?: HTMLElement | null;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'>;
 
+	const generatedId = $props.id();
+
 	let {
 		checked = $bindable(),
 		defaultChecked = false,
 		onCheckedChange,
+		value,
+		disabled = false,
 		closeOnSelect = false,
+		textValue,
+		children,
+		class: className = '',
 		element = $bindable<HTMLElement | null>(null),
+		onclick: onClickExternal,
 		...restProps
 	}: MenuCheckboxItemProps = $props();
 
 	let checkedInternal = $state(untrack(() => defaultChecked));
 	const isControlled = $derived(checked !== undefined);
 	const isChecked = $derived(isControlled ? checked === true : checkedInternal);
+	const isDisabled = $derived(disabled);
 
 	function toggle() {
 		const next = !isChecked;
@@ -62,13 +72,54 @@
 		}
 		onCheckedChange?.(next);
 	}
+
+	setMenuItemCheckedContext({
+		get checked() {
+			return isChecked;
+		}
+	});
+
+	const item = createMenuItemState({
+		part: 'Menu.CheckboxItem',
+		generatedId,
+		getValue: () => value,
+		getTextValue: () => textValue,
+		getDisabled: () => isDisabled,
+		getCloseOnSelect: () => closeOnSelect,
+		getOnAction: () => toggle,
+		getElement: () => itemRef,
+		getOnClick: () => onClickExternal
+	});
+
+	let itemRef: HTMLElement | null = $state(null);
+
+	$effect(() => {
+		element = itemRef;
+	});
 </script>
 
-<MenuItemBase
+<div
+	bind:this={itemRef}
+	class={className}
 	role="menuitemcheckbox"
-	checked={isChecked}
-	{closeOnSelect}
-	onAction={toggle}
-	bind:element
+	tabindex={item.isHighlighted ? 0 : -1}
+	aria-checked={isChecked ? 'true' : 'false'}
+	data-checked={isChecked || undefined}
+	data-state={isChecked ? 'checked' : 'unchecked'}
+	data-navigation-item
+	data-item-id={item.itemId}
+	data-item-id-type={item.idType}
+	data-text-value={textValue}
+	data-disabled={isDisabled || undefined}
+	aria-disabled={isDisabled || undefined}
+	data-highlighted={item.isHighlighted || undefined}
+	data-pressed={item.isPressed || undefined}
+	onclick={item.handleClick}
+	onpointerdown={item.handlePointerDown}
+	onpointerup={item.handlePointerUp}
+	onpointerenter={item.handlePointerEnter}
+	onpointerleave={item.handlePointerLeave}
 	{...restProps}
-/>
+>
+	{@render children?.()}
+</div>

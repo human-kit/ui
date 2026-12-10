@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import MenuItemBase from './menu-item-base.svelte';
+	import { createMenuItemState } from './menu-item-state.svelte.js';
 
 	/**
 	 * Menu.Item - An interactive menu item (role="menuitem").
@@ -28,7 +28,61 @@
 		element?: HTMLElement | null;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'>;
 
-	let { element = $bindable<HTMLElement | null>(null), ...restProps }: MenuItemProps = $props();
+	const generatedId = $props.id();
+
+	let {
+		value,
+		onAction,
+		disabled = false,
+		closeOnSelect,
+		textValue,
+		children,
+		class: className = '',
+		element = $bindable<HTMLElement | null>(null),
+		onclick: onClickExternal,
+		...restProps
+	}: MenuItemProps = $props();
+
+	const isDisabled = $derived(disabled);
+
+	const item = createMenuItemState({
+		part: 'Menu.Item',
+		generatedId,
+		getValue: () => value,
+		getTextValue: () => textValue,
+		getDisabled: () => isDisabled,
+		getCloseOnSelect: () => closeOnSelect,
+		getOnAction: () => onAction,
+		getElement: () => itemRef,
+		getOnClick: () => onClickExternal
+	});
+
+	let itemRef: HTMLElement | null = $state(null);
+
+	$effect(() => {
+		element = itemRef;
+	});
 </script>
 
-<MenuItemBase role="menuitem" bind:element {...restProps} />
+<div
+	bind:this={itemRef}
+	class={className}
+	role="menuitem"
+	tabindex={item.isHighlighted ? 0 : -1}
+	data-navigation-item
+	data-item-id={item.itemId}
+	data-item-id-type={item.idType}
+	data-text-value={textValue}
+	data-disabled={isDisabled || undefined}
+	aria-disabled={isDisabled || undefined}
+	data-highlighted={item.isHighlighted || undefined}
+	data-pressed={item.isPressed || undefined}
+	onclick={item.handleClick}
+	onpointerdown={item.handlePointerDown}
+	onpointerup={item.handlePointerUp}
+	onpointerenter={item.handlePointerEnter}
+	onpointerleave={item.handlePointerLeave}
+	{...restProps}
+>
+	{@render children?.()}
+</div>
