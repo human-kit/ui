@@ -136,25 +136,39 @@ describe('Rating', () => {
 		expect(boundValue()).toBe(2.5);
 	});
 
-	it('puts the value back to 0 on a press on the value, and reports the reason', async () => {
+	it('puts the value back to 0 at the release of a press on the value, and reports the reason', async () => {
 		const reasons: string[] = [];
+		const ends: Array<[number, string]> = [];
 		render(RatingTest, {
 			defaultValue: 4,
-			onChange: (_value, details) => reasons.push(details.reason)
+			onChange: (_value, details) => reasons.push(details.reason),
+			onChangeEnd: (value, details) => ends.push([value, details.reason])
 		});
 
+		// The press alone can still become a drag: it changes nothing.
 		await pointer(item(3), 'pointerdown');
+		expect(boundValue()).toBe(4);
+		expect(reasons).toEqual([]);
+
+		await pointer(item(3), 'pointerup');
 
 		expect(boundValue()).toBe(0);
 		expect(reasons).toEqual(['clear']);
+		expect(ends).toEqual([[0, 'clear']]);
 	});
 
 	it('keeps the value on a press on the value when allowClear is off', async () => {
-		render(RatingTest, { defaultValue: 4, allowClear: false });
+		const onChange = vi.fn();
+		const onChangeEnd = vi.fn();
+		render(RatingTest, { defaultValue: 4, allowClear: false, onChange, onChangeEnd });
 
 		await pointer(item(3), 'pointerdown');
+		expect(boundValue()).toBe(4);
+		await pointer(item(3), 'pointerup');
 
 		expect(boundValue()).toBe(4);
+		expect(onChange).not.toHaveBeenCalled();
+		expect(onChangeEnd).not.toHaveBeenCalled();
 	});
 
 	it('shows the value under the pointer, and the value again when the pointer leaves', async () => {
@@ -382,6 +396,84 @@ describe('Rating', () => {
 			await drag(target, 'pointerup', target, 0.7);
 
 			expect(boundValue()).toBe(0);
+		});
+
+		it('follows a drag that starts on the value, without a clear on the way', async () => {
+			const changes: number[] = [];
+			const ends: number[] = [];
+			render(RatingTest, {
+				defaultValue: 3,
+				onChange: (value) => changes.push(value),
+				onChangeEnd: (value) => ends.push(value)
+			});
+
+			const pressed = item(2);
+			await drag(pressed, 'pointerdown', pressed);
+			// The press does not know yet whether it is a tap or a drag: the stars stay filled.
+			expect(boundValue()).toBe(3);
+			expect(outputText()).toBe('3 of 5');
+			expect(changes).toEqual([]);
+
+			await drag(pressed, 'pointermove', item(1));
+			expect(boundValue()).toBe(2);
+			await drag(pressed, 'pointermove', item(0));
+			expect(boundValue()).toBe(1);
+			await drag(pressed, 'pointerup', item(0));
+
+			expect(changes).toEqual([2, 1]);
+			expect(ends).toEqual([1]);
+			expect(boundValue()).toBe(1);
+		});
+
+		it('does not clear when a drag from the value comes back to it before the release', async () => {
+			const changes: number[] = [];
+			const ends: number[] = [];
+			render(RatingTest, {
+				defaultValue: 3,
+				onChange: (value) => changes.push(value),
+				onChangeEnd: (value) => ends.push(value)
+			});
+
+			const pressed = item(2);
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointermove', item(3));
+			await drag(pressed, 'pointermove', item(2));
+			await drag(pressed, 'pointerup', item(2));
+
+			expect(changes).toEqual([4, 3]);
+			expect(ends).toEqual([3]);
+			expect(boundValue()).toBe(3);
+		});
+
+		it('keeps the value at a pointercancel of a press on the value', async () => {
+			const onChange = vi.fn();
+			const onChangeEnd = vi.fn();
+			render(RatingTest, { defaultValue: 3, onChange, onChangeEnd });
+
+			const pressed = item(2);
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointercancel', pressed);
+
+			expect(boundValue()).toBe(3);
+			expect(outputText()).toBe('3 of 5');
+			expect(onChange).not.toHaveBeenCalled();
+			expect(onChangeEnd).not.toHaveBeenCalled();
+			expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+		});
+
+		it('clears at the release of a tap of a mouse on the value', async () => {
+			const ends: number[] = [];
+			render(RatingTest, { defaultValue: 3, onChangeEnd: (value) => ends.push(value) });
+
+			const pressed = item(2);
+			await drag(pressed, 'pointerdown', pressed, 0.5, 'mouse');
+			expect(boundValue()).toBe(3);
+			await drag(pressed, 'pointerup', pressed, 0.5, 'mouse');
+
+			expect(boundValue()).toBe(0);
+			expect(ends).toEqual([0]);
+			// The mouse still rests on the item: the preview shows the clear, as before.
+			expect(outputText()).toBe('No rating');
 		});
 
 		it('shows data-dragging on the root and the items from the press to the release', async () => {

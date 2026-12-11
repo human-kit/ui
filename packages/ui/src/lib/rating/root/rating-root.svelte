@@ -188,10 +188,13 @@
 	let dragPointerId: number | null = null;
 	let dragChanged = false;
 	let dragReason: RatingChangeDetails['reason'] = 'pointer';
-	// The value of the position of the press. The moves of a tap stay on it, and they must not
-	// undo the clear of the press: the drag starts at the first move to another value.
+	// The value of the position of the press. The moves of a tap stay on it: the drag starts at
+	// the first move to another value.
 	let dragStartValue = 0;
 	let dragMoved = false;
+	// A press on the current value is a tap or a drag, and only the release tells which. A tap
+	// clears the value at the release; a drag never passes through 0 on its way.
+	let pendingClear = false;
 	// From the press to the release, for `data-dragging`. A tap is a short drag.
 	let dragging = $state(false);
 	// The item rects are read at each move, not one time at the press: a value text beside the
@@ -229,16 +232,16 @@
 		rtl = isRtl(rootRef);
 
 		const next = valueFromPointer(itemValue, event, target);
-		const cleared = allowClear && next === currentValue;
-		const reason = cleared ? 'clear' : 'pointer';
-		const changed = setValue(cleared ? 0 : next, { reason, event });
-		hoverValue = cleared ? 0 : next;
-		focusValue(cleared ? 0 : next, 'pointer');
+		const clearOnRelease = allowClear && next === currentValue;
+		const changed = clearOnRelease ? false : setValue(next, { reason: 'pointer', event });
+		hoverValue = next;
+		focusValue(next, 'pointer');
 
 		dragPointerId = event.pointerId;
 		dragChanged = changed;
-		dragReason = reason;
+		dragReason = 'pointer';
 		dragMoved = false;
+		pendingClear = clearOnRelease;
 		dragStartValue = dragValueAt(event.clientX);
 		dragging = true;
 		// A long press must not select the text near the items or open the menu of the page.
@@ -271,6 +274,7 @@
 		if (!dragMoved) {
 			if (next === dragStartValue) return;
 			dragMoved = true;
+			pendingClear = false;
 		}
 		hoverValue = next;
 		if (setValue(next, { reason: next === 0 ? 'clear' : 'pointer', event })) {
@@ -281,9 +285,13 @@
 
 	function handleDragEnd(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
-		const changed = dragChanged;
-		const reason = dragReason;
+		// Only a release completes a tap: a cancel, or a capture lost without a release, keeps
+		// the value.
+		const clear = pendingClear && event.type === 'pointerup';
+		const changed = clear ? setValue(0, { reason: 'clear', event }) : dragChanged;
+		const reason = clear ? 'clear' : dragReason;
 		stopDrag();
+		if (clear) hoverValue = 0;
 		// The preview follows a pointer that can rest on the items. A finger cannot, and the leave
 		// that would end the preview does not come from each browser. A cancel ends it for all.
 		if (event.type === 'pointercancel' || event.pointerType === 'touch') hoverValue = null;
@@ -315,6 +323,7 @@
 		}
 		dragPointerId = null;
 		dragChanged = false;
+		pendingClear = false;
 		dragging = false;
 	}
 
