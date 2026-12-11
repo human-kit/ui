@@ -36,6 +36,8 @@ export type RatingContext = {
 	isHovering: boolean;
 	/** Whether the focus in the rating must show as keyboard focus. */
 	isFocusVisible: boolean;
+	/** Whether a pointer presses the items, from the press to the release. */
+	isDragging: boolean;
 	/** Whether the root is in a right-to-left context. */
 	isRtl: boolean;
 	/**

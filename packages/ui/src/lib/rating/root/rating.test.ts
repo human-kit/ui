@@ -383,6 +383,120 @@ describe('Rating', () => {
 
 			expect(boundValue()).toBe(0);
 		});
+
+		it('shows data-dragging on the root and the items from the press to the release', async () => {
+			render(RatingTest);
+			const root = byTestId('root');
+			const pressed = item(1);
+
+			expect(root.hasAttribute('data-dragging')).toBe(false);
+			await drag(pressed, 'pointerdown', pressed);
+			expect(root.getAttribute('data-dragging')).toBe('true');
+			expect(item(0).getAttribute('data-dragging')).toBe('true');
+			expect(item(4).getAttribute('data-dragging')).toBe('true');
+
+			await drag(pressed, 'pointermove', item(3));
+			expect(root.getAttribute('data-dragging')).toBe('true');
+
+			await drag(pressed, 'pointerup', item(3));
+			expect(root.hasAttribute('data-dragging')).toBe(false);
+			expect(item(0).hasAttribute('data-dragging')).toBe(false);
+		});
+
+		it('removes data-dragging at a pointercancel', async () => {
+			render(RatingTest);
+			const pressed = item(2);
+
+			await drag(pressed, 'pointerdown', pressed);
+			expect(byTestId('root').getAttribute('data-dragging')).toBe('true');
+
+			await drag(pressed, 'pointercancel', pressed);
+			expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+			expect(pressed.hasAttribute('data-dragging')).toBe(false);
+		});
+
+		it('does not show data-dragging while disabled or read only', async () => {
+			for (const props of [{ disabled: true }, { readonly: true }]) {
+				const screen = render(RatingTest, props);
+				const pressed = item(1);
+				await drag(pressed, 'pointerdown', pressed);
+				expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+				expect(pressed.hasAttribute('data-dragging')).toBe(false);
+				await drag(pressed, 'pointerup', pressed);
+				screen.unmount();
+			}
+		});
+
+		it('stops the gestures of the browser while interactive, and not while disabled or read only', async () => {
+			const screen = render(RatingTest);
+			let root = byTestId('root');
+			expect(root.style.touchAction).toBe('none');
+			expect(root.style.userSelect).toBe('none');
+			// A desktop engine without the property drops `-webkit-touch-callout` from the style.
+			if (CSS.supports('-webkit-touch-callout', 'none')) {
+				expect(root.style.getPropertyValue('-webkit-touch-callout')).toBe('none');
+			}
+			expect(item(0).style.touchAction).toBe('none');
+			screen.unmount();
+
+			for (const props of [{ disabled: true }, { readonly: true }]) {
+				const other = render(RatingTest, props);
+				root = byTestId('root');
+				expect(root.style.touchAction).toBe('');
+				expect(root.style.userSelect).toBe('');
+				expect(root.style.getPropertyValue('-webkit-touch-callout')).toBe('');
+				expect(item(0).style.touchAction).toBe('');
+				// The custom properties stay.
+				expect(root.style.getPropertyValue('--rating-count')).toBe('5');
+				other.unmount();
+			}
+		});
+
+		it('prevents the menu and the text selection of a long press, and only during the press', async () => {
+			render(RatingTest);
+			const pressed = item(2);
+			const after = byTestId('after');
+
+			function dispatch(target: Element, type: string): boolean {
+				const event =
+					type === 'contextmenu'
+						? new MouseEvent(type, { bubbles: true, cancelable: true })
+						: new Event(type, { bubbles: true, cancelable: true });
+				return target.dispatchEvent(event);
+			}
+
+			// No press: the page keeps its menu and its selection.
+			expect(dispatch(pressed, 'contextmenu')).toBe(true);
+			expect(dispatch(after, 'selectstart')).toBe(true);
+
+			await drag(pressed, 'pointerdown', pressed);
+			expect(dispatch(pressed, 'contextmenu')).toBe(false);
+			// The selection of a long press starts on the text near the items.
+			expect(dispatch(after, 'selectstart')).toBe(false);
+
+			await drag(pressed, 'pointerup', pressed);
+			expect(dispatch(pressed, 'contextmenu')).toBe(true);
+			expect(dispatch(after, 'selectstart')).toBe(true);
+		});
+
+		it('cancels the touch moves of a drag, and only of a drag', async () => {
+			render(RatingTest);
+			const root = byTestId('root');
+			const pressed = item(1);
+
+			function touchMove(): boolean {
+				return pressed.dispatchEvent(
+					new TouchEvent('touchmove', { bubbles: true, cancelable: true })
+				);
+			}
+
+			expect(touchMove()).toBe(true);
+			await drag(pressed, 'pointerdown', pressed);
+			expect(touchMove()).toBe(false);
+			await drag(pressed, 'pointerup', pressed);
+			expect(touchMove()).toBe(true);
+			expect(root.hasAttribute('data-dragging')).toBe(false);
+		});
 	});
 
 	it('moves the value with the arrows, and carries the focus with it', async () => {

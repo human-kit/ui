@@ -180,6 +180,10 @@
 					"description": "Present while the rating is disabled."
 				},
 				{
+					"name": "data-dragging",
+					"description": "Present while a pointer presses the items, from the press to the release."
+				},
+				{
 					"name": "data-focus-visible",
 					"description": "Present while the focus in the rating must be visible (keyboard modality)."
 				},
@@ -310,6 +314,10 @@
 				{
 					"name": "data-disabled",
 					"description": "Present while the rating is disabled."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present while a pointer presses the items of the rating, from the press to the release."
 				},
 				{
 					"name": "data-focus-visible",
