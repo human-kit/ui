@@ -82,3 +82,32 @@ export function getRatingValueFromItems(
 	}
 	return count;
 }
+
+/** The reach of the magnification, in item pitches: past it an item is at 0. */
+export const RATING_PROXIMITY_REACH = 2;
+
+/**
+ * How near the pointer is to each item, from 0 to 1, for a dock-style magnification. 1 is the
+ * item whose center is under the pointer. A cosine falls off to 0 at two pitches from the
+ * center, thus the values move smoothly with the pointer and the neighbors of an item are at
+ * 0.5. The pitch is the distance between two item centers, so a gap counts as part of the item.
+ * The measure is a distance, thus it is the same in a right-to-left row.
+ */
+export function getRatingItemProximities(
+	clientX: number,
+	rects: ReadonlyArray<{ left: number; width: number }>
+): number[] {
+	const count = rects.length;
+	if (count === 0) return [];
+	const centers = rects.map((rect) => rect.left + rect.width / 2);
+	const pitch =
+		count > 1 ? Math.abs(centers[count - 1] - centers[0]) / (count - 1) : rects[0].width;
+	return centers.map((center) => {
+		if (pitch <= 0) return 0;
+		const distance = Math.abs(clientX - center) / pitch;
+		if (distance >= RATING_PROXIMITY_REACH) return 0;
+		const proximity = (1 + Math.cos((Math.PI * distance) / RATING_PROXIMITY_REACH)) / 2;
+		// Three decimals keep the inline style short; nobody sees a thousandth of a scale.
+		return Math.round(proximity * 1000) / 1000;
+	});
+}

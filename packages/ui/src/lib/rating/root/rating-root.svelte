@@ -20,6 +20,7 @@
 	import { setRatingContext, type RatingChangeDetails, type RatingContext } from './context.js';
 	import {
 		getRatingItemFill,
+		getRatingItemProximities,
 		getRatingValueFromItems,
 		getRatingValueFromPointer,
 		normalizeRatingCount,
@@ -197,6 +198,33 @@
 	let pendingClear = false;
 	// From the press to the release, for `data-dragging`. A tap is a short drag.
 	let dragging = $state(false);
+	// How near the pointer is to each item during a drag, for `--rating-item-proximity`. Empty
+	// when there is no drag. The moves write it at most one time per frame: a finger sends more
+	// moves than the screen shows frames.
+	let proximities: number[] = $state([]);
+	let proximityFrame = 0;
+	let pendingProximity: { clientX: number; rects: DOMRect[] } | null = null;
+
+	function flushProximity() {
+		proximityFrame = 0;
+		if (!pendingProximity) return;
+		proximities = getRatingItemProximities(pendingProximity.clientX, pendingProximity.rects);
+		pendingProximity = null;
+	}
+
+	// The rects come from the move that reads them for the value, thus the magnification adds no
+	// layout read. A scale on an element inside the item does not change these rects.
+	function scheduleProximity(clientX: number, rects: DOMRect[]) {
+		pendingProximity = { clientX, rects };
+		if (proximityFrame === 0) proximityFrame = requestAnimationFrame(flushProximity);
+	}
+
+	function clearProximity() {
+		if (proximityFrame !== 0) cancelAnimationFrame(proximityFrame);
+		proximityFrame = 0;
+		pendingProximity = null;
+		if (proximities.length > 0) proximities = [];
+	}
 	// The item rects are read at each move, not one time at the press: a value text beside the
 	// items, like `Rating.Output`, changes its width with the value and moves them.
 	function readItemRects(): DOMRect[] {
@@ -209,8 +237,8 @@
 		return rects;
 	}
 
-	function dragValueAt(clientX: number): number {
-		return getRatingValueFromItems(clientX, readItemRects(), {
+	function dragValueAt(clientX: number, rects: DOMRect[] = readItemRects()): number {
+		return getRatingValueFromItems(clientX, rects, {
 			precision: resolvedPrecision,
 			rtl,
 			// Past the start of the row the value is the lowest one the arrows reach.
@@ -242,7 +270,10 @@
 		dragReason = 'pointer';
 		dragMoved = false;
 		pendingClear = clearOnRelease;
-		dragStartValue = dragValueAt(event.clientX);
+		const rects = readItemRects();
+		dragStartValue = dragValueAt(event.clientX, rects);
+		// The press shows the magnification at once, not one frame later.
+		proximities = getRatingItemProximities(event.clientX, rects);
 		dragging = true;
 		// A long press must not select the text near the items or open the menu of the page.
 		// The selection starts on the text, outside the root, thus the listeners are on the
@@ -270,7 +301,10 @@
 
 	function handleDragMove(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
-		const next = dragValueAt(event.clientX);
+		const rects = readItemRects();
+		const next = dragValueAt(event.clientX, rects);
+		// The magnification follows each move, also the moves of a tap inside one item.
+		scheduleProximity(event.clientX, rects);
 		if (!dragMoved) {
 			if (next === dragStartValue) return;
 			dragMoved = true;
@@ -325,6 +359,7 @@
 		dragChanged = false;
 		pendingClear = false;
 		dragging = false;
+		clearProximity();
 	}
 
 	// The browser decides at the touchstart whether a touch is a gesture of its own, before a
@@ -571,6 +606,10 @@
 		},
 		getItemFill(itemValue) {
 			return getRatingItemFill(itemValue, displayValue);
+		},
+		getItemProximity(index) {
+			if (!dragging) return null;
+			return proximities[index] ?? 0;
 		},
 		getItemLabel: itemLabelOf,
 		getValueText: valueTextOf,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	getRatingItemFill,
+	getRatingItemProximities,
 	getRatingValueFromItems,
 	getRatingValueFromPointer,
 	normalizeRatingCount,
@@ -81,5 +82,32 @@ describe('rating utils', () => {
 		expect(getRatingValueFromItems(35, rects, options)).toBe(1);
 		expect(getRatingValueFromItems(28, rects, options)).toBe(1.5);
 		expect(getRatingValueFromItems(-10, rects, options)).toBe(3);
+	});
+
+	it('gives 1 to the item under the pointer and less to its neighbors, to 0 at two pitches', () => {
+		// Items of 20 with a gap of 10: the centers are 30 apart.
+		const rects = [0, 30, 60, 90, 120].map((left) => ({ left, width: 20 }));
+
+		expect(getRatingItemProximities(70, rects)).toEqual([0, 0.5, 1, 0.5, 0]);
+		// Between two centers the values move smoothly, not in steps.
+		const between = getRatingItemProximities(85, rects);
+		expect(between[2]).toBeCloseTo(0.854, 3);
+		expect(between[3]).toBeCloseTo(0.854, 3);
+		expect(between[1]).toBeCloseTo(0.146, 3);
+		expect(between[4]).toBeCloseTo(0.146, 3);
+		expect(between[0]).toBe(0);
+	});
+
+	it('measures a distance, thus a right-to-left row gives the same values', () => {
+		const rects = [120, 90, 60, 30, 0].map((left) => ({ left, width: 20 }));
+
+		expect(getRatingItemProximities(130, rects)).toEqual([1, 0.5, 0, 0, 0]);
+		expect(getRatingItemProximities(10, rects)).toEqual([0, 0, 0, 0.5, 1]);
+	});
+
+	it('uses the width of one item as the pitch of a row of one item', () => {
+		expect(getRatingItemProximities(10, [{ left: 0, width: 20 }])).toEqual([1]);
+		expect(getRatingItemProximities(30, [{ left: 0, width: 20 }])).toEqual([0.5]);
+		expect(getRatingItemProximities(10, [])).toEqual([]);
 	});
 });

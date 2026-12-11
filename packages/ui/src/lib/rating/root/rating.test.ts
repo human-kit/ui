@@ -591,6 +591,92 @@ describe('Rating', () => {
 		});
 	});
 
+	describe('proximity', () => {
+		function proximity(index: number): string {
+			return item(index).style.getPropertyValue('--rating-item-proximity');
+		}
+
+		/** The moves write the proximity in the next animation frame. */
+		async function nextFrame() {
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+			await tick();
+		}
+
+		it('sets --rating-item-proximity on each item from the press, highest under the pointer', async () => {
+			render(RatingTest);
+			const pressed = item(2);
+
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
+			await drag(pressed, 'pointerdown', pressed);
+
+			expect(proximity(2)).toBe('1');
+			expect(Number(proximity(1))).toBeLessThan(1);
+			expect(Number(proximity(1))).toBeGreaterThan(Number(proximity(0)));
+			expect(Number(proximity(3))).toBeLessThan(1);
+			expect(Number(proximity(3))).toBeGreaterThan(Number(proximity(4)));
+			expect(proximity(0)).not.toBe('');
+		});
+
+		it('follows the pointer during a drag, smoothly between two items', async () => {
+			render(RatingTest);
+			const pressed = item(1);
+
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointermove', item(3));
+			await nextFrame();
+			expect(proximity(3)).toBe('1');
+			expect(Number(proximity(1))).toBeLessThan(Number(proximity(2)));
+
+			// Near the edge of item 3, item 4 comes nearer, and no item is at 1.
+			await drag(pressed, 'pointermove', item(3), 0.9);
+			await nextFrame();
+			const third = Number(proximity(3));
+			const fourth = Number(proximity(4));
+			expect(third).toBeLessThan(1);
+			expect(third).toBeGreaterThan(fourth);
+			expect(fourth).toBeGreaterThan(Number(proximity(2)));
+		});
+
+		it('removes --rating-item-proximity at the release and at a pointercancel', async () => {
+			render(RatingTest);
+			const pressed = item(2);
+
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointermove', item(3));
+			await drag(pressed, 'pointerup', item(3));
+			await nextFrame();
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
+
+			await drag(pressed, 'pointerdown', pressed);
+			expect(proximity(2)).toBe('1');
+			await drag(pressed, 'pointercancel', pressed);
+			await nextFrame();
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
+		});
+
+		it('does not set --rating-item-proximity on a hover without a press', async () => {
+			render(RatingTest);
+
+			await drag(item(2), 'pointerenter', item(2), 0.5, 'mouse');
+			await drag(item(2), 'pointermove', item(2), 0.5, 'mouse');
+			await nextFrame();
+
+			expect(byTestId('root').getAttribute('data-hovering')).toBe('true');
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
+		});
+
+		it('does not set --rating-item-proximity while disabled or read only', async () => {
+			for (const props of [{ disabled: true }, { readonly: true }]) {
+				const screen = render(RatingTest, props);
+				const pressed = item(1);
+				await drag(pressed, 'pointerdown', pressed);
+				expect(proximity(1)).toBe('');
+				await drag(pressed, 'pointerup', pressed);
+				screen.unmount();
+			}
+		});
+	});
+
 	it('moves the value with the arrows, and carries the focus with it', async () => {
 		render(RatingTest, { defaultValue: 2 });
 

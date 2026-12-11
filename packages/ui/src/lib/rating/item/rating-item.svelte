@@ -15,7 +15,8 @@
 	 * In a radio group the item is a radio, and it is the tab stop of its value. In a slider, at
 	 * a precision below 1, the item is decoration: the root holds the role and the focus. The
 	 * item shows how full it is in `--rating-item-fill`, from 0 to 1, thus a half star needs no
-	 * second element.
+	 * second element. During a drag the item shows how near the pointer is in
+	 * `--rating-item-proximity`, from 0 to 1, for a dock-style magnification.
 	 */
 	let {
 		index: indexProp,
@@ -54,6 +55,7 @@
 	$effect(() => registration.unregister);
 
 	const fill = $derived(ctx.getItemFill(value));
+	const proximity = $derived(ctx.getItemProximity(index));
 	const selected = $derived(ctx.value === value);
 	const highlighted = $derived(fill > 0);
 	const focused = $derived(ctx.focusedIndex === index);
@@ -139,6 +141,7 @@
 	const interactive = $derived(!ctx.isDisabled && !ctx.isReadOnly);
 	const inlineStyle = $derived(
 		`--rating-item-fill: ${fill}; --rating-item-value: ${value};` +
+			`${proximity === null ? '' : ` --rating-item-proximity: ${proximity};`}` +
 			`${interactive ? ' touch-action: none;' : ''}${style ? ` ${style}` : ''}`
 	);
 </script>
