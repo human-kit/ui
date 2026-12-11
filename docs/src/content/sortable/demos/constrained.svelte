@@ -51,7 +51,8 @@
 			class={listClass}
 		>
 			{#each bowl as entry (entry.id)}
-				<Sortable.Item id={entry.id} type={entry.type} class={itemClass}>{entry.name}</Sortable.Item>
+				<Sortable.Item id={entry.id} type={entry.type} class={itemClass}>{entry.name}</Sortable.Item
+				>
 			{/each}
 			<Sortable.DropIndicator class="h-0.5 -translate-y-1/2 rounded-full bg-blue-500" />
 		</Sortable.List>

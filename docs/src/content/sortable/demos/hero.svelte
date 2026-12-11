@@ -18,7 +18,12 @@
 </script>
 
 <Sortable.Root class="w-full max-w-xs">
-	<Sortable.List id="steps" label="Release steps" bind:items={steps} class="relative flex flex-col gap-2">
+	<Sortable.List
+		id="steps"
+		label="Release steps"
+		bind:items={steps}
+		class="relative flex flex-col gap-2"
+	>
 		{#each steps as step (step.id)}
 			<Sortable.Item id={step.id} class={itemClass}>{step.title}</Sortable.Item>
 		{/each}

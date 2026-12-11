@@ -11,7 +11,12 @@
 </script>
 
 <Sortable.Root class="w-full max-w-xs">
-	<Sortable.List id="fields" label="Form fields" bind:items={fields} class="relative flex flex-col gap-2">
+	<Sortable.List
+		id="fields"
+		label="Form fields"
+		bind:items={fields}
+		class="relative flex flex-col gap-2"
+	>
 		{#each fields as field (field.id)}
 			<Sortable.Item
 				id={field.id}

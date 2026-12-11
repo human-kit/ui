@@ -117,7 +117,7 @@ A list always takes its own items back. A list under the pointer that refuses th
 
 ## Pointer and touch
 
-The component uses pointer events. It does not use the native drag of the browser, because the native drag does not work with a finger on many phones and it shows no keyboard path.
+The component uses pointer events. It does not use the native drag of the browser. The native drag does not work with a finger on many phones, and it has no keyboard path.
 
 - A mouse or a pen must move 5 pixels before a drag starts. A shorter press is a click. Change the distance with `dragThreshold`.
 - A finger must stay on an item for 250 ms before a drag starts. A swipe before that time scrolls the page. Change the time with `touchDelay`.
