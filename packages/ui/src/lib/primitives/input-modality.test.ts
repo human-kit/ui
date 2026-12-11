@@ -169,6 +169,31 @@ describe('input-modality primitive', () => {
 		}
 	});
 
+	it('keeps an explicit modality when a focus handler consumes it before focusin', () => {
+		vi.useFakeTimers();
+		try {
+			const button = document.createElement('button');
+			document.body.appendChild(button);
+			initInputModality(button);
+			let seen: boolean | undefined;
+			// The focus event fires before focusin. A handler that reads the modality there
+			// takes the forced pair, and focusin must still keep the modality.
+			button.addEventListener('focus', () => {
+				seen = shouldShowFocusVisible(button);
+			});
+
+			vi.advanceTimersByTime(100);
+			focusWithModality(button, 'pointer');
+
+			expect(seen).toBe(false);
+			expect(getInteractionModality()).toBe('pointer');
+
+			button.remove();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('passes focusVisible=false to native focus for pointer modality', () => {
 		const button = document.createElement('button');
 		document.body.appendChild(button);

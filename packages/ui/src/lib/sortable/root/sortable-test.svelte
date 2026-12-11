@@ -39,6 +39,8 @@
 		onDragEnd?: (details: SortableDragEndDetails) => void;
 		onItemClick?: (id: string) => void;
 		onContext?: (context: SortableRootContext) => void;
+		/** Reads the context during the render, for the server tests. */
+		probe?: (context: SortableRootContext) => unknown;
 	};
 
 	let {
@@ -75,7 +77,8 @@
 		onDragStart,
 		onDragEnd,
 		onItemClick,
-		onContext
+		onContext,
+		probe
 	}: Props = $props();
 
 	let context: SortableRootContext | undefined = $state();
@@ -207,6 +210,9 @@
 			</Sortable.Overlay>
 		{/if}
 	</Sortable.Root>
+	{#if probe && context}
+		<output data-testid="probe">{JSON.stringify(probe(context))}</output>
+	{/if}
 	<button type="button" data-testid="outside">Outside</button>
 	<output data-testid="order"
 		>{JSON.stringify({

@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import SortableTest from './sortable-test.svelte';
+import SortableItemTest from '../item/sortable-item-test.svelte';
+import type { SortableRootContext } from './context.js';
 
 function getTag(source: string, marker: string) {
 	const markerIndex = source.indexOf(marker);
@@ -38,6 +40,95 @@ describe('Sortable SSR', () => {
 		expect(handle).toContain('role="button"');
 		expect(handle).toContain('aria-label="Move Apple"');
 		expect(handle).toContain('touch-action: none');
+	});
+
+	it('renders the state of a horizontal, full, empty or disabled list', () => {
+		const { body } = render(SortableTest, {
+			props: {
+				orientation: 'horizontal',
+				dir: 'rtl',
+				second: [],
+				secondDisabled: true,
+				first: [
+					{ id: 'a', label: 'Apple' },
+					{ id: 'b', label: 'Banana', disabled: true }
+				],
+				secondMaxItems: 0
+			}
+		});
+
+		expect(getTag(body, 'data-testid="list-first"')).toContain('data-orientation="horizontal"');
+		const second = getTag(body, 'data-testid="list-second"');
+		expect(second).toContain('data-empty');
+		expect(second).toContain('data-disabled');
+		const disabled = getTag(body, 'data-testid="item-b"');
+		expect(disabled).toContain('data-disabled');
+		expect(disabled).not.toContain('aria-roledescription');
+		expect(disabled).toContain('tabindex="-1"');
+	});
+
+	it('renders a disabled root without a tab stop', () => {
+		const { body } = render(SortableTest, { props: { disabled: true, withHandle: true } });
+
+		expect(getTag(body, 'data-sortable-root')).toContain('data-disabled');
+		expect(getTag(body, 'data-testid="handle-a"')).toContain('aria-disabled="true"');
+		expect(getTag(body, 'data-testid="handle-a"')).not.toContain('touch-action');
+	});
+
+	it('renders the instructions and the names in the locale', () => {
+		const { body } = render(SortableItemTest, { props: { locale: 'es', withOverlay: true } });
+
+		expect(getTag(body, 'data-testid="item-a"')).toContain('aria-roledescription="');
+		expect(body).not.toContain('Press Space or Enter to pick up the item.');
+		expect(body).toContain('{"dragging":false,"placeholder":false,"focused":false');
+	});
+
+	it('applies the drop rules of the lists during the render', () => {
+		const probe = (context: SortableRootContext) => [
+			context.canDrop('a', 'first'),
+			context.canDrop('a', 'second'),
+			context.canDrop('x', 'first'),
+			context.canDrop('missing', 'first'),
+			context.canDrop('a', 'missing'),
+			context.getHandleLabel('Apple'),
+			context.getHandleLabel(''),
+			context.isDisabled,
+			context.drag,
+			context.isPointerDrag,
+			context.itemRoleDescription,
+			context.pendingFocusId
+		];
+		const read = (body: string) =>
+			JSON.parse(
+				body
+					.slice(body.indexOf('data-testid="probe">') + 20, body.indexOf('</output>'))
+					.replaceAll('&quot;', '"')
+			);
+
+		expect(read(render(SortableTest, { props: { probe } }).body)).toEqual([
+			true,
+			true,
+			true,
+			false,
+			false,
+			'Move Apple',
+			'Move',
+			false,
+			null,
+			false,
+			'sortable item',
+			null
+		]);
+		// The second list takes only fruits, has no free place, or takes nothing.
+		expect(
+			read(render(SortableTest, { props: { probe, secondAccepts: ['fruit'] } }).body).slice(0, 3)
+		).toEqual([true, false, true]);
+		expect(
+			read(render(SortableTest, { props: { probe, secondMaxItems: 0 } }).body).slice(0, 2)
+		).toEqual([true, false]);
+		expect(
+			read(render(SortableTest, { props: { probe, secondDisabled: true } }).body).slice(0, 2)
+		).toEqual([true, false]);
 	});
 
 	it('reports nothing while rendering', () => {

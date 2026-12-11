@@ -1,6 +1,10 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest';
 import {
 	applySortableMove,
+	containsPoint,
+	defaultGetItemKey,
 	getEdgeScrollSpeed,
 	getIndicatorGeometry,
 	getInsertionIndex,
@@ -126,5 +130,49 @@ describe('applySortableMove', () => {
 				to: { listId: 'right', index: 0 }
 			})
 		).toEqual(names);
+	});
+});
+
+describe('small helpers', () => {
+	it('finds a point in a rect, with the edges in it', () => {
+		const box = rect(10, 10, 100, 50);
+		expect(containsPoint(box, { x: 10, y: 10 })).toBe(true);
+		expect(containsPoint(box, { x: 110, y: 60 })).toBe(true);
+		expect(containsPoint(box, { x: 9, y: 30 })).toBe(false);
+		expect(containsPoint(box, { x: 50, y: 61 })).toBe(false);
+	});
+
+	it('reads the key of an item', () => {
+		expect(defaultGetItemKey('a')).toBe('a');
+		expect(defaultGetItemKey(3)).toBe(3);
+		expect(defaultGetItemKey({ id: 'b', title: 'B' })).toBe('b');
+	});
+
+	it('returns a copy when a move names an unknown list or item', () => {
+		const lists = { a: ['x', 'y'], b: ['z'] };
+		const unknownList = applySortableMove(lists, {
+			itemId: 'x',
+			from: { listId: 'a', index: 0 },
+			to: { listId: 'c', index: 0 }
+		});
+		expect(unknownList).toEqual(lists);
+		expect(unknownList).not.toBe(lists);
+		const unknownItem = applySortableMove(lists, {
+			itemId: 'q',
+			from: { listId: 'a', index: 0 },
+			to: { listId: 'b', index: 0 }
+		});
+		expect(unknownItem).toEqual(lists);
+	});
+
+	it('clamps the target index and uses a custom key', () => {
+		const lists = { a: [{ key: 1 }, { key: 2 }], b: [{ key: 3 }] };
+		const next = applySortableMove(
+			lists,
+			{ itemId: 1, from: { listId: 'a', index: 0 }, to: { listId: 'b', index: 9 } },
+			(item) => item.key
+		);
+		expect(next).toEqual({ a: [{ key: 2 }], b: [{ key: 3 }, { key: 1 }] });
+		expect(lists.a).toHaveLength(2);
 	});
 });

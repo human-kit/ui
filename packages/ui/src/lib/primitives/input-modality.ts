@@ -30,6 +30,12 @@ function setModality(next: InputModality) {
 
 let forcedFocusTarget: HTMLElement | null = null;
 let forcedFocusModality: InputModality | null = null;
+/**
+ * The element that `focusWithModality` focuses, for the length of its synchronous `focus()` call.
+ * The `focus` event fires before `focusin`, and a focus handler can consume the forced pair first,
+ * so `focusin` cannot rely on that pair to know that the modality is already set.
+ */
+let programmaticFocusTarget: HTMLElement | null = null;
 
 function isModifierOnlyKey(event: KeyboardEvent): boolean {
 	return (
@@ -62,6 +68,7 @@ function ensureWindowListeners(win: Window | null | undefined) {
 		// A programmatic focus with an explicit modality (`focusWithModality`) must keep it —
 		// its focusin fires synchronously, before the forced pair is consumed/cleared.
 		if (forcedFocusTarget !== null && event.target === forcedFocusTarget) return;
+		if (programmaticFocusTarget !== null && event.target === programmaticFocusTarget) return;
 		// Focus that follows real input keeps the modality that input established.
 		if (Date.now() - lastInputEventTime <= RECENT_INPUT_WINDOW_MS) return;
 		// No recent keyboard/pointer input: this focus move came from an assistive technology
@@ -162,14 +169,19 @@ export function focusWithModality(
 	forcedFocusModality = modality;
 	setModality(modality);
 
-	if (modality === 'pointer') {
-		const pointerFocusOptions = {
-			...(options ?? {}),
-			focusVisible: false
-		} as FocusOptions & { focusVisible?: boolean };
-		target.focus(pointerFocusOptions);
-	} else {
-		target.focus(options);
+	programmaticFocusTarget = target;
+	try {
+		if (modality === 'pointer') {
+			const pointerFocusOptions = {
+				...(options ?? {}),
+				focusVisible: false
+			} as FocusOptions & { focusVisible?: boolean };
+			target.focus(pointerFocusOptions);
+		} else {
+			target.focus(options);
+		}
+	} finally {
+		programmaticFocusTarget = null;
 	}
 
 	queueMicrotask(() => {

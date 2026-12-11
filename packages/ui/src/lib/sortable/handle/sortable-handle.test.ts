@@ -2,7 +2,15 @@ import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
-import { below, byTestId, center, dragTo, firePointer, order } from '../../test-utils/sortable.js';
+import {
+	below,
+	byTestId,
+	center,
+	dragTo,
+	firePointer,
+	order,
+	wait
+} from '../../test-utils/sortable.js';
 import SortableTest from '../root/sortable-test.svelte';
 
 describe('Sortable.Handle', () => {
@@ -41,6 +49,29 @@ describe('Sortable.Handle', () => {
 		await dragTo(byTestId('handle-a'), below(byTestId('item-c')));
 		expect(onDragStart).toHaveBeenCalledTimes(1);
 		expect(order().first).toEqual(['b', 'c', 'a', 'd']);
+	});
+
+	it('keeps the focus ring off after a slow touch drop on the handle', async () => {
+		render(SortableTest, { withHandle: true });
+		const handle = byTestId('handle-a');
+		const start = center(handle);
+		const target = below(byTestId('item-c'));
+		const touch = { pointerType: 'touch' };
+
+		// A real finger takes more than 50 ms from the press to the drop. The focus after the
+		// drop then comes long after the last input event, and it must still count as pointer.
+		firePointer(handle, 'pointerdown', start, touch);
+		firePointer(handle, 'pointermove', { x: start.x, y: start.y + 8 }, touch);
+		firePointer(handle, 'pointermove', target, touch);
+		await wait(120);
+		firePointer(handle, 'pointerup', target, touch);
+		await tick();
+
+		expect(order().first).toEqual(['b', 'c', 'a', 'd']);
+		await expect.poll(() => document.activeElement).toBe(byTestId('handle-a'));
+		expect(byTestId('handle-a').getAttribute('data-focused')).toBe('true');
+		expect(byTestId('handle-a').hasAttribute('data-focus-visible')).toBe(false);
+		expect(byTestId('item-a').hasAttribute('data-focus-visible')).toBe(false);
 	});
 
 	it('runs the keyboard drag, and keeps the focus on the handle after the drop', async () => {
