@@ -1,0 +1,477 @@
+{
+	"component": "sortable",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "Holds the drag, the keyboard and the announcements of one or more lists. It renders a div, with a hidden element for the keyboard instructions.",
+			"props": [
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "A stable id, from which the component makes its internal ARIA ids. Give one on a server."
+				},
+				{
+					"name": "onMove",
+					"type": "(details: SortableMoveDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when an item moves: at a drop on a new position, or at a call of\n`moveItem` on the context. It does not call it for a drop at the first position.\n\nThe call comes before the document changes. Read the positions of the items here, and again\nafter `await tick()`, to animate the move yourself."
+				},
+				{
+					"name": "onDragStart",
+					"type": "(details: SortableDragStartDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the user picks up an item."
+				},
+				{
+					"name": "onDragEnd",
+					"type": "(details: SortableDragEndDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when a drag ends, with a drop or with a cancel. A release outside the\nlists, or over a list that refuses the item, is a cancel. The call comes before the document\nchanges, as for `onMove`."
+				},
+				{
+					"name": "controlledItems",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Give your own code full control of the items. The component stops to write a move into the\nbound `items` of the lists, and it reports the move only through `onMove`."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables each drag. The items stay in the tab order."
+				},
+				{
+					"name": "dragThreshold",
+					"type": "number",
+					"required": false,
+					"default": "5",
+					"description": "How far a mouse, a pen or a handle must move, in pixels, before a drag starts. A shorter\npress is a click. The default is 5."
+				},
+				{
+					"name": "touchDelay",
+					"type": "number",
+					"required": false,
+					"default": "250",
+					"description": "How long a finger must stay on an item without a handle, in milliseconds, before a drag\nstarts. A swipe before that time scrolls the page. A handle does not wait. The default is 250."
+				},
+				{
+					"name": "autoScroll",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Scrolls the nearest container, and then the window, when the pointer comes near an edge\nduring a drag. The default is on."
+				},
+				{
+					"name": "haptics",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Vibrates the device for a short time when a finger picks up an item. It does nothing in a\nbrowser without the Vibration API, and some browsers vibrate only after a first tap on the\npage. The default is off."
+				},
+				{
+					"name": "instructions",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text that tells a screen reader how to move an item with the keyboard. The default is a\ntext in the locale."
+				},
+				{
+					"name": "getAnnouncement",
+					"type": "(details: SortableAnnouncementDetails) => string | null | undefined",
+					"required": false,
+					"default": null,
+					"description": "Makes the text of an announcement. Return a string to say it, null or an empty string to\nsay nothing, and undefined to say the default text."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content: the lists."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the root element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the root element."
+				},
+				{
+					"name": "context",
+					"type": "SortableRootContext",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the context, for a composition of your own."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present while the root is disabled."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present during a drag."
+				},
+				{
+					"name": "data-sortable-root",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "List",
+			"description": "One list of items. It renders a div with role=\"list\", named by label or aria-labelledby. It is one tab stop.",
+			"props": [
+				{
+					"name": "id",
+					"type": "SortableKey",
+					"required": true,
+					"default": null,
+					"description": "The id of the list. A move reports it in `from` and `to`."
+				},
+				{
+					"name": "items",
+					"type": "T[]",
+					"required": false,
+					"default": null,
+					"description": "The data of the list, in the order of the items. When you bind it, the component writes\neach move into it. Give one `Sortable.Item` for each entry, in the same order."
+				},
+				{
+					"name": "getItemKey",
+					"type": "(item: T) => SortableKey",
+					"required": false,
+					"default": "defaultGetItemKey as (item: T) => SortableKey",
+					"description": "The key of an entry of `items`: the `id` of its `Sortable.Item`. The default reads `id`."
+				},
+				{
+					"name": "orientation",
+					"type": "SortableOrientation",
+					"required": false,
+					"default": "'vertical'",
+					"description": "The direction of the items. The arrow keys and the drop line follow it. The default is vertical."
+				},
+				{
+					"name": "accepts",
+					"type": "SortableAccepts",
+					"required": false,
+					"default": null,
+					"description": "The items that the list takes from other lists: an array of item types, or a function. An\narray refuses an item without a `type`. The list always takes its own items back."
+				},
+				{
+					"name": "maxItems",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The most items the list holds. A list that is full refuses items from other lists."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the list. Its items do not move, and it takes no item."
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of the list: its accessible name, and the name in the announcements."
+				},
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the list, when you give no `label`."
+				},
+				{
+					"name": "aria-labelledby",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the element that gives the list its name, for example a heading."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content: the items and the drop indicator."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the list."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the list element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present while the list is disabled."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present during a drag in the root."
+				},
+				{
+					"name": "data-drop-target",
+					"description": "Present while a drop puts the item in this list."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present while the list has no items."
+				},
+				{
+					"name": "data-full",
+					"description": "Present while the list holds `maxItems` items."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The direction of the items: \"vertical\" or \"horizontal\"."
+				},
+				{
+					"name": "data-over",
+					"description": "Present while the pointer is on the list during a drag, also when the list refuses the item."
+				},
+				{
+					"name": "data-sortable-list",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "One item of a list. It renders a div with role=\"listitem\". Without a handle, the item starts a drag and takes the focus.",
+			"props": [
+				{
+					"name": "id",
+					"type": "SortableKey",
+					"required": true,
+					"default": null,
+					"description": "The id of the item. A move reports it in `itemId`."
+				},
+				{
+					"name": "type",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The type of the item, for the `accepts` of a list."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Stops the drag of this item. The item stays in the tab order."
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of the item, for the announcements and for the name of its handle. The default is\nthe text in the item."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[SortableItemRenderState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. As a snippet with one argument, it receives the render state: `dragging`,\n`placeholder`, `focused`, `focusVisible` and `disabled`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the item."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the item element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present while the item does not move: the item, its list or the root is disabled."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present while the user drags this item, with a pointer or with the keyboard."
+				},
+				{
+					"name": "data-drop-position",
+					"description": "\"before\" or \"after\" while the drop line is next to the item."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present while the focus on the item or on its handle must be visible (keyboard modality)."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present while the item or its handle has the focus."
+				},
+				{
+					"name": "data-placeholder",
+					"description": "Present while the item stays at its place during a pointer drag with an overlay."
+				},
+				{
+					"name": "data-shifted",
+					"description": "Present while the item moves by `--sortable-shift` to show the target of a drag."
+				},
+				{
+					"name": "data-sortable-item",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Handle",
+			"description": "The part of an item that starts a drag. It renders a div with role=\"button\", and it is the tab stop of the item.",
+			"props": [
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the handle. The default is \"Move\" and the `label` of the item."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content, for example an icon."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the handle."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the handle element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present while the item does not move."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present while the user drags the item of the handle."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present while the focus on the handle must be visible (keyboard modality)."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present while the handle has the focus."
+				},
+				{
+					"name": "data-sortable-handle",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "DropIndicator",
+			"description": "The line where the item lands. It renders an absolute div with aria-hidden, only while its list is the target of a drag.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the line, for example a dot at its start."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the line."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-index",
+					"description": "The index of the target in the list."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The orientation of the list: \"vertical\" gives a horizontal line, and \"horizontal\" gives a vertical line."
+				},
+				{
+					"name": "data-sortable-drop-indicator",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Overlay",
+			"description": "A copy of the item that follows the pointer. It renders a fixed div with aria-hidden and inert, only during a pointer drag.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[SortableOverlayRenderState]>",
+					"required": false,
+					"default": null,
+					"description": "A copy of the item. It receives the render state: `itemId`, `listId` and `canDrop`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the overlay."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-can-drop",
+					"description": "Present while a drop moves the item: the pointer is on a list that takes it."
+				},
+				{
+					"name": "data-sortable-overlay",
+					"description": ""
+				}
+			]
+		}
+	]
+}

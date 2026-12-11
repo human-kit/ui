@@ -1,0 +1,237 @@
+import { tick } from 'svelte';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
+import {
+	above,
+	below,
+	byTestId,
+	center,
+	firePointer,
+	order,
+	startDrag
+} from '../../test-utils/sortable.js';
+import SortableTest from './sortable-test.svelte';
+
+// The items of the harness are 40px high or 80px wide, with a gap of 8px.
+const STEP = 48;
+const WIDE_STEP = 88;
+
+function shift(id: string): string {
+	return byTestId(`item-${id}`).style.getPropertyValue('--sortable-shift');
+}
+
+function shifted(id: string): boolean {
+	return byTestId(`item-${id}`).hasAttribute('data-shifted');
+}
+
+function listShift(id: string): string {
+	return byTestId(`list-${id}`).style.getPropertyValue('--sortable-list-shift');
+}
+
+function dragOffset(id: string): { x: string; y: string } {
+	const style = byTestId(`item-${id}`).style;
+	return {
+		x: style.getPropertyValue('--sortable-drag-x'),
+		y: style.getPropertyValue('--sortable-drag-y')
+	};
+}
+
+beforeEach(async () => {
+	await userEvent.hover(document.body, { position: { x: 1, y: 1 } }).catch(() => {});
+});
+
+describe('Sortable shift', () => {
+	it('closes the place of the item and opens the target in its own list', async () => {
+		render(SortableTest);
+
+		const item = byTestId('item-a');
+		await startDrag(item, below(byTestId('item-c')));
+
+		// The items between the place and the target move up by one step.
+		expect(shift('b')).toBe(`${-STEP}px`);
+		expect(shift('c')).toBe(`${-STEP}px`);
+		expect(shift('d')).toBe('');
+		expect(shifted('b')).toBe(true);
+		expect(shifted('d')).toBe(false);
+		// The item of the drag follows the pointer, not the shift.
+		expect(shift('a')).toBe('');
+		expect(listShift('first')).toBe('');
+
+		firePointer(item, 'pointerup', below(byTestId('item-c')));
+		await tick();
+		expect(order().first).toEqual(['b', 'c', 'a', 'd']);
+	});
+
+	it('moves the items down when the item goes up', async () => {
+		render(SortableTest);
+
+		const item = byTestId('item-d');
+		await startDrag(item, above(byTestId('item-b')));
+
+		expect(shift('a')).toBe('');
+		expect(shift('b')).toBe(`${STEP}px`);
+		expect(shift('c')).toBe(`${STEP}px`);
+		firePointer(item, 'pointerup', above(byTestId('item-b')));
+	});
+
+	it('shifts nothing at the own place', async () => {
+		const onMove = vi.fn();
+		render(SortableTest, { onMove });
+
+		const item = byTestId('item-b');
+		// Just after the middle of the item before: the slot right before the item.
+		await startDrag(item, below(byTestId('item-a')));
+		for (const id of ['a', 'c', 'd', 'x', 'y']) expect(shifted(id)).toBe(false);
+		// Just before the middle of the item after: the slot right after the item.
+		firePointer(item, 'pointermove', above(byTestId('item-c')));
+		await tick();
+		for (const id of ['a', 'c', 'd']) expect(shift(id)).toBe('');
+
+		firePointer(item, 'pointerup', above(byTestId('item-c')));
+		await tick();
+		expect(onMove).not.toHaveBeenCalled();
+	});
+
+	it('closes the place in the source list and opens the target in another list', async () => {
+		render(SortableTest);
+
+		const item = byTestId('item-a');
+		await startDrag(item, above(byTestId('item-y')));
+
+		for (const id of ['b', 'c', 'd']) expect(shift(id)).toBe(`${-STEP}px`);
+		expect(shift('x')).toBe('');
+		expect(shift('y')).toBe(`${STEP}px`);
+		expect(listShift('first')).toBe(`${-STEP}px`);
+		expect(listShift('second')).toBe(`${STEP}px`);
+		firePointer(item, 'pointerup', above(byTestId('item-y')));
+		await tick();
+		expect(order()).toEqual({ first: ['b', 'c', 'd'], second: ['x', 'a', 'y'] });
+	});
+
+	it('shifts nothing outside the lists, and over a list that refuses the item', async () => {
+		render(SortableTest, { secondAccepts: ['vegetable'] });
+
+		const item = byTestId('item-a');
+		await startDrag(item, below(byTestId('item-c')));
+		expect(shifted('b')).toBe(true);
+
+		firePointer(item, 'pointermove', center(byTestId('outside')));
+		await tick();
+		for (const id of ['b', 'c', 'd', 'x', 'y']) expect(shifted(id)).toBe(false);
+
+		firePointer(item, 'pointermove', above(byTestId('item-y')));
+		await tick();
+		for (const id of ['b', 'c', 'd', 'x', 'y']) expect(shifted(id)).toBe(false);
+		expect(listShift('second')).toBe('');
+		firePointer(item, 'pointerup', above(byTestId('item-y')));
+	});
+
+	it('uses the width of the item in a horizontal list, and the text direction', async () => {
+		const { unmount } = render(SortableTest, { orientation: 'horizontal', withSecond: false });
+
+		let item = byTestId('item-a');
+		await startDrag(item, center(byTestId('item-c'), 20));
+		expect(shift('b')).toBe(`${-WIDE_STEP}px`);
+		expect(shift('c')).toBe(`${-WIDE_STEP}px`);
+		expect(shift('d')).toBe('');
+		firePointer(item, 'pointerup', center(byTestId('item-c'), 20));
+		unmount();
+
+		render(SortableTest, { orientation: 'horizontal', withSecond: false, dir: 'rtl' });
+		item = byTestId('item-a');
+		await startDrag(item, center(byTestId('item-c'), -20));
+		// From right to left, the next place is on the left: the items move to the right.
+		expect(shift('b')).toBe(`${WIDE_STEP}px`);
+		expect(shift('c')).toBe(`${WIDE_STEP}px`);
+		firePointer(item, 'pointerup', center(byTestId('item-c'), -20));
+	});
+
+	it('finds the target in the rects of the pick-up, not in the shifted items', async () => {
+		render(SortableTest, { shifted: true });
+
+		const item = byTestId('item-a');
+		const point = below(byTestId('item-b'));
+		await startDrag(item, point);
+		// Item b moves up and away from the pointer. The target stays after it.
+		expect(shift('b')).toBe(`${-STEP}px`);
+		for (let step = 1; step <= 3; step += 1) {
+			firePointer(item, 'pointermove', { x: point.x, y: point.y + step });
+			await tick();
+			expect(shift('b')).toBe(`${-STEP}px`);
+			expect(shift('c')).toBe('');
+		}
+		firePointer(item, 'pointerup', point);
+		await tick();
+		expect(order().first).toEqual(['b', 'a', 'c', 'd']);
+	});
+
+	it('clears the shifts at the drop and at a cancel', async () => {
+		render(SortableTest);
+
+		const item = byTestId('item-a');
+		await startDrag(item, below(byTestId('item-c')));
+		expect(shifted('b')).toBe(true);
+		await userEvent.keyboard('{Escape}');
+		await tick();
+		for (const id of ['b', 'c', 'd']) expect(shifted(id)).toBe(false);
+		expect(shift('b')).toBe('');
+		expect(order().first).toEqual(['a', 'b', 'c', 'd']);
+	});
+});
+
+describe('Sortable shift with the keyboard', () => {
+	it('shifts the items as a pointer does, and moves the item to the target', async () => {
+		render(SortableTest);
+
+		const a = byTestId('item-a').getBoundingClientRect();
+		byTestId('item-b').focus();
+		await userEvent.keyboard('{Enter}');
+		// At the own place nothing moves.
+		expect(dragOffset('b')).toEqual({ x: '0px', y: '0px' });
+		for (const id of ['a', 'c', 'd']) expect(shifted(id)).toBe(false);
+
+		await userEvent.keyboard('{ArrowDown}');
+		expect(shift('c')).toBe(`${-STEP}px`);
+		expect(shift('d')).toBe('');
+		expect(dragOffset('b')).toEqual({ x: '0px', y: `${STEP}px` });
+
+		await userEvent.keyboard('{Home}');
+		expect(shift('a')).toBe(`${STEP}px`);
+		expect(shift('c')).toBe('');
+		expect(dragOffset('b').y).toBe(`${-STEP}px`);
+
+		// To the end of the other list: under its last item.
+		await userEvent.keyboard('{ArrowRight}{End}');
+		const b = byTestId('item-b').getBoundingClientRect();
+		const y = byTestId('item-y').getBoundingClientRect();
+		expect(shift('c')).toBe(`${-STEP}px`);
+		expect(shift('d')).toBe(`${-STEP}px`);
+		expect(shifted('a')).toBe(false);
+		expect(shifted('x')).toBe(false);
+		expect(listShift('second')).toBe(`${STEP}px`);
+		// The harness does not translate the item, thus its rect is still the rect of the pick-up.
+		expect(parseFloat(dragOffset('b').x)).toBeCloseTo(y.left - b.left, 0);
+		expect(parseFloat(dragOffset('b').y)).toBeCloseTo(y.bottom + 8 - b.top, 0);
+		expect(b.top).toBeCloseTo(a.bottom + 8, 0);
+
+		await userEvent.keyboard('{Escape}');
+		for (const id of ['a', 'c', 'd', 'x', 'y']) expect(shifted(id)).toBe(false);
+		expect(dragOffset('b')).toEqual({ x: '', y: '' });
+		expect(listShift('second')).toBe('');
+	});
+
+	it('keeps the offset of the item until the end of onDragEnd', async () => {
+		const seen: string[] = [];
+		render(SortableTest, {
+			onDragEnd: () => seen.push(byTestId('item-a').style.getPropertyValue('--sortable-drag-y'))
+		});
+
+		byTestId('item-a').focus();
+		await userEvent.keyboard('{Enter}{ArrowDown}{Enter}');
+		expect(seen).toEqual([`${STEP}px`]);
+		expect(order().first).toEqual(['b', 'a', 'c', 'd']);
+		expect(dragOffset('a')).toEqual({ x: '', y: '' });
+		expect(shifted('b')).toBe(false);
+	});
+});

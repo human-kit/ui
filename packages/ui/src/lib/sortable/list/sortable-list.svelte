@@ -1,0 +1,194 @@
+<script lang="ts" generics="T">
+	import { tick, untrack } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
+	import {
+		setSortableListContext,
+		useSortableRootContext,
+		type SortableItemInfo,
+		type SortableItemRegistration,
+		type SortableKey,
+		type SortableListContext,
+		type SortableListRegistration
+	} from '../root/context.js';
+	import { compareDocumentOrder, defaultGetItemKey } from '../root/sortable-utils.js';
+	import type { SortableListProps } from '../types.js';
+
+	/**
+	 * Sortable.List — one list of items: the place a drag starts from and the place it ends in.
+	 *
+	 * The items keep the order of the document, thus the list reads their order from the DOM and
+	 * not from a copy of your data. Each list is one tab stop, and the arrows move the focus
+	 * between its items.
+	 */
+	let {
+		id,
+		items = $bindable(),
+		getItemKey = defaultGetItemKey as (item: T) => SortableKey,
+		orientation = 'vertical',
+		accepts,
+		maxItems,
+		disabled = false,
+		label,
+		'aria-label': ariaLabel,
+		'aria-labelledby': ariaLabelledBy,
+		children,
+		class: className = '',
+		element = $bindable<HTMLDivElement | null>(null),
+		...restProps
+	}: SortableListProps<T> = $props();
+
+	const root = useSortableRootContext('Sortable.List');
+
+	let listRef: HTMLDivElement | null = $state(null);
+	const registered = new SvelteMap<SortableKey, SortableItemRegistration>();
+	let activeItemId: SortableKey | null = $state(null);
+
+	$effect(() => {
+		element = listRef;
+	});
+
+	function getItems(): SortableItemRegistration[] {
+		const mounted: Array<{ item: SortableItemRegistration; node: HTMLElement }> = [];
+		for (const item of registered.values()) {
+			const node = item.element();
+			if (node) mounted.push({ item, node });
+		}
+		mounted.sort((a, b) => compareDocumentOrder(a.node, b.node));
+		return mounted.map((entry) => entry.item);
+	}
+
+	function acceptsItem(item: SortableItemInfo): boolean {
+		if (!accepts) return true;
+		if (typeof accepts === 'function') return accepts(item);
+		return item.type !== undefined && accepts.includes(item.type);
+	}
+
+	function listLabel(): string {
+		if (label) return label;
+		if (ariaLabelledBy && listRef) {
+			const doc = listRef.ownerDocument;
+			const text = ariaLabelledBy
+				.split(/\s+/)
+				.map((ref) => doc.getElementById(ref)?.textContent?.trim() ?? '')
+				.filter(Boolean)
+				.join(' ');
+			if (text) return text;
+		}
+		return ariaLabel ?? '';
+	}
+
+	function setActiveItem(itemId: SortableKey) {
+		activeItemId = itemId;
+	}
+
+	const registration: SortableListRegistration = {
+		get id() {
+			return id;
+		},
+		element: () => listRef,
+		get orientation() {
+			return orientation;
+		},
+		get disabled() {
+			return disabled;
+		},
+		get maxItems() {
+			return maxItems;
+		},
+		accepts: acceptsItem,
+		label: listLabel,
+		getItems,
+		getItem: (itemId) => registered.get(itemId),
+		get hasItems() {
+			return Array.isArray(items);
+		},
+		takeItem(itemId) {
+			if (!Array.isArray(items)) return undefined;
+			const index = items.findIndex((entry) => getItemKey(entry) === itemId);
+			if (index === -1) return undefined;
+			const value = items[index];
+			const next = items.slice();
+			next.splice(index, 1);
+			items = next;
+			return { value };
+		},
+		insertItem(value, index) {
+			if (!Array.isArray(items)) return;
+			const at = Math.max(0, Math.min(index, items.length));
+			const next = items.slice();
+			next.splice(at, 0, value as T);
+			items = next;
+		},
+		setActiveItem
+	};
+
+	registerAtSetup(
+		() => root.registerList(registration),
+		() => id
+	);
+
+	// The bound items changed: the item that waits for the focus can be in the document now.
+	$effect(() => {
+		void items;
+		if (untrack(() => root.pendingFocusId) === null) return;
+		void tick().then(root.restoreFocus);
+	});
+
+	/** The tab stop: the item the user was on, or the first item. */
+	const tabStopId = $derived.by(() => {
+		if (activeItemId !== null && registered.has(activeItemId)) return activeItemId;
+		for (const key of registered.keys()) return key;
+		return null;
+	});
+
+	const listContext: SortableListContext = {
+		get id() {
+			return id;
+		},
+		get orientation() {
+			return orientation;
+		},
+		get isDisabled() {
+			return disabled;
+		},
+		get activeItemId() {
+			return tabStopId;
+		},
+		registerItem(item) {
+			registered.set(item.id, item);
+			return () => {
+				if (registered.get(item.id) === item) registered.delete(item.id);
+			};
+		},
+		setActiveItem
+	};
+
+	setSortableListContext(listContext);
+
+	const drag = $derived(root.drag);
+	const isOver = $derived(drag !== null && drag.overListId === id);
+	const isDropTarget = $derived(drag !== null && drag.target?.listId === id);
+	const shift = $derived(drag ? root.getListShift(id) : 0);
+	const labelledBy = $derived(ariaLabelledBy || undefined);
+</script>
+
+<div
+	{...restProps}
+	bind:this={listRef}
+	role="list"
+	aria-label={labelledBy ? undefined : (label ?? ariaLabel)}
+	aria-labelledby={labelledBy}
+	class={className}
+	data-sortable-list="true"
+	data-orientation={orientation}
+	data-disabled={disabled || undefined}
+	data-dragging={drag !== null || undefined}
+	data-over={isOver || undefined}
+	data-drop-target={isDropTarget || undefined}
+	data-empty={registered.size === 0 || undefined}
+	data-full={(maxItems !== undefined && registered.size >= maxItems) || undefined}
+	style:--sortable-list-shift={shift ? `${shift}px` : undefined}
+>
+	{@render children?.()}
+</div>

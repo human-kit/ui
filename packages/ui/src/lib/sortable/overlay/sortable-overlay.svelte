@@ -1,0 +1,54 @@
+<script lang="ts">
+	import { useSortableRootContext } from '../root/context.js';
+	import type { SortableOverlayProps, SortableOverlayRenderState } from '../types.js';
+
+	/**
+	 * Sortable.Overlay — a copy of the item that follows the pointer during a drag.
+	 *
+	 * It is in the document only during a pointer drag. It is `position: fixed`, with the size of
+	 * the item, and it moves with `--sortable-overlay-x` and `--sortable-overlay-y`. With an
+	 * overlay the item that stays at its place shows `data-placeholder`. A keyboard drag shows no
+	 * overlay: the item moves to its target with `--sortable-drag-x` and `--sortable-drag-y`. An ancestor with a `transform` moves a fixed
+	 * element, thus put the overlay in a `Portal` in that case: `<Portal><Sortable.Overlay /></Portal>`
+	 * inside the root. The context of the root goes through the portal.
+	 */
+	let { children, class: className = '', style, ...restProps }: SortableOverlayProps = $props();
+
+	const root = useSortableRootContext('Sortable.Overlay');
+
+	let overlayRef: HTMLDivElement | null = $state(null);
+	const registration = root.registerOverlay(() => overlayRef);
+	$effect(() => registration.unregister);
+
+	const drag = $derived(root.isPointerDrag ? root.drag : null);
+	const renderState: SortableOverlayRenderState | null = $derived(
+		drag ? { itemId: drag.itemId, listId: drag.from.listId, canDrop: drag.target !== null } : null
+	);
+
+	// The root writes the position at each move. A new overlay element needs the first one.
+	$effect(() => {
+		if (overlayRef) registration.paint();
+	});
+
+	const inlineStyle = $derived(
+		'position: fixed; top: 0; left: 0; margin: 0; pointer-events: none; box-sizing: border-box;' +
+			' width: var(--sortable-overlay-width); height: var(--sortable-overlay-height);' +
+			' transform: translate3d(var(--sortable-overlay-x), var(--sortable-overlay-y), 0);' +
+			`${style ? ` ${style}` : ''}`
+	);
+</script>
+
+{#if renderState}
+	<div
+		{...restProps}
+		bind:this={overlayRef}
+		aria-hidden="true"
+		inert
+		class={className}
+		style={inlineStyle}
+		data-sortable-overlay="true"
+		data-can-drop={renderState.canDrop || undefined}
+	>
+		{@render children?.(renderState)}
+	</div>
+{/if}

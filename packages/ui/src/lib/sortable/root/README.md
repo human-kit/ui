@@ -1,0 +1,42 @@
+# Sortable Root
+
+## API reference
+
+### Sortable.Root
+
+Name: `Sortable.Root`  
+Description: Holds the drag, the keyboard and the announcements of one or more lists. It makes a `div`, and the lists go inside it. The component is headless: it sets no visual style.
+
+| Prop              | Type                                                                    | Default     | Description                                                                 |
+| ----------------- | ----------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------- |
+| `id`              | `string`                                                                | `generated` | A stable id for the internal ARIA ids. Give one on a server.                |
+| `onMove`          | `(details: SortableMoveDetails) => void`                                | `undefined` | The component calls it when an item moves to a new position.                |
+| `onDragStart`     | `(details: SortableDragStartDetails) => void`                           | `undefined` | The component calls it when the user picks up an item.                      |
+| `onDragEnd`       | `(details: SortableDragEndDetails) => void`                             | `undefined` | The component calls it at the drop or at the cancel of a drag.              |
+| `controlledItems` | `boolean`                                                               | `false`     | The component does not write a move into the bound `items` of the lists.    |
+| `disabled`        | `boolean`                                                               | `false`     | Disables each drag.                                                         |
+| `dragThreshold`   | `number`                                                                | `5`         | The distance in pixels that a mouse, a pen or a handle moves before a drag. |
+| `touchDelay`      | `number`                                                                | `250`       | The time in milliseconds that a finger stays on an item without a handle.   |
+| `autoScroll`      | `boolean`                                                               | `true`      | Scrolls the nearest container and the window near an edge.                  |
+| `haptics`         | `boolean`                                                               | `false`     | Vibrates the device for a short time at a touch pick-up, where it can.      |
+| `instructions`    | `string`                                                                | `localized` | The keyboard instructions for a screen reader.                              |
+| `getAnnouncement` | `(details: SortableAnnouncementDetails) => string \| null \| undefined` | `undefined` | Makes the text of an announcement. Undefined gives the default text.        |
+| `class`           | `string`                                                                | `undefined` | The CSS class names of the root.                                            |
+| `element`         | `HTMLDivElement \| null`                                                | `null`      | A bindable reference to the root element.                                   |
+| `context`         | `SortableRootContext`                                                   | `undefined` | A bindable reference to the context.                                        |
+| `...restProps`    | `HTMLAttributes<HTMLDivElement>`                                        | `-`         | The other attributes go to the root element.                                |
+
+The root shows `data-dragging` during a drag and `data-disabled` while it is disabled.
+
+A release outside the lists, or over a list that refuses the item, is a cancel. `onMove` and `onDragEnd` come before the page changes: read the positions of the items there, and again after `await tick()`, to animate a move yourself.
+
+### Context utilities
+
+Name: `getSortableRootContext` / `useSortableRootContext`  
+Description: The context of the root, for a part of your own. `moveItem(itemId, to, reason)` moves an item without a drag and obeys the constraints of the lists. `pickUp`, `drop` and `cancel` control a keyboard drag. `announce(message)` says a message in the polite live region.
+
+```svelte
+<Sortable.Root bind:context onMove={(move) => (board = applySortableMove(board, move))}>
+	<!-- lists -->
+</Sortable.Root>
+```
