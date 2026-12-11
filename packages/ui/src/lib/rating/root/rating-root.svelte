@@ -109,7 +109,7 @@
 </script>
 
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -857,8 +857,10 @@ stop of the rating. -->
 		onpointerleave={handlePointerLeave}
 		onpointerentercapture={handleItemEnter}
 		onfocusin={handleRootFocus}
-		onfocusout={handleRootBlur}>{@render syncedContent(part)}</div
+		onfocusout={handleRootBlur}
 	>
+		{@render syncedContent(part)}
+	</div>
 {/snippet}
 
 {#snippet rootContent()}

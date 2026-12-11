@@ -211,7 +211,8 @@
 	 * `focusin`.
 	 */
 	function handleItemEvent(this: HTMLElement, event: Event) {
-		const node = this;
+		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the element the handler runs for
+		const node: HTMLElement = this;
 		const part = (node as HTMLElement & { [STATE]?: ItemPart })[STATE];
 		if (!part) return;
 		const ctx = part.ctx;
@@ -280,15 +281,13 @@
 	 * then the effect that applies its attributes. The content renders inside the effect that
 	 * hands the element over, as `hostContent` does it.
 	 */
-	const clientContent = ((anchor: ChildNode, getPart: () => ItemPart) => {
+	const clientContent = ((anchor: Node, getPart: () => ItemPart) => {
 		const part = getPart();
 		const element = anchor.parentNode as Element;
 		const getState = () => part.renderState;
 		let rendered = false;
 		$effect.pre(() => {
-			const snippet = part.content as
-				| ((anchor: ChildNode, arg: () => unknown) => void)
-				| undefined;
+			const snippet = part.content as ((anchor: Node, arg: () => unknown) => void) | undefined;
 			untrack(() => {
 				if (rendered) {
 					// A different snippet: its effects are already destroyed, so only the nodes remain.
@@ -336,7 +335,6 @@
 	const ctx = useRatingContext('Rating.Item');
 
 	// The props object itself, not the rest proxy (see `Button.Root`).
-	// svelte-ignore state_referenced_locally
 	const own = props.valueOf() as Record<string | symbol, unknown>;
 
 	const elementRef = () => part.element;

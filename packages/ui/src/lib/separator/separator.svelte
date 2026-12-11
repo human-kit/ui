@@ -224,7 +224,7 @@
 	 * inside it that applies the attributes, which runs again alone when a prop changes. Typed as
 	 * a snippet, so that `{@render}` takes it.
 	 */
-	const clientSync = ((anchor: ChildNode, getPart: () => SeparatorState) => {
+	const clientSync = ((anchor: Node, getPart: () => SeparatorState) => {
 		const part = getPart();
 		const element = anchor.parentNode as HTMLElement;
 		$effect.pre(() => {
@@ -342,7 +342,8 @@
 	 * before `focusin`.
 	 */
 	function handleEvent(this: HTMLElement, event: Event) {
-		const node = this;
+		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the element the handler runs for
+		const node: HTMLElement = this;
 		const part = (node as HTMLElement & { [STATE]?: SeparatorState })[STATE];
 		if (!part) return;
 		const props = part.props;
@@ -450,9 +451,7 @@
 
 	// The props object itself, not the rest proxy (see `Button.Root`). The server makes a copy
 	// without the props named above, and `value` goes back in; a client build drops that.
-	// svelte-ignore state_referenced_locally
 	const own = props.valueOf() as SeparatorOwnProps;
-	// svelte-ignore state_referenced_locally
 	const part = new SeparatorState(BROWSER ? own : { ...own, value });
 
 	// The client renders the element without a spread; the server renders the same attributes
@@ -471,8 +470,10 @@
 		onkeydown={handleEvent}
 		onpointerdown={handleEvent}
 		onfocusin={handleEvent}
-		onfocusout={handleEvent}>{@render clientSync(part)}</div
+		onfocusout={handleEvent}
 	>
+		{@render clientSync(part)}
+	</div>
 {/snippet}
 
 {#snippet serverSeparator(part: SeparatorState)}
