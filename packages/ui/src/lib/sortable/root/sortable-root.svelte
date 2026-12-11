@@ -62,6 +62,7 @@
 		dragThreshold = 5,
 		touchDelay = 250,
 		autoScroll = true,
+		haptics = false,
 		instructions,
 		getAnnouncement,
 		children,
@@ -148,6 +149,14 @@
 	function samePosition(a: SortablePosition | null, b: SortablePosition | null): boolean {
 		if (a === null || b === null) return a === b;
 		return a.listId === b.listId && a.index === b.index;
+	}
+
+	/**
+	 * Whether a target is the place of the item: a drop there moves nothing. The slots just before
+	 * and just after the item are that place too. No line shows there: the placeholder does.
+	 */
+	function isOwnPlace(listId: SortableKey, index: number): boolean {
+		return drag !== null && drag.from.listId === listId && drag.from.index === index;
 	}
 
 	/** Replaces the drag state only when something that a part shows changed. */
@@ -354,27 +363,38 @@
 
 	// --- Keyboard drag ------------------------------------------------------------------------
 
-	/** Puts the target of a keyboard drag at an index of a list, and measures its line. */
-	function setKeyboardTarget(list: SortableListRegistration, index: number) {
-		if (!drag) return;
-		const others = othersOf(list, drag.itemId);
+	/** Measures the line of a keyboard drag at an index of a list. */
+	function measureKeyboardLine(
+		list: SortableListRegistration,
+		index: number,
+		others: SortableItemRegistration[]
+	) {
 		const node = list.element();
+		if (!node || isOwnPlace(list.id, index)) return null;
 		const rects: SortableRect[] = [];
 		for (const item of others) {
 			const itemNode = item.element();
 			if (itemNode) rects.push(itemNode.getBoundingClientRect());
 		}
 		const rtl = list.orientation === 'horizontal' && isRtl(node);
-		const indicator = node
-			? getIndicatorGeometry(index, rects, getContentRect(node), list.orientation, rtl)
-			: null;
-		const edgeItem = others[index] ?? others[index - 1];
+		return getIndicatorGeometry(index, rects, getContentRect(node), list.orientation, rtl);
+	}
+
+	/** Puts the target of a keyboard drag at an index of a list, and measures its line. */
+	function setKeyboardTarget(list: SortableListRegistration, index: number) {
+		if (!drag) return;
+		const others = othersOf(list, drag.itemId);
+		const own = isOwnPlace(list.id, index);
+		const indicator = measureKeyboardLine(list, index, others);
+		const edgeItem = own ? undefined : (others[index] ?? others[index - 1]);
 		const edge = edgeItem
 			? { itemId: edgeItem.id, side: others[index] ? ('before' as const) : ('after' as const) }
 			: null;
 		updateDrag({ target: { listId: list.id, index }, overListId: list.id, indicator, edge });
-		// The line must be on the screen. An item that is next to it is near enough.
-		edgeItem?.element()?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		// The line must be on the screen. An item that is next to it is near enough. At its own
+		// place the item itself shows the target.
+		const visible = own ? list.getItem(drag.itemId) : edgeItem;
+		visible?.element()?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 	}
 
 	function pickUp(itemId: SortableKey, event?: Event): boolean {
@@ -677,6 +697,8 @@
 		}
 		current.source.ownerDocument.getSelection()?.removeAllRanges();
 		pointerDrag = true;
+		// A short vibration tells a finger that the item is picked up. Not all browsers have it.
+		if (haptics && current.pointerType === 'touch') navigator.vibrate?.(10);
 		begin(located, 'pointer', event);
 		measure();
 		current.sourceStart = current.sourceNow;
@@ -726,8 +748,11 @@
 		const rects = over.items.map((item) => item.rect);
 		const orientation = over.list.orientation;
 		const index = getInsertionIndex(current.last, rects, orientation, over.rtl);
-		const indicator = getIndicatorGeometry(index, rects, over.content, orientation, over.rtl);
-		const edgeItem = over.items[index] ?? over.items[index - 1];
+		const own = isOwnPlace(over.list.id, index);
+		const indicator = own
+			? null
+			: getIndicatorGeometry(index, rects, over.content, orientation, over.rtl);
+		const edgeItem = own ? undefined : (over.items[index] ?? over.items[index - 1]);
 		const edge = edgeItem
 			? {
 					itemId: edgeItem.id,
@@ -857,22 +882,8 @@
 			const target = drag?.target;
 			const list = target ? lists.get(target.listId) : undefined;
 			if (!target || !list || !drag) return;
-			const others = othersOf(list, drag.itemId);
-			const rects = others.flatMap((item) => {
-				const node = item.element();
-				return node ? [node.getBoundingClientRect()] : [];
-			});
-			const node = list.element();
-			if (!node) return;
-			const rtl = list.orientation === 'horizontal' && isRtl(node);
 			updateDrag({
-				indicator: getIndicatorGeometry(
-					target.index,
-					rects,
-					getContentRect(node),
-					list.orientation,
-					rtl
-				)
+				indicator: measureKeyboardLine(list, target.index, othersOf(list, drag.itemId))
 			});
 		});
 	}
@@ -888,7 +899,9 @@
 		current.last = { x: event.clientX, y: event.clientY };
 		updatePointerTarget();
 		suppressClick(current.source.ownerDocument.defaultView ?? window);
-		finish('drop', event);
+		// A release outside the lists, or over a list that refuses the item, is a cancel: the item
+		// stays at its place and takes the focus back.
+		finish(drag?.target ? 'drop' : 'cancel', event);
 	}
 
 	function handlePointerCancel(event: PointerEvent) {

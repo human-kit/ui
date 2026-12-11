@@ -43,6 +43,10 @@
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
 - Near an edge, the nearest container under the pointer scrolls, and then the window (`autoScroll`).
 - `Escape` cancels a pointer drag. The item stays at its first position.
+- A release outside the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.
+- At the place of the item, a drop moves nothing, and the indicator does not show.
+- `haptics` gives a short vibration at a touch pick-up. It is off by default.
+- The component sets no motion. `onDragEnd` and `onMove` come before the page changes, thus you can measure the items for an animation of your own.
 - After a move the item has the focus. A move to a different list makes the item again in that list, and the focus goes to it.
 
 ## Accessibility
@@ -60,7 +64,7 @@
 - `Sortable.Root`
   - `onMove?: (details) => void`, `onDragStart?: (details) => void`, `onDragEnd?: (details) => void`
   - `controlledItems?: boolean`, `disabled?: boolean`
-  - `dragThreshold?: number`, `touchDelay?: number`, `autoScroll?: boolean`
+  - `dragThreshold?: number`, `touchDelay?: number`, `autoScroll?: boolean`, `haptics?: boolean`
   - `instructions?: string`, `getAnnouncement?: (details) => string | null | undefined`
 - `Sortable.List`
   - `id: SortableKey`, `items?: T[]`, `getItemKey?: (item) => SortableKey`

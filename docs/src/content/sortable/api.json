@@ -17,7 +17,7 @@
 					"type": "(details: SortableMoveDetails) => void",
 					"required": false,
 					"default": null,
-					"description": "The component calls it when an item moves: at a drop on a new position, or at a call of\n`moveItem` on the context. It does not call it for a drop at the first position."
+					"description": "The component calls it when an item moves: at a drop on a new position, or at a call of\n`moveItem` on the context. It does not call it for a drop at the first position.\n\nThe call comes before the document changes. Read the positions of the items here, and again\nafter `await tick()`, to animate the move yourself."
 				},
 				{
 					"name": "onDragStart",
@@ -31,7 +31,7 @@
 					"type": "(details: SortableDragEndDetails) => void",
 					"required": false,
 					"default": null,
-					"description": "The component calls it when a drag ends, with a drop or with a cancel."
+					"description": "The component calls it when a drag ends, with a drop or with a cancel. A release outside the\nlists, or over a list that refuses the item, is a cancel. The call comes before the document\nchanges, as for `onMove`."
 				},
 				{
 					"name": "controlledItems",
@@ -67,6 +67,13 @@
 					"required": false,
 					"default": "true",
 					"description": "Scrolls the nearest container, and then the window, when the pointer comes near an edge\nduring a drag. The default is on."
+				},
+				{
+					"name": "haptics",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Vibrates the device for a short time when a finger picks up an item. It does nothing in a\nbrowser without the Vibration API, and some browsers vibrate only after a first tap on the\npage. The default is off."
 				},
 				{
 					"name": "instructions",

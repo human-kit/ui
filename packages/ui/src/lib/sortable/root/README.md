@@ -18,6 +18,7 @@ Description: Holds the drag, the keyboard and the announcements of one or more l
 | `dragThreshold`   | `number`                                                                | `5`         | The distance in pixels that a mouse, a pen or a handle moves before a drag. |
 | `touchDelay`      | `number`                                                                | `250`       | The time in milliseconds that a finger stays on an item without a handle.   |
 | `autoScroll`      | `boolean`                                                               | `true`      | Scrolls the nearest container and the window near an edge.                  |
+| `haptics`         | `boolean`                                                               | `false`     | Vibrates the device for a short time at a touch pick-up, where it can.      |
 | `instructions`    | `string`                                                                | `localized` | The keyboard instructions for a screen reader.                              |
 | `getAnnouncement` | `(details: SortableAnnouncementDetails) => string \| null \| undefined` | `undefined` | Makes the text of an announcement. Undefined gives the default text.        |
 | `class`           | `string`                                                                | `undefined` | The CSS class names of the root.                                            |
@@ -26,6 +27,8 @@ Description: Holds the drag, the keyboard and the announcements of one or more l
 | `...restProps`    | `HTMLAttributes<HTMLDivElement>`                                        | `-`         | The other attributes go to the root element.                                |
 
 The root shows `data-dragging` during a drag and `data-disabled` while it is disabled.
+
+A release outside the lists, or over a list that refuses the item, is a cancel. `onMove` and `onDragEnd` come before the page changes: read the positions of the items there, and again after `await tick()`, to animate a move yourself.
 
 ### Context utilities
 

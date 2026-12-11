@@ -154,7 +154,7 @@ describe('Sortable pointer drag', () => {
 		expect(byTestId('item-a').style.getPropertyValue('--sortable-drag-x')).toBe('');
 	});
 
-	it('shows no target outside the lists, and a release there moves nothing', async () => {
+	it('shows no target outside the lists, and cancels a release there', async () => {
 		const ends: SortableDragEndDetails[] = [];
 		const onMove = vi.fn();
 		render(SortableTest, { onMove, onDragEnd: (details) => ends.push(details) });
@@ -169,8 +169,34 @@ describe('Sortable pointer drag', () => {
 		await tick();
 
 		expect(onMove).not.toHaveBeenCalled();
-		expect(ends[0]).toMatchObject({ itemId: 'a', outcome: 'drop', to: null });
+		expect(ends[0]).toMatchObject({ itemId: 'a', outcome: 'cancel', to: null });
 		expect(order().first).toEqual(['a', 'b', 'c', 'd']);
+		expect(liveRegionText()).toContain('cancelled');
+		// The item takes the focus back, without a ring.
+		await expect.poll(() => document.activeElement).toBe(item);
+		expect(item.hasAttribute('data-focus-visible')).toBe(false);
+	});
+
+	it('cancels a release over a list that refuses the item', async () => {
+		const ends: SortableDragEndDetails[] = [];
+		const onMove = vi.fn();
+		render(SortableTest, {
+			secondAccepts: ['vegetable'],
+			onMove,
+			onDragEnd: (details) => ends.push(details)
+		});
+
+		const item = byTestId('item-a');
+		const point = below(byTestId('item-x'));
+		await startDrag(item, point);
+		expect(byTestId('list-second').getAttribute('data-over')).toBe('true');
+		expect(byTestId('list-second').hasAttribute('data-drop-target')).toBe(false);
+		firePointer(item, 'pointerup', point);
+		await tick();
+
+		expect(onMove).not.toHaveBeenCalled();
+		expect(ends[0]).toMatchObject({ itemId: 'a', outcome: 'cancel', to: null });
+		expect(order()).toEqual({ first: ['a', 'b', 'c', 'd'], second: ['x', 'y'] });
 	});
 
 	it('cancels a drag on Escape, and keeps the item at its place', async () => {
@@ -301,6 +327,44 @@ describe('Sortable pointer drag', () => {
 });
 
 describe('Sortable touch', () => {
+	it('vibrates at a touch pick-up only with haptics', async () => {
+		const vibrate = vi.fn(() => true);
+		const original = Object.getOwnPropertyDescriptor(navigator, 'vibrate');
+		Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate });
+		try {
+			const touch = { pointerType: 'touch', pointerId: 11 };
+			const first = render(SortableTest, { withHandle: true });
+			await dragTo(byTestId('handle-a'), below(byTestId('item-b')), touch);
+			expect(vibrate).not.toHaveBeenCalled();
+			first.unmount();
+
+			render(SortableTest, { withHandle: true, haptics: true });
+			// A mouse does not vibrate.
+			await dragTo(byTestId('handle-a'), below(byTestId('item-b')));
+			expect(vibrate).not.toHaveBeenCalled();
+			await dragTo(byTestId('handle-a'), below(byTestId('item-c')), touch);
+			expect(vibrate).toHaveBeenCalledTimes(1);
+			expect(vibrate).toHaveBeenCalledWith(10);
+		} finally {
+			if (original) Object.defineProperty(navigator, 'vibrate', original);
+			else delete (navigator as { vibrate?: unknown }).vibrate;
+		}
+	});
+
+	it('does not fail with haptics in a browser without vibration', async () => {
+		const original = Object.getOwnPropertyDescriptor(navigator, 'vibrate');
+		Object.defineProperty(navigator, 'vibrate', { configurable: true, value: undefined });
+		try {
+			render(SortableTest, { withHandle: true, haptics: true });
+			const touch = { pointerType: 'touch', pointerId: 12 };
+			await dragTo(byTestId('handle-a'), below(byTestId('item-b')), touch);
+			expect(order().first).toEqual(['b', 'a', 'c', 'd']);
+		} finally {
+			if (original) Object.defineProperty(navigator, 'vibrate', original);
+			else delete (navigator as { vibrate?: unknown }).vibrate;
+		}
+	});
+
 	it('waits for the touch delay on an item, then drags', async () => {
 		const onDragStart = vi.fn();
 		render(SortableTest, { touchDelay: 60, onDragStart });
@@ -428,7 +492,8 @@ describe('Sortable keyboard', () => {
 		await userEvent.keyboard(' ');
 		expect(item.getAttribute('data-dragging')).toBe('true');
 		expect(byTestId('list-first').getAttribute('data-drop-target')).toBe('true');
-		expect(byTestId('indicator-first').getAttribute('data-index')).toBe('0');
+		// At its own place the item shows the target, without a line.
+		expect(queryTestId('indicator-first')).toBeNull();
 
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
 		expect(byTestId('indicator-first').getAttribute('data-index')).toBe('2');

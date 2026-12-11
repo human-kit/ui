@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Portal } from '../../portal/index.js';
 	import { Sortable } from '../index.js';
 	import type {
 		SortableAccepts,
@@ -30,6 +31,11 @@
 		touchDelay?: number;
 		dragThreshold?: number;
 		autoScroll?: boolean;
+		haptics?: boolean;
+		/** Puts the overlay in a `Portal`, composed inside the root. */
+		overlayPortal?: boolean;
+		/** Gives the page a transform, which moves a fixed element. */
+		transformed?: boolean;
 		scrollHeight?: number;
 		dir?: 'ltr' | 'rtl';
 		instructions?: string;
@@ -69,6 +75,9 @@
 		touchDelay,
 		dragThreshold,
 		autoScroll,
+		haptics = false,
+		overlayPortal = false,
+		transformed = false,
 		scrollHeight,
 		dir = 'ltr',
 		instructions,
@@ -96,7 +105,7 @@
 	);
 </script>
 
-<div {dir} style="font: 14px/1 sans-serif;">
+<div {dir} style={`font: 14px/1 sans-serif;${transformed ? ' transform: translateX(40px);' : ''}`}>
 	<Sortable.Root
 		bind:context
 		data-testid="root"
@@ -105,6 +114,7 @@
 		{touchDelay}
 		{dragThreshold}
 		{autoScroll}
+		{haptics}
 		{instructions}
 		{getAnnouncement}
 		{onMove}
@@ -203,11 +213,18 @@
 			</div>
 		{/if}
 		{#if withOverlay}
-			<Sortable.Overlay data-testid="overlay">
-				{#snippet children({ itemId, canDrop })}
-					<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
-				{/snippet}
-			</Sortable.Overlay>
+			{#snippet overlay()}
+				<Sortable.Overlay data-testid="overlay">
+					{#snippet children({ itemId, canDrop })}
+						<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
+					{/snippet}
+				</Sortable.Overlay>
+			{/snippet}
+			{#if overlayPortal}
+				<Portal>{@render overlay()}</Portal>
+			{:else}
+				{@render overlay()}
+			{/if}
 		{/if}
 	</Sortable.Root>
 	{#if probe && context}

@@ -126,6 +126,8 @@ The component uses pointer events. It does not use the native drag of the browse
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
 - Near an edge, the nearest container under the pointer scrolls. When that container is at its end, the window scrolls. Set `autoScroll` to `false` to stop it.
 - `Escape` cancels a pointer drag, and the item stays at its first position.
+- A release outside the lists, or over a list that refuses the item, also cancels the drag. The item stays at its place and takes the focus back, and `onDragEnd` gives `outcome: 'cancel'`.
+- Set `haptics` for a short vibration when a finger picks up an item. It is off by default. A browser without the Vibration API ignores it, and some browsers vibrate only after a first tap on the page.
 
 ## Style
 
@@ -135,10 +137,43 @@ The items do not move during a drag. Thus the measures of the items at the pick-
 - A list shows `data-dragging`, `data-over`, `data-drop-target`, `data-empty`, `data-full` and `data-orientation`.
 - The item of the drag shows `data-dragging`. With an overlay, it also shows `data-placeholder`.
 - The item next to the line shows `data-drop-position`, with the value `before` or `after`.
+- At the place of the item, a drop moves nothing. The line and `data-drop-position` do not show there, and the item of the drag shows the place. The slots just before and just after the item are that place too.
 - During a pointer drag, the item carries `--sortable-drag-x` and `--sortable-drag-y`, the distance of the pointer from the press. Use them with `translate` for an item that follows the pointer without an overlay.
-- The overlay carries `--sortable-overlay-x` and `--sortable-overlay-y`. It has `position: fixed`, thus put it in a `Portal` when an ancestor has a `transform`.
+- The overlay carries `--sortable-overlay-x` and `--sortable-overlay-y`.
+
+The overlay has `position: fixed`. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element, and the overlay is then not under the pointer. In that case, put the overlay in a `Portal` inside the root. The portal moves it to the end of `body`, and the overlay still gets the context of the root:
+
+```svelte
+<script lang="ts">
+	import { Portal, Sortable } from '@human-kit/ui';
+</script>
+
+<Sortable.Root>
+	<!-- the lists -->
+	<Portal>
+		<Sortable.Overlay class="rounded shadow-lg">
+			{#snippet children({ itemId })}
+				{itemId}
+			{/snippet}
+		</Sortable.Overlay>
+	</Portal>
+</Sortable.Root>
+```
+
+Give `target` to the portal for a different container. Without a transformed ancestor, an overlay needs no portal.
+
+## Motion
 
 The component sets no motion. Your transitions on the data attributes work as usual, and you can stop them with `prefers-reduced-motion`.
+
+To slide the items to their new place after a drop, measure them before and after the change:
+
+1. `onDragEnd` and `onMove` come before the page changes. Read the rects of the items there, with a data attribute of your own that holds the key of each item.
+2. For a pointer drag with an overlay, read the rect of the element with `data-sortable-overlay`. The item then slides from the place where the pointer let it go, also after a cancel.
+3. After `await tick()`, read the rects again, and animate each item from the old rect to the new one with `element.animate()`.
+4. Do nothing when `prefers-reduced-motion: reduce` matches.
+
+The first demo and the demo of two connected lists do this. Open their code for an example.
 
 ## Keyboard
 

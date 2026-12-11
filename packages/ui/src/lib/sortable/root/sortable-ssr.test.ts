@@ -40,6 +40,13 @@ describe('Sortable SSR', () => {
 		expect(handle).toContain('role="button"');
 		expect(handle).toContain('aria-label="Move Apple"');
 		expect(handle).toContain('touch-action: none');
+		// The handle is the tab stop before hydration, and the item is not focusable.
+		expect(handle).toContain('tabindex="0"');
+		expect(getTag(body, 'data-testid="handle-b"')).toContain('tabindex="-1"');
+		const item = getTag(body, 'data-testid="item-a"');
+		expect(item).not.toContain('tabindex');
+		expect(item).not.toContain('aria-roledescription');
+		expect(body.match(/tabindex="0"/g)).toHaveLength(2);
 	});
 
 	it('renders the state of a horizontal, full, empty or disabled list', () => {

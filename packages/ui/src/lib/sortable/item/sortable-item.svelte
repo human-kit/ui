@@ -14,6 +14,7 @@
 		type SortableItemRegistration
 	} from '../root/context.js';
 	import type { SortableItemProps, SortableItemRenderState } from '../types.js';
+	import SortableItemContent from './sortable-item-content.svelte';
 
 	/**
 	 * Sortable.Item — one item of a list.
@@ -55,7 +56,9 @@
 	});
 
 	const isDisabled = $derived(disabled || list.isDisabled || root.isDisabled);
-	const hasHandle = $derived(handleRef !== null);
+	// Functions, not deriveds: a derived keeps its first value on the server, and the second
+	// render of the item there must see the handle.
+	const hasHandle = () => handleRef !== null;
 
 	function itemLabel(): string {
 		if (label) return label;
@@ -95,6 +98,8 @@
 	});
 
 	let stopFocusVisible: (() => void) | null = null;
+	let renderAgain: (() => void) | null = null;
+	let renders: number | undefined = $state();
 
 	const elementId = `sortable-item-${domId}`;
 
@@ -116,7 +121,10 @@
 			return isTabStop;
 		},
 		registerHandle(getElement) {
+			const first = handleRef === null;
 			handleRef = getElement;
+			// On the server the attributes of the item are out already: render it again.
+			if (first) renderAgain?.();
 			return () => {
 				if (handleRef === getElement) handleRef = null;
 			};
@@ -138,14 +146,14 @@
 	});
 
 	function isOwnEvent(event: Event): boolean {
-		return !hasHandle && event.target === itemRef;
+		return !hasHandle() && event.target === itemRef;
 	}
 
 	function handlePointerDown(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
 		onpointerdown?.(event);
-		if (event.defaultPrevented || hasHandle) return;
+		if (event.defaultPrevented || hasHandle()) return;
 		root.pressSource(event, list.id, id, { handle: false });
 	}
 
@@ -187,11 +195,10 @@
 	// Without a handle the item is the element that starts a drag. It keeps its own scroll: a
 	// finger that waits for `touchDelay` starts the drag, and a swipe scrolls. The callout of a
 	// long press on a link or an image in the item must not open.
-	const inlineStyle = $derived(
-		`${!hasHandle && !isDisabled ? '-webkit-touch-callout: none;' : ''}${style ? ` ${style}` : ''}` ||
-			undefined
-	);
-	const isSource = $derived(!hasHandle);
+	const inlineStyle = () =>
+		`${!hasHandle() && !isDisabled ? '-webkit-touch-callout: none;' : ''}${style ? ` ${style}` : ''}` ||
+		undefined;
+	const isSource = () => !hasHandle();
 </script>
 
 <!-- The item is the element that starts a drag when it has no handle: it takes the focus and the
@@ -202,11 +209,11 @@ keys then. A list item has no interactive role, and a button inside a list break
 	bind:this={itemRef}
 	id={elementId}
 	role="listitem"
-	tabindex={isSource ? (isTabStop ? 0 : -1) : undefined}
-	aria-roledescription={isSource && !isDisabled ? root.itemRoleDescription : undefined}
-	aria-describedby={isSource && !isDisabled ? root.instructionsId : undefined}
+	tabindex={isSource() ? (isTabStop ? 0 : -1) : undefined}
+	aria-roledescription={isSource() && !isDisabled ? root.itemRoleDescription : undefined}
+	aria-describedby={isSource() && !isDisabled ? root.instructionsId : undefined}
 	class={className}
-	style={inlineStyle}
+	style={inlineStyle()}
 	data-sortable-item="true"
 	data-dragging={dragging || undefined}
 	data-placeholder={placeholder || undefined}
@@ -220,7 +227,9 @@ keys then. A list item has no interactive role, and a button inside a list break
 	onfocus={handleFocus}
 	onblur={handleBlur}
 >
-	{#if children}
-		{@render (children as Snippet<[SortableItemRenderState]>)(renderState)}
-	{/if}
+	<SortableItemContent bind:renders connect={(next) => (renderAgain = next)}>
+		{#if children}
+			{@render (children as Snippet<[SortableItemRenderState]>)(renderState)}
+		{/if}
+	</SortableItemContent>
 </div>

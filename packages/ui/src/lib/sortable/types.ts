@@ -17,11 +17,18 @@ export type SortableRootProps = {
 	/**
 	 * The component calls it when an item moves: at a drop on a new position, or at a call of
 	 * `moveItem` on the context. It does not call it for a drop at the first position.
+	 *
+	 * The call comes before the document changes. Read the positions of the items here, and again
+	 * after `await tick()`, to animate the move yourself.
 	 */
 	onMove?: (details: SortableMoveDetails) => void;
 	/** The component calls it when the user picks up an item. */
 	onDragStart?: (details: SortableDragStartDetails) => void;
-	/** The component calls it when a drag ends, with a drop or with a cancel. */
+	/**
+	 * The component calls it when a drag ends, with a drop or with a cancel. A release outside the
+	 * lists, or over a list that refuses the item, is a cancel. The call comes before the document
+	 * changes, as for `onMove`.
+	 */
 	onDragEnd?: (details: SortableDragEndDetails) => void;
 	/**
 	 * Give your own code full control of the items. The component stops to write a move into the
@@ -45,6 +52,12 @@ export type SortableRootProps = {
 	 * during a drag. The default is on.
 	 */
 	autoScroll?: boolean;
+	/**
+	 * Vibrates the device for a short time when a finger picks up an item. It does nothing in a
+	 * browser without the Vibration API, and some browsers vibrate only after a first tap on the
+	 * page. The default is off.
+	 */
+	haptics?: boolean;
 	/**
 	 * The text that tells a screen reader how to move an item with the keyboard. The default is a
 	 * text in the locale.

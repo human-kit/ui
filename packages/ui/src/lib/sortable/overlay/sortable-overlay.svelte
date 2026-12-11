@@ -9,7 +9,8 @@
 	 * the item, and it moves with `--sortable-overlay-x` and `--sortable-overlay-y`. With an
 	 * overlay the item that stays at its place shows `data-placeholder`. A keyboard drag shows no
 	 * overlay: the drop indicator shows the target. An ancestor with a `transform` moves a fixed
-	 * element, thus put the overlay in a `Portal` in that case.
+	 * element, thus put the overlay in a `Portal` in that case: `<Portal><Sortable.Overlay /></Portal>`
+	 * inside the root. The context of the root goes through the portal.
 	 */
 	let { children, class: className = '', style, ...restProps }: SortableOverlayProps = $props();
 

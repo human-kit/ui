@@ -40,6 +40,28 @@ describe('Sortable.Overlay', () => {
 		expect(queryTestId('overlay')).toBeNull();
 	});
 
+	it('works in a Portal inside the root, under the pointer in a transformed page', async () => {
+		render(SortableTest, { withOverlay: true, overlayPortal: true, transformed: true });
+
+		const item = byTestId('item-a');
+		const start = center(item);
+		const rect = item.getBoundingClientRect();
+		await startDrag(item, { x: start.x + 30, y: start.y + 50 });
+
+		const overlay = byTestId('overlay');
+		expect(byTestId('root').contains(overlay)).toBe(false);
+		expect(overlay.closest('[data-hk-portal]')?.parentElement).toBe(document.body);
+		await expect
+			.poll(() => Math.abs(overlay.getBoundingClientRect().left - (rect.left + 30)))
+			.toBeLessThan(1.5);
+		expect(Math.abs(overlay.getBoundingClientRect().top - (rect.top + 50))).toBeLessThan(1.5);
+
+		firePointer(item, 'pointerup', below(byTestId('item-b')));
+		await tick();
+		expect(queryTestId('overlay')).toBeNull();
+		expect(document.querySelector('[data-hk-portal] [data-sortable-overlay]')).toBeNull();
+	});
+
 	it('tells whether a drop moves the item', async () => {
 		render(SortableTest, { withOverlay: true });
 
