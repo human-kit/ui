@@ -52,7 +52,9 @@ Use `defaultValue` when the root holds its own state. The default is 0, which is
 
 A press on an item starts a drag. Move a finger, a pen or the mouse across the items, and the value follows the pointer until the release. Past the last item the value is the count. Past the first item the value is 0, or the first step when `allowClear` is off. A drag reports `onChange` on each change, as a slider drag does.
 
-The items have `touch-action: none`, thus a swipe that starts on the items does not scroll the page.
+The root and the items have `touch-action: none`. Thus a swipe on the rating does not scroll the page or go back to the page before. The root also stops the text selection and the menu of a long press. A disabled or read-only rating does not set these rules, thus a swipe on it scrolls the page.
+
+The root and each item show `data-dragging` from the press to the release. Use it to show that the rating has the pointer. In the demos on this page, the stars become larger during a drag.
 
 ## Two shapes, one component
 
@@ -74,7 +76,7 @@ Each item carries `--rating-item-fill`, from 0 to 1: 0 for an empty item, 0.5 fo
 
 The root carries `--rating-value`, `--rating-display-value` and `--rating-count`. `--rating-display-value` is the value under the pointer, thus your CSS can answer the pointer without a state of its own.
 
-Each item shows its state in `data-selected`, `data-highlighted`, `data-partial`, `data-focused` and `data-focus-visible`.
+Each item shows its state in `data-selected`, `data-highlighted`, `data-partial`, `data-dragging`, `data-focused` and `data-focus-visible`.
 
 ## A score that is only to read
 
