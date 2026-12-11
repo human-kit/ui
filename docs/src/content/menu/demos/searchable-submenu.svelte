@@ -1,0 +1,87 @@
+<script lang="ts">
+	import { Autocomplete, Menu } from '@human-kit/ui';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+
+	const banks = [
+		{ id: 'atlas', name: 'Atlas Bank' },
+		{ id: 'banco-norte', name: 'Banco Norte' },
+		{ id: 'cedar', name: 'Cedar Credit Union' },
+		{ id: 'harbor', name: 'Harbor Savings' },
+		{ id: 'meridian', name: 'Meridian Trust' },
+		{ id: 'northwind', name: 'Northwind Bank' },
+		{ id: 'pacific', name: 'Pacific First' },
+		{ id: 'prosperity', name: 'Prosperity Bank' },
+		{ id: 'prudential', name: 'Prudential Savings' },
+		{ id: 'summit', name: 'Summit Federal' }
+	];
+
+	let bank = $state<(string | number)[]>(['atlas']);
+	const bankName = $derived(banks.find((item) => item.id === bank[0])?.name ?? 'none');
+
+	const itemClass =
+		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
+		'data-highlighted:bg-neutral-900 data-highlighted:text-white dark:text-neutral-200 ' +
+		'dark:data-highlighted:bg-white dark:data-highlighted:text-neutral-900';
+	const contentClass =
+		'min-w-44 border border-neutral-200 bg-white p-1 shadow-md ' +
+		'dark:border-neutral-800 dark:bg-neutral-900';
+</script>
+
+<div class="flex flex-col items-start gap-3">
+	<Menu.Root>
+		<Menu.Trigger
+			class="inline-flex h-8 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:focus-visible:outline-white"
+		>
+			Account
+		</Menu.Trigger>
+		<Menu.Content class={contentClass}>
+			<Menu.Item class={itemClass}>Profile</Menu.Item>
+			<Menu.SubmenuRoot>
+				<Menu.SubmenuTrigger class={itemClass + ' justify-between'}>
+					Switch bank
+					<ChevronRight class="ml-4 size-4" />
+				</Menu.SubmenuTrigger>
+				<!-- The Autocomplete brings its own padding, thus this panel has none. -->
+				<Menu.Content
+					aria-label="Switch bank"
+					class="w-60 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+				>
+					<Autocomplete.Root aria-label="Banks">
+						<Autocomplete.Input
+							placeholder="Search banks..."
+							aria-label="Search banks"
+							class="h-9 w-full border-b border-neutral-200 bg-transparent px-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:border-neutral-800 dark:text-white dark:placeholder:text-neutral-500"
+						/>
+						<Autocomplete.List
+							aria-label="Banks"
+							selectionMode="single"
+							selectionBehavior="replace"
+							value={bank}
+							onChange={(value) => (bank = Array.from(value))}
+							class="max-h-56 overflow-auto p-1"
+						>
+							{#each banks as item (item.id)}
+								<Autocomplete.Item
+									id={item.id}
+									textValue={item.name}
+									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 text-sm text-neutral-700 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-200 dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800"
+								>
+									{item.name}
+									<Autocomplete.ItemIndicator class="text-current" />
+								</Autocomplete.Item>
+							{/each}
+							<Autocomplete.Empty
+								class="px-2 py-4 text-center text-sm text-neutral-500 dark:text-neutral-400"
+							>
+								No banks found
+							</Autocomplete.Empty>
+						</Autocomplete.List>
+					</Autocomplete.Root>
+				</Menu.Content>
+			</Menu.SubmenuRoot>
+			<Menu.Separator class="my-1 h-px bg-neutral-200 dark:bg-neutral-800" />
+			<Menu.Item class={itemClass}>Sign out</Menu.Item>
+		</Menu.Content>
+	</Menu.Root>
+	<p class="text-sm text-neutral-500 dark:text-neutral-400">Bank: {bankName}</p>
+</div>

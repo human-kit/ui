@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { focusTrap } from '../../primitives/focus-trap.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { clickOutside } from '../../primitives/click-outside.js';
@@ -83,6 +84,9 @@
 	}: DrawerContentProps = $props();
 
 	const ctx = requireDrawerContext('Drawer.Content');
+
+	// A list in this overlay closes the overlay's own flow, not a menu around it.
+	setSelectionHost(null);
 	const insideViewport = hasDrawerViewport();
 	// Present only under a Drawer.VirtualKeyboardProvider.
 	const keyboard = getDrawerKeyboardContext();

@@ -23,6 +23,7 @@
 	import { onDestroy } from 'svelte';
 	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
+	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
 	import type { FocusTrapOptions } from '../../primitives/focus-trap.js';
@@ -129,6 +130,9 @@
 	}: PopoverContentProps = $props();
 
 	const ctx = getPopoverContext();
+
+	// A list in this overlay closes the overlay's own flow, not a menu around it.
+	setSelectionHost(null);
 
 	// Support both context mode (inside Root) and standalone mode (props)
 	const isStandalone = ctx === undefined;

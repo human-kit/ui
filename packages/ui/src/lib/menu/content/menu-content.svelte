@@ -16,6 +16,9 @@
 	import { useMenuContext } from '../root/context.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFocusableElements } from '../../primitives/focus-trap.js';
+	import { getInteractionModality } from '../../primitives/input-modality.js';
+	import { setSelectionHost } from '../../primitives/selection-host.js';
 
 	/**
 	 * Menu.Content - The floating menu panel (role="menu").
@@ -116,6 +119,59 @@
 		}
 	}
 
+	// A list in the panel (a ListBox, or the list of an Autocomplete) takes the place of the
+	// menu items: a pick there closes the whole chain, as a menu item does.
+	setSelectionHost({
+		get closeOnSelect() {
+			return ctx.closeOnSelect;
+		},
+		close: (event) => {
+			// The list reports a pick without its event. The last input gives the modality, thus
+			// a pick with Enter shows the focus ring on the trigger and a click does not.
+			const modality = getInteractionModality();
+			const closeEvent =
+				event ??
+				(modality === 'keyboard'
+					? new KeyboardEvent('keydown')
+					: modality === 'pointer'
+						? new PointerEvent('pointerup')
+						: undefined);
+			let node: typeof ctx | null = ctx;
+			while (node) {
+				node.close('item-select', closeEvent);
+				node = node.parent;
+			}
+		}
+	});
+
+	/**
+	 * A text field keeps `ArrowLeft` for its caret. Only an empty field gives it to the submenu,
+	 * which then goes back to its parent menu.
+	 */
+	function isTextFieldWithText(target: EventTarget | null) {
+		if (target instanceof HTMLTextAreaElement) return target.value !== '';
+		if (target instanceof HTMLInputElement) {
+			const textTypes = ['text', 'search', 'email', 'url', 'tel', 'password', 'number'];
+			return textTypes.includes(target.type) && target.value !== '';
+		}
+		return target instanceof HTMLElement && target.isContentEditable;
+	}
+
+	/**
+	 * The field that filters a list in the panel: the input of an Autocomplete or of a ComboBox.
+	 * A panel that holds one is a searchable menu, and it opens with the focus in that field.
+	 */
+	const FILTER_INPUT_SELECTOR =
+		'input[aria-autocomplete="list"]:not(:disabled), input[aria-autocomplete="both"]:not(:disabled)';
+
+	/** Whether the panel holds a menu item of its own, not one of a nested menu. */
+	function hasOwnItems(panel: HTMLElement) {
+		const rows = panel.querySelectorAll(
+			'[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
+		);
+		return Array.from(rows).some((row) => row.closest('[role="menu"]') === panel);
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		// Another layer already consumed this key — one keypress dismisses one thing.
 		if (event.defaultPrevented) return;
@@ -129,7 +185,7 @@
 		// ArrowLeft closes a submenu (single level) and returns focus to its trigger.
 		// 'submenu-back' is internal: consumers observe 'imperative-action', not a fake
 		// 'escape-key', while the trigger refocus/styling still matches an Escape.
-		if (event.key === 'ArrowLeft' && ctx.parent) {
+		if (event.key === 'ArrowLeft' && ctx.parent && !isTextFieldWithText(event.target)) {
 			event.preventDefault();
 			event.stopPropagation();
 			ctx.close('submenu-back', event);
@@ -186,6 +242,20 @@
 		if (!menuRef || !isOpen) return;
 		ctx.keyboardNav.updateItems();
 		const intent = ctx.consumeOpenFocus();
+		const filterInput = menuRef.querySelector<HTMLElement>(FILTER_INPUT_SELECTOR);
+		if (filterInput) {
+			filterInput.focus({ preventScroll: true });
+			return;
+		}
+		// A panel without menu items of its own holds a widget, such as a ListBox: it gets the
+		// focus, or the arrow keys would have nothing to move through.
+		if (!hasOwnItems(menuRef)) {
+			const first = getFocusableElements(menuRef)[0];
+			if (first) {
+				first.focus({ preventScroll: true });
+				return;
+			}
+		}
 		if (intent === 'first') {
 			ctx.keyboardNav.focusFirst();
 		} else if (intent === 'last') {

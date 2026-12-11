@@ -19,6 +19,7 @@
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
 	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
+	import { getSelectionHost } from '../../primitives/selection-host.js';
 
 	/**
 	 * Props for the ListBox component.
@@ -91,6 +92,13 @@
 		'aria-labelledby'?: string;
 		/** The component calls it when the selection changes. */
 		onChange?: (value: Set<string | number>) => void;
+		/**
+		 * Closes the menu around the list when the user picks an option. It applies only to a list in
+		 * a `Menu.Content`, where the list takes the place of the menu items. The default for a single
+		 * selection is the `closeOnSelect` value of the menu, which is `true`. A multiple selection
+		 * keeps the menu open by default, so the user can pick more than one option.
+		 */
+		closeOnSelect?: boolean;
 		/** Stops the DOM focus control on the root container, for a composition with a virtual focus. */
 		disableFocusHandling?: boolean;
 		/**
@@ -143,6 +151,7 @@
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledBy,
 		onChange,
+		closeOnSelect,
 		disableFocusHandling = false,
 		loop = false,
 		typeahead,
@@ -192,6 +201,9 @@
 	// It is opt-in via `controlledValue` instead.
 	const isControlled = untrack(() => controlledValue);
 
+	// The menu that the list is in, if any. A pick closes it as a menu item does.
+	const selectionHost = getSelectionHost();
+
 	const ctx = createListBoxContext({
 		get selectionMode() {
 			return selectionMode;
@@ -218,6 +230,13 @@
 				value = Array.from(newSelection);
 			}
 			onChange?.(newSelection);
+			// Only a pick of the user comes here: a new `value` from the parent does not.
+			if (
+				selectionHost &&
+				(closeOnSelect ?? (selectionMode === 'single' && selectionHost.closeOnSelect))
+			) {
+				selectionHost.close();
+			}
 		}
 	});
 
