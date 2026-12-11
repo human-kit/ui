@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.15.0",
+		"date": "2026-12-11T19:04:26.400Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 238,
+						"prUrl": "https://github.com/human-kit/ui/pull/238",
+						"html": "<p>Rating: during a drag, each <code>Rating.Item</code> now carries <code>--rating-item-proximity</code>, from 0 to 1. The item under the pointer has 1, the items next to it have 0.5, and the items two items away have 0. The value follows the pointer smoothly, thus a scale from it gives a dock-style magnification: the star under the finger grows the most, and its neighbors less. The property is not set on a hover without a press.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.14.0",
-		"date": "2026-12-11T16:48:05.087Z",
+		"date": "2026-12-11T13:56:50-03:00",
 		"sections": [
 			{
 				"type": "Minor",

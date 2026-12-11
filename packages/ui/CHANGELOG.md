@@ -1,5 +1,11 @@
 # @human-kit/ui
 
+## 1.15.0
+
+### Minor Changes
+
+- [#238](https://github.com/human-kit/ui/pull/238) [`7d4d35c`](https://github.com/human-kit/ui/commit/7d4d35ca4b28f0fb131100d705a4f4948b3ab886) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Rating: during a drag, each `Rating.Item` now carries `--rating-item-proximity`, from 0 to 1. The item under the pointer has 1, the items next to it have 0.5, and the items two items away have 0. The value follows the pointer smoothly, thus a scale from it gives a dock-style magnification: the star under the finger grows the most, and its neighbors less. The property is not set on a hover without a press.
+
 ## 1.14.0
 
 ### Minor Changes
