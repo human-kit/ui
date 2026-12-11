@@ -11,6 +11,8 @@ description: An accessible dropdown / action menu with arrow-key navigation, typ
 	import groupsSource from './demos/groups.svelte?highlight';
 	import Submenu from './demos/submenu.svelte';
 	import submenuSource from './demos/submenu.svelte?highlight';
+	import SearchableSubmenu from './demos/searchable-submenu.svelte';
+	import searchableSubmenuSource from './demos/searchable-submenu.svelte?highlight';
 	import Checkable from './demos/checkable.svelte';
 	import checkableSource from './demos/checkable.svelte?highlight';
 	import Context from './demos/context.svelte';
@@ -106,6 +108,20 @@ Put a `Menu.SubmenuRoot` in the menu. It contains a `Menu.SubmenuTrigger` and it
 
 <Demo source={submenuSource}><Submenu /></Demo>
 
+## Searchable submenu
+
+A long list of choices, for example a list of banks, can go in a submenu as an `Autocomplete`. Put the `Autocomplete.Root` in the `Menu.Content` in place of the menu items.
+
+- When the submenu opens, the focus goes to `Autocomplete.Input`. The user can type at once to filter the options. The typeahead of the menu does not get the characters.
+- The `ArrowDown` key and the `ArrowUp` key move through the options from the input. The `Enter` key selects the highlighted option.
+- A click or the `Enter` key on an option closes all of the menus, as a `Menu.RadioItem` does. The focus goes back to the menu trigger. To keep the menu open, set `closeOnSelect={false}` on `Autocomplete.List`. A list with `selectionMode="multiple"` keeps the menu open by default.
+- In the input, the `ArrowLeft` key moves the caret. When the input is empty, `ArrowLeft` closes the submenu. The first `Escape` key clears the text, and the next `Escape` key closes the submenu.
+- The `Autocomplete` has its own padding. Remove the padding of this `Menu.Content`, so that the panel does not have two layers of padding.
+
+The same rules apply to a `ListBox` in a `Menu.Content`: the focus goes to the list, and a pick closes the menu. A `Select` or a `ComboBox` in a menu is a field. A pick in it closes only its own list, not the menu.
+
+<Demo source={searchableSubmenuSource}><SearchableSubmenu /></Demo>
+
 ## Context menu
 
 Use `Menu.ContextTrigger` in place of `Menu.Trigger` to open the menu from a surface, not from a button. All of the parts below the trigger stay the same: the items, the groups, the submenus, and the keyboard operation.
@@ -139,7 +155,8 @@ In a list where each row has the same menu, give each row its own `Menu.Root`. T
 - The arrow keys move the focus. The typeahead moves the focus to an item by the text that the user types.
 - The `Enter` key and the `Space` key toggle a `Menu.CheckboxItem` and check a `Menu.RadioItem`.
 - The `Escape` key closes the top menu and moves the focus back to its trigger. The `Tab` key and an interaction outside the menu close all of the menus.
-- In a submenu, the `ArrowLeft` key closes that submenu only. On a submenu trigger, the `ArrowRight` key opens the submenu.
+- In a submenu, the `ArrowLeft` key closes that submenu only. In a text input that contains text, `ArrowLeft` moves the caret and does not close the submenu. On a submenu trigger, the `ArrowRight` key opens the submenu.
+- A `Menu.Content` that contains the input of an `Autocomplete` or a `ComboBox` moves the focus to that input when it opens. A `Menu.Content` that contains no menu items moves the focus to its first focusable element, for example the option of a `ListBox`.
 - By default, `Menu.ContextTrigger` is a tab stop (`tabindex={0}`). Thus a keyboard user can go to it and push `Shift+F10`. Set `tabindex={-1}` when the trigger is in a component that already controls the focus with a roving tabindex, for example a table or a tree.
 - The surface has `aria-keyshortcuts="Shift+F10"` and no more. The `aria-haspopup` and `aria-expanded` properties are not global ARIA properties, thus they are not valid on a generic element. This is a true limit. **A context menu must never be the only route to an action.** Give the same `Menu.Root` a `Menu.Trigger` that the user sees, or put the same actions in a different part of the page.
 

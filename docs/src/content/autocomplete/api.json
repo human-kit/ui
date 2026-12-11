@@ -298,6 +298,13 @@
 					"description": "The component calls it when the selection changes."
 				},
 				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Closes the menu around the list when the user picks an option. It applies only to a list in\na `Menu.Content`, where the list takes the place of the menu items. The default for a single\nselection is the `closeOnSelect` value of the menu, which is `true`. A multiple selection\nkeeps the menu open by default, so the user can pick more than one option."
+				},
+				{
 					"name": "loop",
 					"type": "boolean",
 					"required": false,
