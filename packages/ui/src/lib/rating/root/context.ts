@@ -64,6 +64,11 @@ export type RatingContext = {
 	getItemId: (index: number) => string;
 	/** How much of one item the value fills, from 0 to 1. */
 	getItemFill: (itemValue: number) => number;
+	/**
+	 * How near the pointer is to one item during a drag, from 0 to 1, for a dock-style
+	 * magnification. Null when there is no drag.
+	 */
+	getItemProximity: (index: number) => number | null;
 	/** The text of one item, for example "3 Stars". */
 	getItemLabel: (itemValue: number) => string;
 	/** The text of the value, for `Rating.Output` and for `aria-valuetext`. */

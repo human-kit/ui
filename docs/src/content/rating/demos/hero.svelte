@@ -10,14 +10,18 @@
 		<Rating.Label>Quality</Rating.Label>
 		<Rating.Output class="text-neutral-600 tabular-nums dark:text-neutral-400" />
 	</div>
-	<div class="flex gap-1">
+	<!-- The room above the row and the gap are for the stars that grow. -->
+	<div class="flex gap-2 pt-4">
 		{#each { length: 5 } as _, index (index)}
 			<Rating.Item
 				class="group cursor-pointer rounded-sm outline-none data-[disabled=true]:cursor-default data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:data-[focus-visible=true]:outline-white"
 			>
-				<!-- The stars grow a little while the finger or the mouse holds the rating. -->
+				<!-- Dock-style: while the finger or the mouse holds the rating, the star under it grows the
+				most and its neighbors less. The scale is on an inner element, thus the item keeps its
+				size for the pointer. The stars grow up from their base, above the finger. -->
 				<span
-					class="relative block transition-transform duration-150 ease-out group-data-[dragging=true]:scale-110 motion-reduce:transition-none"
+					class="relative block origin-bottom transition-[scale] duration-100 ease-out group-data-[dragging=true]:transition-none motion-reduce:transition-none"
+					style="scale: calc(1 + var(--rating-item-proximity, 0) * 0.6)"
 				>
 					<StarIcon class="size-7 text-neutral-300 dark:text-neutral-700" />
 					<span
