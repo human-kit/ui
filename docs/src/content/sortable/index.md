@@ -87,13 +87,13 @@ For a state that you hold yourself, give `controlledItems` to the root. The comp
 
 ## Two connected lists
 
-A drag can go from one list to a different list in the same root. The list under the pointer shows `data-drop-target`, and its indicator shows the line.
+A drag can go from one list to a different list in the same root. The list under the pointer shows `data-drop-target`. The items of the first list close the place of the item, and the items of the target list open a place for it. The target list grows by `--sortable-list-shift`.
 
 <Demo source={connectedSource}><Connected /></Demo>
 
 ## A horizontal list
 
-Give `orientation="horizontal"` for a row. The drop line is then vertical, and the left and right arrows move the item. The arrows follow the text direction. A board is a row of vertical lists, and each list can have a different orientation.
+Give `orientation="horizontal"` for a row. The shift is then on the horizontal axis, the drop line is vertical, and the left and right arrows move the item. The arrows follow the text direction. A board is a row of vertical lists, and each list can have a different orientation.
 
 <Demo source={horizontalSource}><Horizontal /></Demo>
 
