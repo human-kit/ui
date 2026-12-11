@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.16.0",
+		"date": "2026-12-11T22:22:27.524Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 241,
+						"prUrl": "https://github.com/human-kit/ui/pull/241",
+						"html": "<p>Menu: a <code>Menu.Content</code> can hold a list in place of menu items, for example a searchable submenu with an <code>Autocomplete</code>.</p>\n<ul>\n<li>When the panel opens, the focus goes to the input of an <code>Autocomplete</code> or a <code>ComboBox</code> in it. Before, the focus stayed on the panel, and the typed text went to the typeahead of the menu and did not filter the list. A panel without menu items moves the focus to its first focusable element, for example the option of a <code>ListBox</code>.</li>\n<li>A pick in a <code>ListBox</code> or an <code>Autocomplete</code> in the panel closes all of the menus and moves the focus back to the trigger, as a <code>Menu.RadioItem</code> does. The new <code>closeOnSelect</code> prop of <code>ListBox</code> and <code>Autocomplete.List</code> controls this. The default for a single selection is the <code>closeOnSelect</code> value of the menu, and a multiple selection keeps the menu open. A <code>Select</code> or a <code>ComboBox</code> in a menu closes only its own list.</li>\n<li>In a text input that contains text, <code>ArrowLeft</code> moves the caret. Before, it closed the submenu.</li>\n</ul>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.15.0",
-		"date": "2026-12-11T19:04:26.400Z",
+		"date": "2026-12-11T16:13:24-03:00",
 		"sections": [
 			{
 				"type": "Minor",
