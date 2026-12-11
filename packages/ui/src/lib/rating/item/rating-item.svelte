@@ -18,37 +18,15 @@
 	// The attributes that the item renders over a prop of the same name, as its spread did, and
 	// the props it handles itself; the others go to the element as they are. The names of Svelte
 	// too: the item reads the props object itself.
-	const OWN_PROPS = new Set<string | symbol>([
-		'$$slots',
-		'$$events',
-		'$$legacy',
-		'element',
-		'children',
-		'index',
-		'class',
-		'style',
-		'onpointerdown',
-		'onpointerenter',
-		'onpointermove',
-		'onkeydown',
-		'id',
-		'role',
-		'tabindex',
-		'aria-checked',
-		'aria-label',
-		'aria-disabled',
-		'data-rating-item',
-		'data-index',
-		'data-value',
-		'data-selected',
-		'data-highlighted',
-		'data-partial',
-		'data-disabled',
-		'data-readonly',
-		'data-dragging',
-		'data-focused',
-		'data-focus-visible'
-	]);
+	const OWN_PROPS = new Set<string | symbol>(
+		(
+			'$$slots $$events $$legacy element children index class style onpointerdown ' +
+			'onpointerenter onpointermove onkeydown id role tabindex aria-checked aria-label ' +
+			'aria-disabled data-rating-item data-index data-value data-selected data-highlighted ' +
+			'data-partial data-disabled data-readonly data-dragging data-focused ' +
+			'data-focus-visible'
+		).split(' ')
+	);
 
 	// The state of an item, on its element: the shared handler finds it there.
 	const STATE = Symbol('rating item state');

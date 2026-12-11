@@ -28,36 +28,13 @@
 	// over a prop of the same name, as its spread did; the others go to the element as they are.
 	// The names of Svelte too: the separator reads the props object itself.
 	const OWN_PROPS = new Set<string | symbol>([
-		'$$slots',
-		'$$events',
-		'$$legacy',
-		'element',
-		'orientation',
-		'decorative',
-		'value',
-		'min',
-		'max',
-		'step',
-		'largeStep',
-		'onValueChange',
-		'disabled',
-		'style',
-		'onkeydown',
-		'onpointerdown',
-		'tabindex',
-		'aria-orientation',
-		'aria-valuenow',
-		'aria-valuemin',
-		'aria-valuemax',
-		'aria-disabled',
-		'data-decorative',
-		'data-movable',
-		'data-disabled',
-		'data-dragging',
-		'data-focused',
-		'data-focus-visible',
-		...Object.keys(TEMPLATE),
-		'class'
+		...(
+			'$$slots $$events $$legacy element orientation decorative value min max step largeStep ' +
+			'onValueChange disabled style onkeydown onpointerdown tabindex aria-orientation ' +
+			'aria-valuenow aria-valuemin aria-valuemax aria-disabled data-decorative data-movable ' +
+			'data-disabled data-dragging data-focused data-focus-visible class'
+		).split(' '),
+		...Object.keys(TEMPLATE)
 	]);
 
 	type SeparatorOwnProps = Record<string | symbol, unknown> & {
@@ -92,7 +69,6 @@
 		readonly props: SeparatorOwnProps;
 		// What the element shows: the template first.
 		#applied = TEMPLATE;
-		#style: string | undefined;
 		// A value written while nothing binds `value`, as Svelte keeps an assigned prop: it holds
 		// until the parent gives a different one.
 		#local: { value: number; from: unknown } | null = null;
@@ -133,7 +109,7 @@
 		/** The value in the range, or `undefined` for a plain separator. */
 		get clamped() {
 			const value = this.value;
-			return value === undefined ? undefined : this.clamp(value);
+			return value === undefined ? value : this.clamp(value);
 		}
 
 		setValue(next: number) {
@@ -175,8 +151,7 @@
 				// As Svelte renders a `class`: no attribute on the client for an empty class, and an
 				// empty one on the server.
 				class: props.class || (BROWSER ? undefined : ''),
-				// The client sets the style itself (see `sync`).
-				style: BROWSER ? undefined : this.style,
+				style: this.style,
 				'data-separator-root': 'true',
 				'data-orientation': orientation,
 				'data-decorative': (decorative && !movable) || undefined,
@@ -198,17 +173,12 @@
 				const value = next[name];
 				if (applied[name] === value) continue;
 				if (value == null) element.removeAttribute(name);
+				// The style through `cssText`, as Svelte sets one: the browser writes the attribute back
+				// in its own form (`color: red;` for `color: red`).
+				else if (name === 'style') element.style.cssText = value as string;
 				else element.setAttribute(name, String(value));
 			}
 			this.#applied = next;
-			// Through `cssText`, as Svelte sets a style: the browser writes the attribute back in its
-			// own form (`color: red;` for `color: red`).
-			const style = this.style;
-			if (style !== this.#style) {
-				this.#style = style;
-				if (style == null) element.removeAttribute('style');
-				else element.style.cssText = style;
-			}
 			syncRest(this, element, this.props, OWN_PROPS);
 		}
 
@@ -241,43 +211,39 @@
 		return { ...serverRest(part.props, OWN_PROPS), ...part.attributes };
 	}
 
-	function isRtl(element: Element) {
-		return getComputedStyle(element).direction === 'rtl';
-	}
+	const DRAG_EVENTS = ['pointermove', 'pointerup', 'pointercancel'];
 
-	/**
-	 * The value units of one pixel of pointer travel along the axis. The controlled pane is the
-	 * true scale: its size matches the value, so the line follows the pointer one to one and
-	 * `min`/`max` only clamp. Spreading the parent over `[min, max]` instead lags the pointer
-	 * whenever the range is narrower than the parent. Without a pane to measure, fall back to that.
-	 */
-	function valuePerPixel(
+	// `sign` is -1 for a vertical line on a right-to-left page: the pane before it is on the right.
+	function startDrag(
 		part: SeparatorState,
-		parent: HTMLElement,
+		node: HTMLElement,
+		event: PointerEvent,
+		from: number,
 		vertical: boolean,
-		startValue: number
+		sign: number
 	) {
-		const controls = part.props['aria-controls'];
-		const pane = controls ? document.getElementById(controls) : null;
-		if (pane && startValue > 0) {
-			const paneRect = pane.getBoundingClientRect();
-			const paneSize = vertical ? paneRect.width : paneRect.height;
-			if (paneSize > 0) return startValue / paneSize;
-		}
-		const rect = parent.getBoundingClientRect();
-		const size = vertical ? rect.width : rect.height;
-		return size > 0 ? (part.max - part.min) / size : null;
-	}
-
-	function startDrag(part: SeparatorState, node: HTMLElement, event: PointerEvent, from: number) {
 		const parent = node.parentElement;
 		if (!parent) return;
 		event.preventDefault();
 		node.focus();
-		const vertical = part.props.orientation === 'vertical';
-		const sign = vertical && isRtl(node) ? -1 : 1;
-		const perPixel = valuePerPixel(part, parent, vertical, from);
-		if (perPixel === null) return;
+		const sizeOf = (element: Element) => {
+			const rect = element.getBoundingClientRect();
+			return vertical ? rect.width : rect.height;
+		};
+		// The value units of one pixel of pointer travel along the axis. The controlled pane is the
+		// true scale: its size matches the value, so the line follows the pointer one to one and
+		// `min`/`max` only clamp. Spreading the parent over `[min, max]` instead lags the pointer
+		// whenever the range is narrower than the parent. Without a pane to measure, fall back to
+		// that.
+		const controls = part.props['aria-controls'];
+		const pane = controls ? document.getElementById(controls) : null;
+		const paneSize = pane && from > 0 ? sizeOf(pane) : 0;
+		let perPixel = from / paneSize;
+		if (!(paneSize > 0)) {
+			const size = sizeOf(parent);
+			if (!(size > 0)) return;
+			perPixel = (part.max - part.min) / size;
+		}
 		const start = vertical ? event.clientX : event.clientY;
 		const pointerId = event.pointerId;
 		// The capture keeps the events on the splitter when the pointer runs ahead of it. The
@@ -289,48 +255,44 @@
 		}
 		part.flag('data-dragging', true);
 
-		const handleMove = (moveEvent: PointerEvent) => {
-			if (moveEvent.pointerId !== pointerId) return;
-			const position = vertical ? moveEvent.clientX : moveEvent.clientY;
-			part.setValue(from + (position - start) * sign * perPixel);
-		};
-		const handleUp = (upEvent: PointerEvent) => {
-			if (upEvent.pointerId !== pointerId) return;
+		const handle = (dragEvent: Event) => {
+			const pointer = dragEvent as PointerEvent;
+			if (pointer.pointerId !== pointerId) return;
+			if (pointer.type === 'pointermove') {
+				const position = vertical ? pointer.clientX : pointer.clientY;
+				part.setValue(from + (position - start) * sign * perPixel);
+				return;
+			}
 			part.flag('data-dragging', false);
 			if (node.hasPointerCapture(pointerId)) node.releasePointerCapture(pointerId);
-			window.removeEventListener('pointermove', handleMove);
-			window.removeEventListener('pointerup', handleUp);
-			window.removeEventListener('pointercancel', handleUp);
+			for (const type of DRAG_EVENTS) window.removeEventListener(type, handle);
 		};
-		window.addEventListener('pointermove', handleMove);
-		window.addEventListener('pointerup', handleUp);
-		window.addEventListener('pointercancel', handleUp);
+		for (const type of DRAG_EVENTS) window.addEventListener(type, handle);
 	}
 
-	function handleKey(part: SeparatorState, node: HTMLElement, event: KeyboardEvent, from: number) {
-		// A vertical line splits left from right: the horizontal arrows move it. A horizontal
-		// line splits top from bottom: the vertical arrows move it.
+	// A vertical line splits left from right: the horizontal arrows move it. A horizontal line
+	// splits top from bottom: the vertical arrows move it.
+	function handleKey(
+		part: SeparatorState,
+		event: KeyboardEvent,
+		from: number,
+		vertical: boolean,
+		sign: number
+	) {
 		const props = part.props;
-		const vertical = props.orientation === 'vertical';
-		// On a right-to-left page the pane before a vertical line is on the right: the arrows flip.
-		const sign = vertical && isRtl(node) ? -1 : 1;
 		const amount = (event.shiftKey ? (props.largeStep ?? 10) : (props.step ?? 1)) * sign;
 		const key = event.key;
 		const min = part.min;
-		let next: number;
+		let next = part.max;
 		if (key === (vertical ? 'ArrowRight' : 'ArrowDown')) next = from + amount;
 		else if (key === (vertical ? 'ArrowLeft' : 'ArrowUp')) next = from - amount;
 		else if (key === 'Home') next = min;
-		else if (key === 'End') next = part.max;
 		else if (key === 'Enter') {
-			if (from > min) {
-				part.valueBeforeFold = from;
-				next = min;
-			} else {
-				next = part.valueBeforeFold ?? part.max;
-				part.valueBeforeFold = null;
-			}
-		} else return;
+			// Folds the pane, and unfolds it to where it was.
+			const before = part.valueBeforeFold;
+			part.valueBeforeFold = from > min ? from : null;
+			next = from > min ? min : (before ?? next);
+		} else if (key !== 'End') return;
 		event.preventDefault();
 		part.setValue(next);
 	}
@@ -348,30 +310,32 @@
 		if (!part) return;
 		const props = part.props;
 		const type = event.type;
-		if (type === 'keydown' || type === 'pointerdown') {
-			(type === 'keydown' ? props.onkeydown : props.onpointerdown)?.(event as never);
-			if (type === 'pointerdown') {
-				trackInteractionModality(event, node);
-				part.flag('data-focus-visible', false);
-			}
-			const from = part.clamped;
-			if (event.defaultPrevented || from === undefined || props.disabled) return;
-			if (type === 'keydown') handleKey(part, node, event as KeyboardEvent, from);
-			else if ((event as PointerEvent).button === 0)
-				startDrag(part, node, event as PointerEvent, from);
-		} else if (event.target === node) {
+		if (type === 'focusin' || type === 'focusout') {
+			if (event.target !== node) return;
 			const focused = type === 'focusin';
 			part.stopFocusVisible?.();
-			part.stopFocusVisible = null;
-			part.flag('data-focused', focused);
-			part.flag('data-focus-visible', focused && shouldShowFocusVisible(node));
 			// The focus ring must appear when a pointer press is followed by a key press, and the
 			// modality alone changes there: no focus event fires to re-read it.
-			if (focused)
-				part.stopFocusVisible = followFocusVisible(node, (visible) =>
-					part.flag('data-focus-visible', visible)
-				);
+			part.stopFocusVisible = focused
+				? followFocusVisible(node, (visible) => part.flag('data-focus-visible', visible))
+				: null;
+			part.flag('data-focused', focused);
+			part.flag('data-focus-visible', focused && shouldShowFocusVisible(node));
+			return;
 		}
+		const keydown = type === 'keydown';
+		(keydown ? props.onkeydown : props.onpointerdown)?.(event as never);
+		if (!keydown) {
+			trackInteractionModality(event, node);
+			part.flag('data-focus-visible', false);
+		}
+		const from = part.clamped;
+		if (event.defaultPrevented || from === undefined || props.disabled) return;
+		const vertical = props.orientation === 'vertical';
+		const sign = vertical && getComputedStyle(node).direction === 'rtl' ? -1 : 1;
+		if (keydown) handleKey(part, event as KeyboardEvent, from, vertical, sign);
+		else if ((event as PointerEvent).button === 0)
+			startDrag(part, node, event as PointerEvent, from, vertical, sign);
 	}
 </script>
 

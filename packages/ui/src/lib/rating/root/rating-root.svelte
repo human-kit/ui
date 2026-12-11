@@ -10,61 +10,18 @@
 	// The props that the root handles itself, and the attributes that it renders over a prop of
 	// the same name, as its spread did; the others go to the element as they are. `onfocus` and
 	// `onblur` too: the handlers of the root replaced them. The names of Svelte too.
-	const OWN_PROPS = new Set<string | symbol>([
-		'$$slots',
-		'$$events',
-		'$$legacy',
-		'id',
-		'value',
-		'defaultValue',
-		'controlledValue',
-		'onChange',
-		'onChangeEnd',
-		'count',
-		'precision',
-		'allowClear',
-		'disabled',
-		'readonly',
-		'required',
-		'invalid',
-		'name',
-		'form',
-		'getItemLabel',
-		'getValueText',
-		'aria-label',
-		'aria-labelledby',
-		'aria-describedby',
-		'children',
-		'class',
-		'element',
-		'context',
-		'onkeydown',
-		'onkeyup',
-		'onpointerleave',
-		'onfocus',
-		'onblur',
-		'style',
-		'role',
-		'tabindex',
-		'aria-required',
-		'aria-invalid',
-		'aria-disabled',
-		'aria-readonly',
-		'aria-valuemin',
-		'aria-valuemax',
-		'aria-valuenow',
-		'aria-valuetext',
-		'aria-orientation',
-		'data-rating-root',
-		'data-disabled',
-		'data-readonly',
-		'data-required',
-		'data-invalid',
-		'data-hovering',
-		'data-dragging',
-		'data-focus-within',
-		'data-focus-visible'
-	]);
+	const OWN_PROPS = new Set<string | symbol>(
+		(
+			'$$slots $$events $$legacy id value defaultValue controlledValue onChange ' +
+			'onChangeEnd count precision allowClear disabled readonly required invalid name form ' +
+			'getItemLabel getValueText aria-label aria-labelledby aria-describedby children ' +
+			'class element context onkeydown onkeyup onpointerleave onfocus onblur style role ' +
+			'tabindex aria-required aria-invalid aria-disabled aria-readonly aria-valuemin ' +
+			'aria-valuemax aria-valuenow aria-valuetext aria-orientation data-rating-root ' +
+			'data-disabled data-readonly data-required data-invalid data-hovering data-dragging ' +
+			'data-focus-within data-focus-visible'
+		).split(' ')
+	);
 
 	/**
 	 * The root element, with no spread, no binding and no block on the client (see
@@ -396,10 +353,22 @@
 		} catch {
 			// The moves still bubble to the root.
 		}
-		rootRef?.addEventListener('pointermove', handleDragMove);
-		rootRef?.addEventListener('pointerup', handleDragEnd);
-		rootRef?.addEventListener('pointercancel', handleDragEnd);
-		rootRef?.addEventListener('lostpointercapture', handleLostCapture);
+		dragListeners(true);
+	}
+
+	// Puts the listeners of a drag on the root, or takes them away.
+	function dragListeners(add: boolean) {
+		const listeners = {
+			pointermove: handleDragMove,
+			pointerup: handleDragEnd,
+			pointercancel: handleDragEnd,
+			lostpointercapture: handleLostCapture
+		};
+		for (const [type, listener] of Object.entries(listeners))
+			rootRef?.[add ? 'addEventListener' : 'removeEventListener'](
+				type,
+				listener as (event: Event) => void
+			);
 	}
 
 	// The item that a finger pressed loses its implicit capture to the root, and that loss
@@ -452,10 +421,7 @@
 		document.removeEventListener('selectstart', preventDuringDrag, true);
 		document.removeEventListener('contextmenu', preventDuringDrag, true);
 		if (rootRef) {
-			rootRef.removeEventListener('pointermove', handleDragMove);
-			rootRef.removeEventListener('pointerup', handleDragEnd);
-			rootRef.removeEventListener('pointercancel', handleDragEnd);
-			rootRef.removeEventListener('lostpointercapture', handleLostCapture);
+			dragListeners(false);
 			if (rootRef.hasPointerCapture?.(dragPointerId)) {
 				try {
 					rootRef.releasePointerCapture(dragPointerId);
