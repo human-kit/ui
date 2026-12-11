@@ -1,0 +1,22 @@
+{
+	"tree": "plain",
+	"case": "50 open",
+	"ssrKB": 1205.7,
+	"ssrCommentKB": 458.4,
+	"ssrRows": 1000,
+	"hydrateMs": 385.6,
+	"hydrationJumpPx": 0,
+	"hydrationWarnings": 0,
+	"hydratedDomElements": 4602,
+	"hydratedDomComments": 56765,
+	"mountMs": 518.1,
+	"rows": 1000,
+	"contentMounts": 1050,
+	"domElements": 4602,
+	"domComments": 23006,
+	"toggleOneMs": 20.1,
+	"expandAllMs": 1350,
+	"scrollStepMedianMs": null,
+	"scrollStepP95Ms": null,
+	"scrollStepMaxMs": null
+}

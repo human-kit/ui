@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import { fromStore } from 'svelte/store';
+import { getDateTimeFormat, getSystemLocale } from '../../internal/intl-cache.js';
 import { useLocaleContextOptional } from '../../locale-provider/context.js';
-import { buildWheelOptions } from './wheel-options.js';
 import {
 	buildTimePartsFromDraft,
 	clampToStep,
@@ -14,7 +14,6 @@ import {
 	isValidTimePickerValue,
 	normalizeSegmentNumberInput,
 	normalizeTimePickerValue,
-	parseTimePickerValue,
 	toDraftFromTimeValue,
 	type TimePickerDraft,
 	type TimePickerEditableSegmentType,
@@ -22,32 +21,6 @@ import {
 	type TimePickerHourCycle,
 	type TimePickerTimeValue
 } from './time-utils.js';
-
-export type TimeSelectionWheelOption = {
-	value: string;
-	label: string;
-	disabled: boolean;
-};
-
-/**
- * Editable segments ordered from most to least significant. Range checks and
- * boundary clamping both need to know which segments a given column is free to
- * move: picking an hour may rewrite the minute, never the other way around.
- */
-const SEGMENT_SIGNIFICANCE: readonly TimePickerEditableSegmentType[] = [
-	'dayPeriod',
-	'hour',
-	'minute',
-	'second'
-];
-
-function getLessSignificantSegments(
-	type: TimePickerEditableSegmentType
-): TimePickerEditableSegmentType[] {
-	const index = SEGMENT_SIGNIFICANCE.indexOf(type);
-	if (index < 0) return [];
-	return SEGMENT_SIGNIFICANCE.slice(index + 1) as TimePickerEditableSegmentType[];
-}
 
 export type TimeSelectionStateOptions = {
 	/** Reactive getter for the bindable `value` prop (`undefined` when uncontrolled). */
@@ -124,10 +97,22 @@ export type TimeSelectionState = {
 	 * commits, rebuilds the draft, and emits `onChange`.
 	 */
 	setValue: (nextValue: TimePickerTimeValue | null) => void;
-	selectWheelValue: (type: TimePickerEditableSegmentType, optionValue: string) => void;
 	getSelectedWheelValue: (type: TimePickerEditableSegmentType) => string | null;
-	getWheelOptions: (type: TimePickerEditableSegmentType) => TimeSelectionWheelOption[];
 	getSegmentLabel: (type: TimePickerEditableSegmentType) => string;
+	/** What the wheel needs from the state (see `createWheelSelection`). */
+	readonly wheel: TimeSelectionWheelSource;
+};
+
+/** The inside of a time selection that `createWheelSelection` builds the wheel on. */
+export type TimeSelectionWheelSource = {
+	readonly options: TimeSelectionStateOptions;
+	readonly draft: TimePickerDraft;
+	readonly hourCycle: TimePickerHourCycle;
+	readonly locale: string;
+	readonly minValue: TimePickerTimeValue | undefined;
+	readonly maxValue: TimePickerTimeValue | undefined;
+	writeSegmentValue: (type: TimePickerEditableSegmentType, nextValue: string) => void;
+	commitDraft: () => void;
 };
 
 /**
@@ -135,8 +120,9 @@ export type TimeSelectionState = {
  *
  * Owns the committed value (controlled/uncontrolled with bindable write-back),
  * the segment draft, the external value -> draft sync (including the rebuild
- * when the resolved hour cycle changes), min/max-aware wheel options, and the
- * locale/hourCycle resolution. Must be called during component initialization
+ * when the resolved hour cycle changes), and the locale/hourCycle resolution.
+ * The min/max-aware wheel lives apart, in `createWheelSelection`: a time field
+ * without a clock does not carry it. Must be called during component initialization
  * (it reads the locale context and creates an effect).
  *
  * Behavioral notes and deliberate per-component differences:
@@ -147,8 +133,8 @@ export type TimeSelectionState = {
  *   values entirely (TimePicker's historical policy, now applied to both); and
  *   externally provided values (controlled `value` prop or `defaultValue`) are
  *   normalized to `null` when malformed or out of range before being adopted.
- * - Wheel selection is the one path that adjusts rather than rejects: a wheel
- *   option is offered whenever *some* in-range time still fits it, and picking
+ * - Wheel selection (`createWheelSelection`) is the one path that adjusts
+ *   rather than rejects: a wheel option is offered whenever *some* in-range time still fits it, and picking
  *   it clamps the less significant segments onto the boundary (hour `17` under
  *   a `17:00` max commits `17:00`, not `null`). Without this the boundary hour
  *   was unreachable unless the minute already happened to be low enough.
@@ -161,12 +147,12 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 	const localeContext = useLocaleContextOptional();
 	const localeStore = localeContext?.locale;
 	const localeFromContext = localeStore ? fromStore(localeStore) : undefined;
-	const systemLocale = untrack(() => Intl.DateTimeFormat().resolvedOptions().locale);
+	const systemLocale = getSystemLocale();
 	const resolvedLocale = $derived(localeFromContext?.current ?? systemLocale);
 	const resolvedHourCycle = $derived.by<TimePickerHourCycle>(() => {
 		const explicitCycle = options.hourCycle();
 		if (explicitCycle) return explicitCycle;
-		const localeCycle = new Intl.DateTimeFormat(resolvedLocale, {
+		const localeCycle = getDateTimeFormat(resolvedLocale, {
 			hour: 'numeric'
 		}).resolvedOptions().hourCycle;
 		return localeCycle === 'h11' || localeCycle === 'h12' ? 12 : 24;
@@ -406,131 +392,9 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		options.onDraftReplaced?.();
 	}
 
-	/**
-	 * Pulls the segments below `changedType` onto the range boundary when the
-	 * draft overshot it. Picking hour `17` under a `17:00` max leaves the minute
-	 * on whatever it was (`17:30`); rather than refusing the commit, the minute
-	 * moves to the boundary's own (`17:00`). Only runs when the boundary shares
-	 * the segments at or above `changedType`, so it can never rewrite the
-	 * selection the user just made.
-	 */
-	function clampDraftToRangeBoundary(changedType: TimePickerEditableSegmentType) {
-		const granularity = options.granularity();
-		const parts = buildTimePartsFromDraft(segmentDraft, granularity, resolvedHourCycle);
-		if (!parts) return;
-
-		const candidate = formatTimePickerValue(parts, granularity);
-		const overshootsMax = isTimeOutOfRange(candidate, undefined, normalizedMaxValue, granularity);
-		const undershootsMin = isTimeOutOfRange(candidate, normalizedMinValue, undefined, granularity);
-		if (!overshootsMax && !undershootsMin) return;
-
-		const boundary = overshootsMax ? normalizedMaxValue : normalizedMinValue;
-		if (!boundary) return;
-		const boundaryParts = parseTimePickerValue(boundary);
-		if (!boundaryParts) return;
-
-		// The hour is the only segment above `minute`/`second` that can differ here;
-		// if it does, the boundary belongs to another hour and its minutes say
-		// nothing about this one.
-		const lessSignificant = getLessSignificantSegments(changedType);
-		if (lessSignificant.includes('minute') && boundaryParts.hour !== parts.hour) return;
-
-		for (const segment of lessSignificant) {
-			if (segment === 'minute') segmentDraft.minute = String(boundaryParts.minute);
-			if (segment === 'second') segmentDraft.second = String(boundaryParts.second);
-		}
-	}
-
-	function selectWheelValue(type: TimePickerEditableSegmentType, optionValue: string) {
-		if (!options.isEditable()) return;
-
-		const nextValue = type === 'dayPeriod' ? optionValue.toUpperCase() : optionValue;
-		writeSegmentValue(type, nextValue);
-		clampDraftToRangeBoundary(type);
-		commitFromDraft();
-	}
-
 	function getSelectedWheelValue(type: TimePickerEditableSegmentType): string | null {
 		const selected = getSegmentValue(type);
 		return selected.trim().length > 0 ? selected : null;
-	}
-
-	function getWheelOptions(type: TimePickerEditableSegmentType): TimeSelectionWheelOption[] {
-		const granularity = options.granularity();
-		const hasRangeBounds = normalizedMinValue !== undefined || normalizedMaxValue !== undefined;
-
-		const getCandidateFromPartial = (
-			partial: Partial<TimePickerDraft>
-		): TimePickerTimeValue | null => {
-			const candidateDraft: TimePickerDraft = {
-				hour: partial.hour ?? segmentDraft.hour,
-				minute: partial.minute ?? segmentDraft.minute,
-				second: partial.second ?? segmentDraft.second,
-				dayPeriod: partial.dayPeriod ?? segmentDraft.dayPeriod
-			};
-			const parts = buildTimePartsFromDraft(candidateDraft, granularity, resolvedHourCycle);
-			if (!parts) return null;
-			return formatTimePickerValue(parts, granularity);
-		};
-
-		// An option is out of range only when EVERY time it can still produce is out
-		// of range. Testing the single candidate built from the current draft would
-		// disable the boundary option whenever a less significant segment happens to
-		// overshoot — with max `17:00` and the minute sitting on `30`, hour `17` would
-		// read as `17:30` and never become selectable. Comparing the earliest/latest
-		// time the option spans keeps the boundary reachable; `selectWheelValue`
-		// clamps the less significant segments when the option is committed.
-		const isOptionOutOfRange = (partial: Partial<TimePickerDraft>): boolean => {
-			const earliest = getCandidateFromPartial(fillLessSignificant(type, partial, 'earliest'));
-			const latest = getCandidateFromPartial(fillLessSignificant(type, partial, 'latest'));
-			if (!earliest || !latest) return false;
-
-			const startsAfterMax = isTimeOutOfRange(earliest, undefined, normalizedMaxValue, granularity);
-			const endsBeforeMin = isTimeOutOfRange(latest, normalizedMinValue, undefined, granularity);
-			return startsAfterMax || endsBeforeMin;
-		};
-
-		return buildWheelOptions({
-			type,
-			granularity,
-			hourCycle: resolvedHourCycle,
-			hourStep: options.hourStep(),
-			minuteStep: options.minuteStep(),
-			secondStep: options.secondStep(),
-			hasRangeBounds,
-			isPartialOutOfRange: isOptionOutOfRange,
-			locale: resolvedLocale
-		});
-	}
-
-	/**
-	 * Fills the segments below `type` with the lowest / highest value they can
-	 * take, so the caller can measure the whole span an option covers. In the
-	 * 12-hour cycle the lowest hour is `12` (midnight / noon), not `1`.
-	 */
-	function fillLessSignificant(
-		type: TimePickerEditableSegmentType,
-		partial: Partial<TimePickerDraft>,
-		edge: 'earliest' | 'latest'
-	): Partial<TimePickerDraft> {
-		const filled: Partial<TimePickerDraft> = { ...partial };
-		for (const segment of getLessSignificantSegments(type)) {
-			if (segment === 'hour') {
-				filled.hour =
-					edge === 'earliest'
-						? resolvedHourCycle === 12
-							? '12'
-							: '0'
-						: resolvedHourCycle === 12
-							? '11'
-							: '23';
-			} else if (segment === 'minute') {
-				filled.minute = edge === 'earliest' ? '0' : '59';
-			} else if (segment === 'second') {
-				filled.second = edge === 'earliest' ? '0' : '59';
-			}
-		}
-		return filled;
 	}
 
 	function getSegmentLabelByType(type: TimePickerEditableSegmentType): string {
@@ -558,9 +422,27 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		clampDraft,
 		commitDraft: commitFromDraft,
 		setValue,
-		selectWheelValue,
 		getSelectedWheelValue,
-		getWheelOptions,
-		getSegmentLabel: getSegmentLabelByType
+		getSegmentLabel: getSegmentLabelByType,
+		wheel: {
+			options,
+			get draft() {
+				return segmentDraft;
+			},
+			get hourCycle() {
+				return resolvedHourCycle;
+			},
+			get locale() {
+				return resolvedLocale;
+			},
+			get minValue() {
+				return normalizedMinValue;
+			},
+			get maxValue() {
+				return normalizedMaxValue;
+			},
+			writeSegmentValue,
+			commitDraft: commitFromDraft
+		}
 	};
 }

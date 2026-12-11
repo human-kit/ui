@@ -9,7 +9,7 @@ export * as Popover from './index.parts.js';
 
 // Direct named exports for individual imports
 export { default as PopoverRoot } from './root/popover-root.svelte';
-export { default as PopoverContent } from './content/popover-content.svelte';
+export { PopoverContent } from './content/index.js';
 export { default as PopoverTrigger } from './trigger/popover-trigger.svelte';
 export { default as PopoverOverlay } from './overlay/popover-overlay.svelte';
 export type PopoverRootProps = ComponentProps<typeof PopoverRootComponent>;

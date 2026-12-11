@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { readable } from 'svelte/store';
 	import { ButtonRoot } from '../../button/index.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { BREADCRUMBS_SHOW_MORE, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import type { BreadcrumbsEllipsisProps } from '../types.js';
 	import { useBreadcrumbsContext } from '../root/context.js';
@@ -32,7 +32,7 @@
 	const localeStore = localeContext?.locale ?? emptyLocaleStore;
 	const ariaLabel = $derived(
 		ariaLabelProp ??
-			resolveLocalizedString($localeStore, 'breadcrumbs.showMore', {
+			localize($localeStore, BREADCRUMBS_SHOW_MORE, {
 				count: breadcrumbs.hiddenCount
 			})
 	);

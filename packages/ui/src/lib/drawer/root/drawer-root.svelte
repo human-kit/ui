@@ -332,17 +332,15 @@
 	setDrawerContext(ctx);
 </script>
 
-{#if children}
-	<!--
-		Zero-arg wrappers, NOT the internal functions: the snippet helpers are typed
-		`() => void`, so a consumer writing `onclick={close}` would otherwise hand the
-		MouseEvent to `closeDrawer` as its `reason`, degrading the close-focus modality.
-	-->
-	{@render children({
-		close: () => closeDrawer('imperative-action'),
-		open: () => openDrawer(),
-		toggle: () => toggle(),
-		isOpen,
-		payload: handle?.payload
-	})}
-{/if}
+<!--
+	Zero-arg wrappers, NOT the internal functions: the snippet helpers are typed
+	`() => void`, so a consumer writing `onclick={close}` would otherwise hand the
+	MouseEvent to `closeDrawer` as its `reason`, degrading the close-focus modality.
+-->
+{@render children?.({
+	close: () => closeDrawer('imperative-action'),
+	open: () => openDrawer(),
+	toggle: () => toggle(),
+	isOpen,
+	payload: handle?.payload
+})}

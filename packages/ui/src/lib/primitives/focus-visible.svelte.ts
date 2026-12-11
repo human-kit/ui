@@ -22,3 +22,26 @@ export function watchFocusVisible(options: {
 		});
 	});
 }
+
+/**
+ * The same as `watchFocusVisible`, without an effect per instance: call it from the focus handler
+ * and call the function that it returns from the blur handler. Controls that a page mounts by the
+ * hundred (a checkbox, a tab, a button) use it, because an effect per instance is memory and
+ * mount time that buys nothing until the control takes focus.
+ *
+ * The subscription ends by itself when the element leaves the document, so a control that is
+ * removed while it has focus does not leave its listener behind.
+ */
+export function followFocusVisible(
+	element: HTMLElement,
+	set: (focusVisible: boolean) => void
+): () => void {
+	const stop = subscribeInputModality(() => {
+		if (!element.isConnected) {
+			stop();
+			return;
+		}
+		set(shouldShowFocusVisible(element));
+	});
+	return stop;
+}

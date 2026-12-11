@@ -1,9 +1,47 @@
+<script lang="ts" module>
+	import { BUTTON_EVENT_PROPS } from '../../primitives/button-interaction.svelte.js';
+
+	// The attributes and handlers that the trigger renders itself: a prop of the same name does
+	// not replace them. The handlers of the consumer that the trigger takes over are called by
+	// `forwardButtonEvent`.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		...BUTTON_EVENT_PROPS,
+		'type',
+		'aria-expanded',
+		'aria-controls',
+		'aria-disabled',
+		'aria-busy',
+		'disabled',
+		'data-button-root',
+		'data-disabled',
+		'data-pending',
+		'data-hovered',
+		'data-pressed',
+		'data-focused',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { readable } from 'svelte/store';
-	import { ButtonRoot } from '../../button/index.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { untrack } from 'svelte';
+	import {
+		ButtonInteraction,
+		FOCUSED,
+		FOCUS_VISIBLE,
+		HOVERED,
+		PRESSED,
+		forwardButtonEvent
+	} from '../../primitives/button-interaction.svelte.js';
+	import { announcePolite, clearAnnouncement } from '../../primitives/live-announcer.js';
+	import {
+		COMBOBOX_HIDE_OPTIONS,
+		COMBOBOX_SHOW_OPTIONS,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { useComboBoxContext } from '../root/context.js';
 
@@ -12,19 +50,29 @@
 		children?: Snippet;
 	};
 
-	let { class: className, children, tabindex = -1, ...restProps }: ComboBoxTriggerProps = $props();
-
-	const localeContext = useLocaleContextOptional();
-	const emptyLocaleStore = readable<string | undefined>(undefined);
-	const localeStore = localeContext?.locale ?? emptyLocaleStore;
+	let {
+		class: className,
+		children,
+		tabindex = -1,
+		'aria-label': ariaLabel,
+		...restProps
+	}: ComboBoxTriggerProps = $props();
 
 	const ctx = useComboBoxContext();
+
+	// The locale of a `LocaleProvider`, read from its store without the store runtime: followed
+	// from setup until the trigger goes away.
+	let locale = $state.raw<string | undefined>();
+	const localeStore = useLocaleContextOptional()?.locale;
+	if (localeStore) {
+		const stop = localeStore.subscribe((value) => (locale = value));
+		$effect(() => stop);
+	}
+
 	const isTriggerDisabled = $derived(ctx.isDisabled || ctx.isReadOnly || ctx.isPending);
-	const defaultAriaLabel = $derived(
-		resolveLocalizedString(
-			$localeStore,
-			ctx.isOpen ? 'combobox.hideOptions' : 'combobox.showOptions'
-		)
+	const disabled = $derived(ctx.isDisabled || ctx.isReadOnly);
+	const label = $derived(
+		ariaLabel ?? localize(locale, ctx.isOpen ? COMBOBOX_HIDE_OPTIONS : COMBOBOX_SHOW_OPTIONS)
 	);
 
 	// Whether the popover was open when the current pointer press started. The
@@ -34,18 +82,6 @@
 	// snapshot is taken on pointerdown because it fires before every mousedown
 	// listener (including the popover's document-level one).
 	let wasOpenOnPress = false;
-
-	function handlePointerDown() {
-		wasOpenOnPress = ctx.isOpen;
-	}
-
-	function handleMouseDown(event: MouseEvent) {
-		// Only prevent default so the press never steals DOM focus from the input.
-		// Activation happens on click, which also works for keyboard (Enter/Space).
-		event.preventDefault();
-		// Fallback snapshot for environments without pointer events.
-		wasOpenOnPress = wasOpenOnPress || ctx.isOpen;
-	}
 
 	function handleClick(event: MouseEvent) {
 		if (isTriggerDisabled) return;
@@ -61,23 +97,139 @@
 
 		ctx.toggle();
 	}
+
+	// The hover, press and focus state of a `Button.Root`, without its component: one per field,
+	// on a button that the keyboard does not reach. A pending combobox blocks it, as a pending
+	// `Button.Root` does.
+	const interaction = new ButtonInteraction();
+
+	function handleEvent(event: Event) {
+		interaction.update(event, ctx.isPending || disabled, handleEvent);
+		switch (event.type) {
+			case 'pointerdown':
+				wasOpenOnPress = ctx.isOpen;
+				break;
+			case 'mousedown':
+				// Only prevent default so the press never steals DOM focus from the input.
+				// Activation happens on click, which also works for keyboard (Enter/Space).
+				event.preventDefault();
+				// Fallback snapshot for environments without pointer events.
+				wasOpenOnPress = wasOpenOnPress || ctx.isOpen;
+				break;
+		}
+		// The handler of the consumer runs before the toggle, as it did on `Button.Root`.
+		forwardButtonEvent(restProps, event);
+		if (event.type === 'click' && !event.defaultPrevented) handleClick(event as MouseEvent);
+	}
+
+	// The change to pending is announced through the shared live region, as `Button.Root` does.
+	let element: HTMLButtonElement | null = null;
+
+	// The props of the consumer go to the button by hand instead of with a spread (see
+	// `syncRest`), once `bind:this` handed the element over.
+	const rest: RestOwner = { rest: null };
+	$effect(() => {
+		if (element) syncRest(rest, element, restProps, OWN_PROPS);
+	});
+
+	// The setter of `bind:this`: a button that goes away takes what was applied with it.
+	function bindElement(node: HTMLButtonElement | null) {
+		element = node;
+		if (!node) stopRest(rest);
+	}
+	let pendingMessage = '';
+	let firstPending = true;
+	$effect(() => {
+		const pending = ctx.isPending;
+		if (firstPending) {
+			firstPending = false;
+			return;
+		}
+		untrack(() => {
+			if (pending) {
+				queueMicrotask(() => {
+					if (!ctx.isPending || !element?.isConnected) return;
+					pendingMessage = `${element.getAttribute('aria-label') || 'Button'}, pending`;
+					announcePolite(pendingMessage, element.ownerDocument);
+				});
+			} else if (pendingMessage) {
+				clearAnnouncement(pendingMessage, element?.ownerDocument);
+				pendingMessage = '';
+			}
+		});
+	});
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? triggerClient : triggerServer;
 </script>
 
-<ButtonRoot
-	type="button"
-	{tabindex}
-	aria-label={defaultAriaLabel}
-	aria-expanded={ctx.isOpen}
-	aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
-	disabled={ctx.isDisabled || ctx.isReadOnly}
-	pending={ctx.isPending}
-	pressed={ctx.isOpen || undefined}
-	onpointerdown={handlePointerDown}
-	onmousedown={handleMouseDown}
-	onclick={handleClick}
-	class={className}
-	{...restProps}
->
+{#snippet triggerClient()}
+	<button
+		bind:this={() => element, bindElement}
+		type="button"
+		{tabindex}
+		class={className}
+		aria-label={label}
+		aria-expanded={ctx.isOpen}
+		aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
+		aria-disabled={ctx.isPending || undefined}
+		aria-busy={ctx.isPending || undefined}
+		{disabled}
+		data-button-root="true"
+		data-disabled={disabled || undefined}
+		data-pending={ctx.isPending || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !isTriggerDisabled) || undefined}
+		data-pressed={(ctx.isOpen && !ctx.isPending) ||
+			((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
+			undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
+			undefined}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}
+	>
+		{@render content()}
+	</button>
+{/snippet}
+
+{#snippet triggerServer()}
+	<button
+		{...restProps}
+		type="button"
+		{tabindex}
+		class={className}
+		aria-label={label}
+		aria-expanded={ctx.isOpen}
+		aria-controls={ctx.isOpen ? `combobox-listbox-${ctx.instanceId}` : undefined}
+		aria-disabled={ctx.isPending || undefined}
+		aria-busy={ctx.isPending || undefined}
+		{disabled}
+		data-button-root="true"
+		data-disabled={disabled || undefined}
+		data-pending={ctx.isPending || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !isTriggerDisabled) || undefined}
+		data-pressed={(ctx.isOpen && !ctx.isPending) ||
+			((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
+			undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
+			undefined}
+	>
+		{@render content()}
+	</button>
+{/snippet}
+
+<!-- The children, or the chevron. -->
+{#snippet content()}
 	{#if children}
 		{@render children()}
 	{:else}
@@ -97,4 +249,6 @@
 			<path d="m6 9 6 6 6-6" />
 		</svg>
 	{/if}
-</ButtonRoot>
+{/snippet}
+
+{@render render()}

@@ -1,8 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
+import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import PopoverTest from './popover-test.svelte';
 import PopoverBindTest from './popover-bind-test.svelte';
+import PopoverTwoPopoversTest from './popover-two-popovers-test.svelte';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 
 describe('Popover', () => {
@@ -181,6 +183,35 @@ describe('Popover', () => {
 			await userEvent.keyboard('{Escape}');
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 			expectNoFalseFocusAttributes();
+		});
+	});
+
+	describe('Two popovers', () => {
+		it('opens a second popover pressed before the first one returns the focus', async () => {
+			const screen = render(PopoverTwoPopoversTest);
+			const first = screen.getByRole('button', { name: 'First' }).element() as HTMLElement;
+			const second = screen.getByRole('button', { name: 'Second' }).element() as HTMLElement;
+			first.click();
+			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
+
+			// The first popover gives the focus back to its trigger one frame after Escape. A frame
+			// can last long (a tab in the background), so the press on the second trigger comes in
+			// the same task here, before any frame.
+			document.activeElement?.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+			);
+			flushSync();
+			second.focus();
+			second.click();
+			flushSync();
+
+			// Wait past the frame of the first popover: the second popover, which closes on blur,
+			// stays open, and the focus stays where the press put it.
+			await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			const open = document.querySelector('[role="dialog"][data-state="open"]');
+			expect(open?.textContent).toContain('Beta');
+			expect(document.activeElement).not.toBe(first);
 		});
 	});
 

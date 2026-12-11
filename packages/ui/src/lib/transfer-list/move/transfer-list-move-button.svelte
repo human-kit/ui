@@ -3,7 +3,11 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { readable } from 'svelte/store';
 	import { ButtonRoot } from '../../button/index.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		TRANSFER_LIST_MOVE_ALL_TO,
+		TRANSFER_LIST_MOVE_SELECTED_TO,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { useTransferListContext } from '../root/context.js';
 	import { oppositeSide, type TransferListKey, type TransferListSide } from '../root/types.js';
@@ -63,9 +67,9 @@
 	const destinationLabel = $derived(ctx.getLabel(to));
 	const defaultLabel = $derived(
 		destinationLabel
-			? resolveLocalizedString(
+			? localize(
 					$localeStore,
-					scope === 'selected' ? 'transferList.moveSelectedTo' : 'transferList.moveAllTo',
+					scope === 'selected' ? TRANSFER_LIST_MOVE_SELECTED_TO : TRANSFER_LIST_MOVE_ALL_TO,
 					{ label: destinationLabel }
 				)
 			: undefined

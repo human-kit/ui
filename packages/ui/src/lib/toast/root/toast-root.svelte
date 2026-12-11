@@ -1,10 +1,52 @@
+<script lang="ts" module>
+	import { serverDiv } from '../../primitives/server-element.svelte';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import type { SwipeSide } from '../../primitives/swipe-gesture.js';
+	import { SVELTE_PROPS, ToastPart } from './toast-part.js';
+
+	const SWIPE_THRESHOLD_PX = 40;
+	const FLICK_VELOCITY_PX_MS = 0.5;
+	// A pull the wrong way gives a little, and no more: the toast behind must not come into view.
+	const INWARD_PULL_MAX_PX = 8;
+	const DEFAULT_SWIPE_DIRECTION: SwipeSide[] = ['bottom', 'right'];
+
+	// The attributes of the template, kept out of the props that go to the element.
+	const FIXED = { 'aria-modal': 'false', tabindex: '0', 'data-toast-root': 'true' };
+	const OWN_PROPS = new Set<string | symbol>([
+		...SVELTE_PROPS,
+		...Object.keys(FIXED),
+		'toast',
+		'swipeDirection',
+		'onkeydown',
+		'style',
+		'role',
+		'aria-labelledby',
+		'aria-describedby',
+		'inert',
+		'data-toast-id',
+		'data-type',
+		'data-priority',
+		'data-front',
+		'data-anchored',
+		'data-limited',
+		'data-expanded',
+		'data-ending',
+		'data-entering',
+		'data-exiting',
+		'data-swiping',
+		'data-swipe-direction',
+		'data-swipe-dismissed'
+	]);
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { writeBindable } from '../../primitives/bindable.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import {
 		getSwipeAxis,
 		swipeGesture,
-		type SwipeSide,
 		type SwipeGestureOptions
 	} from '../../primitives/swipe-gesture.js';
 	import { useToastProviderContext } from '../provider/context.js';
@@ -20,21 +62,11 @@
 	 * closes it, and so does a swipe in one of `swipeDirection`, which follows the finger and
 	 * comes back when the swipe is short. It leaves the DOM after its exit animation.
 	 */
-	const SWIPE_THRESHOLD_PX = 40;
-	const FLICK_VELOCITY_PX_MS = 0.5;
-	// A pull the wrong way gives a little, and no more: the toast behind must not come into view.
-	const INWARD_PULL_MAX_PX = 8;
-
-	let {
-		toast,
-		children,
-		class: className = '',
-		swipeDirection = ['bottom', 'right'],
-		element = $bindable<HTMLDivElement | null>(null),
-		onkeydown,
-		style,
-		...restProps
-	}: ToastRootProps = $props();
+	// `element` is named only to declare it bindable: `writeBindable` writes the binding.
+	let { element = $bindable(), ...props }: ToastRootProps = $props();
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as ToastRootProps & Record<string | symbol, unknown>;
+	const toast = $derived(own.toast);
 
 	const ctx = useToastProviderContext('Toast.Root');
 	const manager = ctx.manager;
@@ -122,19 +154,15 @@
 
 	setToastContext(context);
 
-	$effect(() => {
-		element = rootRef;
-	});
-
 	// The size feeds the stack: the viewport clamps the toasts behind to the one in front, and
 	// each toast shifts by the heights of the ones in front of it.
 	$effect(() => {
 		const node = rootRef;
 		if (!node || typeof ResizeObserver === 'undefined') return;
 		const id = toast.id;
-		const measure = () => ctx.setHeight(id, node.offsetHeight);
-		measure();
-		const observer = new ResizeObserver(measure);
+		// Read from the observer only. It reports the first size after the layout of the frame,
+		// still before the paint, so a read here at mount would force one more layout for nothing.
+		const observer = new ResizeObserver(() => ctx.setHeight(id, node.offsetHeight));
 		observer.observe(node);
 		return () => {
 			observer.disconnect();
@@ -155,7 +183,7 @@
 	});
 
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onkeydown?.(event);
+		own.onkeydown?.(event);
 		if (event.defaultPrevented || event.key !== 'Escape') return;
 		event.preventDefault();
 		close();
@@ -172,7 +200,7 @@
 	function sidesByAxis(): { x: SwipeSide | null; y: SwipeSide | null } {
 		let x: SwipeSide | null = null;
 		let y: SwipeSide | null = null;
-		for (const side of swipeDirection) {
+		for (const side of own.swipeDirection ?? DEFAULT_SWIPE_DIRECTION) {
 			if (getSwipeAxis(side) === 'x') x ??= side;
 			else y ??= side;
 		}
@@ -255,42 +283,52 @@
 			`--toast-swipe-movement-x: ${swipeX}px;`,
 			`--toast-swipe-movement-y: ${swipeY}px;`,
 			touchAction === null ? '' : `touch-action: ${touchAction};`,
-			style ?? ''
+			own.style ?? ''
 		]
 			.filter(Boolean)
 			.join(' ')
 	);
+
+	const part = new ToastPart(
+		own,
+		OWN_PROPS,
+		FIXED,
+		() => ({
+			role,
+			'aria-labelledby': context.labelledBy ?? context.describedBy,
+			'aria-describedby': context.labelledBy ? context.describedBy : undefined,
+			inert: toast.limited || undefined,
+			class: own.class,
+			style: inlineStyle,
+			'data-toast-id': toast.id,
+			'data-type': toast.type,
+			'data-priority': toast.priority,
+			'data-front': (index === 0 && !isEnding && !toast.limited) || undefined,
+			'data-anchored': Boolean(toast.anchor) || undefined,
+			'data-limited': toast.limited || undefined,
+			'data-expanded': ctx.expanded || undefined,
+			'data-ending': isEnding || undefined,
+			'data-entering': presence.isEntering || undefined,
+			'data-exiting': presence.isExiting || undefined,
+			'data-swiping': swiping || undefined,
+			'data-swipe-direction': swipeSide ?? undefined,
+			'data-swipe-dismissed': dismissedBySwipe || undefined
+		}),
+		(node) => {
+			rootRef = node as HTMLDivElement | null;
+			writeBindable(own, 'element', node);
+		}
+	);
+	const render = BROWSER ? clientRoot : serverDiv;
 </script>
 
 <!-- A dialog is a tab stop here on purpose: `F6` lands on it, and the keyboard reads it whole
 before it reaches the buttons in it. -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div
-	{...restProps}
-	bind:this={rootRef}
-	{role}
-	aria-modal="false"
-	tabindex="0"
-	aria-labelledby={context.labelledBy ?? context.describedBy}
-	aria-describedby={context.labelledBy ? context.describedBy : undefined}
-	inert={toast.limited || undefined}
-	class={className}
-	style={inlineStyle}
-	data-toast-root="true"
-	data-toast-id={toast.id}
-	data-type={toast.type}
-	data-priority={toast.priority}
-	data-front={(index === 0 && !isEnding && !toast.limited) || undefined}
-	data-anchored={Boolean(toast.anchor) || undefined}
-	data-limited={toast.limited || undefined}
-	data-expanded={ctx.expanded || undefined}
-	data-ending={isEnding || undefined}
-	data-entering={presence.isEntering || undefined}
-	data-exiting={presence.isExiting || undefined}
-	data-swiping={swiping || undefined}
-	data-swipe-direction={swipeSide ?? undefined}
-	data-swipe-dismissed={dismissedBySwipe || undefined}
-	onkeydown={handleKeyDown}
->
-	{@render children?.()}
-</div>
+{#snippet clientRoot(part: ToastPart)}
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
+	<div aria-modal="false" tabindex="0" data-toast-root="true" onkeydown={handleKeyDown}>
+		{@render syncedContent(part)}
+	</div>
+{/snippet}
+
+{@render render(part)}

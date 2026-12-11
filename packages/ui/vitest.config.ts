@@ -21,6 +21,23 @@ export default defineConfig({
 			'$app/navigation': resolve(__dirname, './src/lib/test-mocks/app-navigation.ts'),
 			'$app/stores': resolve(__dirname, './src/lib/test-mocks/app-stores.ts')
 		},
+		coverage: {
+			provider: 'v8',
+			include: ['src/lib/**/*.{ts,svelte}'],
+			exclude: [
+				'src/lib/**/*.test.ts',
+				'src/lib/**/*-test.svelte',
+				'src/lib/**/*.d.ts',
+				'src/lib/test-utils/**',
+				'src/lib/test-mocks/**'
+			],
+			reporter: ['text-summary', 'json-summary', 'lcov'],
+			reportsDirectory: './coverage',
+			// A floor just under the last measurement (2026-12-07, after the third round of test groups:
+			// lines 92.52, statements 89.57, functions 92.05, branches 79.35). The job fails when a change lowers any of them. Raise
+			// the numbers when the coverage rises; never lower them to make a change pass.
+			thresholds: { lines: 92, statements: 89, functions: 92, branches: 79 }
+		},
 		browser: {
 			enabled: true,
 			api: {
@@ -28,7 +45,10 @@ export default defineConfig({
 				port: 65121,
 				strictPort: false
 			},
-			provider: playwright(),
+			// The browser takes the locale and the time zone of the machine. The CI runners are en-US and
+			// UTC, and a machine set to en-GB wrote dates day first and the day period as 'am': the tests
+			// that type or read segments then failed on that machine only. Both are fixed to the CI values.
+			provider: playwright({ contextOptions: { locale: 'en-US', timezoneId: 'UTC' } }),
 			instances: [{ browser: 'chromium' }],
 			headless: true,
 			screenshotFailures: false,

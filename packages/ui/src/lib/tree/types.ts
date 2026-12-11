@@ -60,6 +60,14 @@ export type TreeRootProps<T extends object = object> = Omit<
 	selectionBehavior?: TreeSelectionBehavior;
 	disabledBehavior?: TreeDisabledBehavior;
 	selectionPropagation?: TreeSelectionPropagation;
+	/**
+	 * With `selectionPropagation="descendants"`, the keys of the closed branches that start
+	 * partly selected, for a selection that holds nodes deep inside them. The children of a
+	 * closed branch register after the first paint. Without this hint, such a branch is
+	 * unchecked on the server, and it becomes mixed when its subtree registers. A hint stops
+	 * counting when the branch's subtree is registered, or when every selected key is.
+	 */
+	partiallySelectedKeys?: Iterable<TreeNodeId>;
 	disallowEmptySelection?: boolean;
 	items?: Iterable<T>;
 	children?: Snippet | Snippet<[T]>;
@@ -69,9 +77,15 @@ export type TreeRootProps<T extends object = object> = Omit<
 	onAction?: TreeActionHandler;
 	/**
 	 * The enter transition and the exit transition of each item row, when a node expands or closes.
-	 * The default is none.
+	 * The default is none. When the tree itself is removed, its rows do not play the exit.
 	 */
 	itemTransition?: TreeItemTransition;
+	/**
+	 * Render only the rows near the viewport. Every row must be `rowHeight` pixels tall, and the
+	 * root must be the scroller: give it a height and `overflow: auto`. Sections are not rendered
+	 * in this mode, and `itemTransition` is ignored, since rows mount as they scroll in.
+	 */
+	virtualizer?: { rowHeight: number; overscan?: number };
 	class?: string;
 	context?: TreeContext;
 	element?: HTMLElement;
@@ -96,6 +110,11 @@ export type TreeChildrenProps = Omit<
 > & {
 	children?: Snippet;
 	class?: string;
+};
+
+/** Markup of the visible row that is not a Tree part: icons, badges, counts. */
+export type TreeItemContentProps = {
+	children?: Snippet;
 };
 
 export type TreeLabelProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {

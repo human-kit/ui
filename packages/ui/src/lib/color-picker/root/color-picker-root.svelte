@@ -3,8 +3,17 @@
 	import { readable } from 'svelte/store';
 	import { dev } from '../../internal/environment.js';
 	import {
-		resolveLocalizedString,
-		type LocalizedStringKey
+		COLOR_PICKER_ALPHA,
+		COLOR_PICKER_BLUE,
+		COLOR_PICKER_BRIGHTNESS,
+		COLOR_PICKER_GREEN,
+		COLOR_PICKER_HUE,
+		COLOR_PICKER_LABEL,
+		COLOR_PICKER_LIGHTNESS,
+		COLOR_PICKER_RED,
+		COLOR_PICKER_SATURATION,
+		localize,
+		type LocalizedTable
 	} from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import type { ColorPickerRootProps } from '../types.js';
@@ -218,19 +227,19 @@
 
 	// --- Text of the channels -------------------------------------------------------------------
 
-	const CHANNEL_KEYS: Record<ColorChannel, LocalizedStringKey> = {
-		hue: 'colorPicker.hue',
-		saturation: 'colorPicker.saturation',
-		brightness: 'colorPicker.brightness',
-		lightness: 'colorPicker.lightness',
-		alpha: 'colorPicker.alpha',
-		red: 'colorPicker.red',
-		green: 'colorPicker.green',
-		blue: 'colorPicker.blue'
+	const CHANNEL_KEYS: Record<ColorChannel, LocalizedTable> = {
+		hue: COLOR_PICKER_HUE,
+		saturation: COLOR_PICKER_SATURATION,
+		brightness: COLOR_PICKER_BRIGHTNESS,
+		lightness: COLOR_PICKER_LIGHTNESS,
+		alpha: COLOR_PICKER_ALPHA,
+		red: COLOR_PICKER_RED,
+		green: COLOR_PICKER_GREEN,
+		blue: COLOR_PICKER_BLUE
 	};
 
 	function channelLabel(channel: ColorChannel): string {
-		return resolveLocalizedString(resolvedLocale, CHANNEL_KEYS[channel]);
+		return localize(resolvedLocale, CHANNEL_KEYS[channel]);
 	}
 
 	function channelValueText(channel: ColorChannel): string {
@@ -324,7 +333,7 @@
 	setColorPickerContext(pickerContext);
 	context = pickerContext;
 
-	const defaultLabel = $derived(resolveLocalizedString(resolvedLocale, 'colorPicker.label'));
+	const defaultLabel = $derived(localize(resolvedLocale, COLOR_PICKER_LABEL));
 	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
 	const inlineStyle = $derived(
 		`--color-picker-value: ${cssColor}; --color-picker-hue: ${Math.round(currentColor.h)};` +

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { readable } from 'svelte/store';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { AVATAR_MORE, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import type { AvatarCountProps } from '../types.js';
 	import { useAvatarGroupContext } from '../group/context.js';
@@ -22,10 +21,9 @@
 	const group = useAvatarGroupContext('Avatar.Count');
 
 	const localeContext = useLocaleContextOptional();
-	const emptyLocaleStore = readable<string | undefined>(undefined);
-	const localeStore = localeContext?.locale ?? emptyLocaleStore;
+	const localeStore = localeContext?.locale;
 	const ariaLabel = $derived(
-		ariaLabelProp ?? resolveLocalizedString($localeStore, 'avatar.more', { count: group.overflow })
+		ariaLabelProp ?? localize($localeStore, AVATAR_MORE, { count: group.overflow })
 	);
 
 	let countRef: HTMLSpanElement | null = $state(null);

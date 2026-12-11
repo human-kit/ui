@@ -79,7 +79,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -93,7 +93,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -148,14 +148,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the item element."
 				}
 			],
@@ -208,14 +208,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
 					"name": "element",
 					"type": "HTMLHeadingElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the heading element."
 				}
 			],
@@ -249,14 +249,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the trigger button."
 				}
 			],
@@ -274,6 +274,10 @@
 					"description": "The runtime type of the item value (string or number)."
 				},
 				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
 					"name": "data-disabled",
 					"description": "Present when disabled."
 				},
@@ -286,12 +290,20 @@
 					"description": "Present while the element has focus."
 				},
 				{
+					"name": "data-hovered",
+					"description": ""
+				},
+				{
 					"name": "data-open",
 					"description": "Present while the item is expanded."
 				},
 				{
 					"name": "data-orientation",
 					"description": "The accordion orientation: 'vertical' or 'horizontal'."
+				},
+				{
+					"name": "data-pressed",
+					"description": ""
 				}
 			]
 		},
@@ -324,14 +336,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the panel element."
 				}
 			],

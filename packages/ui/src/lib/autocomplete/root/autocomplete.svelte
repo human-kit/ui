@@ -1,6 +1,6 @@
-<script lang="ts">
+<script lang="ts" generics="T extends object = object">
 	import { untrack, type Snippet } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
+	import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import {
 		setAutocompleteContext,
 		defaultAutocompleteFilter,
@@ -26,6 +26,19 @@
 		filter?: AutocompleteFilter | null;
 		/** Highlights the first item that agrees with the search text, each time that text changes. */
 		autoHighlight?: boolean;
+		/**
+		 * The items, for a list that `Autocomplete.List` virtualizes. The root filters this array
+		 * itself, because an item that is not rendered cannot filter itself, and the keyboard walks
+		 * the filtered array. A list that is not virtualized does not need it.
+		 */
+		items?: T[];
+		/** Reads the key of an item from `items`. By default its `id`, else its `value`. */
+		getItemKey?: (item: T) => string | number;
+		/**
+		 * Reads the text of an item from `items`, which the filter compares with. By default its
+		 * `textValue`, `label` or `name`.
+		 */
+		getItemText?: (item: T) => string;
 		/** The component calls it when the search text changes. */
 		onInputChange?: (value: string) => void;
 		children?: Snippet;
@@ -42,6 +55,9 @@
 		defaultInputValue = '',
 		filter = defaultAutocompleteFilter,
 		autoHighlight = true,
+		items,
+		getItemKey: getItemKeyProp,
+		getItemText: getItemTextProp,
 		onInputChange,
 		children,
 		class: className = '',
@@ -73,22 +89,77 @@
 	let listboxCtxRef = $state<ListBoxContext | null>(null);
 	let listboxRef = $state<HTMLElement | null>(null);
 
-	// Virtual focus / aria-activedescendant navigation, scoped to the listbox.
+	// Set by Autocomplete.List when it virtualizes. Only then is the DOM an incomplete picture
+	// of the list, so only then do the filter and the navigation move to the item array.
+	let isListVirtualized = $state(false);
+
+	function readItemKey(item: T): string | number | undefined {
+		if (getItemKeyProp) return getItemKeyProp(item);
+		const record = item as Record<string, unknown>;
+		for (const field of ['id', 'value']) {
+			const key = record[field];
+			if (typeof key === 'string' || typeof key === 'number') return key;
+		}
+		return undefined;
+	}
+
+	function readItemText(item: T): string {
+		if (getItemTextProp) return getItemTextProp(item);
+		const record = item as Record<string, unknown>;
+		for (const field of ['textValue', 'label', 'name']) {
+			const text = record[field];
+			if (typeof text === 'string') return text;
+		}
+		return String(readItemKey(item) ?? '');
+	}
+
+	/**
+	 * The items that pass the filter, in order — for a virtualized list.
+	 *
+	 * Without a virtualizer each `Autocomplete.Item` hides itself. That cannot work when most
+	 * of the items are not in the DOM, so a virtualized list renders this array instead: the
+	 * same predicate, applied once to every item.
+	 */
+	const filteredItems = $derived.by(() => {
+		if (!items) return [];
+		const query = currentValue;
+		if (!query.trim() || filter === null) return items;
+		return items.filter((item) => filter(readItemText(item), query));
+	});
+
+	const filteredItemIds = $derived(
+		filteredItems
+			.map((item) => readItemKey(item))
+			.filter((key): key is string | number => key !== undefined)
+	);
+
+	/** The keys the keyboard can land on: the filtered array less the disabled keys. */
+	const navigableIds = $derived(
+		filteredItemIds.filter((key) => !(listboxCtxRef?.disabledKeys.has(key) ?? false))
+	);
+
+	const virtualized = $derived(isListVirtualized && items !== undefined);
+
+	// Virtual focus / aria-activedescendant navigation, scoped to the listbox. A virtualized
+	// list gives the order from the array: the DOM holds only the rows near the viewport.
 	const nav = useVirtualFocus({
 		instanceId,
 		itemPrefix: 'autocomplete-item',
-		containerRef: () => listboxRef
+		containerRef: () => listboxRef,
+		orderedIds: () => (virtualized ? navigableIds : undefined)
 	});
 
 	// Visible items (including disabled-but-visible ones). Kept separately from
 	// the navigation registration, which only tracks enabled items, so Empty and
 	// Status reflect what is actually rendered on screen.
-	const visibleItemIds = new SvelteSet<string | number>();
+	const visibleItemIds = new VersionedSet<string | number>();
 
 	// Auto-highlight the first match (and keep the highlight valid) as items filter.
 	$effect(() => {
 		if (!autoHighlight) return;
-		const ids = nav.itemIds;
+		// The rows a virtualized list mounts change on every scroll: the array is what says
+		// whether the highlight is still a result.
+		const ids = virtualized ? navigableIds : nav.itemIds;
 		// Re-run when the query changes.
 		void currentValue;
 		untrack(() => {
@@ -167,10 +238,26 @@
 			return nav.focusedId;
 		},
 		get itemIds() {
-			return nav.itemIds;
+			return virtualized ? navigableIds : nav.itemIds;
 		},
 		get visibleCount() {
-			return visibleItemIds.size;
+			return virtualized ? filteredItems.length : visibleItemIds.size;
+		},
+		get items() {
+			return items;
+		},
+		get filteredItems() {
+			return filteredItems;
+		},
+		get filteredItemIds() {
+			return filteredItemIds;
+		},
+		get isVirtualized() {
+			return virtualized;
+		},
+		getItemKey: (item: object) => readItemKey(item as T),
+		setVirtualized: (next: boolean) => {
+			isListVirtualized = next;
 		},
 		get inputRef() {
 			return inputRef;

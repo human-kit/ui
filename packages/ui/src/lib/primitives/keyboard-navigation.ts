@@ -1,4 +1,33 @@
-import { writable, type Writable } from 'svelte/store';
+import type { Writable } from 'svelte/store';
+
+/**
+ * A writable store with the contract of `svelte/store` (and its `safe_not_equal` check), without
+ * the store module: a list that never reads its focus as a store does not carry it.
+ */
+function writable<T>(value: T): Writable<T> {
+	const subscribers = new Set<(value: T) => void>();
+	const set = (next: T) => {
+		const changed =
+			// NaN is equal to NaN here, as in Svelte.
+			value !== value
+				? next === next
+				: value !== next ||
+					(value !== null && typeof value === 'object') ||
+					typeof value === 'function';
+		if (!changed) return;
+		value = next;
+		for (const run of [...subscribers]) run(value);
+	};
+	return {
+		subscribe(run) {
+			subscribers.add(run);
+			run(value);
+			return () => subscribers.delete(run);
+		},
+		set,
+		update: (updater) => set(updater(value))
+	};
+}
 
 export type KeyboardNavigationOrientation = 'vertical' | 'horizontal' | 'both';
 
@@ -19,6 +48,29 @@ export type NavigationIntent = {
 	 * focus was by the time this runs.
 	 */
 	from?: string | number | null;
+};
+
+/**
+ * A collection that holds more items than the DOM does, such as a virtualized list.
+ *
+ * The navigation otherwise walks the items it finds in the container, and in a virtualized
+ * list those are only the rows near the viewport: `Home`, `End` and the typeahead stopped at
+ * the edge of that window. With a collection, those three read the full list of keys, and
+ * `focusKey` brings the target row into the DOM before it takes the focus.
+ */
+export type NavigationCollection = {
+	/** Every key, in list order, mounted or not. */
+	keys: () => (string | number)[];
+	/** Whether the key is disabled. The navigation skips it. */
+	isDisabled: (key: string | number) => boolean;
+	/** The text that the typeahead compares with. */
+	getText: (key: string | number) => string;
+	/**
+	 * Mounts the row of the key when it is not in the DOM, and focuses it. A promise that
+	 * resolves to `false` says the row never came, and the next key press starts again from
+	 * the focused row.
+	 */
+	focusKey: (key: string | number, intent?: NavigationIntent) => void | Promise<boolean>;
 };
 
 export type KeyboardNavigationOptions = {
@@ -72,6 +124,12 @@ export type KeyboardNavigationOptions = {
 	 * Accepts a getter so the value can change reactively after creation.
 	 */
 	typeahead?: boolean | (() => boolean);
+
+	/**
+	 * The full collection, when the DOM holds only part of it. `Home`, `End` and the typeahead
+	 * use it in place of the rendered items. Return `null` to use the DOM.
+	 */
+	collection?: () => NavigationCollection | null;
 };
 
 export type KeyboardNavigationState = {
@@ -101,7 +159,7 @@ export type KeyboardNavigationReturn = {
 	focusPrevious: (intent?: NavigationIntent) => void;
 	focusFirst: (intent?: NavigationIntent) => void;
 	focusLast: (intent?: NavigationIntent) => void;
-	focusById: (id: string | number) => void;
+	focusById: (id: string | number, intent?: NavigationIntent) => void;
 	setCurrentId: (id: string | number | null) => void;
 
 	/** Update items (call after DOM changes) */
@@ -217,6 +275,7 @@ export function createKeyboardNavigation(
 	}
 
 	function focusItem(element: HTMLElement | null, intent?: NavigationIntent) {
+		pendingKey = null;
 		let previousId: string | number | null = null;
 		focusedId.subscribe((value) => (previousId = value))();
 		const resolvedIntent = intent ? { ...intent, from: previousId } : undefined;
@@ -256,6 +315,11 @@ export function createKeyboardNavigation(
 	}
 
 	function focusNext(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			stepCollection(collection, 1, intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 
@@ -274,6 +338,11 @@ export function createKeyboardNavigation(
 	}
 
 	function focusPrevious(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			stepCollection(collection, -1, intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 
@@ -291,30 +360,119 @@ export function createKeyboardNavigation(
 		focusItem(items[prevIdx], intent);
 	}
 
+	function getCollection(): NavigationCollection | null {
+		return options.collection?.() ?? null;
+	}
+
+	/**
+	 * The key a collection move asked for and that has not taken the focus yet: its row may
+	 * still be on its way into the DOM. The next key press moves on from it, not from the row
+	 * the focus is still on, thus fast presses are not lost.
+	 */
+	let pendingKey: string | number | null = null;
+
+	function requestCollectionKey(
+		collection: NavigationCollection,
+		key: string | number,
+		intent?: NavigationIntent
+	) {
+		pendingKey = key;
+		const result = collection.focusKey(key, intent);
+		if (result instanceof Promise) {
+			void result.then((landed) => {
+				if (!landed && pendingKey === key) pendingKey = null;
+			});
+		}
+	}
+
+	/** The key the user is on: the focused item in the DOM, or the last one the store holds. */
+	function getCurrentKey(): string | number | null {
+		if (pendingKey !== null) return pendingKey;
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && items.includes(active)) {
+			return getItemId(active);
+		}
+		let current: string | number | null = null;
+		focusedId.subscribe((value) => (current = value))();
+		return current;
+	}
+
+	function focusCollectionEnd(
+		collection: NavigationCollection,
+		end: 'first' | 'last',
+		intent?: NavigationIntent
+	) {
+		const keys = collection.keys();
+		const ordered = end === 'first' ? keys : [...keys].reverse();
+		const target = ordered.find((key) => !collection.isDisabled(key));
+		if (target !== undefined) requestCollectionKey(collection, target, intent);
+	}
+
+	/**
+	 * One step over the whole collection. In a virtualized list the next row can be outside
+	 * the window, or rendered but out of view: the browser scrolls a focused row only until a
+	 * part of it shows, and a step that walked the DOM stopped at the last rendered row.
+	 */
+	function stepCollection(
+		collection: NavigationCollection,
+		step: 1 | -1,
+		intent?: NavigationIntent
+	) {
+		const keys = collection.keys();
+		if (keys.length === 0) return;
+		const current = getCurrentKey();
+		const currentIdx =
+			current === null ? -1 : keys.findIndex((key) => String(key) === String(current));
+		const loop = getLoop();
+		let index = currentIdx === -1 ? (step === 1 ? -1 : keys.length) : currentIdx;
+		for (let visited = 0; visited < keys.length; visited += 1) {
+			index += step;
+			if (index < 0 || index >= keys.length) {
+				if (!loop || currentIdx === -1) return;
+				index = step === 1 ? 0 : keys.length - 1;
+			}
+			if (!collection.isDisabled(keys[index])) {
+				if (index !== currentIdx) requestCollectionKey(collection, keys[index], intent);
+				return;
+			}
+		}
+	}
+
 	function focusFirst(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			focusCollectionEnd(collection, 'first', intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 		focusItem(items[0], intent);
 	}
 
 	function focusLast(intent?: NavigationIntent) {
+		const collection = getCollection();
+		if (collection) {
+			focusCollectionEnd(collection, 'last', intent);
+			return;
+		}
 		items = getItems();
 		if (items.length === 0) return;
 		focusItem(items[items.length - 1], intent);
 	}
 
-	function focusById(id: string | number) {
+	function focusById(id: string | number, intent?: NavigationIntent) {
 		items = getItems();
 		const element = items.find((el) => {
 			const itemId = getItemId(el);
 			return itemId === id || String(itemId) === String(id);
 		});
 		if (element) {
-			focusItem(element);
+			focusItem(element, intent);
 		}
 	}
 
 	function setCurrentId(id: string | number | null) {
+		pendingKey = null;
 		if (id === null) {
 			focusedId.set(null);
 			focusedElement.set(null);
@@ -331,6 +489,22 @@ export function createKeyboardNavigation(
 		focusedId.set(id);
 		focusedElement.set(element ?? null);
 		onFocusChange?.(id, element ?? null);
+	}
+
+	/** The same search as over the DOM, with the same wrap, over every key of the collection. */
+	function typeaheadCollection(collection: NavigationCollection, search: string) {
+		const keys = collection.keys();
+		const current = getCurrentKey();
+		const currentIdx =
+			current === null ? -1 : keys.findIndex((key) => String(key) === String(current));
+		const ordered =
+			currentIdx === -1 ? keys : [...keys.slice(currentIdx + 1), ...keys.slice(0, currentIdx + 1)];
+		const match = ordered.find(
+			(key) =>
+				!collection.isDisabled(key) &&
+				collection.getText(key).trim().toLowerCase().startsWith(search)
+		);
+		if (match !== undefined) requestCollectionKey(collection, match);
 	}
 
 	function handleTypeahead(char: string) {
@@ -355,21 +529,31 @@ export function createKeyboardNavigation(
 		// cycles through matches instead of sticking on the first one. The current item stays in
 		// the candidate list as the LAST entry, so a growing multi-character buffer can still
 		// confirm it. With nothing focused, this is a plain first-match-from-start search.
-		const currentIdx = getCurrentIndex();
-		const ordered =
-			currentIdx === -1
-				? items
-				: [...items.slice(currentIdx + 1), ...items.slice(0, currentIdx + 1)];
+		const collection = getCollection();
+		if (collection) {
+			typeaheadCollection(collection, search);
+		} else {
+			// APG: the search starts AFTER the currently focused item and wraps around, so
+			// typeahead cycles through matches instead of sticking on the first one. The current
+			// item stays in the candidate list as the LAST entry, so a growing multi-character
+			// buffer can still confirm it. With nothing focused, this is a plain
+			// first-match-from-start search.
+			const currentIdx = getCurrentIndex();
+			const ordered =
+				currentIdx === -1
+					? items
+					: [...items.slice(currentIdx + 1), ...items.slice(0, currentIdx + 1)];
 
-		const match = ordered.find((el) => {
-			// Prefer an explicit text value (e.g. Menu.Item's `textValue` exposed as
-			// `data-text-value`) over the rendered text content.
-			const text = (el.dataset.textValue ?? el.textContent)?.trim().toLowerCase() || '';
-			return text.startsWith(search);
-		});
+			const match = ordered.find((el) => {
+				// Prefer an explicit text value (e.g. Menu.Item's `textValue` exposed as
+				// `data-text-value`) over the rendered text content.
+				const text = (el.dataset.textValue ?? el.textContent)?.trim().toLowerCase() || '';
+				return text.startsWith(search);
+			});
 
-		if (match) {
-			focusItem(match);
+			if (match) {
+				focusItem(match);
+			}
 		}
 
 		typeaheadTimeout = setTimeout(() => {

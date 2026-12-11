@@ -1,7 +1,52 @@
+<script lang="ts" module>
+	import { BUTTON_EVENT_PROPS } from '../../primitives/button-interaction.svelte.js';
+
+	// The attributes and handlers that the trigger renders itself: a prop of the same name does
+	// not replace them. The handlers of the consumer that the trigger takes over are called by
+	// `forwardButtonEvent`.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		...BUTTON_EVENT_PROPS,
+		'id',
+		'type',
+		'role',
+		'disabled',
+		'aria-haspopup',
+		'aria-expanded',
+		'aria-controls',
+		'aria-label',
+		'aria-labelledby',
+		'aria-describedby',
+		'aria-required',
+		'aria-readonly',
+		'aria-invalid',
+		'data-select-trigger',
+		'data-state',
+		'data-placeholder',
+		'data-readonly',
+		'data-required',
+		'data-invalid',
+		'data-button-root',
+		'data-disabled',
+		'data-hovered',
+		'data-pressed',
+		'data-focused',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
-	import { ButtonRoot } from '../../button/index.js';
+	import { BROWSER } from 'esm-env';
+	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
+	import {
+		ButtonInteraction,
+		FOCUSED,
+		FOCUS_VISIBLE,
+		HOVERED,
+		PRESSED,
+		forwardButtonEvent
+	} from '../../primitives/button-interaction.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -43,11 +88,36 @@
 	});
 
 	const hasSelection = $derived(ctx.selectedKeys.size > 0);
-	const renderState = $derived<SelectTriggerRenderState>({
-		open: ctx.isOpen,
-		placeholder: !hasSelection,
-		disabled: ctx.isDisabled
-	});
+
+	// The element, set by `hostContent` before the template effect runs: `sync` applies the
+	// props of the consumer by hand instead of with a spread (see `syncRest`). It is also the
+	// render state that the children get, read through getters.
+	let node: HTMLButtonElement | null = null;
+	const host: ContentHost & RestOwner & SelectTriggerRenderState & { readonly sync: undefined } = {
+		rest: null,
+		get content() {
+			return children as ContentHost['content'];
+		},
+		connect(element) {
+			node = element as HTMLButtonElement | null;
+			buttonRef = node;
+			// Gone for good, unless the same effect renders a new snippet right away.
+			if (!node && host.rest) queueMicrotask(() => node || stopRest(host));
+		},
+		get sync() {
+			if (node) syncRest(host, node, restProps, OWN_PROPS);
+			return undefined;
+		},
+		get open() {
+			return ctx.isOpen;
+		},
+		get placeholder() {
+			return !hasSelection;
+		},
+		get disabled() {
+			return ctx.isDisabled;
+		}
+	};
 
 	// The name is the label and the value, in that order: "Fruit, Apple". A caller's
 	// `aria-labelledby` replaces the label. A caller's `aria-label` sits on this element, and the
@@ -155,38 +225,108 @@
 		});
 		onBlurExternal?.(event);
 	}
+
+	// The hover, press and focus state that `ButtonRoot` painted, without its component, its
+	// effects and its live region: the trigger is never pending. The handlers of the trigger run
+	// after it, as they did after those of `ButtonRoot`.
+	const interaction = new ButtonInteraction();
+
+	function handleEvent(event: Event) {
+		interaction.update(event, ctx.isDisabled, handleEvent);
+		switch (event.type) {
+			case 'click':
+				if (!event.defaultPrevented) {
+					handleClick(event as MouseEvent & { currentTarget: EventTarget & HTMLButtonElement });
+				}
+				return;
+			case 'keydown':
+				if (!event.defaultPrevented) {
+					handleKeyDown(
+						event as KeyboardEvent & { currentTarget: EventTarget & HTMLButtonElement }
+					);
+				}
+				return;
+		}
+		forwardButtonEvent(restProps, event);
+	}
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? triggerClient : triggerServer;
 </script>
 
-<ButtonRoot
-	{...restProps}
-	bind:element={buttonRef}
-	id={ctx.triggerId}
-	class={className}
-	type="button"
-	role="combobox"
-	disabled={ctx.isDisabled}
-	pressed={ctx.isOpen || undefined}
-	aria-haspopup="listbox"
-	aria-expanded={ctx.isOpen}
-	aria-controls={ctx.isOpen ? ctx.listboxId : undefined}
-	aria-label={ctx.ariaLabel}
-	aria-labelledby={ariaLabelledBy}
-	aria-describedby={ctx.ariaDescribedBy}
-	aria-required={ctx.isRequired || undefined}
-	aria-readonly={ctx.isReadOnly || undefined}
-	aria-invalid={ctx.isInvalid || undefined}
-	data-select-trigger="true"
-	data-state={ctx.isOpen ? 'open' : 'closed'}
-	data-placeholder={hasSelection ? undefined : 'true'}
-	data-readonly={ctx.isReadOnly || undefined}
-	data-required={ctx.isRequired || undefined}
-	data-invalid={ctx.isInvalid || undefined}
-	onclick={handleClick}
-	onkeydown={handleKeyDown}
-	onfocus={handleFocus}
-	onblur={handleBlur}
->
-	{#if children}
-		{@render (children as Snippet<[SelectTriggerRenderState]>)(renderState)}
-	{/if}
-</ButtonRoot>
+{#snippet triggerClient()}
+	<button
+		id={host.sync ?? ctx.triggerId}
+		class={className}
+		type="button"
+		role="combobox"
+		disabled={ctx.isDisabled}
+		aria-haspopup="listbox"
+		aria-expanded={ctx.isOpen}
+		aria-controls={ctx.isOpen ? ctx.listboxId : undefined}
+		aria-label={ctx.ariaLabel}
+		aria-labelledby={ariaLabelledBy}
+		aria-describedby={ctx.ariaDescribedBy}
+		aria-required={ctx.isRequired || undefined}
+		aria-readonly={ctx.isReadOnly || undefined}
+		aria-invalid={ctx.isInvalid || undefined}
+		data-select-trigger="true"
+		data-state={ctx.isOpen ? 'open' : 'closed'}
+		data-placeholder={hasSelection ? undefined : 'true'}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-required={ctx.isRequired || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-button-root="true"
+		data-disabled={ctx.isDisabled || undefined}
+		data-hovered={((interaction.flags & HOVERED) !== 0 && !ctx.isDisabled) || undefined}
+		data-pressed={ctx.isOpen ||
+			((interaction.flags & PRESSED) !== 0 && !ctx.isDisabled) ||
+			undefined}
+		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !ctx.isDisabled) || undefined}
+		onfocus={handleFocus}
+		onblur={handleBlur}
+		onclick={handleEvent}
+		onkeydown={handleEvent}
+		onkeyup={handleEvent}
+		onpointerdown={handleEvent}
+		onpointerup={handleEvent}
+		onpointerover={handleEvent}
+		onpointerout={handleEvent}
+		onmousedown={handleEvent}
+		onmouseup={handleEvent}
+		onfocusin={handleEvent}
+		onfocusout={handleEvent}>{@render hostContent(host)}</button
+	>
+{/snippet}
+
+{#snippet triggerServer()}
+	<button
+		{...restProps}
+		id={ctx.triggerId}
+		class={className}
+		type="button"
+		role="combobox"
+		disabled={ctx.isDisabled}
+		aria-haspopup="listbox"
+		aria-expanded={ctx.isOpen}
+		aria-controls={ctx.isOpen ? ctx.listboxId : undefined}
+		aria-label={ctx.ariaLabel}
+		aria-labelledby={ariaLabelledBy}
+		aria-describedby={ctx.ariaDescribedBy}
+		aria-required={ctx.isRequired || undefined}
+		aria-readonly={ctx.isReadOnly || undefined}
+		aria-invalid={ctx.isInvalid || undefined}
+		data-select-trigger="true"
+		data-state={ctx.isOpen ? 'open' : 'closed'}
+		data-placeholder={hasSelection ? undefined : 'true'}
+		data-readonly={ctx.isReadOnly || undefined}
+		data-required={ctx.isRequired || undefined}
+		data-invalid={ctx.isInvalid || undefined}
+		data-button-root="true"
+		data-disabled={ctx.isDisabled || undefined}
+		data-pressed={ctx.isOpen || undefined}>{@render hostContent(host)}</button
+	>
+{/snippet}
+
+{@render render()}

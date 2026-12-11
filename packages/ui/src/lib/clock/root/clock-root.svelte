@@ -4,6 +4,7 @@
 	import { setClockContext, type ClockContext } from './context.js';
 	import { resolveVisibleColumns, type ClockColumnInfo } from './resolve-visible-columns.js';
 	import { createTimeSelectionState } from './create-time-selection-state.svelte.js';
+	import { createWheelSelection } from './wheel-selection.js';
 	import ClockWheelColumn from '../wheel-column/clock-wheel-column.svelte';
 	import type {
 		TimePickerGranularity,
@@ -89,6 +90,7 @@
 		secondStep: () => secondStep,
 		isEditable: () => !disabled
 	});
+	const wheel = createWheelSelection(timeSelection);
 
 	const context: ClockContext = {
 		get id() {
@@ -112,9 +114,9 @@
 		get isInvalidDraft() {
 			return timeSelection.isInvalidDraft;
 		},
-		selectWheelValue: timeSelection.selectWheelValue,
+		selectWheelValue: wheel.selectWheelValue,
 		getSelectedWheelValue: timeSelection.getSelectedWheelValue,
-		getWheelOptions: timeSelection.getWheelOptions,
+		getWheelOptions: wheel.getWheelOptions,
 		getSegmentLabel: timeSelection.getSegmentLabel
 	};
 

@@ -385,6 +385,318 @@
 			]
 		},
 		{
+			"name": "CheckboxItem",
+			"description": "A setting that the user turns on or off, with role=\"menuitemcheckbox\" and aria-checked. Enter, Space, and a click toggle it. It keeps the menu open by default.",
+			"props": [
+				{
+					"name": "checked",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The checked state. Use `bind:checked`, or give it with `onCheckedChange`."
+				},
+				{
+					"name": "defaultChecked",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The checked state at the start, for when the component holds the state."
+				},
+				{
+					"name": "onCheckedChange",
+					"type": "(checked: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it with the new state when the user toggles the item."
+				},
+				{
+					"name": "value",
+					"type": "string | number",
+					"required": false,
+					"default": null,
+					"description": "The stable identifier, for the typeahead and the keyboard. If you give none, the component\nmakes one."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Closes the menu when the user toggles the item. The menu stays open by default, so the\nuser can set more than one item."
+				},
+				{
+					"name": "textValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text for the typeahead. Without it, the component uses the text content of the item."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the item."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the item."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the item element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-checked",
+					"description": "Present while the item is checked."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the item is disabled."
+				},
+				{
+					"name": "data-highlighted",
+					"description": "Present while the item is the highlighted one, from the keyboard or from the pointer."
+				},
+				{
+					"name": "data-item-id",
+					"description": "The stable identifier of the item: its `value` prop, or an id that the component makes."
+				},
+				{
+					"name": "data-item-id-type",
+					"description": "\"number\" when the `value` of the item is a number. Absent for a string id."
+				},
+				{
+					"name": "data-navigation-item",
+					"description": "Marks the element as a keyboard-navigable menu item."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer presses the item."
+				},
+				{
+					"name": "data-state",
+					"description": "The checked state of the item: \"checked\" or \"unchecked\"."
+				},
+				{
+					"name": "data-text-value",
+					"description": "The text that the typeahead compares, when that text is not the label."
+				}
+			]
+		},
+		{
+			"name": "RadioGroup",
+			"description": "A group of RadioItem parts where one item is checked, with role=\"group\". A GroupLabel in it gives the group its name. It holds the value, and it can set `closeOnSelect` and `disabled` for all of its items.",
+			"props": [
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The value of the checked item. Use `bind:value`, or give it with `onValueChange`."
+				},
+				{
+					"name": "defaultValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The value of the checked item at the start, for when the component holds the state."
+				},
+				{
+					"name": "onValueChange",
+					"type": "(value: string) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it with the new value when the user checks a different item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Closes the menu when the user checks an item, for the items that do not set their own\nvalue. Without it, the items use the `closeOnSelect` value of the Root."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables all of the items in the group."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The items and an optional Menu.GroupLabel."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the group element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menu-radio-group",
+					"description": "Identifies the radio group element."
+				}
+			]
+		},
+		{
+			"name": "RadioItem",
+			"description": "One choice of a RadioGroup, with role=\"menuitemradio\" and aria-checked. Enter, Space, and a click check it. It uses the `closeOnSelect` value of its group, or of the Root.",
+			"props": [
+				{
+					"name": "value",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The value that the group gets when the user checks this item. It is not the identifier for\nthe keyboard, thus two groups can use the same values."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the `closeOnSelect` value of the RadioGroup and of the Root, for this item. The\ndefault closes the menu, as a Menu.Item does."
+				},
+				{
+					"name": "textValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text for the typeahead. Without it, the component uses the text content of the item."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the item."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the item."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the item element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-checked",
+					"description": "Present while the item is checked."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the item is disabled."
+				},
+				{
+					"name": "data-highlighted",
+					"description": "Present while the item is the highlighted one, from the keyboard or from the pointer."
+				},
+				{
+					"name": "data-item-id",
+					"description": "The stable identifier of the item: its `value` prop, or an id that the component makes."
+				},
+				{
+					"name": "data-item-id-type",
+					"description": "\"number\" when the `value` of the item is a number. Absent for a string id."
+				},
+				{
+					"name": "data-navigation-item",
+					"description": "Marks the element as a keyboard-navigable menu item."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer presses the item."
+				},
+				{
+					"name": "data-state",
+					"description": "The checked state of the item: \"checked\" or \"unchecked\"."
+				},
+				{
+					"name": "data-text-value",
+					"description": "The text that the typeahead compares, when that text is not the label."
+				}
+			]
+		},
+		{
+			"name": "ItemIndicator",
+			"description": "The mark of a checked CheckboxItem or RadioItem. It is in the DOM only while its item is checked, unless forceMount keeps it.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content while the item is checked. The default is a check mark icon."
+				},
+				{
+					"name": "forceMount",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the indicator in the DOM, for each checked state."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menu-item-indicator",
+					"description": "Identifies the indicator element."
+				},
+				{
+					"name": "data-state",
+					"description": "The checked state of the item: \"checked\" or \"unchecked\"."
+				}
+			]
+		},
+		{
 			"name": "Separator",
 			"description": "A line between the menu items, with role=\"separator\".",
 			"props": [

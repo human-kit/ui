@@ -1,7 +1,485 @@
 [
 	{
+		"version": "1.13.0",
+		"date": "2026-12-10T17:54:13.314Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 232,
+						"prUrl": "https://github.com/human-kit/ui/pull/232",
+						"html": "<p>Rating: a press on the items now starts a drag. A finger, a pen or the mouse moves the value across the items, with half items and the text direction, until the release. Each change reports <code>onChange</code>, as a slider drag does, and the release reports <code>onChangeEnd</code> one time. A pointer cancel removes the preview.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 231,
+						"prUrl": "https://github.com/human-kit/ui/pull/231",
+						"html": "<p>Collapsible and Accordion panels that are open when the client mounts them (<code>defaultOpen</code>, or inside a dialog or a drawer that renders them on each open) now appear at their full height. They measured their content before it was in the document, took 0 as their size, and then grew to the content under the panel's transition every time they mounted.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.12.2",
+		"date": "2026-12-10T13:30:23-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 229,
+						"prUrl": "https://github.com/human-kit/ui/pull/229",
+						"html": "<p>Collapsible and Accordion panels finish opening again. Since 1.10, a panel that opened kept <code>data-starting-style</code> for good: mounting its content handed the panel element over again, and that cancelled the frame that ends the starting style, so a panel styled to collapse under <code>data-starting-style</code> stayed at zero height and transparent. The frame now survives the hand-over.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.12.1",
+		"date": "2026-12-10T11:52:50-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 227,
+						"prUrl": "https://github.com/human-kit/ui/pull/227",
+						"html": "<p>Menu and Popover: the focus returns to the trigger after a close only when the focus is on nothing or on the trigger. The fix also applies to Select, the date pickers and the time picker, which use a popover. Before, a press on a second trigger in the frame after <code>Escape</code> opened a second menu, and the late focus return then closed it again. A frame can be long in a background tab, so this occurred in real use.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.12.0",
+		"date": "2026-12-10T10:57:38-03:00",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 224,
+						"prUrl": "https://github.com/human-kit/ui/pull/224",
+						"html": "<p>Menu: add <code>Menu.CheckboxItem</code>, <code>Menu.RadioGroup</code>, <code>Menu.RadioItem</code> and <code>Menu.ItemIndicator</code>. A checkbox item has <code>role=&quot;menuitemcheckbox&quot;</code>, a bindable <code>checked</code> and <code>onCheckedChange</code>, and keeps the menu open by default. A radio group has a bindable <code>value</code> and <code>onValueChange</code>, and its items have <code>role=&quot;menuitemradio&quot;</code> and close the menu as <code>Menu.Root</code> sets. Each checkable item sets <code>aria-checked</code>, <code>data-state</code> and <code>data-checked</code>. The items use the same keyboard, typeahead, pointer and submenu operation as <code>Menu.Item</code>, also in a context menu.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.11.3",
+		"date": "2026-12-07T14:15:58-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 210,
+						"prUrl": "https://github.com/human-kit/ui/pull/210",
+						"html": "<p>Fix an axe <code>aria-allowed-attr</code> violation in the footer cells of Table and DataGrid. A footer cell has no role, and <code>aria-colindex</code> is not allowed on an element with no role, so the cell no longer has it.</p>"
+					},
+					{
+						"pr": 209,
+						"prUrl": "https://github.com/human-kit/ui/pull/209",
+						"html": "<p>Fix an axe <code>aria-allowed-attr</code> violation in the required TimePicker. <code>aria-required</code> was on the <code>role=&quot;group&quot;</code> element, which does not support it. Each segment, a spinbutton, now has it instead.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.11.2",
+		"date": "2026-12-07T10:49:56-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 202,
+						"prUrl": "https://github.com/human-kit/ui/pull/202",
+						"html": "<p>Fix a ComboBox or Select list that was inert inside a modal Dialog or Drawer. Since 1.11.0 the list panel is <code>role=&quot;presentation&quot;</code>, and the modal hide spared only surfaces with a dialog role, so the options could not be chosen. Every <code>Portal</code> now has a <code>data-hk-portal</code> marker, and the modal hide keeps each portal that is in the document after the modal. The exemption no longer depends on a role or on an attribute of the surface. <code>Popover.Content</code> also marks its panel <code>data-top-layer</code>. A surface that is already after the modal when the modal activates, such as an open tooltip, is no longer hidden.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.11.1",
+		"date": "2026-12-06T13:59:59-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 200,
+						"prUrl": "https://github.com/human-kit/ui/pull/200",
+						"html": "<p>DataGrid no longer measures the table again or restyles every cell when its section rows change. A grouped list that loads a page adds and removes a loading section row, and each change rebuilt the column layout. The column width rules are now written again only when their text changes. The container observer now refreshes the widths only when the container width changes.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.11.0",
+		"date": "2026-12-05T19:41:25-03:00",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 198,
+						"prUrl": "https://github.com/human-kit/ui/pull/198",
+						"html": "<p>Add <code>DataGrid</code>, a headless data grid for large collections. It has the same parts as <code>Table</code>, and <code>Table</code> does not change.</p>\n<ul>\n<li><code>DataGrid</code> uses <code>div</code> elements with ARIA grid roles, not native table elements.</li>\n<li>A cell is a light element, and the root listens once for the events of all of its cells.</li>\n<li>The grid writes one CSS width rule for each column through the CSSOM, thus a resize changes one rule.</li>\n<li>Virtualized rows have an absolute position, and a cell registers with fewer effects.</li>\n<li>A <code>span</code> filler cell fills the space at the end of a row.</li>\n<li>The column resizer sets <code>touch-action</code> only on coarse pointers.</li>\n<li>The <code>./datagrid</code> entry point exports the parts, and the package root exports <code>DataGrid</code>.</li>\n</ul>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.10.0",
+		"date": "2026-12-05T17:31:06-03:00",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Accessibility and mount cost of the buttons and the controls built on them: Checkbox, CheckboxGroup, Switch, RadioGroup, Button, Toggle, ToggleGroup, Tabs, Tooltip, Dialog, Popover, Drawer, ComboBox, Collapsible, Accordion, Select and NumberField. The axe violations of these components are gone, and they mount faster with less memory: 1000 checkboxes take less than half the memory of before, 1000 buttons about a quarter, 100 tab strips about a third, and 200 collapsibles, 100 accordion items and 200 number fields mount in about a third less time.</p>\n<p>DOM changes you can observe:</p>\n<ul>\n<li>Checkbox, Switch, RadioGroup.Item: the hidden native input is no longer inside the <code>role=&quot;checkbox&quot;</code> / <code>role=&quot;switch&quot;</code> / <code>role=&quot;radio&quot;</code> element. It is now its previous sibling (<code>[data-checkbox-input]</code>, <code>[data-switch-input]</code>, <code>[data-radio-group-input]</code>), still <code>aria-hidden</code>, <code>tabindex=&quot;-1&quot;</code> and absolutely positioned against the same parent. A focusable input inside a widget role failed axe <code>nested-interactive</code>. Code that looked for the input with <code>root.querySelector('input')</code> must use <code>root.previousElementSibling</code>.</li>\n<li>Checkbox, CheckboxGroup.Item, Switch, RadioGroup.Item: a <code>&lt;label for&gt;</code> that points to the hidden input, or a <code>&lt;label&gt;</code> that wraps it, now names the control as well. The component gives the label an id when it has none and sets <code>aria-labelledby</code> on the role element, unless you pass <code>aria-label</code> or <code>aria-labelledby</code>. Before, such a label named only the hidden input (axe <code>aria-toggle-field-name</code> in a CheckboxGroup).</li>\n<li>Button: each button no longer renders a <code>role=&quot;status&quot;</code> span (<code>[data-button-live-region]</code>) to announce <code>pending</code>. One shared polite live region per document (<code>[data-live-announcer]</code>, appended to <code>body</code>) announces it. The span made a <code>role=&quot;tablist&quot;</code> or <code>role=&quot;menu&quot;</code> fail axe <code>aria-required-children</code>, and cost one element per button.</li>\n<li>Tabs.Tab, and the triggers of Collapsible, Accordion and Select and the NumberField increment and decrement buttons, render their own <code>&lt;button&gt;</code> instead of a <code>Button.Root</code>. They keep the same attributes (<code>data-button-root</code>, <code>data-hovered</code>, <code>data-pressed</code>, <code>data-focused</code>, <code>data-focus-visible</code>) and call your event handlers as before, without the <code>role=&quot;status&quot;</code> span next to them. An <code>onfocusin</code> or <code>onfocusout</code> that you give a tab now runs: before, the handler of the tab replaced it.</li>\n<li>ComboBox.Popover: the panel has <code>role=&quot;presentation&quot;</code> and <code>data-combobox-popover</code>, as Select.Popover does, instead of an unnamed <code>role=&quot;dialog&quot;</code> (axe <code>aria-dialog-name</code>). The listbox inside is the popup of the input. You can still pass <code>role</code>.</li>\n<li>Checkbox, Switch, RadioGroup.Item, Button, Toggle, ToggleGroup, Tabs: <code>class</code> no longer defaults to <code>''</code>, so no empty <code>class</code> attribute renders when you pass none.</li>\n<li>The buttons listen to <code>pointerover</code> / <code>pointerout</code> and <code>focusin</code> / <code>focusout</code>, which Svelte delegates, instead of <code>pointerenter</code> / <code>pointerleave</code>, <code>mouseenter</code> / <code>mouseleave</code> and <code>focus</code> / <code>blur</code>. Your own handlers for those events still run; a listener for them is added only when you pass one.</li>\n<li>Tooltip: the trigger no longer gets listeners of its own. The tooltips of a document share five listeners on the document, in the capture phase, and a long press starts from them. A <code>pointerdown</code> on the trigger thus reaches the tooltip also when an element inside the trigger stops its propagation.</li>\n</ul>\n<p>Behavior changes:</p>\n<ul>\n<li>Tabs.Tab and Tabs.Panel render, when no attribute is left to spread at mount, a copy of their element that names each attribute and mounts faster. ToggleGroup, Collapsible, Accordion and Slider apply the extra attributes of their parts by hand, without a spread. An attribute or handler whose name a parent spread adds later is still applied, and removed when the name goes away. The server always renders the spreading copy.</li>\n<li>Button, Toggle, Tooltip.Trigger: the render state that the <code>children</code> snippet receives is one object whose properties always read the current state, instead of a new object on each change. Reading its properties in the snippet works as before.</li>\n</ul>\n<p>New:</p>\n<ul>\n<li><code>createLongPress</code> in <code>@human-kit/ui/primitives</code>: the long press of the <code>longPress</code> action, for a caller that already receives the <code>pointerdown</code> events.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Avatar: the <code>&lt;img&gt;</code> of <code>Avatar.Image</code> has <code>decoding=&quot;async&quot;</code>. Give <code>decoding</code> to change it. An image that the browser has in its cache resolves during setup, thus mount does less work.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>DatePicker, DateRangePicker and TimePicker: Tab into the field now puts the focus on the first segment, and not on the first empty segment. Shift+Tab from after the field puts the focus on the last segment. A click on the empty area of the field still goes to the first empty segment.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>ListBox: typeahead is on by default, as the WAI-ARIA listbox pattern recommends. Type a character and the focus moves to the next option whose text starts with it. Give <code>typeahead={false}</code> to turn it off. With <code>disableFocusHandling</code>, the default stays <code>false</code>, because the characters go to the element that has the focus, for example a combobox input.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Make <code>Accordion</code> lighter.</p>\n<ul>\n<li>The parts read their props without a prop signal each, and write <code>bind:element</code>, <code>bind:value</code> and <code>bind:context</code> straight to the binding.</li>\n<li><code>Accordion.Header</code> renders the heading for its <code>level</code> without a block. A new <code>level</code> still replaces the element in place, with its content, its props and its binding.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Make <code>Avatar</code> lighter: <code>Avatar.Fallback</code>, and <code>Avatar.Root</code> in a group, show and hide their element without a block. Hydration still keeps the fallback of the server, and removes it when the image loaded before hydration.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Button, Toggle and ToggleGroup mount faster and hold less memory. 1000 buttons mount in about a sixth less time and take a fifth less memory; 1000 toggles mount in about a sixth less time and take less than a third of the memory; 200 toggle groups take about a tenth less memory. The client code of a page with a button is about 0.5 kB smaller (gzip). A press on a button or a toggle runs about half the code it did once the page is warm, which also shortens the open of a dialog or popover from its trigger.</p>\n<ul>\n<li><code>bind:element</code> on <code>Button.Root</code> and <code>Toggle.Root</code>, and <code>bind:selected</code> on <code>Toggle.Root</code>, no longer cost a prop signal per instance. The bindings work as before, and binding <code>element</code> to a variable that starts as <code>undefined</code> no longer throws.</li>\n<li>The hover, press and focus attributes (<code>data-hovered</code>, <code>data-pressed</code>, <code>data-focused</code>, <code>data-focus-visible</code>) and the selected state of a toggle (<code>aria-pressed</code>, <code>data-selected</code>) change during the event that changes them, instead of at the next update of the page.</li>\n<li>A <code>selected</code> that you pass to <code>Toggle.Root</code> without <code>bind:</code> behaves as before: a click shows the new state until you pass another value.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p><code>Checkbox</code> and <code>CheckboxGroup</code> mount faster and use less memory. A checkbox renders its root and its indicator without a prop spread or an effect of its own, joins its group from the template update instead of an effect, and no longer reads the registry of the group to know whether it is disabled. The group tracks its selection with one signal instead of one per value. The rendered markup and the behavior are unchanged.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Button, Toggle, Tabs.Tab and Tooltip.Trigger render a different <code>children</code> snippet that you pass after the mount, in place of the old one, on the same element. They no longer log a warning in development, and you no longer need <code>{#key}</code> to change the snippet.</p>\n<p>Button and Toggle set their attributes and handlers on the element without a spread in the browser: an attribute, a handler (also <code>on*capture</code>) or an <code>{@attach}</code> that you pass, or that a parent spread adds or removes later, is applied and removed as before. The server renders the same HTML as before. 1000 buttons take about 8% less memory and 1000 toggles about 17% less, and the bundle of a button or a toggle is about 4 kB gzip smaller. The package now depends on <code>esm-env</code>.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Mount <code>Collapsible</code>, <code>Accordion</code>, <code>Progress</code> and <code>Avatar</code> faster.</p>\n<ul>\n<li><code>Collapsible</code> and <code>Accordion</code>: the root, item, header, trigger and panel do less work per instance, and the panel content renders without a block of its own. The transition of the panel is lighter per panel.</li>\n<li><code>Accordion.Header</code> now hydrates without a mismatch warning: the server renders the same heading blocks as the client.</li>\n<li><code>Progress</code>: the root updates the attributes of its parts in one pass, and <code>Progress.Value</code> writes its text without an extra block.</li>\n<li><code>Avatar.Image</code> adds its <code>&lt;img&gt;</code> straight to the page once the image loads, and the avatars that share an image swap to it together before the next paint.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p><code>ComboBox.Input</code> renders its <code>&lt;input&gt;</code> itself instead of through <code>Input</code>, with the same attributes, the same state attributes (<code>data-input-root</code>, <code>data-hovered</code>, <code>data-focused</code>, <code>data-focus-visible</code>, <code>data-invalid</code>, …) and the same handling of text typed before hydration. A page with a combobox and no plain input ships about 0.4 kB (gzip) less, and the input mounts with fewer effects. It also accepts <code>invalid</code>, as <code>Input</code> does.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Smaller and faster text fields, number fields, pin inputs, combo boxes and lists.</p>\n<ul>\n<li>Input, Label, PinInput: on the client, the extra attributes and handlers that you pass go to the element by hand instead of with a spread. A page with one text field ships about 3 kB less JavaScript (gzip), a pin input about 2.4 kB less. The server still renders a spread.</li>\n<li>Input: <code>onmouseenter</code> and <code>onmouseleave</code> reach the element with the other attributes. Your <code>oninput</code>, <code>onfocus</code>, <code>onblur</code>, <code>onkeydown</code>, <code>onmousedown</code> and <code>onpointerdown</code> still run after the handler of the input.</li>\n<li>NumberField: the increment and decrement buttons are lighter, and the parser of localized numbers is smaller. The locale of a <code>LocaleProvider</code> is read without <code>fromStore</code>.</li>\n<li>ComboBox: the panel of the list no longer brings the code of the modal mode (focus trap, scroll lock, hiding of the page from a screen reader) into the bundle, about 1.9 kB less. <code>nonModal</code> on <code>ComboBox.Popover</code> is deprecated and has no effect: the list of a combo box is never modal, because a modal panel would hide the input from a screen reader and keep the focus away from it. <code>Popover.Content</code> and the pickers keep the modal mode.</li>\n<li>ListBox.Item, and the items of Autocomplete, Select and ComboBox: an item mounts with fewer signals and effects. 50 autocompletes of 8 items mount about 15 % faster with about 28 % less memory, and 100 list boxes about 20 % faster.</li>\n<li>Autocomplete.Item passes its attributes to the item element without a spread of its props. <code>ListBox.Item</code> has a new prop for this kind of composition, <code>forwardedProps</code>.</li>\n<li>Some props no longer have a default in the destructuring (for example <code>disabled</code>, <code>class</code>, <code>offset</code>, <code>nonModal</code> and <code>length</code>): the behavior is the same. <code>class</code> on <code>PinInput</code> parts and <code>Popover.Content</code> no longer renders an empty <code>class</code> attribute when you pass none.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>NumberField and PinInput ship less code. Their hidden form inputs are kept up to date in place instead of through a template block, the visible inputs are written directly instead of with a two-way binding, and <code>class</code> reaches the element with the other props. Behavior, markup and the public API are unchanged.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Smaller bundles and faster mount for Button, Toggle, ToggleGroup, Collapsible, Accordion, Slider and Autocomplete:</p>\n<ul>\n<li>A client build of Button and Toggle no longer contains the copy of the element that the server renders.</li>\n<li>A Toggle outside a ToggleGroup no longer loads the code that a grouped toggle needs.</li>\n<li>The parts of ToggleGroup, Collapsible, Accordion and Slider render their element without a spread, a binding or a block for their children, and apply the extra attributes that you pass by hand. An attribute that a parent adds later is still applied, and removed when it goes away. The server still renders a spread.</li>\n<li>ComboBox, Select, Autocomplete and ListBox track their item labels, visible items and disabled keys with one signal per collection, in place of the reactive <code>Set</code> and <code>Map</code> of <code>svelte/reactivity</code>, and the keyboard navigation of a list keeps its focus stores without <code>svelte/store</code>: about 0.6 kB gzip less for each.</li>\n<li><code>Accordion.Header</code> renders one heading element per level, and keeps the attributes that you pass when the level changes.</li>\n<li><code>Autocomplete.Item</code> and the parts of Accordion and Slider compute their state when it is read, without a derived value per instance.</li>\n<li><code>ListBox.Item</code> (and the items of Select, ComboBox and Autocomplete built on it) reads enter, leave, focus and blur from the events that Svelte delegates, and adds no listener of its own; its state is computed when it is read, with one effect instead of three. An <code>onpointerover</code>, <code>onpointerout</code>, <code>onmouseover</code>, <code>onmouseout</code>, <code>onfocusin</code> or <code>onfocusout</code> that you give an item runs before the item's own handling.</li>\n<li><code>Slider.Thumb</code> adds no focus listeners and no effect to follow the focus ring; <code>Slider.Root</code> runs one effect, and the sliders of a page share one listener for the reset of a form.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Lighter pass-through props. The code that applies the extra props of a part to its element is about a third smaller, which takes 0.1 to 0.15 kB (gzip) off every component that uses it. <code>Select.Root</code>, <code>Select.Label</code>, <code>Select.Trigger</code>, <code>Select.Value</code>, <code>ListBox</code>, <code>ListBox.Item</code>, <code>ComboBox.Input</code>, <code>ComboBox.Trigger</code> and the popover panel no longer spread their props on the client: a select mounts faster, and the select, combo box, list box and popover pages ship 0.9 to 2 kB (gzip) less.</p>\n<p>A prop named like an attribute that one of these parts renders itself keeps the effect it had with the spread. On <code>ListBox</code>, <code>ListBox.Item</code> and the popover panel, and for the defaults of <code>ComboBox.Input</code> (<code>role</code>, <code>autocomplete</code>, <code>aria-haspopup</code>, <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-activedescendant</code>...), the prop replaces the attribute, and the attribute gets its own value back when the prop goes away. On <code>Select.Root</code>, <code>Select.Label</code>, <code>Select.Trigger</code>, <code>Select.Value</code>, <code>ComboBox.Trigger</code> and the state attributes of <code>ComboBox.Input</code> (<code>data-*</code>, <code>aria-readonly</code>, <code>aria-required</code>), the part keeps its own attribute, as before.</p>\n<p>A handler that a <code>ListBox.Item</code> gets through its other props (<code>onclick</code>, <code>onkeydown</code>, <code>onpointerdown</code>...) now runs next to the handler of the item. Before, it replaced the handler of the item: an <code>onclick</code> on an item stopped the click from selecting it. The other parts already run both.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p><code>Switch</code>, <code>Checkbox</code>, <code>CheckboxGroup</code>, <code>RadioGroup</code> and <code>ToggleGroup</code> ship less code. Their parts render without a prop spread or template attributes on the client: one effect per element applies the attributes and the props, as <code>Toggle</code> does, so an app with a switch or a checkbox no longer pulls the attribute, class and style handling of Svelte into its bundle. The server renders the same markup, and the behavior is unchanged.</p>\n<p>A <code>RadioGroup</code> and a <code>ToggleGroup</code> keep their registry in a plain map with one signal, rather than a reactive map. On the server, a <code>Toggle</code> now renders the <code>selected</code> state that its parent passes, rather than the default one.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Tabs, Accordion and Collapsible ship less code to the browser. A page with Tabs loads about 45% less code for them, a page with an Accordion about 30% less, and a page with a Collapsible about 28% less.</p>\n<ul>\n<li>Tabs.Root, Tabs.List, Tabs.Tab and Tabs.Panel render their elements without a spread on the client, as Collapsible and Accordion do. The server renders the same markup.</li>\n<li>Tabs.Panel renders its content inside the panel element, without a block of its own.</li>\n<li>The tabs and the accordion keep their lists of parts in plain collections with one version signal each.</li>\n<li>Collapsible.Panel and Accordion.Panel set their <code>style</code> (yours, then <code>--collapsible-panel-height</code> or <code>--accordion-panel-height</code> and the width) themselves.</li>\n<li>Collapsible.Panel and Accordion.Panel ask the browser for the transitions and animations of a closing panel, and remove its content when they end. An animation that repeats without end does not delay the removal.</li>\n<li>Accordion.Item, Accordion.Trigger and Accordion.Panel read their state through getters, so an item no longer makes a derived for each of its attributes. 100 accordions mount with about a third less memory.</li>\n<li>Collapsible.Panel and Accordion.Panel follow <code>open</code> in the effect that renders them, instead of an effect of their own.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Less work on mount and smaller bundles:</p>\n<ul>\n<li>Autocomplete and ListBox register their items during setup, and not in an effect after mount. 50 autocompletes mount in about 40% less time.</li>\n<li>TimePicker, DatePicker, DateRangePicker and Calendar keep their segment labels, their date formatters and the locale of the runtime in a cache, and do not make them again for each instance. 100 time pickers mount in about 40% less time.</li>\n<li>Collapsible and Accordion do not measure or observe a closed panel, and the transition of a panel uses one effect, and not three.</li>\n<li>The labels of Progress, Rating, PinInput, Slider, Select and ColorPicker register with their root during setup, and not in an effect after mount. <code>Avatar.Image</code> uses one effect, and not three.</li>\n<li>Progress, NumberField, Slider, Select, Rating and PinInput share their <code>Intl.NumberFormat</code> formatters, and do not make a locale store for each instance.</li>\n<li>Each localized string is its own export, thus a bundle keeps only the strings that its components use. Select, Rating, PinInput, Slider and Combobox are about 3.5 kB gzip smaller.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>NumberField takes less memory and mounts faster: 200 fields with their buttons hold about 40 % less memory and mount about a quarter faster. The root, the group, the input and the increment and decrement buttons render their elements without a prop spread, the state attributes of the field are read from one signal, and the input listens for the wheel only while it has the focus and <code>allowWheelScrub</code> is on. Nothing changes in the DOM. The <code>onfocus</code> and <code>onblur</code> handlers of <code>NumberField.Input</code> now get the <code>focusin</code> and <code>focusout</code> events, which happen at the same moments.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Progress and Avatar mount faster, with less memory and less code.</p>\n<ul>\n<li>The elements of <code>Progress.Root</code>, <code>Progress.Label</code>, <code>Progress.Value</code>, <code>Progress.Track</code>, <code>Progress.Indicator</code>, <code>Avatar.Root</code>, <code>Avatar.Image</code> and <code>Avatar.Fallback</code> no longer spread their props on the client. Each element sets its attributes and passes your other props on (attributes, handlers, <code>{@attach}</code>) from the one effect that updates it, and the children render without a block of their own. The server renders the same attributes.</li>\n<li>Progress: the numbers are read from the props when needed, and only the formatted text is kept. A bar without a <code>LocaleProvider</code> subscribes to nothing.</li>\n<li>Avatar: avatars that show the same image share one load. A page with the same picture many times makes one request and one update for all of them, instead of one per avatar. The load lets go of the avatars once the image loads or fails, thus nothing keeps an avatar in memory after it goes; a later avatar of an image that failed tries it again. 500 avatars take about 0.7 MB of memory.</li>\n<li><code>Progress.Label</code> follows a new <code>id</code>: the bar's <code>aria-labelledby</code> takes it.</li>\n<li>The parts no longer render an empty <code>class</code> attribute when you pass no <code>class</code>.</li>\n<li><code>Progress.Root</code> treats a <code>min</code> or <code>max</code> of <code>null</code> as not set, like <code>undefined</code>.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Make <code>Progress</code> and <code>Avatar</code> lighter in the bundle, and mount <code>Progress</code> faster.</p>\n<ul>\n<li><code>Progress</code> writes a whole percentage (&quot;31%&quot;) without a number formatter in the locales that write it that way (English, Japanese, Chinese, Portuguese and others): the first formatter of a page costs some 25 ms, which the first bar paid at mount. Other values and locales, and the <code>format</code> prop, still use <code>Intl.NumberFormat</code>, with the same text as before.</li>\n<li><code>Progress</code> and <code>Avatar</code> apply the attributes of their elements from an effect instead of a template attribute, and write <code>bind:element</code> and <code>bind:context</code> straight to the binding: an app with a progress bar or an avatar no longer bundles the attribute and prop code of Svelte for them (about 1.4 kB and 1.7 kB gzip less).</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Slider mounts faster and uses less memory: 200 sliders mount about a third faster and hold about 30 % less memory. A whole value below 1000 in a locale that writes Latin digits is formatted without building a number formatter, which spares the page the cost of the first one; the parts read the locale without a store subscription each, the thumb and the output render their content without a block, and the label registers without an effect. The rendered markup and the behavior are unchanged. The warning about passing both <code>value</code> and <code>defaultValue</code> no longer fires for a slider that only gets <code>defaultValue</code> and a <code>bind:value</code>.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Publish the JavaScript of the package without comments: the <code>.js</code> modules and the <code>.svelte</code> components in <code>dist</code> are about a fifth smaller (2.4 MB to 1.9 MB), and so is the unminified code that a bundler reads from them. The type declarations keep their docs, so editors still show them. Annotations that tools read (<code>@__PURE__</code>, <code>svelte-ignore</code>, legal comments) stay.</p>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Make <code>Toast</code> lighter in the bundle: an app with a toast ships some 4.3 kB gzip less.</p>\n<ul>\n<li>The parts render their elements without a spread, and apply the props they pass on from an effect (as <code>Button.Root</code> does): the attribute, class and style code of Svelte no longer comes with a toast.</li>\n<li><code>Toast.Viewport</code> renders each toast in an effect root of its own instead of a list block, and writes the announcements of its live regions by hand. A toast keeps its state and its motion when the order of the list changes.</li>\n<li><code>bind:element</code> and <code>bind:manager</code> write straight to the binding, without a prop signal.</li>\n<li><code>Portal</code> takes its wrapper without <code>bind:this</code>, and makes no prop signal for <code>target</code>.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>Lighter Toast, TimePicker and ComboBox. A page with a toast ships about 15 % less JavaScript (gzip), a time picker about 5 % less, and a combobox about 4 % less.</p>\n<ul>\n<li>Toast.Close, Toast.Action, TimePicker.Trigger and ComboBox.Trigger render their own <code>&lt;button&gt;</code> instead of a <code>Button.Root</code>, as the triggers of Select, Collapsible and Accordion already do. They keep <code>data-button-root</code>, <code>data-disabled</code>, <code>data-hovered</code>, <code>data-pressed</code>, <code>data-focused</code> and <code>data-focus-visible</code>, and call your event handlers as before. ComboBox.Trigger keeps <code>data-pending</code>, <code>aria-busy</code> and the announcement of a pending combobox. Toast.Close, Toast.Action and ComboBox.Trigger no longer get a generated <code>id</code> when you pass none; TimePicker.Trigger keeps it.</li>\n<li>A TimePicker without a <code>TimePicker.Clock</code>, and a field alone, no longer carry the code of the wheel. The wheel methods of the TimePicker context (<code>getWheelOptions</code>, <code>selectWheelValue</code>) work once a <code>TimePicker.Clock</code> is in the picker; before that, <code>getWheelOptions</code> returns an empty list.</li>\n<li>Toast.Viewport reads the locale of a <code>LocaleProvider</code> without the store runtime, and Toast.Provider tracks the heights of the toasts without a reactive map.</li>\n<li>Toast.Root measures its height from its <code>ResizeObserver</code> only, after the layout of the frame and before the paint, instead of forcing one more layout when it mounts.</li>\n</ul>"
+					},
+					{
+						"pr": 196,
+						"prUrl": "https://github.com/human-kit/ui/pull/196",
+						"html": "<p>A lighter Tooltip, and less work on the first open of a Dialog:</p>\n<ul>\n<li><code>Tooltip.Trigger</code> renders its own <code>&lt;button&gt;</code> with the hover, press and focus state of <code>Button.Root</code> (the same <code>data-*</code> attributes), instead of a <code>Button.Root</code> component, and <code>Tooltip.Content</code> applies the extra attributes that you pass by hand instead of with a spread, with its <code>z-index</code> written on the element. An app with a tooltip is about 4 kB gzip smaller.</li>\n<li><code>Dialog.Content</code>, <code>Dialog.Overlay</code>, <code>Dialog.Title</code> and <code>Dialog.Description</code> render their element without a spread on the client: the first open no longer compiles and runs the attribute runtime of Svelte, and an app with a dialog is about 2 kB gzip smaller. A prop that you pass still wins over an attribute of the part with the same name, as before. The server still renders a spread.</li>\n<li><code>Dialog.Title</code> and <code>Dialog.Description</code> register their ids during setup, thus <code>Dialog.Content</code> has its <code>aria-labelledby</code> and <code>aria-describedby</code> in its first render.</li>\n</ul>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.9.5",
+		"date": "2026-12-03T20:29:41-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 194,
+						"prUrl": "https://github.com/human-kit/ui/pull/194",
+						"html": "<p>OverflowRow: when <code>items</code> change, the row keeps its layout and its overflow chip until the hidden copy measures again. Before, the row showed every item for one pass and then made a new chip, so the focus or an open tooltip on the chip went away. An item that has no width yet counts as an item that does not fit.</p>\n<p>Tree: a row does not play its <code>itemTransition</code> exit when something around the tree removes the tree, for example a page change or an <code>{#if}</code> block. Before, the exit held the old markup on the screen, and after a client navigation the tree could stay on the new page.</p>\n<p>Table: a column with a width of its own now makes the table layout fixed in the server markup too. Before, only hydration set the fixed layout, so the server table had different widths from the hydrated table.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.9.4",
+		"date": "2026-12-02T12:08:19-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 192,
+						"prUrl": "https://github.com/human-kit/ui/pull/192",
+						"html": "<p>OverflowRow: the row shows its measured layout at the first paint of a server-rendered page. An inline script after the row measures the server markup before the browser paints it. The script hides the items that do not fit and shows the correct chip. The server markup holds a hidden chip for each possible count, so the snippet must be render-pure. The row sets <code>data-measured</code> when it has a measure, thus a style for the page without JavaScript can use it.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.9.3",
+		"date": "2026-12-02T10:31:17-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 190,
+						"prUrl": "https://github.com/human-kit/ui/pull/190",
+						"html": "<p>Tree: with <code>selectionPropagation=&quot;descendants&quot;</code>, a branch is now checked when all of its selectable children are checked one by one. Before, it stayed mixed. Its key goes into <code>selectedKeys</code>, the same as when you check the branch itself. When you clear one of these children, the branch becomes mixed again and its key goes out. This also applies at deeper levels, to branches that are closed and not mounted yet, and around disabled children. A disabled branch never goes into <code>selectedKeys</code>, but it passes the state to its parent.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.9.2",
+		"date": "2026-12-01T20:58:38-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 188,
+						"prUrl": "https://github.com/human-kit/ui/pull/188",
+						"html": "<p>Tree: with <code>selectionPropagation=&quot;descendants&quot;</code>, the children of a closed branch are no longer mounted on the first render either. Checking or unchecking a closed branch mounts only that branch, hidden, and emits the same keys as before. After the first paint, the rest of the tree registers in small steps while the browser is idle, so a closed branch with selected nodes deep inside it turns mixed. The new <code>partiallySelectedKeys</code> prop renders such branches mixed on the server. On a tree of 5406 nodes with every branch closed, the server sends 12 KB of HTML instead of 1135 KB, and the tree hydrates in 17 ms instead of 720 ms.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.9.1",
+		"date": "2026-12-01T19:24:32-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 186,
+						"prUrl": "https://github.com/human-kit/ui/pull/186",
+						"html": "<p>Tree: the children of a closed branch are no longer mounted until it opens, and each item now mounts once instead of twice. A tree of 5400 nodes with every branch closed sends 859 KB of HTML instead of 1815 KB, hydrates in about a third of the time, and mounts 600 item contents instead of 6000. A virtualized tree only renders the rows near the viewport on the server too, and no longer jumps 2px per row when it hydrates. Selected and expanded keys under a closed branch are kept. With <code>selectionPropagation=&quot;descendants&quot;</code> every branch stays mounted, as before, so a selection still reaches descendants that were never shown.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.9.0",
+		"date": "2026-12-01T17:30:44-03:00",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 184,
+						"prUrl": "https://github.com/human-kit/ui/pull/184",
+						"html": "<p>Tree: <code>Tree.ItemContent</code> wraps the markup of a row that is not a Tree part, such as an icon or a badge. <code>Tree.Item</code> renders its content twice, once hidden to register the nodes and once on the visible row. <code>Tree.ItemContent</code> renders only on the visible row, so a virtualized tree of thousands of nodes no longer holds a hidden copy of every icon.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 184,
+						"prUrl": "https://github.com/human-kit/ui/pull/184",
+						"html": "<p>ListBox (virtualized): a jump past the window with Home, End or typeahead no longer logs Svelte's <code>derived_inert</code> warning. The row that had the focus is gone by the time the key reaches it, so it now ignores the key.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.8.0",
+		"date": "2026-12-01T17:02:54-03:00",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Autocomplete: <code>Autocomplete.List</code> takes an opt-in <code>virtualizer</code>. Give the root its <code>items</code> (and <code>getItemKey</code> / <code>getItemText</code>) and only the rows near the viewport are rendered, while filtering, navigation and typeahead still cover the whole list.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Tree: <code>Tree.Root</code> takes an opt-in <code>virtualizer={{ rowHeight }}</code>. The visible nodes are rendered as a window of fixed-height rows. Arrow keys, Home, End, typeahead, expansion and Ctrl+A work on the whole tree, and a row outside the window is scrolled in before it takes the focus.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Combobox (virtualized): reopening the list scrolls back to the selected value, and a change of filter puts the list back at the top.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>ListBox (virtualized): Home, End, the arrows, typeahead and Ctrl+A walk the whole collection, not only the rendered rows. A target outside the window is scrolled in and then takes the focus. A new <code>getItemText</code> prop gives typeahead the text of rows that are not rendered.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Select (virtualized): the list opens on the selected option, centred, even when it is far down the list. Home, End, PageUp, PageDown and typeahead reach every option.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Table (virtualized): Home, End, Ctrl+Home, Ctrl+End, PageUp and PageDown reach rows that are not rendered. Shift+click extends the selection from the anchor in the <code>toggle</code> selection behavior too, across rows outside the window.</p>"
+					},
+					{
+						"pr": 182,
+						"prUrl": "https://github.com/human-kit/ui/pull/182",
+						"html": "<p>Transfer List (virtualized): after a bulk move with Ctrl+Enter, the focus lands on the next row even when it was outside the rendered window.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.7.2",
+		"date": "2026-12-01T16:16:20-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 180,
+						"prUrl": "https://github.com/human-kit/ui/pull/180",
+						"html": "<p>A window splitter (Separator with a <code>value</code>) keeps the line under the pointer during a drag. The drag measures the pane that <code>aria-controls</code> names to turn pixels into value, and <code>min</code> and <code>max</code> only clamp. Before, it spread the parent over the range, thus with <code>min={20}</code> and <code>max={80}</code> the line moved 60 px for a pointer move of 100 px. Without a controlled pane, the drag uses the parent as before.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.7.1",
+		"date": "2026-11-30T19:35:19-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 178,
+						"prUrl": "https://github.com/human-kit/ui/pull/178",
+						"html": "<p>Floating panels (tooltip, popover, menu, select, the pickers and the anchored toast) and their arrows are placed on whole device pixels. A fractional position painted one way while the enter animation held the panel on its own layer and another once it settled, so the panel jumped a pixel as it finished opening.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.7.0",
-		"date": "2026-11-23T19:05:30.664Z",
+		"date": "2026-11-23T16:09:36-03:00",
 		"sections": [
 			{
 				"type": "Minor",

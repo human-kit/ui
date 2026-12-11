@@ -128,7 +128,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -222,7 +222,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				}
 			],

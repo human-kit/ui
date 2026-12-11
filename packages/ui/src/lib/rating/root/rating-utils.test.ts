@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	getRatingItemFill,
+	getRatingValueFromItems,
 	getRatingValueFromPointer,
 	normalizeRatingCount,
 	normalizeRatingPrecision,
@@ -50,5 +51,35 @@ describe('rating utils', () => {
 		expect(getRatingItemFill(3, 2.5)).toBe(0.5);
 		expect(getRatingItemFill(3, 3)).toBe(1);
 		expect(getRatingItemFill(3, 4)).toBe(1);
+	});
+
+	it('reads the value of a drag from the rects of all the items', () => {
+		// Three items of 10 px, with a gap of 10 px after each one.
+		const rects = [0, 20, 40].map((left) => ({ left, width: 10 }));
+		const whole = { precision: 1, rtl: false, lowest: 0 };
+
+		expect(getRatingValueFromItems(-5, rects, whole)).toBe(0);
+		expect(getRatingValueFromItems(-5, rects, { ...whole, lowest: 1 })).toBe(1);
+		expect(getRatingValueFromItems(5, rects, whole)).toBe(1);
+		expect(getRatingValueFromItems(15, rects, whole)).toBe(1);
+		expect(getRatingValueFromItems(25, rects, whole)).toBe(2);
+		expect(getRatingValueFromItems(90, rects, whole)).toBe(3);
+
+		const half = { precision: 0.5, rtl: false, lowest: 0 };
+		expect(getRatingValueFromItems(22, rects, half)).toBe(1.5);
+		expect(getRatingValueFromItems(28, rects, half)).toBe(2);
+	});
+
+	it('mirrors the value of a drag in a right-to-left row', () => {
+		// The first item is on the right.
+		const rects = [40, 20, 0].map((left) => ({ left, width: 10 }));
+		const options = { precision: 0.5, rtl: true, lowest: 0 };
+
+		expect(getRatingValueFromItems(60, rects, options)).toBe(0);
+		expect(getRatingValueFromItems(48, rects, options)).toBe(0.5);
+		expect(getRatingValueFromItems(42, rects, options)).toBe(1);
+		expect(getRatingValueFromItems(35, rects, options)).toBe(1);
+		expect(getRatingValueFromItems(28, rects, options)).toBe(1.5);
+		expect(getRatingValueFromItems(-10, rects, options)).toBe(3);
 	});
 });

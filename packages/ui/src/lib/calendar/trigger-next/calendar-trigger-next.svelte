@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { CALENDAR_NEXT_PAGE, localize } from '../../internal/localized-strings.js';
 	import { useCalendarContext } from '../root/context.svelte.js';
 
 	type CalendarTriggerNextProps = Omit<
@@ -19,7 +19,7 @@
 	// Also disabled when the next page is entirely after `maxValue`, so users
 	// cannot navigate forever into fully-disabled months.
 	const isDisabled = $derived(calendar.isDisabled || calendar.isNextPageDisabled);
-	const defaultAriaLabel = $derived(resolveLocalizedString(calendar.locale, 'calendar.nextPage'));
+	const defaultAriaLabel = $derived(localize(calendar.locale, CALENDAR_NEXT_PAGE));
 
 	function handleClick() {
 		if (isDisabled) return;

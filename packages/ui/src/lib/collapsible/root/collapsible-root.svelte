@@ -1,5 +1,17 @@
+<script lang="ts" module>
+	// The attributes that the root renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-collapsible-root',
+		'data-open',
+		'data-disabled'
+	]);
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import type { CollapsibleRootProps } from '../types.js';
 	import { setCollapsibleContext, type CollapsibleContext } from './context.js';
 
@@ -13,7 +25,8 @@
 		onOpenChange,
 		disabled = false,
 		children,
-		class: className = '',
+		// `class` is not taken out: it reaches the element with the other props (see `syncRest`),
+		// which keeps the class handling of Svelte out of the bundle.
 		element = $bindable<HTMLDivElement | null>(null),
 		context = $bindable(),
 		...restProps
@@ -21,7 +34,6 @@
 
 	const instanceId = untrack(() => id) ?? generatedId;
 
-	let rootRef: HTMLDivElement | null = $state(null);
 	let internalOpen = $state(untrack(() => defaultOpen));
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
@@ -29,10 +41,12 @@
 	// Controlled-ness is NOT inferred from `open` being defined: `bind:open={value}` and
 	// `open={value}` are indistinguishable at runtime, so inferring it silently broke
 	// every `bind:open` seeded with `false`. It is opt-in via `controlledOpen` instead.
-	const isOpen = $derived(controlledOpen ? Boolean(openProp) : (openProp ?? internalOpen));
+	// A getter, not a derived: it is cheap to read again, and a page of collapsibles saves one
+	// derived each.
+	const isOpen = () => (controlledOpen ? Boolean(openProp) : (openProp ?? internalOpen));
 
 	function setOpen(next: boolean) {
-		if (disabled || next === isOpen) return;
+		if (disabled || next === isOpen()) return;
 		if (!controlledOpen) {
 			// Apply the change and keep `bind:open` in sync.
 			internalOpen = next;
@@ -43,12 +57,12 @@
 	}
 
 	function toggle() {
-		setOpen(!isOpen);
+		setOpen(!isOpen());
 	}
 
 	const collapsible: CollapsibleContext = setCollapsibleContext({
 		get isOpen() {
-			return isOpen;
+			return isOpen();
 		},
 		get isDisabled() {
 			return disabled;
@@ -61,19 +75,43 @@
 
 	context = collapsible;
 
-	$effect(() => {
-		element = rootRef;
-	});
+	// The client renders the root without a spread, a binding or a block for the children (see
+	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// so that a bundler drops the server copy.
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
+		(node) => (element = node as HTMLDivElement | null),
+		() => children
+	);
+	const render = BROWSER ? rootClient : rootServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	id={instanceId}
-	class={className}
-	data-collapsible-root="true"
-	data-open={isOpen || undefined}
-	data-disabled={disabled || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet rootClient()}
+	<!-- `data-sync` reads a getter: a call there would be a derived per element. -->
+	<div
+		id={instanceId}
+		data-sync={host.sync}
+		data-collapsible-root="true"
+		data-open={collapsible.isOpen || undefined}
+		data-disabled={disabled || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet rootServer()}
+	<div
+		{...restProps}
+		id={instanceId}
+		data-collapsible-root="true"
+		data-open={collapsible.isOpen || undefined}
+		data-disabled={disabled || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

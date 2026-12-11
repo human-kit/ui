@@ -7,9 +7,17 @@
 		count?: number;
 		/** Off by default so a test can prove the range stops without it. */
 		withItemKey?: boolean;
+		typeahead?: boolean;
+		/** Searches by the number alone: a space in the typeahead is the selection key. */
+		searchByNumber?: boolean;
 	};
 
-	let { count = 500, withItemKey = true }: Props = $props();
+	let {
+		count = 500,
+		withItemKey = true,
+		typeahead = false,
+		searchByNumber = false
+	}: Props = $props();
 
 	const rows: Row[] = $derived(
 		Array.from({ length: count }, (_, index) => ({
@@ -24,6 +32,8 @@
 	getItemKey={withItemKey ? (row: Row) => row.id : undefined}
 	virtualizer={{ rowHeight: 24, overscan: 2 }}
 	selectionMode="multiple"
+	{typeahead}
+	getItemText={searchByNumber ? (row: Row) => String(row.id) : undefined}
 	aria-label="Rows"
 	class="listbox"
 	style="height: 120px; overflow-y: auto;"

@@ -1,8 +1,51 @@
+<script lang="ts" module>
+	// The attributes that the part renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'id',
+		'role',
+		'aria-labelledby',
+		'aria-label',
+		'data-slider-root',
+		'data-orientation',
+		'data-disabled',
+		'data-readonly',
+		'data-invalid',
+		'data-dragging',
+		'data-focus-within',
+		'data-focus-visible'
+	]);
+
+	// The `reset` of a form does not bubble: one listener on the document, in the capture phase,
+	// serves every slider, and calls those whose inputs belong to the form.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the listener reads it
+	const resetHandlers = new Set<(form: EventTarget | null) => void>();
+
+	function handleDocumentReset(event: Event) {
+		for (const handler of resetHandlers) handler(event.target);
+	}
+
+	function watchFormReset(handler: (form: EventTarget | null) => void) {
+		if (resetHandlers.size === 0) document.addEventListener('reset', handleDocumentReset, true);
+		resetHandlers.add(handler);
+		return () => {
+			resetHandlers.delete(handler);
+			if (resetHandlers.size === 0) {
+				document.removeEventListener('reset', handleDocumentReset, true);
+			}
+		};
+	}
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { ElementPart } from '../../primitives/element-part.js';
 	import { untrack } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
+	import { fromStore } from 'svelte/store';
 	import { dev } from '../../internal/environment.js';
+	import { getNumberFormat } from '../../internal/intl-cache.js';
+	import { formatPlainInteger } from '../../internal/plain-integer-format.js';
+	import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
@@ -25,18 +68,18 @@
 		id: idProp,
 		value = $bindable(),
 		defaultValue,
-		controlledValue = false,
+		controlledValue,
 		onChange,
 		onChangeEnd,
-		min = 0,
-		max = 100,
-		step = 1,
+		min: minProp,
+		max: maxProp,
+		step,
 		largeStep,
-		minStepsBetweenThumbs = 0,
-		orientation = 'horizontal',
-		disabled = false,
-		readonly = false,
-		invalid = false,
+		minStepsBetweenThumbs: minStepsProp,
+		orientation: orientationProp,
+		disabled,
+		readonly,
+		invalid,
 		name,
 		form,
 		formatOptions,
@@ -45,14 +88,20 @@
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		children,
-		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		class: className,
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: SliderRootProps = $props();
 
+	// No defaults in the destructuring: a default wraps the prop in closures of its own, per
+	// instance. The defaults live where the value is read.
+	const getMin = () => minProp ?? 0;
+	const getMax = () => maxProp ?? 100;
+	const getOrientation = () => orientationProp ?? 'horizontal';
+
 	const localeContext = getLocaleContext();
-	const localeStore = localeContext?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = localeContext?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `slider-${instanceId}`;
@@ -70,30 +119,18 @@
 	let rtl = $derived(isRtl(rootRef));
 
 	type ThumbRegistration = { inputRef: () => HTMLInputElement | null };
-	const thumbs = new SvelteMap<number, ThumbRegistration>();
+	const thumbs = new VersionedMap<number, ThumbRegistration>();
 
-	$effect(() => {
-		element = rootRef;
-	});
-
-	const resolvedStep = $derived(normalizeSliderStep(step));
+	const resolvedStep = $derived(normalizeSliderStep(step ?? 1));
 	const resolvedLargeStep = $derived(
 		largeStep !== undefined && Number.isFinite(largeStep) && largeStep > 0
 			? largeStep
-			: getDefaultLargeStep(min, max, resolvedStep)
+			: getDefaultLargeStep(getMin(), getMax(), resolvedStep)
 	);
-	const resolvedLocale = $derived($localeStore);
-
-	if (dev) {
-		$effect(() => {
-			if (value !== undefined && defaultValue !== undefined) {
-				console.warn(
-					'[Slider]: Both "value" and "defaultValue" are provided. ' +
-						'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
-				);
-			}
-		});
-	}
+	// Read through `fromStore` rather than `$localeStore`: the `$` syntax costs every instance
+	// an effect, also without a `LocaleProvider`, where there is no store at all.
+	const localeFromContext = localeStore ? fromStore(localeStore) : undefined;
+	const readLocale = () => localeFromContext?.current;
 
 	// --- Value ------------------------------------------------------------------------------
 
@@ -106,8 +143,17 @@
 	// an array, also when the array has one element.
 	const initialProp = untrack(() => value);
 	const initialDefault = untrack(() => defaultValue);
-	const initialSource: SliderValue = initialProp ?? initialDefault ?? untrack(() => min);
+	const initialSource: SliderValue = initialProp ?? initialDefault ?? untrack(getMin);
 	const initialValues = toValues(initialSource) as number[];
+
+	// Checked against what the consumer gave, at setup: the `value` that the slider writes back
+	// for a `bind:value` is not the consumer's.
+	if (dev && initialProp !== undefined && initialDefault !== undefined) {
+		console.warn(
+			'[Slider]: Both "value" and "defaultValue" are provided. ' +
+				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
+		);
+	}
 
 	let valuesInternal = $state<number[]>(initialValues);
 
@@ -125,14 +171,11 @@
 		return isRange ? values.slice() : values[0];
 	}
 
-	// A `bind:value` that starts undefined gets the value at mount, thus the parent reads the
+	// A `bind:value` that starts undefined gets the value at setup, thus the parent reads the
 	// default without a first change.
-	$effect(() => {
-		if (controlledValue) return;
-		untrack(() => {
-			if (value === undefined) value = toExternal(valuesInternal);
-		});
-	});
+	if (!untrack(() => controlledValue) && initialProp === undefined) {
+		value = toExternal(initialValues.slice());
+	}
 
 	function publish(nextValues: number[], details: SliderChangeDetails) {
 		if (!controlledValue) {
@@ -148,12 +191,12 @@
 		if (index < 0 || index >= currentValues.length) return false;
 
 		const bounds = getThumbBounds(currentValues, index, {
-			min,
-			max,
+			min: getMin(),
+			max: getMax(),
 			step: resolvedStep,
-			minStepsBetweenThumbs
+			minStepsBetweenThumbs: minStepsProp ?? 0
 		});
-		const snapped = snapSliderValue(rawValue, min, max, resolvedStep);
+		const snapped = snapSliderValue(rawValue, getMin(), getMax(), resolvedStep);
 		const nextValue = clampSliderValue(snapped, bounds.min, bounds.max);
 		if (nextValue === currentValues[index]) return false;
 
@@ -197,7 +240,12 @@
 	function valueFromPointer(event: PointerEvent): number | null {
 		if (!trackRef) return null;
 		dragRect ??= trackRef.getBoundingClientRect();
-		return getSliderValueFromPointer(event, dragRect, { min, max, orientation, rtl });
+		return getSliderValueFromPointer(event, dragRect, {
+			min: getMin(),
+			max: getMax(),
+			orientation: getOrientation(),
+			rtl
+		});
 	}
 
 	function getStackAt(index: number): number[] {
@@ -312,34 +360,32 @@
 		draggingIndex = null;
 	}
 
-	$effect(() => {
-		if (!disabled && !readonly) return;
-		stopDrag();
-		if (disabled) {
-			focusedIndex = null;
-			focusVisible = false;
-		}
-	});
-
-	$effect(() => () => stopDrag());
-
 	// --- Form reset -------------------------------------------------------------------------
 
+	function handleFormReset(form: EventTarget | null) {
+		if (!form || thumbs.get(0)?.inputRef()?.form !== form) return;
+		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
+		queueMicrotask(() => {
+			if (initialValues.every((initial, index) => initial === currentValues[index])) return;
+			publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
+		});
+	}
+
+	// One effect per slider: a disabled or read-only slider ends its drag, and a disabled one
+	// drops its focus; the slider follows the reset of its form; an unmount ends the drag.
 	$effect(() => {
-		const firstInput = thumbs.get(0)?.inputRef();
-		const formElement = firstInput?.form;
-		if (!formElement) return;
-
-		const handleFormReset = () => {
-			// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-			queueMicrotask(() => {
-				if (initialValues.every((initial, index) => initial === currentValues[index])) return;
-				publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
-			});
+		if (disabled || readonly) {
+			untrack(stopDrag);
+			if (disabled) {
+				focusedIndex = null;
+				focusVisible = false;
+			}
+		}
+		const stopWatching = watchFormReset(handleFormReset);
+		return () => {
+			stopWatching();
+			stopDrag();
 		};
-
-		formElement.addEventListener('reset', handleFormReset);
-		return () => formElement.removeEventListener('reset', handleFormReset);
 	});
 
 	// --- Thumbs and focus -------------------------------------------------------------------
@@ -362,15 +408,17 @@
 
 	const formatter = $derived.by(() => {
 		try {
-			return new Intl.NumberFormat(resolvedLocale, formatOptions);
+			return getNumberFormat(readLocale(), formatOptions);
 		} catch {
 			// A locale the runtime does not know, or format options it refuses.
-			return new Intl.NumberFormat(undefined, formatOptions);
+			return getNumberFormat(undefined, formatOptions);
 		}
 	});
 
 	function formatValue(val: number): string {
-		return formatter.format(val);
+		// A whole number that needs no formatter does not build one (see `formatPlainInteger`).
+		const plain = formatOptions ? undefined : formatPlainInteger(val, readLocale());
+		return plain ?? formatter.format(val);
 	}
 
 	// `formatRange` puts the dash of the locale between the two numbers, and it writes a shared
@@ -399,10 +447,10 @@
 			return isRange;
 		},
 		get min() {
-			return min;
+			return getMin();
 		},
 		get max() {
-			return max;
+			return getMax();
 		},
 		get step() {
 			return resolvedStep;
@@ -411,19 +459,19 @@
 			return resolvedLargeStep;
 		},
 		get minStepsBetweenThumbs() {
-			return minStepsBetweenThumbs;
+			return minStepsProp ?? 0;
 		},
 		get orientation() {
-			return orientation;
+			return getOrientation();
 		},
 		get isDisabled() {
-			return disabled;
+			return disabled ?? false;
 		},
 		get isReadOnly() {
-			return readonly;
+			return readonly ?? false;
 		},
 		get isInvalid() {
-			return invalid;
+			return invalid ?? false;
 		},
 		get name() {
 			return name;
@@ -489,7 +537,7 @@
 			return thumbInputIds;
 		},
 		getPercent(val) {
-			return getSliderPercent(val, min, max) * 100;
+			return getSliderPercent(val, getMin(), getMax()) * 100;
 		},
 		formatValue,
 		formatRange,
@@ -521,25 +569,65 @@
 	// The group takes its name from the label, or from the ids the consumer gave, or from the
 	// `aria-label`. A thumb with a name of its own points at the group too, thus the screen
 	// reader reads "Minimum, Price".
-	const groupLabelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+	//
+	// The client renders the element without a spread, a binding or a block for the children
+	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
+	// read here so that a bundler drops the server copy.
+	// svelte-ignore state_referenced_locally
+	const host = new ElementPart(
+		restProps,
+		OWN_PROPS,
+		undefined,
+		(node) => {
+			rootRef = node as HTMLDivElement | null;
+			element = rootRef;
+		},
+		() => children
+	);
+	// The template reads `sync` as a property (`sync ?? value`), not through a method call: Svelte
+	// memoizes a call in an attribute with a derived of its own, one more per instance.
+	const render = BROWSER ? partClient : partServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	id={rootId}
-	role="group"
-	aria-labelledby={groupLabelledBy}
-	aria-label={groupLabelledBy ? undefined : ariaLabel}
-	class={className}
-	data-slider-root="true"
-	data-orientation={orientation}
-	data-disabled={disabled || undefined}
-	data-readonly={readonly || undefined}
-	data-invalid={invalid || undefined}
-	data-dragging={draggingIndex !== null || undefined}
-	data-focus-within={focusedIndex !== null || undefined}
-	data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet partClient()}
+	<div
+		id={host.sync ?? rootId}
+		role="group"
+		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
+		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		class={className ?? ''}
+		data-slider-root="true"
+		data-orientation={orientationProp ?? 'horizontal'}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-invalid={invalid || undefined}
+		data-dragging={draggingIndex !== null || undefined}
+		data-focus-within={focusedIndex !== null || undefined}
+		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
+	>
+		{@render hostContent(host)}
+	</div>
+{/snippet}
+
+{#snippet partServer()}
+	<div
+		{...restProps}
+		id={rootId}
+		role="group"
+		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
+		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		class={className ?? ''}
+		data-slider-root="true"
+		data-orientation={orientationProp ?? 'horizontal'}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-invalid={invalid || undefined}
+		data-dragging={draggingIndex !== null || undefined}
+		data-focus-within={focusedIndex !== null || undefined}
+		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

@@ -7,7 +7,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { SEGMENT_EMPTY, localize } from '../../internal/localized-strings.js';
 
 	type TimePickerSegmentProps = Omit<
 		HTMLAttributes<HTMLSpanElement>,
@@ -87,7 +87,7 @@
 		// An empty segment announces a localized "Empty" rather than the raw
 		// visual placeholder ("hh"/"mm"/"ss").
 		if (segment.isPlaceholder) {
-			return resolveLocalizedString(timePicker.locale, 'segment.empty');
+			return localize(timePicker.locale, SEGMENT_EMPTY);
 		}
 		// The dayPeriod segment text already reflects the locale's AM/PM display
 		// strings, while the internal segment value keeps the 'AM'/'PM' tokens.
@@ -370,6 +370,7 @@
 			aria-valuenow={valueNow}
 			aria-label={segmentLabel}
 			aria-readonly={timePicker.isReadOnly || undefined}
+			aria-required={timePicker.isRequired || undefined}
 			aria-disabled={timePicker.isDisabled || undefined}
 			contenteditable={!timePicker.isDisabled && !timePicker.isReadOnly}
 			spellcheck="false"

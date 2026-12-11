@@ -1,4 +1,63 @@
+<script lang="ts" module>
+	import { untrack, type Snippet } from 'svelte';
+	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
+	import type { RadioGroupContext } from '../root/context.svelte.js';
+
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'children',
+		'id',
+		'data-radio-group-label'
+	]);
+
+	/** The element of a label, which gives its id to the group. */
+	class LabelPart extends PlainPart {
+		readonly generatedId: string;
+		readonly group: RadioGroupContext;
+		#registered: string | undefined;
+		#unregister: (() => void) | undefined;
+
+		constructor(
+			props: Record<string | symbol, unknown>,
+			generatedId: string,
+			group: RadioGroupContext
+		) {
+			super(props, OWN_PROPS);
+			this.generatedId = generatedId;
+			this.group = group;
+		}
+
+		attributes(): Attributes {
+			return { id: (this.props.id as string | undefined) ?? this.generatedId };
+		}
+
+		sync() {
+			const id = (this.props.id as string | undefined) ?? this.generatedId;
+			if (id !== this.#registered) {
+				untrack(() => {
+					this.#unregister?.();
+					this.#unregister = this.group.registerLabel(id);
+				});
+				this.#registered = id;
+			}
+			super.sync();
+		}
+
+		connect(element: Element | null) {
+			super.connect(element);
+			if (!element) {
+				this.#unregister?.();
+				this.#unregister = this.#registered = undefined;
+			}
+		}
+	}
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import type { RadioGroupLabelProps } from '../types.js';
 	import { getRadioGroupContext } from '../root/context.svelte.js';
 
@@ -11,12 +70,7 @@
 	 * text near it. It renders a `<span>` and not a `<label>`, because a `<label>` names one
 	 * control.
 	 */
-	let {
-		children,
-		class: className = '',
-		id: idProp,
-		...restProps
-	}: RadioGroupLabelProps = $props();
+	let { ...props }: RadioGroupLabelProps = $props();
 
 	const radioGroup = getRadioGroupContext();
 
@@ -24,14 +78,23 @@
 		throw new Error('RadioGroup.Label must be used within RadioGroup.Root.');
 	}
 
-	const group = radioGroup;
 	const generatedId = $props.id();
-	const id = $derived(idProp ?? generatedId);
+	// svelte-ignore state_referenced_locally
+	const label = new LabelPart(props.valueOf() as Record<string, unknown>, generatedId, radioGroup);
 
-	// The returned unregister runs on destroy, and again whenever the id changes.
-	$effect(() => group.registerLabel(id));
+	// The client renders the label without a spread (see `syncRest`); the server renders the same
+	// attributes with one.
+	const render = BROWSER ? clientLabel : serverLabel;
 </script>
 
-<span {...restProps} {id} class={className} data-radio-group-label="true">
-	{@render children?.()}
-</span>
+{#snippet clientLabel(label: LabelPart)}
+	<span data-radio-group-label="true">{@render syncedContent(label)}</span>
+{/snippet}
+
+{#snippet serverLabel(label: LabelPart)}
+	<span {...label.serverAttributes({ 'data-radio-group-label': 'true' })}
+		>{@render (label.props.children as Snippet | undefined)?.()}</span
+	>
+{/snippet}
+
+{@render render(label)}

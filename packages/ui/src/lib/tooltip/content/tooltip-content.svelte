@@ -1,5 +1,24 @@
+<script lang="ts" module>
+	// The props that the panel renders itself: a prop of the consumer under one of these names
+	// gives way, as it did to the attributes after a spread.
+	const OWN_PROPS = new Set<string | symbol>([
+		'id',
+		'role',
+		'aria-hidden',
+		'data-tooltip-content',
+		'data-state',
+		'data-entering',
+		'data-exiting',
+		'data-placement',
+		'style',
+		'onpointerenter',
+		'onpointerleave'
+	]);
+</script>
+
 <script lang="ts">
 	import { floating, type FloatingAnchor } from '../../primitives/floating.js';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { Portal } from '../../portal/index.js';
@@ -21,7 +40,6 @@
 		boundaryElement = null,
 		followPointer,
 		children,
-		class: className = '',
 		element = $bindable<HTMLDivElement | null>(null),
 		onpointerenter,
 		onpointerleave,
@@ -32,18 +50,39 @@
 
 	let contentRef: HTMLDivElement | null = $state(null);
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('top');
-	// Resolved when the tooltip opens, thus it draws above the topmost dialog of that moment.
-	let zIndex = $state(getFloatingLayerZIndex());
+	// Resolved when the tooltip opens, thus it draws above the topmost dialog of that moment. Written
+	// on the element by hand: a dynamic `style` attribute brings the style runtime of Svelte into
+	// every app with a tooltip, for one property.
+	let zIndex = getFloatingLayerZIndex();
+	let panel: HTMLDivElement | null = null;
+	function applyZIndex() {
+		panel?.style.setProperty('z-index', String(zIndex));
+	}
 	// The last position of the pointer on the trigger, for a panel that follows it. Null while
 	// the pointer was never on the trigger: a keyboard focus opened the tooltip.
 	let pointerPosition = $state<{ x: number; y: number } | null>(null);
 
 	$effect(() => {
 		element = contentRef;
+		panel = contentRef;
+		applyZIndex();
 		ctx.setContentRef(contentRef);
 		return () => {
 			ctx.setContentRef(null);
 		};
+	});
+
+	// The props of the consumer, `class` among them, go to the panel by hand instead of with a
+	// spread: a spread brings a large part of the runtime of Svelte into every app with a tooltip
+	// (see `syncRest`). The panel is new on each open, thus so is the record of what was applied.
+	$effect(() => {
+		const node = contentRef;
+		if (!node) return;
+		const owner: RestOwner = { rest: null };
+		$effect(() => {
+			syncRest(owner, node, restProps, OWN_PROPS);
+		});
+		return () => stopRest(owner);
 	});
 
 	function resolvePlacementSide(value: string) {
@@ -108,6 +147,7 @@
 		{
 			onOpen: () => {
 				zIndex = getFloatingLayerZIndex();
+				applyZIndex();
 			}
 		}
 	);
@@ -116,11 +156,9 @@
 {#if presence.isMounted}
 	<Portal>
 		<div
-			{...restProps}
 			bind:this={contentRef}
 			id={ctx.contentId}
 			role="tooltip"
-			class={className}
 			aria-hidden={ctx.isOpen ? undefined : 'true'}
 			data-tooltip-content="true"
 			data-state={ctx.isOpen ? 'open' : 'closed'}
@@ -138,7 +176,7 @@
 					resolvedPlacement = resolvePlacementSide(finalPlacement);
 				}
 			}}
-			style="position: fixed; z-index: {zIndex};"
+			style="position: fixed;"
 			onpointerenter={handlePointerEnter}
 			onpointerleave={handlePointerLeave}
 		>

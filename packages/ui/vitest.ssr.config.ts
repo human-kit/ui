@@ -8,6 +8,23 @@ export default defineConfig({
 		include: ['src/**/*-ssr.test.ts'],
 		globals: true,
 		environment: 'node',
+		coverage: {
+			provider: 'v8',
+			include: ['src/lib/**/*.{ts,svelte}'],
+			exclude: [
+				'src/lib/**/*.test.ts',
+				'src/lib/**/*-test.svelte',
+				'src/lib/**/*.d.ts',
+				'src/lib/test-utils/**',
+				'src/lib/test-mocks/**'
+			],
+			reporter: ['text-summary', 'json-summary'],
+			reportsDirectory: './coverage-ssr',
+			// The server render of the components, alone: its own floor, not merged with the browser
+			// run. Last measurement in CI (2026-12-07, with the harness sweep): lines 37.2, statements 35.86,
+			// functions 44.18, branches 29.79. Raise the numbers when the coverage rises; never lower them.
+			thresholds: { lines: 37, statements: 35, functions: 44, branches: 29 }
+		},
 		alias: {
 			$lib: resolve(__dirname, './src/lib'),
 			'$app/environment': resolve(__dirname, './src/lib/test-mocks/app-environment.ts'),

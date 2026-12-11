@@ -9,6 +9,7 @@
 		forceMount?: boolean;
 		showControls?: boolean;
 		applyChanges?: boolean;
+		triggerProps?: Record<string, unknown>;
 	};
 
 	let {
@@ -18,7 +19,8 @@
 		disabled = false,
 		forceMount = false,
 		showControls = false,
-		applyChanges = true
+		applyChanges = true,
+		triggerProps = {}
 	}: CollapsibleTestProps = $props();
 
 	let currentOpen = $state((() => open)());
@@ -33,7 +35,7 @@
 </script>
 
 {#snippet collapsibleParts()}
-	<Collapsible.Trigger data-testid="trigger">Details</Collapsible.Trigger>
+	<Collapsible.Trigger {...triggerProps} data-testid="trigger">Details</Collapsible.Trigger>
 	<Collapsible.Panel {forceMount} data-testid="panel">Panel content</Collapsible.Panel>
 {/snippet}
 

@@ -1,10 +1,25 @@
+<script lang="ts" module>
+	// The attributes that the root renders itself: a prop of the same name does not replace them.
+	const OWN_PROPS: ReadonlySet<string | symbol> = new Set([
+		'data-select',
+		'data-state',
+		'data-disabled',
+		'data-readonly',
+		'data-required',
+		'data-invalid',
+		'data-focus-within',
+		'data-focus-visible'
+	]);
+</script>
+
 <script lang="ts" generics="T extends object = object">
 	import { untrack } from 'svelte';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
+	import { BROWSER } from 'esm-env';
+	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
+	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { dev } from '../../internal/environment.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { SELECT_PLACEHOLDER, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import {
 		focusWithModality,
@@ -13,6 +28,8 @@
 	} from '../../primitives/input-modality.js';
 	import type { SelectRootProps } from '../types.js';
 	import {
+		readSelectItemKey,
+		readSelectItemText,
 		setSelectContext,
 		type SelectChangeReason,
 		type SelectCloseReason,
@@ -59,7 +76,7 @@
 	}: SelectRootProps<T> = $props();
 
 	const localeContext = getLocaleContext();
-	const localeStore = localeContext?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = localeContext?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const triggerId = `select-trigger-${instanceId}`;
@@ -76,12 +93,22 @@
 
 	// The text of every option that was ever in the DOM. A closed popover has no options in
 	// it, and the trigger still has to show what is selected.
-	const itemLabels = new SvelteMap<SelectKey, string>();
-	const resolvedDisabledKeys = new SvelteSet<SelectKey>();
+	const itemLabels = new VersionedMap<SelectKey, string>();
+	const resolvedDisabledKeys = new VersionedSet<SelectKey>();
 
+	// The props of the consumer go to the element by hand instead of with a spread (see
+	// `syncRest`), from the effect that hands the element over.
+	const rest: RestOwner = { rest: null };
 	$effect(() => {
 		element = rootRef;
+		if (rootRef) syncRest(rest, rootRef, restProps, OWN_PROPS);
 	});
+
+	// The setter of `bind:this`: an element that goes away takes what was applied with it.
+	function bindRoot(node: HTMLDivElement | null) {
+		rootRef = node;
+		if (!node) stopRest(rest);
+	}
 
 	$effect(() => {
 		const keys = disabledKeys ? Array.from(disabledKeys) : [];
@@ -92,9 +119,7 @@
 	});
 
 	const effectiveCloseOnSelect = $derived(closeOnSelect ?? selectionMode === 'single');
-	const resolvedPlaceholder = $derived(
-		placeholder ?? resolveLocalizedString($localeStore, 'select.placeholder')
-	);
+	const resolvedPlaceholder = $derived(placeholder ?? localize($localeStore, SELECT_PLACEHOLDER));
 
 	if (dev) {
 		$effect(() => {
@@ -141,27 +166,12 @@
 		});
 	});
 
-	function isItemRecord(item: unknown): item is Record<string, unknown> {
-		return typeof item === 'object' && item !== null;
-	}
-
 	function getItemKey(item: T): SelectKey | undefined {
-		if (!isItemRecord(item)) return undefined;
-		const id = item.id;
-		if (typeof id === 'string' || typeof id === 'number') return id;
-		const itemValue = item.value;
-		if (typeof itemValue === 'string' || typeof itemValue === 'number') return itemValue;
-		return undefined;
+		return readSelectItemKey(item);
 	}
 
 	function getItemText(item: T): string | undefined {
-		if (!isItemRecord(item)) return undefined;
-		for (const field of ['textValue', 'label', 'name']) {
-			const text = item[field];
-			if (typeof text === 'string') return text;
-		}
-		const key = getItemKey(item);
-		return key === undefined ? undefined : String(key);
+		return readSelectItemText(item);
 	}
 
 	const orderedKeys = $derived(
@@ -474,21 +484,47 @@
 
 	setSelectContext(ctx);
 	context = ctx;
+
+	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = BROWSER ? rootClient : rootServer;
 </script>
 
-<div
-	{...restProps}
-	bind:this={rootRef}
-	class={className}
-	data-select
-	data-state={currentIsOpen ? 'open' : 'closed'}
-	data-disabled={disabled || undefined}
-	data-readonly={readonly || undefined}
-	data-required={required || undefined}
-	data-invalid={invalid || undefined}
-	data-focus-within={focusWithin || undefined}
-	data-focus-visible={focusVisible || undefined}
->
+{#snippet rootClient()}
+	<div
+		bind:this={() => rootRef, bindRoot}
+		class={className}
+		data-select
+		data-state={currentIsOpen ? 'open' : 'closed'}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-required={required || undefined}
+		data-invalid={invalid || undefined}
+		data-focus-within={focusWithin || undefined}
+		data-focus-visible={focusVisible || undefined}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+{#snippet rootServer()}
+	<div
+		{...restProps}
+		class={className}
+		data-select
+		data-state={currentIsOpen ? 'open' : 'closed'}
+		data-disabled={disabled || undefined}
+		data-readonly={readonly || undefined}
+		data-required={required || undefined}
+		data-invalid={invalid || undefined}
+		data-focus-within={focusWithin || undefined}
+		data-focus-visible={focusVisible || undefined}
+	>
+		{@render content()}
+	</div>
+{/snippet}
+
+<!-- The children and the native control, in the root element of the client or of the server. -->
+{#snippet content()}
 	{#if children}
 		{@render children()}
 	{/if}
@@ -541,4 +577,6 @@
 			</select>
 		{/if}
 	</div>
-</div>
+{/snippet}
+
+{@render render()}

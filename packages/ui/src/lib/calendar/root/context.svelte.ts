@@ -5,6 +5,7 @@
  * by a version signal + reassignment — so plain Map/Set is intentional and correct.
  */
 import { getContext, setContext } from 'svelte';
+import { getSystemLocale } from '../../internal/intl-cache.js';
 import { asCommand } from '../../internal/as-command.js';
 import {
 	addDays,
@@ -120,7 +121,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	const initialSelectionMode = options.selectionMode ?? 'single';
 	const initialVisibleMonths = Math.max(1, options.visibleMonths ?? 1);
 	const initialShowOutsideDays = options.showOutsideDays ?? false;
-	const initialLocale = options.locale ?? Intl.DateTimeFormat().resolvedOptions().locale;
+	const initialLocale = options.locale ?? getSystemLocale();
 	const initialFirstDayOfWeek = options.firstDayOfWeek;
 	const initialMonthHeadingStyle = options.monthHeadingStyle ?? 'composed';
 	const initialUnavailableFn = options.isDateUnavailable;
@@ -374,7 +375,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		const nextSelectionMode = next.selectionMode ?? 'single';
 		const nextVisibleMonths = Math.max(1, next.visibleMonths ?? 1);
 		const nextShowOutsideDays = next.showOutsideDays ?? false;
-		const nextLocale = next.locale ?? Intl.DateTimeFormat().resolvedOptions().locale;
+		const nextLocale = next.locale ?? getSystemLocale();
 		const nextFirstDayOfWeek = next.firstDayOfWeek;
 		const nextMonthHeadingStyle = next.monthHeadingStyle ?? 'composed';
 		const nextUnavailableFn = next.isDateUnavailable;

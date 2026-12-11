@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import ToggleUncontrolledTest from './toggle-uncontrolled-test.svelte';
+import ToggleSelectedTest from './toggle-selected-test.svelte';
 
 function getToggleTag(source: string) {
 	const markerIndex = source.indexOf('data-toggle-root="true"');
@@ -29,5 +30,10 @@ describe('Toggle SSR', () => {
 
 		expect(toggle).toContain('aria-pressed="false"');
 		expect(toggle).toContain('data-unselected="true"');
+	});
+
+	it('renders a selected state that the parent passes', () => {
+		const { body } = render(ToggleSelectedTest);
+		expect(getToggleTag(body)).toContain('aria-pressed="true"');
 	});
 });

@@ -1,5 +1,4 @@
 import { getContext, setContext } from 'svelte';
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
 
 export type TabsValue = string | number;
@@ -109,10 +108,24 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 	let layoutEpoch = $state(0);
 	let shouldSelectFirstOnRegister = options.initialValue === undefined;
 
-	const disabledKeys = new SvelteSet<TabsValue>(options.disabledKeys ?? []);
-	const tabs = new SvelteMap<TabsValue, TabsTabRegistration>();
-	const panels = new SvelteMap<TabsValue, TabsPanelRegistration>();
-	const tabOrder = $state<TabsValue[]>([]);
+	// Plain collections and two signals that count their changes: `tabsVersion` for a tab that
+	// comes, goes or changes `disabled` (or for the disabled keys), `elementsVersion` for the
+	// element of a tab, which only the order of the tabs and the indicator read. The reactive
+	// collections of Svelte cost a signal per key and their code in the bundle; a `$state` array
+	// is a deep proxy.
+	/* eslint-disable svelte/prefer-svelte-reactivity -- tracked by the versions. */
+	const disabledKeys = new Set<TabsValue>(options.disabledKeys);
+	const tabs = new Map<TabsValue, TabsTabRegistration>();
+	const panels = new Map<TabsValue, TabsPanelRegistration>();
+	/* eslint-enable svelte/prefer-svelte-reactivity */
+	const tabOrder: TabsValue[] = [];
+	let tabsVersion = $state(0);
+	let elementsVersion = $state(0);
+
+	function readOrder(): TabsValue[] {
+		void tabsVersion;
+		return tabOrder;
+	}
 
 	function getTabId(value: TabsValue) {
 		return `${options.instanceId}-tab-${normalizeIdSegment(value)}`;
@@ -123,6 +136,7 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 	}
 
 	function isValueDisabled(value: TabsValue) {
+		void tabsVersion;
 		const tab = tabs.get(value);
 		return Boolean(tab?.isDisabled || disabledKeys.has(value));
 	}
@@ -131,7 +145,8 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 		const connected: { value: TabsValue; element: HTMLButtonElement }[] = [];
 		const detachedValues: TabsValue[] = [];
 
-		for (const value of tabOrder) {
+		void elementsVersion;
+		for (const value of readOrder()) {
 			const element = tabs.get(value)?.element;
 			if (element?.isConnected) {
 				connected.push({ value, element });
@@ -258,16 +273,27 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 		value: TabsValue,
 		tabOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null } = {}
 	) {
-		const hadTab = tabs.has(value);
-		if (!hadTab) {
-			tabOrder.push(value);
+		const existing = tabs.get(value);
+		const hadTab = existing !== undefined;
+		const isDisabledNext = Boolean(tabOptions.isDisabled);
+		// A tab registers again when its element arrives. Then only the element changes: the ids
+		// stay, and the selection has nothing to reconcile. The map still changes, for the
+		// indicator, which measures the element of the selected tab.
+		if (existing !== undefined && existing.isDisabled === isDisabledNext) {
+			if ((existing.element ?? null) !== (tabOptions.element ?? null)) {
+				existing.element = tabOptions.element;
+				elementsVersion += 1;
+			}
+			return;
 		}
+		if (!hadTab) tabOrder.push(value);
+		tabsVersion += 1;
 
 		tabs.set(value, {
 			value,
 			id: getTabId(value),
 			panelId: getPanelId(value),
-			isDisabled: Boolean(tabOptions.isDisabled),
+			isDisabled: isDisabledNext,
 			element: tabOptions.element
 		});
 
@@ -278,9 +304,8 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 		const wasSelected = selectedValue !== null && valuesMatch(selectedValue, value);
 		tabs.delete(value);
 		const index = tabOrder.findIndex((tabValue) => valuesMatch(tabValue, value));
-		if (index >= 0) {
-			tabOrder.splice(index, 1);
-		}
+		if (index >= 0) tabOrder.splice(index, 1);
+		tabsVersion += 1;
 		if (valuesMatch(focusedValue, value)) {
 			focusedValue = null;
 		}
@@ -299,6 +324,11 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 	}
 
 	function registerPanel(value: TabsValue, element?: HTMLDivElement | null) {
+		const existing = panels.get(value);
+		if (existing !== undefined) {
+			existing.element = element;
+			return;
+		}
 		panels.set(value, {
 			value,
 			id: getPanelId(value),
@@ -335,9 +365,13 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 	}
 
 	function setDisabledKeys(values?: Iterable<TabsValue>) {
-		disabledKeys.clear();
-		for (const value of values ?? []) {
-			disabledKeys.add(value);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a copy to compare.
+		const next = new Set(values);
+		// The root sets them at mount: the same keys must not make every tab render again.
+		if (next.size !== disabledKeys.size || [...next].some((value) => !disabledKeys.has(value))) {
+			disabledKeys.clear();
+			for (const value of next) disabledKeys.add(value);
+			tabsVersion += 1;
 		}
 		reconcileSelection();
 	}
@@ -386,6 +420,8 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 	}
 
 	function getSelectedTab() {
+		void tabsVersion;
+		void elementsVersion;
 		return selectedValue === null ? undefined : tabs.get(selectedValue);
 	}
 
@@ -419,7 +455,10 @@ export function createTabsContext(options: CreateTabsContextOptions): TabsContex
 		get layoutEpoch() {
 			return layoutEpoch;
 		},
-		disabledKeys,
+		get disabledKeys() {
+			void tabsVersion;
+			return disabledKeys;
+		},
 		getTabId,
 		getPanelId,
 		registerTab: asCommand(registerTab),

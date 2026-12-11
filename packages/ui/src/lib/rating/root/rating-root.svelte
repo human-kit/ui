@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { readable } from 'svelte/store';
 	import { dev } from '../../internal/environment.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import {
+		RATING_EMPTY,
+		RATING_LABEL,
+		RATING_VALUE_TEXT,
+		localize
+	} from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
@@ -16,6 +20,7 @@
 	import { setRatingContext, type RatingChangeDetails, type RatingContext } from './context.js';
 	import {
 		getRatingItemFill,
+		getRatingValueFromItems,
 		getRatingValueFromPointer,
 		normalizeRatingCount,
 		normalizeRatingPrecision,
@@ -64,7 +69,7 @@
 		...restProps
 	}: RatingRootProps = $props();
 
-	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
+	const localeStore = getLocaleContext()?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `rating-${instanceId}`;
@@ -144,8 +149,8 @@
 	// --- Text ---------------------------------------------------------------------------------
 
 	function defaultValueText(val: number): string {
-		if (val === 0) return resolveLocalizedString(resolvedLocale, 'rating.empty');
-		return resolveLocalizedString(resolvedLocale, 'rating.valueText', {
+		if (val === 0) return localize(resolvedLocale, RATING_EMPTY);
+		return localize(resolvedLocale, RATING_VALUE_TEXT, {
 			value: val,
 			count: resolvedCount
 		});
@@ -157,7 +162,7 @@
 
 	function itemLabelOf(val: number): string {
 		if (getItemLabel) return getItemLabel(val, resolvedCount);
-		return resolveLocalizedString(resolvedLocale, 'rating.valueText', {
+		return localize(resolvedLocale, RATING_VALUE_TEXT, {
 			value: val,
 			count: resolvedCount
 		});
@@ -177,10 +182,44 @@
 		return snapRatingValue(itemValue - 1 + inside, resolvedCount, resolvedPrecision);
 	}
 
+	// A press starts a drag: the value follows the pointer across the items until the release.
+	// Like a slider drag, each change reports `onChange`, and the release reports `onChangeEnd`
+	// one time. The listeners sit on the root for the drag alone, not on each item.
+	let dragPointerId: number | null = null;
+	let dragChanged = false;
+	let dragReason: RatingChangeDetails['reason'] = 'pointer';
+	// The value of the position of the press. The moves of a tap stay on it, and they must not
+	// undo the clear of the press: the drag starts at the first move to another value.
+	let dragStartValue = 0;
+	let dragMoved = false;
+
+	// The item rects are read at each move, not one time at the press: a value text beside the
+	// items, like `Rating.Output`, changes its width with the value and moves them.
+	function readItemRects(): DOMRect[] {
+		const rects: DOMRect[] = [];
+		for (let index = 0; index < resolvedCount; index += 1) {
+			const node = items.get(index)?.elementRef();
+			if (!node) break;
+			rects.push(node.getBoundingClientRect());
+		}
+		return rects;
+	}
+
+	function dragValueAt(clientX: number): number {
+		return getRatingValueFromItems(clientX, readItemRects(), {
+			precision: resolvedPrecision,
+			rtl,
+			// Past the start of the row the value is the lowest one the arrows reach.
+			lowest: allowClear ? 0 : resolvedPrecision
+		});
+	}
+
 	function pressItem(itemValue: number, event: PointerEvent) {
 		if (disabled || readonly || event.button !== 0) return;
 		const target = event.currentTarget;
 		if (!(target instanceof HTMLElement)) return;
+		// A press while a drag is open means its release never came.
+		stopDrag();
 
 		// The press must not select the text beside the items, and the focus below must carry the
 		// pointer modality: a press shows no focus ring.
@@ -192,11 +231,77 @@
 		const cleared = allowClear && next === currentValue;
 		const reason = cleared ? 'clear' : 'pointer';
 		const changed = setValue(cleared ? 0 : next, { reason, event });
-		// The preview follows a pointer that can rest on the items. A finger cannot, and the leave
-		// that would end the preview does not come from each browser.
-		hoverValue = event.pointerType === 'touch' ? null : cleared ? 0 : next;
+		hoverValue = cleared ? 0 : next;
 		focusValue(cleared ? 0 : next, 'pointer');
+
+		dragPointerId = event.pointerId;
+		dragChanged = changed;
+		dragReason = reason;
+		dragMoved = false;
+		dragStartValue = dragValueAt(event.clientX);
+		// A finger sends its moves to the item it pressed; the capture on the root does the same
+		// for a mouse that leaves the items. Synthetic events cannot be captured.
+		try {
+			rootRef?.setPointerCapture(event.pointerId);
+		} catch {
+			// The moves still bubble to the root.
+		}
+		rootRef?.addEventListener('pointermove', handleDragMove);
+		rootRef?.addEventListener('pointerup', handleDragEnd);
+		rootRef?.addEventListener('pointercancel', handleDragEnd);
+		rootRef?.addEventListener('lostpointercapture', handleLostCapture);
+	}
+
+	// The item that a finger pressed loses its implicit capture to the root, and that loss
+	// bubbles here too: only the loss of the root ends the drag.
+	function handleLostCapture(event: PointerEvent) {
+		if (event.target === rootRef) handleDragEnd(event);
+	}
+
+	function handleDragMove(event: PointerEvent) {
+		if (event.pointerId !== dragPointerId) return;
+		const next = dragValueAt(event.clientX);
+		if (!dragMoved) {
+			if (next === dragStartValue) return;
+			dragMoved = true;
+		}
+		hoverValue = next;
+		if (setValue(next, { reason: next === 0 ? 'clear' : 'pointer', event })) {
+			dragChanged = true;
+			dragReason = next === 0 ? 'clear' : 'pointer';
+		}
+	}
+
+	function handleDragEnd(event: PointerEvent) {
+		if (event.pointerId !== dragPointerId) return;
+		const changed = dragChanged;
+		const reason = dragReason;
+		stopDrag();
+		// The preview follows a pointer that can rest on the items. A finger cannot, and the leave
+		// that would end the preview does not come from each browser. A cancel ends it for all.
+		if (event.type === 'pointercancel' || event.pointerType === 'touch') hoverValue = null;
+		// In a radio group the focus follows the value.
+		if (isRadioGroup) focusValue(currentValue, 'pointer');
 		if (changed) commitValue({ reason, event });
+	}
+
+	function stopDrag() {
+		if (dragPointerId === null) return;
+		if (rootRef) {
+			rootRef.removeEventListener('pointermove', handleDragMove);
+			rootRef.removeEventListener('pointerup', handleDragEnd);
+			rootRef.removeEventListener('pointercancel', handleDragEnd);
+			rootRef.removeEventListener('lostpointercapture', handleLostCapture);
+			if (rootRef.hasPointerCapture?.(dragPointerId)) {
+				try {
+					rootRef.releasePointerCapture(dragPointerId);
+				} catch {
+					// The capture is gone already.
+				}
+			}
+		}
+		dragPointerId = null;
+		dragChanged = false;
 	}
 
 	function setHoverValue(next: number | null) {
@@ -211,13 +316,17 @@
 		hoverValue = null;
 	}
 
+	// A disabled or read-only rating ends its drag and its preview; an unmount ends the drag.
 	$effect(() => {
-		if (!disabled && !readonly) return;
-		hoverValue = null;
-		if (disabled) {
-			focusedIndex = null;
-			focusVisible = false;
+		if (disabled || readonly) {
+			untrack(stopDrag);
+			hoverValue = null;
+			if (disabled) {
+				focusedIndex = null;
+				focusVisible = false;
+			}
 		}
+		return () => untrack(stopDrag);
 	});
 
 	// --- Focus --------------------------------------------------------------------------------
@@ -448,7 +557,7 @@
 	setRatingContext(ratingContext);
 	context = ratingContext;
 
-	const defaultLabel = $derived(resolveLocalizedString(resolvedLocale, 'rating.label'));
+	const defaultLabel = $derived(localize(resolvedLocale, RATING_LABEL));
 	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
 	const sliderTabIndex = $derived(isRadioGroup || disabled ? undefined : 0);
 	const inlineStyle = $derived(

@@ -13,9 +13,15 @@ export type ProgressRootProps = Omit<
 	 * the task runs, and its end is not known. A value out of the range is held at the near end.
 	 */
 	value: number | null;
-	/** The value at the start of the task. */
+	/**
+	 * The value at the start of the task.
+	 * @default 0
+	 */
 	min?: number;
-	/** The value at the end of the task. The progress is complete when the value reaches it. */
+	/**
+	 * The value at the end of the task. The progress is complete when the value reaches it.
+	 * @default 100
+	 */
 	max?: number;
 	/**
 	 * The format of the value as text. Without it, the text is the position in the range as a
@@ -35,6 +41,7 @@ export type ProgressRootProps = Omit<
 	/**
 	 * The direction of the bar. It sets `data-orientation` for your styles, and it tells the
 	 * indicator which side to fill from.
+	 * @default 'horizontal'
 	 */
 	orientation?: ProgressOrientation;
 	/** The parts of the progress bar. */

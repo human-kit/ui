@@ -33,15 +33,25 @@ export type RadioGroupRootProps = Omit<
 	name?: string;
 	/** The id of the form of the hidden inputs. */
 	form?: string;
-	/** Disables each radio in the group. */
+	/**
+	 * Disables each radio in the group.
+	 * @default false
+	 */
 	disabled?: boolean;
-	/** Shows the value of the group, and refuses each change from the user. */
+	/**
+	 * Shows the value of the group, and refuses each change from the user.
+	 * @default false
+	 */
 	readonly?: boolean;
-	/** Marks the group with `aria-required`, and marks each hidden input as required. */
+	/**
+	 * Marks the group with `aria-required`, and marks each hidden input as required.
+	 * @default false
+	 */
 	required?: boolean;
 	/**
 	 * The orientation of the layout. It sets `aria-orientation` and `data-orientation`, and it
 	 * chooses the arrow keys that move the focus.
+	 * @default 'vertical'
 	 */
 	orientation?: RadioGroupOrientation;
 	/** The radios of the group. */

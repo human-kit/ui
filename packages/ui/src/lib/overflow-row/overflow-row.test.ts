@@ -161,6 +161,67 @@ describe('OverflowRow', () => {
 			expect(list().querySelector('[data-testid="overflow"]')).toBeNull();
 		});
 
+		it('keeps the same indicator node when the items change', async () => {
+			const { container, rerender } = render(OverflowRowTest, { width: 120 });
+			const list = () =>
+				container.querySelector('[role="list"][aria-label="Selected values"]') as HTMLElement;
+
+			await vi.waitFor(() => {
+				expect(list().querySelector('[data-testid="overflow"]')).not.toBeNull();
+			});
+			const chip = list().querySelector('[data-testid="overflow"]');
+			const visibleBefore = list().querySelectorAll('[data-tag-id]').length;
+
+			// Record every node the row loses or gains while the items change.
+			const removed: Node[] = [];
+			const added: Node[] = [];
+			const observer = new MutationObserver((records) => {
+				for (const record of records) {
+					removed.push(...record.removedNodes);
+					added.push(...record.addedNodes);
+				}
+			});
+			observer.observe(list(), { childList: true });
+
+			try {
+				for (const extra of ['fig', 'grape', 'honeydew']) {
+					await rerender({
+						items: [
+							...ALL.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) })),
+							{ id: extra, label: extra }
+						]
+					});
+					await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+					expect(list().querySelector('[data-testid="overflow"]')).toBe(chip);
+					expect(chip?.textContent).toBe(`+${ALL.length + 1 - visibleBefore}`);
+				}
+			} finally {
+				observer.disconnect();
+			}
+
+			// No pass rendered every item: the row never gained an item, nor lost the chip.
+			expect(removed).not.toContain(chip);
+			expect(added.filter((node) => node instanceof HTMLElement && node.dataset.tagId)).toEqual([]);
+		});
+
+		it('hides an item until the mirror has measured it', async () => {
+			const { container, rerender } = render(OverflowRowTest, { width: 1000 });
+			const list = () =>
+				container.querySelector('[role="list"][aria-label="Selected values"]') as HTMLElement;
+
+			await vi.waitFor(() => {
+				expect(list().querySelectorAll('[data-tag-id]').length).toBe(ALL.length);
+			});
+			// A new item that fits still shows once it has a width.
+			await rerender({
+				items: [...ALL, 'fig'].map((id) => ({ id, label: id }))
+			});
+			await vi.waitFor(() => {
+				expect(list().querySelectorAll('[data-tag-id]').length).toBe(ALL.length + 1);
+				expect(list().querySelector('[data-testid="overflow"]')).toBeNull();
+			});
+		});
+
 		it('replicates the inline `style` onto the mirror so it affects measurement', async () => {
 			// A huge inline gap makes the real row overflow at width 1000. The mirror
 			// only sees that gap if the consumer's inline style is copied onto it —

@@ -23,7 +23,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { SEGMENT_EMPTY, localize } from '../../internal/localized-strings.js';
 
 	type DatePickerSegmentProps = Omit<
 		HTMLAttributes<HTMLSpanElement>,
@@ -93,7 +93,7 @@
 		// An empty segment announces a localized "Empty" rather than the raw
 		// visual placeholder ("dd"/"mm"/"yyyy").
 		if (segment.isPlaceholder) {
-			return resolveLocalizedString(datePicker.locale, 'segment.empty');
+			return localize(datePicker.locale, SEGMENT_EMPTY);
 		}
 		if (segment.type === 'month' && currentNumericValue) {
 			const monthLabel = getMonthFormatter(datePicker.locale).format(

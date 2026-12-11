@@ -1,6 +1,12 @@
+<script lang="ts" module>
+	import { writeBindable } from '../../primitives/bindable.js';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import { serverButton } from '../root/server-parts.svelte';
+	import { ToastButtonPart } from '../root/toast-button.svelte.js';
+</script>
+
 <script lang="ts">
-	import { ButtonRoot } from '../../button/index.js';
-	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
+	import { BROWSER } from 'esm-env';
 	import { useToastContext } from '../root/context.js';
 	import type { ToastCloseProps } from '../types.js';
 
@@ -10,32 +16,40 @@
 	 * Put it outside `Toast.Content`, thus the announcement of the toast does not read it. Give
 	 * it a name, in its text or in `aria-label`. A swipe never starts on it.
 	 */
-	let {
-		children,
-		class: className = '',
-		element = $bindable<HTMLButtonElement | null>(null),
-		onclick,
-		...restProps
-	}: ToastCloseProps = $props();
+	// `element` is named only to declare it bindable: `writeBindable` writes the binding.
+	let { element = $bindable(), ...props }: ToastCloseProps = $props();
 
 	const ctx = useToastContext('Toast.Close');
-	const swipeIgnore = { [SWIPE_IGNORE_ATTRIBUTE]: '' };
-
-	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) {
-		onclick?.(event);
-		if (event.defaultPrevented) return;
-		ctx.close();
-	}
+	// svelte-ignore state_referenced_locally
+	const own = props.valueOf() as Record<string | symbol, unknown>;
+	const part = new ToastButtonPart(
+		own,
+		'data-toast-close',
+		[],
+		() => ctx.close(),
+		(node) => writeBindable(own, 'element', node)
+	);
+	const render = BROWSER ? clientButton : serverButton;
 </script>
 
-<ButtonRoot
-	{...restProps}
-	{...swipeIgnore}
-	bind:element
-	class={className}
-	type="button"
-	data-toast-close="true"
-	onclick={handleClick}
->
-	{@render children?.()}
-</ButtonRoot>
+{#snippet clientButton(part: ToastButtonPart)}
+	<button
+		type="button"
+		data-button-root="true"
+		data-toast-close="true"
+		data-hk-swipe-ignore=""
+		onclick={part.handleEvent}
+		onkeydown={part.handleEvent}
+		onkeyup={part.handleEvent}
+		onpointerdown={part.handleEvent}
+		onpointerup={part.handleEvent}
+		onpointerover={part.handleEvent}
+		onpointerout={part.handleEvent}
+		onmousedown={part.handleEvent}
+		onmouseup={part.handleEvent}
+		onfocusin={part.handleEvent}
+		onfocusout={part.handleEvent}>{@render syncedContent(part)}</button
+	>
+{/snippet}
+
+{@render render(part)}

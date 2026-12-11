@@ -126,6 +126,29 @@ export function useSelectContext(part: string): SelectContext {
 	return ctx;
 }
 
+/** The key of an item from `items`: its `id`, else its `value`. */
+export function readSelectItemKey(item: unknown): SelectKey | undefined {
+	if (typeof item !== 'object' || item === null) return undefined;
+	const record = item as Record<string, unknown>;
+	const id = record.id;
+	if (typeof id === 'string' || typeof id === 'number') return id;
+	const itemValue = record.value;
+	if (typeof itemValue === 'string' || typeof itemValue === 'number') return itemValue;
+	return undefined;
+}
+
+/** The text of an item from `items`: `textValue`, `label` or `name`, else its key. */
+export function readSelectItemText(item: unknown): string | undefined {
+	if (typeof item !== 'object' || item === null) return undefined;
+	const record = item as Record<string, unknown>;
+	for (const field of ['textValue', 'label', 'name']) {
+		const text = record[field];
+		if (typeof text === 'string') return text;
+	}
+	const key = readSelectItemKey(item);
+	return key === undefined ? undefined : String(key);
+}
+
 /**
  * A deterministic DOM id for an option. A key can hold characters that are not safe in an id
  * reference, so it is sanitized first.

@@ -27,6 +27,7 @@ export type AccordionRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'
 	 * it reports only through `onChange`. Thus the parent can refuse a change: the parent does not
 	 * send the new value down. The default is off, because `bind:value` is the usual case and it
 	 * needs the write-back.
+	 * @default false
 	 */
 	controlledValue?: boolean;
 	/**
@@ -37,15 +38,28 @@ export type AccordionRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'
 	/**
 	 * The number of panels that can be open together: one with `'single'`, or more than one with
 	 * `'multiple'`.
+	 * @default 'single'
 	 */
 	selectionMode?: AccordionSelectionMode;
-	/** Disables every item in the accordion. */
+	/**
+	 * Disables every item in the accordion.
+	 * @default false
+	 */
 	disabled?: boolean;
-	/** The axis of the arrow keys between the triggers. */
+	/**
+	 * The axis of the arrow keys between the triggers.
+	 * @default 'vertical'
+	 */
 	orientation?: AccordionOrientation;
-	/** Keeps one panel open at all times. */
+	/**
+	 * Keeps one panel open at all times.
+	 * @default false
+	 */
 	disallowEmptySelection?: boolean;
-	/** At the first trigger and at the last trigger, the focus goes to the opposite end. */
+	/**
+	 * At the first trigger and at the last trigger, the focus goes to the opposite end.
+	 * @default true
+	 */
 	loop?: boolean;
 	children?: Snippet;
 	class?: string;
@@ -61,7 +75,10 @@ export type AccordionItemProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'
 	 * The unique value of the item. The Header, the Trigger, and the Panel read it from the context.
 	 */
 	value: AccordionValue;
-	/** Disables this item only. */
+	/**
+	 * Disables this item only.
+	 * @default false
+	 */
 	disabled?: boolean;
 	children?: Snippet;
 	class?: string;
@@ -73,7 +90,10 @@ export type AccordionHeaderProps = Omit<
 	HTMLAttributes<HTMLHeadingElement>,
 	'children' | 'class'
 > & {
-	/** The heading level of the element, to agree with the headings around it. */
+	/**
+	 * The heading level of the element, to agree with the headings around it.
+	 * @default 3
+	 */
 	level?: 1 | 2 | 3 | 4 | 5 | 6;
 	children?: Snippet;
 	class?: string;
@@ -98,12 +118,14 @@ export type AccordionPanelProps = Omit<
 	/**
 	 * Keep the closed panel in the DOM, and hidden. Without it, the panel leaves the DOM after the
 	 * exit animation.
+	 * @default false
 	 */
 	forceMount?: boolean;
 	/**
 	 * Makes the panel a `role="region"` landmark. The default is `true`. In an accordion with many
 	 * items, set it to `false`. Above approximately six panels, the APG recommends no `region`,
 	 * because too many landmarks make the landmark list difficult to use.
+	 * @default true
 	 */
 	region?: boolean;
 	children?: Snippet;

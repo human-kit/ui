@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { getDateTimeFormat } from '../../internal/intl-cache.js';
 	import type { TimePickerOpenChangeDetails, TimePickerOpenChangeReason } from './context.js';
 	import { setTimePickerContext, type TimePickerContext } from './context.js';
 	import { createTimeSelectionState } from '../../clock/root/create-time-selection-state.svelte.js';
+	import type { WheelSelection } from '../../clock/root/wheel-selection.js';
 	import {
 		adjustSegmentWithStep,
 		buildTimePickerSegments,
@@ -93,6 +95,9 @@
 		dayPeriod: null
 	};
 
+	// The wheel, built by `TimePicker.Clock` (see `installWheel`).
+	let wheel: WheelSelection | null = null;
+
 	const timeSelection = createTimeSelectionState({
 		value: () => value,
 		defaultValue: () => defaultValue,
@@ -127,15 +132,14 @@
 		}
 	});
 
-	const segmentFormatter = $derived.by(
-		() =>
-			new Intl.DateTimeFormat(timeSelection.locale, {
-				hour: 'numeric',
-				minute: granularity !== 'hour' ? '2-digit' : undefined,
-				second: granularity === 'second' ? '2-digit' : undefined,
-				hourCycle: timeSelection.hourCycle === 12 ? 'h12' : 'h23',
-				timeZone: 'UTC'
-			})
+	const segmentFormatter = $derived.by(() =>
+		getDateTimeFormat(timeSelection.locale, {
+			hour: 'numeric',
+			minute: granularity !== 'hour' ? '2-digit' : undefined,
+			second: granularity === 'second' ? '2-digit' : undefined,
+			hourCycle: timeSelection.hourCycle === 12 ? 'h12' : 'h23',
+			timeZone: 'UTC'
+		})
 	);
 
 	const segments = $derived.by(() =>
@@ -333,6 +337,16 @@
 		return false;
 	}
 
+	function focusFirstSegment(): boolean {
+		for (const segmentType of segmentOrder) {
+			const ref = segmentRefs[segmentType];
+			if (!ref || !ref.isConnected) continue;
+			ref.focus();
+			return true;
+		}
+		return false;
+	}
+
 	function focusLastSegment(): boolean {
 		for (let cursor = segmentOrder.length - 1; cursor >= 0; cursor -= 1) {
 			const segmentType = segmentOrder[cursor];
@@ -419,10 +433,12 @@
 		focusNextPlaceholderOrLastSegment,
 		focusNextSegment,
 		focusPreviousSegment,
+		focusFirstSegment,
 		focusLastSegment,
-		selectWheelValue: timeSelection.selectWheelValue,
+		selectWheelValue: (type, value) => wheel?.selectWheelValue(type, value),
 		getSelectedWheelValue: timeSelection.getSelectedWheelValue,
-		getWheelOptions: timeSelection.getWheelOptions
+		getWheelOptions: (type) => wheel?.getWheelOptions(type) ?? [],
+		installWheel: (create) => (wheel ??= create(timeSelection))
 	};
 
 	setTimePickerContext(context);

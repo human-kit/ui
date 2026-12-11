@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { readable } from 'svelte/store';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { resolveLocalizedString } from '../../internal/localized-strings.js';
+	import { COLOR_PICKER_SWATCHES, localize } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
@@ -34,7 +34,7 @@
 	const swatches = new SvelteMap<number, SwatchRegistration>();
 
 	const listId = $derived(ctx.getPartId('swatches'));
-	const defaultLabel = $derived(resolveLocalizedString($localeStore, 'colorPicker.swatches'));
+	const defaultLabel = $derived(localize($localeStore, COLOR_PICKER_SWATCHES));
 
 	$effect(() => {
 		element = listRef;

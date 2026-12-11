@@ -31,6 +31,10 @@
 		 * at the end with how many are hidden (plus `visible`/`total`, so the consumer
 		 * can e.g. show a summary when nothing fits). Without `overflow`, every item
 		 * renders and wrapping is left to the consumer's styles.
+		 *
+		 * Before the first measure, the component also makes a hidden copy of this snippet for
+		 * each possible count. An inline script shows the correct copy before the first paint.
+		 * Thus the snippet must be render-pure, as `children` must be.
 		 */
 		overflow?: Snippet<[OverflowRowState]>;
 		/**
@@ -44,6 +48,8 @@
 </script>
 
 <script lang="ts" generics="T">
+	import { prePaintScript, releasePrePaint } from './pre-paint.js';
+
 	let {
 		items,
 		getKey,
@@ -66,9 +72,14 @@
 	let containerEl = $state<HTMLElement>();
 	let mirrorEl = $state<HTMLElement>();
 	let availableWidth = $state(0);
-	let itemWidths = $state<number[]>([]);
+	// Keyed, not by index: after `items` change, a width belongs to the item it was measured on.
+	let itemWidths = $state<Map<string | number, number>>(new Map());
 	let indicatorWidth = $state(0);
 	let gap = $state(0);
+	// Stays true after the first measure. When `items` change, the mirror measures again one
+	// effect later: until then the row keeps its layout (and its chip node) instead of drawing
+	// every item for one pass.
+	let mirrorMeasured = $state(false);
 
 	$effect(() => {
 		const parent = containerEl?.parentElement;
@@ -91,7 +102,11 @@
 
 	$effect(() => {
 		const mirror = mirrorEl;
-		if (!overflowEnabled || !mirror) return;
+		if (!overflowEnabled || !mirror) {
+			// No row on screen (no items): the next row starts from a first measure again.
+			mirrorMeasured = false;
+			return;
+		}
 		// Re-measure whenever the items change.
 		void items;
 		const measure = () => {
@@ -101,11 +116,17 @@
 			const nodes = Array.from(mirror.children) as HTMLElement[];
 			// Every child but the last is an item; the last is the indicator sample.
 			const itemNodes = nodes.slice(0, items.length);
-			itemWidths = itemNodes.map((node) => node.getBoundingClientRect().width);
+			itemWidths = new Map(
+				itemNodes.map((node, index) => [
+					getKey(items[index], index),
+					node.getBoundingClientRect().width
+				])
+			);
 			const indicator = nodes[nodes.length - 1];
 			indicatorWidth = items.length > 0 && indicator ? indicator.getBoundingClientRect().width : 0;
 			const styles = getComputedStyle(mirror);
 			gap = parseFloat(styles.columnGap || styles.gap || '0') || 0;
+			mirrorMeasured = true;
 		};
 		// Items can resize after mount (webfonts, async content): the mirror hugs its
 		// content, so observing it re-measures whenever any item changes size.
@@ -115,20 +136,36 @@
 		return () => observer.disconnect();
 	});
 
+	const measured = $derived(availableWidth > 0 && mirrorMeasured);
+
+	// The server's markup holds a chip for each possible count, for the inline script to pick
+	// one before the first paint. The first measure here replaces them with the real chip.
+	let settled = $state(false);
+	$effect(() => {
+		if (measured) settled = true;
+	});
+
+	// Runs after the measuring effects above: the update they cause and this hand-back land in
+	// the same frame, so the row never shows a state between the script's and this one.
+	$effect(() => {
+		if (containerEl) releasePrePaint(containerEl);
+	});
+
 	const visibleCount = $derived.by(() => {
 		if (!overflowEnabled) return items.length;
 		// Until measured, render everything (so the mirror can size the items).
-		if (availableWidth <= 0 || itemWidths.length !== items.length) {
-			return items.length;
-		}
+		if (!measured) return items.length;
+		// Between a change of `items` and the next measure, an item without a width yet counts
+		// as one that does not fit.
+		const widths = items.map((item, index) => itemWidths.get(getKey(item, index)) ?? Infinity);
 		const totalWidth =
-			itemWidths.reduce((sum, width) => sum + width, 0) + gap * Math.max(itemWidths.length - 1, 0);
+			widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(widths.length - 1, 0);
 		if (totalWidth <= availableWidth) return items.length;
 		// Doesn't all fit: reserve room for the overflow indicator.
 		const usableWidth = availableWidth - indicatorWidth - gap;
 		let used = 0;
 		let count = 0;
-		for (const width of itemWidths) {
+		for (const width of widths) {
 			const next = used + width + (count > 0 ? gap : 0);
 			if (next > usableWidth) break;
 			used = next;
@@ -154,6 +191,7 @@
 		{style}
 		style:flex-wrap={overflowEnabled ? 'nowrap' : null}
 		style:overflow-x={overflowEnabled ? 'clip' : null}
+		data-measured={overflowEnabled && measured ? '' : undefined}
 		{...rest}
 	>
 		{#each visibleItems as item, index (getKey(item, index))}
@@ -166,6 +204,19 @@
 				visible: visibleItems.length,
 				total: items.length
 			})}
+		{/if}
+
+		{#if overflowEnabled && !settled}
+			<!-- Hidden until the inline script shows the one that matches its measure. -->
+			{#each { length: items.length }, index}
+				<span data-overflow-preview style="display: none">
+					{@render overflow?.({
+						count: index + 1,
+						visible: items.length - index - 1,
+						total: items.length
+					})}
+				</span>
+			{/each}
 		{/if}
 	</div>
 
@@ -188,5 +239,9 @@
 				{@render overflow?.({ count: items.length, visible: items.length, total: items.length })}
 			</div>
 		</div>
+		<!-- The server cannot measure: this lays the row out while the page parses, before the
+			first paint. It sets styles only, so hydration still finds the server's markup. -->
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- a fixed source and a number, no user text. -->
+		{@html prePaintScript(reserve)}
 	{/if}
 {/if}

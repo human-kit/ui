@@ -28,6 +28,14 @@ describe('Autocomplete', () => {
 			await expect.element(listbox).toBeInTheDocument();
 		});
 
+		it('renders the class and the other attributes given to an item on its option', async () => {
+			const screen = render(AutocompleteTest);
+			const option = screen.getByRole('option', { name: 'Apple' });
+
+			await expect.element(option).toHaveClass('fruit-option');
+			await expect.element(option).toHaveAttribute('data-fruit', 'apple');
+		});
+
 		it('exposes the labelled root as a group so the aria-label is valid', async () => {
 			render(AutocompleteTest);
 

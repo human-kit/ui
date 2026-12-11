@@ -27,9 +27,13 @@ export type ToggleGroupRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'childre
 	/** The selected values at the start, for when you give no `value`. */
 	defaultValue?: ToggleGroupValue[];
 	onChange?: (value: ToggleGroupValue[]) => void;
+	/** @default 'single' */
 	selectionMode?: ToggleGroupSelectionMode;
+	/** @default false */
 	disabled?: boolean;
+	/** @default 'horizontal' */
 	orientation?: ToggleGroupOrientation;
+	/** @default false */
 	disallowEmptySelection?: boolean;
 	children?: Snippet;
 	class?: string;

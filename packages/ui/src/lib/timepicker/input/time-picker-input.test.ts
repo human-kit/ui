@@ -67,11 +67,15 @@ describe('TimePicker.Input', () => {
 		expect(document.activeElement?.getAttribute('data-time-picker-segment')).not.toBe('true');
 	});
 
-	it('reflects aria-required when root required is true', async () => {
+	it('puts aria-required on the segments, not on the group, when root required is true', async () => {
+		// `aria-required` is not allowed on `role="group"` (axe aria-allowed-attr); a spinbutton has it.
 		const screen = render(TimePickerTest, { required: true });
 		const inputGroup = screen.getByRole('group', { name: 'Time input' });
 
-		expect(inputGroup.element()?.getAttribute('aria-required')).toBe('true');
+		expect(inputGroup.element()?.hasAttribute('aria-required')).toBe(false);
+		const segments = document.querySelectorAll('[role="spinbutton"][data-time-picker-segment]');
+		expect(segments.length).toBeGreaterThan(0);
+		segments.forEach((segment) => expect(segment.getAttribute('aria-required')).toBe('true'));
 	});
 
 	it('exposes a labelable proxy input and forwards invalid state', async () => {
@@ -137,5 +141,25 @@ describe('TimePicker.Input', () => {
 		await expect
 			.poll(() => document.querySelector('[data-testid="input-key-count"]')?.textContent)
 			.toBe('0');
+	});
+
+	function placeButtonBefore(target: Element) {
+		const button = document.createElement('button');
+		button.textContent = 'Before';
+		target.parentElement?.insertBefore(button, target);
+		return button;
+	}
+
+	it('moves focus to the hour segment, not the minute, on Tab into a filled field', async () => {
+		render(TimePickerTest);
+		const group = document.querySelector<HTMLElement>('[aria-label="Time input"]');
+		if (!group) throw new Error('The time group was not rendered.');
+		const before = placeButtonBefore(group);
+		before.focus();
+
+		await userEvent.keyboard('{Tab}');
+
+		await expect.poll(() => document.activeElement).toBe(getSegment('hour').element());
+		before.remove();
 	});
 });

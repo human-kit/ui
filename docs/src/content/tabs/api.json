@@ -72,7 +72,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -127,7 +127,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -182,7 +182,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -199,6 +199,10 @@
 					"description": "The direction of the move from the tab that was active before ('left' | 'right' | 'up' | 'down')."
 				},
 				{
+					"name": "data-button-root",
+					"description": "Present on every tab, as on every button of the library."
+				},
+				{
 					"name": "data-disabled",
 					"description": "Present when the tab is disabled."
 				},
@@ -211,8 +215,16 @@
 					"description": "Present while the tab has focus."
 				},
 				{
+					"name": "data-hovered",
+					"description": "Present while the pointer is on the tab."
+				},
+				{
 					"name": "data-orientation",
 					"description": "The configured orientation ('horizontal' | 'vertical')."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while the tab is pressed."
 				},
 				{
 					"name": "data-selected",
@@ -306,7 +318,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{

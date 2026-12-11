@@ -1,4 +1,18 @@
+<script lang="ts" module>
+	import { serverDiv } from '../../primitives/server-element.svelte';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import { SVELTE_PROPS, ToastPart } from '../root/toast-part.js';
+
+	const OWN_PROPS = new Set<string | symbol>([
+		...SVELTE_PROPS,
+		'data-toast-content',
+		'data-type',
+		'data-priority'
+	]);
+</script>
+
 <script lang="ts">
+	import { BROWSER } from 'esm-env';
 	import { useToastContext } from '../root/context.js';
 	import type { ToastContentProps } from '../types.js';
 
@@ -8,17 +22,25 @@
 	 * Keep the buttons out of it. The message is what the viewport announces, and the buttons
 	 * are what the user presses after it.
 	 */
-	let { children, class: className = '', ...restProps }: ToastContentProps = $props();
+	const props: ToastContentProps = $props();
 
 	const ctx = useToastContext('Toast.Content');
+	// svelte-ignore state_referenced_locally
+	const part = new ToastPart(
+		props.valueOf() as Record<string | symbol, unknown>,
+		OWN_PROPS,
+		{ 'data-toast-content': 'true' },
+		() => ({
+			class: props.class,
+			'data-type': ctx.toast.type,
+			'data-priority': ctx.toast.priority
+		})
+	);
+	const render = BROWSER ? clientContent : serverDiv;
 </script>
 
-<div
-	{...restProps}
-	class={className}
-	data-toast-content="true"
-	data-type={ctx.toast.type}
-	data-priority={ctx.toast.priority}
->
-	{@render children?.()}
-</div>
+{#snippet clientContent(part: ToastPart)}
+	<div data-toast-content="true">{@render syncedContent(part)}</div>
+{/snippet}
+
+{@render render(part)}

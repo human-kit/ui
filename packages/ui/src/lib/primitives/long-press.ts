@@ -64,16 +64,20 @@ export type LongPressOptions = {
 	onLongPress: (point: LongPressPoint, event: PointerEvent) => void;
 };
 
+/** A long press that the caller feeds with `pointerdown` events, as `longPress` does from a node. */
+export type LongPressTracker = {
+	/** Starts a press for a touch or pen `pointerdown`; ignores any other. */
+	handlePointerDown: (event: PointerEvent) => void;
+	update: (options: LongPressOptions) => void;
+	/** Abandons a press in progress and releases the window listeners. */
+	destroy: () => void;
+};
+
 /**
- * Svelte action: calls `onLongPress` when a touch or pen pointer is held on the
- * node without travelling.
- *
- * @example
- * ```svelte
- * <div use:longPress={{ onLongPress: (point) => openAt(point) }}>…</div>
- * ```
+ * The long press without a node: for a caller that already receives the `pointerdown` events,
+ * and would add a listener of its own to every node only to start a press that is rare.
  */
-export function longPress(node: HTMLElement, options: LongPressOptions) {
+export function createLongPress(options: LongPressOptions): LongPressTracker {
 	let currentOptions = options;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let start: LongPressPoint | null = null;
@@ -157,9 +161,8 @@ export function longPress(node: HTMLElement, options: LongPressOptions) {
 		}, currentOptions.delay ?? LONG_PRESS_DELAY_MS);
 	}
 
-	node.addEventListener('pointerdown', handlePointerDown);
-
 	return {
+		handlePointerDown,
 		update(newOptions: LongPressOptions) {
 			currentOptions = newOptions;
 			if (!isEnabled()) stopTracking();
@@ -167,7 +170,28 @@ export function longPress(node: HTMLElement, options: LongPressOptions) {
 		destroy() {
 			stopTracking();
 			releaseSuppression?.();
-			node.removeEventListener('pointerdown', handlePointerDown);
+		}
+	};
+}
+
+/**
+ * Svelte action: calls `onLongPress` when a touch or pen pointer is held on the
+ * node without travelling.
+ *
+ * @example
+ * ```svelte
+ * <div use:longPress={{ onLongPress: (point) => openAt(point) }}>…</div>
+ * ```
+ */
+export function longPress(node: HTMLElement, options: LongPressOptions) {
+	const tracker = createLongPress(options);
+	node.addEventListener('pointerdown', tracker.handlePointerDown);
+
+	return {
+		update: tracker.update,
+		destroy() {
+			tracker.destroy();
+			node.removeEventListener('pointerdown', tracker.handlePointerDown);
 		}
 	};
 }

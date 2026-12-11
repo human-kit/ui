@@ -250,16 +250,55 @@
 					"required": false,
 					"default": null,
 					"description": "The CSS class names of the input element."
+				},
+				{
+					"name": "invalid",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Marks the value as not valid. The component sets `aria-invalid` and `data-invalid`."
 				}
 			],
 			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": ""
+				},
+				{
+					"name": "data-focus-visible",
+					"description": ""
+				},
+				{
+					"name": "data-focused",
+					"description": ""
+				},
 				{
 					"name": "data-form-type",
 					"description": "Tells a password manager that the field is not a credential. The manager then ignores the field."
 				},
 				{
+					"name": "data-hovered",
+					"description": ""
+				},
+				{
+					"name": "data-input-root",
+					"description": "Identifies the input element."
+				},
+				{
+					"name": "data-invalid",
+					"description": ""
+				},
+				{
 					"name": "data-lpignore",
 					"description": "Tells LastPass not to put its autofill overlay on the field. That overlay would cover the listbox."
+				},
+				{
+					"name": "data-readonly",
+					"description": ""
+				},
+				{
+					"name": "data-required",
+					"description": ""
 				}
 			]
 		},
@@ -284,8 +323,36 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
+					"name": "data-disabled",
+					"description": ""
+				},
+				{
+					"name": "data-focus-visible",
+					"description": ""
+				},
+				{
+					"name": "data-focused",
+					"description": ""
+				},
+				{
+					"name": "data-hovered",
+					"description": ""
+				},
+				{
 					"name": "data-open",
 					"description": "Present while the popover is open."
+				},
+				{
+					"name": "data-pending",
+					"description": ""
+				},
+				{
+					"name": "data-pressed",
+					"description": ""
 				}
 			]
 		},
@@ -343,6 +410,13 @@
 					"description": "The content of the popover, usually ComboBox.List."
 				},
 				{
+					"name": "nonModal",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Deprecated: the prop has no effect. The list of a combobox is never modal. A modal panel would hide the input from a screen reader and keep the focus away from it."
+				},
+				{
 					"name": "offset",
 					"type": "number",
 					"required": false,
@@ -378,13 +452,6 @@
 					"description": "The CSS class names of the popover container."
 				},
 				{
-					"name": "nonModal",
-					"type": "boolean",
-					"required": false,
-					"default": "true",
-					"description": "Makes the popover non-modal. The user can then operate the page, the focus does not stay in\nthe panel, and the page scrolls."
-				},
-				{
 					"name": "shouldCloseOnInteractOutside",
 					"type": "boolean",
 					"required": false,
@@ -413,7 +480,12 @@
 					"description": "The element, or the selector of the element, that gets the focus first in the modal mode."
 				}
 			],
-			"dataAttributes": []
+			"dataAttributes": [
+				{
+					"name": "data-combobox-popover",
+					"description": "Identifies the popover element."
+				}
+			]
 		},
 		{
 			"name": "List",
@@ -460,6 +532,13 @@
 					"required": false,
 					"default": null,
 					"description": "Reads the key of an item. This is the same value as the `id` of `ListBox.Item`.\n\nYou need it only with `virtualizer`. Without it, a Shift range is measured over the options in\nthe DOM. In a virtualized list, those are only the rows near the viewport, thus the range\nstops at the scroll position of the user."
+				},
+				{
+					"name": "getItemText",
+					"type": "(item: T) => string",
+					"required": false,
+					"default": null,
+					"description": "Reads the text of an item, for the typeahead of a virtualized list. The typeahead searches\nthe whole array there, and most of the rows are not in the DOM to read their text from.\n\nWithout it, the component reads `textValue`, `label` or `name` from the item, in that order."
 				},
 				{
 					"name": "disabledKeys",
@@ -514,8 +593,8 @@
 					"name": "typeahead",
 					"type": "boolean",
 					"required": false,
-					"default": "false",
-					"description": "When the user types a character, the focus moves to the option whose text agrees with it."
+					"default": null,
+					"description": "When the user types a character, the focus moves to the option whose text agrees with it.\n\nThe default is `true`. With `disableFocusHandling`, the default is `false`, because the\ncharacters go to the element that has the focus, for example a combobox input."
 				}
 			],
 			"dataAttributes": []
@@ -593,6 +672,13 @@
 					"required": false,
 					"default": null,
 					"description": "Replaces the pressed state. With this prop, the component uses your value and not its own."
+				},
+				{
+					"name": "forwardedProps",
+					"type": "Record<string | symbol, unknown>",
+					"required": false,
+					"default": null,
+					"description": "The attributes and handlers of a component that wraps the item, which the item renders in\nplace of its other props. The wrapper passes the props of the item by name, and the rest\nthrough this prop. Do not use a spread: with a spread, each read of a prop goes through the\nmerged object. A long list pays that cost on each item."
 				}
 			],
 			"dataAttributes": []

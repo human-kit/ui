@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack, type Snippet } from 'svelte';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
@@ -154,7 +154,7 @@
 	let selectedLabel: string = $state('');
 
 	// Persistent labels for selected items in multiple mode (not cleared on unregister)
-	const selectedLabels = new SvelteMap<string | number, string>();
+	const selectedLabels = new VersionedMap<string | number, string>();
 
 	// Virtual focus for tag navigation in multiple mode
 	let focusedTagId: string | number | null = $state(null);
@@ -163,12 +163,12 @@
 	let popoverPointerDownPending = $state(false);
 	let shouldCloseOnEscapeState = $state(true);
 	let shouldCloseOnBlurState = $state(true);
-	const itemActions = new SvelteMap<string | number, ComboBoxItemActionRegistration>();
+	const itemActions = new VersionedMap<string | number, ComboBoxItemActionRegistration>();
 
 	// Visible items (including disabled-but-visible ones). Kept separately from
 	// the navigation registration, which only tracks enabled items, so that
 	// ComboBox.Status reflects what is actually on screen.
-	const visibleItemIds = new SvelteSet<string | number>();
+	const visibleItemIds = new VersionedSet<string | number>();
 
 	// Flag to control whether inputValue should be used for filtering
 	// When false, all items are shown regardless of inputValue

@@ -1,9 +1,24 @@
 import { setContext, getContext } from 'svelte';
-import { SvelteSet } from 'svelte/reactivity';
+import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 import {
 	createKeyboardNavigation,
-	type KeyboardNavigationReturn
+	type KeyboardNavigationReturn,
+	type NavigationCollection,
+	type NavigationIntent
 } from '../../primitives/keyboard-navigation.js';
+
+/** How {@link ListBoxContext.scrollIndexIntoView} places a row. */
+export type ScrollIndexOptions = {
+	/** `nearest` moves as little as possible; `center` puts the row in the middle. */
+	align?: 'nearest' | 'center';
+	/**
+	 * Keeps the row in view for a few frames after the scroll lands, for a list that just
+	 * opened. A popover can resize its list after the first scroll (a max height that waits
+	 * for the position), and the browser clamps the scroll to the size it had in between,
+	 * which sent the list back to the top. Any scroll, wheel or key of the user stops it.
+	 */
+	settle?: boolean;
+};
 
 /**
  * Context object shared between ListBox and ListBox.Item components.
@@ -73,6 +88,28 @@ export type ListBoxContext = {
 	 * `getItemKey` to read their keys with.
 	 */
 	setOrderedKeys: (read: (() => (string | number)[]) | null) => void;
+	/** Every key in list order: the full collection when the ListBox registered one. */
+	getOrderedIds: () => (string | number)[];
+	/**
+	 * Moves the focus to a key, and scrolls a virtualized list until its row is in the DOM.
+	 * In a list that is not virtualized it is the same as `keyboardNav.focusById`.
+	 */
+	focusKey: (
+		key: string | number,
+		options?: { intent?: NavigationIntent } & ScrollIndexOptions
+	) => Promise<boolean>;
+	/**
+	 * Registers the full collection of a virtualized list for `Home`, `End` and the typeahead.
+	 * `null` returns them to the rendered options.
+	 */
+	setCollection: (collection: NavigationCollection | null) => void;
+	/** Registers the ListBox's own implementation of {@link focusKey}. */
+	setFocusKey: (
+		fn: (
+			key: string | number,
+			options?: { intent?: NavigationIntent } & ScrollIndexOptions
+		) => Promise<boolean>
+	) => void;
 	/** Selects all enabled items (only works in multiple mode). */
 	selectAll: () => void;
 	/** Sets the selection programmatically (for controlled mode). */
@@ -90,10 +127,7 @@ export type ListBoxContext = {
 	 * the ListBox itself — the context is created before that function exists, so it starts
 	 * out as the no-op and is replaced on mount.
 	 */
-	scrollIndexIntoView: (
-		index: number,
-		options?: { align?: 'nearest' | 'center' }
-	) => Promise<boolean>;
+	scrollIndexIntoView: (index: number, options?: ScrollIndexOptions) => Promise<boolean>;
 	/**
 	 * Whether the ListBox renders only a window of its rows.
 	 *
@@ -111,7 +145,7 @@ export type ListBoxContext = {
 	setVirtualized: (isVirtualized: () => boolean) => void;
 	/** Registers the ListBox's own implementation of {@link scrollIndexIntoView}. */
 	setScrollIndexIntoView: (
-		fn: (index: number, options?: { align?: 'nearest' | 'center' }) => Promise<boolean>
+		fn: (index: number, options?: ScrollIndexOptions) => Promise<boolean>
 	) => void;
 
 	/** Subscribes to selection changes for a specific item. Returns unsubscribe function. */
@@ -156,8 +190,9 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 	const getSelectionMode = () => options.selectionMode ?? 'single';
 	const getSelectionBehavior = () => options.selectionBehavior ?? 'toggle';
 
-	// SvelteSet so runtime mutations are tracked by item-level $derived reads.
-	const disabledKeys = new SvelteSet(options.disabledKeys ?? []);
+	// Reactive, so runtime mutations are tracked by item-level reads.
+	const disabledKeys = new VersionedSet<string | number>();
+	for (const key of options.disabledKeys ?? []) disabledKeys.add(key);
 	const items = new Map<string | number, { textValue?: string; element?: HTMLElement }>();
 
 	let selectedKeys = new Set<string | number>(options.initialSelection ?? []);
@@ -463,7 +498,10 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 	function selectAll() {
 		if (getSelectionMode() !== 'multiple') return;
 
-		const enabledIds = getItemIds().filter((id) => !isDisabled(id));
+		// The whole collection of a virtualized list, not only the rows that are mounted.
+		const enabledIds = (readOrderedKeys ? readOrderedKeys() : getItemIds()).filter(
+			(id) => !isDisabled(id)
+		);
 		commitSelection(new Set(enabledIds));
 	}
 
@@ -472,9 +510,17 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 	}
 
 	let readVirtualized: () => boolean = () => false;
+	let collection: NavigationCollection | null = null;
+	let focusKeyImpl: (
+		key: string | number,
+		options?: { intent?: NavigationIntent } & ScrollIndexOptions
+	) => Promise<boolean> = async (key, focusOptions) => {
+		keyboardNav.focusById(key, focusOptions?.intent);
+		return true;
+	};
 	let scrollIndexIntoViewImpl: (
 		index: number,
-		options?: { align?: 'nearest' | 'center' }
+		options?: ScrollIndexOptions
 	) => Promise<boolean> = async () => false;
 
 	const keyboardNav = createKeyboardNavigation({
@@ -500,7 +546,8 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 		// `selectAll` checks the selection mode at call time so runtime mode
 		// changes are respected.
 		onSelectAll: selectAll,
-		homeEndKeys: true
+		homeEndKeys: true,
+		collection: () => collection
 	});
 
 	const ctx: ListBoxContext = {
@@ -530,6 +577,14 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 		getAnchorId: () => anchorId,
 		setOrderedKeys: (read) => {
 			readOrderedKeys = read;
+		},
+		getOrderedIds,
+		focusKey: (key, focusOptions) => focusKeyImpl(key, focusOptions),
+		setCollection: (next) => {
+			collection = next;
+		},
+		setFocusKey: (fn) => {
+			focusKeyImpl = fn;
 		},
 		selectAll,
 		setSelection,

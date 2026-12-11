@@ -51,6 +51,7 @@ describe('typing before hydration', () => {
 		typeBeforeHydration(field(page, 'Query'), 'query');
 		typeBeforeHydration(field(page, 'Amount'), '42');
 		typeBeforeHydration(field(page, 'Fruit'), 'app');
+		typeBeforeHydration(field(page, 'City'), 'bog');
 
 		app = hydrate(Fields, { target: page });
 		flushSync();
@@ -62,7 +63,8 @@ describe('typing before hydration', () => {
 				bound: 'bound',
 				notes: 'two\nlines',
 				query: 'query',
-				search: 'app'
+				search: 'app',
+				city: 'bog'
 			});
 		expect(field(page, 'Heard').value).toBe('heard@example.com');
 		expect(field(page, 'Bound').value).toBe('bound');
@@ -70,6 +72,7 @@ describe('typing before hydration', () => {
 		expect(field(page, 'Query').value).toBe('query');
 		expect(field(page, 'Amount').value).toBe('42');
 		expect(field(page, 'Fruit').value).toBe('app');
+		expect(field(page, 'City').value).toBe('bog');
 	});
 
 	it('reaches a listener above the field, as a keystroke would', async () => {

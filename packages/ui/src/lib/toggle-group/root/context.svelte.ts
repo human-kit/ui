@@ -1,6 +1,6 @@
 import { getContext, setContext } from 'svelte';
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { asCommand } from '../../internal/as-command.js';
+import { createGroupedToggle } from './grouped-toggle.svelte.js';
 
 export type ToggleGroupValue = string | number;
 export type ToggleGroupSelectionMode = 'single' | 'multiple';
@@ -10,7 +10,7 @@ type ToggleRegistration = {
 	value: ToggleGroupValue;
 	isDisabled: boolean;
 	element?: HTMLButtonElement | null;
-	owner?: symbol;
+	owner?: object;
 };
 
 export type CreateToggleGroupContextOptions = {
@@ -31,7 +31,7 @@ export type ToggleGroupContext = {
 	focusedValue: ToggleGroupValue | null;
 	registerToggle: (
 		value: ToggleGroupValue,
-		options: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: symbol }
+		options: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: object }
 	) => void;
 	unregisterToggle: (value: ToggleGroupValue) => void;
 	setLive: (live: boolean) => void;
@@ -60,6 +60,7 @@ export type ToggleGroupContext = {
 };
 
 const TOGGLE_GROUP_CONTEXT_KEY = Symbol('toggle-group');
+const GROUPED_TOGGLE_KEY = Symbol('toggle-group toggle');
 
 function valuesMatch(left: ToggleGroupValue, right: ToggleGroupValue) {
 	return Object.is(left, right);
@@ -70,7 +71,9 @@ function normalizeValues(
 	selectionMode: ToggleGroupSelectionMode,
 	order: ToggleGroupValue[] = []
 ) {
-	const normalized = new SvelteSet<ToggleGroupValue>();
+	// A plain set: the selection is replaced as a whole, never changed in place.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced as a whole, never changed in place.
+	const normalized = new Set<ToggleGroupValue>();
 
 	if (selectionMode === 'single') {
 		const value = order.find((orderedValue) =>
@@ -100,10 +103,12 @@ export function valuesToArray(
 	order: ToggleGroupValue[]
 ): ToggleGroupValue[] {
 	const orderedValues = order.filter((value) => values.has(value));
-	const unknownValues = Array.from(values).filter(
-		(value) => !order.some((orderedValue) => valuesMatch(orderedValue, value))
-	);
-	return [...orderedValues, ...unknownValues];
+	for (const value of values) {
+		if (!order.some((orderedValue) => valuesMatch(orderedValue, value))) {
+			orderedValues.push(value);
+		}
+	}
+	return orderedValues;
 }
 
 export function createToggleGroupContext(
@@ -125,14 +130,27 @@ export function createToggleGroupContext(
 	// read would only add a dependency.
 	let isLive = false;
 
-	const toggles = new SvelteMap<ToggleGroupValue, ToggleRegistration>();
-	const toggleOrder = $state<ToggleGroupValue[]>([]);
+	// A plain map and array, and a signal that counts their changes: a reactive map and a
+	// `$state` array cost code and memory, and every toggle that mounts read them several times.
+	// A toggle that registers again with its element changes neither (see `registerToggle`).
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const toggles = new Map<ToggleGroupValue, ToggleRegistration>();
+	const toggleOrder: ToggleGroupValue[] = [];
+	let orderVersion = $state(0);
+	// The count behind the signal, written without being read: a registration from an effect
+	// must not make that effect depend on the registry.
+	let registryChanges = 0;
+
+	function readOrder(): ToggleGroupValue[] {
+		void orderVersion;
+		return toggleOrder;
+	}
 
 	function getOrderedValues() {
 		const connected: { value: ToggleGroupValue; element: HTMLButtonElement }[] = [];
 		const detachedValues: ToggleGroupValue[] = [];
 
-		for (const value of toggleOrder) {
+		for (const value of readOrder()) {
 			const element = toggles.get(value)?.element;
 			if (element?.isConnected) {
 				connected.push({ value, element });
@@ -209,9 +227,10 @@ export function createToggleGroupContext(
 	}
 
 	function setSelection(nextValues: Set<ToggleGroupValue>, changeOptions?: { notify?: boolean }) {
-		const normalizedValues = normalizeValues(Array.from(nextValues), selectionMode, toggleOrder);
-		const previousValue = valuesToArray(selectedValues, toggleOrder);
-		const nextValue = valuesToArray(normalizedValues, toggleOrder);
+		const order = readOrder();
+		const normalizedValues = normalizeValues(Array.from(nextValues), selectionMode, order);
+		const previousValue = valuesToArray(selectedValues, order);
+		const nextValue = valuesToArray(normalizedValues, order);
 		const didChange =
 			previousValue.length !== nextValue.length ||
 			previousValue.some(
@@ -233,7 +252,8 @@ export function createToggleGroupContext(
 		changedValue?: ToggleGroupValue,
 		changeOptions?: { notify?: boolean }
 	) {
-		const nextValues = new SvelteSet(selectedValues);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy, replaced as a whole.
+		const nextValues = new Set(selectedValues);
 		let removedSelectedValue: ToggleGroupValue | undefined;
 
 		for (const selectedValue of selectedValues) {
@@ -262,7 +282,7 @@ export function createToggleGroupContext(
 
 	function registerToggle(
 		value: ToggleGroupValue,
-		registerOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: symbol }
+		registerOptions: { isDisabled?: boolean; element?: HTMLButtonElement | null; owner?: object }
 	) {
 		const existingToggle = toggles.get(value);
 		const isExisting = existingToggle !== undefined;
@@ -275,23 +295,43 @@ export function createToggleGroupContext(
 			throw new Error('Toggle.Root values must be unique within a ToggleGroup.Root.');
 		}
 
+		const isDisabledNext = Boolean(registerOptions.isDisabled);
+		// A toggle registers again when its element arrives. Only the element changed then, and
+		// nothing reads it reactively: it is set in place, without a change to the map that every
+		// toggle of the group reads.
+		if (
+			existingToggle !== undefined &&
+			existingToggle.isDisabled === isDisabledNext &&
+			existingToggle.owner === registerOptions.owner
+		) {
+			existingToggle.element = registerOptions.element;
+			return;
+		}
+
 		toggles.set(value, {
 			value,
-			isDisabled: Boolean(registerOptions.isDisabled),
+			isDisabled: isDisabledNext,
 			element: registerOptions.element,
 			owner: registerOptions.owner
 		});
 
-		if (!isExisting) {
-			toggleOrder.push(value);
-		}
+		if (!isExisting) toggleOrder.push(value);
+		orderVersion = ++registryChanges;
 
 		if (focusedValue !== null && valuesMatch(focusedValue, value) && isToggleDisabled(value)) {
 			focusedValue = null;
 			focusVisible = false;
 		}
 
-		reconcileSelection(value, { notify: isExisting });
+		// The new registration can change the selection only when it disables a selected toggle, or
+		// when the group needs a selection and has none. Otherwise reconciling is a no-op that cost
+		// two copies of the selection per toggle as a group mounted.
+		if (
+			(isDisabledNext && selectedValues.has(value)) ||
+			(disallowEmptySelection && selectedValues.size === 0)
+		) {
+			reconcileSelection(value, { notify: isExisting });
+		}
 	}
 
 	// Turned on by the root as it renders and off as it goes away, which is the only way to
@@ -307,9 +347,8 @@ export function createToggleGroupContext(
 		toggles.delete(value);
 
 		const index = toggleOrder.findIndex((toggleValue) => valuesMatch(toggleValue, value));
-		if (index >= 0) {
-			toggleOrder.splice(index, 1);
-		}
+		if (index >= 0) toggleOrder.splice(index, 1);
+		orderVersion = ++registryChanges;
 
 		if (focusedValue !== null && valuesMatch(focusedValue, value)) {
 			focusedValue = null;
@@ -353,7 +392,7 @@ export function createToggleGroupContext(
 	}
 
 	function setSelectedValues(value?: ToggleGroupValue[]) {
-		setSelection(normalizeValues(value, selectionMode, toggleOrder), { notify: false });
+		setSelection(normalizeValues(value, selectionMode, readOrder()), { notify: false });
 		reconcileSelection(undefined, { notify: false });
 	}
 
@@ -361,7 +400,8 @@ export function createToggleGroupContext(
 		if (isToggleDisabled(value)) return null;
 
 		const isValueSelected = selectedValues.has(value);
-		const nextValues = new SvelteSet(selectedValues);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch copy, replaced as a whole.
+		const nextValues = new Set(selectedValues);
 
 		if (selectionMode === 'single') {
 			if (isValueSelected) {
@@ -417,11 +457,13 @@ export function createToggleGroupContext(
 	}
 
 	function isToggleDisabled(value: ToggleGroupValue) {
-		return isDisabled || Boolean(toggles.get(value)?.isDisabled);
+		if (isDisabled) return true;
+		void orderVersion;
+		return Boolean(toggles.get(value)?.isDisabled);
 	}
 
 	function isRegisteredElement(element: EventTarget | null) {
-		return toggleOrder.some((value) => toggles.get(value)?.element === element);
+		return readOrder().some((value) => toggles.get(value)?.element === element);
 	}
 
 	function getTabIndex(value: ToggleGroupValue): 0 | -1 {
@@ -475,9 +517,17 @@ export function createToggleGroupContext(
 }
 
 export function setToggleGroupContext(context: ToggleGroupContext) {
+	// The toggles of the group get their state from here, so that a toggle without a group does
+	// not load the code of a grouped one.
+	setContext(GROUPED_TOGGLE_KEY, createGroupedToggle);
 	return setContext(TOGGLE_GROUP_CONTEXT_KEY, context);
 }
 
 export function getToggleGroupContext() {
 	return getContext<ToggleGroupContext | undefined>(TOGGLE_GROUP_CONTEXT_KEY);
+}
+
+/** How a toggle in a group makes its state; set with the context of the group. */
+export function getGroupedToggleFactory() {
+	return getContext<typeof createGroupedToggle | undefined>(GROUPED_TOGGLE_KEY);
 }

@@ -306,12 +306,28 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
+					"name": "data-disabled",
+					"description": ""
+				},
+				{
 					"name": "data-focus-visible",
 					"description": "Present while the focus must be visible (keyboard modality)."
 				},
 				{
 					"name": "data-focused",
 					"description": "Present while the trigger has focus."
+				},
+				{
+					"name": "data-hovered",
+					"description": ""
+				},
+				{
+					"name": "data-pressed",
+					"description": ""
 				}
 			]
 		},

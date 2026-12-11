@@ -192,6 +192,16 @@ function getTransformOrigin(placement: FloatingPlacement): string {
 }
 
 /**
+ * Snaps a coordinate to the device pixel grid. A fractional position paints differently while
+ * an enter animation keeps the panel on its own compositor layer than once it is painted with
+ * the page, so the panel jumped a pixel when the animation ended.
+ */
+function roundToDevicePixel(value: number): number {
+	const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+	return Math.round(value * ratio) / ratio;
+}
+
+/**
  * Creates a Svelte action for positioning a floating element relative to an anchor.
  *
  * Exposes CSS custom properties on the floating element:
@@ -288,8 +298,8 @@ export function floating(
 	) {
 		const side = finalPlacement.split('-')[0];
 		arrowElement.dataset.placement = side;
-		arrowElement.style.left = data?.x !== undefined ? `${data.x}px` : '';
-		arrowElement.style.top = data?.y !== undefined ? `${data.y}px` : '';
+		arrowElement.style.left = data?.x !== undefined ? `${roundToDevicePixel(data.x)}px` : '';
+		arrowElement.style.top = data?.y !== undefined ? `${roundToDevicePixel(data.y)}px` : '';
 	}
 
 	async function updatePosition() {
@@ -308,8 +318,8 @@ export function floating(
 		});
 
 		Object.assign(floatingElement.style, {
-			left: `${x}px`,
-			top: `${y}px`
+			left: `${roundToDevicePixel(x)}px`,
+			top: `${roundToDevicePixel(y)}px`
 		});
 
 		if (currentOptions.arrow) {

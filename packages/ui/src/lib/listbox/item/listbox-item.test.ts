@@ -276,7 +276,8 @@ describe('ListBox.Item', () => {
 			await expect.poll(() => firstOption.getAttribute('data-pressed')).toBe('true');
 
 			firstOption.dispatchEvent(
-				new PointerEvent('pointerleave', {
+				new PointerEvent('pointerout', {
+					bubbles: true,
 					cancelable: true,
 					button: 0,
 					buttons: 1,
@@ -286,7 +287,8 @@ describe('ListBox.Item', () => {
 			await expect.poll(() => firstOption.getAttribute('data-pressed')).toBeNull();
 
 			secondOption.dispatchEvent(
-				new PointerEvent('pointerenter', {
+				new PointerEvent('pointerover', {
+					bubbles: true,
 					cancelable: true,
 					button: 0,
 					buttons: 1,
@@ -296,7 +298,8 @@ describe('ListBox.Item', () => {
 			expect(secondOption.getAttribute('data-pressed')).toBeNull();
 
 			firstOption.dispatchEvent(
-				new PointerEvent('pointerenter', {
+				new PointerEvent('pointerover', {
+					bubbles: true,
 					cancelable: true,
 					button: 0,
 					buttons: 1,

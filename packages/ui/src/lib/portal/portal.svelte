@@ -1,3 +1,18 @@
+<script lang="ts" module>
+	import { BROWSER } from 'esm-env';
+
+	// Hands the wrapper to the portal: the element of the anchor it renders at, as the first child
+	// of the wrapper. In place of `bind:this`, whose code no other part of a page with a toast
+	// needs. Nothing on the server.
+	function captureClient(anchor: Node, getSet: () => (wrapper: HTMLElement) => void) {
+		getSet()(anchor.parentNode as HTMLElement);
+	}
+
+	const capture = (BROWSER ? captureClient : () => {}) as unknown as Snippet<
+		[(wrapper: HTMLElement) => void]
+	>;
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { onDestroy } from 'svelte';
@@ -10,9 +25,11 @@
 		children?: Snippet;
 	};
 
-	let { target = 'body', children }: PortalProps = $props();
+	// No default in the destructuring: a default makes a prop signal of `target`.
+	let { target: targetProp, children }: PortalProps = $props();
 
-	let wrapper: HTMLDivElement | undefined = $state();
+	// Set while the template renders, before the effect below runs.
+	let wrapper: HTMLElement | undefined;
 
 	// Resolve and (re-)portal reactively so changing `target` after mount moves
 	// the content to the new container. `appendChild` moves the node, so no
@@ -20,6 +37,7 @@
 	$effect(() => {
 		if (!browser || !wrapper) return;
 
+		const target = targetProp ?? 'body';
 		const targetEl = typeof target === 'string' ? document.querySelector(target) : target;
 		if (!targetEl) {
 			// Keep the content where it currently lives (initial inline position
@@ -40,7 +58,8 @@
 	});
 </script>
 
-<div bind:this={wrapper} style="display: contents;">
+<div style="display: contents;" data-hk-portal>
+	{@render capture((element) => (wrapper = element))}
 	{#if children}
 		{@render children()}
 	{/if}

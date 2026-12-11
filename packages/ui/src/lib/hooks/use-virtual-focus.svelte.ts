@@ -27,7 +27,7 @@
  * ```
  */
 
-import { SvelteMap } from 'svelte/reactivity';
+import { VersionedMap } from '../primitives/versioned-collections.svelte.js';
 
 export type VirtualFocusOptions = {
 	/** Unique ID prefix for item identification */
@@ -83,10 +83,10 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 
 	// Internal state
 	let focusedId: string | number | null = $state(null);
-	let itemIds: (string | number)[] = $state([]);
-	const itemLabels = new SvelteMap<string | number, string>();
+	let itemIds: (string | number)[] = $state.raw([]);
+	const itemLabels = new VersionedMap<string | number, string>();
 	let pendingFocusDirection: 'first' | 'last' | null = $state(null);
-	let cachedItemOrder: (string | number)[] | null = $state(null);
+	let cachedItemOrder: (string | number)[] | null = $state.raw(null);
 	// Tracks the scheduled consumption of a pending 'last' direction (see register).
 	let pendingLastConsumptionScheduled = false;
 
@@ -244,7 +244,10 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		itemIds = itemIds.filter((i) => i !== id);
 		itemLabels.delete(id);
 		cachedItemOrder = null; // Invalidate cache
-		if (focusedId === id) {
+		// A virtualized list unmounts a row whenever it scrolls out of the window, and the item
+		// is still in the list: dropping the focus there sent a list that reopened on its
+		// selection back to the top, as soon as the window moved off the row it had opened on.
+		if (focusedId === id && !getOrderedIds?.()?.includes(id)) {
 			focusedId = null;
 		}
 	}

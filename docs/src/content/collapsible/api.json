@@ -51,7 +51,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -106,7 +106,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -119,6 +119,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
 					"name": "data-collapsible-trigger",
 					"description": "Identifies the trigger element."
 				},
@@ -127,8 +131,24 @@
 					"description": "Present when the collapsible is disabled."
 				},
 				{
+					"name": "data-focus-visible",
+					"description": ""
+				},
+				{
+					"name": "data-focused",
+					"description": ""
+				},
+				{
+					"name": "data-hovered",
+					"description": ""
+				},
+				{
 					"name": "data-open",
 					"description": "Present while the panel is open."
+				},
+				{
+					"name": "data-pressed",
+					"description": ""
 				}
 			]
 		},
@@ -154,7 +174,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{

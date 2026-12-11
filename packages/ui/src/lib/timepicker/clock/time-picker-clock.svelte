@@ -7,6 +7,7 @@
 		type ClockColumnInfo
 	} from '../../clock/root/resolve-visible-columns.js';
 	import ClockWheelColumn from '../../clock/wheel-column/clock-wheel-column.svelte';
+	import { createWheelSelection } from '../../clock/root/wheel-selection.js';
 	import { useTimePickerContext } from '../root/context.js';
 
 	type TimePickerClockProps = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> & {
@@ -21,6 +22,7 @@
 	}: TimePickerClockProps = $props();
 
 	const timePicker = useTimePickerContext();
+	const wheel = timePicker.installWheel(createWheelSelection);
 
 	const context: ClockContext = {
 		get id() {
@@ -44,9 +46,9 @@
 		get isInvalidDraft() {
 			return timePicker.isInvalidDraft;
 		},
-		selectWheelValue: timePicker.selectWheelValue,
+		selectWheelValue: wheel.selectWheelValue,
 		getSelectedWheelValue: timePicker.getSelectedWheelValue,
-		getWheelOptions: timePicker.getWheelOptions,
+		getWheelOptions: wheel.getWheelOptions,
 		getSegmentLabel: timePicker.getSegmentLabel
 	};
 

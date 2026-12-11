@@ -34,6 +34,7 @@ All public Tree part prop types are exported from the tree barrel, including `Tr
 - `Tree.Item`
 - `Tree.Children`
 - `Tree.Label`
+- `Tree.ItemContent`
 - `Tree.Trigger`
 - `Tree.Checkbox`
 - `Tree.CheckboxIndicator`
@@ -52,9 +53,35 @@ All public Tree part prop types are exported from the tree barrel, including `Tr
 - Use `Tree.Item` for every node, regardless of whether it is currently a branch or a leaf.
 - Place nested descendants inside `Tree.Children`; the presence of `Tree.Children` is what makes the parent expandible on the first render and during SSR.
 - Put the interactive parts (`Tree.Trigger`, `Tree.Checkbox`, `Tree.Label`, and any custom content) directly inside `Tree.Item`.
+- `Tree.Item` renders its content on the visible row. A hidden container registers the nodes. It runs the content of an item on the server and while hydrating, to learn which rows are branches. It also runs it on an open branch, to hold its children. The Tree parts render nothing there. Wrap any other markup, such as an icon, in `Tree.ItemContent` to do the same.
 - Use `Tree.Trigger` as the control that expands a node. Use `Tree.Checkbox` and `Tree.CheckboxIndicator` as the controls that select a node.
 - `Tree.Item` is the true `treeitem` element. It shows the focus, hover, selection, and pressed states on the item.
-- Collapsed descendants are omitted from the rendered tree DOM while their structural state remains in the internal collection.
+- The children of a closed branch are not mounted until it opens. Their selected and expanded keys are kept while they are out of sight.
+- With `selectionPropagation="descendants"`, a branch is selected when all of its selectable descendants are selected. Its key is then in `selectedKeys`, the same as when you check the branch. When one of these descendants is cleared, the branch becomes mixed and its key goes out of `selectedKeys`.
+- With `selectionPropagation="descendants"`, a closed branch mounts its subtree, hidden, when a selection reaches it. After the first paint, the rest of the tree registers in small steps while the browser is idle. Then a closed branch with selected nodes deep inside it turns mixed. To render it mixed on the server too, give its key in `partiallySelectedKeys`.
+
+## Long trees
+
+Pass `virtualizer={{ rowHeight }}` to `Tree.Root` to render only the rows near the viewport. The visible nodes are one flat list (an expanded branch puts its children right under it), and the window is cut from that list.
+
+- Every row must be exactly `rowHeight` pixels tall.
+- `Tree.Root` must be the scroller: give it a height and `overflow: auto`.
+- Arrow keys, `Home`, `End`, typeahead, expansion and `Ctrl+A` work on the whole tree. A row outside the window is scrolled in and then takes the focus.
+- Each row keeps `aria-level`, `aria-setsize` and `aria-posinset` from the full tree.
+- Sections and their headers are not rendered in this mode, and `itemTransition` is ignored.
+
+```svelte
+<Tree.Root
+	aria-label="Cycles"
+	items={cycles}
+	virtualizer={{ rowHeight: 24 }}
+	class="h-72 overflow-auto"
+>
+	{#snippet children(cycle)}
+		<Tree.Item id={cycle.id} title={cycle.name}>…</Tree.Item>
+	{/snippet}
+</Tree.Root>
+```
 
 ## Accessibility
 

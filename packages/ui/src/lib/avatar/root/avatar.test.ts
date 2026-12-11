@@ -56,6 +56,31 @@ describe('Avatar', () => {
 		expect(decorative?.getAttribute('aria-hidden')).toBe('true');
 	});
 
+	it('gives the fallback a new alt of the image', async () => {
+		const screen = render(AvatarTest, { src: BROKEN, alt: 'Ada Lovelace' });
+		await expect.poll(() => byTestId('fallback')?.getAttribute('aria-label')).toBe('Ada Lovelace');
+
+		await screen.rerender({ src: BROKEN, alt: 'Grace Hopper' });
+		await expect.poll(() => byTestId('fallback')?.getAttribute('aria-label')).toBe('Grace Hopper');
+	});
+
+	it('updates the alt of a loaded image', async () => {
+		const screen = render(AvatarTest, { src: PIXEL, alt: 'Ada Lovelace' });
+		await expect.poll(() => byTestId('image')?.getAttribute('alt')).toBe('Ada Lovelace');
+
+		await screen.rerender({ src: PIXEL, alt: 'Grace Hopper' });
+		await expect.poll(() => byTestId('image')?.getAttribute('alt')).toBe('Grace Hopper');
+	});
+
+	it('removes the image, and lets go of its element, when the image part leaves', async () => {
+		const screen = render(AvatarTest, { src: PIXEL });
+		await expect.poll(() => byTestId('image-tag')?.textContent).toBe('IMG');
+
+		await screen.rerender({ src: PIXEL, showImage: false });
+		await expect.poll(() => byTestId('image-tag')?.textContent).toBe('none');
+		expect(document.querySelector('img')).toBeNull();
+	});
+
 	it('shows the fallback at once without a source', async () => {
 		render(AvatarTest, { src: null });
 
@@ -108,6 +133,30 @@ describe('Avatar', () => {
 		byTestId('root')?.scrollIntoView();
 		await expect.poll(() => byTestId('root')?.getAttribute('data-status')).toBe('loaded');
 		expect(byTestId('image')).not.toBeNull();
+	});
+
+	it('loads an image once for the avatars that show it', async () => {
+		const NativeImage = window.Image;
+		let loads = 0;
+		window.Image = class extends NativeImage {
+			constructor() {
+				super();
+				loads += 1;
+			}
+		};
+		try {
+			render(AvatarTest, { src: PIXEL });
+			render(AvatarTest, { src: PIXEL });
+			const statuses = () =>
+				[...document.querySelectorAll('[data-testid="root"]')].map((root) =>
+					root.getAttribute('data-status')
+				);
+			await expect.poll(statuses).toEqual(['loaded', 'loaded']);
+			expect(loads).toBe(1);
+			expect(document.querySelectorAll('img[data-avatar-image]')).toHaveLength(2);
+		} finally {
+			window.Image = NativeImage;
+		}
 	});
 
 	it('is not in the tab order', () => {

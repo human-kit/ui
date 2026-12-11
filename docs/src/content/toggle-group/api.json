@@ -65,7 +65,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
@@ -79,7 +79,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the group element."
 				},
 				{
@@ -159,14 +159,14 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": ""
 				},
 				{
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -185,7 +185,7 @@
 				},
 				{
 					"name": "data-grouped",
-					"description": ""
+					"description": "Present when the toggle is inside a `ToggleGroup.Root`."
 				},
 				{
 					"name": "data-hovered",

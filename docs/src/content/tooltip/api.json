@@ -142,7 +142,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the button."
 				},
 				{
@@ -162,12 +162,16 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-button-root",
+					"description": ""
+				},
+				{
 					"name": "data-state",
 					"description": "\"open\" or \"closed\"."
 				},
 				{
 					"name": "data-tooltip-trigger",
-					"description": ""
+					"description": "Present when a `Tooltip.Trigger` renders the button."
 				}
 			]
 		},
@@ -221,7 +225,7 @@
 					"name": "class",
 					"type": "string",
 					"required": false,
-					"default": "''",
+					"default": null,
 					"description": "The CSS class names of the panel."
 				},
 				{

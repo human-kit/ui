@@ -21,7 +21,10 @@ export type TooltipRootProps = {
 	id?: string;
 	/** The open state. By default it goes in the two directions: use `bind:open`. */
 	open?: boolean;
-	/** The open state at the start, for when you give no `open`. */
+	/**
+	 * The open state at the start, for when you give no `open`.
+	 * @default false
+	 */
 	defaultOpen?: boolean;
 	/**
 	 * Give your own code full control of the open state. The component stops to write back to
@@ -30,6 +33,7 @@ export type TooltipRootProps = {
 	 * case and it needs the write-back.
 	 *
 	 * To refuse one change, use `details.cancel()`. That function works in the two modes.
+	 * @default false
 	 */
 	controlledOpen?: boolean;
 	/** The component calls it when the open state changes. */
@@ -45,12 +49,16 @@ export type TooltipRootProps = {
 	 * value of the `Tooltip.Provider`.
 	 */
 	closeDelay?: number;
-	/** Stops the tooltip: it does not open. */
+	/**
+	 * Stops the tooltip: it does not open.
+	 * @default false
+	 */
 	disabled?: boolean;
 	/**
 	 * Opens the tooltip on a long press of a touch or a pen, because a touch has no hover. It then
 	 * stays open until a press somewhere else, a tap on the trigger, or Escape. Set it to `false`
 	 * on a control where a long press has a meaning of its own, such as a text selection.
+	 * @default true
 	 */
 	openOnLongPress?: boolean;
 	/**

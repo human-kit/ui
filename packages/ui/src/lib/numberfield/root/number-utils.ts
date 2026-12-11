@@ -1,3 +1,4 @@
+import { getNumberFormat } from '../../internal/intl-cache.js';
 import { decimalPlaces, roundToPrecision } from '../../internal/number-precision.js';
 export type NumberFieldStep = number | 'any';
 
@@ -9,10 +10,20 @@ export type NumberParseResult =
 
 const bidiControlPattern = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 const whitespacePattern = /[\s\u00a0\u202f]/g;
+const numericPartPattern = /^(integer|group|decimal|fraction|minusSign|plusSign)$/;
 
-function escapeRegExp(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+// Frozen, so that the cache of formatters finds them without serializing them.
+const PARTS_OPTIONS: Intl.NumberFormatOptions = Object.freeze({
+	useGrouping: true,
+	signDisplay: 'always'
+});
+const PERCENT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ style: 'percent' });
+const DIGIT_OPTIONS: Intl.NumberFormatOptions = Object.freeze({ useGrouping: false });
+
+const INVALID: NumberParseResult = { kind: 'invalid', value: null };
+
+/** A finite number: `undefined`, `NaN` and the infinities are not. */
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 
 function getRuntimeLocale(): string | undefined {
 	if (typeof navigator === 'undefined') return undefined;
@@ -24,17 +35,10 @@ function createFormatter(
 	options: Intl.NumberFormatOptions | undefined
 ) {
 	try {
-		return new Intl.NumberFormat(locale, options);
+		return getNumberFormat(locale, options);
 	} catch {
-		return new Intl.NumberFormat(locale);
+		return getNumberFormat(locale);
 	}
-}
-
-function createPartsFormatter(locale: string | undefined) {
-	return new Intl.NumberFormat(locale, {
-		useGrouping: true,
-		signDisplay: 'always'
-	});
 }
 
 function createLiteralPercentFormatterOptions(
@@ -43,13 +47,15 @@ function createLiteralPercentFormatterOptions(
 ): Intl.NumberFormatOptions | undefined {
 	if (!options || options.style !== 'percent') return options;
 
-	const decimalOptions: Intl.NumberFormatOptions = { ...options };
-	delete decimalOptions.style;
-	delete decimalOptions.currency;
-	delete decimalOptions.currencyDisplay;
-	delete decimalOptions.currencySign;
-	delete decimalOptions.unit;
-	delete decimalOptions.unitDisplay;
+	const {
+		style: _style,
+		currency: _currency,
+		currencyDisplay: _currencyDisplay,
+		currencySign: _currencySign,
+		unit: _unit,
+		unitDisplay: _unitDisplay,
+		...decimalOptions
+	} = options;
 
 	const resolvedPercentOptions = createFormatter(locale, options).resolvedOptions();
 
@@ -73,37 +79,39 @@ function getFormatterMaximumFractionDigits(
 	locale: string | undefined,
 	options: Intl.NumberFormatOptions | undefined
 ): number {
-	const formatterOptions =
-		options?.style === 'percent' ? createLiteralPercentFormatterOptions(locale, options) : options;
-
-	return createFormatter(locale, formatterOptions).resolvedOptions().maximumFractionDigits ?? 0;
+	return (
+		createFormatter(locale, createLiteralPercentFormatterOptions(locale, options)).resolvedOptions()
+			.maximumFractionDigits ?? 0
+	);
 }
 
-function getLocalizedDigits(locale: string | undefined): Map<string, string> {
-	const formatter = new Intl.NumberFormat(locale, { useGrouping: false });
-	const digits = new Map<string, string>();
-
+/** The digits of the locale, each with its ASCII digit. */
+function getLocalizedDigits(locale: string | undefined): string[][] {
+	const formatter = getNumberFormat(locale, DIGIT_OPTIONS);
+	const digits: string[][] = [];
 	for (let index = 0; index <= 9; index += 1) {
-		digits.set(formatter.format(index), String(index));
+		digits.push([formatter.format(index), String(index)]);
 	}
-
 	return digits;
 }
 
 function getNumberSymbols(locale: string | undefined) {
-	const formatter = createPartsFormatter(locale);
-	const parts = formatter.formatToParts(-12345.6);
-
-	return {
-		decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
-		group: parts.find((part) => part.type === 'group')?.value ?? ',',
-		minusSign: parts.find((part) => part.type === 'minusSign')?.value ?? '-',
-		plusSign: formatter.formatToParts(1).find((part) => part.type === 'plusSign')?.value ?? '+',
-		percentSign:
-			new Intl.NumberFormat(locale, { style: 'percent' })
-				.formatToParts(1)
-				.find((part) => part.type === 'percentSign')?.value ?? '%'
+	const symbols: Record<string, string> = {
+		decimal: '.',
+		group: ',',
+		minusSign: '-',
+		plusSign: '+',
+		percentSign: '%'
 	};
+	const formatter = getNumberFormat(locale, PARTS_OPTIONS);
+	for (const part of [
+		...getNumberFormat(locale, PERCENT_OPTIONS).formatToParts(1),
+		...formatter.formatToParts(1),
+		...formatter.formatToParts(-12345.6)
+	]) {
+		if (part.type in symbols) symbols[part.type] = part.value;
+	}
+	return symbols;
 }
 
 function formatLiteralPercentValue(
@@ -115,50 +123,17 @@ function formatLiteralPercentValue(
 		locale,
 		createLiteralPercentFormatterOptions(locale, formatOptions)
 	).format(value);
-	const parts = createFormatter(locale, { style: 'percent' }).formatToParts(1);
 	let insertedNumber = false;
 
-	return parts
+	return getNumberFormat(locale, PERCENT_OPTIONS)
+		.formatToParts(1)
 		.map((part) => {
-			if (
-				part.type === 'integer' ||
-				part.type === 'group' ||
-				part.type === 'decimal' ||
-				part.type === 'fraction'
-			) {
-				if (insertedNumber) return '';
-				insertedNumber = true;
-				return decimalText;
-			}
-
-			return part.value;
+			if (!numericPartPattern.test(part.type) || part.type.endsWith('Sign')) return part.value;
+			if (insertedNumber) return '';
+			insertedNumber = true;
+			return decimalText;
 		})
 		.join('');
-}
-
-function getFormatterLiteralParts(
-	locale: string | undefined,
-	formatOptions: Intl.NumberFormatOptions | undefined
-): string[] {
-	const formatter = createFormatter(locale, formatOptions);
-	const numericPartTypes = new Set<Intl.NumberFormatPartTypes>([
-		'integer',
-		'group',
-		'decimal',
-		'fraction',
-		'minusSign',
-		'plusSign'
-	]);
-	const literals = new Set<string>();
-
-	for (const sampleValue of [-12345.6, 12345.6]) {
-		for (const part of formatter.formatToParts(sampleValue)) {
-			if (numericPartTypes.has(part.type)) continue;
-			if (part.value) literals.add(part.value);
-		}
-	}
-
-	return [...literals];
 }
 
 function hasUnsupportedAlphabeticCharacters(
@@ -169,11 +144,15 @@ function hasUnsupportedAlphabeticCharacters(
 	if (!/\p{L}/u.test(input)) return false;
 
 	let stripped = input;
-	for (const literal of getFormatterLiteralParts(locale, formatOptions)) {
-		stripped = stripped.split(literal).join('');
+	// The literal parts of the format (a currency, a unit) are letters that the input may hold.
+	const formatter = createFormatter(locale, formatOptions);
+	for (const part of [...formatter.formatToParts(-12345.6), ...formatter.formatToParts(12345.6)]) {
+		if (!numericPartPattern.test(part.type) && part.value) {
+			stripped = stripped.replaceAll(part.value, '');
+		}
 	}
-	for (const localizedDigit of getLocalizedDigits(locale).keys()) {
-		stripped = stripped.split(localizedDigit).join('');
+	for (const [localizedDigit] of getLocalizedDigits(locale)) {
+		stripped = stripped.replaceAll(localizedDigit, '');
 	}
 
 	return /\p{L}/u.test(stripped);
@@ -181,36 +160,29 @@ function hasUnsupportedAlphabeticCharacters(
 
 function normalizeLocalizedNumber(input: string, locale: string | undefined): string {
 	const symbols = getNumberSymbols(locale);
-	const digits = getLocalizedDigits(locale);
-	let normalized = input.replace(bidiControlPattern, '').trim();
+	let normalized = input
+		.replace(bidiControlPattern, '')
+		.trim()
+		// Full-width digits (U+FF10–U+FF19), common with Japanese IME input, are valid decimal
+		// digits (Unicode Nd) that never appear in the locale digit map — map them to ASCII early.
+		.replace(/[０-９]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xfee0));
 
-	// Full-width digits (U+FF10–U+FF19), common with Japanese IME input, are valid decimal
-	// digits (Unicode Nd) that never appear in the locale digit map — map them to ASCII early.
-	normalized = normalized.replace(/[０-９]/g, (digit) =>
-		String.fromCharCode(digit.charCodeAt(0) - 0xfee0)
-	);
-
-	let isAccountingNegative = false;
-
-	if (normalized.includes('(') && normalized.includes(')')) {
-		isAccountingNegative = true;
-	}
+	const isAccountingNegative = normalized.includes('(') && normalized.includes(')');
 
 	normalized = normalized.replace(whitespacePattern, '');
 
-	for (const [localizedDigit, asciiDigit] of digits) {
-		normalized = normalized.replace(new RegExp(escapeRegExp(localizedDigit), 'g'), asciiDigit);
+	for (const [localizedDigit, asciiDigit] of getLocalizedDigits(locale)) {
+		normalized = normalized.replaceAll(localizedDigit, asciiDigit);
 	}
 
-	const groupPattern = new RegExp(escapeRegExp(symbols.group), 'g');
-	normalized = normalized.replace(groupPattern, '');
-	normalized = normalized.replace(new RegExp(escapeRegExp(symbols.decimal), 'g'), '.');
-	normalized = normalized.replace(new RegExp(escapeRegExp(symbols.minusSign), 'g'), '-');
-	normalized = normalized.replace(new RegExp(escapeRegExp(symbols.plusSign), 'g'), '+');
-	normalized = normalized.replace(new RegExp(escapeRegExp(symbols.percentSign), 'g'), '%');
-
-	normalized = normalized.replace(/[^0-9.+\-%]/g, '');
-	normalized = normalized.replace(/%/g, '');
+	normalized = normalized
+		.replaceAll(symbols.group, '')
+		.replaceAll(symbols.decimal, '.')
+		.replaceAll(symbols.minusSign, '-')
+		.replaceAll(symbols.plusSign, '+')
+		.replaceAll(symbols.percentSign, '%')
+		.replace(/[^0-9.+\-%]/g, '')
+		.replace(/%/g, '');
 
 	if (isAccountingNegative && !normalized.startsWith('-')) {
 		normalized = `-${normalized}`;
@@ -254,13 +226,13 @@ export function parseNumberInput(
 	if (!trimmed) return { kind: 'empty', value: null };
 
 	if (hasUnsupportedAlphabeticCharacters(trimmed, locale, formatOptions)) {
-		return { kind: 'invalid', value: null };
+		return INVALID;
 	}
 
 	const normalized = normalizeLocalizedNumber(trimmed, locale);
 	let numericText = normalized.replace(/%$/, '');
 
-	if (numericText === '') return { kind: 'invalid', value: null };
+	if (numericText === '') return INVALID;
 
 	if (/^[+-]$/.test(numericText) || /^[+-]?\.$/.test(numericText)) {
 		return { kind: 'partial', value: null };
@@ -287,11 +259,11 @@ export function parseNumberInput(
 	}
 
 	if (!/^[+-]?(?:\d+|\d+\.\d+|\.\d+)$/.test(numericText)) {
-		return { kind: 'invalid', value: null };
+		return INVALID;
 	}
 
 	const value = Number(numericText);
-	if (!Number.isFinite(value)) return { kind: 'invalid', value: null };
+	if (!Number.isFinite(value)) return INVALID;
 
 	return {
 		kind: 'valid',
@@ -310,10 +282,10 @@ export function clampNumber(
 	max: number | undefined
 ): number {
 	let nextValue = value;
-	if (Number.isFinite(min) && min !== undefined) {
+	if (isFiniteNumber(min)) {
 		nextValue = Math.max(min, nextValue);
 	}
-	if (Number.isFinite(max) && max !== undefined) {
+	if (isFiniteNumber(max)) {
 		nextValue = Math.min(max, nextValue);
 	}
 	return nextValue;
@@ -327,7 +299,7 @@ export function snapNumberToStep(
 	if (step === 'any') return value;
 
 	const resolvedStep = normalizeStep(step);
-	const base = Number.isFinite(min) && min !== undefined ? min : 0;
+	const base = isFiniteNumber(min) ? min : 0;
 	const precision = Math.max(
 		decimalPlaces(value),
 		decimalPlaces(resolvedStep),
@@ -343,8 +315,8 @@ export function getStepBaseValue(
 	max: number | undefined
 ): number {
 	if (value !== null && Number.isFinite(value)) return value;
-	if (Number.isFinite(min) && min !== undefined) return min;
-	if (Number.isFinite(max) && max !== undefined && max < 0) return max;
+	if (isFiniteNumber(min)) return min;
+	if (isFiniteNumber(max) && max < 0) return max;
 	return 0;
 }
 
@@ -383,7 +355,7 @@ export function isValueOutOfRange(
 	max: number | undefined
 ): boolean {
 	if (value === null) return false;
-	if (Number.isFinite(min) && min !== undefined && value < min) return true;
-	if (Number.isFinite(max) && max !== undefined && value > max) return true;
+	if (isFiniteNumber(min) && value < min) return true;
+	if (isFiniteNumber(max) && value > max) return true;
 	return false;
 }

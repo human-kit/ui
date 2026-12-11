@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 import MenuTest from './menu-test.svelte';
 import MenuRichContentTest from './menu-rich-content-test.svelte';
 import MenuControlledCloseTest from './menu-controlled-close-test.svelte';
+import MenuTwoMenusTest from './menu-two-menus-test.svelte';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 
 function queryMenus() {
@@ -107,6 +108,35 @@ describe('Menu', () => {
 			const labelId = group.getAttribute('aria-labelledby');
 			expect(labelId).toBeTruthy();
 			expect(menu.querySelector(`#${labelId}`)?.textContent).toBe('Share');
+		});
+	});
+
+	describe('Two menus', () => {
+		it('opens a second menu pressed before the first one returns the focus', async () => {
+			const screen = render(MenuTwoMenusTest);
+			await screen.getByRole('button', { name: 'First' }).click();
+			const first = screen.getByRole('button', { name: 'First' }).element() as HTMLElement;
+			const second = screen.getByRole('button', { name: 'Second' }).element() as HTMLElement;
+			await expect.poll(() => openMenuCount()).toBe(1);
+
+			// The first menu gives the focus back to its trigger one frame after Escape. A frame can
+			// last long (a tab in the background), so the press on the second trigger comes in the
+			// same task here, before any frame.
+			document.activeElement?.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+			);
+			flushSync();
+			second.focus();
+			second.click();
+			flushSync();
+
+			// Wait past the frame of the first menu: the second menu stays open with the focus.
+			await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			const open = document.querySelector('[role="menu"][data-state="open"]');
+			expect(open?.textContent).toContain('Beta');
+			expect(open?.contains(document.activeElement)).toBe(true);
+			expect(document.activeElement).not.toBe(first);
 		});
 	});
 

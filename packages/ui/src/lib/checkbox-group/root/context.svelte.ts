@@ -1,5 +1,10 @@
+/* eslint-disable svelte/prefer-svelte-reactivity --
+ * The plain Map and Sets below are either scratch copies of the selection, handed to
+ * `setSelection`, or the registry, which nothing renders from: the selection is a
+ * `VersionedSet`, and `orderVersion` tracks who joins or leaves the group.
+ */
 import { getContext, setContext, untrack } from 'svelte';
-import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 import { asCommand } from '../../internal/as-command.js';
 
 // Only strings, unlike `ToggleGroupValue`. A grouped checkbox carries its value on a native
@@ -83,17 +88,24 @@ export function createCheckboxGroupContext(
 	let isRequired = $state(options.isRequired ?? false);
 	let orientation = $state(options.orientation ?? 'vertical');
 	let labelIds = $state<string[]>([]);
-	// A `SvelteSet` carries its own reactivity, so it is mutated in place rather than
-	// reassigned: a plain Set behind `$state` would need a new instance for every change,
-	// and it would invalidate every reader of the group on each one.
-	const selectedValues = new SvelteSet(options.initialValue ?? []);
+	// Mutated in place and tracked as a whole by one signal: a signal per value would cost every
+	// checkbox of the page one more at mount, for a selection that changes a click at a time.
+	const selectedValues = new VersionedSet<CheckboxGroupValue>();
+	for (const value of options.initialValue ?? []) selectedValues.add(value);
 	// Whether the group is mounted and interactive. Plain `let`, not `$state`: nothing renders
 	// from it, and the reads happen while checkboxes register and unregister, where a reactive
 	// read would only add a dependency.
 	let isLive = false;
 
-	const checkboxes = new SvelteMap<CheckboxGroupValue, CheckboxRegistration>();
-	const checkboxOrder = $state<CheckboxGroupValue[]>([]);
+	// Plain collections: they are read when a person acts, and the only reads that render (the
+	// `allSelected` and `someSelected` of a parent checkbox) follow `orderVersion`, which moves
+	// when a checkbox joins or leaves the group, not when one re-registers with its element.
+	const checkboxes = new Map<CheckboxGroupValue, CheckboxRegistration>();
+	const checkboxOrder: CheckboxGroupValue[] = [];
+	let orderVersion = $state(0);
+	// The count behind the signal, written without being read: a registration from an effect
+	// must not make that effect depend on the order.
+	let orderChanges = 0;
 
 	function getOrderedValues() {
 		const connected: { value: CheckboxGroupValue; element: HTMLElement }[] = [];
@@ -159,7 +171,7 @@ export function createCheckboxGroupContext(
 		if (removedValue === undefined || checkboxes.has(removedValue)) return;
 		if (!selectedValues.has(removedValue)) return;
 
-		const nextValues = new SvelteSet(selectedValues);
+		const nextValues = new Set(selectedValues);
 		nextValues.delete(removedValue);
 		setSelection(nextValues, changeOptions);
 	}
@@ -178,15 +190,29 @@ export function createCheckboxGroupContext(
 			throw new Error('Checkbox.Root values must be unique within a CheckboxGroup.Root.');
 		}
 
+		// The same checkbox again, with its element now: the element only orders the values, and
+		// nothing renders from it, so it is written in place. A `set` would wake every reader of
+		// the entry while the whole group mounts.
+		const isDisabled = Boolean(registerOptions.isDisabled);
+		if (
+			existingCheckbox !== undefined &&
+			existingCheckbox.owner === registerOptions.owner &&
+			existingCheckbox.isDisabled === isDisabled
+		) {
+			existingCheckbox.element = registerOptions.element;
+			return;
+		}
+
 		checkboxes.set(value, {
 			value,
-			isDisabled: Boolean(registerOptions.isDisabled),
+			isDisabled,
 			element: registerOptions.element,
 			owner: registerOptions.owner
 		});
 
 		if (existingCheckbox === undefined) {
 			checkboxOrder.push(value);
+			orderVersion = ++orderChanges;
 		}
 	}
 
@@ -205,6 +231,7 @@ export function createCheckboxGroupContext(
 		const index = checkboxOrder.indexOf(value);
 		if (index >= 0) {
 			checkboxOrder.splice(index, 1);
+			orderVersion = ++orderChanges;
 		}
 
 		// Outside the live window the checkbox is leaving because the group is — on the client
@@ -241,14 +268,14 @@ export function createCheckboxGroupContext(
 	}
 
 	function setSelectedValues(value?: CheckboxGroupValue[]) {
-		setSelection(new SvelteSet(value ?? []), { notify: false });
+		setSelection(new Set(value ?? []), { notify: false });
 	}
 
 	function setValueSelected(value: CheckboxGroupValue, selected: boolean): boolean | null {
 		if (isCheckboxDisabled(value) || isReadOnly) return null;
 		if (selectedValues.has(value) === selected) return null;
 
-		const nextValues = new SvelteSet(selectedValues);
+		const nextValues = new Set(selectedValues);
 		if (selected) {
 			nextValues.add(value);
 		} else {
@@ -264,7 +291,7 @@ export function createCheckboxGroupContext(
 
 	function selectAll() {
 		if (isReadOnly) return;
-		const nextValues = new SvelteSet(selectedValues);
+		const nextValues = new Set(selectedValues);
 		for (const value of getEnabledValues()) {
 			nextValues.add(value);
 		}
@@ -273,7 +300,7 @@ export function createCheckboxGroupContext(
 
 	function clearAll() {
 		if (isReadOnly) return;
-		const nextValues = new SvelteSet(selectedValues);
+		const nextValues = new Set(selectedValues);
 		for (const value of getEnabledValues()) {
 			nextValues.delete(value);
 		}
@@ -311,9 +338,11 @@ export function createCheckboxGroupContext(
 			return selectedValues;
 		},
 		get allSelected() {
+			void orderVersion;
 			return checkboxOrder.length > 0 && checkboxOrder.every((value) => selectedValues.has(value));
 		},
 		get someSelected() {
+			void orderVersion;
 			const selectedCount = checkboxOrder.filter((value) => selectedValues.has(value)).length;
 			return selectedCount > 0 && selectedCount < checkboxOrder.length;
 		},
