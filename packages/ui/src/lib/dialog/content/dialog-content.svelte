@@ -18,6 +18,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
+	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { focusTrap } from '../../primitives/focus-trap.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { clickOutside } from '../../primitives/click-outside.js';
@@ -58,6 +59,9 @@
 	}: DialogContentProps = $props();
 
 	const ctx = getDialogContext();
+
+	// A list in this overlay closes the overlay's own flow, not a menu around it.
+	setSelectionHost(null);
 
 	if (!ctx) {
 		throw new Error('Dialog.Content must be used inside a Dialog.Root');

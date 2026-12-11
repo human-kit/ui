@@ -15,6 +15,9 @@ The inner list holds the selection. Put `selectionMode`, `value`, `defaultValue`
 - Wrap all parts in `Autocomplete.Root`.
 - Put selection props (`selectionMode`, `value`, `defaultValue`, `onChange`) on
   `Autocomplete.List`.
+- In a `Menu.Content`, the Autocomplete is a searchable menu: the input gets the focus when
+  the panel opens, and a pick closes the menu. Set `closeOnSelect={false}` on
+  `Autocomplete.List` to keep the menu open.
 - Use controlled `inputValue` + `onInputChange` on `Autocomplete.Root` only when
   you need external state (e.g. server-side/async filtering). Set `filter={null}`
   to disable local filtering when results come pre-filtered from a backend.

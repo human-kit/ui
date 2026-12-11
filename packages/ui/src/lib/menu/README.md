@@ -35,6 +35,13 @@ primitives as `Popover`.
   typed text.
 - Escape closes the current (topmost) menu and returns focus to its trigger. `Tab` and outside
   interaction close the whole menu chain. Within a submenu, `ArrowLeft` closes just that level.
+- A `Menu.Content` can hold a list in place of menu items: an `Autocomplete` (a searchable menu) or
+  a `ListBox`. When the panel opens, the focus goes to the input of an `Autocomplete` or a
+  `ComboBox` in it. A panel without menu items gives the focus to its first focusable element. A
+  pick in the list closes the whole chain and returns the focus to the trigger, as a
+  `Menu.RadioItem` does. Set `closeOnSelect={false}` on the list to keep the menu open. A multiple
+  selection keeps it open by default. In a text input that contains text, `ArrowLeft` moves the
+  caret and does not close the submenu.
 - A submenu uses a safe triangle for the pointer. While the pointer moves at an angle to the open submenu, the items that the pointer goes over do not close it. Thus the user gets to the submenu, and the submenu stays open. The submenu closes when the pointer stops on an item. It also closes when the pointer moves away from it two times in sequence. Touch and pen do not use the triangle.
 
 ## Context menus
