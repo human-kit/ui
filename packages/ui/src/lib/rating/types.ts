@@ -31,8 +31,9 @@ export type RatingRootProps = {
 	 */
 	precision?: number;
 	/**
-	 * A press on the item of the current value puts the value back to 0. `Delete` and `Backspace`
-	 * do the same. The default is on.
+	 * A tap on the item of the current value puts the value back to 0, at the release. A drag
+	 * from that item moves the value and does not clear it. `Delete` and `Backspace` clear the
+	 * value too. The default is on.
 	 */
 	allowClear?: boolean;
 	/** Disables the rating. The items leave the tab order, and the value does not change. */

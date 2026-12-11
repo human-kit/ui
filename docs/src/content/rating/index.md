@@ -46,7 +46,7 @@ Use `defaultValue` when the root holds its own state. The default is 0, which is
 
 `onChange` runs on each change. `onChangeEnd` runs when a sequence of changes ends: at the release of a key, and at the release of a press on the items. A held key reports one end, at its release, and so does a drag.
 
-`allowClear` is on. A press on the item of the value puts the value back to 0, and so do `Delete` and `Backspace`. Set it to `false` for a field that must hold a score after the first press.
+`allowClear` is on. A tap on the item of the value puts the value back to 0, at the release. A drag from that item moves the value and does not clear it. `Delete` and `Backspace` also clear the value. Set it to `false` for a field that must hold a score after the first press.
 
 ## Drag
 

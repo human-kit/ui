@@ -27,7 +27,7 @@
 - Give one `Rating.Item` for each item of `count`.
 - Use `precision={0.5}` for half items. The root is a slider then, and the items are decoration.
 - Paint each item with `--rating-item-fill`, which goes from 0 to 1. A half item has 0.5.
-- `allowClear` is on: a press on the item of the value puts the value back to 0. `Delete` and `Backspace` do the same.
+- `allowClear` is on: a tap on the item of the value puts the value back to 0, at the release. A drag from that item moves the value and does not clear it. `Delete` and `Backspace` clear the value too.
 - Use `getValueText` and `getItemLabel` for the text of the value and of each item.
 - The value follows the pointer before a press: `Rating.Output` and `--rating-display-value` show the value of the press before it.
 - A press starts a drag: a finger, a pen or the mouse moves the value across the items until the release. Each change reports `onChange`, and the release reports `onChangeEnd` one time.
