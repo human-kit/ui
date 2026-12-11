@@ -1,5 +1,17 @@
 # @human-kit/ui
 
+## 1.14.0
+
+### Minor Changes
+
+- [#177](https://github.com/human-kit/ui/pull/177) [`5280d86`](https://github.com/human-kit/ui/commit/5280d86fa755d72b5c4adc1eb9d668b4e3cef21d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - The package now contains its documentation as markdown, in `docs/`: an index (`docs/README.md`) and one file for each page of the site. A coding agent in your project can read the docs of the version that you installed, with no network.
+
+### Patch Changes
+
+- [#236](https://github.com/human-kit/ui/pull/236) [`71577c2`](https://github.com/human-kit/ui/commit/71577c234d10f250bc3c268ab313eee5de159ac2) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Rating: a press on the star of the current value, followed by a drag, no longer clears the rating first. The value stays the same at the press. If the pointer moves to another value, the value follows it, with no change to 0 on the way. If the pointer comes up on the same value, the rating clears at the release, as before. A cancelled press does not clear the rating.
+
+- [#235](https://github.com/human-kit/ui/pull/235) [`5146ad1`](https://github.com/human-kit/ui/commit/5146ad1a5b9aa134d4a98ed889a2b5c5a925a4f0) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Rating: a drag with a finger stays on the rating. The interactive root now has `touch-action: none`, `user-select: none` and `-webkit-touch-callout: none`, and it cancels the touch moves of a drag. Thus a swipe does not go back to the page before, and a long press does not select the text near the items. During a press, the rating also stops the menu of the page and the text selection. The root and the items show `data-dragging` from the press to the release. A disabled or read-only rating does not set these rules, thus a swipe on it scrolls the page.
+
 ## 1.13.0
 
 ### Minor Changes

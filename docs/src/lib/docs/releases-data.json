@@ -1,7 +1,38 @@
 [
 	{
+		"version": "1.14.0",
+		"date": "2026-12-11T16:48:05.087Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 177,
+						"prUrl": "https://github.com/human-kit/ui/pull/177",
+						"html": "<p>The package now contains its documentation as markdown, in <code>docs/</code>: an index (<code>docs/README.md</code>) and one file for each page of the site. A coding agent in your project can read the docs of the version that you installed, with no network.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 236,
+						"prUrl": "https://github.com/human-kit/ui/pull/236",
+						"html": "<p>Rating: a press on the star of the current value, followed by a drag, no longer clears the rating first. The value stays the same at the press. If the pointer moves to another value, the value follows it, with no change to 0 on the way. If the pointer comes up on the same value, the rating clears at the release, as before. A cancelled press does not clear the rating.</p>"
+					},
+					{
+						"pr": 235,
+						"prUrl": "https://github.com/human-kit/ui/pull/235",
+						"html": "<p>Rating: a drag with a finger stays on the rating. The interactive root now has <code>touch-action: none</code>, <code>user-select: none</code> and <code>-webkit-touch-callout: none</code>, and it cancels the touch moves of a drag. Thus a swipe does not go back to the page before, and a long press does not select the text near the items. During a press, the rating also stops the menu of the page and the text selection. The root and the items show <code>data-dragging</code> from the press to the release. A disabled or read-only rating does not set these rules, thus a swipe on it scrolls the page.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.13.0",
-		"date": "2026-12-10T17:54:13.314Z",
+		"date": "2026-12-10T15:03:36-03:00",
 		"sections": [
 			{
 				"type": "Minor",
