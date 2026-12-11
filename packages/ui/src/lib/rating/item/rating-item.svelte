@@ -134,9 +134,12 @@
 		ctx.setItemFocus(index, false);
 	}
 
+	// The root explains the choice of `none`. A disabled or read-only item lets a swipe scroll
+	// the page.
+	const interactive = $derived(!ctx.isDisabled && !ctx.isReadOnly);
 	const inlineStyle = $derived(
 		`--rating-item-fill: ${fill}; --rating-item-value: ${value};` +
-			` touch-action: none;${style ? ` ${style}` : ''}`
+			`${interactive ? ' touch-action: none;' : ''}${style ? ` ${style}` : ''}`
 	);
 </script>
 
@@ -162,6 +165,7 @@ decides. In a slider the context gives no tabindex at all. -->
 	data-partial={(fill > 0 && fill < 1) || undefined}
 	data-disabled={ctx.isDisabled || undefined}
 	data-readonly={ctx.isReadOnly || undefined}
+	data-dragging={ctx.isDragging || undefined}
 	data-focused={focused || undefined}
 	data-focus-visible={focusVisible || undefined}
 	onpointerdown={handlePointerDown}

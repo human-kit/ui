@@ -192,7 +192,8 @@
 	// undo the clear of the press: the drag starts at the first move to another value.
 	let dragStartValue = 0;
 	let dragMoved = false;
-
+	// From the press to the release, for `data-dragging`. A tap is a short drag.
+	let dragging = $state(false);
 	// The item rects are read at each move, not one time at the press: a value text beside the
 	// items, like `Rating.Output`, changes its width with the value and moves them.
 	function readItemRects(): DOMRect[] {
@@ -239,6 +240,12 @@
 		dragReason = reason;
 		dragMoved = false;
 		dragStartValue = dragValueAt(event.clientX);
+		dragging = true;
+		// A long press must not select the text near the items or open the menu of the page.
+		// The selection starts on the text, outside the root, thus the listeners are on the
+		// document.
+		document.addEventListener('selectstart', preventDuringDrag, true);
+		document.addEventListener('contextmenu', preventDuringDrag, true);
 		// A finger sends its moves to the item it pressed; the capture on the root does the same
 		// for a mouse that leaves the items. Synthetic events cannot be captured.
 		try {
@@ -285,8 +292,14 @@
 		if (changed) commitValue({ reason, event });
 	}
 
+	function preventDuringDrag(event: Event) {
+		event.preventDefault();
+	}
+
 	function stopDrag() {
 		if (dragPointerId === null) return;
+		document.removeEventListener('selectstart', preventDuringDrag, true);
+		document.removeEventListener('contextmenu', preventDuringDrag, true);
 		if (rootRef) {
 			rootRef.removeEventListener('pointermove', handleDragMove);
 			rootRef.removeEventListener('pointerup', handleDragEnd);
@@ -302,7 +315,22 @@
 		}
 		dragPointerId = null;
 		dragChanged = false;
+		dragging = false;
 	}
+
+	// The browser decides at the touchstart whether a touch is a gesture of its own, before a
+	// listener added at the press can run. Thus this listener stays on the root while the rating
+	// is interactive. It cancels the moves of a drag, for a browser that does not apply
+	// `touch-action` to a swipe between pages.
+	$effect(() => {
+		const node = rootRef;
+		if (!node || disabled || readonly) return;
+		const handleTouchMove = (event: TouchEvent) => {
+			if (dragPointerId !== null && event.cancelable) event.preventDefault();
+		};
+		node.addEventListener('touchmove', handleTouchMove, { passive: false });
+		return () => node.removeEventListener('touchmove', handleTouchMove);
+	});
 
 	function setHoverValue(next: number | null) {
 		if (disabled || readonly) return;
@@ -485,6 +513,9 @@
 		get isFocusVisible() {
 			return focusVisible;
 		},
+		get isDragging() {
+			return dragging;
+		},
 		get isRtl() {
 			return rtl;
 		},
@@ -560,9 +591,21 @@
 	const defaultLabel = $derived(localize(resolvedLocale, RATING_LABEL));
 	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
 	const sliderTabIndex = $derived(isRadioGroup || disabled ? undefined : 0);
+	// `none` and not `pan-y`: the press writes the value before the browser knows the direction
+	// of the swipe. With `pan-y` a swipe up or down over the items would change the score and
+	// scroll the page away from it, and a drag that starts a little diagonal would become a
+	// scroll and cancel the drag. The slider tracks of this library use `none` for that reason.
+	// The text rules stop the selection and the callout of a long press. A disabled or read-only
+	// rating takes no press, thus it gives the page its scroll and its text back.
+	const interactionStyle = $derived(
+		disabled || readonly
+			? ''
+			: ' touch-action: none; user-select: none; -webkit-user-select: none;' +
+					' -webkit-touch-callout: none;'
+	);
 	const inlineStyle = $derived(
 		`--rating-value: ${currentValue}; --rating-display-value: ${displayValue};` +
-			` --rating-count: ${resolvedCount};${style ? ` ${style}` : ''}`
+			` --rating-count: ${resolvedCount};${interactionStyle}${style ? ` ${style}` : ''}`
 	);
 
 	function handleRootFocus(event: FocusEvent) {
@@ -608,6 +651,7 @@ stop of the rating, and the checker cannot read a role that the props decide. --
 	data-required={required || undefined}
 	data-invalid={invalid || undefined}
 	data-hovering={hoverValue !== null || undefined}
+	data-dragging={dragging || undefined}
 	data-focus-within={focusedIndex !== null || undefined}
 	data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
 	onkeydown={handleKeyDown}

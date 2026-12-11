@@ -31,6 +31,7 @@
 - Use `getValueText` and `getItemLabel` for the text of the value and of each item.
 - The value follows the pointer before a press: `Rating.Output` and `--rating-display-value` show the value of the press before it.
 - A press starts a drag: a finger, a pen or the mouse moves the value across the items until the release. Each change reports `onChange`, and the release reports `onChangeEnd` one time.
+- The root and the items show `data-dragging` from the press to the release. An interactive root has `touch-action: none`, thus a swipe on it does not scroll the page.
 
 ## API reference
 
