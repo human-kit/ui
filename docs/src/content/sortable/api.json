@@ -344,6 +344,10 @@
 					"description": "Present while the item stays at its place during a pointer drag with an overlay."
 				},
 				{
+					"name": "data-shifted",
+					"description": "Present while the item moves by `--sortable-shift` to show the target of a drag."
+				},
+				{
 					"name": "data-sortable-item",
 					"description": ""
 				}

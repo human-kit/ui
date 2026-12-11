@@ -22,7 +22,8 @@
 	 * Without a `Sortable.Handle` the whole item starts a drag, and the item is the tab stop. With
 	 * a handle only the handle does, and the handle takes the focus. The item stays at its place
 	 * during a drag: it shows `data-dragging`, and `--sortable-drag-x` and `--sortable-drag-y` give
-	 * the distance of the pointer for an item that follows it.
+	 * the distance of the pointer, or in a keyboard drag the distance to the target. The other
+	 * items get the distance to their place with the target in `--sortable-shift`.
 	 */
 	const domId = $props.id();
 
@@ -89,6 +90,7 @@
 	const dragging = $derived(drag !== null && drag.itemId === id);
 	const placeholder = $derived(dragging && root.isPointerDrag && root.hasOverlay);
 	const dropPosition = $derived(drag?.edge?.itemId === id ? drag.edge.side : undefined);
+	const shift = $derived(drag && !dragging ? root.getShift(id) : 0);
 	const isTabStop = $derived(list.activeItemId === id);
 
 	// The item takes the focus back after a move, also when the move makes it again in a new list.
@@ -218,6 +220,8 @@ keys then. A list item has no interactive role, and a button inside a list break
 	data-dragging={dragging || undefined}
 	data-placeholder={placeholder || undefined}
 	data-drop-position={dropPosition}
+	data-shifted={shift !== 0 || undefined}
+	style:--sortable-shift={shift ? `${shift}px` : undefined}
 	data-disabled={isDisabled || undefined}
 	data-focused={focused || undefined}
 	data-focus-visible={focusVisible || undefined}

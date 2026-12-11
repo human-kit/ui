@@ -26,7 +26,7 @@ description: Accessible drag and drop for Svelte lists. Reorder items and move t
 
 ## Anatomy
 
-`Sortable.Root` holds the drag. `Sortable.List` is one list, and `Sortable.Item` is one item in it. `Sortable.DropIndicator` is the line where the item lands. `Sortable.Handle` and `Sortable.Overlay` are optional.
+`Sortable.Root` holds the drag. `Sortable.List` is one list, and `Sortable.Item` is one item in it. `Sortable.Handle`, `Sortable.Overlay` and `Sortable.DropIndicator` are optional. The indicator is a line where the item lands. The demos on this page do not use it: their items make room for the item instead (see [Style](#style)).
 
 ```svelte
 <script>
@@ -131,14 +131,18 @@ The component uses pointer events. It does not use the native drag of the browse
 
 ## Style
 
-The items do not move during a drag. Thus the measures of the items at the pick-up stay true, and a drop never lands on an item that moved away. Use the data attributes and the CSS variables to show the drag:
+The component moves nothing in the document during a drag. It measures the items one time at the pick-up, and it finds the target in those measures. It gives each item the distance to its place with the target, and you move the items with CSS. An item that moves thus does not change the target, and a drop never lands on an item that moved away. Use the data attributes and the CSS variables to show the drag:
 
 - The root shows `data-dragging` during a drag.
 - A list shows `data-dragging`, `data-over`, `data-drop-target`, `data-empty`, `data-full` and `data-orientation`.
 - The item of the drag shows `data-dragging`. With an overlay, it also shows `data-placeholder`.
 - The item next to the line shows `data-drop-position`, with the value `before` or `after`.
 - At the place of the item, a drop moves nothing. The line and `data-drop-position` do not show there, and the item of the drag shows the place. The slots just before and just after the item are that place too.
+- During a drag, each other item carries `--sortable-shift`: the distance in pixels to move it along its list, with `translate`. The items after the item of the drag close its place, and the items from the target on open a place. The value is negative for a move up, or to the left. An item with a shift shows `data-shifted`. At the place of the item, and without a target, there is no shift.
+- The step of a shift is the size of the item of the drag along the list, and the `gap` of the list. A margin on the items is not in the step: use `gap` for the space between items.
 - During a pointer drag, the item carries `--sortable-drag-x` and `--sortable-drag-y`, the distance of the pointer from the press. Use them with `translate` for an item that follows the pointer without an overlay.
+- During a keyboard drag, the item carries the same two variables, with the distance to its target. With `translate`, the item goes to the place that the other items open for it.
+- A list that takes an item from a different list carries `--sortable-list-shift`, one step. The list that gives the item carries the negative step. Add it to the padding of the list to make room for the item.
 - The overlay carries `--sortable-overlay-x` and `--sortable-overlay-y`.
 
 The overlay has `position: fixed`. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element, and the overlay is then not under the pointer. In that case, put the overlay in a `Portal` inside the root. The portal moves it to the end of `body`, and the overlay still gets the context of the root:
@@ -164,16 +168,29 @@ Give `target` to the portal for a different container. Without a transformed anc
 
 ## Motion
 
-The component sets no motion. Your transitions on the data attributes work as usual, and you can stop them with `prefers-reduced-motion`.
+The component sets no motion. Your transitions on the data attributes and on the variables work as usual, and you can stop them with `prefers-reduced-motion`.
 
-To slide the items to their new place after a drop, measure them before and after the change:
+To slide the items while they make room, move them by the shift, with a transition only during a drag:
 
-1. `onDragEnd` and `onMove` come before the page changes. Read the rects of the items there, with a data attribute of your own that holds the key of each item.
+```svelte
+<Sortable.Item
+	id={task.id}
+	class="translate-y-(--sortable-shift) in-data-[dragging=true]:transition-[translate] motion-reduce:transition-none"
+>
+	{task.title}
+</Sortable.Item>
+```
+
+At the drop the order changes, and the shifts stop in the same frame. A shifted item is then already at its new place, thus it does not jump. The transition must stop with the drag: else an item slides from its shift to its new place, and that is the wrong way.
+
+To slide the items to their new place after a drop or a cancel, measure them before and after the change:
+
+1. `onDragEnd` and `onMove` come before the page changes. Read the rects of the items there, with a data attribute of your own that holds the key of each item. A rect includes the shift, thus the slide starts where the user sees the item.
 2. For a pointer drag with an overlay, read the rect of the element with `data-sortable-overlay`. The item then slides from the place where the pointer let it go, also after a cancel.
-3. After `await tick()`, read the rects again, and animate each item from the old rect to the new one with `element.animate()`.
+3. After `await tick()`, read the rects again, and animate each item from the old rect to the new one with `element.animate()`. After a cancel, this slides the shifted items back.
 4. Do nothing when `prefers-reduced-motion: reduce` matches.
 
-The first demo and the demo of two connected lists do this. Open their code for an example.
+All the demos on this page do this. Open their code for an example.
 
 ## Keyboard
 

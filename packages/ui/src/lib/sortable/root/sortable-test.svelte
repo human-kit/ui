@@ -36,6 +36,8 @@
 		overlayPortal?: boolean;
 		/** Gives the page a transform, which moves a fixed element. */
 		transformed?: boolean;
+		/** Moves the items by `--sortable-shift`, as a consumer does. */
+		shifted?: boolean;
 		scrollHeight?: number;
 		dir?: 'ltr' | 'rtl';
 		instructions?: string;
@@ -78,6 +80,7 @@
 		haptics = false,
 		overlayPortal = false,
 		transformed = false,
+		shifted = false,
 		scrollHeight,
 		dir = 'ltr',
 		instructions,
@@ -101,7 +104,10 @@
 		`position: relative; display: flex; gap: 8px; padding: 8px; flex-direction: ${horizontal ? 'row' : 'column'};`
 	);
 	const itemStyle = $derived(
-		`background: #eee; ${horizontal ? 'width: 80px; height: 40px; flex-shrink: 0;' : 'height: 40px;'}`
+		`background: #eee; ${horizontal ? 'width: 80px; height: 40px; flex-shrink: 0;' : 'height: 40px;'}` +
+			(shifted
+				? ` translate: ${horizontal ? 'var(--sortable-shift, 0px) 0' : '0 var(--sortable-shift, 0px)'};`
+				: '')
 	);
 </script>
 

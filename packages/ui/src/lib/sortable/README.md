@@ -29,7 +29,7 @@
 - Give each list an `id` and a `label`. A move reports the `id` values, and the announcements say the `label`.
 - Give one `Sortable.Item` for each entry of the list, in the order of your data. The `id` of the item is the key of the entry.
 - Bind `items` on each list for a list that the component updates. Use `onMove` on the root with `controlledItems` to update your data yourself. `applySortableMove` applies a move to a record of arrays.
-- Put one `Sortable.DropIndicator` in each list, and give the list `position: relative`. The indicator is the line where the item lands.
+- Move the items by `--sortable-shift` with `translate`: they make room for the item during a drag. Or put one `Sortable.DropIndicator` in each list, and give the list `position: relative`. The indicator is a line where the item lands.
 - Add a `Sortable.Handle` when the item has its own clicks, for example a card with buttons. Only the handle starts a drag then.
 - Add a `Sortable.Overlay` for a copy of the item that follows the pointer. Without it, use `--sortable-drag-x` and `--sortable-drag-y` on the item.
 - Use `accepts`, `maxItems` and `disabled` on a list to refuse items. Use `type` and `disabled` on an item.
@@ -37,14 +37,15 @@
 
 ## Behavior
 
-- The items do not move during a drag. The indicator shows the target, and the drop calls `onMove` one time.
+- The component moves nothing during a drag. Each other item gets the distance to its place with the target in `--sortable-shift`, and the drop calls `onMove` one time. The component finds the target in the measures of the pick-up, thus an item that moves does not change the target.
+- In a keyboard drag, `--sortable-drag-x` and `--sortable-drag-y` on the item give the distance to its target.
 - A mouse or a pen must move 5 pixels before a drag starts (`dragThreshold`). A shorter press is a click.
 - A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
 - Near an edge, the nearest container under the pointer scrolls, and then the window (`autoScroll`).
 - `Escape` cancels a pointer drag. The item stays at its first position.
 - A release outside the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.
-- At the place of the item, a drop moves nothing, and the indicator does not show.
+- At the place of the item, a drop moves nothing. The indicator does not show, and no item has a shift.
 - `haptics` gives a short vibration at a touch pick-up. It is off by default.
 - The component sets no motion. `onDragEnd` and `onMove` come before the page changes, thus you can measure the items for an animation of your own.
 - After a move the item has the focus. A move to a different list makes the item again in that list, and the focus goes to it.

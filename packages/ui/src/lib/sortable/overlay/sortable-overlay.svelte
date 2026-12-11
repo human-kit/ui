@@ -8,7 +8,7 @@
 	 * It is in the document only during a pointer drag. It is `position: fixed`, with the size of
 	 * the item, and it moves with `--sortable-overlay-x` and `--sortable-overlay-y`. With an
 	 * overlay the item that stays at its place shows `data-placeholder`. A keyboard drag shows no
-	 * overlay: the drop indicator shows the target. An ancestor with a `transform` moves a fixed
+	 * overlay: the item moves to its target with `--sortable-drag-x` and `--sortable-drag-y`. An ancestor with a `transform` moves a fixed
 	 * element, thus put the overlay in a `Portal` in that case: `<Portal><Sortable.Overlay /></Portal>`
 	 * inside the root. The context of the root goes through the portal.
 	 */

@@ -169,6 +169,7 @@
 	const drag = $derived(root.drag);
 	const isOver = $derived(drag !== null && drag.overListId === id);
 	const isDropTarget = $derived(drag !== null && drag.target?.listId === id);
+	const shift = $derived(drag ? root.getListShift(id) : 0);
 	const labelledBy = $derived(ariaLabelledBy || undefined);
 </script>
 
@@ -187,6 +188,7 @@
 	data-drop-target={isDropTarget || undefined}
 	data-empty={registered.size === 0 || undefined}
 	data-full={(maxItems !== undefined && registered.size >= maxItems) || undefined}
+	style:--sortable-list-shift={shift ? `${shift}px` : undefined}
 >
 	{@render children?.()}
 </div>

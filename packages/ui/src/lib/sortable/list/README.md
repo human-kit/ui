@@ -25,7 +25,7 @@ Description: One list of items. It makes a `div` with `role="list"`. The list re
 
 The list always takes its own items back. An array in `accepts` refuses an item without a `type`.
 
-The list shows `data-orientation`, `data-dragging`, `data-over`, `data-drop-target`, `data-empty`, `data-full` and `data-disabled`.
+The list shows `data-orientation`, `data-dragging`, `data-over`, `data-drop-target`, `data-empty`, `data-full` and `data-disabled`. When an item goes to a different list, the list that takes it carries `--sortable-list-shift`: one step, in pixels. The list that gives it carries the negative step. Add it to the padding of the list to make room for the item.
 
 ```svelte
 <Sortable.List

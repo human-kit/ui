@@ -13,22 +13,35 @@
 
 	const itemClass =
 		'flex h-11 cursor-grab items-center rounded-md border border-neutral-200 bg-white px-3 text-sm ' +
-		'text-neutral-800 outline-none select-none data-[dragging=true]:opacity-40 ' +
+		'text-neutral-800 outline-none select-none ' +
 		'data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
 		'data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 ' +
 		'dark:data-[focus-visible=true]:outline-white';
 
-	// The library moves nothing. This demo slides the items to their new place: `onDragEnd`
-	// comes before the page changes, thus it reads the old positions, and after `tick()` the
-	// new ones. A cancel slides the item back from the place where the pointer let it go.
+	// The other items make room with `--sortable-shift`. In a keyboard drag the item goes to its
+	// target with `--sortable-drag-x` and `--sortable-drag-y`. The transition is on only during
+	// a drag: at the drop the shifts go away at once, and `slide` animates the change. With the
+	// overlay, the item of a pointer drag is a placeholder: it stays at its place, hidden.
+	const motion =
+		'translate-y-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) ' +
+		'data-[dragging=true]:translate-y-(--sortable-drag-y) in-data-[dragging=true]:transition-[translate] ' +
+		'in-data-[dragging=true]:duration-150 motion-reduce:transition-none data-[dragging=true]:z-10 ' +
+		'data-[dragging=true]:shadow-md data-[placeholder=true]:opacity-0 ' +
+		'data-[placeholder=true]:translate-none!';
+
+	// The library moves nothing. During a drag the items move by `--sortable-shift`, with a
+	// transition only while the root shows `data-dragging`. At the drop the order changes and
+	// the shifts go away in the same frame, thus a shifted item is already at its new place.
+	// `onDragEnd` comes before that change: it reads where each item is on the screen, and after
+	// `tick()` it slides each item from there. A cancel slides the items back the same way.
 	async function slide({ itemId }: { itemId: string | number }) {
 		if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const container = root;
 		const items = () => [...container.querySelectorAll<HTMLElement>('[data-flip]')];
 		const before: Record<string, DOMRect> = {};
 		for (const node of items()) before[node.dataset.flip ?? ''] = node.getBoundingClientRect();
-		const overlay = container.ownerDocument.querySelector('[data-sortable-overlay]');
+		const overlay = container.querySelector('[data-sortable-overlay]');
 		if (overlay) before[String(itemId)] = overlay.getBoundingClientRect();
 		await tick();
 		for (const node of items()) {
@@ -54,9 +67,10 @@
 		class="relative flex flex-col gap-2"
 	>
 		{#each steps as step (step.id)}
-			<Sortable.Item id={step.id} data-flip={step.id} class={itemClass}>{step.title}</Sortable.Item>
+			<Sortable.Item id={step.id} data-flip={step.id} class="{itemClass} {motion}"
+				>{step.title}</Sortable.Item
+			>
 		{/each}
-		<Sortable.DropIndicator class="h-0.5 -translate-y-1/2 rounded-full bg-blue-500" />
 	</Sortable.List>
 	<Sortable.Overlay
 		class="flex cursor-grabbing items-center rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-800 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"

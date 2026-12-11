@@ -13,7 +13,7 @@ Description: A copy of the item that follows the pointer. It is in the document 
 | `class`        | `string`                                | `undefined` | The CSS class names of the overlay.                     |
 | `...restProps` | `HTMLAttributes<HTMLDivElement>`        | `-`         | The other attributes go to the overlay element.         |
 
-The overlay moves with `--sortable-overlay-x` and `--sortable-overlay-y`, and it shows `data-can-drop`. With an overlay, the item at its place shows `data-placeholder`. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element. In that case, put the overlay in a `Portal` inside the root. The context of the root goes through the portal:
+The overlay moves with `--sortable-overlay-x` and `--sortable-overlay-y`, and it shows `data-can-drop`. With an overlay, the item at its place shows `data-placeholder`: hide it, and the other items close its place with `--sortable-shift`. A keyboard drag shows no overlay: the item moves with `--sortable-drag-x` and `--sortable-drag-y`. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element. In that case, put the overlay in a `Portal` inside the root. The context of the root goes through the portal:
 
 ```svelte
 <Sortable.Root>

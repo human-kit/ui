@@ -7,8 +7,9 @@
 	 *
 	 * Put one in each list. It is in the document only while its list is the target of a drag. It
 	 * is `position: absolute`, at the place of the drop, thus give the list `position: relative`.
-	 * The line takes no room, and the items do not move during the drag. Give it a thickness and
-	 * a color with a class.
+	 * The line takes no room. It is optional: the items can make room with `--sortable-shift`
+	 * instead. The line uses the rects of the pick-up, thus use it with items that do not move.
+	 * Give it a thickness and a color with a class.
 	 */
 	let {
 		children,

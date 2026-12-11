@@ -181,6 +181,10 @@ export type SortableRootContext = {
 	canDrop: (itemId: SortableKey, listId: SortableKey) => boolean;
 	/** The lists, in the order of the document. */
 	getLists: () => SortableListRegistration[];
+	/** The distance in pixels that an item moves along its list to show the target. */
+	getShift: (itemId: SortableKey) => number;
+	/** How many pixels longer a list is with the target. */
+	getListShift: (listId: SortableKey) => number;
 	/** Says a message in the polite live region. */
 	announce: (message: string) => void;
 	/** The id of an item that waits for the focus after a move, or null. */

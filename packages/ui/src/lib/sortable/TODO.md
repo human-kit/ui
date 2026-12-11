@@ -16,3 +16,4 @@ Track Sortable work with the repository TODO format.
 - [ ] [C][P3][Area: Pointer][Owner: Unassigned][Target: Later] Support lists that wrap to more than one line, with a hit test on two axes. Not planned now.
 - [x] [S][P2][Area: Pointer][Owner: Unassigned][Target: Done] Cancel a release outside the lists, hide the indicator at the place of the item, and add `haptics`. Document the overlay in a `Portal`.
 - [x] [S][P2][Area: Motion][Owner: Unassigned][Target: Done] Call `onMove` and `onDragEnd` before the page changes, for a motion of your own, and show one in the docs demos.
+- [x] [M][P1][Area: Motion][Owner: Unassigned][Target: Done] Give each item the distance to its place with the target in `--sortable-shift`, with the same projection for the keyboard, and use the overlay and the shift in all the docs demos.

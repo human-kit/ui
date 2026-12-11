@@ -18,10 +18,13 @@ Description: One item of a list. It makes a `div` with `role="listitem"`. Withou
 | `element`      | `HTMLDivElement \| null`                        | `null`      | A bindable reference to the item element.                           |
 | `...restProps` | `HTMLAttributes<HTMLDivElement>`                | `-`         | The other attributes go to the item element.                        |
 
-The item shows `data-dragging`, `data-placeholder`, `data-drop-position`, `data-disabled`, `data-focused` and `data-focus-visible`. During a pointer drag it carries `--sortable-drag-x` and `--sortable-drag-y`: the distance of the pointer from the press.
+The item shows `data-dragging`, `data-placeholder`, `data-drop-position`, `data-shifted`, `data-disabled`, `data-focused` and `data-focus-visible`. During a pointer drag it carries `--sortable-drag-x` and `--sortable-drag-y`: the distance of the pointer from the press. During a keyboard drag the same variables give the distance to its target. During a drag, each other item carries `--sortable-shift`: the distance in pixels to move it along its list. Thus it makes room for the item. The step is the size of the item of the drag and the `gap` of the list.
 
 ```svelte
-<Sortable.Item id={task.id} class="data-[dragging=true]:opacity-50">
+<Sortable.Item
+	id={task.id}
+	class="translate-y-(--sortable-shift) in-data-[dragging=true]:transition-[translate] data-[placeholder=true]:opacity-0"
+>
 	{task.title}
 </Sortable.Item>
 ```
