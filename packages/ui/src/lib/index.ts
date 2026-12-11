@@ -30,6 +30,7 @@ export { Rating } from './rating/index.js';
 export { SearchField } from './search-field/index.js';
 export { Select } from './select/index.js';
 export { Slider } from './slider/index.js';
+export { Sortable } from './sortable/index.js';
 export { Switch } from './switch/index.js';
 export { Tooltip } from './tooltip/index.js';
 export { Table } from './table/index.js';
@@ -93,6 +94,7 @@ export * from './tabs/index.js';
 export * from './toast/index.js';
 export * from './toggle/index.js';
 export * from './toggle-group/index.js';
+export * from './sortable/index.js';
 export * from './transfer-list/index.js';
 export * from './tree/index.js';
 

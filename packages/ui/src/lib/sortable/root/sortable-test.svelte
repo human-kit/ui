@@ -1,0 +1,217 @@
+<script lang="ts">
+	import { Sortable } from '../index.js';
+	import type {
+		SortableAccepts,
+		SortableAnnouncementDetails,
+		SortableDragEndDetails,
+		SortableDragStartDetails,
+		SortableMoveDetails,
+		SortableOrientation,
+		SortableRootContext
+	} from './context.js';
+
+	type Entry = { id: string; label: string; type?: string; disabled?: boolean };
+
+	type Props = {
+		first?: Entry[];
+		second?: Entry[];
+		withSecond?: boolean;
+		orientation?: SortableOrientation;
+		secondOrientation?: SortableOrientation;
+		withHandle?: boolean;
+		withOverlay?: boolean;
+		withIndicator?: boolean;
+		withButton?: boolean;
+		controlledItems?: boolean;
+		disabled?: boolean;
+		secondDisabled?: boolean;
+		secondAccepts?: SortableAccepts;
+		secondMaxItems?: number;
+		touchDelay?: number;
+		dragThreshold?: number;
+		autoScroll?: boolean;
+		scrollHeight?: number;
+		dir?: 'ltr' | 'rtl';
+		instructions?: string;
+		getAnnouncement?: (details: SortableAnnouncementDetails) => string | null | undefined;
+		onMove?: (details: SortableMoveDetails) => void;
+		onDragStart?: (details: SortableDragStartDetails) => void;
+		onDragEnd?: (details: SortableDragEndDetails) => void;
+		onItemClick?: (id: string) => void;
+		onContext?: (context: SortableRootContext) => void;
+	};
+
+	let {
+		first = $bindable([
+			{ id: 'a', label: 'Apple' },
+			{ id: 'b', label: 'Banana' },
+			{ id: 'c', label: 'Cherry' },
+			{ id: 'd', label: 'Date' }
+		]),
+		second = $bindable([
+			{ id: 'x', label: 'Xigua' },
+			{ id: 'y', label: 'Yuzu' }
+		]),
+		withSecond = true,
+		orientation = 'vertical',
+		secondOrientation,
+		withHandle = false,
+		withOverlay = false,
+		withIndicator = true,
+		withButton = false,
+		controlledItems = false,
+		disabled = false,
+		secondDisabled = false,
+		secondAccepts,
+		secondMaxItems,
+		touchDelay,
+		dragThreshold,
+		autoScroll,
+		scrollHeight,
+		dir = 'ltr',
+		instructions,
+		getAnnouncement,
+		onMove,
+		onDragStart,
+		onDragEnd,
+		onItemClick,
+		onContext
+	}: Props = $props();
+
+	let context: SortableRootContext | undefined = $state();
+
+	$effect(() => {
+		if (context) onContext?.(context);
+	});
+
+	const horizontal = $derived(orientation === 'horizontal');
+	const listStyle = $derived(
+		`position: relative; display: flex; gap: 8px; padding: 8px; flex-direction: ${horizontal ? 'row' : 'column'};`
+	);
+	const itemStyle = $derived(
+		`background: #eee; ${horizontal ? 'width: 80px; height: 40px; flex-shrink: 0;' : 'height: 40px;'}`
+	);
+</script>
+
+<div {dir} style="font: 14px/1 sans-serif;">
+	<Sortable.Root
+		bind:context
+		data-testid="root"
+		{controlledItems}
+		{disabled}
+		{touchDelay}
+		{dragThreshold}
+		{autoScroll}
+		{instructions}
+		{getAnnouncement}
+		{onMove}
+		{onDragStart}
+		{onDragEnd}
+		style={`display: flex; gap: 24px; align-items: flex-start; flex-direction: ${horizontal ? 'column' : 'row'};`}
+	>
+		<div
+			data-testid="scroller"
+			style={scrollHeight
+				? `height: ${scrollHeight}px; overflow-y: auto; width: 220px;`
+				: horizontal
+					? 'width: max-content;'
+					: 'width: 220px;'}
+		>
+			<Sortable.List
+				id="first"
+				label="Fruits"
+				bind:items={first}
+				{orientation}
+				data-testid="list-first"
+				style={listStyle}
+			>
+				{#each first as entry (entry.id)}
+					<Sortable.Item
+						id={entry.id}
+						type={entry.type}
+						disabled={entry.disabled}
+						label={withHandle ? entry.label : undefined}
+						data-testid={`item-${entry.id}`}
+						style={itemStyle}
+						onclick={() => onItemClick?.(entry.id)}
+					>
+						{#if withHandle}
+							<Sortable.Handle
+								data-testid={`handle-${entry.id}`}
+								style="display: inline-block; width: 16px; height: 16px; background: #999;"
+							/>
+						{/if}
+						<span>{entry.label}</span>
+						{#if withButton}
+							<button type="button" data-testid={`button-${entry.id}`}>Edit</button>
+							<input aria-label={`Note for ${entry.label}`} data-testid={`input-${entry.id}`} />
+						{/if}
+					</Sortable.Item>
+				{/each}
+				{#if withIndicator}
+					<Sortable.DropIndicator
+						data-testid="indicator-first"
+						style={horizontal ? 'width: 2px; background: blue;' : 'height: 2px; background: blue;'}
+					/>
+				{/if}
+			</Sortable.List>
+		</div>
+		{#if withSecond}
+			<div style={horizontal ? 'width: max-content;' : 'width: 220px;'}>
+				<h2 id="second-heading">Basket</h2>
+				<Sortable.List
+					id="second"
+					aria-labelledby="second-heading"
+					bind:items={second}
+					orientation={secondOrientation ?? orientation}
+					accepts={secondAccepts}
+					maxItems={secondMaxItems}
+					disabled={secondDisabled}
+					data-testid="list-second"
+					style={`${listStyle} min-height: 60px;`}
+				>
+					{#each second as entry (entry.id)}
+						<Sortable.Item
+							id={entry.id}
+							type={entry.type}
+							disabled={entry.disabled}
+							label={withHandle ? entry.label : undefined}
+							data-testid={`item-${entry.id}`}
+							style={itemStyle}
+						>
+							{#if withHandle}
+								<Sortable.Handle
+									data-testid={`handle-${entry.id}`}
+									style="display: inline-block; width: 16px; height: 16px; background: #999;"
+								/>
+							{/if}
+							<span>{entry.label}</span>
+						</Sortable.Item>
+					{/each}
+					{#if withIndicator}
+						<Sortable.DropIndicator
+							data-testid="indicator-second"
+							style={horizontal
+								? 'width: 2px; background: blue;'
+								: 'height: 2px; background: blue;'}
+						/>
+					{/if}
+				</Sortable.List>
+			</div>
+		{/if}
+		{#if withOverlay}
+			<Sortable.Overlay data-testid="overlay">
+				{#snippet children({ itemId, canDrop })}
+					<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
+				{/snippet}
+			</Sortable.Overlay>
+		{/if}
+	</Sortable.Root>
+	<button type="button" data-testid="outside">Outside</button>
+	<output data-testid="order"
+		>{JSON.stringify({
+			first: first.map((entry) => entry.id),
+			second: second.map((entry) => entry.id)
+		})}</output
+	>
+</div>

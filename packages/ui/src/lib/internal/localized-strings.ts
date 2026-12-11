@@ -530,6 +530,96 @@ export const RATING_LABEL = {
 	it: 'Valutazione'
 } satisfies LocalizedTable;
 
+/** `sortable.instructions` */
+export const SORTABLE_INSTRUCTIONS = {
+	en: 'Press Space or Enter to pick up the item. Use the arrow keys to move it, also to another list. Press Space or Enter to drop it, or Escape to cancel.',
+	es: 'Pulse Espacio o Intro para tomar el elemento. Use las flechas para moverlo, también a otra lista. Pulse Espacio o Intro para soltarlo, o Escape para cancelar.',
+	pt: 'Pressione Espaço ou Enter para pegar o item. Use as setas para movê-lo, também para outra lista. Pressione Espaço ou Enter para soltá-lo, ou Esc para cancelar.',
+	fr: 'Appuyez sur Espace ou Entrée pour saisir l’élément. Utilisez les flèches pour le déplacer, aussi vers une autre liste. Appuyez sur Espace ou Entrée pour le déposer, ou sur Échap pour annuler.',
+	de: 'Drücken Sie die Leertaste oder Eingabe, um das Element aufzunehmen. Verschieben Sie es mit den Pfeiltasten, auch in eine andere Liste. Drücken Sie die Leertaste oder Eingabe zum Ablegen oder Escape zum Abbrechen.',
+	it: 'Premi Spazio o Invio per prendere l’elemento. Usa le frecce per spostarlo, anche in un’altra lista. Premi Spazio o Invio per rilasciarlo, o Esc per annullare.'
+} satisfies LocalizedTable;
+
+/** `sortable.itemRole` */
+export const SORTABLE_ITEM_ROLE = {
+	en: 'sortable item',
+	es: 'elemento ordenable',
+	pt: 'item ordenável',
+	fr: 'élément triable',
+	de: 'sortierbares Element',
+	it: 'elemento ordinabile'
+} satisfies LocalizedTable;
+
+/** `sortable.handle` */
+export const SORTABLE_HANDLE = {
+	en: 'Move',
+	es: 'Mover',
+	pt: 'Mover',
+	fr: 'Déplacer',
+	de: 'Verschieben',
+	it: 'Sposta'
+} satisfies LocalizedTable;
+
+/** `sortable.handleLabel` */
+export const SORTABLE_HANDLE_LABEL = {
+	en: 'Move {label}',
+	es: 'Mover {label}',
+	pt: 'Mover {label}',
+	fr: 'Déplacer {label}',
+	de: '{label} verschieben',
+	it: 'Sposta {label}'
+} satisfies LocalizedTable;
+
+/** `sortable.pickedUp` */
+export const SORTABLE_PICKED_UP = {
+	en: '{item} picked up.',
+	es: 'Elemento {item} tomado.',
+	pt: 'Item {item} pego.',
+	fr: 'Élément {item} saisi.',
+	de: '{item} aufgenommen.',
+	it: 'Elemento {item} preso.'
+} satisfies LocalizedTable;
+
+/** `sortable.dropped` */
+export const SORTABLE_DROPPED = {
+	en: '{item} dropped.',
+	es: 'Elemento {item} soltado.',
+	pt: 'Item {item} solto.',
+	fr: 'Élément {item} déposé.',
+	de: '{item} abgelegt.',
+	it: 'Elemento {item} rilasciato.'
+} satisfies LocalizedTable;
+
+/** `sortable.cancelled` */
+export const SORTABLE_CANCELLED = {
+	en: 'Move of {item} cancelled.',
+	es: 'Movimiento de {item} cancelado.',
+	pt: 'Movimento de {item} cancelado.',
+	fr: 'Déplacement de {item} annulé.',
+	de: 'Verschieben von {item} abgebrochen.',
+	it: 'Spostamento di {item} annullato.'
+} satisfies LocalizedTable;
+
+/** `sortable.position` */
+export const SORTABLE_POSITION = {
+	en: 'Position {position} of {size}.',
+	es: 'Posición {position} de {size}.',
+	pt: 'Posição {position} de {size}.',
+	fr: 'Position {position} sur {size}.',
+	de: 'Position {position} von {size}.',
+	it: 'Posizione {position} di {size}.'
+} satisfies LocalizedTable;
+
+/** `sortable.positionInList` */
+export const SORTABLE_POSITION_IN_LIST = {
+	en: 'Position {position} of {size} in {list}.',
+	es: 'Posición {position} de {size} en {list}.',
+	pt: 'Posição {position} de {size} em {list}.',
+	fr: 'Position {position} sur {size} dans {list}.',
+	de: 'Position {position} von {size} in {list}.',
+	it: 'Posizione {position} di {size} in {list}.'
+} satisfies LocalizedTable;
+
 /** `pinInput.digitLabel` */
 export const PIN_INPUT_DIGIT_LABEL = {
 	en: 'Digit {index} of {count}',
@@ -747,7 +837,16 @@ const LOCALIZED_STRINGS = {
 	'colorPicker.blue': COLOR_PICKER_BLUE,
 	'colorPicker.hex': COLOR_PICKER_HEX,
 	'colorPicker.eyeDropper': COLOR_PICKER_EYE_DROPPER,
-	'colorPicker.swatches': COLOR_PICKER_SWATCHES
+	'colorPicker.swatches': COLOR_PICKER_SWATCHES,
+	'sortable.instructions': SORTABLE_INSTRUCTIONS,
+	'sortable.itemRole': SORTABLE_ITEM_ROLE,
+	'sortable.handle': SORTABLE_HANDLE,
+	'sortable.handleLabel': SORTABLE_HANDLE_LABEL,
+	'sortable.pickedUp': SORTABLE_PICKED_UP,
+	'sortable.dropped': SORTABLE_DROPPED,
+	'sortable.cancelled': SORTABLE_CANCELLED,
+	'sortable.position': SORTABLE_POSITION,
+	'sortable.positionInList': SORTABLE_POSITION_IN_LIST
 } as const;
 
 export type LocalizedStringKey = keyof typeof LOCALIZED_STRINGS;
