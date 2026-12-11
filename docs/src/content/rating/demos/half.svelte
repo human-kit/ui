@@ -11,16 +11,17 @@
 	aria-label="Quality"
 	class="flex flex-col items-start gap-2 rounded-md outline-none data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-4 data-[focus-visible=true]:outline-neutral-900 dark:data-[focus-visible=true]:outline-white"
 >
-	<!-- The room above the row and the gap are for the stars that grow. -->
-	<div class="flex gap-2 pt-4">
+	<!-- The room above the row is for the stars that grow. -->
+	<div class="flex gap-1.5 pt-3">
 		{#each { length: 5 } as _, index (index)}
 			<Rating.Item class="group cursor-pointer">
 				<!-- Dock-style: while the finger or the mouse holds the rating, the star under it grows the
 				most and its neighbors less. The scale is on an inner element, thus the item keeps its
-				size for the pointer. The stars grow up from their base, above the finger. -->
+				size for the pointer. The stars grow up from their base, above the finger. The scale always
+				eases, thus a tap is a soft pulse and not a jump. At 1.35 and this gap no two stars touch. -->
 				<span
-					class="relative block origin-bottom transition-[scale] duration-100 ease-out group-data-[dragging=true]:transition-none motion-reduce:transition-none"
-					style="scale: calc(1 + var(--rating-item-proximity, 0) * 0.6)"
+					class="relative block origin-bottom transition-[scale] duration-100 ease-out group-data-[dragging=true]:duration-150 motion-reduce:transition-none"
+					style="scale: calc(1 + var(--rating-item-proximity, 0) * 0.35)"
 				>
 					<StarIcon class="size-7 text-neutral-300 dark:text-neutral-700" />
 					<span
