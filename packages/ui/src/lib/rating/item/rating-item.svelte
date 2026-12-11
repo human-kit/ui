@@ -15,7 +15,7 @@
 	 * In a radio group the item is a radio, and it is the tab stop of its value. In a slider, at
 	 * a precision below 1, the item is decoration: the root holds the role and the focus. The
 	 * item shows how full it is in `--rating-item-fill`, from 0 to 1, thus a half star needs no
-	 * second element. During a hold or a drag the item shows how near the pointer is in
+	 * second element. During a drag the item shows how near the pointer is in
 	 * `--rating-item-proximity`, from 0 to 1, for a dock-style magnification.
 	 */
 	let {

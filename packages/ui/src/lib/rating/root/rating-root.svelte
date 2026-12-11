@@ -74,10 +74,6 @@
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `rating-${instanceId}`;
-	/** How long a press stays down before it is a hold, and the items start to grow. */
-	const PROXIMITY_HOLD_MS = 150;
-	/** How far a press moves before it is a drag, and the items start to grow. */
-	const PROXIMITY_MOVE_PX = 4;
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	let labelId: string | null = $state(null);
@@ -202,27 +198,12 @@
 	let pendingClear = false;
 	// From the press to the release, for `data-dragging`. A tap is a short drag.
 	let dragging = $state(false);
-	// How near the pointer is to each item during a hold or a drag, for
-	// `--rating-item-proximity`. Empty when there is no hold or drag.
+	// How near the pointer is to each item during a drag, for `--rating-item-proximity`. Empty
+	// when there is no drag. The moves write it at most one time per frame: a finger sends more
+	// moves than the screen shows frames.
 	let proximities: number[] = $state([]);
-	// A tap shows no magnification: it starts when the press becomes a hold, after
-	// `PROXIMITY_HOLD_MS`, or a drag, at a move of `PROXIMITY_MOVE_PX` or to another value.
-	// Without this a tap made the items grow and shrink, and that read as a jump.
-	let proximityActive = false;
-	let proximityTimer: ReturnType<typeof setTimeout> | null = null;
-	let pressClientX = 0;
-	let lastClientX = 0;
-	// The moves write the proximity at most one time per frame: a finger sends more moves than
-	// the screen shows frames.
 	let proximityFrame = 0;
 	let pendingProximity: { clientX: number; rects: DOMRect[] } | null = null;
-
-	function startProximity(clientX: number, rects: DOMRect[] = readItemRects()) {
-		if (proximityTimer !== null) clearTimeout(proximityTimer);
-		proximityTimer = null;
-		proximityActive = true;
-		proximities = getRatingItemProximities(clientX, rects);
-	}
 
 	function flushProximity() {
 		proximityFrame = 0;
@@ -239,15 +220,11 @@
 	}
 
 	function clearProximity() {
-		if (proximityTimer !== null) clearTimeout(proximityTimer);
-		proximityTimer = null;
 		if (proximityFrame !== 0) cancelAnimationFrame(proximityFrame);
 		proximityFrame = 0;
 		pendingProximity = null;
-		proximityActive = false;
 		if (proximities.length > 0) proximities = [];
 	}
-
 	// The item rects are read at each move, not one time at the press: a value text beside the
 	// items, like `Rating.Output`, changes its width with the value and moves them.
 	function readItemRects(): DOMRect[] {
@@ -295,9 +272,8 @@
 		pendingClear = clearOnRelease;
 		const rects = readItemRects();
 		dragStartValue = dragValueAt(event.clientX, rects);
-		pressClientX = event.clientX;
-		lastClientX = event.clientX;
-		proximityTimer = setTimeout(() => startProximity(lastClientX), PROXIMITY_HOLD_MS);
+		// The press shows the magnification at once, not one frame later.
+		proximities = getRatingItemProximities(event.clientX, rects);
 		dragging = true;
 		// A long press must not select the text near the items or open the menu of the page.
 		// The selection starts on the text, outside the root, thus the listeners are on the
@@ -327,16 +303,8 @@
 		if (event.pointerId !== dragPointerId) return;
 		const rects = readItemRects();
 		const next = dragValueAt(event.clientX, rects);
-		lastClientX = event.clientX;
-		// The first move of a drag starts the magnification at once; then it follows each move.
-		if (proximityActive) {
-			scheduleProximity(event.clientX, rects);
-		} else if (
-			next !== dragStartValue ||
-			Math.abs(event.clientX - pressClientX) >= PROXIMITY_MOVE_PX
-		) {
-			startProximity(event.clientX, rects);
-		}
+		// The magnification follows each move, also the moves of a tap inside one item.
+		scheduleProximity(event.clientX, rects);
 		if (!dragMoved) {
 			if (next === dragStartValue) return;
 			dragMoved = true;
@@ -640,7 +608,7 @@
 			return getRatingItemFill(itemValue, displayValue);
 		},
 		getItemProximity(index) {
-			if (!dragging || proximities.length === 0) return null;
+			if (!dragging) return null;
 			return proximities[index] ?? 0;
 		},
 		getItemLabel: itemLabelOf,

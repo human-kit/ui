@@ -56,20 +56,45 @@ The root and the items have `touch-action: none`. Thus a swipe on the rating doe
 
 The root and each item show `data-dragging` from the press to the release. Use it to show that the rating has the pointer.
 
-During a hold or a drag, each item also carries `--rating-item-proximity`, from 0 to 1. The item under the pointer has 1, the items next to it have 0.5, and the items two items away have 0. The value changes smoothly while the pointer moves, thus a scale from it gives a dock-style magnification. A finger covers the item under it, and the larger items around the finger stay visible. In the demos on this page, the star under the pointer becomes 1.35 times larger:
+During a drag, each item also carries `--rating-item-proximity`, from 0 to 1. The item under the pointer has 1, the items next to it have 0.5, and the items two items away have 0. The value changes smoothly while the pointer moves, thus a scale from it gives a dock-style magnification. A finger covers the item under it, and the larger items around the finger stay visible. In the demos on this page, the star under the pointer becomes 1.35 times larger.
+
+The root sets the property at the press, thus a tap also sets it for a short time. The demos do not make the stars grow at a tap. A gate in the CSS multiplies the scale, and the gate opens 150 ms after the press. A tap ends before that time. During a drag the scale has no transition, thus the stars follow the pointer at once:
 
 ```svelte
-<Rating.Item class="group">
-	<span
-		class="block origin-bottom transition-[scale] duration-100 ease-out group-data-[dragging=true]:duration-150"
-		style="scale: calc(1 + var(--rating-item-proximity, 0) * 0.35)"
-	>
-		<StarIcon />
-	</span>
-</Rating.Item>
-```
+<div class="stars">
+	<Rating.Item>
+		<span class="star"><StarIcon /></span>
+	</Rating.Item>
+</div>
 
-A tap does not set the property, thus a tap does not make the stars grow. The property starts when the press becomes a hold, after 150 ms. It also starts at the first move of a drag: a move of 4 pixels, or a move to another value. Keep the transition while the pointer is down, thus the stars grow smoothly at the start of a hold.
+<style>
+	@property --rating-gate {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 0;
+	}
+
+	.stars {
+		--rating-gate: 0;
+		transition: --rating-gate 100ms ease-out;
+	}
+
+	:global([data-rating-root][data-dragging]) .stars {
+		--rating-gate: 1;
+		transition: --rating-gate 150ms ease-out 150ms;
+	}
+
+	.star {
+		scale: calc(1 + var(--rating-item-proximity, 0) * 0.35 * var(--rating-gate));
+		transform-origin: bottom;
+		transition: scale 100ms ease-out;
+	}
+
+	:global([data-rating-root][data-dragging]) .star {
+		transition: none;
+	}
+</style>
+```
 
 Put the scale on an element in the item, not on the item. The root measures the items to find the value under the pointer, and a scale on the item changes that measure. The root does not set the property on a hover without a press, or when there is no drag.
 
@@ -91,7 +116,7 @@ Give `precision={0.5}`. A press on the left half of an item gives the half, and 
 
 Each item carries `--rating-item-fill`, from 0 to 1: 0 for an empty item, 0.5 for a half one, and 1 for a full one. A shape over the item with `width: calc(var(--rating-item-fill) * 100%)` gives you the half star, and no second element is necessary.
 
-During a hold or a drag each item also carries `--rating-item-proximity`, from 0 to 1, for a dock-style magnification. The "Drag" section shows how to use it.
+During a drag each item also carries `--rating-item-proximity`, from 0 to 1, for a dock-style magnification. The "Drag" section shows how to use it.
 
 The root carries `--rating-value`, `--rating-display-value` and `--rating-count`. `--rating-display-value` is the value under the pointer, thus your CSS can answer the pointer without a state of its own.
 

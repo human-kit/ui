@@ -602,59 +602,18 @@ describe('Rating', () => {
 			await tick();
 		}
 
-		/** Longer than the hold that starts the magnification. */
-		async function hold() {
-			await new Promise<void>((resolve) => setTimeout(resolve, 200));
-			await tick();
-		}
-
-		function noProximity() {
-			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
-		}
-
-		it('sets no --rating-item-proximity at the press, and sets it after a hold, highest under the pointer', async () => {
-			// The press is on the value: the value text keeps its width, and the items stay in place.
-			render(RatingTest, { defaultValue: 3 });
+		it('sets --rating-item-proximity on each item from the press, highest under the pointer', async () => {
+			render(RatingTest);
 			const pressed = item(2);
 
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
 			await drag(pressed, 'pointerdown', pressed);
-			expect(byTestId('root').getAttribute('data-dragging')).toBe('true');
-			noProximity();
 
-			await hold();
 			expect(proximity(2)).toBe('1');
 			expect(Number(proximity(1))).toBeLessThan(1);
 			expect(Number(proximity(1))).toBeGreaterThan(Number(proximity(0)));
 			expect(Number(proximity(3))).toBeLessThan(1);
 			expect(Number(proximity(3))).toBeGreaterThan(Number(proximity(4)));
-			expect(proximity(0)).not.toBe('');
-		});
-
-		it('never sets --rating-item-proximity for a fast press and release', async () => {
-			render(RatingTest);
-			const pressed = item(2);
-
-			await drag(pressed, 'pointerdown', pressed);
-			await drag(pressed, 'pointerup', pressed);
-			await hold();
-			noProximity();
-		});
-
-		it('sets --rating-item-proximity at once at the first move of a drag', async () => {
-			render(RatingTest);
-			const pressed = item(1);
-
-			await drag(pressed, 'pointerdown', pressed);
-			await drag(pressed, 'pointermove', item(3));
-			expect(proximity(3)).toBe('1');
-
-			// A small move inside the item does not start it: a finger trembles during a tap.
-			const other = item(0);
-			await drag(other, 'pointerdown', other, 0.5);
-			await drag(other, 'pointermove', other, 0.55);
-			noProximity();
-			// A few pixels do.
-			await drag(other, 'pointermove', other, 0.75);
 			expect(proximity(0)).not.toBe('');
 		});
 
@@ -686,14 +645,13 @@ describe('Rating', () => {
 			await drag(pressed, 'pointermove', item(3));
 			await drag(pressed, 'pointerup', item(3));
 			await nextFrame();
-			noProximity();
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
 
 			await drag(pressed, 'pointerdown', pressed);
-			await hold();
-			expect(proximity(2)).not.toBe('');
+			expect(proximity(2)).toBe('1');
 			await drag(pressed, 'pointercancel', pressed);
-			await hold();
-			noProximity();
+			await nextFrame();
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
 		});
 
 		it('does not set --rating-item-proximity on a hover without a press', async () => {
@@ -701,10 +659,10 @@ describe('Rating', () => {
 
 			await drag(item(2), 'pointerenter', item(2), 0.5, 'mouse');
 			await drag(item(2), 'pointermove', item(2), 0.5, 'mouse');
-			await hold();
+			await nextFrame();
 
 			expect(byTestId('root').getAttribute('data-hovering')).toBe('true');
-			noProximity();
+			for (let index = 0; index < 5; index += 1) expect(proximity(index)).toBe('');
 		});
 
 		it('does not set --rating-item-proximity while disabled or read only', async () => {
@@ -712,7 +670,6 @@ describe('Rating', () => {
 				const screen = render(RatingTest, props);
 				const pressed = item(1);
 				await drag(pressed, 'pointerdown', pressed);
-				await hold();
 				expect(proximity(1)).toBe('');
 				await drag(pressed, 'pointerup', pressed);
 				screen.unmount();
