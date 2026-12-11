@@ -1,6 +1,115 @@
+<script lang="ts" module>
+	import { BROWSER } from 'esm-env';
+	import { ElementPart } from '../../primitives/element-part.js';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
+	import { serverDiv } from '../../primitives/server-element.svelte';
+	import { handleItemEnter } from '../item/rating-item.svelte';
+
+	type Attributes = Record<string, unknown>;
+
+	// The props that the root handles itself, and the attributes that it renders over a prop of
+	// the same name, as its spread did; the others go to the element as they are. `onfocus` and
+	// `onblur` too: the handlers of the root replaced them. The names of Svelte too.
+	const OWN_PROPS = new Set<string | symbol>([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'id',
+		'value',
+		'defaultValue',
+		'controlledValue',
+		'onChange',
+		'onChangeEnd',
+		'count',
+		'precision',
+		'allowClear',
+		'disabled',
+		'readonly',
+		'required',
+		'invalid',
+		'name',
+		'form',
+		'getItemLabel',
+		'getValueText',
+		'aria-label',
+		'aria-labelledby',
+		'aria-describedby',
+		'children',
+		'class',
+		'element',
+		'context',
+		'onkeydown',
+		'onkeyup',
+		'onpointerleave',
+		'onfocus',
+		'onblur',
+		'style',
+		'role',
+		'tabindex',
+		'aria-required',
+		'aria-invalid',
+		'aria-disabled',
+		'aria-readonly',
+		'aria-valuemin',
+		'aria-valuemax',
+		'aria-valuenow',
+		'aria-valuetext',
+		'aria-orientation',
+		'data-rating-root',
+		'data-disabled',
+		'data-readonly',
+		'data-required',
+		'data-invalid',
+		'data-hovering',
+		'data-dragging',
+		'data-focus-within',
+		'data-focus-visible'
+	]);
+
+	/**
+	 * The root element, with no spread, no binding and no block on the client (see
+	 * `ElementPart`). Its attributes come from the component, which holds the state.
+	 */
+	class RootPart extends ElementPart {
+		readonly #attributes: () => Attributes;
+		readonly #inlineStyle: () => string;
+		#style: string | undefined;
+
+		constructor(
+			props: Record<string | symbol, unknown>,
+			attributes: () => Attributes,
+			style: () => string,
+			bind: (element: HTMLElement | null) => void,
+			content: () => unknown
+		) {
+			super(props, OWN_PROPS, undefined, bind, content);
+			this.#attributes = attributes;
+			this.#inlineStyle = style;
+		}
+
+		override get attributes() {
+			return this.#attributes();
+		}
+
+		/**
+		 * Sets the style through `cssText`, as Svelte does: the browser writes the attribute back
+		 * in its own form.
+		 */
+		override get sync(): undefined {
+			void super.sync;
+			const element = this.element;
+			const style = this.#inlineStyle();
+			if (element && style !== this.#style) {
+				this.#style = style;
+				element.style.cssText = style;
+			}
+			return undefined;
+		}
+	}
+</script>
+
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { untrack, type Snippet } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -10,7 +119,8 @@
 	} from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
-	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { storeReader } from '../../internal/store-reader.js';
+	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		focusWithModality,
 		shouldShowFocusVisible,
@@ -70,7 +180,8 @@
 		...restProps
 	}: RatingRootProps = $props();
 
-	const localeStore = getLocaleContext()?.locale;
+	// Read through a subscriber, not `$store`: no effect per rating without a provider.
+	const readLocale = storeReader(getLocaleContext()?.locale);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const rootId = `rating-${instanceId}`;
@@ -83,16 +194,14 @@
 	let rtl = $derived(isRtl(rootRef));
 
 	type ItemRegistration = { elementRef: () => HTMLElement | null };
-	const items = new SvelteMap<number, ItemRegistration>();
+	// Read by the handlers only, thus a plain map: nothing renders from it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const items = new Map<number, ItemRegistration>();
 
 	const resolvedCount = $derived(normalizeRatingCount(count));
 	const resolvedPrecision = $derived(normalizeRatingPrecision(precision));
 	const isRadioGroup = $derived(resolvedPrecision === 1);
-	const resolvedLocale = $derived($localeStore);
-
-	$effect(() => {
-		element = rootRef;
-	});
+	const resolvedLocale = $derived(readLocale());
 
 	// Read one time: the component writes the value back, thus a check that follows the value
 	// would report the echo of its own write.
@@ -431,13 +540,16 @@
 	// The focus ring must appear when a pointer press is followed by a key press, and the
 	// modality alone changes there: no focus event fires to re-read it. In a radio group the
 	// focus is on an item, and the item watches its own.
-	watchFocusVisible({
-		isFocused: () => !isRadioGroup && focusedIndex !== null,
-		element: () => rootRef,
-		set: (visible) => {
-			focusVisible = visible;
+	let stopFocusVisible: (() => void) | null = null;
+	function followRootFocusVisible(follow: boolean) {
+		stopFocusVisible?.();
+		stopFocusVisible = null;
+		if (follow && rootRef) {
+			stopFocusVisible = followFocusVisible(rootRef, (visible) => {
+				if (!isRadioGroup && focusedIndex !== null) focusVisible = visible;
+			});
 		}
-	});
+	}
 
 	// --- Keyboard -----------------------------------------------------------------------------
 
@@ -494,10 +606,12 @@
 
 	// --- Form reset ---------------------------------------------------------------------------
 
-	let hiddenInputRef: HTMLInputElement | null = $state(null);
-
 	$effect(() => {
-		const formElement = hiddenInputRef?.form;
+		// The hidden input renders with the content, before this effect runs.
+		const input = name
+			? rootRef?.querySelector<HTMLInputElement>(':scope > input[data-rating-input]')
+			: null;
+		const formElement = input?.form;
 		if (!formElement) return;
 
 		const handleFormReset = () => {
@@ -656,67 +770,102 @@
 			` --rating-count: ${resolvedCount};${interactionStyle}${style ? ` ${style}` : ''}`
 	);
 
+	// `focusin` and `focusout` on the root itself stand for `focus` and `blur`, which Svelte
+	// cannot delegate.
 	function handleRootFocus(event: FocusEvent) {
-		if (isRadioGroup || disabled) return;
+		if (event.target !== rootRef || isRadioGroup || disabled) return;
 		trackInteractionModality(event, rootRef);
 		focusedIndex = 0;
 		focusVisible = shouldShowFocusVisible(rootRef);
+		followRootFocusVisible(true);
 	}
 
-	function handleRootBlur() {
-		if (isRadioGroup) return;
+	function handleRootBlur(event: FocusEvent) {
+		if (event.target !== rootRef || isRadioGroup) return;
+		followRootFocusVisible(false);
 		focusedIndex = null;
 		focusVisible = false;
 	}
+
+	// The props object itself, not the rest proxy (see `Button.Root`). The server makes a copy
+	// without the props named above, which the server attributes do not need.
+	// svelte-ignore state_referenced_locally
+	const part = new RootPart(
+		restProps.valueOf() as Record<string | symbol, unknown>,
+		rootAttributes,
+		() => inlineStyle,
+		(node) => {
+			if (node) {
+				rootRef = element = node as HTMLDivElement;
+				return;
+			}
+			followRootFocusVisible(false);
+			// After the teardown of the rating, which still ends a drag on the element.
+			queueMicrotask(() => {
+				if (!part.element) rootRef = element = null;
+			});
+		},
+		() => rootContent
+	);
+
+	function rootAttributes(): Attributes {
+		return {
+			id: rootId,
+			role: isRadioGroup ? 'radiogroup' : 'slider',
+			tabindex: sliderTabIndex,
+			'aria-labelledby': labelledBy,
+			'aria-label': labelledBy ? undefined : (ariaLabel ?? defaultLabel),
+			'aria-describedby': ariaDescribedBy,
+			'aria-required': required || undefined,
+			'aria-invalid': invalid || undefined,
+			'aria-disabled': disabled || undefined,
+			'aria-readonly': readonly || undefined,
+			'aria-valuemin': isRadioGroup ? undefined : 0,
+			'aria-valuemax': isRadioGroup ? undefined : resolvedCount,
+			'aria-valuenow': isRadioGroup ? undefined : currentValue,
+			'aria-valuetext': isRadioGroup ? undefined : valueTextOf(currentValue),
+			'aria-orientation': isRadioGroup ? undefined : 'horizontal',
+			// As Svelte renders a `class`: no attribute on the client for an empty class, and an
+			// empty one on the server. The client sets the style itself (see `sync`).
+			class: className || (BROWSER ? undefined : ''),
+			style: BROWSER ? undefined : inlineStyle,
+			'data-rating-root': 'true',
+			'data-disabled': disabled || undefined,
+			'data-readonly': readonly || undefined,
+			'data-required': required || undefined,
+			'data-invalid': invalid || undefined,
+			'data-hovering': hoverValue !== null || undefined,
+			'data-dragging': dragging || undefined,
+			'data-focus-within': focusedIndex !== null || undefined,
+			'data-focus-visible': (focusedIndex !== null && focusVisible) || undefined
+		};
+	}
+
+	// The client renders the element without a spread; the server renders the same attributes
+	// with one. A client build drops the server copy.
+	const render = BROWSER ? clientRoot : serverDiv;
 </script>
 
 <!-- The role is a radio group, or a slider at a precision below 1. The slider is the one tab
-stop of the rating, and the checker cannot read a role that the props decide. -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div
-	{...restProps}
-	bind:this={rootRef}
-	id={rootId}
-	role={isRadioGroup ? 'radiogroup' : 'slider'}
-	tabindex={sliderTabIndex}
-	aria-labelledby={labelledBy}
-	aria-label={labelledBy ? undefined : (ariaLabel ?? defaultLabel)}
-	aria-describedby={ariaDescribedBy}
-	aria-required={required || undefined}
-	aria-invalid={invalid || undefined}
-	aria-disabled={disabled || undefined}
-	aria-readonly={readonly || undefined}
-	aria-valuemin={isRadioGroup ? undefined : 0}
-	aria-valuemax={isRadioGroup ? undefined : resolvedCount}
-	aria-valuenow={isRadioGroup ? undefined : currentValue}
-	aria-valuetext={isRadioGroup ? undefined : valueTextOf(currentValue)}
-	aria-orientation={isRadioGroup ? undefined : 'horizontal'}
-	class={className}
-	style={inlineStyle}
-	data-rating-root="true"
-	data-disabled={disabled || undefined}
-	data-readonly={readonly || undefined}
-	data-required={required || undefined}
-	data-invalid={invalid || undefined}
-	data-hovering={hoverValue !== null || undefined}
-	data-dragging={dragging || undefined}
-	data-focus-within={focusedIndex !== null || undefined}
-	data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
-	onkeydown={handleKeyDown}
-	onkeyup={handleKeyUp}
-	onpointerleave={handlePointerLeave}
-	onfocus={handleRootFocus}
-	onblur={handleRootBlur}
->
+stop of the rating. -->
+{#snippet clientRoot(part: RootPart)}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div
+		data-rating-root="true"
+		onkeydown={handleKeyDown}
+		onkeyup={handleKeyUp}
+		onpointerleave={handlePointerLeave}
+		onpointerentercapture={handleItemEnter}
+		onfocusin={handleRootFocus}
+		onfocusout={handleRootBlur}>{@render syncedContent(part)}</div
+	>
+{/snippet}
+
+{#snippet rootContent()}
 	{#if name}
-		<input
-			bind:this={hiddenInputRef}
-			type="hidden"
-			{name}
-			{form}
-			value={currentValue}
-			data-rating-input="true"
-		/>
+		<input type="hidden" {name} {form} value={currentValue} data-rating-input="true" />
 	{/if}
 	{@render children?.()}
-</div>
+{/snippet}
+
+{@render render(part)}
