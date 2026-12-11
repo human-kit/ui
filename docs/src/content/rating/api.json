@@ -272,7 +272,7 @@
 		},
 		{
 			"name": "Item",
-			"description": "One item of the scale, for example one star. It renders a span with role=\"radio\", or role=\"presentation\" at a precision below 1. The fill of the item is in --rating-item-fill. During a drag, how near the pointer is to the item is in --rating-item-proximity, from 0 to 1.",
+			"description": "One item of the scale, for example one star. It renders a span with role=\"radio\", or role=\"presentation\" at a precision below 1. The fill of the item is in --rating-item-fill. During a hold or a drag, how near the pointer is to the item is in --rating-item-proximity, from 0 to 1. A tap does not set it.",
 			"props": [
 				{
 					"name": "index",

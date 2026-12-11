@@ -65,8 +65,8 @@ export type RatingContext = {
 	/** How much of one item the value fills, from 0 to 1. */
 	getItemFill: (itemValue: number) => number;
 	/**
-	 * How near the pointer is to one item during a drag, from 0 to 1, for a dock-style
-	 * magnification. Null when there is no drag.
+	 * How near the pointer is to one item during a hold or a drag, from 0 to 1, for a
+	 * dock-style magnification. Null for a tap, and when there is no press.
 	 */
 	getItemProximity: (index: number) => number | null;
 	/** The text of one item, for example "3 Stars". */

@@ -32,7 +32,7 @@
 - The value follows the pointer before a press: `Rating.Output` and `--rating-display-value` show the value of the press before it.
 - A press starts a drag: a finger, a pen or the mouse moves the value across the items until the release. Each change reports `onChange`, and the release reports `onChangeEnd` one time.
 - The root and the items show `data-dragging` from the press to the release. An interactive root has `touch-action: none`, thus a swipe on it does not scroll the page.
-- During a drag each item carries `--rating-item-proximity`, from 0 to 1. It is 1 under the pointer, 0.5 for the items next to it, and 0 at two items away. Use it for a dock-style magnification, for example `scale: calc(1 + var(--rating-item-proximity, 0) * 0.35)`. Put the scale on an element in the item, because the root measures the items. Without a drag the item does not have the property.
+- During a hold or a drag each item carries `--rating-item-proximity`, from 0 to 1. It is 1 under the pointer, 0.5 for the items next to it, and 0 at two items away. Use it for a dock-style magnification, for example `scale: calc(1 + var(--rating-item-proximity, 0) * 0.35)`. Put the scale on an element in the item, because the root measures the items. A tap does not set it: it starts after a hold of 150 ms, or at the first move of a drag.
 
 ## API reference
 
