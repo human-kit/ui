@@ -1,0 +1,174 @@
+---
+title: Sortable
+description: Accessible drag and drop for Svelte lists. Reorder items and move them between lists with a mouse, a finger or the keyboard, with announcements, constraints and autoscroll.
+---
+
+<script>
+	import { Demo, ApiReference } from '$lib/docs/components/index.js';
+	import Hero from './demos/hero.svelte';
+	import heroSource from './demos/hero.svelte?highlight';
+	import Connected from './demos/connected.svelte';
+	import connectedSource from './demos/connected.svelte?highlight';
+	import Horizontal from './demos/horizontal.svelte';
+	import horizontalSource from './demos/horizontal.svelte?highlight';
+	import Handle from './demos/handle.svelte';
+	import handleSource from './demos/handle.svelte?highlight';
+	import Constrained from './demos/constrained.svelte';
+	import constrainedSource from './demos/constrained.svelte?highlight';
+	import api from './api.json';
+</script>
+
+# Sortable
+
+`Sortable` is drag and drop for lists. The user moves an item to a new position in its list, or to a different list. A mouse, a pen, a finger and the keyboard can do each move, and a screen reader hears each step.
+
+<Demo source={heroSource}><Hero /></Demo>
+
+## Anatomy
+
+`Sortable.Root` holds the drag. `Sortable.List` is one list, and `Sortable.Item` is one item in it. `Sortable.DropIndicator` is the line where the item lands. `Sortable.Handle` and `Sortable.Overlay` are optional.
+
+```svelte
+<script>
+	import { Sortable } from '@human-kit/ui';
+
+	let tasks = $state([
+		{ id: 'a', title: 'Plan' },
+		{ id: 'b', title: 'Build' }
+	]);
+</script>
+
+<Sortable.Root>
+	<Sortable.List id="tasks" label="Tasks" bind:items={tasks} class="relative">
+		{#each tasks as task (task.id)}
+			<Sortable.Item id={task.id}>
+				<Sortable.Handle>⠿</Sortable.Handle>
+				{task.title}
+			</Sortable.Item>
+		{/each}
+		<Sortable.DropIndicator class="h-0.5 bg-blue-500" />
+	</Sortable.List>
+	<Sortable.Overlay>
+		{#snippet children({ itemId })}
+			{tasks.find((task) => task.id === itemId)?.title}
+		{/snippet}
+	</Sortable.Overlay>
+</Sortable.Root>
+```
+
+## Data
+
+The data is yours. Give each list an `id`, and give each item the `id` of its entry. Put the items in the order of your data: the list reads the order of the items from the document.
+
+Bind `items` on each list, and the component writes each move into the arrays. A move between two lists writes into both arrays. The default key of an entry is its `id` field, or the entry itself for a string or a number. Give `getItemKey` for a different key.
+
+For a state that you hold yourself, give `controlledItems` to the root. The component then writes nothing, and it reports the move in `onMove`:
+
+```svelte
+<script>
+	import { Sortable, applySortableMove } from '@human-kit/ui';
+
+	let board = $state({ todo: [], done: [] });
+</script>
+
+<Sortable.Root controlledItems onMove={(move) => (board = applySortableMove(board, move))}>
+	<!-- the lists -->
+</Sortable.Root>
+```
+
+`onMove` receives the move:
+
+- `itemId` is the id of the item.
+- `from` is the list and the index where the item was.
+- `to` is the list and the index of the item after the move.
+- `reason` is `pointer` or `keyboard`.
+
+`onMove` does not run for a drop at the first position. `onDragStart` runs at the pick-up, and `onDragEnd` runs at the drop or at the cancel.
+
+## Two connected lists
+
+A drag can go from one list to a different list in the same root. The list under the pointer shows `data-drop-target`, and its indicator shows the line.
+
+<Demo source={connectedSource}><Connected /></Demo>
+
+## A horizontal list
+
+Give `orientation="horizontal"` for a row. The drop line is then vertical, and the left and right arrows move the item. The arrows follow the text direction. A board is a row of vertical lists, and each list can have a different orientation.
+
+<Demo source={horizontalSource}><Horizontal /></Demo>
+
+## A handle
+
+Without a handle, the whole item starts a drag. Add a `Sortable.Handle` when the item has its own controls, for example a checkbox or a link. Only the handle starts a drag then, and the handle takes the focus.
+
+<Demo source={handleSource}><Handle /></Demo>
+
+## Constraints
+
+A list can refuse an item:
+
+- `accepts` is an array of item types, or a function that receives the item and its list. An array refuses an item without a `type`.
+- `maxItems` is the most items that the list holds. A full list refuses a new item, and it shows `data-full`.
+- `disabled` on a list stops the drag of its items, and the list takes no item.
+
+A list always takes its own items back. A list under the pointer that refuses the item shows `data-over` without `data-drop-target`. A `disabled` item stays in the tab order, but it does not move.
+
+<Demo source={constrainedSource}><Constrained /></Demo>
+
+## Pointer and touch
+
+The component uses pointer events. It does not use the native drag of the browser, because the native drag does not work with a finger on many phones and it shows no keyboard path.
+
+- A mouse or a pen must move 5 pixels before a drag starts. A shorter press is a click. Change the distance with `dragThreshold`.
+- A finger must stay on an item for 250 ms before a drag starts. A swipe before that time scrolls the page. Change the time with `touchDelay`.
+- A handle has `touch-action: none`, thus a drag from it starts at once.
+- During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
+- A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
+- Near an edge, the nearest container under the pointer scrolls. When that container is at its end, the window scrolls. Set `autoScroll` to `false` to stop it.
+- `Escape` cancels a pointer drag, and the item stays at its first position.
+
+## Style
+
+The items do not move during a drag. Thus the measures of the items at the pick-up stay true, and a drop never lands on an item that moved away. Use the data attributes and the CSS variables to show the drag:
+
+- The root shows `data-dragging` during a drag.
+- A list shows `data-dragging`, `data-over`, `data-drop-target`, `data-empty`, `data-full` and `data-orientation`.
+- The item of the drag shows `data-dragging`. With an overlay, it also shows `data-placeholder`.
+- The item next to the line shows `data-drop-position`, with the value `before` or `after`.
+- During a pointer drag, the item carries `--sortable-drag-x` and `--sortable-drag-y`, the distance of the pointer from the press. Use them with `translate` for an item that follows the pointer without an overlay.
+- The overlay carries `--sortable-overlay-x` and `--sortable-overlay-y`. It has `position: fixed`, thus put it in a `Portal` when an ancestor has a `transform`.
+
+The component sets no motion. Your transitions on the data attributes work as usual, and you can stop them with `prefers-reduced-motion`.
+
+## Keyboard
+
+Each list is one tab stop. Without a handle the item takes the focus, and with a handle the handle takes it.
+
+| Key                    | Action                                                                     |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `Tab`                  | Moves the focus to the next list.                                          |
+| `↓` `↑` (vertical)     | Moves the focus to the next or the previous item.                          |
+| `→` `←` (horizontal)   | Moves the focus to the next or the previous item, in the text direction.   |
+| `Home` `End`           | Moves the focus to the first or the last item.                             |
+| `Space` `Enter`        | Picks up the item with the focus.                                          |
+| Arrows along the list  | With an item picked up: moves the target one position.                     |
+| Arrows across the list | With an item picked up: moves the target to the next or the previous list. |
+| `Home` `End`           | With an item picked up: moves the target to the start or the end.          |
+| `Space` `Enter`        | With an item picked up: drops it at the target.                            |
+| `Escape`               | Cancels the drag. The item and the focus stay at their place.              |
+
+The arrows across the list skip a list that refuses the item. The index stays the same in the next list, or it goes to the end of a shorter list. During a keyboard drag the focus stays on the item, and `Tab` does nothing. A loss of the focus cancels the drag. After the drop the item keeps the focus, also in a different list.
+
+## Accessibility
+
+- Each list has `role="list"`, with the name from `label` or `aria-labelledby`. Each item has `role="listitem"`. A list item can hold buttons and links, which a card of a board often has.
+- The element that starts a drag has `aria-describedby` with the keyboard instructions. Without a handle, the item also has `aria-roledescription="sortable item"`. A handle has `role="button"` and the name "Move" with the label of the item.
+- A polite live region says the pick-up, each new position, the drop and the cancel. For example: "Apple picked up. Position 1 of 4 in Fruits."
+- Give `getAnnouncement` for your own texts. Return a string, `null` for no text, or `undefined` for the default text.
+- Give `label` to an item when its text is long. The announcements and the name of the handle use it.
+- The texts come from `LocaleProvider`. `instructions` replaces the instructions.
+- A screen reader in browse mode can keep the arrow keys for itself. For a second way to move an item, call `moveItem` of the root context from a menu of your own.
+
+## API reference
+
+<ApiReference api={api} />

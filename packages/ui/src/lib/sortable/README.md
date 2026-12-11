@@ -1,0 +1,71 @@
+# Sortable
+
+## Description
+
+`Sortable` is drag and drop for lists. The user moves an item to a new position in its list, or to a different list. A mouse, a pen, a finger and the keyboard can do each move. The data is yours: the component reports each move, and it writes the move into bound arrays.
+
+## Anatomy
+
+- `Sortable.Root`
+- `Sortable.List`
+- `Sortable.Item`
+- `Sortable.Handle`
+- `Sortable.DropIndicator`
+- `Sortable.Overlay`
+
+```svelte
+<Sortable.Root>
+	<Sortable.List id="tasks" label="Tasks" bind:items={tasks} class="relative">
+		{#each tasks as task (task.id)}
+			<Sortable.Item id={task.id}>{task.title}</Sortable.Item>
+		{/each}
+		<Sortable.DropIndicator class="h-0.5 bg-blue-500" />
+	</Sortable.List>
+</Sortable.Root>
+```
+
+## Usage guidelines
+
+- Give each list an `id` and a `label`. A move reports the `id` values, and the announcements say the `label`.
+- Give one `Sortable.Item` for each entry of the list, in the order of your data. The `id` of the item is the key of the entry.
+- Bind `items` on each list for a list that the component updates. Use `onMove` on the root with `controlledItems` to update your data yourself. `applySortableMove` applies a move to a record of arrays.
+- Put one `Sortable.DropIndicator` in each list, and give the list `position: relative`. The indicator is the line where the item lands.
+- Add a `Sortable.Handle` when the item has its own clicks, for example a card with buttons. Only the handle starts a drag then.
+- Add a `Sortable.Overlay` for a copy of the item that follows the pointer. Without it, use `--sortable-drag-x` and `--sortable-drag-y` on the item.
+- Use `accepts`, `maxItems` and `disabled` on a list to refuse items. Use `type` and `disabled` on an item.
+- Use `orientation="horizontal"` for a row. A board is a row of vertical lists.
+
+## Behavior
+
+- The items do not move during a drag. The indicator shows the target, and the drop calls `onMove` one time.
+- A mouse or a pen must move 5 pixels before a drag starts (`dragThreshold`). A shorter press is a click.
+- A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once.
+- During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
+- Near an edge, the nearest container under the pointer scrolls, and then the window (`autoScroll`).
+- `Escape` cancels a pointer drag. The item stays at its first position.
+- After a move the item has the focus. A move to a different list makes the item again in that list, and the focus goes to it.
+
+## Accessibility
+
+- Each list is a `role="list"` with a name. Each item is a `role="listitem"`. A list keeps the content of a card readable, and a card can hold buttons and links.
+- Without a handle, the item is the tab stop of its list. It has `aria-roledescription="sortable item"` and `aria-describedby` with the keyboard instructions.
+- With a handle, the handle is a `role="button"` with the name "Move" and the label of the item. It has the instructions too.
+- Each list is one tab stop. The arrows move the focus between its items, and `Tab` goes to the next list.
+- `Space` or `Enter` picks up an item. The arrows move its target, `Home` and `End` go to the ends, and the arrows across the list go to the next list. `Space` or `Enter` drops it, and `Escape` cancels.
+- A polite live region says the pick-up, each new position, the drop and the cancel. `getAnnouncement` replaces the text.
+- The texts come from `LocaleProvider`.
+
+## API reference
+
+- `Sortable.Root`
+  - `onMove?: (details) => void`, `onDragStart?: (details) => void`, `onDragEnd?: (details) => void`
+  - `controlledItems?: boolean`, `disabled?: boolean`
+  - `dragThreshold?: number`, `touchDelay?: number`, `autoScroll?: boolean`
+  - `instructions?: string`, `getAnnouncement?: (details) => string | null | undefined`
+- `Sortable.List`
+  - `id: SortableKey`, `items?: T[]`, `getItemKey?: (item) => SortableKey`
+  - `orientation?: 'vertical' | 'horizontal'`
+  - `accepts?: string[] | (item) => boolean`, `maxItems?: number`, `disabled?: boolean`
+  - `label?: string`
+- `Sortable.Item`
+  - `id: SortableKey`, `type?: string`, `disabled?: boolean`, `label?: string`
