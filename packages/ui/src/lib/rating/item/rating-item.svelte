@@ -335,6 +335,7 @@
 	const ctx = useRatingContext('Rating.Item');
 
 	// The props object itself, not the rest proxy (see `Button.Root`).
+	// svelte-ignore state_referenced_locally
 	const own = props.valueOf() as Record<string | symbol, unknown>;
 
 	const elementRef = () => part.element;

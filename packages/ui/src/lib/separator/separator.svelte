@@ -15,7 +15,7 @@
 	} from '../primitives/rest-props.svelte.js';
 	import type { SeparatorOrientation } from './types.js';
 
-	type Attributes = Record<string, string | number | undefined>;
+	type Attributes = Record<string, string | number | boolean | undefined>;
 
 	// What the client template renders as is: a plain horizontal separator.
 	const TEMPLATE: Attributes = {
@@ -451,6 +451,7 @@
 
 	// The props object itself, not the rest proxy (see `Button.Root`). The server makes a copy
 	// without the props named above, and `value` goes back in; a client build drops that.
+	// svelte-ignore state_referenced_locally
 	const own = props.valueOf() as SeparatorOwnProps;
 	const part = new SeparatorState(BROWSER ? own : { ...own, value });
 
