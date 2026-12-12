@@ -45,15 +45,14 @@ size is what a component adds to an app that already uses Svelte.
 | Chart     | 18.2 kB     | 0          | 2/2             |
 
 - **Accessible by test, not by claim.** Each of the 43 measured components has
-  zero axe errors,
-  closed and open, and passes every keyboard check for its pattern: focus moves
-  in, stays in, returns, and Escape closes.
+  zero axe errors, closed and open. Each one also passes every keyboard check
+  for its pattern: focus moves in, stays in, returns, and Escape closes.
 - **Server rendering.** Every component, the charts too, renders on the server
   with no extra setup.
 - **Tested in a real browser.** More than 4,600 tests run in Chromium and in
   server rendering on each pull request.
 - **Pay for what you use.** Each component is its own subpath export, so an app
-  ships only the components it imports.
+  includes only the components it imports.
 
 ## Documentation
 
