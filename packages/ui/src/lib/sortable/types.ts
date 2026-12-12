@@ -51,7 +51,8 @@ export type SortableRootProps = {
 	touchDelay?: number;
 	/**
 	 * Scrolls the nearest container, and then the window, when the pointer comes near an edge
-	 * during a drag. The default is on.
+	 * during a drag. Only a container around the lists, or around the item of the drag, scrolls.
+	 * The default is on.
 	 */
 	autoScroll?: boolean;
 	/**

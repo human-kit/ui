@@ -46,7 +46,7 @@
 - A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once. A handle with `delayTouch` waits as an item does.
 - In nested lists, a press on an inner item starts the drag of that item, not of the item around it. A list that refuses the item gives the pointer to the list around it that takes it.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
-- Near an edge, the nearest container under the pointer scrolls, and then the window (`autoScroll`).
+- Near an edge, the nearest container under the pointer scrolls, and then the window (`autoScroll`). Only containers around the lists or the item scroll.
 - `Escape` cancels a pointer drag. The item stays at its first position.
 - A release outside the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.
 - At the place of the item, a drop moves nothing. The indicator does not show, and no item has a shift.
