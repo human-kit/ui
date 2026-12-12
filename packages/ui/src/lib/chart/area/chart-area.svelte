@@ -103,6 +103,8 @@
 			/>
 			{#each pointState.ready ? s.points : [] as p, i (p.key)}
 				<!-- A point is hidden by default, and it grows when it has the focus. -->
+				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<circle
 					cx={tops[si].rx[i]}
 					cy={tops[si].ry[i]}

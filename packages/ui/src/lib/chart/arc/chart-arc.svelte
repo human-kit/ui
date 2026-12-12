@@ -137,6 +137,8 @@
 	{#each groups as s, si (s.name)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
 			{#each pointState.ready ? s.points : [] as p, i (p.key)}
+				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<path
 					d={arcPath(r0, r1, angles[i][0], angles[i][1])}
 					fill="currentColor"

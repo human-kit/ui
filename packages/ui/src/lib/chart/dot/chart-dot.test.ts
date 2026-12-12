@@ -105,6 +105,49 @@ describe('Chart.Dot', () => {
 		expect(texts('[data-tooltip-key]')).toEqual(['Weight 1']);
 		expect(texts('[data-tooltip-value]')).toEqual(['A Speed 10']);
 	});
+
+	it('picks the nearest dot on a click also in a large series', async () => {
+		// Enough rows for the lookup by an index along x, with x values that repeat.
+		let seed = 7;
+		const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+		const data = Array.from({ length: 2600 }, (_, i) => ({
+			w: Math.round(random() * 400) / 100,
+			v: Math.round(random() * 400) / 10,
+			s: i % 2 ? 'B' : 'A'
+		}));
+		render(DotTest, { data });
+		const plot = dots()[0].ownerSVGElement!;
+		const box = plot.getBoundingClientRect();
+		const at = (dot: Element) =>
+			dot
+				.getAttribute('transform')!
+				.match(/translate\(([^,]+),([^)]+)\)/)!
+				.slice(1)
+				.map(Number);
+		const positions = dots().map(at);
+		const click = async (x: number, y: number) => {
+			plot.dispatchEvent(
+				new MouseEvent('click', { bubbles: true, clientX: box.left + x, clientY: box.top + y })
+			);
+			await tick();
+		};
+		for (const [x, y] of [
+			[40, 30],
+			[151, 99],
+			[280.3, 160.7],
+			[3, 5]
+		]) {
+			await click(x, y);
+			const selected = dots().filter((dot) => dot.hasAttribute('data-selected'));
+			expect(selected).toHaveLength(1);
+			const [sx, sy] = at(selected[0]);
+			const best = Math.min(...positions.map(([px, py]) => Math.hypot(px - x, py - y)));
+			// The positions in the markup are rounded: the pick is the nearest within that.
+			expect(Math.hypot(sx - x, sy - y)).toBeLessThanOrEqual(best + 0.75);
+			// A second click on the same place clears the selection.
+			await click(x, y);
+		}
+	});
 });
 
 describe('Chart.DataTable with dots', () => {

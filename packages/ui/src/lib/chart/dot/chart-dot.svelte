@@ -96,6 +96,8 @@
 			data-symbol={shape}
 		>
 			{#each pointState.ready ? s.points : [] as p, i (p.key)}
+				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<path
 					{d}
 					transform="translate({layouts[si].rx[i]},{layouts[si].ry[i]})"

@@ -395,7 +395,9 @@
 	// The anchors of each series of a mark whose points are positions, and their order along x.
 	// The pointer finds its nearest point in the part of that order within reach, not in all of
 	// the points. Made at the first use after a change, thus a chart that no pointer visits pays
-	// nothing for it.
+	// nothing for it. Only a large series uses it: on a small one, a pass over all of the points is
+	// as fast, and the first pointer over the chart does not wait for the index to be made.
+	const INDEX_MIN = 2048;
 	const anchorIndex = $derived(
 		entries.map((entry) => {
 			const mark = marks.get(entry.mark);
@@ -428,14 +430,17 @@
 		const [px, py] = [clientX - box.left, clientY - box.top];
 		let best: string | null = null;
 		let distance = 40 * 40;
-		const index = anchorIndex;
+		const index = entries.some((entry) => entry.points.length >= INDEX_MIN) ? anchorIndex : null;
 		entries.forEach((entry, e) => {
 			const mark = marks.get(entry.mark);
 			if (!mark) return;
-			const found = index[e];
+			const found = index?.[e];
 			if (!found) {
 				entry.points.forEach((_, i) => {
-					const d = mark.distance!(entry.series, i, px, py);
+					const anchor = mark.distance ? null : mark.anchor(entry.series, i);
+					const d = anchor
+						? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
+						: mark.distance!(entry.series, i, px, py);
 					if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, i), d];
 				});
 				return;

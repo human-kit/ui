@@ -243,8 +243,10 @@
 >
 	{#each groups as s, si (s.name)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			{#if rounded}
-				{#each pointState.ready ? s.points : [] as p, i (p.key)}
+			{#each pointState.ready ? s.points : [] as p, i (p.key)}
+				{#if rounded}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
 						d={barPath(bars[si][i].box, p)}
 						fill="currentColor"
@@ -271,9 +273,9 @@
 							? 'true'
 							: undefined}
 					/>
-				{/each}
-			{:else}
-				{#each pointState.ready ? s.points : [] as p, i (p.key)}
+				{:else}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<rect
 						x={bars[si][i].box.x}
 						y={bars[si][i].box.y}
@@ -303,8 +305,8 @@
 							? 'true'
 							: undefined}
 					/>
-				{/each}
-			{/if}
+				{/if}
+			{/each}
 		</g>
 	{/each}
 	{#if ends && labels}
