@@ -3,10 +3,10 @@
 	import { partContent } from '../root/part-content.svelte.js';
 	import { ProgressPart, PART_PROPS, TEMPLATE_STATE } from '../root/part.js';
 
-	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'style', 'data-progress-track']);
+	const OWN_PROPS = new Set<string | symbol>(PART_PROPS);
 
 	const TRACK_STYLE = 'position: relative; overflow: hidden;';
-	const TEMPLATE = Object.freeze({ ...TEMPLATE_STATE, style: TRACK_STYLE });
+	const TEMPLATE = { ...TEMPLATE_STATE, style: TRACK_STYLE };
 
 	class TrackPart extends ProgressPart {
 		override get templateAttributes() {

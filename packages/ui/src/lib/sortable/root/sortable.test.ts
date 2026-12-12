@@ -477,6 +477,26 @@ describe('Sortable autoscroll', () => {
 		expect(scroller.scrollTop).toBe(0);
 		firePointer(byTestId('item-i0'), 'pointerup', center(byTestId('item-i0')));
 	});
+
+	it('scrolls only the containers around the lists, not one without a list', async () => {
+		render(SortableTest, { withSecond: false });
+		// A scrollable panel in the middle of the page, away from its edges, with no list in it.
+		const panel = document.createElement('div');
+		const top = Math.round(innerHeight / 2 - 50);
+		const left = Math.round(innerWidth / 2 - 50);
+		panel.style.cssText = `position: fixed; left: ${left}px; top: ${top}px; width: 100px; height: 100px; overflow-y: auto; z-index: 10;`;
+		panel.innerHTML = '<div style="height: 1000px"></div>';
+		document.body.append(panel);
+		try {
+			const rect = panel.getBoundingClientRect();
+			await startDrag(byTestId('item-a'), { x: rect.left + rect.width / 2, y: rect.bottom - 4 });
+			await wait(150);
+			expect(panel.scrollTop).toBe(0);
+			firePointer(byTestId('item-a'), 'pointerup', center(byTestId('item-a')));
+		} finally {
+			panel.remove();
+		}
+	});
 });
 
 describe('Sortable keyboard', () => {

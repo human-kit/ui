@@ -5,7 +5,7 @@
 	import type { ProgressContext } from '../root/context.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 
-	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'id', 'data-progress-label']);
+	const OWN_PROPS = new Set<string | symbol>(PART_PROPS);
 
 	// Registered during setup, so the bar has its name on its first render; `connect(null)`
 	// unregisters it, and `attributes` follows a new id. The root untracks what it writes.

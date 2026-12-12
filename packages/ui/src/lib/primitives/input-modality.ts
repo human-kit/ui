@@ -85,48 +85,24 @@ function ensureWindowListeners(win: Window | null | undefined) {
 }
 
 export function initInputModality(target?: HTMLElement | null) {
-	const ownerWindow = target?.ownerDocument?.defaultView;
-	if (ownerWindow) {
-		ensureWindowListeners(ownerWindow);
-		return;
-	}
-	if (typeof window !== 'undefined') {
-		ensureWindowListeners(window);
-	}
+	ensureWindowListeners(
+		target?.ownerDocument?.defaultView ?? (typeof window === 'undefined' ? null : window)
+	);
 }
 
 function inferModalityFromEvent(event: Event | undefined): InputModality | undefined {
-	if (!event) return undefined;
-	if (event instanceof KeyboardEvent) {
-		return isKeyboardModalityKey(event) ? 'keyboard' : undefined;
-	}
-	if (event instanceof MouseEvent && event.type === 'click' && event.detail === 0) {
-		return 'keyboard';
-	}
-	if (event instanceof PointerEvent || event instanceof MouseEvent) {
-		return 'pointer';
-	}
+	if (event instanceof KeyboardEvent) return isKeyboardModalityKey(event) ? 'keyboard' : undefined;
+	// A click with no press count comes from the keyboard (`Enter` or `Space` on a button). A
+	// `PointerEvent` is a `MouseEvent`.
+	if (event instanceof MouseEvent)
+		return event.type === 'click' && event.detail === 0 ? 'keyboard' : 'pointer';
 	return undefined;
-}
-
-function resolveModalityForTarget(target: HTMLElement | null): InputModality {
-	if (target && forcedFocusTarget === target && forcedFocusModality) {
-		const modality = forcedFocusModality;
-		forcedFocusTarget = null;
-		forcedFocusModality = null;
-		return modality;
-	}
-
-	return currentModality;
 }
 
 export function trackInteractionModality(event?: Event, target?: HTMLElement | null): void {
 	initInputModality(target);
-
 	const inferred = inferModalityFromEvent(event);
-	if (inferred) {
-		setModality(inferred);
-	}
+	if (inferred) setModality(inferred);
 }
 
 export function getInteractionModality(): InputModality {
@@ -149,11 +125,13 @@ export function subscribeInputModality(listener: (modality: InputModality) => vo
 
 export function shouldShowFocusVisible(target: HTMLElement | null): boolean {
 	if (!target) return false;
-
-	const modality = resolveModalityForTarget(target);
-	if (modality === 'pointer') return false;
-
-	return target.matches(':focus-visible');
+	let modality = currentModality;
+	// The modality of `focusWithModality` for its target, read once.
+	if (forcedFocusTarget === target && forcedFocusModality) {
+		modality = forcedFocusModality;
+		forcedFocusTarget = forcedFocusModality = null;
+	}
+	return modality !== 'pointer' && target.matches(':focus-visible');
 }
 
 export function focusWithModality(

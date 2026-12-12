@@ -17,7 +17,7 @@ Description: Holds the drag, the keyboard and the announcements of one or more l
 | `disabled`        | `boolean`                                                               | `false`     | Disables each drag.                                                         |
 | `dragThreshold`   | `number`                                                                | `5`         | The distance in pixels that a mouse, a pen or a handle moves before a drag. |
 | `touchDelay`      | `number`                                                                | `250`       | The time in milliseconds that a finger stays on an item without a handle.   |
-| `autoScroll`      | `boolean`                                                               | `true`      | Scrolls the nearest container and the window near an edge.                  |
+| `autoScroll`      | `boolean`                                                               | `true`      | Scrolls the nearest container around the lists and the window near an edge. |
 | `haptics`         | `boolean`                                                               | `false`     | Vibrates the device for a short time at a touch pick-up, where it can.      |
 | `instructions`    | `string`                                                                | `localized` | The keyboard instructions for a screen reader.                              |
 | `getAnnouncement` | `(details: SortableAnnouncementDetails) => string \| null \| undefined` | `undefined` | Makes the text of an announcement. Undefined gives the default text.        |

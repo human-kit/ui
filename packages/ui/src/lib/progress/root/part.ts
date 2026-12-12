@@ -2,19 +2,10 @@ import { untrack } from 'svelte';
 import { ElementPart } from '../../primitives/element-part.js';
 import type { ProgressContext } from './context.js';
 
-// The props that every part handles itself. The names of Svelte are among them: a part reads
-// the props object itself, not a rest copy (see `Button.Root`), which costs a proxy per part.
-export const PART_PROPS = [
-	'$$slots',
-	'$$events',
-	'$$legacy',
-	'children',
-	'class',
-	'data-orientation',
-	'data-progressing',
-	'data-complete',
-	'data-indeterminate'
-];
+// The props that every part handles itself, besides the attributes it sets (see `connect`). The
+// names of Svelte are among them: a part reads the props object itself, not a rest copy (see
+// `Button.Root`), which costs a proxy per part.
+export const PART_PROPS = ['$$slots', '$$events', '$$legacy', 'children'];
 
 /**
  * The root keeps the elements of its parts in step with the progress, from its own template
@@ -30,10 +21,10 @@ export type PartRegistry = {
  * The state attributes that the client template of every part has (`data-orientation="horizontal"
  * data-progressing="true"`): the bar of a page that mounts many is horizontal and on its way.
  */
-export const TEMPLATE_STATE: Readonly<Record<string, unknown>> = Object.freeze({
+export const TEMPLATE_STATE: Readonly<Record<string, unknown>> = {
 	'data-orientation': 'horizontal',
 	'data-progressing': true
-});
+};
 
 /** A part of a progress bar. The root is its own context. */
 export class ProgressPart extends ElementPart {
@@ -56,6 +47,15 @@ export class ProgressPart extends ElementPart {
 	}
 
 	override connect(element: Element | null, from?: Element) {
+		// The attributes that the part sets are props it handles too: their names come from the
+		// first element of each kind of part, instead of a list in each one.
+		const own = this.own as Set<string | symbol>;
+		if (element && !own.has('class')) {
+			untrack(() => {
+				for (const name in this.attributes) own.add(name);
+			});
+			for (const name in this.fixed) own.add(name);
+		}
 		super.connect(element, from);
 		const registry = this.registry;
 		if (!registry) return;
