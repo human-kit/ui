@@ -13,16 +13,42 @@ export function linePath(
 	points: ReadonlyArray<Position>,
 	breaks: ReadonlyArray<number> = []
 ): string {
+	return polyline(
+		points.length,
+		(i) => points[i][0],
+		(i) => points[i][1],
+		breaks
+	);
+}
+
+/** The same `d` attribute as `linePath`, for the positions of a layout. */
+export function layoutPath(points: Layout, breaks: ReadonlyArray<number> = []): string {
+	return polyline(
+		points.x.length,
+		(i) => points.x[i],
+		(i) => points.y[i],
+		breaks
+	);
+}
+
+function polyline(
+	n: number,
+	xOf: (i: number) => number,
+	yOf: (i: number) => number,
+	breaks: ReadonlyArray<number>
+): string {
 	let d = '';
 	let open = false;
-	points.forEach(([x, y], i) => {
+	for (let i = 0; i < n; i++) {
+		const x = xOf(i);
+		const y = yOf(i);
 		if (!Number.isFinite(x) || !Number.isFinite(y)) {
 			open = false;
-			return;
+			continue;
 		}
 		d += `${open && !breaks.includes(i) ? 'L' : 'M'}${round(x)},${round(y)}`;
 		open = true;
-	});
+	}
 	return d;
 }
 
@@ -41,6 +67,55 @@ export function areaPath(
 		if (end <= start) return;
 		const back = bottom.slice(start, end).reverse();
 		d += `${linePath(top.slice(start, end))}L${linePath(back).slice(1)}Z`;
+	});
+	return d;
+}
+
+/** The positions of the points of a series, in pixels, and the same positions rounded. */
+export type Layout = { x: Float64Array; y: Float64Array; rx: Float64Array; ry: Float64Array };
+
+/** Lays out `n` points: `at(i)` gives the position of the point `i`. */
+export function layout(n: number, at: (i: number) => readonly [number, number]): Layout {
+	const out = {
+		x: new Float64Array(n),
+		y: new Float64Array(n),
+		rx: new Float64Array(n),
+		ry: new Float64Array(n)
+	};
+	for (let i = 0; i < n; i++) {
+		const [px, py] = at(i);
+		out.x[i] = px;
+		out.y[i] = py;
+		out.rx[i] = round(px);
+		out.ry[i] = round(py);
+	}
+	return out;
+}
+
+/** The same `d` attribute as `areaPath`, for the positions of two layouts. */
+export function layoutAreaPath(
+	top: Layout,
+	bottom: Layout,
+	breaks: ReadonlyArray<number> = []
+): string {
+	let d = '';
+	[0, ...breaks].forEach((start, part, starts) => {
+		const end = starts[part + 1] ?? top.x.length;
+		if (end <= start) return;
+		const n = end - start;
+		const along = polyline(
+			n,
+			(i) => top.x[start + i],
+			(i) => top.y[start + i],
+			[]
+		);
+		const back = polyline(
+			n,
+			(i) => bottom.x[end - 1 - i],
+			(i) => bottom.y[end - 1 - i],
+			[]
+		);
+		d += `${along}L${back.slice(1)}Z`;
 	});
 	return d;
 }

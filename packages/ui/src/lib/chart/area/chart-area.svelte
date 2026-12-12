@@ -2,9 +2,10 @@
 	import { untrack } from 'svelte';
 	import type { Channel } from '../internal/channel.js';
 	import { groupRows, stackKey } from '../internal/series.js';
-	import { areaPath, linePath, round } from '../internal/path.js';
+	import { layout, layoutAreaPath, layoutPath } from '../internal/path.js';
 	import { stack } from '../internal/stack.js';
 	import {
+		getChartPointState,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -26,6 +27,7 @@
 	}: ChartAreaProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Area');
+	const pointState = getChartPointState();
 
 	const groups = $derived(
 		groupRows(
@@ -59,6 +61,14 @@
 		return [ctx.xScale(ctx.toX(p.x)), ctx.yScale(clamp(spans[si][i][end]))];
 	}
 
+	// The top and the bottom of each series in the plot, made in one pass for each series.
+	const tops = $derived(groups.map((s, si) => layout(s.points.length, (i) => position(si, i, 1))));
+	const bottoms = $derived(
+		groups.map((s, si) => layout(s.points.length, (i) => position(si, i, 0)))
+	);
+	// The radius of the point that has the focus.
+	const focusR = $derived(Math.max(r, focusRadius));
+
 	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
@@ -66,39 +76,54 @@
 			x: own ? groups.flatMap((s) => s.points.map((p) => p.x)) : undefined,
 			y: stacked || own ? spans.flat(2) : undefined
 		}),
-		anchor: (si, i) => position(si, i, 1)
+		anchor(si, i) {
+			const { x, y } = tops[si];
+			return [x[i], y[i]];
+		}
 	});
 	$effect(() => registration.unregister);
+	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 </script>
 
 <g class={className} data-mark="area" data-stacked={stacked ? 'true' : undefined}>
 	{#each groups as s, si (s.name)}
-		{@const top = s.points.map((_, i) => position(si, i, 1))}
-		{@const bottom = s.points.map((_, i) => position(si, i, 0))}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
 			<path
-				d={areaPath(top, bottom, s.breaks)}
+				d={layoutAreaPath(tops[si], bottoms[si], s.breaks)}
 				fill="currentColor"
 				aria-hidden="true"
 				data-area=""
 			/>
 			<path
-				d={linePath(top, s.breaks)}
+				d={layoutPath(tops[si], s.breaks)}
 				fill="none"
 				stroke="currentColor"
 				aria-hidden="true"
 				data-line=""
 			/>
 			{#each s.points as p, i (p.key)}
-				{@const attributes = ctx.point(registration.id, si, i, p as ChartPoint)}
 				<!-- A point is hidden by default, and it grows when it has the focus. -->
+				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<circle
-					cx={round(top[i][0])}
-					cy={round(top[i][1])}
-					r={attributes['data-focused'] ? Math.max(r, focusRadius) : r}
+					cx={tops[si].rx[i]}
+					cy={tops[si].ry[i]}
+					r={pointState.focusedId === `${prefix}-${si}-${i}` ? focusR : r}
 					fill="currentColor"
 					data-point=""
-					{...attributes}
+					id="{prefix}-{si}-{i}"
+					role="img"
+					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+					aria-label={pointState.label(registration.id, p as ChartPoint)}
+					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
+						? 'true'
+						: undefined}
+					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-selected={pointState.selected.key === p.key &&
+					pointState.selected.series === p.series
+						? 'true'
+						: undefined}
 				/>
 			{/each}
 		</g>

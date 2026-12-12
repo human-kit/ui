@@ -6,6 +6,7 @@
 	import { groupRows, stackKey } from '../internal/series.js';
 	import { stack } from '../internal/stack.js';
 	import {
+		getChartPointState,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -28,6 +29,7 @@
 	}: ChartBarProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Bar');
+	const pointState = getChartPointState();
 
 	const groups = $derived(
 		groupRows(
@@ -67,7 +69,7 @@
 		},
 		// The tooltip points at the middle of the end of the bar.
 		anchor(si, i) {
-			const box = rect(si, i, groups[si].points[i]);
+			const box = bars[si][i].box;
 			const positive = value(groups[si].points[i]) >= 0;
 			return horizontal
 				? [positive ? box.x + box.width : box.x, box.y + box.height / 2]
@@ -75,7 +77,7 @@
 		},
 		// The distance to the edge of the bar: 0 in the bar.
 		distance(si, i, px, py) {
-			const box = rect(si, i, groups[si].points[i]);
+			const box = bars[si][i].box;
 			const dx = Math.max(box.x - px, 0, px - box.x - box.width);
 			const dy = Math.max(box.y - py, 0, py - box.y - box.height);
 			return dx * dx + dy * dy;
@@ -83,6 +85,7 @@
 		horizontal: () => horizontal
 	});
 	$effect(() => registration.unregister);
+	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 
 	const bandScale = $derived(horizontal ? ctx.yScale : ctx.xScale);
 	const valueScale = $derived(horizontal ? ctx.xScale : ctx.yScale);
@@ -203,6 +206,11 @@
 		return `M${x},${y}v${h - r}${arc(0, r, r)}h${w - 2 * r}${arc(0, r, -r)}v${r - h}Z`;
 	}
 
+	// The box of each bar in the plot, made in one pass for each series.
+	const bars = $derived(
+		groups.map((s, si) => s.points.map((p, i) => ({ box: rect(si, i, p), negative: value(p) < 0 })))
+	);
+
 	function rect(si: number, i: number, p: ChartPoint<T>): Box {
 		const band = bandScale.bandwidth;
 		const center = bandScale(horizontal ? ctx.toY(p.y) : ctx.toX(p.x));
@@ -234,22 +242,59 @@
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
 			{#each s.points as p, i (p.key)}
 				{#if rounded}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<path
-						d={barPath(rect(si, i, p), p)}
+						d={barPath(bars[si][i].box, p)}
 						fill="currentColor"
 						data-point=""
 						data-bar=""
-						data-negative={value(p) < 0 ? 'true' : undefined}
-						{...ctx.point(registration.id, si, i, p as ChartPoint)}
+						data-negative={bars[si][i].negative ? 'true' : undefined}
+						id="{prefix}-{si}-{i}"
+						role="img"
+						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+						aria-label={pointState.label(registration.id, p as ChartPoint)}
+						aria-current={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+							? 'true'
+							: undefined}
+						data-selected={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
 					/>
 				{:else}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<rect
-						{...rect(si, i, p)}
+						x={bars[si][i].box.x}
+						y={bars[si][i].box.y}
+						width={bars[si][i].box.width}
+						height={bars[si][i].box.height}
 						fill="currentColor"
 						data-point=""
 						data-bar=""
-						data-negative={value(p) < 0 ? 'true' : undefined}
-						{...ctx.point(registration.id, si, i, p as ChartPoint)}
+						data-negative={bars[si][i].negative ? 'true' : undefined}
+						id="{prefix}-{si}-{i}"
+						role="img"
+						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+						aria-label={pointState.label(registration.id, p as ChartPoint)}
+						aria-current={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+							? 'true'
+							: undefined}
+						data-selected={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
 					/>
 				{/if}
 			{/each}

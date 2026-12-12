@@ -5,6 +5,7 @@
 	import { round } from '../internal/path.js';
 	import { groupRows } from '../internal/series.js';
 	import {
+		getChartPointState,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -25,6 +26,7 @@
 	}: ChartArcProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Arc');
+	const pointState = getChartPointState();
 
 	// One series, in the order of the data. A negative value has no angle, thus it is not a slice.
 	const groups = $derived.by(() => {
@@ -92,6 +94,7 @@
 		share: (p) => (total ? percent.format(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
+	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 
 	/** The text of the label of a point. */
 	function labelText(p: ChartPoint<T>) {
@@ -131,12 +134,26 @@
 	{#each groups as s, si (s.name)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
 			{#each s.points as p, i (p.key)}
+				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<path
 					d={arcPath(r0, r1, angles[i][0], angles[i][1])}
 					fill="currentColor"
 					data-point=""
 					data-category={String(p.x)}
-					{...ctx.point(registration.id, si, i, p as ChartPoint)}
+					id="{prefix}-{si}-{i}"
+					role="img"
+					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+					aria-label={pointState.label(registration.id, p as ChartPoint)}
+					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
+						? 'true'
+						: undefined}
+					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-selected={pointState.selected.key === p.key &&
+					pointState.selected.series === p.series
+						? 'true'
+						: undefined}
 				/>
 			{/each}
 		</g>

@@ -11,6 +11,7 @@
 	import type { ChartRootProps, ScaleOptions, ValueFormat } from '../types.js';
 	import {
 		setChartContext,
+		setChartPointState,
 		type ChartContext,
 		type ChartEntry,
 		type ChartMargin,
@@ -642,6 +643,24 @@
 	};
 
 	setChartContext(ctx);
+
+	// Without a selected point, a key and a series that no point has.
+	const none = {};
+	setChartPointState({
+		get tabStop() {
+			return tabStopId;
+		},
+		get focusedId() {
+			return focusedId;
+		},
+		get visibleId() {
+			return focusVisible ? focusedId : null;
+		},
+		get selected() {
+			return selected ?? none;
+		},
+		label: (mark, point) => pointLabel(point, marks.get(mark))
+	});
 
 	context = ctx;
 
