@@ -31,7 +31,7 @@
 					"type": "(details: SortableDragEndDetails) => void",
 					"required": false,
 					"default": null,
-					"description": "The component calls it when a drag ends, with a drop or with a cancel. A release outside the\nlists, or over a list that refuses the item, is a cancel. The call comes before the document\nchanges, as for `onMove`."
+					"description": "The component calls it when a drag ends, with a drop or with a cancel. A release outside the\nlists, or over a list that refuses the item, is a cancel. A call of `moveItem` on the context,\nfor example from `Sortable.MoveTargets`, ends with a drop too. The call comes before the\ndocument changes, as for `onMove`."
 				},
 				{
 					"name": "controlledItems",
@@ -472,6 +472,34 @@
 					"description": ""
 				}
 			]
+		},
+		{
+			"name": "MoveTargets",
+			"description": "Gives the places that an item can move to without a drag, with labels in the locale. It makes no element: make a menu item or a button for each place. A choice moves the item as a drop does, with the reason menu.",
+			"props": [
+				{
+					"name": "itemId",
+					"type": "SortableKey",
+					"required": false,
+					"default": null,
+					"description": "The id of the item to move. The default is the `Sortable.Item` around the part."
+				},
+				{
+					"name": "listPosition",
+					"type": "'start' | 'end'",
+					"required": false,
+					"default": "'end'",
+					"description": "Where a move to a different list puts the item. The default is `end`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[SortableMoveTargetsRenderState]>",
+					"required": false,
+					"default": null,
+					"description": "The content. It receives the render state: `targets`, `itemLabel` and `triggerLabel`. Make\none menu item, or one button, for each target."
+				}
+			],
+			"dataAttributes": []
 		}
 	]
 }

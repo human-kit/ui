@@ -729,15 +729,23 @@ describe('Sortable context', () => {
 
 	it('moves an item with moveItem, and obeys the constraints', async () => {
 		const moves: SortableMoveDetails[] = [];
+		const ends: SortableDragEndDetails[] = [];
 		const ctx = renderWithContext({
 			secondMaxItems: 3,
-			onMove: (details: SortableMoveDetails) => moves.push(details)
+			onMove: (details: SortableMoveDetails) => moves.push(details),
+			onDragEnd: (details: SortableDragEndDetails) => ends.push(details)
 		});
 
+		expect(ctx.moveCount).toBe(0);
 		expect(ctx.moveItem('a', { listId: 'second', index: 0 }, 'keyboard')).toBe(true);
 		await tick();
 		expect(order()).toEqual({ first: ['b', 'c', 'd'], second: ['a', 'x', 'y'] });
 		expect(moves[0]).toMatchObject({ itemId: 'a', to: { listId: 'second', index: 0 } });
+		// A move without a drag is a drop.
+		expect(ends).toEqual([
+			expect.objectContaining({ itemId: 'a', outcome: 'drop', reason: 'keyboard' })
+		]);
+		await expect.poll(() => ctx.moveCount).toBe(1);
 
 		// The second list is full now.
 		expect(ctx.canDrop('b', 'second')).toBe(false);

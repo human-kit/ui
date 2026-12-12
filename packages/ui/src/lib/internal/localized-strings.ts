@@ -620,6 +620,126 @@ export const SORTABLE_POSITION_IN_LIST = {
 	it: 'Posizione {position} di {size} in {list}.'
 } satisfies LocalizedTable;
 
+/** `sortable.moved` */
+export const SORTABLE_MOVED = {
+	en: '{item} moved.',
+	es: 'Elemento {item} movido.',
+	pt: 'Item {item} movido.',
+	fr: 'Élément {item} déplacé.',
+	de: '{item} verschoben.',
+	it: 'Elemento {item} spostato.'
+} satisfies LocalizedTable;
+
+/** `sortable.moveUp` */
+export const SORTABLE_MOVE_UP = {
+	en: 'Move up',
+	es: 'Subir',
+	pt: 'Mover para cima',
+	fr: 'Monter',
+	de: 'Nach oben verschieben',
+	it: 'Sposta su'
+} satisfies LocalizedTable;
+
+/** `sortable.moveDown` */
+export const SORTABLE_MOVE_DOWN = {
+	en: 'Move down',
+	es: 'Bajar',
+	pt: 'Mover para baixo',
+	fr: 'Descendre',
+	de: 'Nach unten verschieben',
+	it: 'Sposta giù'
+} satisfies LocalizedTable;
+
+/** `sortable.moveLeft` */
+export const SORTABLE_MOVE_LEFT = {
+	en: 'Move left',
+	es: 'Mover a la izquierda',
+	pt: 'Mover para a esquerda',
+	fr: 'Déplacer vers la gauche',
+	de: 'Nach links verschieben',
+	it: 'Sposta a sinistra'
+} satisfies LocalizedTable;
+
+/** `sortable.moveRight` */
+export const SORTABLE_MOVE_RIGHT = {
+	en: 'Move right',
+	es: 'Mover a la derecha',
+	pt: 'Mover para a direita',
+	fr: 'Déplacer vers la droite',
+	de: 'Nach rechts verschieben',
+	it: 'Sposta a destra'
+} satisfies LocalizedTable;
+
+/** `sortable.moveToTop` */
+export const SORTABLE_MOVE_TO_TOP = {
+	en: 'Move to top',
+	es: 'Mover al principio',
+	pt: 'Mover para o topo',
+	fr: 'Déplacer tout en haut',
+	de: 'Ganz nach oben verschieben',
+	it: 'Sposta in cima'
+} satisfies LocalizedTable;
+
+/** `sortable.moveToBottom` */
+export const SORTABLE_MOVE_TO_BOTTOM = {
+	en: 'Move to bottom',
+	es: 'Mover al final',
+	pt: 'Mover para o fim',
+	fr: 'Déplacer tout en bas',
+	de: 'Ganz nach unten verschieben',
+	it: 'Sposta in fondo'
+} satisfies LocalizedTable;
+
+/** `sortable.moveToStart` */
+export const SORTABLE_MOVE_TO_START = {
+	en: 'Move to start',
+	es: 'Mover al inicio',
+	pt: 'Mover para o início',
+	fr: 'Déplacer au début',
+	de: 'An den Anfang verschieben',
+	it: 'Sposta all’inizio'
+} satisfies LocalizedTable;
+
+/** `sortable.moveToEnd` */
+export const SORTABLE_MOVE_TO_END = {
+	en: 'Move to end',
+	es: 'Mover al final',
+	pt: 'Mover para o fim',
+	fr: 'Déplacer à la fin',
+	de: 'Ans Ende verschieben',
+	it: 'Sposta alla fine'
+} satisfies LocalizedTable;
+
+/** `sortable.moveToList` */
+export const SORTABLE_MOVE_TO_LIST = {
+	en: 'Move to {list}',
+	es: 'Mover a {list}',
+	pt: 'Mover para {list}',
+	fr: 'Déplacer vers {list}',
+	de: 'Nach {list} verschieben',
+	it: 'Sposta in {list}'
+} satisfies LocalizedTable;
+
+/** `sortable.moveOptions` */
+export const SORTABLE_MOVE_OPTIONS = {
+	en: 'Move options',
+	es: 'Opciones para mover',
+	pt: 'Opções para mover',
+	fr: 'Options de déplacement',
+	de: 'Verschiebeoptionen',
+	it: 'Opzioni di spostamento'
+} satisfies LocalizedTable;
+
+/** `sortable.moveOptionsFor` */
+export const SORTABLE_MOVE_OPTIONS_FOR = {
+	en: 'Move options for {item}',
+	es: 'Opciones para mover {item}',
+	pt: 'Opções para mover {item}',
+	fr: 'Options de déplacement de {item}',
+	de: 'Verschiebeoptionen für {item}',
+	it: 'Opzioni di spostamento per {item}'
+} satisfies LocalizedTable;
+
 /** `pinInput.digitLabel` */
 export const PIN_INPUT_DIGIT_LABEL = {
 	en: 'Digit {index} of {count}',
@@ -846,7 +966,19 @@ const LOCALIZED_STRINGS = {
 	'sortable.dropped': SORTABLE_DROPPED,
 	'sortable.cancelled': SORTABLE_CANCELLED,
 	'sortable.position': SORTABLE_POSITION,
-	'sortable.positionInList': SORTABLE_POSITION_IN_LIST
+	'sortable.positionInList': SORTABLE_POSITION_IN_LIST,
+	'sortable.moved': SORTABLE_MOVED,
+	'sortable.moveUp': SORTABLE_MOVE_UP,
+	'sortable.moveDown': SORTABLE_MOVE_DOWN,
+	'sortable.moveLeft': SORTABLE_MOVE_LEFT,
+	'sortable.moveRight': SORTABLE_MOVE_RIGHT,
+	'sortable.moveToTop': SORTABLE_MOVE_TO_TOP,
+	'sortable.moveToBottom': SORTABLE_MOVE_TO_BOTTOM,
+	'sortable.moveToStart': SORTABLE_MOVE_TO_START,
+	'sortable.moveToEnd': SORTABLE_MOVE_TO_END,
+	'sortable.moveToList': SORTABLE_MOVE_TO_LIST,
+	'sortable.moveOptions': SORTABLE_MOVE_OPTIONS,
+	'sortable.moveOptionsFor': SORTABLE_MOVE_OPTIONS_FOR
 } as const;
 
 export type LocalizedStringKey = keyof typeof LOCALIZED_STRINGS;

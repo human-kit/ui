@@ -7,6 +7,7 @@
 		SORTABLE_HANDLE_LABEL,
 		SORTABLE_INSTRUCTIONS,
 		SORTABLE_ITEM_ROLE,
+		SORTABLE_MOVED,
 		SORTABLE_PICKED_UP,
 		SORTABLE_POSITION,
 		SORTABLE_POSITION_IN_LIST,
@@ -14,7 +15,11 @@
 	} from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
-	import { focusWithModality, type InputModality } from '../../primitives/input-modality.js';
+	import {
+		focusWithModality,
+		getInteractionModality,
+		type InputModality
+	} from '../../primitives/input-modality.js';
 	import { announcePolite } from '../../primitives/live-announcer.js';
 	import type { SortableRootProps } from '../types.js';
 	import {
@@ -163,6 +168,7 @@
 	let pendingFocusId: SortableKey | null = $state(null);
 	let pendingFocusModality: InputModality = 'keyboard';
 	let pendingFocusTimer = 0;
+	let moveCount = $state(0);
 
 	function samePosition(a: SortablePosition | null, b: SortablePosition | null): boolean {
 		if (a === null || b === null) return a === b;
@@ -223,7 +229,8 @@
 			case 'start':
 				return `${localize(locale, SORTABLE_PICKED_UP, item)} ${position}`;
 			case 'drop':
-				return `${localize(locale, SORTABLE_DROPPED, item)} ${position}`;
+				// A choice in a menu moves the item. Nothing picked it up, thus nothing drops it.
+				return `${localize(locale, details.reason === 'menu' ? SORTABLE_MOVED : SORTABLE_DROPPED, item)} ${position}`;
 			case 'cancel':
 				return `${localize(locale, SORTABLE_CANCELLED, item)} ${position}`;
 			default:
@@ -306,6 +313,8 @@
 			if (taken) toList.insertItem(taken.value, to.index);
 		}
 		onMove?.({ itemId, from, to, reason, event });
+		// After the next render, when the document shows the new order.
+		void tick().then(() => (moveCount += 1));
 	}
 
 	function moveItem(
@@ -325,7 +334,11 @@
 		const label = located.item.label();
 		sayPosition('drop', itemId, label, destination, reason);
 		commitMove(itemId, from, destination, reason);
-		requestFocus(itemId, reason === 'pointer' ? 'pointer' : 'keyboard');
+		onDragEnd?.({ itemId, from, to: destination, reason, outcome: 'drop' });
+		// A menu keeps the modality of the click or of the key that chose the target.
+		const modality =
+			reason === 'pointer' ? 'pointer' : reason === 'menu' ? getInteractionModality() : 'keyboard';
+		requestFocus(itemId, modality);
 		return true;
 	}
 
@@ -1177,6 +1190,9 @@
 		announce,
 		get pendingFocusId() {
 			return pendingFocusId;
+		},
+		get moveCount() {
+			return moveCount;
 		},
 		restoreFocus
 	};
