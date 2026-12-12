@@ -365,6 +365,13 @@
 					"description": "The accessible name of the handle. The default is \"Move\" and the `label` of the item."
 				},
 				{
+					"name": "delayTouch",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes a finger wait for the `touchDelay` of the root on the handle, as on an item without a\nhandle. A swipe on the handle then scrolls the page. Use it for a large handle, for example\nthe header of a column. The default is off: a drag from a handle starts at once."
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,

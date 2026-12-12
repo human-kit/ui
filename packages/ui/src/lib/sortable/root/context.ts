@@ -161,7 +161,7 @@ export type SortableRootContext = {
 		event: PointerEvent,
 		listId: SortableKey,
 		itemId: SortableKey,
-		options: { handle: boolean }
+		options: { handle: boolean; delayTouch?: boolean }
 	) => void;
 	/** Answers a key on the element that starts a drag. Returns whether it used the key. */
 	keySource: (event: KeyboardEvent, listId: SortableKey, itemId: SortableKey) => boolean;

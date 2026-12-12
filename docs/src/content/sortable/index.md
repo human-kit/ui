@@ -170,13 +170,22 @@ Outside an item, give `itemId`, for example for a toolbar that moves the selecte
 
 The part is a separate import. A page that does not use it does not load its code, and `Sortable` does not load `Menu`.
 
+## Nested lists
+
+A list can be in an item of a different list, for example the cards of a column in a board of columns. Keep the two kinds apart with `type` and `accepts`. The outer list takes only the outer items, and each inner list takes only the inner items.
+
+- A press on an inner item starts the drag of that item, not of the outer item around it.
+- A list under the pointer that refuses the item gives the pointer to the list around it that takes it. Thus a column that moves over the cards of a different column still finds its place on the board.
+
+[Kanban](/docs/kanban) is a board with this composition.
+
 ## Pointer and touch
 
 The component uses pointer events. It does not use the native drag of the browser. The native drag does not work with a finger on many phones, and it has no keyboard path.
 
 - A mouse or a pen must move 5 pixels before a drag starts. A shorter press is a click. Change the distance with `dragThreshold`.
 - A finger must stay on an item for 250 ms before a drag starts. A swipe before that time scrolls the page. Change the time with `touchDelay`.
-- A handle has `touch-action: none`, thus a drag from it starts at once.
+- A handle has `touch-action: none`, thus a drag from it starts at once. Give `delayTouch` to a large handle, for example the header of a column. A finger then waits for the touch delay on it, and a swipe on it scrolls the page.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
 - Near an edge, the nearest container under the pointer scrolls. When that container is at its end, the window scrolls. Set `autoScroll` to `false` to stop it.
