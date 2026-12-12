@@ -68,6 +68,8 @@
 	const MIN_MARGIN = 8;
 	const reserved = new SvelteMap<string, Partial<ChartMargin>>();
 	let reserveCount = 0;
+	const sameNeeds = (a: Partial<ChartMargin>, b: Partial<ChartMargin>) =>
+		SIDES.every((side) => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1);
 	const margin = $derived.by(() => {
 		const out: ChartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 		for (const side of SIDES) {
@@ -516,13 +518,35 @@
 		reserve(needs) {
 			const id = `a${reserveCount++}`;
 			reserved.set(id, needs);
+			// The needs seen in the current pass of updates, and whether they went in a circle. A
+			// pass is all of the updates before the next microtask: a flush of effects.
+			let seen: Partial<ChartMargin>[] | null = null;
+			let circled = false;
 			return {
 				update(next) {
 					const last = reserved.get(id);
 					// A change below one pixel does not count: it stops a loop of measures.
-					const same =
-						last && SIDES.every((side) => Math.abs((last[side] ?? 0) - (next[side] ?? 0)) < 1);
-					if (!same) reserved.set(id, next);
+					if (last && sameNeeds(last, next)) return;
+					if (!seen) {
+						seen = last ? [last] : [];
+						queueMicrotask(() => {
+							seen = null;
+							circled = false;
+						});
+					}
+					// The margin changes the ticks, and the ticks change the labels to measure. When a
+					// measure comes back to a value of this pass, the needs flip between two layouts
+					// and never settle. Then the larger need of each side stays, and in the rest of the
+					// pass a need only grows: the labels fit in both layouts, and the loop ends.
+					if (!circled && seen.some((need) => sameNeeds(need, next))) circled = true;
+					seen.push(next);
+					if (circled && last) {
+						const grown: Partial<ChartMargin> = {};
+						for (const side of SIDES) grown[side] = Math.max(last[side] ?? 0, next[side] ?? 0);
+						if (!sameNeeds(last, grown)) reserved.set(id, grown);
+						return;
+					}
+					reserved.set(id, next);
 				},
 				unregister: () => reserved.delete(id)
 			};
