@@ -15,6 +15,8 @@ description: Accessible drag and drop for Svelte lists. Reorder items and move t
 	import handleSource from './demos/handle.svelte?highlight';
 	import Constrained from './demos/constrained.svelte';
 	import constrainedSource from './demos/constrained.svelte?highlight';
+	import MoveTo from './demos/move-to.svelte';
+	import moveToSource from './demos/move-to.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -81,7 +83,7 @@ For a state that you hold yourself, give `controlledItems` to the root. The comp
 - `itemId` is the id of the item.
 - `from` is the list and the index where the item was.
 - `to` is the list and the index of the item after the move.
-- `reason` is `pointer` or `keyboard`.
+- `reason` is `pointer`, `keyboard` or `menu`. A move from `Sortable.MoveTargets` has the reason `menu`.
 
 `onMove` does not run for a drop at the first position. `onDragStart` runs at the pick-up, and `onDragEnd` runs at the drop or at the cancel.
 
@@ -115,13 +117,75 @@ A list always takes its own items back. A list under the pointer that refuses th
 
 <Demo source={constrainedSource}><Constrained /></Demo>
 
+## Move without a drag
+
+Some users cannot drag: a drag needs a press, a hold and a move at the same time. Give these users a second way to move an item. `Sortable.MoveTargets` gives the places that an item can move to, and you show them in a `Menu`, with buttons or in a select:
+
+- Move up and Move down: one step in the list.
+- Move to top and Move to bottom: the two ends of the list.
+- Move to a different list, for each list that takes the item. The item goes to the end of that list. Give `listPosition="start"` for the start.
+
+In a horizontal list, the labels say left, right, start and end. Left and right follow the text direction.
+
+A choice moves the item as a drop does. `onMove` and `onDragEnd` receive the reason `menu`, the live region says the move, and the item takes the focus after the move. A moved item takes the focus also in a different list.
+
+<Demo source={moveToSource}><MoveTo /></Demo>
+
+The part makes no element. Put it in a `Sortable.Item`, and make one menu item for each target:
+
+```svelte
+<Sortable.Item id={task.id} label={task.title}>
+	{task.title}
+	<Sortable.MoveTargets>
+		{#snippet children({ targets, triggerLabel })}
+			<Menu.Root>
+				<Menu.Trigger aria-label={triggerLabel}>…</Menu.Trigger>
+				<Menu.Content>
+					{#each targets as target (target.key)}
+						<Menu.Item disabled={target.disabled} onAction={target.move}>
+							{target.label}
+						</Menu.Item>
+					{/each}
+				</Menu.Content>
+			</Menu.Root>
+		{/snippet}
+	</Sortable.MoveTargets>
+</Sortable.Item>
+```
+
+Each target has these fields:
+
+- `key` is a stable key for an `{#each}` block.
+- `kind` is `previous`, `next`, `first`, `last` or `list`.
+- `label` is the text in the locale, for example "Move to Done".
+- `to` is the list and the index after the move.
+- `disabled` is true when the move cannot occur now. The item is at that place already, the list is full, the item or its list is disabled, or a drag is open.
+- `move()` moves the item, and it returns whether the item moved.
+
+A list that is disabled, or whose `accepts` refuses the item, is not in the targets. A full list is in the targets, with `disabled`.
+
+`triggerLabel` is a name in the locale for the button that opens the targets, for example "Move options for Apple". Give the item a `label`: the name and the announcements use it.
+
+Outside an item, give `itemId`, for example for a toolbar that moves the selected item. The function `getSortableMoveTargets(context, itemId, options)` gives the same targets, for a composition of your own.
+
+The part is a separate import. A page that does not use it does not load its code, and `Sortable` does not load `Menu`.
+
+## Nested lists
+
+A list can be in an item of a different list, for example the cards of a column in a board of columns. Keep the two kinds apart with `type` and `accepts`. The outer list takes only the outer items, and each inner list takes only the inner items.
+
+- A press on an inner item starts the drag of that item, not of the outer item around it.
+- A list under the pointer that refuses the item gives the pointer to the list around it that takes it. Thus a column that moves over the cards of a different column still finds its place on the board.
+
+[Kanban](/docs/kanban) is a board with this composition.
+
 ## Pointer and touch
 
 The component uses pointer events. It does not use the native drag of the browser. The native drag does not work with a finger on many phones, and it has no keyboard path.
 
 - A mouse or a pen must move 5 pixels before a drag starts. A shorter press is a click. Change the distance with `dragThreshold`.
 - A finger must stay on an item for 250 ms before a drag starts. A swipe before that time scrolls the page. Change the time with `touchDelay`.
-- A handle has `touch-action: none`, thus a drag from it starts at once.
+- A handle has `touch-action: none`, thus a drag from it starts at once. Give `delayTouch` to a large handle, for example the header of a column. A finger then waits for the touch delay on it, and a swipe on it scrolls the page.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
 - Near an edge, the nearest container under the pointer scrolls. When that container is at its end, the window scrolls. Set `autoScroll` to `false` to stop it.
@@ -219,7 +283,7 @@ The arrows across the list skip a list that refuses the item. The index stays th
 - Give `getAnnouncement` for your own texts. Return a string, `null` for no text, or `undefined` for the default text.
 - Give `label` to an item when its text is long. The announcements and the name of the handle use it.
 - The texts come from `LocaleProvider`. `instructions` replaces the instructions.
-- A screen reader in browse mode can keep the arrow keys for itself. For a second way to move an item, call `moveItem` of the root context from a menu of your own.
+- A screen reader in browse mode can keep the arrow keys for itself. `Sortable.MoveTargets` gives a second way to move an item, with a menu or with buttons (see [Move without a drag](#move-without-a-drag)).
 
 ## API reference
 

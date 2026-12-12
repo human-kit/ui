@@ -6,8 +6,11 @@ export type SortableKey = string | number;
 
 export type SortableOrientation = 'vertical' | 'horizontal';
 
-/** How a move started. Later versions can add a reason, for example a menu. */
-export type SortableMoveReason = 'pointer' | 'keyboard';
+/**
+ * How a move started: a drag with a pointer or with the keyboard, or a choice in a menu of move
+ * targets (`Sortable.MoveTargets`).
+ */
+export type SortableMoveReason = 'pointer' | 'keyboard' | 'menu';
 
 /** A place in a list. The index counts the items of the list without the moved item. */
 export type SortablePosition = { listId: SortableKey; index: number };
@@ -158,7 +161,7 @@ export type SortableRootContext = {
 		event: PointerEvent,
 		listId: SortableKey,
 		itemId: SortableKey,
-		options: { handle: boolean }
+		options: { handle: boolean; delayTouch?: boolean }
 	) => void;
 	/** Answers a key on the element that starts a drag. Returns whether it used the key. */
 	keySource: (event: KeyboardEvent, listId: SortableKey, itemId: SortableKey) => boolean;
@@ -174,7 +177,8 @@ export type SortableRootContext = {
 	cancel: (event?: Event) => void;
 	/**
 	 * Moves an item to a position without a drag, for a menu of your own. It obeys `accepts`,
-	 * `maxItems` and `disabled`. Returns whether the item moved.
+	 * `maxItems` and `disabled`. A move is a drop: the root calls `onMove` and then `onDragEnd`,
+	 * it says the move, and the item takes the focus. Returns whether the item moved.
 	 */
 	moveItem: (itemId: SortableKey, to: SortablePosition, reason: SortableMoveReason) => boolean;
 	/** Whether a list takes an item. */
@@ -189,6 +193,11 @@ export type SortableRootContext = {
 	announce: (message: string) => void;
 	/** The id of an item that waits for the focus after a move, or null. */
 	readonly pendingFocusId: SortableKey | null;
+	/**
+	 * The count of moves since the mount. It changes after the document shows a move. Read it in a
+	 * `$derived` that reads the order of the items: the order of the document is not reactive.
+	 */
+	readonly moveCount: number;
 	/** Gives the focus to the item that waits for it, if the item is in the document. */
 	restoreFocus: () => void;
 };
@@ -254,6 +263,10 @@ const SORTABLE_ITEM_KEY = Symbol('sortable-item');
 
 export function setSortableItemContext(ctx: SortableItemContext) {
 	setContext(SORTABLE_ITEM_KEY, ctx);
+}
+
+export function getSortableItemContext(): SortableItemContext | undefined {
+	return getContext<SortableItemContext>(SORTABLE_ITEM_KEY);
 }
 
 export function useSortableItemContext(part: string): SortableItemContext {

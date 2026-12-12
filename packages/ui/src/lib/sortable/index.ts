@@ -6,6 +6,7 @@ export { default as SortableItem } from './item/sortable-item.svelte';
 export { default as SortableHandle } from './handle/sortable-handle.svelte';
 export { default as SortableDropIndicator } from './drop-indicator/sortable-drop-indicator.svelte';
 export { default as SortableOverlay } from './overlay/sortable-overlay.svelte';
+export { default as SortableMoveTargets } from './move-targets/sortable-move-targets.svelte';
 
 export type {
 	SortableRootProps,
@@ -15,7 +16,9 @@ export type {
 	SortableHandleProps,
 	SortableDropIndicatorProps,
 	SortableOverlayProps,
-	SortableOverlayRenderState
+	SortableOverlayRenderState,
+	SortableMoveTargetsProps,
+	SortableMoveTargetsRenderState
 } from './types.js';
 
 export {
@@ -39,3 +42,9 @@ export {
 } from './root/context.js';
 
 export { applySortableMove } from './root/sortable-utils.js';
+export {
+	getSortableMoveTargets,
+	type SortableMoveTarget,
+	type SortableMoveTargetKind,
+	type SortableMoveTargetsOptions
+} from './move-targets/move-targets.js';

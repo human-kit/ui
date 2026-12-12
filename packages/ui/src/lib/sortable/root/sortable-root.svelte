@@ -7,6 +7,7 @@
 		SORTABLE_HANDLE_LABEL,
 		SORTABLE_INSTRUCTIONS,
 		SORTABLE_ITEM_ROLE,
+		SORTABLE_MOVED,
 		SORTABLE_PICKED_UP,
 		SORTABLE_POSITION,
 		SORTABLE_POSITION_IN_LIST,
@@ -14,7 +15,11 @@
 	} from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
-	import { focusWithModality, type InputModality } from '../../primitives/input-modality.js';
+	import {
+		focusWithModality,
+		getInteractionModality,
+		type InputModality
+	} from '../../primitives/input-modality.js';
 	import { announcePolite } from '../../primitives/live-announcer.js';
 	import type { SortableRootProps } from '../types.js';
 	import {
@@ -163,6 +168,7 @@
 	let pendingFocusId: SortableKey | null = $state(null);
 	let pendingFocusModality: InputModality = 'keyboard';
 	let pendingFocusTimer = 0;
+	let moveCount = $state(0);
 
 	function samePosition(a: SortablePosition | null, b: SortablePosition | null): boolean {
 		if (a === null || b === null) return a === b;
@@ -223,7 +229,8 @@
 			case 'start':
 				return `${localize(locale, SORTABLE_PICKED_UP, item)} ${position}`;
 			case 'drop':
-				return `${localize(locale, SORTABLE_DROPPED, item)} ${position}`;
+				// A choice in a menu moves the item. Nothing picked it up, thus nothing drops it.
+				return `${localize(locale, details.reason === 'menu' ? SORTABLE_MOVED : SORTABLE_DROPPED, item)} ${position}`;
 			case 'cancel':
 				return `${localize(locale, SORTABLE_CANCELLED, item)} ${position}`;
 			default:
@@ -306,6 +313,8 @@
 			if (taken) toList.insertItem(taken.value, to.index);
 		}
 		onMove?.({ itemId, from, to, reason, event });
+		// After the next render, when the document shows the new order.
+		void tick().then(() => (moveCount += 1));
 	}
 
 	function moveItem(
@@ -325,7 +334,11 @@
 		const label = located.item.label();
 		sayPosition('drop', itemId, label, destination, reason);
 		commitMove(itemId, from, destination, reason);
-		requestFocus(itemId, reason === 'pointer' ? 'pointer' : 'keyboard');
+		onDragEnd?.({ itemId, from, to: destination, reason, outcome: 'drop' });
+		// A menu keeps the modality of the click or of the key that chose the target.
+		const modality =
+			reason === 'pointer' ? 'pointer' : reason === 'menu' ? getInteractionModality() : 'keyboard';
+		requestFocus(itemId, modality);
 		return true;
 	}
 
@@ -626,6 +639,8 @@
 	// --- Pointer drag -------------------------------------------------------------------------
 
 	type PointerSession = {
+		/** The event of the press, which bubbles through each item around the first one. */
+		press: PointerEvent;
 		pointerId: number;
 		pointerType: string;
 		itemId: SortableKey;
@@ -651,9 +666,12 @@
 		event: PointerEvent,
 		listId: SortableKey,
 		itemId: SortableKey,
-		options: { handle: boolean }
+		options: { handle: boolean; delayTouch?: boolean }
 	) {
 		if (disabled || drag || event.button !== 0 || !event.isPrimary) return;
+		// The press bubbles from an item to an item around it, for example from a card to its
+		// column. The innermost item took it first, and it keeps it.
+		if (session?.press === event) return;
 		const list = lists.get(listId);
 		const item = list?.getItem(itemId);
 		const source = item?.source();
@@ -664,6 +682,7 @@
 
 		const point = { x: event.clientX, y: event.clientY };
 		session = {
+			press: event,
 			pointerId: event.pointerId,
 			pointerType: event.pointerType,
 			itemId,
@@ -692,8 +711,10 @@
 		win.document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
 
 		// A finger on an item without a handle must stay still for a short time: a swipe on the
-		// item still scrolls the page. A handle blocks the scroll, thus it starts at once.
-		if (event.pointerType === 'touch' && !options.handle && touchDelay > 0) {
+		// item still scrolls the page. A handle blocks the scroll, thus it starts at once, unless
+		// it has `delayTouch`.
+		const waits = !options.handle || options.delayTouch === true;
+		if (event.pointerType === 'touch' && waits && touchDelay > 0) {
 			session.timer = win.setTimeout(() => {
 				if (session) {
 					session.timer = 0;
@@ -850,12 +871,22 @@
 		const current = session;
 		if (!current?.active || !drag) return;
 		let over: MeasuredList | null = null;
-		// The last list in the document order wins, thus a list inside a list wins.
+		let innermost: MeasuredList | null = null;
+		// The last list in the document order wins, thus a list inside a list wins. A list that
+		// refuses the item gives the pointer to a list around it that takes it: a column of a
+		// board refuses a column, and the board takes it.
 		for (const entry of measured) {
-			if (containsPoint(entry.rect, current.last)) over = entry;
+			if (!containsPoint(entry.rect, current.last)) continue;
+			innermost = entry;
+			if (entry.accepts) over = entry;
 		}
-		if (!over || !over.accepts) {
-			updateDrag({ target: null, overListId: over?.list.id ?? null, indicator: null, edge: null });
+		if (!over) {
+			updateDrag({
+				target: null,
+				overListId: innermost?.list.id ?? null,
+				indicator: null,
+				edge: null
+			});
 			return;
 		}
 		const rects = over.items.map((item) => item.rect);
@@ -1177,6 +1208,9 @@
 		announce,
 		get pendingFocusId() {
 			return pendingFocusId;
+		},
+		get moveCount() {
+			return moveCount;
 		},
 		restoreFocus
 	};

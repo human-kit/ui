@@ -12,6 +12,7 @@
 - `Sortable.Handle`
 - `Sortable.DropIndicator`
 - `Sortable.Overlay`
+- `Sortable.MoveTargets`
 
 ```svelte
 <Sortable.Root>
@@ -33,14 +34,17 @@
 - Add a `Sortable.Handle` when the item has its own clicks, for example a card with buttons. Only the handle starts a drag then.
 - Add a `Sortable.Overlay` for a copy of the item that follows the pointer. Without it, use `--sortable-drag-x` and `--sortable-drag-y` on the item.
 - Use `accepts`, `maxItems` and `disabled` on a list to refuse items. Use `type` and `disabled` on an item.
-- Use `orientation="horizontal"` for a row. A board is a row of vertical lists.
+- Use `orientation="horizontal"` for a row. A board is a row of vertical lists. `Kanban` composes a board with columns that move.
+- Put a list in an item of a different list for nested lists, with `accepts` and `type` that keep the two kinds apart.
+- Add `Sortable.MoveTargets` in each item for a second way to move it, with a menu or with buttons. Some users cannot drag.
 
 ## Behavior
 
 - The component moves nothing during a drag. Each other item gets the distance to its place with the target in `--sortable-shift`, and the drop calls `onMove` one time. The component finds the target in the measures of the pick-up, thus an item that moves does not change the target.
 - In a keyboard drag, `--sortable-drag-x` and `--sortable-drag-y` on the item give the distance to its target.
 - A mouse or a pen must move 5 pixels before a drag starts (`dragThreshold`). A shorter press is a click.
-- A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once.
+- A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once. A handle with `delayTouch` waits as an item does.
+- In nested lists, a press on an inner item starts the drag of that item, not of the item around it. A list that refuses the item gives the pointer to the list around it that takes it.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
 - Near an edge, the nearest container under the pointer scrolls, and then the window (`autoScroll`).
 - `Escape` cancels a pointer drag. The item stays at its first position.
@@ -49,6 +53,7 @@
 - `haptics` gives a short vibration at a touch pick-up. It is off by default.
 - The component sets no motion. `onDragEnd` and `onMove` come before the page changes, thus you can measure the items for an animation of your own.
 - After a move the item has the focus. A move to a different list makes the item again in that list, and the focus goes to it.
+- A choice in `Sortable.MoveTargets` moves the item as a drop does, with the reason `menu`. A call of `moveItem` on the context is a drop too: `onMove` and then `onDragEnd`.
 
 ## Accessibility
 
@@ -74,3 +79,6 @@
   - `label?: string`
 - `Sortable.Item`
   - `id: SortableKey`, `type?: string`, `disabled?: boolean`, `label?: string`
+- `Sortable.MoveTargets`
+  - `itemId?: SortableKey`, `listPosition?: 'start' | 'end'`
+  - `children: Snippet<[{ targets, itemLabel, triggerLabel }]>`
