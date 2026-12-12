@@ -6,7 +6,7 @@
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 	import type { ProgressValueState } from '../types.js';
 
-	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'aria-hidden', 'data-progress-value']);
+	const OWN_PROPS = new Set<string | symbol>(PART_PROPS);
 
 	/**
 	 * The part, and the state that its children get.

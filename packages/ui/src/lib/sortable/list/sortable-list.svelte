@@ -49,11 +49,23 @@
 	});
 
 	function getItems(): SortableItemRegistration[] {
-		const mounted: Array<{ item: SortableItemRegistration; node: HTMLElement }> = [];
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup for this call only.
+		const byNode = new Map<Element, SortableItemRegistration>();
 		for (const item of registered.values()) {
 			const node = item.element();
-			if (node) mounted.push({ item, node });
+			if (node) byNode.set(node, item);
 		}
+		// One query gives the items in the order of the document, where a sort compares them by
+		// pairs. An item outside the element of the list falls back to the sort.
+		const ordered: SortableItemRegistration[] = [];
+		if (listRef) {
+			for (const node of listRef.querySelectorAll('[data-sortable-item]')) {
+				const item = byNode.get(node);
+				if (item) ordered.push(item);
+			}
+		}
+		if (ordered.length === byNode.size) return ordered;
+		const mounted = Array.from(byNode, ([node, item]) => ({ item, node }));
 		mounted.sort((a, b) => compareDocumentOrder(a.node, b.node));
 		return mounted.map((entry) => entry.item);
 	}
