@@ -17,20 +17,12 @@
 
 	const OWN_PROPS = new Set<string | symbol>([
 		...PART_PROPS,
-		'id',
 		'value',
 		'min',
 		'max',
 		'format',
 		'getValueText',
-		'aria-valuetext',
-		'aria-labelledby',
 		'orientation',
-		'role',
-		'aria-valuemin',
-		'aria-valuemax',
-		'aria-valuenow',
-		'data-progress-root',
 		'element',
 		'context'
 	]);
@@ -56,7 +48,7 @@
 	}
 
 	// The template of the root has the range of a bar without `min` and `max` too.
-	const TEMPLATE = Object.freeze({ ...TEMPLATE_STATE, 'aria-valuemin': 0, 'aria-valuemax': 100 });
+	const TEMPLATE = { ...TEMPLATE_STATE, 'aria-valuemin': 0, 'aria-valuemax': 100 };
 
 	// The numbers are getters, not deriveds: a clamp is cheaper to redo than a derived to make.
 	class ProgressState extends ProgressPart implements ProgressContext, PartRegistry {

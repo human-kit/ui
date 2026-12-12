@@ -3,7 +3,7 @@
 	import { partContent } from '../root/part-content.svelte.js';
 	import { ProgressPart, PART_PROPS } from '../root/part.js';
 
-	const OWN_PROPS = new Set<string | symbol>([...PART_PROPS, 'style', 'data-progress-indicator']);
+	const OWN_PROPS = new Set<string | symbol>(PART_PROPS);
 
 	class IndicatorPart extends ProgressPart {
 		override get attributes() {
