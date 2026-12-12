@@ -23,6 +23,7 @@
 
 	let {
 		'aria-label': ariaLabel,
+		delayTouch = false,
 		children,
 		class: className = '',
 		element = $bindable<HTMLDivElement | null>(null),
@@ -63,7 +64,7 @@
 	) {
 		onpointerdown?.(event);
 		if (event.defaultPrevented) return;
-		root.pressSource(event, list.id, item.id, { handle: true });
+		root.pressSource(event, list.id, item.id, { handle: true, delayTouch });
 	}
 
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
@@ -102,9 +103,10 @@
 	}
 
 	// `none`: a press on the handle is always a drag, never a scroll. The handle is small, thus a
-	// swipe on the rest of the item still scrolls the page.
+	// swipe on the rest of the item still scrolls the page. A handle with `delayTouch` keeps the
+	// scroll: a finger waits for the touch delay on it, as on an item.
 	const inlineStyle = $derived(
-		`${item.isDisabled ? '' : 'touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;'}${style ? ` ${style}` : ''}` ||
+		`${item.isDisabled ? '' : `${delayTouch ? '' : 'touch-action: none; '}user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;`}${style ? ` ${style}` : ''}` ||
 			undefined
 	);
 </script>

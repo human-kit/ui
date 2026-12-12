@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
-	import { Sortable } from '@human-kit/ui';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import { Checkbox, Sortable } from '@human-kit/ui';
+
+	const uid = $props.id();
 
 	let root: HTMLDivElement | null = $state(null);
 
@@ -66,10 +69,21 @@
 				>
 					<GripVertical class="size-4" aria-hidden="true" />
 				</Sortable.Handle>
-				<label class="flex flex-1 items-center justify-between gap-2">
-					{field.label}
-					<input type="checkbox" bind:checked={field.visible} class="size-4" />
-				</label>
+				<div class="flex flex-1 items-center justify-between gap-2">
+					<label for="{uid}-{field.id}" class="flex-1 cursor-pointer select-none"
+						>{field.label}</label
+					>
+					<Checkbox.Root
+						id={`${uid}-${field.id}`}
+						checked={field.visible}
+						onCheckedChange={(next) => (field.visible = next)}
+						class="touch-target inline-flex size-4 shrink-0 items-center justify-center border border-neutral-300 bg-white text-white outline-none transition-colors data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[focus-visible=true]:outline-white"
+					>
+						<Checkbox.Indicator class="contents">
+							<CheckIcon class="size-3" />
+						</Checkbox.Indicator>
+					</Checkbox.Root>
+				</div>
 			</Sortable.Item>
 		{/each}
 	</Sortable.List>
@@ -85,7 +99,13 @@
 			</span>
 			<span class="flex flex-1 items-center justify-between gap-2">
 				{field?.label}
-				<input type="checkbox" checked={field?.visible} disabled class="size-4" />
+				<span
+					aria-hidden="true"
+					data-checked={field?.visible ? 'true' : undefined}
+					class="inline-flex size-4 shrink-0 items-center justify-center border border-neutral-300 bg-white text-white data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white"
+				>
+					{#if field?.visible}<CheckIcon class="size-3" />{/if}
+				</span>
 			</span>
 		{/snippet}
 	</Sortable.Overlay>

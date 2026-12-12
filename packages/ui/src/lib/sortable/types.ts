@@ -156,6 +156,12 @@ export type SortableItemProps = {
 export type SortableHandleProps = {
 	/** The accessible name of the handle. The default is "Move" and the `label` of the item. */
 	'aria-label'?: string;
+	/**
+	 * Makes a finger wait for the `touchDelay` of the root on the handle, as on an item without a
+	 * handle. A swipe on the handle then scrolls the page. Use it for a large handle, for example
+	 * the header of a column. The default is off: a drag from a handle starts at once.
+	 */
+	delayTouch?: boolean;
 	/** The content, for example an icon. */
 	children?: Snippet;
 	/** The CSS class names of the handle. */

@@ -1,0 +1,527 @@
+{
+	"component": "kanban",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "Holds the columns and the drag of a board. It renders the div of a Sortable root, and it translates each move into a card move or a column move.",
+			"props": [
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "A stable id, from which the component makes its internal ARIA ids. Give one on a server."
+				},
+				{
+					"name": "columns",
+					"type": "KanbanColumnData<C>[]",
+					"required": false,
+					"default": "[]",
+					"description": "The columns of the board, each with its `id` and its `cards`. When you bind it, the component\nwrites each move into it. Give one `Kanban.Column` for each column and one `Kanban.Card` for\neach card, in the same order."
+				},
+				{
+					"name": "getCardKey",
+					"type": "(card: C) => SortableKey",
+					"required": false,
+					"default": null,
+					"description": "The key of a card: the `id` of its `Kanban.Card`. The default reads `id`."
+				},
+				{
+					"name": "controlledColumns",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Give your own code full control of the columns. The component stops to write a move into\n`columns`, and it reports the move only through `onMove`. `applyKanbanMove` applies it."
+				},
+				{
+					"name": "onMove",
+					"type": "(details: KanbanMoveDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when a card or a column moves. `kind` tells which. The call comes\nbefore the document changes."
+				},
+				{
+					"name": "onDragStart",
+					"type": "(details: KanbanDragStartDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the user picks up a card or a column."
+				},
+				{
+					"name": "onDragEnd",
+					"type": "(details: KanbanDragEndDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when a drag ends, with a drop or with a cancel."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables each drag. The cards and the columns stay in the tab order."
+				},
+				{
+					"name": "dragThreshold",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "How far a mouse or a pen must move, in pixels, before a drag starts. The default is 5."
+				},
+				{
+					"name": "touchDelay",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "How long a finger must stay on a card or a column header, in milliseconds, before a drag\nstarts. A swipe before that time scrolls the board. The default is 250."
+				},
+				{
+					"name": "autoScroll",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Scrolls the board and the columns when the pointer comes near an edge. The default is on."
+				},
+				{
+					"name": "haptics",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Vibrates the device for a short time when a finger picks up a card. The default is off."
+				},
+				{
+					"name": "instructions",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text that tells a screen reader how to move a card with the keyboard."
+				},
+				{
+					"name": "getAnnouncement",
+					"type": "(details: SortableAnnouncementDetails) => string | null | undefined",
+					"required": false,
+					"default": null,
+					"description": "Makes the text of an announcement, as on `Sortable.Root`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content: the board, and an overlay."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the root element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the root element."
+				},
+				{
+					"name": "context",
+					"type": "SortableRootContext",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the Sortable context, for a composition of your own."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kanban-root",
+					"description": "Present on the root element."
+				}
+			]
+		},
+		{
+			"name": "Board",
+			"description": "The row of columns. It renders a horizontal sortable list with role=\"list\" that takes only columns.",
+			"props": [
+				{
+					"name": "label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of the board: its accessible name, and the name in the announcements of a column."
+				},
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the board, when you give no `label`."
+				},
+				{
+					"name": "aria-labelledby",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the element that gives the board its name, for example a heading."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content: the columns."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the board. Give it `overflow-x: auto` for a board that scrolls."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the board element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kanban-board",
+					"description": "Present on the board element."
+				}
+			]
+		},
+		{
+			"name": "Column",
+			"description": "One column of the board. It renders a sortable item with role=\"listitem\" that holds a header and a card list.",
+			"props": [
+				{
+					"name": "id",
+					"type": "SortableKey",
+					"required": true,
+					"default": null,
+					"description": "The id of the column: the `id` of its entry in `columns`."
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The text of the column: the name of its card list and of its header, and in the announcements."
+				},
+				{
+					"name": "accepts",
+					"type": "SortableAccepts",
+					"required": false,
+					"default": null,
+					"description": "The cards that the column takes from other columns: an array of card types, or a function."
+				},
+				{
+					"name": "maxCards",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The most cards in the column, a limit of the work in progress. A full column takes no card."
+				},
+				{
+					"name": "locked",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Locks the column: its cards do not move, it takes no card, and the column does not move."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[KanbanColumnRenderState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content: a header and a card list. As a snippet with one argument, it receives the render\nstate: the state of a `Sortable.Item`, and `count`, `maxCards`, `full`, `locked`, `over` and\n`dropTarget`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the column."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the column element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-column-id",
+					"description": "The id of the column."
+				},
+				{
+					"name": "data-drop-target",
+					"description": "Present while a drop puts the dragged card in the column."
+				},
+				{
+					"name": "data-full",
+					"description": "Present while the column holds maxCards cards."
+				},
+				{
+					"name": "data-kanban-column",
+					"description": "Present on each column element."
+				},
+				{
+					"name": "data-locked",
+					"description": "Present on a locked column."
+				},
+				{
+					"name": "data-over",
+					"description": "Present while a dragged card is over the column, also when the column refuses it."
+				}
+			]
+		},
+		{
+			"name": "ColumnHeader",
+			"description": "The header of a column, and the handle that moves it. It renders a div with role=\"button\". A finger waits for the touch delay on it.",
+			"props": [
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the header. The default is \"Move\" and the label of the column."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content, for example the title and the count of cards."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the header."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the header element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kanban-column-header",
+					"description": "Present on each header element."
+				}
+			]
+		},
+		{
+			"name": "CardList",
+			"description": "The cards of a column. It renders a vertical sortable list with role=\"list\" that obeys the constraints of its column.",
+			"props": [
+				{
+					"name": "label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the list. The default is the label of the column."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content: the cards."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the list."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the list element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kanban-card-list",
+					"description": "Present on each card list element."
+				}
+			]
+		},
+		{
+			"name": "Card",
+			"description": "One card of a column. It renders a sortable item with role=\"listitem\".",
+			"props": [
+				{
+					"name": "id",
+					"type": "SortableKey",
+					"required": true,
+					"default": null,
+					"description": "The key of the card. Each card of the board has a different key."
+				},
+				{
+					"name": "type",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The type of the card, for the `accepts` of a column."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Stops the drag of this card. The card stays in the tab order."
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of the card, for the announcements, the handle and the move targets."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[SortableItemRenderState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. As a snippet with one argument, it receives the render state of the item."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the card."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the card element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kanban-card",
+					"description": "Present on each card element."
+				}
+			]
+		},
+		{
+			"name": "CardHandle",
+			"description": "The part of a card that starts a drag. It renders a div with role=\"button\". A drag from it starts at once, also with a finger.",
+			"props": [
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the handle. The default is \"Move\" and the `label` of the item."
+				},
+				{
+					"name": "delayTouch",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes a finger wait for the `touchDelay` of the root on the handle, as on an item without a\nhandle. A swipe on the handle then scrolls the page. Use it for a large handle, for example\nthe header of a column. The default is off: a drag from a handle starts at once."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content, for example an icon."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the handle."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the handle element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kanban-card-handle",
+					"description": "Present on each card handle element."
+				}
+			]
+		},
+		{
+			"name": "Overlay",
+			"description": "A copy of the card or of the column that follows the pointer during a drag. It is in the document only during a pointer drag.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[KanbanOverlayRenderState]>",
+					"required": false,
+					"default": null,
+					"description": "A copy of the card or of the column. It receives `kind`, `id`, `columnId` and `canDrop`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the overlay."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kanban-overlay",
+					"description": "Present on the overlay element."
+				}
+			]
+		},
+		{
+			"name": "MoveTargets",
+			"description": "Gives the moves of a card, or of a column, without a drag. It makes no element. It is Sortable.MoveTargets.",
+			"props": [
+				{
+					"name": "itemId",
+					"type": "SortableKey",
+					"required": false,
+					"default": null,
+					"description": "The id of the item to move. The default is the `Sortable.Item` around the part."
+				},
+				{
+					"name": "listPosition",
+					"type": "'start' | 'end'",
+					"required": false,
+					"default": "'end'",
+					"description": "Where a move to a different list puts the item. The default is `end`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[SortableMoveTargetsRenderState]>",
+					"required": false,
+					"default": null,
+					"description": "The content. It receives the render state: `targets`, `itemLabel` and `triggerLabel`. Make\none menu item, or one button, for each target."
+				}
+			],
+			"dataAttributes": []
+		}
+	]
+}
