@@ -4,7 +4,7 @@
 	import { move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
-	import { browser, dev } from '../../internal/environment.js';
+	import { dev } from '../../internal/environment.js';
 	import { isValue } from '../internal/series.js';
 	import { scaleLinear } from '../scales/linear.js';
 	import type { Scale } from '../scales/types.js';
@@ -71,25 +71,6 @@
 	let reserveCount = 0;
 	const sameNeeds = (a: Partial<ChartMargin>, b: Partial<ChartMargin>) =>
 		SIDES.every((side) => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1);
-
-	// At the first mount in a browser, the elements of the points wait until each part that asked
-	// for space has measured it. Thus the points are made once, at their final places, and not
-	// first at the places of the estimates. It all happens in the same update, before a paint. On
-	// the server, and when the client hydrates the markup of the server (the figure is already in
-	// the document), the points are there from the start.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping; `pointsReady` is the state.
-	const unmeasured = new Set<string>();
-	let pointsReady = $state(
-		!browser || !!document.getElementById(`chart-${untrack(() => idProp) ?? generatedId}`)
-	);
-	function measured(id: string) {
-		if (unmeasured.delete(id) && !unmeasured.size) pointsReady = true;
-	}
-	$effect(() => {
-		if (!unmeasured.size) pointsReady = true;
-		// A part that never measures does not keep the points away.
-		queueMicrotask(() => (pointsReady = true));
-	});
 	const margin = $derived.by(() => {
 		const out: ChartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 		for (const side of SIDES) {
@@ -284,39 +265,8 @@
 		return scale.valueFormat(values, locale, format);
 	}
 
-	const BUILT_IN = ['linear', 'time', 'band'];
-	/**
-	 * A value formatter that gives the same function again while its inputs stay the same. The
-	 * built-in scales write a value from the values, the categories, the locale and the format, not
-	 * from the range: thus a resize keeps the names of the points, and they are not made again.
-	 */
-	function memoFormatter() {
-		let last: {
-			inputs: unknown[];
-			format: (value: number) => string;
-		} | null = null;
-		return (
-			scale: Scale,
-			values: number[],
-			categories: readonly string[],
-			format: ValueFormat | undefined
-		) => {
-			const inputs = [scale.kind, values, categories, format, locale];
-			if (
-				last &&
-				BUILT_IN.includes(scale.kind) &&
-				inputs.every((input, i) => input === last!.inputs[i])
-			) {
-				return last.format;
-			}
-			last = { inputs, format: valueFormatter(scale, values, categories, format) };
-			return last.format;
-		};
-	}
-	const xFormatter = memoFormatter();
-	const yFormatter = memoFormatter();
-	const xValueFormat = $derived(xFormatter(xScale, xValues, xCategories.names, xFormat));
-	const yValueFormat = $derived(yFormatter(yScale, yValues, yCategories.names, yFormat));
+	const xValueFormat = $derived(valueFormatter(xScale, xValues, xCategories.names, xFormat));
+	const yValueFormat = $derived(valueFormatter(yScale, yValues, yCategories.names, yFormat));
 
 	function makeTicks(
 		scale: Scale,
@@ -392,37 +342,10 @@
 		return id && positions.has(id) ? id : null;
 	}
 
-	// The anchors of each series of a mark whose points are positions, and their order along x.
-	// The pointer finds its nearest point in the part of that order within reach, not in all of
-	// the points. Made at the first use after a change, thus a chart that no pointer visits pays
-	// nothing for it. Only a large series uses it: on a small one, a pass over all of the points is
-	// as fast, and the first pointer over the chart does not wait for the index to be made.
-	const INDEX_MIN = 2048;
-	const anchorIndex = $derived(
-		entries.map((entry) => {
-			const mark = marks.get(entry.mark);
-			if (!mark || mark.distance) return null;
-			const n = entry.points.length;
-			const xs = new Float64Array(n);
-			const ys = new Float64Array(n);
-			const order: number[] = [];
-			for (let i = 0; i < n; i++) {
-				const [ax, ay] = mark.anchor(entry.series, i);
-				xs[i] = ax;
-				ys[i] = ay;
-				// A point without a finite position is never within reach.
-				if (Number.isFinite(ax) && Number.isFinite(ay)) order.push(i);
-			}
-			order.sort((a, b) => xs[a] - xs[b] || a - b);
-			return { xs, ys, order };
-		})
-	);
-
 	/**
 	 * The id of the point nearest to a position on the screen, within 40 pixels. A point can be
 	 * small, thus a pointer or a finger near it is enough. A bar is a point with an area: the
-	 * distance goes to its edge, thus all of the bar is under the pointer, not only its end. When
-	 * two points are at the same distance, the first in the order of the keyboard wins.
+	 * distance goes to its edge, thus all of the bar is under the pointer, not only its end.
 	 */
 	function nearest(clientX: number, clientY: number): string | null {
 		if (!plotElement) return null;
@@ -430,40 +353,17 @@
 		const [px, py] = [clientX - box.left, clientY - box.top];
 		let best: string | null = null;
 		let distance = 40 * 40;
-		const index = entries.some((entry) => entry.points.length >= INDEX_MIN) ? anchorIndex : null;
-		entries.forEach((entry, e) => {
+		for (const entry of entries) {
 			const mark = marks.get(entry.mark);
-			if (!mark) return;
-			const found = index?.[e];
-			if (!found) {
-				entry.points.forEach((_, i) => {
-					const anchor = mark.distance ? null : mark.anchor(entry.series, i);
-					const d = anchor
-						? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
-						: mark.distance!(entry.series, i, px, py);
-					if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, i), d];
-				});
-				return;
-			}
-			// Only an anchor less than 40 pixels away along x can be within reach. One more pixel
-			// keeps a rounding at the edge in.
-			const { xs, ys, order } = found;
-			let lo = 0;
-			let hi = order.length;
-			while (lo < hi) {
-				const mid = (lo + hi) >> 1;
-				if (xs[order[mid]] < px - 41) lo = mid + 1;
-				else hi = mid;
-			}
-			let pick = -1;
-			let reach = distance;
-			for (let k = lo; k < order.length && xs[order[k]] <= px + 41; k++) {
-				const i = order[k];
-				const d = (xs[i] - px) ** 2 + (ys[i] - py) ** 2;
-				if (d < reach || (d === reach && pick >= 0 && i < pick)) [pick, reach] = [i, d];
-			}
-			if (pick >= 0) [best, distance] = [pointId(entry.mark, entry.series, pick), reach];
-		});
+			entry.points.forEach((_, index) => {
+				if (!mark) return;
+				const anchor = mark.distance ? null : mark.anchor(entry.series, index);
+				const d = anchor
+					? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
+					: mark.distance!(entry.series, index, px, py);
+				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
+			});
+		}
 		return best;
 	}
 
@@ -619,14 +519,12 @@
 		reserve(needs) {
 			const id = `a${reserveCount++}`;
 			reserved.set(id, needs);
-			if (!pointsReady) unmeasured.add(id);
 			// The needs seen in the current pass of updates, and whether they went in a circle. A
 			// pass is all of the updates before the next microtask: a flush of effects.
 			let seen: Partial<ChartMargin>[] | null = null;
 			let circled = false;
 			return {
 				update(next) {
-					measured(id);
 					const last = reserved.get(id);
 					// A change below one pixel does not count: it stops a loop of measures.
 					if (last && sameNeeds(last, next)) return;
@@ -651,10 +549,7 @@
 					}
 					reserved.set(id, next);
 				},
-				unregister: () => {
-					measured(id);
-					reserved.delete(id);
-				}
+				unregister: () => reserved.delete(id)
 			};
 		},
 		get titleId() {
@@ -749,21 +644,20 @@
 
 	setChartContext(ctx);
 
+	// Without a selected point, a key and a series that no point has.
+	const none = {};
 	setChartPointState({
-		get ready() {
-			return pointsReady;
-		},
 		get tabStop() {
 			return tabStopId;
 		},
 		get focusedId() {
 			return focusedId;
 		},
-		get focusVisible() {
-			return focusVisible;
+		get visibleId() {
+			return focusVisible ? focusedId : null;
 		},
 		get selected() {
-			return selected;
+			return selected ?? none;
 		},
 		label: (mark, point) => pointLabel(point, marks.get(mark))
 	});

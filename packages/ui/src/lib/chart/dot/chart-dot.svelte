@@ -30,8 +30,6 @@
 
 	// The dots of a series in the order of x, then of y. The keyboard, the DOM and the data table
 	// all use this order, thus a user can predict the next dot.
-	// The points of the last update, by row: a row that does not change keeps its point.
-	const cache = new WeakMap<object, ChartPoint<T>>();
 	const groups = $derived.by(() => {
 		const out = groupRows(
 			(data ?? ctx.data) as readonly T[],
@@ -39,8 +37,7 @@
 			(y ?? ctx.y) as Channel<T, ChartValue> | undefined,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
-			(key ?? ctx.key) as Channel<T, ChartValue> | undefined,
-			cache
+			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
 		// The numbers of the values are read once for each dot, not once for each comparison.
 		const { toX, toY } = ctx;
@@ -77,7 +74,10 @@
 					y: groups.flatMap((s) => s.points.map((p) => p.y))
 				})
 			: undefined,
-		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]],
+		anchor(si, i) {
+			const { x, y } = layouts[si];
+			return [x[i], y[i]];
+		},
 		list: true,
 		symbol: (si) => ({ name: shapeOf(si), d: symbolPath(shapeOf(si), 40) })
 	});
@@ -95,7 +95,7 @@
 			data-series={s.name || undefined}
 			data-symbol={shape}
 		>
-			{#each pointState.ready ? s.points : [] as p, i (p.key)}
+			{#each s.points as p, i (p.key)}
 				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<path
@@ -107,18 +107,12 @@
 					role="img"
 					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
 					aria-label={pointState.label(registration.id, p as ChartPoint)}
-					aria-current={pointState.selected &&
-					pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
+					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
 						? 'true'
 						: undefined}
 					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.focusVisible &&
-					pointState.focusedId === `${prefix}-${si}-${i}`
-						? 'true'
-						: undefined}
-					data-selected={pointState.selected &&
-					pointState.selected.key === p.key &&
+					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-selected={pointState.selected.key === p.key &&
 					pointState.selected.series === p.series
 						? 'true'
 						: undefined}

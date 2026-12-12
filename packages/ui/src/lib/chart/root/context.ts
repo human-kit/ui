@@ -260,16 +260,14 @@ export function useChartContext(part: string): ChartContext {
  * point, thus a chart with many points stays light.
  */
 export type ChartPointState = {
-	/** Whether the marks make the elements of their points. See the root. */
-	readonly ready: boolean;
 	/** The id of the point that has the tab stop. */
 	readonly tabStop: string | null;
 	/** The id of the point that has the focus. */
 	readonly focusedId: string | null;
-	/** Whether the focused point shows the focus ring. */
-	readonly focusVisible: boolean;
-	/** The selected point. */
-	readonly selected: ChartPoint | null;
+	/** The id of the focused point when it shows the focus ring. */
+	readonly visibleId: string | null;
+	/** The key and the series of the selected point; without one, neither matches a point. */
+	readonly selected: Partial<Pick<ChartPoint, 'key' | 'series'>>;
 	/** The accessible name of a point of a mark. */
 	label(mark: string, point: ChartPoint): string;
 };
