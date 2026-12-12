@@ -7,21 +7,11 @@
 
 	type Attributes = Record<string, unknown>;
 
-	// The props that the root handles itself, and the attributes that it renders over a prop of
-	// the same name, as its spread did; the others go to the element as they are. `onfocus` and
-	// `onblur` too: the handlers of the root replaced them. The names of Svelte too.
-	const OWN_PROPS = new Set<string | symbol>(
-		(
-			'$$slots $$events $$legacy id value defaultValue controlledValue onChange ' +
-			'onChangeEnd count precision allowClear disabled readonly required invalid name form ' +
-			'getItemLabel getValueText aria-label aria-labelledby aria-describedby children ' +
-			'class element context onkeydown onkeyup onpointerleave onfocus onblur style role ' +
-			'tabindex aria-required aria-invalid aria-disabled aria-readonly aria-valuemin ' +
-			'aria-valuemax aria-valuenow aria-valuetext aria-orientation data-rating-root ' +
-			'data-disabled data-readonly data-required data-invalid data-hovering data-dragging ' +
-			'data-focus-within data-focus-visible'
-		).split(' ')
-	);
+	// The props that the root handles itself, beyond the ones it names (see `restProps`): `onfocus`
+	// and `onblur`, which the handlers of the root replaced. The first root adds the names of its
+	// attributes, which it renders over a prop of the same name, as its spread did.
+	const OWN_PROPS = new Set<string | symbol>(['onfocus', 'onblur']);
+	let ownAttributes = false;
 
 	/**
 	 * The root element, with no spread, no binding and no block on the client (see
@@ -42,6 +32,10 @@
 			super(props, OWN_PROPS, undefined, bind, content);
 			this.#attributes = attributes;
 			this.#inlineStyle = style;
+			if (!ownAttributes) {
+				ownAttributes = true;
+				for (const name in attributes()) OWN_PROPS.add(name);
+			}
 		}
 
 		override get attributes() {
@@ -753,11 +747,10 @@
 		focusVisible = false;
 	}
 
-	// The props object itself, not the rest proxy (see `Button.Root`). The server makes a copy
-	// without the props named above, which the server attributes do not need.
+	// The rest of the props: the ones named above are not in it.
 	// svelte-ignore state_referenced_locally
 	const part = new RootPart(
-		restProps.valueOf() as Record<string | symbol, unknown>,
+		restProps as Record<string | symbol, unknown>,
 		rootAttributes,
 		() => inlineStyle,
 		(node) => {

@@ -1,8 +1,10 @@
 <script lang="ts" module>
-	import { untrack, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import { BROWSER } from 'esm-env';
 	import { writeBindable } from '../../primitives/bindable.js';
+	import type { ContentHost } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
+	import { syncedContent } from '../../primitives/synced-content.svelte.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
@@ -15,18 +17,15 @@
 
 	type Handler = ((event: Event) => void) | undefined;
 
-	// The attributes that the item renders over a prop of the same name, as its spread did, and
-	// the props it handles itself; the others go to the element as they are. The names of Svelte
-	// too: the item reads the props object itself.
+	// The props that the item handles itself; the others go to the element as they are. The names
+	// of Svelte too: the item reads the props object itself. The first item adds the names of its
+	// attributes, which it renders over a prop of the same name, as its spread did.
 	const OWN_PROPS = new Set<string | symbol>(
-		(
-			'$$slots $$events $$legacy element children index class style onpointerdown ' +
-			'onpointerenter onpointermove onkeydown id role tabindex aria-checked aria-label ' +
-			'aria-disabled data-rating-item data-index data-value data-selected data-highlighted ' +
-			'data-partial data-disabled data-readonly data-dragging data-focused ' +
-			'data-focus-visible'
-		).split(' ')
+		'$$slots $$events $$legacy element children index onpointerdown onpointerenter onpointermove onkeydown'.split(
+			' '
+		)
 	);
+	let ownAttributes = false;
 
 	// The state of an item, on its element: the shared handler finds it there.
 	const STATE = Symbol('rating item state');
@@ -54,6 +53,10 @@
 			this.ctx = ctx;
 			this.index = index;
 			this.value = index + 1;
+			if (!ownAttributes) {
+				ownAttributes = true;
+				for (const name in this.attributes) OWN_PROPS.add(name);
+			}
 		}
 
 		get fill() {
@@ -62,6 +65,18 @@
 
 		get focused() {
 			return this.ctx.focusedIndex === this.index;
+		}
+
+		/**
+		 * The `children` snippet, with the render state as its argument rather than the part (see
+		 * `hostContent`).
+		 */
+		override get content() {
+			const children = this.props.children as
+				| ((anchor: unknown, getState: () => RatingItemRenderState) => void)
+				| undefined;
+			return (children &&
+				((anchor: unknown) => children(anchor, () => this.renderState))) as ContentHost['content'];
 		}
 
 		/** What the `children` snippet gets: a new object on each read, as the old derived was. */
@@ -254,35 +269,8 @@
 		part.ctx.setHoverValue(part.previewValue(event));
 	}
 
-	/**
-	 * The only child of the client `<span>`: its content, with the render state as the argument,
-	 * then the effect that applies its attributes. The content renders inside the effect that
-	 * hands the element over, as `hostContent` does it.
-	 */
-	const clientContent = ((anchor: Node, getPart: () => ItemPart) => {
-		const part = getPart();
-		const element = anchor.parentNode as Element;
-		const getState = () => part.renderState;
-		let rendered = false;
-		$effect.pre(() => {
-			const snippet = part.content as ((anchor: Node, arg: () => unknown) => void) | undefined;
-			untrack(() => {
-				if (rendered) {
-					// A different snippet: its effects are already destroyed, so only the nodes remain.
-					element.textContent = '';
-					anchor = element.appendChild(element.ownerDocument.createComment(''));
-				}
-				rendered = true;
-				part.connect(element);
-				snippet?.(anchor, getState);
-			});
-			return () => part.connect(null, element);
-		});
-		$effect.pre(() => void part.sync);
-	}) as unknown as Snippet<[ItemPart]>;
-
 	function serverContent(renderer: unknown, part: ItemPart) {
-		(part.content as ((renderer: unknown, state: unknown) => void) | undefined)?.(
+		(part.props.children as ((renderer: unknown, state: unknown) => void) | undefined)?.(
 			renderer,
 			part.renderState
 		);
@@ -349,7 +337,7 @@ decides. In a slider the context gives no tabindex at all. -->
 		onpointermove={handleItemEvent}
 		onkeydown={handleItemEvent}
 		onfocusin={handleItemEvent}
-		onfocusout={handleItemEvent}>{@render clientContent(part)}</span
+		onfocusout={handleItemEvent}>{@render syncedContent(part)}</span
 	>
 {/snippet}
 

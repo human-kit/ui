@@ -6,11 +6,8 @@
 	import type { RatingContext } from '../root/context.js';
 
 	// The props that the label handles itself, and the attributes that it renders over a prop of
-	// the same name, as its spread did. The names of Svelte too.
+	// the same name, as its spread did. The names of Svelte are not in its rest props.
 	const OWN_PROPS = new Set<string | symbol>([
-		'$$slots',
-		'$$events',
-		'$$legacy',
 		'children',
 		'class',
 		'id',
@@ -19,16 +16,11 @@
 		'data-disabled'
 	]);
 
-	// The state of a label, on its element: the shared handler finds it there.
-	const STATE = Symbol('rating label state');
-
 	class LabelPart extends ElementPart {
 		readonly ctx: RatingContext;
 
 		constructor(props: Record<string | symbol, unknown>, ctx: RatingContext) {
-			super(props, OWN_PROPS, undefined, (element) => {
-				if (element) (element as HTMLElement & { [STATE]?: LabelPart })[STATE] = this;
-			});
+			super(props, OWN_PROPS);
 			this.ctx = ctx;
 		}
 
@@ -46,16 +38,6 @@
 				'data-disabled': this.ctx.isDisabled || undefined
 			};
 		}
-	}
-
-	// Delegated by Svelte: a label pays no listener.
-	function handleClick(this: HTMLElement, event: MouseEvent) {
-		const part = (this as HTMLElement & { [STATE]?: LabelPart })[STATE];
-		if (!part) return;
-		(part.props.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
-		const ctx = part.ctx;
-		if (event.defaultPrevented || ctx.isDisabled) return;
-		ctx.focusValue(ctx.value);
 	}
 </script>
 
@@ -76,6 +58,13 @@
 	const ctx = useRatingContext('Rating.Label');
 	// svelte-ignore state_referenced_locally
 	const part = new LabelPart(props as Record<string | symbol, unknown>, ctx);
+
+	// Delegated by Svelte: a label pays no listener of its own.
+	function handleClick(event: MouseEvent) {
+		(props.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
+		if (event.defaultPrevented || ctx.isDisabled) return;
+		ctx.focusValue(ctx.value);
+	}
 
 	registerAtSetup(
 		(key) => ctx.registerLabel(key),
