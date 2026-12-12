@@ -10,6 +10,7 @@
 	// The props that the root handles itself, beyond the ones it names (see `restProps`): `onfocus`
 	// and `onblur`, which the handlers of the root replaced. The first root adds the names of its
 	// attributes, which it renders over a prop of the same name, as its spread did.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a constant once the first root filled it.
 	const OWN_PROPS = new Set<string | symbol>(['onfocus', 'onblur']);
 	let ownAttributes = false;
 

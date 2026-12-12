@@ -1039,6 +1039,7 @@
 		if (speed(point.y, 0, view.innerHeight) || speed(point.x, 0, view.innerWidth)) return true;
 		const doc = view.document;
 		if (!current.scrollers) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this search.
 			const seen = new Set<Element>();
 			const found: Element[] = [];
 			for (const start of [current.source, ...measured.map((m) => m.node)]) {

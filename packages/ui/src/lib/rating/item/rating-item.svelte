@@ -20,6 +20,7 @@
 	// The props that the item handles itself; the others go to the element as they are. The names
 	// of Svelte too: the item reads the props object itself. The first item adds the names of its
 	// attributes, which it renders over a prop of the same name, as its spread did.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a constant once the first item filled it.
 	const OWN_PROPS = new Set<string | symbol>(
 		'$$slots $$events $$legacy element children index onpointerdown onpointerenter onpointermove onkeydown'.split(
 			' '
@@ -73,8 +74,7 @@
 		 */
 		override get content() {
 			const children = this.props.children as
-				| ((anchor: unknown, getState: () => RatingItemRenderState) => void)
-				| undefined;
+				((anchor: unknown, getState: () => RatingItemRenderState) => void) | undefined;
 			return (children &&
 				((anchor: unknown) => children(anchor, () => this.renderState))) as ContentHost['content'];
 		}
