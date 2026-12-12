@@ -253,3 +253,33 @@ export function useChartContext(part: string): ChartContext {
 	if (!context) throw new Error(`${part} must be inside Chart.Root.`);
 	return context;
 }
+
+/**
+ * The state that the built-in marks read to write the attributes of their points. It is not part
+ * of the public context: a mark reads plain values here instead of making reactive objects per
+ * point, thus a chart with many points stays light.
+ */
+export type ChartPointState = {
+	/** Whether the marks make the elements of their points. See the root. */
+	readonly ready: boolean;
+	/** The id of the point that has the tab stop. */
+	readonly tabStop: string | null;
+	/** The id of the point that has the focus. */
+	readonly focusedId: string | null;
+	/** Whether the focused point shows the focus ring. */
+	readonly focusVisible: boolean;
+	/** The selected point. */
+	readonly selected: ChartPoint | null;
+	/** The accessible name of a point of a mark. */
+	label(mark: string, point: ChartPoint): string;
+};
+
+const STATE_KEY = Symbol('human-kit-chart-points');
+
+export function setChartPointState(state: ChartPointState) {
+	setContext(STATE_KEY, state);
+}
+
+export function getChartPointState(): ChartPointState {
+	return getContext<ChartPointState>(STATE_KEY);
+}

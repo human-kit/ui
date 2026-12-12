@@ -5,6 +5,7 @@
 	import { round } from '../internal/path.js';
 	import { groupRows } from '../internal/series.js';
 	import {
+		getChartPointState,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -25,8 +26,11 @@
 	}: ChartArcProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Arc');
+	const pointState = getChartPointState();
 
 	// One series, in the order of the data. A negative value has no angle, thus it is not a slice.
+	// The points of the last update, by row: a row that does not change keeps its point.
+	const cache = new WeakMap<object, ChartPoint<T>>();
 	const groups = $derived.by(() => {
 		const out = groupRows(
 			(data ?? ctx.data) as readonly T[],
@@ -34,7 +38,8 @@
 			(y ?? ctx.y) as Channel<T, ChartValue> | undefined,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
-			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
+			(key ?? ctx.key) as Channel<T, ChartValue> | undefined,
+			cache
 		).slice(0, 1);
 		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
 		return out;
@@ -92,6 +97,7 @@
 		share: (p) => (total ? percent.format(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
+	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 
 	/** The text of the label of a point. */
 	function labelText(p: ChartPoint<T>) {
@@ -130,13 +136,31 @@
 <g class={className} data-mark="arc" transform="translate({round(cx)},{round(cy)})">
 	{#each groups as s, si (s.name)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			{#each s.points as p, i (p.key)}
+			{#each pointState.ready ? s.points : [] as p, i (p.key)}
 				<path
 					d={arcPath(r0, r1, angles[i][0], angles[i][1])}
 					fill="currentColor"
 					data-point=""
 					data-category={String(p.x)}
-					{...ctx.point(registration.id, si, i, p as ChartPoint)}
+					id="{prefix}-{si}-{i}"
+					role="img"
+					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+					aria-label={pointState.label(registration.id, p as ChartPoint)}
+					aria-current={pointState.selected &&
+					pointState.selected.key === p.key &&
+					pointState.selected.series === p.series
+						? 'true'
+						: undefined}
+					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-focus-visible={pointState.focusVisible &&
+					pointState.focusedId === `${prefix}-${si}-${i}`
+						? 'true'
+						: undefined}
+					data-selected={pointState.selected &&
+					pointState.selected.key === p.key &&
+					pointState.selected.series === p.series
+						? 'true'
+						: undefined}
 				/>
 			{/each}
 		</g>
