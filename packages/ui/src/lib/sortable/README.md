@@ -12,6 +12,7 @@
 - `Sortable.Handle`
 - `Sortable.DropIndicator`
 - `Sortable.Overlay`
+- `Sortable.MoveTargets`
 
 ```svelte
 <Sortable.Root>
@@ -34,6 +35,7 @@
 - Add a `Sortable.Overlay` for a copy of the item that follows the pointer. Without it, use `--sortable-drag-x` and `--sortable-drag-y` on the item.
 - Use `accepts`, `maxItems` and `disabled` on a list to refuse items. Use `type` and `disabled` on an item.
 - Use `orientation="horizontal"` for a row. A board is a row of vertical lists.
+- Add `Sortable.MoveTargets` in each item for a second way to move it, with a menu or with buttons. Some users cannot drag.
 
 ## Behavior
 
@@ -49,6 +51,7 @@
 - `haptics` gives a short vibration at a touch pick-up. It is off by default.
 - The component sets no motion. `onDragEnd` and `onMove` come before the page changes, thus you can measure the items for an animation of your own.
 - After a move the item has the focus. A move to a different list makes the item again in that list, and the focus goes to it.
+- A choice in `Sortable.MoveTargets` moves the item as a drop does, with the reason `menu`. A call of `moveItem` on the context is a drop too: `onMove` and then `onDragEnd`.
 
 ## Accessibility
 
@@ -74,3 +77,6 @@
   - `label?: string`
 - `Sortable.Item`
   - `id: SortableKey`, `type?: string`, `disabled?: boolean`, `label?: string`
+- `Sortable.MoveTargets`
+  - `itemId?: SortableKey`, `listPosition?: 'start' | 'end'`
+  - `children: Snippet<[{ targets, itemLabel, triggerLabel }]>`

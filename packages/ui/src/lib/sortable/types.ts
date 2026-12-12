@@ -10,6 +10,7 @@ import type {
 	SortableOrientation,
 	SortableRootContext
 } from './root/context.js';
+import type { SortableMoveTarget } from './move-targets/move-targets.js';
 
 export type SortableRootProps = {
 	/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -26,8 +27,9 @@ export type SortableRootProps = {
 	onDragStart?: (details: SortableDragStartDetails) => void;
 	/**
 	 * The component calls it when a drag ends, with a drop or with a cancel. A release outside the
-	 * lists, or over a list that refuses the item, is a cancel. The call comes before the document
-	 * changes, as for `onMove`.
+	 * lists, or over a list that refuses the item, is a cancel. A call of `moveItem` on the context,
+	 * for example from `Sortable.MoveTargets`, ends with a drop too. The call comes before the
+	 * document changes, as for `onMove`.
 	 */
 	onDragEnd?: (details: SortableDragEndDetails) => void;
 	/**
@@ -184,3 +186,28 @@ export type SortableOverlayProps = {
 	/** The CSS class names of the overlay. */
 	class?: string;
 } & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'>;
+
+export type SortableMoveTargetsRenderState = {
+	/**
+	 * The places the item can move to, in a fixed order: back one step, forward one step, the
+	 * start, the end, and each other list that takes the item. Each has a `label` in the locale, a
+	 * `disabled` state and a `move` function.
+	 */
+	targets: SortableMoveTarget[];
+	/** The text of the item. */
+	itemLabel: string;
+	/** A name in the locale for the button that opens the targets, for example "Move options for Apple". */
+	triggerLabel: string;
+};
+
+export type SortableMoveTargetsProps = {
+	/** The id of the item to move. The default is the `Sortable.Item` around the part. */
+	itemId?: SortableKey;
+	/** Where a move to a different list puts the item. The default is `end`. */
+	listPosition?: 'start' | 'end';
+	/**
+	 * The content. It receives the render state: `targets`, `itemLabel` and `triggerLabel`. Make
+	 * one menu item, or one button, for each target.
+	 */
+	children?: Snippet<[SortableMoveTargetsRenderState]>;
+};
