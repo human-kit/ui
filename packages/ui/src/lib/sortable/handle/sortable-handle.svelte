@@ -31,8 +31,6 @@
 		onpointerdown,
 		onkeydown,
 		onclick,
-		onfocus,
-		onblur,
 		...restProps
 	}: SortableHandleProps = $props();
 
@@ -40,18 +38,15 @@
 	const list = useSortableListContext('Sortable.Handle');
 	const item = useSortableItemContext('Sortable.Handle');
 
-	let handleRef: HTMLDivElement | null = $state(null);
 	let focused = $state(false);
 	let focusVisible = $state(false);
 	let stopFocusVisible: (() => void) | null = null;
 
-	$effect(() => {
-		element = handleRef;
+	const unregister = item.registerHandle(() => element);
+	$effect(() => () => {
+		unregister();
+		untrack(() => stopFocusVisible?.());
 	});
-
-	const unregister = item.registerHandle(() => handleRef);
-	$effect(() => unregister);
-	$effect(() => () => untrack(() => stopFocusVisible?.()));
 
 	const handleId = `sortable-handle-${domId}`;
 	// Without a name of its own, the handle reads "Move" and the text of its item.
@@ -84,18 +79,19 @@
 		item.setSourceFocus(focused, focusVisible);
 	}
 
+	// `focusin` and `focusout` are delegated: no listener per handle. An `onfocus` or `onblur`
+	// of the consumer goes to the element with the other props.
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onfocus?.(event);
-		if (!handleRef) return;
-		trackInteractionModality(event, handleRef);
+		if (!element || event.target !== element) return;
+		trackInteractionModality(event, element);
 		list.setActiveItem(item.id);
-		setFocus(true, shouldShowFocusVisible(handleRef));
+		setFocus(true, shouldShowFocusVisible(element));
 		stopFocusVisible?.();
-		stopFocusVisible = followFocusVisible(handleRef, (visible) => setFocus(focused, visible));
+		stopFocusVisible = followFocusVisible(element, (visible) => setFocus(focused, visible));
 	}
 
 	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onblur?.(event);
+		if (event.target !== element) return;
 		stopFocusVisible?.();
 		stopFocusVisible = null;
 		setFocus(false, false);
@@ -113,7 +109,7 @@
 
 <div
 	{...restProps}
-	bind:this={handleRef}
+	bind:this={element}
 	id={handleId}
 	role="button"
 	tabindex={item.isTabStop ? 0 : -1}
@@ -131,8 +127,8 @@
 	onpointerdown={handlePointerDown}
 	onkeydown={handleKeyDown}
 	onclick={handleClick}
-	onfocus={handleFocus}
-	onblur={handleBlur}
+	onfocusin={handleFocus}
+	onfocusout={handleBlur}
 >
 	{@render children?.()}
 </div>

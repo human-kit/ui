@@ -846,16 +846,28 @@
 	function getShift(itemId: SortableKey): number {
 		const target = drag?.target;
 		if (!drag || !target) return 0;
-		for (const m of measured) {
-			const index = m.items.findIndex((item) => item.id === itemId);
-			if (index === -1) continue;
-			let shift = 0;
-			if (m.list.id === drag.from.listId && index >= drag.from.index) shift -= stepOf(m);
-			if (m.list.id === target.listId && index >= target.index) shift += stepOf(m);
-			return m.rtl ? -shift : shift;
+		// Every item asks after a change of the drag: the shifts are computed once for all of them.
+		if (shiftsFor !== drag || shiftsOf !== measured) {
+			shiftsFor = drag;
+			shiftsOf = measured;
+			shifts.clear();
+			for (const m of measured) {
+				m.items.forEach((item, index) => {
+					if (shifts.has(item.id)) return;
+					let shift = 0;
+					if (m.list.id === drag!.from.listId && index >= drag!.from.index) shift -= stepOf(m);
+					if (m.list.id === target.listId && index >= target.index) shift += stepOf(m);
+					shifts.set(item.id, m.rtl ? -shift : shift);
+				});
+			}
 		}
-		return 0;
+		return shifts.get(itemId) ?? 0;
 	}
+
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache, read through `drag`.
+	const shifts = new Map<SortableKey, number>();
+	let shiftsFor: SortableDragState | null = null;
+	let shiftsOf: MeasuredList[] | null = null;
 
 	/** How much longer a list is with the target: one step more, or one step less. */
 	function getListShift(listId: SortableKey): number {

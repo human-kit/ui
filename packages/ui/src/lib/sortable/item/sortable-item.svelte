@@ -39,22 +39,15 @@
 		onpointerdown,
 		onkeydown,
 		onclick,
-		onfocus,
-		onblur,
 		...restProps
 	}: SortableItemProps = $props();
 
 	const root = useSortableRootContext('Sortable.Item');
 	const list = useSortableListContext('Sortable.Item');
 
-	let itemRef: HTMLDivElement | null = $state(null);
 	let handleRef: (() => HTMLElement | null) | null = $state(null);
 	let focused = $state(false);
 	let focusVisible = $state(false);
-
-	$effect(() => {
-		element = itemRef;
-	});
 
 	const isDisabled = $derived(disabled || list.isDisabled || root.isDisabled);
 	// Functions, not deriveds: a derived keeps its first value on the server, and the second
@@ -63,15 +56,15 @@
 
 	function itemLabel(): string {
 		if (label) return label;
-		return itemRef?.textContent?.replace(/\s+/g, ' ').trim() ?? String(id);
+		return element?.textContent?.replace(/\s+/g, ' ').trim() ?? String(id);
 	}
 
 	const registration: SortableItemRegistration = {
 		get id() {
 			return id;
 		},
-		element: () => itemRef,
-		source: () => handleRef?.() ?? itemRef,
+		element: () => element,
+		source: () => handleRef?.() ?? element,
 		get disabled() {
 			return isDisabled;
 		},
@@ -86,16 +79,18 @@
 		() => id
 	);
 
-	const drag = $derived(root.drag);
-	const dragging = $derived(drag !== null && drag.itemId === id);
+	const dragging = $derived(root.drag?.itemId === id);
 	const placeholder = $derived(dragging && root.isPointerDrag && root.hasOverlay);
-	const dropPosition = $derived(drag?.edge?.itemId === id ? drag.edge.side : undefined);
-	const shift = $derived(drag && !dragging ? root.getShift(id) : 0);
+	const dropPosition = $derived.by(() => {
+		const edge = root.drag?.edge;
+		return edge?.itemId === id ? edge.side : undefined;
+	});
+	const shift = $derived(root.drag && !dragging ? root.getShift(id) : 0);
 	const isTabStop = $derived(list.activeItemId === id);
 
 	// The item takes the focus back after a move, also when the move makes it again in a new list.
 	$effect(() => {
-		if (root.pendingFocusId !== id || !itemRef) return;
+		if (root.pendingFocusId !== id || !element) return;
 		queueMicrotask(root.restoreFocus);
 	});
 
@@ -148,7 +143,7 @@
 	});
 
 	function isOwnEvent(event: Event): boolean {
-		return !hasHandle() && event.target === itemRef;
+		return !hasHandle() && event.target === element;
 	}
 
 	function handlePointerDown(
@@ -171,20 +166,20 @@
 		root.clickSource(event, list.id, id);
 	}
 
+	// `focusin` and `focusout` are delegated: no listener per item. An `onfocus` or `onblur`
+	// of the consumer goes to the element with the other props.
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onfocus?.(event);
-		if (!isOwnEvent(event) || !itemRef) return;
-		trackInteractionModality(event, itemRef);
+		if (!isOwnEvent(event) || !element) return;
+		trackInteractionModality(event, element);
 		list.setActiveItem(id);
-		itemContext.setSourceFocus(true, shouldShowFocusVisible(itemRef));
+		itemContext.setSourceFocus(true, shouldShowFocusVisible(element));
 		stopFocusVisible?.();
-		stopFocusVisible = followFocusVisible(itemRef, (visible) => {
+		stopFocusVisible = followFocusVisible(element, (visible) => {
 			focusVisible = focused && visible;
 		});
 	}
 
 	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		onblur?.(event);
 		if (!isOwnEvent(event)) return;
 		stopFocusVisible?.();
 		stopFocusVisible = null;
@@ -208,7 +203,7 @@ keys then. A list item has no interactive role, and a button inside a list break
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	{...restProps}
-	bind:this={itemRef}
+	bind:this={element}
 	id={elementId}
 	role="listitem"
 	tabindex={isSource() ? (isTabStop ? 0 : -1) : undefined}
@@ -228,8 +223,8 @@ keys then. A list item has no interactive role, and a button inside a list break
 	onpointerdown={handlePointerDown}
 	onkeydown={handleKeyDown}
 	onclick={handleClick}
-	onfocus={handleFocus}
-	onblur={handleBlur}
+	onfocusin={handleFocus}
+	onfocusout={handleBlur}
 >
 	<SortableItemContent bind:renders connect={(next) => (renderAgain = next)}>
 		{#if children}
