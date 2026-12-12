@@ -188,7 +188,7 @@ The component uses pointer events. It does not use the native drag of the browse
 - A handle has `touch-action: none`, thus a drag from it starts at once. Give `delayTouch` to a large handle, for example the header of a column. A finger then waits for the touch delay on it, and a swipe on it scrolls the page.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
-- Near an edge, the nearest container under the pointer scrolls. When that container is at its end, the window scrolls. Only a container around the lists (or around the item of the drag) scrolls: a scrollable area without a list in it stays still, since its scroll cannot show a place for the item. Set `autoScroll` to `false` to stop it.
+- Near an edge, the nearest container under the pointer scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. Set `autoScroll` to `false` to stop it.
 - `Escape` cancels a pointer drag, and the item stays at its first position.
 - A release outside the lists, or over a list that refuses the item, also cancels the drag. The item stays at its place and takes the focus back, and `onDragEnd` gives `outcome: 'cancel'`.
 - Set `haptics` for a short vibration when a finger picks up an item. It is off by default. A browser without the Vibration API ignores it, and some browsers vibrate only after a first tap on the page.
