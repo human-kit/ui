@@ -1,7 +1,43 @@
 [
 	{
+		"version": "1.17.0",
+		"date": "2026-12-12T14:45:11.172Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 244,
+						"prUrl": "https://github.com/human-kit/ui/pull/244",
+						"html": "<p>Add <code>Kanban</code>: a board of columns with cards, on <code>Sortable</code>. Its parts are <code>Root</code>, <code>Board</code>, <code>Column</code>, <code>ColumnHeader</code>, <code>CardList</code>, <code>Card</code>, <code>CardHandle</code>, <code>Overlay</code> and <code>MoveTargets</code>. The user moves a card in its column or to a different column, and moves a column by its header, with a mouse, a finger or the keyboard. A column takes <code>accepts</code>, <code>maxCards</code> (a limit of the work in progress, with <code>data-full</code>) and <code>locked</code>. Bind <code>columns</code>, an array of <code>{ id, cards }</code>, or use <code>onMove</code> with <code>controlledColumns</code> and <code>applyKanbanMove</code>. <code>Sortable</code> gets three changes for nested lists: a press on an inner item starts the drag of that item, a list that refuses the item gives the pointer to the list around it, and <code>Sortable.Handle</code> gets <code>delayTouch</code>.</p>"
+					},
+					{
+						"pr": 240,
+						"prUrl": "https://github.com/human-kit/ui/pull/240",
+						"html": "<p>Add <code>Sortable</code>: drag and drop for lists. Its parts are <code>Root</code>, <code>List</code>, <code>Item</code>, <code>Handle</code>, <code>DropIndicator</code> and <code>Overlay</code>. An item moves to a new position in its list, or to a different list, with a mouse, a pen, a finger or the keyboard. The lists take constraints: <code>accepts</code>, <code>maxItems</code> and <code>disabled</code>. A drag scrolls the nearest container near an edge. <code>Escape</code> cancels it, and a release outside the lists cancels it too. The indicator does not show at the place of the item, where a drop moves nothing. <code>haptics</code> gives a short vibration at a touch pick-up. In a transformed page, put the overlay in a <code>Portal</code> inside the root. During a drag each other item gets the distance to its place with the target in <code>--sortable-shift</code>, thus you can make room for the item with CSS. A keyboard drag gives the item the distance to its target. The component finds the target in the measures of the pick-up, thus an item that moves does not change it. The drop indicator is optional. The component sets no motion, and <code>onMove</code> and <code>onDragEnd</code> come before the page changes, for an animation of your own. The keyboard picks up an item with <code>Space</code> or <code>Enter</code>, moves it with the arrows, also across lists, and keeps the focus on it after the drop. A polite live region says each step in the locale. Bind <code>items</code> on each list, or use <code>onMove</code> with <code>controlledItems</code> and <code>applySortableMove</code>.</p>"
+					},
+					{
+						"pr": 243,
+						"prUrl": "https://github.com/human-kit/ui/pull/243",
+						"html": "<p>Add <code>Sortable.MoveTargets</code>, a second way to move an item without a drag. It gives the places that an item can move to: one step back and forward, the two ends of its list, and each other list that takes the item. Each place has a label in the locale, a <code>disabled</code> state and a <code>move</code> function. Show the places in a <code>Menu</code>, with buttons or in a select. A choice moves the item as a drop does, with the new reason <code>menu</code>. The live region says &quot;moved&quot;, and the item takes the focus after the move. <code>getSortableMoveTargets</code> gives the same places from the root context. A call of <code>moveItem</code> on the context now also calls <code>onDragEnd</code>, as a drop does, and the context has <code>moveCount</code>.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 240,
+						"prUrl": "https://github.com/human-kit/ui/pull/240",
+						"html": "<p>Fix a focus ring after a programmatic focus with a pointer modality. When the focus came more than 50 ms after the last input, the <code>focusin</code> listener read it as a focus from an assistive technology and showed the ring. A touch drop in <code>Sortable</code> showed this problem on Android.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.16.0",
-		"date": "2026-12-11T22:22:27.524Z",
+		"date": "2026-12-11T19:31:52-03:00",
 		"sections": [
 			{
 				"type": "Minor",
