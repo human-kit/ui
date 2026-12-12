@@ -653,6 +653,8 @@
 		frame: number;
 		dirty: boolean;
 		sourceStart: SortableRect | null;
+		/** The containers around the lists that can scroll, found at the first frame. */
+		scrollers: Element[] | null;
 	};
 
 	let session: PointerSession | null = null;
@@ -694,7 +696,8 @@
 			timer: 0,
 			frame: 0,
 			dirty: false,
-			sourceStart: null
+			sourceStart: null,
+			scrollers: null
 		};
 
 		const win = source.ownerDocument.defaultView ?? window;
@@ -1014,6 +1017,9 @@
 		const view = doc.defaultView;
 		if (!view) return;
 		const point = current.last;
+		// Finding the containers under the pointer is the costly part of a frame: it runs only
+		// with the pointer in the edge zone of the window or of a container around the lists.
+		if (!nearScrollEdge(current, point, view)) return;
 		const stack = doc.elementsFromPoint?.(point.x, point.y) ?? [];
 		// The item of the drag can follow the pointer. The containers around it are not the ones
 		// under the pointer.
@@ -1025,6 +1031,39 @@
 		const dy = getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
 		const dx = getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
 		if (dx !== 0 || dy !== 0) view.scrollBy(dx, dy);
+	}
+
+	function nearScrollEdge(current: PointerSession, point: SortablePoint, view: Window): boolean {
+		const speed = (position: number, start: number, end: number) =>
+			getEdgeScrollSpeed(position, start, end, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX) !== 0;
+		if (speed(point.y, 0, view.innerHeight) || speed(point.x, 0, view.innerWidth)) return true;
+		const doc = view.document;
+		if (!current.scrollers) {
+			const seen = new Set<Element>();
+			const found: Element[] = [];
+			for (const start of [current.source, ...measured.map((m) => m.node)]) {
+				for (
+					let node: Element | null = start;
+					node && node !== doc.body && node !== doc.documentElement && !seen.has(node);
+					node = node.parentElement
+				) {
+					seen.add(node);
+					const style = view.getComputedStyle(node);
+					if (/(auto|scroll|overlay)/.test(style.overflowY + style.overflowX)) found.push(node);
+				}
+			}
+			current.scrollers = found;
+		}
+		for (const node of current.scrollers) {
+			const rect = node.getBoundingClientRect();
+			const top = Math.max(rect.top, 0);
+			const bottom = Math.min(rect.bottom, view.innerHeight);
+			const left = Math.max(rect.left, 0);
+			const right = Math.min(rect.right, view.innerWidth);
+			if (point.x >= left && point.x <= right && speed(point.y, top, bottom)) return true;
+			if (point.y >= top && point.y <= bottom && speed(point.x, left, right)) return true;
+		}
+		return false;
 	}
 
 	let scrollFrame = 0;
