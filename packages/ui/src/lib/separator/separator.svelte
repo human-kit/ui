@@ -1,346 +1,11 @@
-<script lang="ts" module>
-	import { untrack, type Snippet } from 'svelte';
-	import { BROWSER } from 'esm-env';
-	import { writeBindable } from '../primitives/bindable.js';
-	import { followFocusVisible } from '../primitives/focus-visible.svelte.js';
+<script lang="ts">
+	import type { HTMLAttributes } from 'svelte/elements';
+	import { watchFocusVisible } from '../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
-	import {
-		serverRest,
-		stopRest,
-		syncRest,
-		type RestOwner
-	} from '../primitives/rest-props.svelte.js';
 	import type { SeparatorOrientation } from './types.js';
-
-	type Attributes = Record<string, string | number | boolean | undefined>;
-
-	// What the client template renders as is: a plain horizontal separator.
-	const TEMPLATE: Attributes = {
-		role: 'separator',
-		'data-separator-root': 'true',
-		'data-orientation': 'horizontal'
-	};
-
-	// The props that the separator renders or handles itself, and the attributes that it renders
-	// over a prop of the same name, as its spread did; the others go to the element as they are.
-	// The names of Svelte too: the separator reads the props object itself.
-	const OWN_PROPS = new Set<string | symbol>([
-		...(
-			'$$slots $$events $$legacy element orientation decorative value min max step largeStep ' +
-			'onValueChange disabled style onkeydown onpointerdown tabindex aria-orientation ' +
-			'aria-valuenow aria-valuemin aria-valuemax aria-disabled data-decorative data-movable ' +
-			'data-disabled data-dragging data-focused data-focus-visible class'
-		).split(' '),
-		...Object.keys(TEMPLATE)
-	]);
-
-	type SeparatorOwnProps = Record<string | symbol, unknown> & {
-		orientation?: SeparatorOrientation;
-		decorative?: boolean;
-		value?: number;
-		min?: number;
-		max?: number;
-		step?: number;
-		largeStep?: number;
-		onValueChange?: (value: number) => void;
-		disabled?: boolean;
-		class?: string;
-		style?: string;
-		'aria-controls'?: string;
-		onkeydown?: (event: KeyboardEvent) => void;
-		onpointerdown?: (event: PointerEvent) => void;
-	};
-
-	// The state of a separator, on its element: the shared handler finds it there.
-	const STATE = Symbol('separator state');
-
-	/**
-	 * A separator: a plain line, or a window splitter with a `value`. A plain line is one element
-	 * whose attributes follow the props from one effect, with no listener and no signal: a page
-	 * renders them by the hundred. The splitter is the same element: its handlers are delegated,
-	 * and its state while the user works it is in attributes it sets itself.
-	 */
-	class SeparatorState implements RestOwner {
-		rest: RestOwner['rest'] = null;
-		element: HTMLElement | null = null;
-		readonly props: SeparatorOwnProps;
-		// What the element shows: the template first.
-		#applied = TEMPLATE;
-		// A value written while nothing binds `value`, as Svelte keeps an assigned prop: it holds
-		// until the parent gives a different one.
-		#local: { value: number; from: unknown } | null = null;
-		// The value before a fold with `Enter`, thus the next `Enter` unfolds to the same place.
-		valueBeforeFold: number | null = null;
-		stopFocusVisible: (() => void) | null = null;
-
-		constructor(props: SeparatorOwnProps) {
-			this.props = props;
-		}
-
-		connect(element: HTMLElement | null) {
-			if (element) (element as HTMLElement & { [STATE]?: SeparatorState })[STATE] = this;
-			// Gone for good: the listeners and attachments of the props go too.
-			else if (this.rest) stopRest(this);
-			this.element = element;
-			writeBindable(this.props, 'element', element);
-		}
-
-		get value(): number | undefined {
-			const value = this.props.value;
-			const local = this.#local;
-			return local && local.from === value ? local.value : value;
-		}
-
-		get min() {
-			return this.props.min ?? 0;
-		}
-
-		get max() {
-			return this.props.max ?? 100;
-		}
-
-		clamp(next: number) {
-			return Math.min(this.max, Math.max(this.min, next));
-		}
-
-		/** The value in the range, or `undefined` for a plain separator. */
-		get clamped() {
-			const value = this.value;
-			return value === undefined ? value : this.clamp(value);
-		}
-
-		setValue(next: number) {
-			const bounded = this.clamp(next);
-			const props = this.props;
-			if (bounded === this.value) return;
-			if (!writeBindable(props, 'value', bounded)) {
-				this.#local = { value: bounded, from: props.value };
-				// Nothing tracks the local value: the attributes follow it here.
-				this.sync();
-			}
-			props.onValueChange?.(bounded);
-		}
-
-		/** The inline style: the one of the props, after the `touch-action` of a splitter. */
-		get style() {
-			const style = this.props.style;
-			// The browser must not turn the drag into a scroll before the splitter claims it.
-			if (this.value !== undefined) return `touch-action: none;${style ? ` ${style}` : ''}`;
-			return style || undefined;
-		}
-
-		get attributes(): Attributes {
-			const props = this.props;
-			const clamped = this.clamped;
-			const movable = clamped !== undefined;
-			const decorative = !!props.decorative;
-			const hasRole = movable || !decorative;
-			const orientation = props.orientation ?? 'horizontal';
-			const disabled = movable && !!props.disabled;
-			return {
-				role: hasRole ? 'separator' : 'none',
-				'aria-orientation': hasRole && orientation === 'vertical' ? 'vertical' : undefined,
-				'aria-valuenow': clamped,
-				'aria-valuemin': movable ? this.min : undefined,
-				'aria-valuemax': movable ? this.max : undefined,
-				'aria-disabled': disabled ? 'true' : undefined,
-				tabindex: movable ? 0 : undefined,
-				// As Svelte renders a `class`: no attribute on the client for an empty class, and an
-				// empty one on the server.
-				class: props.class || (BROWSER ? undefined : ''),
-				style: this.style,
-				'data-separator-root': 'true',
-				'data-orientation': orientation,
-				'data-decorative': (decorative && !movable) || undefined,
-				'data-movable': movable || undefined,
-				'data-disabled': disabled || undefined
-			};
-		}
-
-		/**
-		 * Applies the attributes that changed and the other props. Called from one effect, which
-		 * then tracks the props that they read.
-		 */
-		sync() {
-			const element = this.element;
-			if (!element) return;
-			const next = this.attributes;
-			const applied = this.#applied;
-			for (const name in next) {
-				const value = next[name];
-				if (applied[name] === value) continue;
-				if (value == null) element.removeAttribute(name);
-				// The style through `cssText`, as Svelte sets one: the browser writes the attribute back
-				// in its own form (`color: red;` for `color: red`).
-				else if (name === 'style') element.style.cssText = value as string;
-				else element.setAttribute(name, String(value));
-			}
-			this.#applied = next;
-			syncRest(this, element, this.props, OWN_PROPS);
-		}
-
-		flag(name: string, on: boolean) {
-			const element = this.element;
-			if (on) element?.setAttribute(name, 'true');
-			else element?.removeAttribute(name);
-		}
-	}
-
-	/**
-	 * The only child of the client element: the effect that hands the element over, and the one
-	 * inside it that applies the attributes, which runs again alone when a prop changes. Typed as
-	 * a snippet, so that `{@render}` takes it.
-	 */
-	const clientSync = ((anchor: Node, getPart: () => SeparatorState) => {
-		const part = getPart();
-		const element = anchor.parentNode as HTMLElement;
-		$effect.pre(() => {
-			untrack(() => part.connect(element));
-			$effect.pre(() => part.sync());
-			return () => part.connect(null);
-		});
-	}) as unknown as Snippet<[SeparatorState]>;
-
-	// The server renders the same attributes with a spread, and nothing in the element.
-	const serverSync = (() => {}) as unknown as Snippet<[SeparatorState]>;
-
-	function serverAttributes(part: SeparatorState) {
-		return { ...serverRest(part.props, OWN_PROPS), ...part.attributes };
-	}
-
-	const DRAG_EVENTS = ['pointermove', 'pointerup', 'pointercancel'];
-
-	// `sign` is -1 for a vertical line on a right-to-left page: the pane before it is on the right.
-	function startDrag(
-		part: SeparatorState,
-		node: HTMLElement,
-		event: PointerEvent,
-		from: number,
-		vertical: boolean,
-		sign: number
-	) {
-		const parent = node.parentElement;
-		if (!parent) return;
-		event.preventDefault();
-		node.focus();
-		const sizeOf = (element: Element) => {
-			const rect = element.getBoundingClientRect();
-			return vertical ? rect.width : rect.height;
-		};
-		// The value units of one pixel of pointer travel along the axis. The controlled pane is the
-		// true scale: its size matches the value, so the line follows the pointer one to one and
-		// `min`/`max` only clamp. Spreading the parent over `[min, max]` instead lags the pointer
-		// whenever the range is narrower than the parent. Without a pane to measure, fall back to
-		// that.
-		const controls = part.props['aria-controls'];
-		const pane = controls ? document.getElementById(controls) : null;
-		const paneSize = pane && from > 0 ? sizeOf(pane) : 0;
-		let perPixel = from / paneSize;
-		if (!(paneSize > 0)) {
-			const size = sizeOf(parent);
-			if (!(size > 0)) return;
-			perPixel = (part.max - part.min) / size;
-		}
-		const start = vertical ? event.clientX : event.clientY;
-		const pointerId = event.pointerId;
-		// The capture keeps the events on the splitter when the pointer runs ahead of it. The
-		// window listeners work without it, thus a pointer the browser does not know is no error.
-		try {
-			node.setPointerCapture(pointerId);
-		} catch {
-			// See above.
-		}
-		part.flag('data-dragging', true);
-
-		const handle = (dragEvent: Event) => {
-			const pointer = dragEvent as PointerEvent;
-			if (pointer.pointerId !== pointerId) return;
-			if (pointer.type === 'pointermove') {
-				const position = vertical ? pointer.clientX : pointer.clientY;
-				part.setValue(from + (position - start) * sign * perPixel);
-				return;
-			}
-			part.flag('data-dragging', false);
-			if (node.hasPointerCapture(pointerId)) node.releasePointerCapture(pointerId);
-			for (const type of DRAG_EVENTS) window.removeEventListener(type, handle);
-		};
-		for (const type of DRAG_EVENTS) window.addEventListener(type, handle);
-	}
-
-	// A vertical line splits left from right: the horizontal arrows move it. A horizontal line
-	// splits top from bottom: the vertical arrows move it.
-	function handleKey(
-		part: SeparatorState,
-		event: KeyboardEvent,
-		from: number,
-		vertical: boolean,
-		sign: number
-	) {
-		const props = part.props;
-		const amount = (event.shiftKey ? (props.largeStep ?? 10) : (props.step ?? 1)) * sign;
-		const key = event.key;
-		const min = part.min;
-		let next = part.max;
-		if (key === (vertical ? 'ArrowRight' : 'ArrowDown')) next = from + amount;
-		else if (key === (vertical ? 'ArrowLeft' : 'ArrowUp')) next = from - amount;
-		else if (key === 'Home') next = min;
-		else if (key === 'Enter') {
-			// Folds the pane, and unfolds it to where it was.
-			const before = part.valueBeforeFold;
-			part.valueBeforeFold = from > min ? from : null;
-			next = from > min ? min : (before ?? next);
-		} else if (key !== 'End') return;
-		event.preventDefault();
-		part.setValue(next);
-	}
-
-	/**
-	 * The handler of every event of every separator, delegated by Svelte: a plain line pays no
-	 * listener. `focusin` and `focusout` stand for `focus` and `blur`, which Svelte cannot
-	 * delegate; a prop `onfocus` or `onblur` still runs first, as the browser fires `focus`
-	 * before `focusin`.
-	 */
-	function handleEvent(this: HTMLElement, event: Event) {
-		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the element the handler runs for
-		const node: HTMLElement = this;
-		const part = (node as HTMLElement & { [STATE]?: SeparatorState })[STATE];
-		if (!part) return;
-		const props = part.props;
-		const type = event.type;
-		if (type === 'focusin' || type === 'focusout') {
-			if (event.target !== node) return;
-			const focused = type === 'focusin';
-			part.stopFocusVisible?.();
-			// The focus ring must appear when a pointer press is followed by a key press, and the
-			// modality alone changes there: no focus event fires to re-read it.
-			part.stopFocusVisible = focused
-				? followFocusVisible(node, (visible) => part.flag('data-focus-visible', visible))
-				: null;
-			part.flag('data-focused', focused);
-			part.flag('data-focus-visible', focused && shouldShowFocusVisible(node));
-			return;
-		}
-		const keydown = type === 'keydown';
-		(keydown ? props.onkeydown : props.onpointerdown)?.(event as never);
-		if (!keydown) {
-			trackInteractionModality(event, node);
-			part.flag('data-focus-visible', false);
-		}
-		const from = part.clamped;
-		if (event.defaultPrevented || from === undefined || props.disabled) return;
-		const vertical = props.orientation === 'vertical';
-		const sign = vertical && getComputedStyle(node).direction === 'rtl' ? -1 : 1;
-		if (keydown) handleKey(part, event as KeyboardEvent, from, vertical, sign);
-		else if ((event as PointerEvent).button === 0)
-			startDrag(part, node, event as PointerEvent, from, vertical, sign);
-	}
-</script>
-
-<script lang="ts">
-	import type { HTMLAttributes } from 'svelte/elements';
 
 	type SeparatorProps = Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -409,40 +74,204 @@
 	 * the arrow keys and the pointer move. The value is a number in `[min, max]`, and the pane
 	 * before the splitter takes its size from it.
 	 */
-	// `element` and `value` are named only to declare them bindable: `writeBindable` writes the
-	// bindings, and Svelte makes no prop signal for them.
-	let { element = $bindable(), value = $bindable(), ...props }: SeparatorProps = $props();
+	let {
+		orientation = 'horizontal',
+		decorative = false,
+		value = $bindable(),
+		min = 0,
+		max = 100,
+		step = 1,
+		largeStep = 10,
+		onValueChange,
+		disabled = false,
+		class: className = '',
+		element = $bindable<HTMLDivElement | null>(null),
+		style,
+		onkeydown: onKeyDownExternal,
+		onpointerdown: onPointerDownExternal,
+		onfocus: onFocusExternal,
+		onblur: onBlurExternal,
+		...restProps
+	}: SeparatorProps = $props();
 
-	// The props object itself, not the rest proxy (see `Button.Root`). The server makes a copy
-	// without the props named above, and `value` goes back in; a client build drops that.
-	// svelte-ignore state_referenced_locally
-	const own = props.valueOf() as SeparatorOwnProps;
-	const part = new SeparatorState(BROWSER ? own : { ...own, value });
+	let separatorRef: HTMLDivElement | null = $state(null);
+	let focused = $state(false);
+	let focusVisible = $state(false);
+	let dragging = $state(false);
+	// The value before a fold with `Enter`, thus the next `Enter` unfolds to the same place.
+	let valueBeforeFold: number | null = null;
 
-	// The client renders the element without a spread; the server renders the same attributes
-	// with one. A client build drops the server copy.
-	const render = BROWSER ? clientSeparator : serverSeparator;
+	const movable = $derived(value !== undefined);
+	const hasRole = $derived(movable || !decorative);
+	const clamped = $derived(value === undefined ? undefined : clamp(value));
+
+	watchFocusVisible({
+		isFocused: () => focused,
+		element: () => separatorRef,
+		set: (visible) => (focusVisible = visible)
+	});
+
+	$effect(() => {
+		element = separatorRef;
+		return () => {
+			element = null;
+		};
+	});
+
+	function clamp(next: number) {
+		return Math.min(max, Math.max(min, next));
+	}
+
+	function setValue(next: number) {
+		const bounded = clamp(next);
+		if (bounded === value) return;
+		value = bounded;
+		onValueChange?.(bounded);
+	}
+
+	function isRtl() {
+		return separatorRef ? getComputedStyle(separatorRef).direction === 'rtl' : false;
+	}
+
+	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		onKeyDownExternal?.(event);
+		if (event.defaultPrevented || !movable || disabled || clamped === undefined) return;
+		// A vertical line splits left from right: the horizontal arrows move it. A horizontal
+		// line splits top from bottom: the vertical arrows move it.
+		const vertical = orientation === 'vertical';
+		const forward = vertical ? 'ArrowRight' : 'ArrowDown';
+		const backward = vertical ? 'ArrowLeft' : 'ArrowUp';
+		// On a right-to-left page the pane before a vertical line is on the right: the arrows flip.
+		const sign = vertical && isRtl() ? -1 : 1;
+		const amount = event.shiftKey ? largeStep : step;
+		let next: number | null = null;
+		if (event.key === forward) next = clamped + amount * sign;
+		else if (event.key === backward) next = clamped - amount * sign;
+		else if (event.key === 'Home') next = min;
+		else if (event.key === 'End') next = max;
+		else if (event.key === 'Enter') {
+			if (clamped > min) {
+				valueBeforeFold = clamped;
+				next = min;
+			} else {
+				next = valueBeforeFold ?? max;
+				valueBeforeFold = null;
+			}
+		}
+		if (next === null) return;
+		event.preventDefault();
+		setValue(next);
+	}
+
+	/**
+	 * The value units of one pixel of pointer travel along the axis. The controlled pane is the
+	 * true scale: its size matches the value, so the line follows the pointer one to one and
+	 * `min`/`max` only clamp. Spreading the parent over `[min, max]` instead lags the pointer
+	 * whenever the range is narrower than the parent. Without a pane to measure, fall back to that.
+	 */
+	function valuePerPixel(parent: HTMLElement, vertical: boolean, startValue: number) {
+		const controls = restProps['aria-controls'];
+		const pane = controls ? document.getElementById(controls) : null;
+		if (pane && startValue > 0) {
+			const paneRect = pane.getBoundingClientRect();
+			const paneSize = vertical ? paneRect.width : paneRect.height;
+			if (paneSize > 0) return startValue / paneSize;
+		}
+		const rect = parent.getBoundingClientRect();
+		const size = vertical ? rect.width : rect.height;
+		return size > 0 ? (max - min) / size : null;
+	}
+
+	function handlePointerDown(
+		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
+	) {
+		onPointerDownExternal?.(event);
+		trackInteractionModality(event, separatorRef);
+		focusVisible = false;
+		if (event.defaultPrevented || !movable || disabled || clamped === undefined) return;
+		if (event.button !== 0) return;
+		const node = event.currentTarget;
+		const parent = node.parentElement;
+		if (!parent) return;
+		event.preventDefault();
+		node.focus();
+		const vertical = orientation === 'vertical';
+		const sign = vertical && isRtl() ? -1 : 1;
+		const startValue = clamped;
+		const perPixel = valuePerPixel(parent, vertical, startValue);
+		if (perPixel === null) return;
+		const start = vertical ? event.clientX : event.clientY;
+		const pointerId = event.pointerId;
+		// The capture keeps the events on the splitter when the pointer runs ahead of it. The
+		// window listeners work without it, thus a pointer the browser does not know is no error.
+		try {
+			node.setPointerCapture(pointerId);
+		} catch {
+			// See above.
+		}
+		dragging = true;
+
+		const handleMove = (moveEvent: PointerEvent) => {
+			if (moveEvent.pointerId !== pointerId) return;
+			const position = vertical ? moveEvent.clientX : moveEvent.clientY;
+			setValue(startValue + (position - start) * sign * perPixel);
+		};
+		const handleUp = (upEvent: PointerEvent) => {
+			if (upEvent.pointerId !== pointerId) return;
+			dragging = false;
+			if (node.hasPointerCapture(pointerId)) node.releasePointerCapture(pointerId);
+			window.removeEventListener('pointermove', handleMove);
+			window.removeEventListener('pointerup', handleUp);
+			window.removeEventListener('pointercancel', handleUp);
+		};
+		window.addEventListener('pointermove', handleMove);
+		window.addEventListener('pointerup', handleUp);
+		window.addEventListener('pointercancel', handleUp);
+	}
+
+	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		onFocusExternal?.(event);
+		focused = true;
+		focusVisible = shouldShowFocusVisible(separatorRef);
+	}
+
+	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		onBlurExternal?.(event);
+		focused = false;
+		focusVisible = false;
+	}
+
+	// The browser must not turn the drag into a scroll before the splitter claims it.
+	const inlineStyle = $derived(
+		[movable ? 'touch-action: none;' : '', style ?? ''].filter(Boolean).join(' ') || undefined
+	);
 </script>
 
 <!-- A window splitter is a separator with a tab stop, as the pattern says: the arrow keys move
      it, thus it must take the focus. -->
-{#snippet clientSeparator(part: SeparatorState)}
-	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-	<div
-		role="separator"
-		data-separator-root="true"
-		data-orientation="horizontal"
-		onkeydown={handleEvent}
-		onpointerdown={handleEvent}
-		onfocusin={handleEvent}
-		onfocusout={handleEvent}
-	>
-		{@render clientSync(part)}
-	</div>
-{/snippet}
-
-{#snippet serverSeparator(part: SeparatorState)}
-	<div {...serverAttributes(part)}>{@render serverSync(part)}</div>
-{/snippet}
-
-{@render render(part)}
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div
+	{...restProps}
+	bind:this={separatorRef}
+	role={hasRole ? 'separator' : 'none'}
+	aria-orientation={hasRole && orientation === 'vertical' ? 'vertical' : undefined}
+	aria-valuenow={clamped}
+	aria-valuemin={movable ? min : undefined}
+	aria-valuemax={movable ? max : undefined}
+	aria-disabled={movable && disabled ? 'true' : undefined}
+	tabindex={movable ? 0 : undefined}
+	class={className}
+	style={inlineStyle}
+	data-separator-root="true"
+	data-orientation={orientation}
+	data-decorative={(decorative && !movable) || undefined}
+	data-movable={movable || undefined}
+	data-disabled={(movable && disabled) || undefined}
+	data-dragging={dragging || undefined}
+	data-focused={focused || undefined}
+	data-focus-visible={focusVisible || undefined}
+	onkeydown={handleKeyDown}
+	onpointerdown={handlePointerDown}
+	onfocus={handleFocus}
+	onblur={handleBlur}
+></div>
