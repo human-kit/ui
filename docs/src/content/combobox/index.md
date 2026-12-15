@@ -74,6 +74,7 @@ Set `pending` on `ComboBox.Root` to show the state of an asynchronous request. T
 - The DOM focus stays in the input. The arrow keys move a virtual focus through the options with `aria-activedescendant`.
 - The list has `role="listbox"`. Each option has `role="option"` with `aria-selected`.
 - The `Enter` key selects the option with the virtual focus. The `Escape` key closes the popover. When the user types, the component filters the list.
+- A press outside the input and the list closes the list. The list is not modal, thus the press also activates the element under it, for example a submit button.
 - If there is no label that the user sees, give `ComboBox.Root` or `ComboBox.Input` an `aria-label` or an `aria-labelledby` attribute.
 
 ## API reference

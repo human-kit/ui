@@ -122,9 +122,14 @@ describe('Menu checkable items', () => {
 			await expect.element(screen.getByTestId('rulers')).toHaveTextContent('true');
 			expect(item('Show rulers').getAttribute('aria-checked')).toBe('true');
 
-			// The menu is open and not modal: the outside button also closes it. Read the state
-			// again after the menu opens.
-			await screen.getByRole('button', { name: 'Toggle rulers outside' }).click();
+			// The first press on the outside button only closes the menu: the press that closes a
+			// menu does not act under it. The second press toggles. Read the state again after
+			// the menu opens.
+			const outside = screen.getByRole('button', { name: 'Toggle rulers outside' });
+			await outside.click();
+			await expect.poll(() => queryOpenMenus().length).toBe(0);
+			await expect.element(screen.getByTestId('rulers')).toHaveTextContent('true');
+			await outside.click();
 			await expect.element(screen.getByTestId('rulers')).toHaveTextContent('false');
 			await open(screen);
 			expect(item('Show rulers').getAttribute('aria-checked')).toBe('false');

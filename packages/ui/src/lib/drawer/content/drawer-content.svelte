@@ -504,9 +504,8 @@
 
 	/** Outside presses only dismiss the topmost layer of the whole stack. */
 	function closeIfTopmost(event: MouseEvent) {
-		if (layerId && isTopmostLayer(layerId)) {
-			close('outside-press', event);
-		}
+		if (!layerId || !isTopmostLayer(layerId)) return false;
+		close('outside-press', event);
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -585,7 +584,9 @@
 	use:clickOutside={{
 		handler: closeIfTopmost,
 		enabled: isOpen && ctx.shouldCloseOnInteractOutside,
-		ignore: [ctx.triggerRef]
+		ignore: [ctx.triggerRef],
+		// A non-modal drawer lets the user operate the page, thus the press goes through.
+		consumePress: ctx.modal !== false
 	}}
 	use:focusTrap={{ enabled: shouldTrapFocus, initialFocus }}
 	use:scrollLock={shouldLockScroll}

@@ -63,6 +63,7 @@ Put a `Dialog.Root` in the content of a different dialog to make a stack. The co
 - The focus stays in the open dialog. Assistive technology does not read the content outside the dialog.
 - While a modal dialog is open, the body does not scroll.
 - The `Escape` key closes the top dialog. When a dialog closes, the focus goes back to the trigger.
+- A press outside the dialog, for example on `Dialog.Overlay`, closes it and does nothing more. The press does not activate the element under it after the overlay goes away.
 
 ## API reference
 

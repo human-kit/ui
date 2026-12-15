@@ -89,17 +89,16 @@
 		return () => presence?.setMotionTarget(null);
 	});
 
-	function close(reason: 'escape-key' | 'outside-press' | 'imperative-action', event?: Event) {
-		dialogCtx.close(reason, event);
+	function isTopmost() {
+		return dialogId !== null && isTopmostDialog(dialogId);
 	}
 
 	/**
-	 * Wrapper for close that only executes if this is the topmost dialog.
+	 * Closes on an outside press only if this is the topmost dialog. `false` tells
+	 * `clickOutside` that nothing closed, so the press keeps its `click`.
 	 */
 	function closeIfTopmost(event: MouseEvent) {
-		if (dialogId && isTopmostDialog(dialogId)) {
-			close('outside-press', event);
-		}
+		return isTopmost() && dialogCtx.close('outside-press', event);
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -109,9 +108,9 @@
 		if (event.key === 'Escape' && isOpen && shouldCloseOnEscape) {
 			// Only handle if this is the topmost dismissable layer (a popover or menu
 			// opened inside the dialog sits above it in the unified layer stack).
-			if (dialogId && isTopmostDialog(dialogId)) {
+			if (isTopmost()) {
 				event.preventDefault();
-				close('escape-key', event);
+				dialogCtx.close('escape-key', event);
 			}
 		}
 	}
@@ -121,7 +120,7 @@
 	onMount(() => {
 		if (!browser) return;
 		// Register this dialog in the stack
-		const { id, level } = pushDialog(() => close('imperative-action'));
+		const { id, level } = pushDialog(() => dialogCtx.close('imperative-action'));
 		dialogId = id;
 		dialogLevel = level;
 		// Share level with overlay via context

@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
 	import { longPress, LONG_PRESS_DELAY_MS } from '../../primitives/long-press.js';
+	import { consumeDismissPress } from '../../primitives/click-outside.js';
 	import { useMenuContext } from '../root/context.js';
 
 	/**
@@ -142,6 +143,8 @@
 		// on touch this same press is the start of the long press that opens it.
 		if (event.pointerType === 'mouse' && event.button === 0 && ctx.isOpen) {
 			ctx.close('outside-press', event);
+			// Like any outside press, it closes the menu and does nothing else.
+			consumeDismissPress(event);
 		}
 		onPointerDownExternal?.(event);
 	}
