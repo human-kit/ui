@@ -1,5 +1,11 @@
 # @human-kit/ui
 
+## 1.18.1
+
+### Patch Changes
+
+- [#255](https://github.com/human-kit/ui/pull/255) [`63ae5b3`](https://github.com/human-kit/ui/commit/63ae5b34e0fccb85cdc2498dbb5b5e6629e3ceaf) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Sortable and Kanban: an item or a list without a shift now carries `--sortable-shift` or `--sortable-list-shift` of `0px`. Before, a Sortable inside an item or a list got the shift of its parent. Thus the cards of a Kanban column that makes room for a column moved out of their column.
+
 ## 1.18.0
 
 ### Minor Changes
