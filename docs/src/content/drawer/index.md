@@ -140,6 +140,8 @@ With `modal={false}`, the focus does not stay in the panel, the page scrolls, an
 
 In this mode, do not use `Drawer.Overlay`. A backdrop says "obey me first", and this is the opposite of the function of a non-modal panel. Use `shouldCloseOnInteractOutside={false}` with it. Thus the page that the user operates does not close the panel that the user opened for that work.
 
+In the two other modes, a press outside the drawer closes it and does nothing more. The press does not activate the element under it. With `modal={false}`, a press outside that closes the drawer also activates the element under it.
+
 `modal="trap-focus"` is between the two modes. The focus stays in the panel, but the page scrolls and assistive technology reads it.
 
 ## Swipe to open

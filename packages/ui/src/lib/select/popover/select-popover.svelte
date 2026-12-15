@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { Popover } from '../../popover/index.js';
-	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
+	import {
+		setOutsidePressConsumption,
+		type PopoverOpenChangeDetails
+	} from '../../popover/root/context.js';
 	import { containWheel } from '../../primitives/contain-wheel.js';
 	import { useSelectContext, type SelectCloseReason } from '../root/context.js';
 	import type { ComponentProps, Snippet } from 'svelte';
@@ -30,6 +33,7 @@
 	}: SelectPopoverProps = $props();
 
 	const ctx = useSelectContext('Select.Popover');
+	setOutsidePressConsumption();
 
 	const POPOVER_TO_SELECT_REASON: Record<string, SelectCloseReason> = {
 		'escape-key': 'escape-key',

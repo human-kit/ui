@@ -36,6 +36,7 @@
 	import { Portal } from '../../portal/index.js';
 	import {
 		getPopoverContext,
+		takeOutsidePressConsumption,
 		type PopoverOpenChangeDetails,
 		type PopoverCloseReason
 	} from '../root/context.js';
@@ -141,6 +142,7 @@
 	const isModal = $derived(!nonModal);
 	const shouldCloseOnBlurResolved = $derived(shouldCloseOnBlur ?? nonModal);
 	const closesOnInteractOutside = $derived(shouldCloseOnInteractOutside ?? true);
+	const consumesPress = takeOutsidePressConsumption();
 
 	let popoverRef: HTMLElement | undefined = $state();
 
@@ -419,15 +421,19 @@
 		}}
 		use:clickOutside={{
 			handler: (event) => {
-				if (!isTopmost()) return;
+				if (!isTopmost()) return false;
 				// No preventDefault: the outside press must keep its native behavior
 				// (focusing the clicked element, placing the caret, starting a text
 				// selection) — suppressing it left the first click on an outside
 				// input closing the popover without ever focusing the input.
+				// `clickOutside` takes only the `click` of the press.
 				close('outside-press', event);
 			},
 			enabled: isOpen && closesOnInteractOutside,
-			ignore: [triggerRef]
+			ignore: [triggerRef],
+			// A non-modal popover lets the user operate the page, thus its press goes through.
+			// A select list closes like a native select and takes the press all the same.
+			consumePress: isModal || consumesPress
 		}}
 		use:modalActions.focusTrap={{ enabled: isOpen && isModal, restoreFocus: false, initialFocus }}
 		use:modalActions.scrollLock={(isOpen || presence.isExiting) && isModal}

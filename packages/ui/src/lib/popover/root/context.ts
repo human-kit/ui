@@ -45,6 +45,22 @@ export type PopoverContext = {
 };
 
 const POPOVER_CONTEXT_KEY = Symbol('popover');
+const CONSUMES_PRESS_KEY = Symbol('popover-consumes-press');
+
+/**
+ * Makes the `Popover.Content` below take the press that dismisses it, also when it is non-modal.
+ * A select list closes like a native select: the press that closes it does nothing else.
+ */
+export function setOutsidePressConsumption() {
+	setContext(CONSUMES_PRESS_KEY, true);
+}
+
+/** Reads the flag of `setOutsidePressConsumption` and clears it for the panels inside. */
+export function takeOutsidePressConsumption(): boolean {
+	const value = getContext<boolean>(CONSUMES_PRESS_KEY) === true;
+	if (value) setContext(CONSUMES_PRESS_KEY, false);
+	return value;
+}
 
 export function setPopoverContext(ctx: PopoverContext) {
 	setContext(POPOVER_CONTEXT_KEY, ctx);

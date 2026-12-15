@@ -4,13 +4,85 @@
  */
 
 export type ClickOutsideOptions = {
-	/** Callback when clicking outside. */
-	handler: (event: MouseEvent) => void;
+	/**
+	 * Callback when clicking outside. Return `false` when the press did not dismiss anything, so
+	 * that its `click` still reaches the element under the pointer.
+	 */
+	handler: (event: MouseEvent) => void | boolean;
 	/** Whether the listener is enabled. */
 	enabled?: boolean;
 	/** Elements to ignore (clicks on these won't trigger). */
 	ignore?: (HTMLElement | null)[];
+	/**
+	 * Whether the press that dismisses also loses its `click`, so it does not activate what is under
+	 * the pointer. Set `false` for a surface that lets the user operate the page around it.
+	 * @default true
+	 */
+	consumePress?: boolean;
 };
+
+// A press outside an overlay closes it on `mousedown`, but the `click` of the same press comes
+// later and lands on what is under the pointer: a link under a menu navigated. On touch, the
+// browser fires `mousedown` only after the finger lifts, so that `click` follows at once. The
+// guard below takes the `click` of the dismissing press only, once. It ends at that `click`, one
+// frame after the press ends or is cancelled, or at the next press, so a drag or a scroll leaves
+// nothing behind.
+// The distance between the start of the press and its `click`; further away, it is a drag.
+const PRESS_SLOP_PX = 24;
+let lastDown: PointerEvent | undefined;
+// The event that dismissed, and the `pointerdown` of its press when there is one.
+let guard: MouseEvent | null = null;
+let guardDown: PointerEvent | undefined;
+
+function onPress(event: Event) {
+	const { type, pointerId, pointerType, clientX, clientY, detail } = event as PointerEvent;
+	// A new press ends the guard of an earlier one, for example one whose `mouseup` got lost.
+	if (type === 'pointerdown') {
+		lastDown = event as PointerEvent;
+		guard = null;
+	}
+	const pressed = guard;
+	if (!pressed) return;
+	if (type === 'click') {
+		guard = null;
+		// A `click` with `detail` 0 comes from the keyboard, not from a press. Some browsers give
+		// the `click` of a touch a different pointer type: then only the position can tell.
+		if (
+			detail &&
+			Math.hypot(clientX - pressed.clientX, clientY - pressed.clientY) <= PRESS_SLOP_PX &&
+			(pointerType !== guardDown?.pointerType || pointerId === guardDown.pointerId)
+		) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	} else {
+		// The end of the press (`pointerup`, `mouseup`) or its cancel. A cancelled press has no
+		// `click`, and a new press clears the guard anyway, so one frame later is soon enough.
+		requestAnimationFrame(() => {
+			if (guard === pressed) guard = null;
+		});
+	}
+}
+
+// Installs the listeners once: the first call replaces the function with a no-op.
+let trackPresses = () => {
+	trackPresses = () => {};
+	for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'mouseup', 'click']) {
+		document.addEventListener(type, onPress, true);
+	}
+};
+
+/**
+ * Takes the `click` of the press that `event` starts or continues (a `pointerdown` or a
+ * `mousedown`), so that a press that dismisses an overlay does not also activate what is under it.
+ * A browser without pointer events gives only the `mousedown`: then the position alone tells.
+ */
+export function consumeDismissPress(event: MouseEvent) {
+	trackPresses();
+	// On touch the `mousedown` comes after the finger lifts, but well inside a second.
+	guard = event;
+	guardDown = lastDown && event.timeStamp - lastDown.timeStamp < 1000 ? lastDown : undefined;
+}
 
 /**
  * Selector matching every portalled dismissable surface the library renders
@@ -36,16 +108,14 @@ export const TOP_LAYER_SELECTOR =
  * open, so those clicks must still dismiss, exactly like clicking the page.
  */
 export function isTargetInTopLayerAbove(node: Node, target: Node): boolean {
-	if (!(target instanceof Element)) return false;
-
-	const topLayerElement = target.closest(TOP_LAYER_SELECTOR);
-	if (topLayerElement === null) return false;
-
-	return (node.compareDocumentPosition(topLayerElement) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+	const layer = target instanceof Element ? target.closest(TOP_LAYER_SELECTOR) : null;
+	return !!layer && (node.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
 
 /**
  * Svelte action that detects clicks outside of an element.
+ *
+ * By default the `click` of the dismissing press is consumed (see `consumePress`).
  *
  * @example
  * ```svelte
@@ -55,42 +125,33 @@ export function isTargetInTopLayerAbove(node: Node, target: Node): boolean {
  * ```
  */
 export function clickOutside(node: HTMLElement, options: ClickOutsideOptions) {
-	let { handler, enabled = true, ignore = [] } = options;
+	trackPresses();
 
+	// The listener stays for the life of the node and reads the options at each press, thus an
+	// update needs no listener change.
 	function handleClick(event: MouseEvent) {
-		if (!enabled) return;
-
+		const { handler, enabled = true, ignore, consumePress = true } = options;
 		const target = event.target as Node;
 
-		if (node.contains(target)) return;
-
-		for (const el of ignore) {
-			if (el && el.contains(target)) return;
+		if (
+			!enabled ||
+			node.contains(target) ||
+			ignore?.some((el) => el?.contains(target)) ||
+			// Don't trigger if clicking on a top-layer element stacked above this node
+			// (a nested popover/dialog/menu). An enclosing ancestor overlay still dismisses.
+			isTargetInTopLayerAbove(node, target)
+		) {
+			return;
 		}
 
-		// Don't trigger if clicking on a top-layer element stacked above this node
-		// (a nested popover/dialog/menu). An enclosing ancestor overlay still dismisses.
-		if (isTargetInTopLayerAbove(node, target)) return;
-
-		handler(event);
+		if (handler(event) !== false && consumePress) consumeDismissPress(event);
 	}
 
-	if (enabled) {
-		document.addEventListener('mousedown', handleClick, true);
-	}
+	document.addEventListener('mousedown', handleClick, true);
 
 	return {
 		update(newOptions: ClickOutsideOptions) {
-			const wasEnabled = enabled;
-			handler = newOptions.handler;
-			enabled = newOptions.enabled ?? true;
-			ignore = newOptions.ignore ?? [];
-
-			if (enabled && !wasEnabled) {
-				document.addEventListener('mousedown', handleClick, true);
-			} else if (!enabled && wasEnabled) {
-				document.removeEventListener('mousedown', handleClick, true);
-			}
+			options = newOptions;
 		},
 		destroy() {
 			document.removeEventListener('mousedown', handleClick, true);

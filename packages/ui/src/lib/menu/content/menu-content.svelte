@@ -368,7 +368,7 @@
 			}}
 			use:clickOutside={{
 				handler: (event) => {
-					if (!isTopmost()) return;
+					if (!isTopmost()) return false;
 					// A press inside an ancestor menu of the chain (its panel or its trigger)
 					// dismisses only this submenu — the user is still interacting with the
 					// menu system, so closing the whole chain (and re-toggling the root
@@ -382,12 +382,14 @@
 							ancestor.triggerRef?.contains(target) || target === ancestor.triggerRef;
 						if (inContent || inTrigger) {
 							ctx.close('outside-press', event);
-							return;
+							// The press stays in the menu system: it also acts on the item under it.
+							return false;
 						}
 						ancestor = ancestor.parent;
 					}
 					// No preventDefault: the outside press keeps its native behavior
-					// (focusing the clicked element, placing the caret).
+					// (focusing the clicked element, placing the caret). `clickOutside` takes
+					// only its `click`, so the press does not also activate what is under it.
 					closeChainOutward('outside-press', event);
 				},
 				enabled: isOpen && shouldCloseOnInteractOutside,
