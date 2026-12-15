@@ -1,5 +1,6 @@
 <script module lang="ts">
 	import { dev } from '../../internal/environment.js';
+	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 
 	let warnedMissingAccessibleName = false;
 
@@ -549,8 +550,15 @@
 	}
 
 	// One listener for the table: a body cell used to carry its own, and a table draws thousands.
+	trackDoublePresses();
+
+	// Two quick taps on adjacent rows reach the second row as one double click: the row acts
+	// only when both presses landed on it.
 	function handleDoubleClick(event: MouseEvent) {
-		if (event.target instanceof Element) ctx.pressRowFromDoubleClick(event.target);
+		if (!(event.target instanceof Element)) return;
+		const row = event.target.closest('tr');
+		if (row && !isSameTargetDoublePress(row)) return;
+		ctx.pressRowFromDoubleClick(event.target);
 	}
 </script>
 

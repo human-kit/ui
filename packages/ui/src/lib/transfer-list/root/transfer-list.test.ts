@@ -56,6 +56,20 @@ async function shiftClick(side: 'source' | 'target', name: string) {
 	await userEvent.keyboard('{/Shift}');
 }
 
+/** A tap as Chrome on Android sends it: a touch press and its release, with no movement. */
+function tap(element: Element, clientX: number, clientY: number) {
+	const init = {
+		bubbles: true,
+		clientX,
+		clientY,
+		pointerId: 31,
+		pointerType: 'touch',
+		isPrimary: true
+	};
+	element.dispatchEvent(new PointerEvent('pointerdown', init));
+	element.dispatchEvent(new PointerEvent('pointerup', init));
+}
+
 describe('TransferList', () => {
 	describe('moving', () => {
 		it('starts with everything on the source side', async () => {
@@ -114,6 +128,33 @@ describe('TransferList', () => {
 			await userEvent.dblClick(option('source', 'Cherry'));
 
 			expect(labels('target')).toEqual(['Cherry']);
+		});
+
+		it('does not move a row when the two taps of a double click landed on different rows', async () => {
+			render(TransferListTest);
+			const banana = option('source', 'Banana');
+			const cherry = option('source', 'Cherry');
+
+			// Chrome on Android merges two quick taps on adjacent rows into one double click on
+			// the second row.
+			tap(banana, 40, 10);
+			tap(cherry, 40, 40);
+			cherry.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			expect(labels('target')).toEqual([]);
+			expect(labels('source')).toEqual(['Apple', 'Banana', 'Cherry', 'Grape', 'Orange']);
+		});
+
+		it('moves a row when both taps of a double click landed on it', async () => {
+			render(TransferListTest);
+			const cherry = option('source', 'Cherry');
+
+			tap(cherry, 40, 40);
+			tap(cherry, 42, 41);
+			cherry.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+			await expect.poll(() => labels('target')).toEqual(['Cherry']);
 		});
 
 		it('clears the selection after a move, so the return trip is not one stray click', async () => {
