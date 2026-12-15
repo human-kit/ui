@@ -107,6 +107,20 @@ export function containsPoint(rect: SortableRect, point: SortablePoint): boolean
 	);
 }
 
+/** The area that two rects share: 0 when they do not touch. */
+export function getOverlapArea(a: SortableRect, b: SortableRect): number {
+	const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+	const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+	return width > 0 && height > 0 ? width * height : 0;
+}
+
+/** The distance from a point to the nearest edge of a rect: 0 when the point is inside. */
+export function getRectDistance(rect: SortableRect, point: SortablePoint): number {
+	const dx = Math.max(rect.left - point.x, 0, point.x - rect.right);
+	const dy = Math.max(rect.top - point.y, 0, point.y - rect.bottom);
+	return Math.hypot(dx, dy);
+}
+
 /**
  * The scroll speed near an edge, in pixels per frame: 0 outside the edge zone, and more as the
  * pointer comes nearer to the edge. A pointer past the edge scrolls at the full speed.

@@ -44,11 +44,13 @@
 - In a keyboard drag, `--sortable-drag-x` and `--sortable-drag-y` on the item give the distance to its target.
 - A mouse or a pen must move 5 pixels before a drag starts (`dragThreshold`). A shorter press is a click.
 - A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once. A handle with `delayTouch` waits as an item does.
-- In nested lists, a press on an inner item starts the drag of that item, not of the item around it. A list that refuses the item gives the pointer to the list around it that takes it.
+- In nested lists, a press on an inner item starts the drag of that item, not of the item around it. A list that refuses the item gives the item to the list around it that takes it.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
-- Near an edge, the nearest container under the pointer scrolls, and then the window (`autoScroll`). Only containers around the lists or the item scroll.
+- The item aims, not the pointer. The target list is the list that the item covers most, and the center of the item gives the position. The target stays in its list until a different list covers clearly more of the item.
+- An item over no list, for example in the gap between two lists, aims at the nearest list. This occurs only inside the area of the lists.
+- Near an edge, the nearest container under the center of the item scrolls, and then the window (`autoScroll`). Only containers around the lists or the item scroll.
 - `Escape` cancels a pointer drag. The item stays at its first position.
-- A release outside the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.
+- A release with the item outside the area of the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.
 - At the place of the item, a drop moves nothing. The indicator does not show, and no item has a shift.
 - `haptics` gives a short vibration at a touch pick-up. It is off by default.
 - The component sets no motion. `onDragEnd` and `onMove` come before the page changes, thus you can measure the items for an animation of your own.

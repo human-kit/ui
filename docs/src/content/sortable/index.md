@@ -89,7 +89,7 @@ For a state that you hold yourself, give `controlledItems` to the root. The comp
 
 ## Two connected lists
 
-A drag can go from one list to a different list in the same root. The list under the pointer shows `data-drop-target`. The items of the first list close the place of the item, and the items of the target list open a place for it. The target list grows by `--sortable-list-shift`.
+A drag can go from one list to a different list in the same root. The list under the item shows `data-drop-target`. The items of the first list close the place of the item, and the items of the target list open a place for it. The target list grows by `--sortable-list-shift`.
 
 <Demo source={connectedSource}><Connected /></Demo>
 
@@ -113,7 +113,7 @@ A list can refuse an item:
 - `maxItems` is the most items that the list holds. A full list refuses a new item, and it shows `data-full`.
 - `disabled` on a list stops the drag of its items, and the list takes no item.
 
-A list always takes its own items back. A list under the pointer that refuses the item shows `data-over` without `data-drop-target`. A `disabled` item stays in the tab order, but it does not move.
+A list always takes its own items back. A list under the item that refuses it shows `data-over` without `data-drop-target`. A `disabled` item stays in the tab order, but it does not move.
 
 <Demo source={constrainedSource}><Constrained /></Demo>
 
@@ -175,7 +175,8 @@ The part is a separate import. A page that does not use it does not load its cod
 A list can be in an item of a different list, for example the cards of a column in a board of columns. Keep the two kinds apart with `type` and `accepts`. The outer list takes only the outer items, and each inner list takes only the inner items.
 
 - A press on an inner item starts the drag of that item, not of the outer item around it.
-- A list under the pointer that refuses the item gives the pointer to the list around it that takes it. Thus a column that moves over the cards of a different column still finds its place on the board.
+- A list under the item that refuses it gives the item to the list around it that takes it. Thus a column that moves over the cards of a different column still finds its place on the board.
+- An inner list under the item wins over the list around it.
 
 [Kanban](/docs/kanban) is a board with this composition.
 
@@ -188,9 +189,12 @@ The component uses pointer events. It does not use the native drag of the browse
 - A handle has `touch-action: none`, thus a drag from it starts at once. Give `delayTouch` to a large handle, for example the header of a column. A finger then waits for the touch delay on it, and a swipe on it scrolls the page.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
-- Near an edge, the nearest container under the pointer scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. Set `autoScroll` to `false` to stop it.
+- The item aims, not the pointer. The target list is the list that the item covers most. The center of the item gives the position in that list. Thus a card that you hold at its edge goes to the column that holds most of it.
+- The target stays in its list until a different list covers clearly more of the item. Thus the target does not jump between two lists that cover the item equally.
+- An item over no list, for example in the gap between two columns or under a short column, aims at the nearest list. This occurs only inside the area of the lists.
+- Near an edge, the nearest container under the center of the item scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. Set `autoScroll` to `false` to stop it.
 - `Escape` cancels a pointer drag, and the item stays at its first position.
-- A release outside the lists, or over a list that refuses the item, also cancels the drag. The item stays at its place and takes the focus back, and `onDragEnd` gives `outcome: 'cancel'`.
+- A release with the item outside the area of the lists, or over a list that refuses the item, also cancels the drag. The item stays at its place and takes the focus back, and `onDragEnd` gives `outcome: 'cancel'`.
 - Set `haptics` for a short vibration when a finger picks up an item. It is off by default. A browser without the Vibration API ignores it, and some browsers vibrate only after a first tap on the page.
 
 ## Style

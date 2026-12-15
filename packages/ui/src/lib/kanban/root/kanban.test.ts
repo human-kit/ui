@@ -13,6 +13,7 @@ import {
 	liveRegionText,
 	queryTestId,
 	startDrag,
+	startDragAt,
 	wait
 } from '../../test-utils/sortable.js';
 import type { SortableRootContext } from '../../sortable/root/context.js';
@@ -85,6 +86,25 @@ describe('Kanban cards', () => {
 
 		expect(byTestId('count-done').textContent).toBe('2');
 		expect(byTestId('count-todo').textContent).toBe('2');
+	});
+
+	it('moves a card grabbed at its edge to the column that holds most of it', async () => {
+		render(KanbanTest);
+
+		const card = byTestId('card-a');
+		const { width } = card.getBoundingClientRect();
+		const doing = byTestId('list-doing').getBoundingClientRect();
+		const d = byTestId('card-d').getBoundingClientRect();
+		// 90% of the card over Doing, with its middle below the middle of Delta. The pointer stays
+		// 8 pixels from the left edge of the card, out of the column.
+		const corner = { x: doing.left - width * 0.1, y: d.top + d.height * 0.25 };
+		await startDragAt(card, { x: 8, y: 20 }, corner);
+		expect(corner.x + 8).toBeLessThan(doing.left);
+		expect(byTestId('column-doing').getAttribute('data-drop-target')).toBe('true');
+		firePointer(card, 'pointerup', { x: corner.x + 8, y: corner.y + 20 });
+		await tick();
+
+		expect(order()).toEqual({ todo: ['b', 'c'], doing: ['d', 'a'], done: ['e'] });
 	});
 
 	it('starts no column drag from a press on a card, also without a header', async () => {

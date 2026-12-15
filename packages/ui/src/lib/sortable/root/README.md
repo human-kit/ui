@@ -28,7 +28,7 @@ Description: Holds the drag, the keyboard and the announcements of one or more l
 
 The root shows `data-dragging` during a drag and `data-disabled` while it is disabled.
 
-A release outside the lists, or over a list that refuses the item, is a cancel. `onMove` and `onDragEnd` come before the page changes: read the positions of the items there, and again after `await tick()`, to animate a move yourself.
+The item of a pointer drag aims, not the pointer: the target is the list that the item covers most. An item over no list aims at the nearest list inside the area of the lists. A release with the item outside that area, or over a list that refuses the item, is a cancel. `onMove` and `onDragEnd` come before the page changes: read the positions of the items there, and again after `await tick()`, to animate a move yourself.
 
 ### Context utilities
 
