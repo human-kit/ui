@@ -11,6 +11,7 @@ import {
 	order,
 	startDrag
 } from '../../test-utils/sortable.js';
+import SortableNestedTest from './sortable-nested-test.svelte';
 import SortableTest from './sortable-test.svelte';
 
 // The items of the harness are 40px high or 80px wide, with a gap of 8px.
@@ -51,12 +52,12 @@ describe('Sortable shift', () => {
 		// The items between the place and the target move up by one step.
 		expect(shift('b')).toBe(`${-STEP}px`);
 		expect(shift('c')).toBe(`${-STEP}px`);
-		expect(shift('d')).toBe('');
+		expect(shift('d')).toBe('0px');
 		expect(shifted('b')).toBe(true);
 		expect(shifted('d')).toBe(false);
 		// The item of the drag follows the pointer, not the shift.
-		expect(shift('a')).toBe('');
-		expect(listShift('first')).toBe('');
+		expect(shift('a')).toBe('0px');
+		expect(listShift('first')).toBe('0px');
 
 		firePointer(item, 'pointerup', below(byTestId('item-c')));
 		await tick();
@@ -69,7 +70,7 @@ describe('Sortable shift', () => {
 		const item = byTestId('item-d');
 		await startDrag(item, above(byTestId('item-b')));
 
-		expect(shift('a')).toBe('');
+		expect(shift('a')).toBe('0px');
 		expect(shift('b')).toBe(`${STEP}px`);
 		expect(shift('c')).toBe(`${STEP}px`);
 		firePointer(item, 'pointerup', above(byTestId('item-b')));
@@ -86,7 +87,7 @@ describe('Sortable shift', () => {
 		// Just before the middle of the item after: the slot right after the item.
 		firePointer(item, 'pointermove', above(byTestId('item-c')));
 		await tick();
-		for (const id of ['a', 'c', 'd']) expect(shift(id)).toBe('');
+		for (const id of ['a', 'c', 'd']) expect(shift(id)).toBe('0px');
 
 		firePointer(item, 'pointerup', above(byTestId('item-c')));
 		await tick();
@@ -100,7 +101,7 @@ describe('Sortable shift', () => {
 		await startDrag(item, above(byTestId('item-y')));
 
 		for (const id of ['b', 'c', 'd']) expect(shift(id)).toBe(`${-STEP}px`);
-		expect(shift('x')).toBe('');
+		expect(shift('x')).toBe('0px');
 		expect(shift('y')).toBe(`${STEP}px`);
 		expect(listShift('first')).toBe(`${-STEP}px`);
 		expect(listShift('second')).toBe(`${STEP}px`);
@@ -123,7 +124,7 @@ describe('Sortable shift', () => {
 		firePointer(item, 'pointermove', above(byTestId('item-y')));
 		await tick();
 		for (const id of ['b', 'c', 'd', 'x', 'y']) expect(shifted(id)).toBe(false);
-		expect(listShift('second')).toBe('');
+		expect(listShift('second')).toBe('0px');
 		firePointer(item, 'pointerup', above(byTestId('item-y')));
 	});
 
@@ -134,7 +135,7 @@ describe('Sortable shift', () => {
 		await startDrag(item, center(byTestId('item-c'), 20));
 		expect(shift('b')).toBe(`${-WIDE_STEP}px`);
 		expect(shift('c')).toBe(`${-WIDE_STEP}px`);
-		expect(shift('d')).toBe('');
+		expect(shift('d')).toBe('0px');
 		firePointer(item, 'pointerup', center(byTestId('item-c'), 20));
 		unmount();
 
@@ -159,7 +160,7 @@ describe('Sortable shift', () => {
 			firePointer(item, 'pointermove', { x: point.x, y: point.y + step });
 			await tick();
 			expect(shift('b')).toBe(`${-STEP}px`);
-			expect(shift('c')).toBe('');
+			expect(shift('c')).toBe('0px');
 		}
 		firePointer(item, 'pointerup', point);
 		await tick();
@@ -175,7 +176,7 @@ describe('Sortable shift', () => {
 		await userEvent.keyboard('{Escape}');
 		await tick();
 		for (const id of ['b', 'c', 'd']) expect(shifted(id)).toBe(false);
-		expect(shift('b')).toBe('');
+		expect(shift('b')).toBe('0px');
 		expect(order().first).toEqual(['a', 'b', 'c', 'd']);
 	});
 });
@@ -193,12 +194,12 @@ describe('Sortable shift with the keyboard', () => {
 
 		await userEvent.keyboard('{ArrowDown}');
 		expect(shift('c')).toBe(`${-STEP}px`);
-		expect(shift('d')).toBe('');
+		expect(shift('d')).toBe('0px');
 		expect(dragOffset('b')).toEqual({ x: '0px', y: `${STEP}px` });
 
 		await userEvent.keyboard('{Home}');
 		expect(shift('a')).toBe(`${STEP}px`);
-		expect(shift('c')).toBe('');
+		expect(shift('c')).toBe('0px');
 		expect(dragOffset('b').y).toBe(`${-STEP}px`);
 
 		// To the end of the other list: under its last item.
@@ -218,7 +219,7 @@ describe('Sortable shift with the keyboard', () => {
 		await userEvent.keyboard('{Escape}');
 		for (const id of ['a', 'c', 'd', 'x', 'y']) expect(shifted(id)).toBe(false);
 		expect(dragOffset('b')).toEqual({ x: '', y: '' });
-		expect(listShift('second')).toBe('');
+		expect(listShift('second')).toBe('0px');
 	});
 
 	it('keeps the offset of the item until the end of onDragEnd', async () => {
@@ -233,5 +234,44 @@ describe('Sortable shift with the keyboard', () => {
 		expect(order().first).toEqual(['b', 'a', 'c', 'd']);
 		expect(dragOffset('a')).toEqual({ x: '', y: '' });
 		expect(shifted('b')).toBe(false);
+	});
+});
+
+describe('Sortable shift in a nested Sortable', () => {
+	/** The value the element uses: its own, or the value it inherits. */
+	function used(id: string, name: string): string {
+		return getComputedStyle(byTestId(id)).getPropertyValue(name).trim();
+	}
+
+	/** Drags item a before item x: item x and the second list make room for it. */
+	async function dragBeforeX() {
+		render(SortableNestedTest);
+		const item = byTestId('item-a');
+		const point = above(byTestId('item-x'));
+		await startDrag(item, point);
+		return async () => {
+			firePointer(item, 'pointerup', point);
+			await tick();
+		};
+	}
+
+	it('gives the items of a nested Sortable no shift of their parent item', async () => {
+		const drop = await dragBeforeX();
+		expect(parseFloat(shift('x'))).toBeGreaterThan(0);
+		// A custom property inherits: the nested items write their own value.
+		for (const id of ['item-p', 'item-q']) {
+			expect(used(id, '--sortable-shift')).toBe('0px');
+			expect(byTestId(id).style.getPropertyValue('--sortable-shift')).toBe('0px');
+		}
+		await drop();
+	});
+
+	it('gives the list of a nested Sortable no shift of its parent list', async () => {
+		const drop = await dragBeforeX();
+		expect(parseFloat(listShift('second'))).toBeGreaterThan(0);
+		// A custom property inherits: the nested list writes its own value.
+		expect(used('list-inner', '--sortable-list-shift')).toBe('0px');
+		expect(byTestId('list-inner').style.getPropertyValue('--sortable-list-shift')).toBe('0px');
+		await drop();
 	});
 });

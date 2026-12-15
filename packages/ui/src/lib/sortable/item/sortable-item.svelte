@@ -85,6 +85,8 @@
 		const edge = root.drag?.edge;
 		return edge?.itemId === id ? edge.side : undefined;
 	});
+	// Written as `0px` too: a custom property inherits, thus the items of a Sortable in this item
+	// would take its shift.
 	const shift = $derived(root.drag && !dragging ? root.getShift(id) : 0);
 	const isTabStop = $derived(list.activeItemId === id);
 
@@ -216,7 +218,7 @@ keys then. A list item has no interactive role, and a button inside a list break
 	data-placeholder={placeholder || undefined}
 	data-drop-position={dropPosition}
 	data-shifted={shift !== 0 || undefined}
-	style:--sortable-shift={shift ? `${shift}px` : undefined}
+	style:--sortable-shift="{shift}px"
 	data-disabled={isDisabled || undefined}
 	data-focused={focused || undefined}
 	data-focus-visible={focusVisible || undefined}

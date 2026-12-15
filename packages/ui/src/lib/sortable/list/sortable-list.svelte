@@ -181,6 +181,8 @@
 	const drag = $derived(root.drag);
 	const isOver = $derived(drag !== null && drag.overListId === id);
 	const isDropTarget = $derived(drag !== null && drag.target?.listId === id);
+	// Written as `0px` too: a custom property inherits, thus a list of a Sortable in this list
+	// would take its shift.
 	const shift = $derived(drag ? root.getListShift(id) : 0);
 	const labelledBy = $derived(ariaLabelledBy || undefined);
 </script>
@@ -200,7 +202,7 @@
 	data-drop-target={isDropTarget || undefined}
 	data-empty={registered.size === 0 || undefined}
 	data-full={(maxItems !== undefined && registered.size >= maxItems) || undefined}
-	style:--sortable-list-shift={shift ? `${shift}px` : undefined}
+	style:--sortable-list-shift="{shift}px"
 >
 	{@render children?.()}
 </div>
