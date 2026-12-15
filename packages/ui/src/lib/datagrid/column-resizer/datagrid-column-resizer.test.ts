@@ -88,6 +88,20 @@ function declaredWidth(cell: HTMLElement) {
 	return rule?.[1].match(/(?:^|;)width:([^;]*)/)?.[1];
 }
 
+/** A tap as Chrome on Android sends it: a touch press and its release, with no movement. */
+function tap(element: Element, clientX: number, clientY: number) {
+	const init = {
+		bubbles: true,
+		clientX,
+		clientY,
+		pointerId: 31,
+		pointerType: 'touch',
+		isPrimary: true
+	};
+	element.dispatchEvent(new PointerEvent('pointerdown', init));
+	element.dispatchEvent(new PointerEvent('pointerup', init));
+}
+
 describe('DataGrid.ColumnResizer', () => {
 	it('puts the handle of a column pinned to the right on its free, inline-start edge', async () => {
 		render(ColumnResizerPinnedRightTest);
@@ -483,6 +497,31 @@ describe('DataGrid.ColumnResizer', () => {
 		groupResizer.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, button: 0 }));
 
 		await expect.poll(() => readColumnWidths().group).toBeLessThan(160);
+	});
+
+	it('does not auto fit when the two taps of a double click landed on different resizers', async () => {
+		render(ColumnResizerTest);
+		const groupResizer = document.querySelector<HTMLElement>('[data-testid="group-resizer"]')!;
+		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
+		const emailWidth = readColumnWidths().email;
+
+		tap(groupResizer, 100, 10);
+		tap(emailResizer, 110, 10);
+		emailResizer.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, button: 0 }));
+
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		expect(readColumnWidths().email).toBe(emailWidth);
+	});
+
+	it('auto fits when both taps of a double click landed on the same resizer', async () => {
+		render(ColumnResizerTest);
+		const emailResizer = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
+
+		tap(emailResizer, 110, 10);
+		tap(emailResizer, 111, 12);
+		emailResizer.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, button: 0 }));
+
+		await expect.poll(() => readColumnWidths().email).toBeGreaterThan(200);
 	});
 
 	it('prioritizes auto fit on the second press of a double click instead of starting a drag', async () => {

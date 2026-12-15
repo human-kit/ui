@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { tick } from 'svelte';
+	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 	import { ListBoxItem } from '../../listbox/index.js';
 	import { useTransferListContext, useTransferListSide } from '../root/context.js';
 	import { oppositeSide } from '../root/types.js';
@@ -40,10 +41,13 @@
 	const key = $derived(ctx.getKey(item));
 	const disabled = $derived(ctx.isDisabled(key));
 
+	trackDoublePresses();
+
 	async function handleDoubleClick(
 		event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
-		if (!disabled) {
+		// Two quick taps on adjacent rows reach the second row as one double click.
+		if (!disabled && isSameTargetDoublePress(event.currentTarget)) {
 			// Captured before the move, while this row still exists.
 			const index = ctx.getItems(side).findIndex((candidate) => ctx.getKey(candidate) === key);
 			const destination = oppositeSide(side);

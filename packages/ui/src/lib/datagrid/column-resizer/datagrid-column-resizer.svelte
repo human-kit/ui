@@ -16,6 +16,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 
 	let {
 		step = 16,
@@ -69,6 +70,8 @@
 
 	const DOUBLE_PRESS_MAX_DELAY_MS = 500;
 	const DOUBLE_PRESS_MAX_DISTANCE_PX = 6;
+
+	trackDoublePresses();
 
 	// `resizingColumnId` is fine-grained `$state`; resizability and widths stay
 	// epoch-mediated (resizer registry and measured widths live in plain caches).
@@ -273,6 +276,8 @@
 		}
 		event.preventDefault();
 		event.stopPropagation();
+		// Two quick taps on two different resizers reach the second one as one double click.
+		if (element && !isSameTargetDoublePress(element)) return;
 		trackInteractionModality(event, element ?? null);
 		isFocusVisible = false;
 		autoFitColumn();

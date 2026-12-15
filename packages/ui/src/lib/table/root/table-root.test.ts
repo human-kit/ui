@@ -18,6 +18,20 @@ function getBodySecondColumnCells(container: HTMLElement) {
 	return Array.from(container.querySelectorAll<HTMLElement>('tbody [role="gridcell"]'));
 }
 
+/** A tap as Chrome on Android sends it: a touch press and its release, with no movement. */
+function tap(element: Element, clientX: number, clientY: number) {
+	const init = {
+		bubbles: true,
+		clientX,
+		clientY,
+		pointerId: 31,
+		pointerType: 'touch',
+		isPrimary: true
+	};
+	element.dispatchEvent(new PointerEvent('pointerdown', init));
+	element.dispatchEvent(new PointerEvent('pointerup', init));
+}
+
 describe('Table.Root', () => {
 	it('renders a grid with header, body and footer groups', async () => {
 		const screen = render(TableTest);
@@ -529,6 +543,41 @@ describe('Table.Root', () => {
 		await expect
 			.poll(() => document.querySelector('[data-testid="event-log"]')?.textContent)
 			.toBe('["action:danilo","selection:[\\"danilo\\"]"]');
+	});
+
+	it('does not run the row action when the two taps of a double click landed on different rows', async () => {
+		render(TableTest, {
+			selectionMode: 'multiple',
+			selectionBehavior: 'replace',
+			onRowAction: vi.fn()
+		});
+		const [firstCell, secondCell] = document.querySelectorAll<HTMLElement>(
+			'tbody [role="rowheader"]'
+		);
+
+		tap(firstCell, 40, 10);
+		tap(secondCell, 40, 40);
+		secondCell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		expect(document.querySelector('[data-testid="row-action-log"]')?.textContent).toBe('[]');
+	});
+
+	it('runs the row action when both taps of a double click landed on the same row', async () => {
+		render(TableTest, {
+			selectionMode: 'multiple',
+			selectionBehavior: 'replace',
+			onRowAction: vi.fn()
+		});
+		const [, secondCell] = document.querySelectorAll<HTMLElement>('tbody [role="rowheader"]');
+
+		tap(secondCell, 40, 40);
+		tap(secondCell, 41, 42);
+		secondCell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+		await expect
+			.poll(() => document.querySelector('[data-testid="row-action-log"]')?.textContent)
+			.not.toBe('[]');
 	});
 
 	it('selects on click and runs action on double click in replace mode with callback ordering', async () => {
