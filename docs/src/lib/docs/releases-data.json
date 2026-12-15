@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.19.0",
+		"date": "2026-12-15T19:57:30.381Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 257,
+						"prUrl": "https://github.com/human-kit/ui/pull/257",
+						"html": "<p>A press outside an open overlay that closes it now does nothing more. Before, the same press also activated the element under it: on Android, a tap outside a menu closed the menu and opened the card link under it. This applies to a mouse, a touch, and a pen, as in the native menus of desktop systems. It applies to <code>Menu</code>, the context menu of <code>Menu.ContextTrigger</code>, <code>Select</code>, <code>Popover</code>, <code>Dialog</code>, <code>Drawer</code>, and the popovers of <code>DatePicker</code>, <code>DateRangePicker</code>, and <code>TimePicker</code>. The press still moves the focus to where it lands. Only its <code>click</code> stops. A drag or a scroll that starts outside does not change, and the next press acts as usual. The <code>Escape</code> key, a <code>Tab</code> out, and a close by code do not change. A press on the trigger still closes the overlay once.</p>\n<p>The overlays that let the user operate the page do not stop the press: a <code>Popover.Content</code> with <code>nonModal</code>, a <code>Drawer</code> with <code>modal={false}</code>, and the list of a <code>ComboBox</code>. A press in a parent menu closes only its submenu, and it still activates the item that it hits.</p>\n<p>The <code>clickOutside</code> action has a new <code>consumePress</code> option, <code>true</code> by default. Its handler can return <code>false</code> when the press closed nothing.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.18.1",
-		"date": "2026-12-15T17:02:31.908Z",
+		"date": "2026-12-15T14:11:25-03:00",
 		"sections": [
 			{
 				"type": "Patch",
