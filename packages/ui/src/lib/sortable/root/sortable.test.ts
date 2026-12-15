@@ -13,6 +13,7 @@ import {
 	order,
 	queryTestId,
 	startDrag,
+	startDragAt,
 	wait
 } from '../../test-utils/sortable.js';
 import type {
@@ -322,6 +323,118 @@ describe('Sortable pointer drag', () => {
 
 		expect(onDragStart).not.toHaveBeenCalled();
 		expect(byTestId('root').getAttribute('data-disabled')).toBe('true');
+		expect(order().first).toEqual(['a', 'b', 'c', 'd']);
+	});
+});
+
+describe('Sortable aim', () => {
+	const target = () =>
+		['first', 'second'].filter((id) => byTestId(`list-${id}`).hasAttribute('data-drop-target'));
+
+	it('aims with the item, not the pointer: a card grabbed at its edge goes where it mostly is', async () => {
+		render(SortableTest);
+
+		const item = byTestId('item-a');
+		const { width } = item.getBoundingClientRect();
+		const second = byTestId('list-second').getBoundingClientRect();
+		const y = byTestId('item-y').getBoundingClientRect();
+		// 90% of the item over the second list, with its middle below the middle of Yuzu.
+		const corner = { x: second.left - width * 0.1, y: y.top + y.height * 0.25 };
+		await startDragAt(item, { x: 8, y: 20 }, corner);
+		// The pointer is not over the second list.
+		expect(corner.x + 8).toBeLessThan(second.left);
+
+		expect(target()).toEqual(['second']);
+		expect(byTestId('item-y').getAttribute('data-drop-position')).toBe('after');
+		firePointer(item, 'pointerup', { x: corner.x + 8, y: corner.y + 20 });
+		await tick();
+
+		expect(order()).toEqual({ first: ['b', 'c', 'd'], second: ['x', 'y', 'a'] });
+	});
+
+	it('aims at the nearest list from the empty space under a short list', async () => {
+		const onMove = vi.fn();
+		render(SortableTest, { onMove });
+
+		const item = byTestId('item-a');
+		const first = byTestId('list-first').getBoundingClientRect();
+		const second = byTestId('list-second').getBoundingClientRect();
+		// The item is below the second list and covers no list, but it is inside the area of the
+		// lists: the first list goes further down.
+		const corner = { x: second.left + 8, y: second.bottom + 4 };
+		await startDragAt(item, { x: 20, y: 20 }, corner);
+		expect(corner.y + 20).toBeLessThan(first.bottom);
+
+		expect(target()).toEqual(['second']);
+		firePointer(item, 'pointerup', { x: corner.x + 20, y: corner.y + 20 });
+		await tick();
+
+		expect(order()).toEqual({ first: ['b', 'c', 'd'], second: ['x', 'y', 'a'] });
+		expect(onMove).toHaveBeenCalledTimes(1);
+	});
+
+	it('aims at the nearest list from the gap between two lists', async () => {
+		render(SortableTest, { orientation: 'horizontal' });
+
+		const item = byTestId('item-a');
+		const first = byTestId('list-first').getBoundingClientRect();
+		const second = byTestId('list-second').getBoundingClientRect();
+		const { height } = item.getBoundingClientRect();
+		// The pointer and the item are in the gap, nearer to the second list.
+		const corner = { x: second.left + 8, y: second.top - height - 4 };
+		expect(corner.y).toBeGreaterThan(first.bottom);
+		await startDragAt(item, { x: 20, y: 20 }, corner);
+
+		expect(target()).toEqual(['second']);
+		firePointer(item, 'pointerup', { x: corner.x + 20, y: corner.y + 20 });
+		await tick();
+
+		expect(order()).toEqual({ first: ['b', 'c', 'd'], second: ['a', 'x', 'y'] });
+	});
+
+	it('keeps the list of the target until a different list covers clearly more of the item', async () => {
+		render(SortableTest);
+
+		const item = byTestId('item-a');
+		const { width } = item.getBoundingClientRect();
+		const first = byTestId('list-first').getBoundingClientRect();
+		const second = byTestId('list-second').getBoundingClientRect();
+		const y = byTestId('item-x').getBoundingClientRect().top;
+		// At `middle`, the two lists cover the same part of the item.
+		const middle = (first.right + second.left) / 2 - width / 2;
+		const moveTo = await startDragAt(item, { x: 20, y: 20 }, { x: middle - 30, y });
+		expect(target()).toEqual(['first']);
+
+		// A little more over the second list: the target stays.
+		await moveTo({ x: middle + 6, y });
+		expect(target()).toEqual(['first']);
+		await moveTo({ x: middle + 30, y });
+		expect(target()).toEqual(['second']);
+
+		// The same on the way back.
+		await moveTo({ x: middle - 6, y });
+		expect(target()).toEqual(['second']);
+		await moveTo({ x: middle - 30, y });
+		expect(target()).toEqual(['first']);
+
+		firePointer(item, 'pointerup', { x: middle - 10, y: y + 20 });
+		await tick();
+	});
+
+	it('shows no target for an item past the area of the lists', async () => {
+		const onMove = vi.fn();
+		render(SortableTest, { onMove });
+
+		const item = byTestId('item-a');
+		const first = byTestId('list-first').getBoundingClientRect();
+		// Under the lists, and away from them.
+		const corner = { x: first.left + 8, y: first.bottom + 40 };
+		await startDragAt(item, { x: 20, y: 20 }, corner);
+		expect(target()).toEqual([]);
+		firePointer(item, 'pointerup', { x: corner.x + 20, y: corner.y + 20 });
+		await tick();
+
+		expect(onMove).not.toHaveBeenCalled();
 		expect(order().first).toEqual(['a', 'b', 'c', 'd']);
 	});
 });

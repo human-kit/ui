@@ -236,7 +236,8 @@
 	{#if probe && context}
 		<output data-testid="probe">{JSON.stringify(probe(context))}</output>
 	{/if}
-	<button type="button" data-testid="outside">Outside</button>
+	<!-- Far enough from the lists that an item dragged onto it covers none of them. -->
+	<button type="button" data-testid="outside" style="margin-top: 48px;">Outside</button>
 	<output data-testid="order"
 		>{JSON.stringify({
 			first: first.map((entry) => entry.id),

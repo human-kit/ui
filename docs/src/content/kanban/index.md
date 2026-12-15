@@ -114,7 +114,7 @@ A drag of a column goes over the cards of the other columns. A card list refuses
 - `locked` locks a column. Its cards do not move, it takes no card, and the column does not move. It shows `data-locked`, and its header has `aria-disabled`.
 - `disabled` on a card stops its drag. `disabled` on the root stops each drag.
 
-During a card drag, the column under the pointer shows `data-over`. It also shows `data-drop-target` when it takes the card. A drop on a column that refuses the card cancels the drag.
+During a card drag, the column that the card covers most shows `data-over`. It also shows `data-drop-target` when it takes the card. A drop on a column that refuses the card cancels the drag.
 
 The render state of a column has `count`, `maxCards`, `full`, `locked`, `over` and `dropTarget`. Use it to show a count, for example "2 / 3".
 

@@ -36,11 +36,12 @@
 	} from './context.js';
 	import {
 		compareDocumentOrder,
-		containsPoint,
 		getContentRect,
 		getEdgeScrollSpeed,
 		getIndicatorGeometry,
 		getInsertionIndex,
+		getOverlapArea,
+		getRectDistance,
 		isTextEntryTarget,
 		type SortablePoint,
 		type SortableRect
@@ -159,6 +160,16 @@
 		gap: number;
 		scroll: SortablePoint;
 		items: Array<{ id: SortableKey; rect: SortableRect }>;
+		/** The lists inside this list. */
+		inner: MeasuredList[];
+		/**
+		 * Whether the item of a pointer drag can aim at this list. A list that refuses the item
+		 * but holds a list that takes it is only a frame, for example a board for a card. A list
+		 * that refuses the item inside a list that takes it gives the item to the list around it.
+		 */
+		aims: boolean;
+		/** The area that the item of the drag covers, at the last move. */
+		overlap: number;
 	};
 
 	// The rects of the drag, from the pick-up. Not reactive: `drag` is the reactive part.
@@ -800,9 +811,21 @@
 				accepts: canDropInto(list, located),
 				gap: parseFloat(horizontal ? style.columnGap : style.rowGap) || 0,
 				scroll: { x: node.scrollLeft, y: node.scrollTop },
-				items
+				items,
+				inner: [] as MeasuredList[],
+				aims: true,
+				overlap: 0
 			};
 		});
+		for (const m of measured) {
+			m.inner = measured.filter((other) => other !== m && m.node.contains(other.node));
+		}
+		for (const m of measured) {
+			m.aims =
+				m.accepts ||
+				(!m.inner.some((other) => other.accepts) &&
+					!measured.some((other) => other.accepts && other.inner.includes(m)));
+		}
 		itemRect = located.item.element()?.getBoundingClientRect() ?? null;
 	}
 
@@ -882,31 +905,83 @@
 		return listId === drag.from.listId ? -stepOf(m) : 0;
 	}
 
+	/** The rect of the item of a pointer drag where it is now: it follows the pointer. */
+	function getDragRect(current: PointerSession): SortableRect {
+		const { x, y } = current.last;
+		const rect = current.sourceStart;
+		if (!rect) return { left: x, right: x, top: y, bottom: y, width: 0, height: 0 };
+		return offset(rect, x - current.start.x, y - current.start.y);
+	}
+
+	// A list must cover this much more of the item than the list of the target, as a part of the
+	// item, to take the target. Thus the target does not flicker between two lists.
+	const OVERLAP_HYSTERESIS = 0.1;
+	// Without an overlap, a list must be this much nearer than the list of the target.
+	const DISTANCE_HYSTERESIS_PX = 8;
+
+	/**
+	 * Finds the target from the rect of the item, not from the pointer: the list that the item
+	 * covers most, and the place of the center of the item in that list. An item over no list
+	 * aims at the nearest list, but only inside the area of the lists. Further out there is no
+	 * target, and a release there cancels the drag.
+	 */
 	function updatePointerTarget() {
 		const current = session;
 		if (!current?.active || !drag) return;
+		const rect = getDragRect(current);
+		const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+		const lastId = drag.overListId;
 		let over: MeasuredList | null = null;
-		let innermost: MeasuredList | null = null;
-		// The last list in the document order wins, thus a list inside a list wins. A list that
-		// refuses the item gives the pointer to a list around it that takes it: a column of a
-		// board refuses a column, and the board takes it.
-		for (const entry of measured) {
-			if (!containsPoint(entry.rect, current.last)) continue;
-			innermost = entry;
-			if (entry.accepts) over = entry;
+		let last: MeasuredList | null = null;
+		for (const m of measured) m.overlap = m.aims ? getOverlapArea(m.rect, rect) : 0;
+		for (const m of measured) {
+			// A list inside a list wins over the list around it.
+			if (!m.overlap || m.inner.some((other) => other.overlap > 0)) continue;
+			if (m.list.id === lastId) last = m;
+			if (!over || m.overlap > over.overlap) over = m;
+		}
+		if (
+			over &&
+			last &&
+			over.overlap - last.overlap <= rect.width * rect.height * OVERLAP_HYSTERESIS
+		) {
+			over = last;
 		}
 		if (!over) {
-			updateDrag({
-				target: null,
-				overListId: innermost?.list.id ?? null,
-				indicator: null,
-				edge: null
-			});
+			// The item covers no list: the nearest list to its center, inside the box of the lists.
+			let left = Infinity;
+			let top = Infinity;
+			let right = -Infinity;
+			let bottom = -Infinity;
+			let distance = Infinity;
+			let lastDistance = Infinity;
+			for (const m of measured) {
+				if (!m.aims) continue;
+				left = Math.min(left, m.rect.left);
+				top = Math.min(top, m.rect.top);
+				right = Math.max(right, m.rect.right);
+				bottom = Math.max(bottom, m.rect.bottom);
+				const d = getRectDistance(m.rect, center);
+				if (m.list.id === lastId) {
+					last = m;
+					lastDistance = d;
+				}
+				if (d < distance) {
+					distance = d;
+					over = m;
+				}
+			}
+			const inside = center.x >= left && center.x <= right && center.y >= top && center.y <= bottom;
+			if (!inside) over = null;
+			else if (last && lastDistance - distance <= DISTANCE_HYSTERESIS_PX) over = last;
+		}
+		if (!over?.accepts) {
+			updateDrag({ target: null, overListId: over?.list.id ?? null, indicator: null, edge: null });
 			return;
 		}
 		const rects = over.items.map((item) => item.rect);
 		const orientation = over.list.orientation;
-		const index = getInsertionIndex(current.last, rects, orientation, over.rtl);
+		const index = getInsertionIndex(center, rects, orientation, over.rtl);
 		const own = isOwnPlace(over.list.id, index);
 		const indicator = own
 			? null
@@ -1009,20 +1084,30 @@
 	}
 
 	/**
-	 * Scrolls the nearest container under the pointer that can scroll toward the edge, and the
-	 * window after it. A container at its end gives the scroll to the next one out.
+	 * Scrolls the nearest container under the center of the item that can scroll toward the edge,
+	 * and the window after it. A container at its end gives the scroll to the next one out.
 	 */
 	function scrollStep(current: PointerSession) {
 		const doc = current.source.ownerDocument;
 		const view = doc.defaultView;
 		if (!view) return;
-		const point = current.last;
-		// Finding the containers under the pointer is the costly part of a frame: it runs only
-		// with the pointer in the edge zone of the window or of a container around the lists.
+		// The center of the part of the item in the window: an item taller than the window does
+		// not scroll it at once.
+		const rect = getDragRect(current);
+		const left = Math.max(rect.left, 0);
+		const right = Math.min(rect.right, view.innerWidth);
+		const top = Math.max(rect.top, 0);
+		const bottom = Math.min(rect.bottom, view.innerHeight);
+		const point =
+			left <= right && top <= bottom
+				? { x: (left + right) / 2, y: (top + bottom) / 2 }
+				: current.last;
+		// Finding the containers under that point is the costly part of a frame: it runs only
+		// with the point in the edge zone of the window or of a container around the lists.
 		if (!nearScrollEdge(current, point, view)) return;
 		const stack = doc.elementsFromPoint?.(point.x, point.y) ?? [];
 		// The item of the drag can follow the pointer. The containers around it are not the ones
-		// under the pointer.
+		// under the point.
 		let node: Element | null =
 			stack.find((candidate) => !current.itemElement?.contains(candidate)) ?? null;
 		for (; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {

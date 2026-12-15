@@ -62,6 +62,28 @@ export async function startDrag(source: Element, point: Point, options: PointerO
 	await tick();
 }
 
+/**
+ * Presses `source` at `grab`, a point from its top left corner, and moves the item until that
+ * corner is at `corner`. The drag stays open. It gives a function that moves the corner again.
+ */
+export async function startDragAt(
+	source: Element,
+	grab: Point,
+	corner: Point,
+	options: PointerOptions = {}
+) {
+	const rect = source.getBoundingClientRect();
+	const start = { x: rect.left + grab.x, y: rect.top + grab.y };
+	firePointer(source, 'pointerdown', start, options);
+	firePointer(source, 'pointermove', { x: start.x, y: start.y + 8 }, options);
+	const moveTo = async (next: Point) => {
+		firePointer(source, 'pointermove', { x: next.x + grab.x, y: next.y + grab.y }, options);
+		await tick();
+	};
+	await moveTo(corner);
+	return moveTo;
+}
+
 /** A whole drag from `source` to `point`, with a release there. */
 export async function dragTo(source: Element, point: Point, options: PointerOptions = {}) {
 	await startDrag(source, point, options);
