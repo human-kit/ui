@@ -12,6 +12,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { handleTableBodyKeydown } from '../utils/handle-body-keydown.js';
+	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 
 	let { children, class: className = '', ...restProps }: TableInteractiveCellProps = $props();
 
@@ -167,10 +168,15 @@
 		);
 	}
 
+	trackDoublePresses();
+
 	function handleDoubleClick(event: MouseEvent) {
 		if (!isCellTarget(event)) return;
 		if (row.section !== 'body') return;
 		if (isRowDisabled) return;
+		// Two quick taps on adjacent rows reach the second row as one double click.
+		const rowElement = element?.closest('tr');
+		if (rowElement && !isSameTargetDoublePress(rowElement)) return;
 		focusPressTarget();
 		table.pressRow(
 			row.rowId as TableSelectionKey | undefined,
