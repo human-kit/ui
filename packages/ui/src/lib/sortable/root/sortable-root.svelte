@@ -793,7 +793,8 @@
 
 	/** Reads the rects of the lists and of their items, one time at the pick-up. */
 	function measure(located: Located) {
-		measured = getLists().map((list) => {
+		// The loops below set `inner` and `aims`, and each move sets `overlap`.
+		measured = getLists().map((list): Omit<MeasuredList, 'inner' | 'aims' | 'overlap'> => {
 			const node = list.element() as HTMLElement;
 			const horizontal = list.orientation === 'horizontal';
 			const style = getComputedStyle(node);
@@ -811,12 +812,9 @@
 				accepts: canDropInto(list, located),
 				gap: parseFloat(horizontal ? style.columnGap : style.rowGap) || 0,
 				scroll: { x: node.scrollLeft, y: node.scrollTop },
-				items,
-				inner: [] as MeasuredList[],
-				aims: true,
-				overlap: 0
+				items
 			};
-		});
+		}) as MeasuredList[];
 		for (const m of measured) {
 			m.inner = measured.filter((other) => other !== m && m.node.contains(other.node));
 		}
@@ -916,8 +914,6 @@
 	// A list must cover this much more of the item than the list of the target, as a part of the
 	// item, to take the target. Thus the target does not flicker between two lists.
 	const OVERLAP_HYSTERESIS = 0.1;
-	// Without an overlap, a list must be this much nearer than the list of the target.
-	const DISTANCE_HYSTERESIS_PX = 8;
 
 	/**
 	 * Finds the target from the rect of the item, not from the pointer: the list that the item
@@ -954,7 +950,6 @@
 			let right = -Infinity;
 			let bottom = -Infinity;
 			let distance = Infinity;
-			let lastDistance = Infinity;
 			for (const m of measured) {
 				if (!m.aims) continue;
 				left = Math.min(left, m.rect.left);
@@ -962,18 +957,12 @@
 				right = Math.max(right, m.rect.right);
 				bottom = Math.max(bottom, m.rect.bottom);
 				const d = getRectDistance(m.rect, center);
-				if (m.list.id === lastId) {
-					last = m;
-					lastDistance = d;
-				}
 				if (d < distance) {
 					distance = d;
 					over = m;
 				}
 			}
-			const inside = center.x >= left && center.x <= right && center.y >= top && center.y <= bottom;
-			if (!inside) over = null;
-			else if (last && lastDistance - distance <= DISTANCE_HYSTERESIS_PX) over = last;
+			if (center.x < left || center.x > right || center.y < top || center.y > bottom) over = null;
 		}
 		if (!over?.accepts) {
 			updateDrag({ target: null, overListId: over?.list.id ?? null, indicator: null, edge: null });
@@ -1094,14 +1083,10 @@
 		// The center of the part of the item in the window: an item taller than the window does
 		// not scroll it at once.
 		const rect = getDragRect(current);
-		const left = Math.max(rect.left, 0);
-		const right = Math.min(rect.right, view.innerWidth);
-		const top = Math.max(rect.top, 0);
-		const bottom = Math.min(rect.bottom, view.innerHeight);
-		const point =
-			left <= right && top <= bottom
-				? { x: (left + right) / 2, y: (top + bottom) / 2 }
-				: current.last;
+		const point = {
+			x: (Math.max(rect.left, 0) + Math.min(rect.right, view.innerWidth)) / 2,
+			y: (Math.max(rect.top, 0) + Math.min(rect.bottom, view.innerHeight)) / 2
+		};
 		// Finding the containers under that point is the costly part of a frame: it runs only
 		// with the point in the edge zone of the window or of a container around the lists.
 		if (!nearScrollEdge(current, point, view)) return;
