@@ -1,5 +1,23 @@
 # @human-kit/ui
 
+## 1.18.0
+
+### Minor Changes
+
+- [#253](https://github.com/human-kit/ui/pull/253) [`703cfab`](https://github.com/human-kit/ui/commit/703cfabfe85a856cac2d35655a0d900f23076daa) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Sortable: the dragged item now aims, not the pointer. The target list is the list that the item covers most, and the center of the item gives the position in that list. Before, a card held at its edge stayed on its first column while most of it was over the next column. The target stays in its list until a different list covers clearly more of the item, thus it does not flicker between two lists. An item over no list, for example in the gap between two columns or under a short column, aims at the nearest list. Before, it had no target there. This occurs only inside the area of the lists: a release with the item further out still cancels the drag. Autoscroll now starts from the center of the item. The keyboard drag does not change. This applies to `Kanban` too.
+
+### Patch Changes
+
+- [#251](https://github.com/human-kit/ui/pull/251) [`cd42854`](https://github.com/human-kit/ui/commit/cd42854b4f82d3627b18f1ff131b40304dc44b0c) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Charts draw, update and resize faster and use less memory, most of all with many points. The markup, the names, the keyboard and the server output stay the same.
+
+- [#252](https://github.com/human-kit/ui/pull/252) [`70a5d76`](https://github.com/human-kit/ui/commit/70a5d769cadc8faba763e208b416c91cddf0de48) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A double click acts only when both presses landed on the same element. Chrome on Android merges two quick taps on adjacent rows into one double click on the second row. Before this fix, `TransferList.Item` then moved that row to the other list. The same check is now in `Table.ColumnResizer`, `DataGrid.ColumnResizer`, `Table.InteractiveCell` and the row action of `Table.Root` and `DataGrid.Root`. The mouse and the keyboard work as before.
+
+- [#250](https://github.com/human-kit/ui/pull/250) [`9c723f3`](https://github.com/human-kit/ui/commit/9c723f3a759b92b96dc09d13026dcb00c428c5ac) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Progress: the parts take the names of the attributes they set from the attributes themselves instead of a list in each part, so a progress bar ships less code. Attributes and rendering are unchanged.
+
+- [#250](https://github.com/human-kit/ui/pull/250) [`9c723f3`](https://github.com/human-kit/ui/commit/9c723f3a759b92b96dc09d13026dcb00c428c5ac) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Rating: `Rating.Root`, `Rating.Label` and `Rating.Item` render without a props spread, and the items share one handler for their events instead of listeners per item, so a rating ships less code and costs less to mount. Attributes, keyboard, pointer, drag and touch behavior are unchanged.
+
+- [#250](https://github.com/human-kit/ui/pull/250) [`9c723f3`](https://github.com/human-kit/ui/commit/9c723f3a759b92b96dc09d13026dcb00c428c5ac) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Sortable: a drag costs less. The list reads the order of its items in one pass, the shifts of the items are computed once for each change of the target, and the items and handles take their focus through delegated events. Autoscroll now looks for a container under the pointer only near an edge of the window or of a scrollable container around the lists or the item of the drag. Only those containers scroll; a scrollable area without a list in it no longer scrolls during a drag, since its scroll cannot show a place for the item.
+
 ## 1.17.0
 
 ### Minor Changes

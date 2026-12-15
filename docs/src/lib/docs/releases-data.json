@@ -1,7 +1,53 @@
 [
 	{
+		"version": "1.18.0",
+		"date": "2026-12-15T14:59:27.774Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 253,
+						"prUrl": "https://github.com/human-kit/ui/pull/253",
+						"html": "<p>Sortable: the dragged item now aims, not the pointer. The target list is the list that the item covers most, and the center of the item gives the position in that list. Before, a card held at its edge stayed on its first column while most of it was over the next column. The target stays in its list until a different list covers clearly more of the item, thus it does not flicker between two lists. An item over no list, for example in the gap between two columns or under a short column, aims at the nearest list. Before, it had no target there. This occurs only inside the area of the lists: a release with the item further out still cancels the drag. Autoscroll now starts from the center of the item. The keyboard drag does not change. This applies to <code>Kanban</code> too.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 251,
+						"prUrl": "https://github.com/human-kit/ui/pull/251",
+						"html": "<p>Charts draw, update and resize faster and use less memory, most of all with many points. The markup, the names, the keyboard and the server output stay the same.</p>"
+					},
+					{
+						"pr": 252,
+						"prUrl": "https://github.com/human-kit/ui/pull/252",
+						"html": "<p>A double click acts only when both presses landed on the same element. Chrome on Android merges two quick taps on adjacent rows into one double click on the second row. Before this fix, <code>TransferList.Item</code> then moved that row to the other list. The same check is now in <code>Table.ColumnResizer</code>, <code>DataGrid.ColumnResizer</code>, <code>Table.InteractiveCell</code> and the row action of <code>Table.Root</code> and <code>DataGrid.Root</code>. The mouse and the keyboard work as before.</p>"
+					},
+					{
+						"pr": 250,
+						"prUrl": "https://github.com/human-kit/ui/pull/250",
+						"html": "<p>Progress: the parts take the names of the attributes they set from the attributes themselves instead of a list in each part, so a progress bar ships less code. Attributes and rendering are unchanged.</p>"
+					},
+					{
+						"pr": 250,
+						"prUrl": "https://github.com/human-kit/ui/pull/250",
+						"html": "<p>Rating: <code>Rating.Root</code>, <code>Rating.Label</code> and <code>Rating.Item</code> render without a props spread, and the items share one handler for their events instead of listeners per item, so a rating ships less code and costs less to mount. Attributes, keyboard, pointer, drag and touch behavior are unchanged.</p>"
+					},
+					{
+						"pr": 250,
+						"prUrl": "https://github.com/human-kit/ui/pull/250",
+						"html": "<p>Sortable: a drag costs less. The list reads the order of its items in one pass, the shifts of the items are computed once for each change of the target, and the items and handles take their focus through delegated events. Autoscroll now looks for a container under the pointer only near an edge of the window or of a scrollable container around the lists or the item of the drag. Only those containers scroll; a scrollable area without a list in it no longer scrolls during a drag, since its scroll cannot show a place for the item.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.17.0",
-		"date": "2026-12-12T15:53:50.354Z",
+		"date": "2026-12-12T13:17:29-03:00",
 		"sections": [
 			{
 				"type": "Minor",
