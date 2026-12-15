@@ -149,6 +149,22 @@ describe('Kanban columns', () => {
 		expect(order()).toEqual({ todo: ['a', 'b', 'c'], doing: ['d'], done: ['e'] });
 	});
 
+	it('gives the cards of a shifted column no shift of the column', async () => {
+		render(KanbanTest);
+
+		const point = rightOf(byTestId('column-doing'));
+		await startDrag(byTestId('header-todo'), point);
+		expect(
+			parseFloat(byTestId('column-doing').style.getPropertyValue('--sortable-shift'))
+		).toBeLessThan(0);
+		// A custom property inherits: the card writes its own value, thus it stays in its tray.
+		const card = byTestId('card-d');
+		expect(getComputedStyle(card).getPropertyValue('--sortable-shift').trim()).toBe('0px');
+		expect(card.style.getPropertyValue('--sortable-shift')).toBe('0px');
+		firePointer(byTestId('header-todo'), 'pointerup', point);
+		await tick();
+	});
+
 	it('shifts the other columns during a column drag', async () => {
 		render(KanbanTest);
 
@@ -157,7 +173,7 @@ describe('Kanban columns', () => {
 		await startDrag(byTestId('header-todo'), point);
 		const step = byTestId('column-todo').getBoundingClientRect().width + 16;
 		expect(byTestId('column-doing').style.getPropertyValue('--sortable-shift')).toBe(`${-step}px`);
-		expect(byTestId('column-done').style.getPropertyValue('--sortable-shift')).toBe('');
+		expect(byTestId('column-done').style.getPropertyValue('--sortable-shift')).toBe('0px');
 		firePointer(byTestId('header-todo'), 'pointerup', point);
 		await tick();
 		expect(columnOrder()).toEqual(['doing', 'todo', 'done']);
