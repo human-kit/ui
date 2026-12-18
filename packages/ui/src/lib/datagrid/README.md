@@ -216,5 +216,6 @@ The table has no table layout algorithm. Every row is a flex container. Each col
 - A column without a width gets `flex: 1 1 0%`. The columns without a width share the remaining space, as in a table with a fixed layout. Without a `minWidth` the floor is `0`, so content overflows the cell instead of growing it.
 - A pinned column is `position: sticky`, with the offset of the pinned columns before it. The rows are as wide as the grid, so the sticky range is the whole row.
 - `DataGrid.Root` sets `width` and `min-width` on the grid from the same model (`ssrMinDataGridWidth` still reserves the width on the server).
+- On the server, an `fr` column gets the same `calc()` rule that the browser writes after it measures the box. The column fills the box at the first paint, and hydration does not move it. A `%` column gets its `minWidth` on the server.
 - A body that has a `virtualizer` is as high as all its items and places each mounted row itself: out of flow, at `translateY(offset)`. A row that enters or leaves the window lays out only itself, and the DOM stays in list order.
 - Content that would be centered by a table cell (`vertical-align: middle`) needs its own alignment: the cell is a block.

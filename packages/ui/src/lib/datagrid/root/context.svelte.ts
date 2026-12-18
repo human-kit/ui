@@ -925,12 +925,12 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	}
 
 	function getMeasuredDataGridWidth() {
-		// The server has no box to measure. It resolves `%`/`fr` columns as if the table had
-		// no room left for them, which puts each one at its `minWidth`: that is where the
-		// browser settles them for a table wider than its box, and it does not depend on the
-		// columns that have not registered yet when an early header cell serializes. The table
-		// is then exactly as wide as `getDataGridSsrMinWidth` reserves, so hydration only grows a
-		// table that fits its box with room to spare.
+		// The server has no box to measure. It resolves `%` columns as if the table had no room
+		// left for them, which puts each one at its `minWidth`: that is where the browser
+		// settles them for a table wider than its box, and it does not depend on the columns
+		// that have not registered yet when an early header cell serializes. An `fr` column is
+		// not resolved there: its rule is the `calc()` the browser writes once it measures (see
+		// `getColumnWidthStyle`), so it fills its box from the first paint.
 		if (!IS_BROWSER) return 0;
 
 		if (hasMeasuredDataGridWidthCache) {
@@ -1363,10 +1363,10 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 	}
 
 	function getColumnWidthStyle(columnId: string) {
-		// On the server every visible column already has its px width (see
-		// `getMeasuredDataGridWidth`). A `%` or a `calc()` would resolve against a table whose
-		// width the browser decides, and a column without one would collapse to nothing under
-		// the fixed layout; both moved on hydration.
+		// On the server a px or `%` column already has its px width (see
+		// `getMeasuredDataGridWidth`). A bare `%` would resolve against a table whose width the
+		// browser decides, and moved on hydration. An `fr` column has none: it falls through
+		// to the same `calc()` the browser writes, which fills the box before any script runs.
 		if (!IS_BROWSER && !isColumnHidden(columnId)) {
 			const serverWidth = getResolvedVisibleColumnWidths().get(columnId);
 			if (serverWidth !== undefined) return `${serverWidth}px`;
@@ -1407,7 +1407,10 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 				continue;
 			}
 			if (spec.unit === '%') {
-				percentTotal += spec.value;
+				// The server holds a `%` column at its px width, so the `calc()` takes that off.
+				const serverWidth = IS_BROWSER ? undefined : resolvedVisibleWidths.get(column.id);
+				if (serverWidth !== undefined) fixedPxTotal += serverWidth;
+				else percentTotal += spec.value;
 				continue;
 			}
 			totalFr += spec.value;
@@ -1427,7 +1430,7 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			availableWidthTerms.length === 1
 				? availableWidthTerms[0]
 				: `(${availableWidthTerms.join(' - ')})`;
-		if (tableWidth !== undefined) {
+		if (IS_BROWSER && tableWidth !== undefined) {
 			const targetRelativeTotal = Math.max(tableWidth - fixedPxTotal, 0);
 			let actualRelativeTotal = 0;
 			for (const token of getVisibleOrderedColumnTokens()) {
@@ -1531,7 +1534,8 @@ export function createDataGridContext(options: CreateDataGridContextOptions = {}
 			totalFr += parsed.value;
 		}
 
-		if (tableWidth !== undefined && flexibleColumns.length > 0 && totalFr > 0) {
+		// On the server an `fr` column stays unresolved: the CSS shares out what is left.
+		if (IS_BROWSER && tableWidth !== undefined && flexibleColumns.length > 0 && totalFr > 0) {
 			const distributableWidth = Math.max(
 				tableWidth - fixedWidthTotal - exactRelativeWidthTotal,
 				0
