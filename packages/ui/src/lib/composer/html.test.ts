@@ -97,17 +97,60 @@ describe('toHTML and fromHTML', () => {
 			exclude: ['image']
 		});
 		const html =
-			'<p>Hi <span data-mention="" data-id="7" data-label="Ada" data-trigger="@">@Ada</span><img src="https://example.com/a.png"></p>';
+			'<p>Hi <span data-mention-token="" data-id="7" data-label="Ada" data-trigger="@">@Ada</span><img src="https://example.com/a.png"></p>';
 		const value = fromHTML(html, {
 			schema,
 			document: document.implementation.createHTMLDocument('')
 		});
 		expect(value.content?.[0].content).toEqual([
 			{ type: 'text', text: 'Hi ' },
-			{ type: 'mention', attrs: { id: '7', label: 'Ada', trigger: '@' } }
+			{ type: 'mention', attrs: { trigger: '@', id: '7', label: 'Ada', data: null } }
 		]);
 		expect(toHTML(value, { schema })).toBe(
-			'<p>Hi <span data-mention="" data-id="7" data-label="Ada" data-trigger="@">@Ada</span></p>'
+			'<p>Hi <span data-mention-token="" data-trigger="@" data-id="7" data-label="Ada">@Ada</span></p>'
 		);
+	});
+
+	it('writes and reads a mention chip, with its data', () => {
+		const schema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
+		const value = {
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{ type: 'text', text: 'Ask ' },
+						{
+							type: 'mention',
+							attrs: { trigger: '@', id: 'user:42', label: 'Ana "A" <G>', data: { role: 'a&b' } }
+						},
+						{ type: 'text', text: ' about ', marks: [{ type: 'bold' }] },
+						{
+							type: 'mention',
+							attrs: { trigger: '#', id: 'topic:1', label: 'design', data: null },
+							marks: [{ type: 'bold' }]
+						}
+					]
+				}
+			]
+		};
+		const html = toHTML(value, { schema });
+		expect(html).toBe(
+			'<p>Ask <span data-mention-token="" data-trigger="@" data-id="user:42" data-label="Ana &quot;A&quot; &lt;G&gt;" data-mention-data="{&quot;role&quot;:&quot;a&amp;b&quot;}">@Ana "A" &lt;G&gt;</span>' +
+				'<strong> about <span data-mention-token="" data-trigger="#" data-id="topic:1" data-label="design">#design</span></strong></p>'
+		);
+		expect(fromHTML(html, { schema })).toEqual(value);
+	});
+
+	it('reads the label of a chip from its text when it has no label attribute', () => {
+		const schema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
+		const value = fromHTML(
+			'<p><span data-mention-token data-trigger="#" data-id="1" data-mention-data="{bad">#ops</span><span data-mention-token>@x</span></p>',
+			{ schema }
+		);
+		expect(value.content?.[0].content).toEqual([
+			{ type: 'mention', attrs: { trigger: '#', id: '1', label: 'ops', data: null } },
+			{ type: 'text', text: '@x' }
+		]);
 	});
 });

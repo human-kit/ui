@@ -7,6 +7,7 @@ export type {
 	ComposerAttachmentsRenderProps,
 	ComposerButtonProps,
 	ComposerContentProps,
+	ComposerMentionProps,
 	ComposerRootProps,
 	ComposerToggleProps,
 	ComposerToolbarProps,
@@ -50,3 +51,10 @@ export {
 } from './core/commands.js';
 export { countCharacters, isDocEmpty, type ComposerSubmitOn } from './core/plugins.js';
 export { sanitizeImageUrl, sanitizeLinkUrl } from './core/url.js';
+export {
+	createMentionPlugin,
+	mentionPluginKey,
+	mentionTokenOf,
+	type MentionPluginController,
+	type MentionPluginOptions
+} from './mention/plugin.js';

@@ -4,6 +4,7 @@ import {
 	mentionTextToSegments,
 	parseMentions,
 	serializeMentions,
+	readMentionToken,
 	type MentionSegment
 } from './markup.js';
 
@@ -121,5 +122,29 @@ describe('mentionSegmentsToText', () => {
 		const segments: MentionSegment[] = ['a ', ana, ' b ', { trigger: '#', id: '1', label: 'x' }];
 		const { text, ranges } = mentionSegmentsToText(segments);
 		expect(mentionTextToSegments(text, ranges)).toEqual(segments);
+	});
+});
+
+describe('readMentionToken', () => {
+	it('reads one token at the index, with escapes', () => {
+		const text = 'Hi @[Ana \\[G\\]](user:\\(42\\)) and more';
+		expect(readMentionToken(text, 3)).toEqual({
+			token: { trigger: '@', id: 'user:(42)', label: 'Ana [G]' },
+			end: 28
+		});
+		expect(text.slice(28)).toBe(' and more');
+	});
+
+	it('gives null when no full token starts at the index', () => {
+		expect(readMentionToken('@[Ana]', 0)).toBeNull();
+		expect(readMentionToken('@[Ana](1', 0)).toBeNull();
+		expect(readMentionToken('a[Ana](1)', 0)).toBeNull();
+		expect(readMentionToken('x @[Ana](1)', 0)).toBeNull();
+	});
+
+	it('reads only the given triggers, the longest first', () => {
+		expect(readMentionToken('#[x](1)', 0, { triggers: ['@'] })).toBeNull();
+		expect(readMentionToken('::[x](1)', 0, { triggers: [':', '::'] })?.token.trigger).toBe('::');
+		expect(readMentionToken('😀[x](1)', 0)?.token.trigger).toBe('😀');
 	});
 });

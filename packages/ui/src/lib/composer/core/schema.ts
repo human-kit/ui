@@ -202,22 +202,38 @@ export const composerMarks: Record<ComposerMarkName, MarkSpec> = {
 	}
 };
 
+/** Reads the `data` of a chip from its attribute. Invalid JSON gives `null`. */
+function readMentionData(element: HTMLElement): unknown {
+	const raw = element.getAttribute('data-mention-data');
+	if (raw === null) return null;
+	try {
+		return JSON.parse(raw);
+	} catch {
+		return null;
+	}
+}
+
 /**
  * An atomic inline node for a mention chip. The default schema does not include it. Add it
- * with `createComposerSchema({ nodes: { mention: mentionNodeSpec } })` when a mention
- * controller inserts chips. Its text, for the character count and for plain text, is the
- * trigger and the label (`@Ada`).
+ * with `createComposerSchema({ nodes: { mention: mentionNodeSpec } })`, and put
+ * `Composer.Mention` in the root to insert chips.
+ *
+ * Its attributes are `trigger`, `id`, `label` and `data` (any JSON, or `null`). Its text, for the
+ * character count and for plain text, is the trigger and the label (`@Ada`). In HTML it is a
+ * `<span data-mention-token>` with `data-trigger`, `data-id`, `data-label` and, when there is
+ * data, `data-mention-data`. An id that comes back from HTML is a string.
  */
 export const mentionNodeSpec: NodeSpec = {
 	inline: true,
 	group: 'inline',
 	atom: true,
+	// Not selectable: the arrow keys move the caret over a chip in one step.
 	selectable: false,
-	attrs: { id: {}, label: {}, trigger: { default: '@' } },
+	attrs: { trigger: { default: '@' }, id: {}, label: {}, data: { default: null } },
 	leafText: (node) => `${node.attrs.trigger}${node.attrs.label}`,
 	parseDOM: [
 		{
-			tag: 'span[data-mention]',
+			tag: 'span[data-mention-token]',
 			getAttrs: (element) => {
 				const el = element as HTMLElement;
 				const id = el.getAttribute('data-id');
@@ -225,9 +241,12 @@ export const mentionNodeSpec: NodeSpec = {
 				const trigger = el.getAttribute('data-trigger') ?? '@';
 				const text = el.textContent ?? '';
 				return {
-					id,
 					trigger,
-					label: el.getAttribute('data-label') ?? text.replace(trigger, '')
+					id,
+					label:
+						el.getAttribute('data-label') ??
+						(text.startsWith(trigger) ? text.slice(trigger.length) : text),
+					data: readMentionData(el)
 				};
 			}
 		}
@@ -235,10 +254,14 @@ export const mentionNodeSpec: NodeSpec = {
 	toDOM: (node) => [
 		'span',
 		{
-			'data-mention': '',
-			'data-id': node.attrs.id,
+			'data-mention-token': '',
+			'data-trigger': node.attrs.trigger,
+			'data-id': String(node.attrs.id),
 			'data-label': node.attrs.label,
-			'data-trigger': node.attrs.trigger
+			'data-mention-data':
+				node.attrs.data === null || node.attrs.data === undefined
+					? undefined
+					: JSON.stringify(node.attrs.data)
 		},
 		`${node.attrs.trigger}${node.attrs.label}`
 	]
