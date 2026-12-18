@@ -44,7 +44,7 @@ describe('DataGrid.Root defaultSortDescriptor', () => {
 		flushSync();
 		await nextFrame();
 
-		expect(sortState(target)).toEqual(['descending', 'none']);
+		expect(sortState(target)).toEqual(['descending', null]);
 		// The default is the initial state, not a change the user made.
 		expect(onSortChange).not.toHaveBeenCalled();
 		// Nothing changed, so nothing is announced.
@@ -58,6 +58,14 @@ describe('DataGrid.Root defaultSortDescriptor', () => {
 			defaultSortDescriptor: DESCRIPTOR
 		});
 		document.body.append(target);
+		// The server writes the sort on the sorted column, and only there.
+		expect(sortState(target)).toEqual(['descending', null]);
+
+		const changes: string[] = [];
+		const observer = new MutationObserver((records) => {
+			for (const record of records) changes.push(record.attributeName ?? '');
+		});
+		observer.observe(target, { attributes: true, subtree: true, attributeFilter: ['aria-sort'] });
 
 		app = hydrate(DataGridDefaultSort, {
 			target,
@@ -66,7 +74,10 @@ describe('DataGrid.Root defaultSortDescriptor', () => {
 		flushSync();
 		await nextFrame();
 
-		expect(sortState(target)).toEqual(['descending', 'none']);
+		observer.disconnect();
+
+		expect(sortState(target)).toEqual(['descending', null]);
+		expect(changes).toEqual([]);
 		expect(onSortChange).not.toHaveBeenCalled();
 		// Nothing changed, so nothing is announced.
 		expect(announcement()).toBe('');
@@ -79,7 +90,7 @@ describe('DataGrid.Root defaultSortDescriptor', () => {
 		flushSync();
 		await nextFrame();
 
-		expect(sortState(target)).toEqual(['none', 'none']);
+		expect(sortState(target)).toEqual([null, null]);
 		expect(announcement()).toBe('');
 	});
 });

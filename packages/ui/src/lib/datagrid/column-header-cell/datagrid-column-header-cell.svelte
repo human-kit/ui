@@ -81,6 +81,9 @@
 	// caches (measured widths, ordered column tokens, trigger registries).
 	const isFocused = $derived(table.isCellFocused(key) && isElementFocused);
 	const isFocusVisible = $derived(isFocused && isElementFocusVisible);
+	// Only the sorted column has `aria-sort`, as WAI-ARIA advises. The server knows the sort
+	// but not which columns are sortable: a cell's attributes are written before its
+	// `SortTrigger` registers. A `none` on the others came only with hydration.
 	const sortDirection = $derived(table.getSortDirection(column.id));
 	const isHidden = $derived(column.isHidden);
 	const visibleColumnIndex = $derived.by(() => {
@@ -257,7 +260,7 @@
 	tabindex={headerTabIndex}
 	aria-colindex={!isHidden && visibleColumnIndex >= 0 ? visibleColumnIndex + 1 : undefined}
 	aria-hidden={isHidden ? true : undefined}
-	aria-sort={isSortable ? (sortDirection ?? 'none') : undefined}
+	aria-sort={sortDirection}
 	data-focused={isFocused ? 'true' : undefined}
 	data-focus-visible={isFocusVisible ? 'true' : undefined}
 	data-focus-within={isFocusWithin ? 'true' : undefined}

@@ -7,7 +7,7 @@
 ### DataGrid.ColumnHeaderCell
 
 Name: `DataGrid.ColumnHeaderCell`
-Description: Focusable header cell for a column. It participates in roving focus, exposes `aria-sort` when a nested `DataGrid.SortTrigger` is present, and can host additional header actions.
+Description: Focusable header cell for a column. It participates in roving focus, has `aria-sort` when the grid is sorted by its column, and can host additional header actions.
 
 Public prop type: `DataGridColumnHeaderCellProps`
 
