@@ -29,6 +29,7 @@ const REGISTRY: Record<string, string> = {
 	datepicker: 'datepicker',
 	daterangepicker: 'daterangepicker',
 	timepicker: 'timepicker',
+	mention: 'mention',
 	dialog: 'dialog, alertdialog, nested-dialog container',
 	drawer: 'drawer container',
 	portal: 'bare-portal',

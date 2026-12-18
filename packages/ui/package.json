@@ -169,6 +169,11 @@
 			"svelte": "./dist/kanban/index.js",
 			"default": "./dist/kanban/index.js"
 		},
+		"./mention": {
+			"types": "./dist/mention/index.d.ts",
+			"svelte": "./dist/mention/index.js",
+			"default": "./dist/mention/index.js"
+		},
 		"./transfer-list": {
 			"types": "./dist/transfer-list/index.d.ts",
 			"svelte": "./dist/transfer-list/index.js",
