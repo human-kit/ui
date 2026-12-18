@@ -41,6 +41,14 @@ export type SortableDragEndDetails = {
 	reason: SortableMoveReason;
 	/** `drop` when the user dropped the item, `cancel` when the user cancelled the drag. */
 	outcome: 'drop' | 'cancel';
+	/**
+	 * The last rect of the item on the screen, in viewport coordinates, before the document
+	 * changes: the rect of the `Sortable.Overlay` in a pointer drag with an overlay, else the rect
+	 * of the item with its drag offset. Animate the item from there to its new place. A cancel
+	 * gives it too, for the way back. Null for a move without a drag (`moveItem`), and when the
+	 * item is not in the document.
+	 */
+	dropRect: DOMRect | null;
 	event?: Event;
 };
 

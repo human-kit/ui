@@ -40,6 +40,7 @@
 		getEdgeScrollSpeed,
 		getIndicatorGeometry,
 		getInsertionIndex,
+		getLayoutRect,
 		getOverlapArea,
 		getRectDistance,
 		isTextEntryTarget,
@@ -345,7 +346,7 @@
 		const label = located.item.label();
 		sayPosition('drop', itemId, label, destination, reason);
 		commitMove(itemId, from, destination, reason);
-		onDragEnd?.({ itemId, from, to: destination, reason, outcome: 'drop' });
+		onDragEnd?.({ itemId, from, to: destination, reason, outcome: 'drop', dropRect: null });
 		// A menu keeps the modality of the click or of the key that chose the target.
 		const modality =
 			reason === 'pointer' ? 'pointer' : reason === 'menu' ? getInteractionModality() : 'keyboard';
@@ -364,6 +365,11 @@
 				? current.target
 				: null;
 		const wasPointer = pointerDrag;
+		const node = located?.item.element();
+		// Where the item shows now: the overlay, or the item itself. Read before the overlay goes.
+		let shown: Element | null | undefined = node;
+		for (const getOverlay of overlays) if (wasPointer) shown = getOverlay() ?? shown;
+		const dropRect = shown?.isConnected ? shown.getBoundingClientRect() : null;
 		stopSession();
 		drag = null;
 
@@ -381,10 +387,10 @@
 			to,
 			reason: current.reason,
 			outcome,
+			dropRect,
 			event
 		});
 		// After `onDragEnd`, thus a consumer can still read the place where the item is shown.
-		const node = located?.item.element();
 		node?.style.removeProperty('--sortable-drag-x');
 		node?.style.removeProperty('--sortable-drag-y');
 		measured = [];
@@ -663,7 +669,10 @@
 		timer: number;
 		frame: number;
 		dirty: boolean;
+		/** The item on the screen at the pick-up: the overlay starts there. */
 		sourceStart: SortableRect | null;
+		/** The item in the layout at the pick-up, for the distance of a scroll. */
+		layoutStart: SortableRect | null;
 		/** The containers around the lists that can scroll, found at the first frame. */
 		scrollers: Element[] | null;
 	};
@@ -708,6 +717,7 @@
 			frame: 0,
 			dirty: false,
 			sourceStart: null,
+			layoutStart: null,
 			scrollers: null
 		};
 
@@ -784,24 +794,35 @@
 		// A short vibration tells a finger that the item is picked up. Not all browsers have it.
 		if (haptics && current.pointerType === 'touch') navigator.vibrate?.(10);
 		begin(located, 'pointer', event);
-		current.sourceStart = itemRect;
+		current.layoutStart = itemRect;
+		// The overlay starts where the user sees the item, also while an animation of your own
+		// still moves it.
+		current.sourceStart = current.itemElement?.getBoundingClientRect() ?? itemRect;
 		updatePointerTarget();
 		paintOverlaySize();
 		paint();
 		current.frame = requestAnimationFrame(frame);
 	}
 
-	/** Reads the rects of the lists and of their items, one time at the pick-up. */
+	/**
+	 * Reads the rects of the lists and of their items, one time at the pick-up. An item counts at
+	 * its place in the layout, without its own `transform`: an animation of your own can still
+	 * move it, for example after the last drop. The shifts of the root are zero at the pick-up.
+	 */
 	function measure(located: Located) {
+		itemRect = null;
 		// The loops below set `inner` and `aims`, and each move sets `overlap`.
 		measured = getLists().map((list): Omit<MeasuredList, 'inner' | 'aims' | 'overlap'> => {
 			const node = list.element() as HTMLElement;
 			const horizontal = list.orientation === 'horizontal';
 			const style = getComputedStyle(node);
 			const items: MeasuredList['items'] = [];
-			for (const item of othersOf(list, located.item.id)) {
+			for (const item of list.getItems()) {
 				const itemNode = item.element();
-				if (itemNode) items.push({ id: item.id, rect: itemNode.getBoundingClientRect() });
+				if (!itemNode) continue;
+				const rect = getLayoutRect(itemNode);
+				if (item.id === located.item.id) itemRect = rect;
+				else items.push({ id: item.id, rect });
 			}
 			return {
 				list,
@@ -824,7 +845,6 @@
 				(!m.inner.some((other) => other.accepts) &&
 					!measured.some((other) => other.accepts && other.inner.includes(m)));
 		}
-		itemRect = located.item.element()?.getBoundingClientRect() ?? null;
 	}
 
 	const offset = (rect: SortableRect, x: number, y: number): SortableRect => ({
@@ -1003,13 +1023,14 @@
 			node.style.setProperty('--sortable-overlay-x', `${startRect.left + dx}px`);
 			node.style.setProperty('--sortable-overlay-y', `${startRect.top + dy}px`);
 		}
-		if (startRect) {
+		const layoutStart = current.layoutStart;
+		if (layoutStart) {
 			// A scroll moves the item, thus the offset takes the scroll back out.
-			const now = itemRect ?? startRect;
+			const now = itemRect ?? layoutStart;
 			setDragOffset(
 				current.itemElement,
-				dx - (now.left - startRect.left),
-				dy - (now.top - startRect.top)
+				dx - (now.left - layoutStart.left),
+				dy - (now.top - layoutStart.top)
 			);
 		}
 	}

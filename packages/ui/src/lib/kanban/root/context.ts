@@ -51,6 +51,12 @@ export type KanbanDragEndDetails = KanbanDragStartDetails & {
 	outcome: 'drop' | 'cancel';
 	/** The move of a drop, or null when the drag moved nothing. */
 	move: KanbanMoveDetails | null;
+	/**
+	 * The last rect of the card or the column on the screen, before the document changes: the
+	 * rect of the overlay, or of the item. Null for a move without a drag. See
+	 * `SortableDragEndDetails`.
+	 */
+	dropRect: DOMRect | null;
 };
 
 /**

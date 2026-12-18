@@ -28,7 +28,9 @@ Description: Holds the drag, the keyboard and the announcements of one or more l
 
 The root shows `data-dragging` during a drag and `data-disabled` while it is disabled.
 
-The item of a pointer drag aims, not the pointer: the target is the list that the item covers most. An item over no list aims at the nearest list inside the area of the lists. A release with the item outside that area, or over a list that refuses the item, is a cancel. `onMove` and `onDragEnd` come before the page changes: read the positions of the items there, and again after `await tick()`, to animate a move yourself.
+The item of a pointer drag aims, not the pointer: the target is the list that the item covers most. An item over no list aims at the nearest list inside the area of the lists. A release with the item outside that area, or over a list that refuses the item, is a cancel. `onMove` and `onDragEnd` come before the page changes: read the positions of the items there, and again after `await tick()`, to animate a move yourself. `onDragEnd` gives `dropRect`, the last rect of the overlay or of the item on the screen, also at a cancel. It is null for a move without a drag (`moveItem`).
+
+The root measures the items at the pick-up. A measure is the box of the layout. The `transform` of the item itself does not count, for example an animation of your own after the last drop. The `translate` property and a transform around the item still count.
 
 ### Context utilities
 

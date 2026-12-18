@@ -65,10 +65,17 @@ describe('Table.Root fill column across hydration', () => {
 	});
 
 	it('serves the final widths of an implicit fill column next to resizers', async () => {
-		const { served, firstPass, settled } = await serveThenHydrate({
+		const { html, served, firstPass, settled } = await serveThenHydrate({
 			fill: null,
 			resizable: true
 		});
+
+		// The fill column's resizer has no measured width on the server: it reports the floor.
+		const page = document.createElement('div');
+		page.innerHTML = html;
+		const resizer = page.querySelector('[data-column="notes"] [role="separator"]');
+		expect(resizer?.getAttribute('aria-valuenow')).toBe('120');
+		expect(resizer?.getAttribute('aria-valuetext')).toBe('120px wide');
 
 		expect(served).toEqual(both({ name: 140, status: 120, amount: 96, notes: 434 }));
 		expect(firstPass).toEqual(served);

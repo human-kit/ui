@@ -90,6 +90,35 @@ export function getIndicatorGeometry(
 	};
 }
 
+/**
+ * The border box of an element in viewport coordinates, without the `transform` of the element
+ * itself, also while an animation or a transition changes it. A transform on an element around
+ * it still counts, and so do the `translate`, `rotate` and `scale` properties.
+ *
+ * The computed style holds the matrix of the current frame, thus this takes it out of the rect
+ * of the screen. It reads no new layout: the style is up to date after `getBoundingClientRect`.
+ */
+export function getLayoutRect(
+	element: HTMLElement,
+	rect: SortableRect = element.getBoundingClientRect()
+): SortableRect {
+	const { transform, transformOrigin } = getComputedStyle(element);
+	if (transform === 'none') return rect;
+	const m = new DOMMatrix(transform);
+	// A translation keeps the size. A scale or a turn gives the size of the box.
+	const moved = m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1;
+	const w = moved ? rect.width : element.offsetWidth;
+	const h = moved ? rect.height : element.offsetHeight;
+	// The middle of the box stays the middle of the rect of the screen. The transform puts it at
+	// origin + M(middle - origin) + translation.
+	const [ox, oy] = transformOrigin.split(' ').map(parseFloat);
+	const rx = w / 2 - ox;
+	const ry = h / 2 - oy;
+	const left = rect.left + rect.width / 2 - ox - m.a * rx - m.c * ry - m.e;
+	const top = rect.top + rect.height / 2 - oy - m.b * rx - m.d * ry - m.f;
+	return { left, top, right: left + w, bottom: top + h, width: w, height: h };
+}
+
 /** The box inside the padding of an element, in viewport coordinates. */
 export function getContentRect(element: HTMLElement): SortableRect {
 	const rect = element.getBoundingClientRect();
