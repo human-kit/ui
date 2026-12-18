@@ -1,5 +1,23 @@
 # @human-kit/ui
 
+## 1.22.0
+
+### Minor Changes
+
+- [#271](https://github.com/human-kit/ui/pull/271) [`b41995f`](https://github.com/human-kit/ui/commit/b41995f1972de329a84e18842ec2407df92e5cf8) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `positioning` to `Menu.Content` and `Popover.Content`. Set `positioning={false}` to render the panel in place, for example as an action sheet or a bottom sheet in a `Drawer.Content`. Then the panel has no position style and no portal.
+
+  - The overlay around the panel holds the focus trap. The menu and the popover do not add a second trap, scroll lock or hidden page.
+  - A press or the focus in that overlay does not close the panel. Thus the user can drag the sheet.
+  - The focus trap no longer moves a focus that a part in the panel already placed when the trap starts, unless you give `initialFocus`.
+
+### Patch Changes
+
+- [#269](https://github.com/human-kit/ui/pull/269) [`33b3a4c`](https://github.com/human-kit/ui/commit/33b3a4c3163f9751f6247386af4c10e673cac35c) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix three problems of the overlays on touch screens and with the focus.
+
+  - `Menu.ContextTrigger`: after a long press, the phone sends `mousedown`, `mouseup` and `click` for the same finger. These events closed the menu that the long press opened. The long press now ignores them until the `click`, or until the next press.
+  - `Menu`: a press with a mouse, a finger or a pen opened the menu with the first item highlighted, and on a touch screen that item looked pressed. The focus now goes to the menu, and no item is highlighted. The arrow keys then go to the first or the last item. A keyboard open still highlights the first or the last item.
+  - `Dialog`, `Drawer`, `Popover` and `Menu`: when the parent set a bound `open` to `false`, the focus did not go back to the trigger. It now goes back as it does after `Escape`. The focus stays where it is when the user moved it to a different element.
+
 ## 1.21.0
 
 ### Minor Changes

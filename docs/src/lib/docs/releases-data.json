@@ -1,7 +1,33 @@
 [
 	{
+		"version": "1.22.0",
+		"date": "2026-12-18T23:28:01.502Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 271,
+						"prUrl": "https://github.com/human-kit/ui/pull/271",
+						"html": "<p>Add <code>positioning</code> to <code>Menu.Content</code> and <code>Popover.Content</code>. Set <code>positioning={false}</code> to render the panel in place, for example as an action sheet or a bottom sheet in a <code>Drawer.Content</code>. Then the panel has no position style and no portal.</p>\n<ul>\n<li>The overlay around the panel holds the focus trap. The menu and the popover do not add a second trap, scroll lock or hidden page.</li>\n<li>A press or the focus in that overlay does not close the panel. Thus the user can drag the sheet.</li>\n<li>The focus trap no longer moves a focus that a part in the panel already placed when the trap starts, unless you give <code>initialFocus</code>.</li>\n</ul>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 269,
+						"prUrl": "https://github.com/human-kit/ui/pull/269",
+						"html": "<p>Fix three problems of the overlays on touch screens and with the focus.</p>\n<ul>\n<li><code>Menu.ContextTrigger</code>: after a long press, the phone sends <code>mousedown</code>, <code>mouseup</code> and <code>click</code> for the same finger. These events closed the menu that the long press opened. The long press now ignores them until the <code>click</code>, or until the next press.</li>\n<li><code>Menu</code>: a press with a mouse, a finger or a pen opened the menu with the first item highlighted, and on a touch screen that item looked pressed. The focus now goes to the menu, and no item is highlighted. The arrow keys then go to the first or the last item. A keyboard open still highlights the first or the last item.</li>\n<li><code>Dialog</code>, <code>Drawer</code>, <code>Popover</code> and <code>Menu</code>: when the parent set a bound <code>open</code> to <code>false</code>, the focus did not go back to the trigger. It now goes back as it does after <code>Escape</code>. The focus stays where it is when the user moved it to a different element.</li>\n</ul>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.21.0",
-		"date": "2026-12-18T22:28:18.947Z",
+		"date": "2026-12-18T19:39:09-03:00",
 		"sections": [
 			{
 				"type": "Minor",
