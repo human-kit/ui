@@ -40,7 +40,7 @@
 
 ## Behavior
 
-- The component moves nothing during a drag. Each other item gets the distance to its place with the target in `--sortable-shift`, and the drop calls `onMove` one time. The component finds the target in the measures of the pick-up, thus an item that moves does not change the target.
+- The component moves nothing during a drag. Each other item gets the distance to its place with the target in `--sortable-shift`, and the drop calls `onMove` one time. The component finds the target in the measures of the pick-up, thus an item that moves does not change the target. A measure is the place of the item in the layout. The `transform` of the item itself does not count, also during an animation of your own.
 - In a keyboard drag, `--sortable-drag-x` and `--sortable-drag-y` on the item give the distance to its target.
 - A mouse or a pen must move 5 pixels before a drag starts (`dragThreshold`). A shorter press is a click.
 - A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once. A handle with `delayTouch` waits as an item does.
@@ -53,7 +53,7 @@
 - A release with the item outside the area of the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.
 - At the place of the item, a drop moves nothing. The indicator does not show, and no item has a shift.
 - `haptics` gives a short vibration at a touch pick-up. It is off by default.
-- The component sets no motion. `onDragEnd` and `onMove` come before the page changes, thus you can measure the items for an animation of your own.
+- The component sets no motion. `onDragEnd` and `onMove` come before the page changes, thus you can measure the items for an animation of your own. `onDragEnd` gives `dropRect`: the last rect of the overlay, or of the item, on the screen. It is null for a move without a drag.
 - After a move the item has the focus. A move to a different list makes the item again in that list, and the focus goes to it.
 - A choice in `Sortable.MoveTargets` moves the item as a drop does, with the reason `menu`. A call of `moveItem` on the context is a drop too: `onMove` and then `onDragEnd`.
 
@@ -71,6 +71,7 @@
 
 - `Sortable.Root`
   - `onMove?: (details) => void`, `onDragStart?: (details) => void`, `onDragEnd?: (details) => void`
+  - `onDragEnd` gives `dropRect: DOMRect | null`: the last rect of the overlay, or of the item, on the screen
   - `controlledItems?: boolean`, `disabled?: boolean`
   - `dragThreshold?: number`, `touchDelay?: number`, `autoScroll?: boolean`, `haptics?: boolean`
   - `instructions?: string`, `getAnnouncement?: (details) => string | null | undefined`

@@ -109,7 +109,12 @@
 	function handleDragEnd(details: SortableDragEndDetails) {
 		if (!onDragEnd) return;
 		const move = details.to ? toKanbanMove({ ...details, to: details.to }) : null;
-		onDragEnd({ ...toKanbanStart(details), outcome: details.outcome, move });
+		onDragEnd({
+			...toKanbanStart(details),
+			outcome: details.outcome,
+			move,
+			dropRect: details.dropRect
+		});
 	}
 
 	const kanbanContext: KanbanRootContext = {
