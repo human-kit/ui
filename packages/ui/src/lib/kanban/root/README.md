@@ -26,6 +26,8 @@ Description: Holds the columns and the drag of a board. It is a `Sortable.Root` 
 | `context`           | `SortableRootContext`                       | `undefined` | A bindable reference to the Sortable context.                         |
 | `element`           | `HTMLDivElement \| null`                    | `null`      | A bindable reference to the root element.                             |
 
+`onDragEnd` receives `kind`, `id`, `columnId`, `reason`, `outcome`, `move` and `dropRect`. `dropRect` is the last rect of the overlay, or of the card or the column, on the screen, before the document changes. It is null for a move without a drag.
+
 ### Context utilities
 
 - `applyKanbanMove(columns, move, getCardKey?)` applies a move to your columns, for `controlledColumns`.

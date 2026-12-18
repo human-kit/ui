@@ -29,14 +29,20 @@
 	// the shifts go away in the same frame, thus a shifted item is already at its new place.
 	// `onDragEnd` comes before that change: it reads where each item is on the screen, and after
 	// `tick()` it slides each item from there. A cancel slides the items back the same way.
-	async function slide({ itemId }: { itemId: string | number }) {
+	async function slide({
+		itemId,
+		dropRect
+	}: {
+		itemId: string | number;
+		dropRect: DOMRect | null;
+	}) {
 		if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const container = root;
 		const items = () => [...container.querySelectorAll<HTMLElement>('[data-flip]')];
 		const before: Record<string, DOMRect> = {};
 		for (const node of items()) before[node.dataset.flip ?? ''] = node.getBoundingClientRect();
-		const overlay = container.querySelector('[data-sortable-overlay]');
-		if (overlay) before[String(itemId)] = overlay.getBoundingClientRect();
+		// The overlay, or the item, where the drag ended.
+		if (dropRect) before[String(itemId)] = dropRect;
 		await tick();
 		for (const node of items()) {
 			const from = before[node.dataset.flip ?? ''];

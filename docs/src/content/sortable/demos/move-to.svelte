@@ -54,14 +54,20 @@
 		'dark:data-highlighted:text-neutral-900';
 
 	// A move from the menu is a drop with the reason `menu`. The same slide animates it.
-	async function slide({ itemId }: { itemId: string | number }) {
+	async function slide({
+		itemId,
+		dropRect
+	}: {
+		itemId: string | number;
+		dropRect: DOMRect | null;
+	}) {
 		if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const container = root;
 		const items = () => [...container.querySelectorAll<HTMLElement>('[data-flip]')];
 		const before: Record<string, DOMRect> = {};
 		for (const node of items()) before[node.dataset.flip ?? ''] = node.getBoundingClientRect();
-		const overlay = container.querySelector('[data-sortable-overlay]');
-		if (overlay) before[String(itemId)] = overlay.getBoundingClientRect();
+		// The overlay, or the item, where the drag ended.
+		if (dropRect) before[String(itemId)] = dropRect;
 		await tick();
 		for (const node of items()) {
 			const from = before[node.dataset.flip ?? ''];

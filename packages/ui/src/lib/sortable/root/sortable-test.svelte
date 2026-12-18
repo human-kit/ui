@@ -38,6 +38,8 @@
 		transformed?: boolean;
 		/** Moves the items by `--sortable-shift`, as a consumer does. */
 		shifted?: boolean;
+		/** Moves the item of a drag by `--sortable-drag-x` and `--sortable-drag-y`. */
+		follow?: boolean;
 		scrollHeight?: number;
 		dir?: 'ltr' | 'rtl';
 		instructions?: string;
@@ -81,6 +83,7 @@
 		overlayPortal = false,
 		transformed = false,
 		shifted = false,
+		follow = false,
 		scrollHeight,
 		dir = 'ltr',
 		instructions,
@@ -107,6 +110,9 @@
 		`background: #eee; ${horizontal ? 'width: 80px; height: 40px; flex-shrink: 0;' : 'height: 40px;'}` +
 			(shifted
 				? ` translate: ${horizontal ? 'var(--sortable-shift, 0px) 0' : '0 var(--sortable-shift, 0px)'};`
+				: '') +
+			(follow
+				? ' transform: translate(var(--sortable-drag-x, 0px), var(--sortable-drag-y, 0px));'
 				: '')
 	);
 </script>

@@ -199,7 +199,7 @@ The component uses pointer events. It does not use the native drag of the browse
 
 ## Style
 
-The component moves nothing in the document during a drag. It measures the items one time at the pick-up, and it finds the target in those measures. It gives each item the distance to its place with the target, and you move the items with CSS. An item that moves thus does not change the target, and a drop never lands on an item that moved away. Use the data attributes and the CSS variables to show the drag:
+The component moves nothing in the document during a drag. It measures the items one time at the pick-up, and it finds the target in those measures. A measure is the place of an item in the layout. The `transform` of the item itself does not count, also while an animation of your own still moves the item. The `translate` property and a transform on an element around the item still count. It gives each item the distance to its place with the target, and you move the items with CSS. An item that moves thus does not change the target, and a drop never lands on an item that moved away. Use the data attributes and the CSS variables to show the drag:
 
 - The root shows `data-dragging` during a drag.
 - A list shows `data-dragging`, `data-over`, `data-drop-target`, `data-empty`, `data-full` and `data-orientation`.
@@ -254,7 +254,7 @@ At the drop the order changes, and the shifts stop in the same frame. A shifted 
 To slide the items to their new place after a drop or a cancel, measure them before and after the change:
 
 1. `onDragEnd` and `onMove` come before the page changes. Read the rects of the items there, with a data attribute of your own that holds the key of each item. A rect includes the shift, thus the slide starts where the user sees the item.
-2. For a pointer drag with an overlay, read the rect of the element with `data-sortable-overlay`. The item then slides from the place where the pointer let it go, also after a cancel.
+2. For the item of the drag, use `dropRect` from `onDragEnd`. It is the last rect of the overlay on the screen, or of the item when there is no overlay. The item then slides from the place where the drag ended, also after a cancel. It is null for a move without a drag.
 3. After `await tick()`, read the rects again, and animate each item from the old rect to the new one with `element.animate()`. After a cancel, this slides the shifted items back.
 4. Do nothing when `prefers-reduced-motion: reduce` matches.
 

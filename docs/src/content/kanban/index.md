@@ -97,7 +97,7 @@ For a state that you hold yourself, give `controlledColumns`. The component then
 - A column move has `kind: 'column'`, the `columnId`, and `from` and `to` with an `index`.
 - `reason` is `pointer`, `keyboard` or `menu`.
 
-`onMove` comes before the document changes. `onDragStart` runs at the pick-up, and `onDragEnd` runs at the drop or at the cancel. They receive `kind`, the `id` of the card or of the column, and its `columnId`. `onDragEnd` also receives the `outcome` and the `move`.
+`onMove` comes before the document changes. `onDragStart` runs at the pick-up, and `onDragEnd` runs at the drop or at the cancel. They receive `kind`, the `id` of the card or of the column, and its `columnId`. `onDragEnd` also receives the `outcome`, the `move` and the `dropRect`: the last rect of the overlay or of the item on the screen.
 
 ## Columns
 

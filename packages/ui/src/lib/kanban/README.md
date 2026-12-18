@@ -62,6 +62,7 @@
 - `Kanban.Root`
   - `columns?: KanbanColumnData[]`, `getCardKey?: (card) => SortableKey`, `controlledColumns?: boolean`
   - `onMove?: (details) => void`, `onDragStart?: (details) => void`, `onDragEnd?: (details) => void`
+  - `onDragEnd` gives `dropRect: DOMRect | null`: the last rect of the overlay, or of the item, on the screen
   - `disabled?`, `dragThreshold?`, `touchDelay?`, `autoScroll?`, `haptics?`, `instructions?`, `getAnnouncement?`
 - `Kanban.Board`
   - `label?: string`
