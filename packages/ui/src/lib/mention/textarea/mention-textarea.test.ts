@@ -27,6 +27,15 @@ describe('Mention.Textarea', () => {
 		await expect.poll(valueText).toBe('first line\n@[Bruno](u2) ');
 	});
 
+	it('puts the space before a line break, and keeps the caret on the line of the token', async () => {
+		render(MentionTextareaTest, { initial: '\nnext' });
+		await userEvent.click(textarea());
+		textarea().setSelectionRange(0, 0);
+		await userEvent.keyboard('@br{Enter}');
+		expect(textarea().value).toBe('@Bruno \nnext');
+		expect(textarea().selectionStart).toBe(7);
+	});
+
 	it('takes a new value from outside and keeps the caret at the end of the edit', async () => {
 		const screen = render(MentionTextareaTest, { initial: '@[Ana](u1)' });
 		await screen.getByRole('button', { name: 'Set value' }).click();

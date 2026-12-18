@@ -178,7 +178,8 @@ export class MentionTextField implements MentionHostAdapter {
 		const from = Math.max(0, caret - length);
 		const text = this.#tokenText(token);
 		// A space is already after the caret: the caret moves over it, and no second one goes in.
-		const spaceAfter = suffix !== '' && /^\s/.test(element.value.slice(caret, caret + 1));
+		// A line break is not a space here: the caret stays on the line of the token.
+		const spaceAfter = suffix !== '' && /^[^\S\r\n]/.test(element.value.slice(caret, caret + 1));
 		const insert = text + (spaceAfter ? '' : suffix);
 
 		this.#pending = { start: from, text, token };
