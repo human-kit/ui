@@ -3,18 +3,18 @@
 </script>
 
 <Shimmer.Root
-	class="layered text-sm text-neutral-500 [--shimmer-shine:var(--color-neutral-900)] dark:text-neutral-400 dark:[--shimmer-shine:var(--color-white)]"
+	class="shimmer-layered text-sm text-neutral-500 [--shimmer-shine:var(--color-neutral-900)] dark:text-neutral-400 dark:[--shimmer-shine:var(--color-white)]"
 >
 	<Shimmer.Text>Reading the files</Shimmer.Text>
 </Shimmer.Root>
 
 <style>
 	/* The text stays as it is, and a copy of it in a pseudo-element takes the sweep. */
-	.layered :global([data-shimmer-text]) {
+	:global(.shimmer-layered [data-shimmer-text]) {
 		position: relative;
 	}
 
-	.layered :global([data-shimmer-text]:not([data-settled])::after) {
+	:global(.shimmer-layered [data-shimmer-text]:not([data-settled])::after) {
 		/* The empty text after the slash keeps the copy away from the screen reader. */
 		content: attr(data-text) / '';
 		position: absolute;
@@ -31,7 +31,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.layered :global([data-shimmer-text]::after) {
+		:global(.shimmer-layered [data-shimmer-text]::after) {
 			display: none;
 		}
 	}

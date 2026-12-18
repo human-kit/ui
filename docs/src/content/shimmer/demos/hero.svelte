@@ -7,7 +7,7 @@
 <div class="flex w-64 flex-col items-start gap-3">
 	<Shimmer.Root
 		active={thinking}
-		class="shimmer text-sm [--shimmer-base:var(--color-neutral-400)] [--shimmer-shine:var(--color-neutral-900)] dark:[--shimmer-base:var(--color-neutral-500)] dark:[--shimmer-shine:var(--color-white)]"
+		class="shimmer-hero text-sm [--shimmer-base:var(--color-neutral-400)] [--shimmer-shine:var(--color-neutral-900)] dark:[--shimmer-base:var(--color-neutral-500)] dark:[--shimmer-shine:var(--color-white)]"
 	>
 		<Shimmer.Text>{thinking ? 'Thinking' : 'Thought for'}</Shimmer.Text>
 		<Shimmer.Elapsed class="tabular-nums" />
@@ -24,7 +24,7 @@
 
 <style>
 	/* The sweep: a band of light that moves over the text while the work runs. */
-	.shimmer :global([data-shimmer-text]) {
+	:global(.shimmer-hero [data-shimmer-text]) {
 		background: linear-gradient(
 				90deg,
 				var(--shimmer-base) 40%,
@@ -36,17 +36,17 @@
 		color: transparent;
 	}
 
-	.shimmer :global([data-shimmer-text]:not([data-settled])) {
+	:global(.shimmer-hero [data-shimmer-text]:not([data-settled])) {
 		animation: sweep var(--shimmer-duration) linear infinite;
 	}
 
 	/* At rest, the text has the shine color. */
-	.shimmer :global([data-shimmer-text][data-settled]) {
+	:global(.shimmer-hero [data-shimmer-text][data-settled]) {
 		background: none;
 		color: var(--shimmer-shine);
 	}
 
-	.shimmer :global([data-shimmer-elapsed]) {
+	:global(.shimmer-hero [data-shimmer-elapsed]) {
 		color: var(--shimmer-base);
 	}
 
@@ -57,7 +57,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.shimmer :global([data-shimmer-text]) {
+		:global(.shimmer-hero [data-shimmer-text]) {
 			animation: none;
 		}
 	}
