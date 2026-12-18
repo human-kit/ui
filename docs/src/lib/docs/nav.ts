@@ -79,6 +79,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'kanban', title: 'Kanban' },
 			{ slug: 'progress', title: 'Progress' },
 			{ slug: 'separator', title: 'Separator' },
+			{ slug: 'shimmer', title: 'Shimmer' },
 			{ slug: 'sortable', title: 'Sortable' },
 			{ slug: 'table', title: 'Table' },
 			{ slug: 'tabs', title: 'Tabs' },

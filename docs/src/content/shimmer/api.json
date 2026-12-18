@@ -1,0 +1,253 @@
+{
+	"component": "shimmer",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The `role=\"status\"` live region. It holds the state of the run, and it shows the state on each part. It has no styles.",
+			"props": [
+				{
+					"name": "active",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "The work runs. The sweep moves, `Shimmer.Status` cycles and `Shimmer.Elapsed` counts. When\nit goes off, the sweep ends its pass and stops, and `Shimmer.Elapsed` keeps its last value."
+				},
+				{
+					"name": "duration",
+					"type": "number",
+					"required": false,
+					"default": "2000",
+					"description": "The time of one pass of the sweep, in milliseconds. The root sets it as the\n`--shimmer-duration` CSS variable for your animation."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text of the status: `Shimmer.Text`, `Shimmer.Status` and `Shimmer.Elapsed`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": null,
+					"description": "The root element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present while the work runs."
+				},
+				{
+					"name": "data-reduced-motion",
+					"description": "Present when the user asks for less motion (`prefers-reduced-motion: reduce`). Absent on the server."
+				},
+				{
+					"name": "data-settled",
+					"description": "Present when the sweep is at rest. It comes after `active` goes off, at the end of the pass of the sweep."
+				},
+				{
+					"name": "data-shimmer-root",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "Text",
+			"description": "The text that the sweep moves over. It copies its text to `data-text`.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text that the sweep moves over."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": null,
+					"description": "The text element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present while the work runs."
+				},
+				{
+					"name": "data-reduced-motion",
+					"description": "Present when the user asks for less motion (`prefers-reduced-motion: reduce`). Absent on the server."
+				},
+				{
+					"name": "data-settled",
+					"description": "Present when the sweep is at rest. It comes after `active` goes off, at the end of the pass of the sweep."
+				},
+				{
+					"name": "data-shimmer-text",
+					"description": "Present on the element."
+				},
+				{
+					"name": "data-text",
+					"description": "The text of the part, for `content: attr(data-text)`. It comes on the client, after mount."
+				}
+			]
+		},
+		{
+			"name": "Status",
+			"description": "Labels that come one after the other. The text changes once per label, thus the live region reads each label once.",
+			"props": [
+				{
+					"name": "labels",
+					"type": "string[]",
+					"required": true,
+					"default": null,
+					"description": "The labels to show one after the other, such as \"Searching\" and \"Reading\"."
+				},
+				{
+					"name": "interval",
+					"type": "number",
+					"required": false,
+					"default": "3000",
+					"description": "The time that each label stays on the screen, in milliseconds."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Goes back to the first label after the last one. Without it, the last label stays."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[ShimmerStatusState]>",
+					"required": false,
+					"default": null,
+					"description": "The content in place of the label. It gets the label and its position."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": null,
+					"description": "The status element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present while the work runs."
+				},
+				{
+					"name": "data-index",
+					"description": "The position of the label in `labels`, from 0."
+				},
+				{
+					"name": "data-reduced-motion",
+					"description": "Present when the user asks for less motion (`prefers-reduced-motion: reduce`). Absent on the server."
+				},
+				{
+					"name": "data-settled",
+					"description": "Present when the sweep is at rest. It comes after `active` goes off, at the end of the pass of the sweep."
+				},
+				{
+					"name": "data-shimmer-status",
+					"description": "Present on the element."
+				},
+				{
+					"name": "data-text",
+					"description": "The label on the screen."
+				}
+			]
+		},
+		{
+			"name": "Elapsed",
+			"description": "The time of the run. It counts up each second while the work runs, and it is `aria-hidden` until the count stops.",
+			"props": [
+				{
+					"name": "startedAt",
+					"type": "Date | number",
+					"required": false,
+					"default": null,
+					"description": "The start of the run, as a `Date` or a time in milliseconds. Without it, the count starts\nwhen `active` comes on."
+				},
+				{
+					"name": "endedAt",
+					"type": "Date | number",
+					"required": false,
+					"default": null,
+					"description": "The end of the run, as a `Date` or a time in milliseconds. Give it with `startedAt` for a\nrun that ended before the page loaded. Without it, the count stops when `active` goes off."
+				},
+				{
+					"name": "format",
+					"type": "(seconds: number) => string",
+					"required": false,
+					"default": null,
+					"description": "Makes the text from the whole seconds. Without it, the text is `12s`, `1m 5s` or `1h 2m`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[ShimmerElapsedState]>",
+					"required": false,
+					"default": null,
+					"description": "The content in place of the text. It gets the seconds, the text and the state of the run."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": null,
+					"description": "The elapsed element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present while the work runs."
+				},
+				{
+					"name": "data-reduced-motion",
+					"description": "Present when the user asks for less motion (`prefers-reduced-motion: reduce`). Absent on the server."
+				},
+				{
+					"name": "data-settled",
+					"description": "Present when the sweep is at rest. It comes after `active` goes off, at the end of the pass of the sweep."
+				},
+				{
+					"name": "data-shimmer-elapsed",
+					"description": "Present on the element."
+				}
+			]
+		}
+	]
+}
