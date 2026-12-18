@@ -98,6 +98,7 @@
 			bind:this={popupRef}
 			role="presentation"
 			data-mention-popup=""
+			data-top-layer=""
 			data-state={controller.open ? 'open' : 'closed'}
 			data-trigger={controller.match?.trigger}
 			data-loading={status === 'loading' || undefined}
