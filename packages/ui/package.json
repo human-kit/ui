@@ -336,6 +336,19 @@
 		"./chart/scales/band": {
 			"types": "./dist/chart/scales/band.d.ts",
 			"default": "./dist/chart/scales/band.js"
+		},
+		"./composer": {
+			"types": "./dist/composer/index.d.ts",
+			"svelte": "./dist/composer/index.js",
+			"default": "./dist/composer/index.js"
+		},
+		"./composer/markdown": {
+			"types": "./dist/composer/markdown.d.ts",
+			"default": "./dist/composer/markdown.js"
+		},
+		"./composer/html": {
+			"types": "./dist/composer/html.d.ts",
+			"default": "./dist/composer/html.js"
 		}
 	},
 	"files": [
@@ -359,9 +372,20 @@
 	},
 	"dependencies": {
 		"@floating-ui/dom": "^1.7.4",
-		"esm-env": "^1.2.2"
+		"esm-env": "^1.2.2",
+		"prosemirror-commands": "^1.7.2",
+		"prosemirror-history": "^1.5.3",
+		"prosemirror-inputrules": "^1.7.0",
+		"prosemirror-keymap": "^1.2.3",
+		"prosemirror-model": "^1.25.13",
+		"prosemirror-schema-list": "^1.6.1",
+		"prosemirror-state": "^1.4.4",
+		"prosemirror-view": "^1.44.4"
 	},
 	"peerDependencies": {
 		"svelte": "^5.0.0"
+	},
+	"devDependencies": {
+		"@sveltejs/kit": "^2.49.1"
 	}
 }

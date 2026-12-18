@@ -1,0 +1,464 @@
+{
+	"component": "composer",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The root of the composer. It makes a div and holds the editor state, the commands and the attachments. The other parts read its context.",
+			"props": [
+				{
+					"name": "value",
+					"type": "ComposerValue",
+					"required": false,
+					"default": null,
+					"description": "The document as ProseMirror JSON. When you give this prop, it is the source of truth, with\n`bind:value` or without it. The composer writes each change here and reports it through\n`onValueChange`."
+				},
+				{
+					"name": "defaultValue",
+					"type": "ComposerValue",
+					"required": false,
+					"default": null,
+					"description": "The document at the start, for when you give no `value`."
+				},
+				{
+					"name": "onValueChange",
+					"type": "(value: ComposerValue) => void",
+					"required": false,
+					"default": null,
+					"description": "The composer calls it with the new document after each change by the user."
+				},
+				{
+					"name": "schema",
+					"type": "Schema",
+					"required": false,
+					"default": null,
+					"description": "The ProseMirror schema. Make one with `createComposerSchema` to remove nodes and marks, or\nto add them (a mention node, say). Read once, at the start."
+				},
+				{
+					"name": "placeholder",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The hint that the empty editor shows. It goes to `aria-placeholder` and `data-placeholder`."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Stops all edits and commands. The content and the toolbar get `data-disabled`."
+				},
+				{
+					"name": "readonly",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Stops the edits, but the user can still select and copy the text."
+				},
+				{
+					"name": "maxLength",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The maximum number of characters. Each break between blocks counts as one character, as in a\nplain-text field. A change past the limit is refused, and a paste is cut to fit."
+				},
+				{
+					"name": "submitOn",
+					"type": "ComposerSubmitOn",
+					"required": false,
+					"default": "'none'",
+					"description": "The key that sends the message. With `'enter'`, Enter sends and Shift+Enter starts a new\nline. With `'mod+enter'`, Ctrl+Enter (Cmd+Enter on a Mac) sends. The Enter that ends an\ninput method composition never sends."
+				},
+				{
+					"name": "onSubmit",
+					"type": "(detail: ComposerSubmitDetail) => void",
+					"required": false,
+					"default": null,
+					"description": "The composer calls it when the user sends the message. It does not clear the editor."
+				},
+				{
+					"name": "upload",
+					"type": "ComposerUpload",
+					"required": false,
+					"default": null,
+					"description": "Uploads a pasted, dropped or picked file and returns its URL. Without it, the composer\naccepts no files."
+				},
+				{
+					"name": "attachmentMode",
+					"type": "ComposerAttachmentMode",
+					"required": false,
+					"default": "'attachments'",
+					"description": "Where an uploaded image goes: `'inline'` puts it into the text where the user pasted or\ndropped it; `'attachments'` keeps it in the list of attachments."
+				},
+				{
+					"name": "accept",
+					"type": "string",
+					"required": false,
+					"default": "'image/*'",
+					"description": "The files that the composer accepts, in the syntax of the `accept` attribute."
+				},
+				{
+					"name": "onAttachmentsChange",
+					"type": "(attachments: ComposerAttachment[]) => void",
+					"required": false,
+					"default": null,
+					"description": "The composer calls it when an attachment is added, changes or is removed."
+				},
+				{
+					"name": "plugins",
+					"type": "Plugin[]",
+					"required": false,
+					"default": null,
+					"description": "More ProseMirror plugins. They go before the plugins of the composer, thus their keys win\n(a mention list can take Enter before submit does). Read once, at the start."
+				},
+				{
+					"name": "formatAnnouncement",
+					"type": "(name: ComposerFormatName, active: boolean) => string | null",
+					"required": false,
+					"default": null,
+					"description": "The text that the composer announces when a format changes. Return `null` to say nothing.\nThe default is \"Bold on\", \"Bold off\", and the like."
+				},
+				{
+					"name": "context",
+					"type": "ComposerContext",
+					"required": false,
+					"default": null,
+					"description": "The state of the composer, for a custom control outside the root."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the root element."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[ComposerContext]>",
+					"required": false,
+					"default": null,
+					"description": "The parts. The snippet gets the context of the composer."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-composer-root",
+					"description": "Identifies the root element."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the composer is disabled."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when the document holds one empty paragraph."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present when the editor has the focus."
+				},
+				{
+					"name": "data-limit-reached",
+					"description": "Present when the text is at `maxLength` or past it."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the composer is read-only."
+				},
+				{
+					"name": "data-uploading",
+					"description": "Present while an upload runs."
+				}
+			]
+		},
+		{
+			"name": "Content",
+			"description": "The editable element. It makes a div with role=\"textbox\" and aria-multiline=\"true\", and the editor mounts on it. On the server it holds the document as static markup.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "Classes for the element. The element also has the class ."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the editable element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-composer-content",
+					"description": "Identifies the editable element."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the composer is disabled."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when the document holds one empty paragraph. The paragraph then has `data-placeholder`."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present when the editor has the focus."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the composer is read-only."
+				}
+			]
+		},
+		{
+			"name": "Toolbar",
+			"description": "A div with role=\"toolbar\" and one tab stop. The arrow keys move the focus between its controls, and Home and End go to the ends.",
+			"props": [
+				{
+					"name": "orientation",
+					"type": "'horizontal' | 'vertical'",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The direction of the arrow keys."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Whether the focus goes from the last control to the first and back."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the toolbar element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The controls of the toolbar."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-composer-toolbar",
+					"description": "Identifies the toolbar element."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the composer is disabled or read-only."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The direction of the arrow keys (\"horizontal\" or \"vertical\")."
+				}
+			]
+		},
+		{
+			"name": "Toggle",
+			"description": "A button that turns a mark or a block type on and off. It has aria-pressed, and a press announces the change politely.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				},
+				{
+					"name": "mark",
+					"type": "ComposerMarkToggle",
+					"required": false,
+					"default": null,
+					"description": "The mark that the toggle turns on and off. Give `mark` or `node`."
+				},
+				{
+					"name": "node",
+					"type": "ComposerNodeToggle",
+					"required": false,
+					"default": null,
+					"description": "The block type that the toggle turns on and off. Give `mark` or `node`."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present when the format is on at the selection."
+				},
+				{
+					"name": "data-composer-toolbar-item",
+					"description": "Identifies a control of the toolbar."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the format does not apply at the selection, or the composer is not editable."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present when the focus came from the keyboard."
+				}
+			]
+		},
+		{
+			"name": "Button",
+			"description": "A button that runs a built-in command or a custom press. A format command also gets aria-pressed.",
+			"props": [
+				{
+					"name": "command",
+					"type": "ComposerCommandName",
+					"required": false,
+					"default": null,
+					"description": "The built-in command that the button runs."
+				},
+				{
+					"name": "onPress",
+					"type": "(composer: ComposerContext) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs on a press, after the command (when there is one). Use it for a custom control."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button. Without `command`, the button is on while the editor is editable."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present when the command is on at the selection, for example a list or a link."
+				},
+				{
+					"name": "data-composer-toolbar-item",
+					"description": "Identifies a control of the toolbar."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the command cannot run here, or the button is disabled."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present when the focus came from the keyboard."
+				}
+			]
+		},
+		{
+			"name": "UploadTrigger",
+			"description": "A button that opens the file picker of the browser. The composer uploads the picked files with `upload`. Without `upload` the button is disabled.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the button element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-composer-toolbar-item",
+					"description": "Identifies a control of the toolbar."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the composer has no `upload` or is not editable."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present when the focus came from the keyboard."
+				}
+			]
+		},
+		{
+			"name": "Attachments",
+			"description": "A div for the list of attachments. Its snippet gets the attachments, and the remove and retry functions.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[ComposerAttachmentsRenderProps]>",
+					"required": false,
+					"default": null,
+					"description": "Renders the attachments. The snippet gets ,  and ."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-composer-attachments",
+					"description": "Identifies the element."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when there are no attachments."
+				},
+				{
+					"name": "data-uploading",
+					"description": "Present while an upload runs."
+				}
+			]
+		}
+	]
+}
