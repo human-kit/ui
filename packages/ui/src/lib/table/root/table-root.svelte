@@ -81,7 +81,8 @@
 	let sortAnnouncement = $state('');
 	let hasObservedSortState = $state(false);
 	let hasInitializedSortSync = $state(false);
-	let hasInitializedColumnWidthsSync = $state(false);
+	// Plain, not state: the effect that reads it also writes it, and state would run it again.
+	let hasControlledColumnWidths = false;
 
 	const ctx = setTableContext(
 		createTableContext({
@@ -94,6 +95,7 @@
 			initialSelectedKeys: (() => selectedKeys ?? defaultSelectedKeys)(),
 			initialSortDescriptor: (() => sortDescriptor ?? defaultSortDescriptor)(),
 			initialColumnWidths: (() => columnWidths ?? defaultColumnWidths)(),
+			ssrFloorRelativeColumns: (() => ssrMinTableWidth !== undefined)(),
 			disabledKeys: (() => disabledKeys)(),
 			onRowAction: (() => onRowAction)(),
 			onHiddenColumnsChange: (columnIds) => {
@@ -248,6 +250,9 @@
 		return hasMinimumWidth ? total : undefined;
 	});
 
+	// The sum of the px widths the root was given. Before the columns register (on the server,
+	// the root's attributes are written before its children) it can be a partial list, so it
+	// is a floor for the table and never its width: a width squeezed the other columns.
 	const explicitManagedTableWidth = $derived.by(() => {
 		void ctx.layoutEpoch;
 		if (ctx.hasRelativeVisibleColumnWidths()) return undefined;
@@ -268,6 +273,8 @@
 
 		return hasAnyWidth ? total : undefined;
 	});
+
+	const floorTableWidth = $derived(ssrMinTableWidth ?? explicitManagedTableWidth);
 
 	const managedTableWidth = $derived.by(() => {
 		void ctx.widthEpoch;
@@ -300,9 +307,7 @@
 		return ctx.hasRelativeVisibleColumnWidths() ? '100%' : undefined;
 	});
 
-	const resolvedTableWidth = $derived(
-		managedTableWidth ?? explicitManagedTableWidth ?? relativeResolvedTableWidth
-	);
+	const resolvedTableWidth = $derived(managedTableWidth ?? relativeResolvedTableWidth);
 
 	context = ctx;
 
@@ -455,14 +460,8 @@
 	});
 
 	$effect(() => {
-		if (!hasInitializedColumnWidthsSync) {
-			hasInitializedColumnWidthsSync = true;
-			if (columnWidths === undefined) {
-				return;
-			}
-		}
-
 		if (columnWidths !== undefined) {
+			hasControlledColumnWidths = true;
 			const nextWidths = new Map(columnWidths);
 			if (
 				pendingControlledColumnWidths &&
@@ -476,6 +475,10 @@
 			return;
 		}
 
+		// Uncontrolled, `defaultColumnWidths` seeded the context: only a switch away from a
+		// controlled value clears it. Clearing on every run dropped the persisted widths on mount.
+		if (!hasControlledColumnWidths) return;
+		hasControlledColumnWidths = false;
 		ctx.setColumnWidths(undefined);
 	});
 
@@ -570,7 +573,7 @@
 	style:table-layout={hasResizable ||
 	hasDefinedColumnWidths ||
 	resolvedTableWidth !== undefined ||
-	ssrMinTableWidth !== undefined
+	floorTableWidth !== undefined
 		? 'fixed'
 		: undefined}
 	style:width={resolvedTableWidth !== undefined
@@ -580,8 +583,8 @@
 		? `${minimumTableWidth}px`
 		: resolvedTableWidth !== undefined
 			? '0'
-			: ssrMinTableWidth !== undefined
-				? `${ssrMinTableWidth}px`
+			: floorTableWidth !== undefined
+				? `${floorTableWidth}px`
 				: undefined}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby}
@@ -632,6 +635,11 @@
 	   hydrated. The server's markup has only this rule: its columns register after the tag. */
 	:global(table[role='grid']:has(> thead > tr > th[data-table-column-width='true'])) {
 		table-layout: fixed;
+	}
+
+	/* An `fr` column fills what the others leave of the box, so the table takes the box. */
+	:global(table[role='grid']:has(> thead > tr > th[data-table-column-fill='true'])) {
+		width: 100%;
 	}
 
 	:global(table[role='grid']:has([data-table-column-resizer='true'])) {

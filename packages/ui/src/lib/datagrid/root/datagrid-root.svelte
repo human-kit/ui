@@ -83,7 +83,8 @@
 	let sortAnnouncement = $state('');
 	let hasObservedSortState = $state(false);
 	let hasInitializedSortSync = $state(false);
-	let hasInitializedColumnWidthsSync = $state(false);
+	// Plain, not state: the effect that reads it also writes it, and state would run it again.
+	let hasControlledColumnWidths = false;
 
 	const ctx = setDataGridContext(
 		createDataGridContext({
@@ -297,6 +298,9 @@
 		return hasMinimumWidth ? total : undefined;
 	});
 
+	// The sum of the px widths the root was given. Before the columns register (on the server,
+	// the root's attributes are written before its children) it can be a partial list, so it
+	// is a floor for the table and never its width: a width squeezed the other columns.
 	const explicitManagedDataGridWidth = $derived.by(() => {
 		void ctx.layoutEpoch;
 		if (ctx.hasRelativeVisibleColumnWidths()) return undefined;
@@ -317,6 +321,8 @@
 
 		return hasAnyWidth ? total : undefined;
 	});
+
+	const floorDataGridWidth = $derived(ssrMinDataGridWidth ?? explicitManagedDataGridWidth);
 
 	const managedDataGridWidth = $derived.by(() => {
 		void ctx.widthEpoch;
@@ -349,9 +355,7 @@
 		return ctx.hasRelativeVisibleColumnWidths() ? '100%' : undefined;
 	});
 
-	const resolvedDataGridWidth = $derived(
-		managedDataGridWidth ?? explicitManagedDataGridWidth ?? relativeResolvedDataGridWidth
-	);
+	const resolvedDataGridWidth = $derived(managedDataGridWidth ?? relativeResolvedDataGridWidth);
 
 	context = ctx;
 
@@ -510,14 +514,8 @@
 	});
 
 	$effect(() => {
-		if (!hasInitializedColumnWidthsSync) {
-			hasInitializedColumnWidthsSync = true;
-			if (columnWidths === undefined) {
-				return;
-			}
-		}
-
 		if (columnWidths !== undefined) {
+			hasControlledColumnWidths = true;
 			const nextWidths = new Map(columnWidths);
 			if (
 				pendingControlledColumnWidths &&
@@ -531,6 +529,10 @@
 			return;
 		}
 
+		// Uncontrolled, `defaultColumnWidths` seeded the context: only a switch away from a
+		// controlled value clears it. Clearing on every run dropped the persisted widths on mount.
+		if (!hasControlledColumnWidths) return;
+		hasControlledColumnWidths = false;
 		ctx.setColumnWidths(undefined);
 	});
 
@@ -637,8 +639,8 @@
 		? `${minimumDataGridWidth}px`
 		: resolvedDataGridWidth !== undefined
 			? '0'
-			: ssrMinDataGridWidth !== undefined
-				? `${ssrMinDataGridWidth}px`
+			: floorDataGridWidth !== undefined
+				? `${floorDataGridWidth}px`
 				: undefined}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby}

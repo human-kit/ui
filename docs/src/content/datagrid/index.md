@@ -78,7 +78,10 @@ The `keyboardNavigation` prop sets how far the roving tab stop goes into the bod
 - Give each body row an `id` when you use selection.
 - Use `columnWidths` and `onColumnWidthsChange` when your own code controls the widths. Put a `DataGrid.ColumnResizer` in a `DataGrid.ColumnHeaderCell` to make that column resizable.
 - Give a utility column, for example a column of checkboxes, an explicit `width`, `minWidth`, and `maxWidth`.
-- Set `ssrMinDataGridWidth` to the sum of the column widths when the server renders the grid. This keeps the layout from moving at hydration.
+- For a server render, give each column a px width or an `fr` width. The server writes the px widths, and CSS gives an `fr` column the remaining space. Thus the first paint has the final widths.
+- `defaultColumnWidths` and `columnWidths` also go into the server render. Use them to keep the widths that a user set with a resize.
+- On the server, a `%` column has its `minWidth`. Its width can change at hydration.
+- Set `ssrMinDataGridWidth` to the sum of the column widths when the grid can be wider than its box. This keeps the layout from moving at hydration.
 - The grid does not do the pagination. Cut the data before you make the grid.
 
 ## Accessibility
