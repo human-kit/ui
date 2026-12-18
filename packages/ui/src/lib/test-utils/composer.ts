@@ -42,14 +42,18 @@ export function pasteHTML(target: HTMLElement, html: string, text = '') {
 	const data = new DataTransfer();
 	data.setData('text/html', html);
 	if (text) data.setData('text/plain', text);
-	target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+	target.dispatchEvent(
+		new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+	);
 }
 
 /** Pastes files into the element. */
 export function pasteFiles(target: HTMLElement, files: File[]) {
 	const data = new DataTransfer();
 	for (const file of files) data.items.add(file);
-	target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+	target.dispatchEvent(
+		new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+	);
 }
 
 export function imageFile(name = 'photo.png') {

@@ -10,18 +10,14 @@ afterEach(() => {
 describe('Composer.UploadTrigger', () => {
 	it('opens the file picker and uploads the picked files', async () => {
 		const upload = vi.fn(() => new Promise<string>(() => {}));
-		let picker: HTMLInputElement | null = null;
-		vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (
-			this: HTMLInputElement
-		) {
-			picker = this;
-		});
+		// The real click opens a dialog of the operating system; the spy keeps the input instead.
+		const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
 		const { composer } = await setupComposer(ComposerTest, { upload, accept: 'image/*,.pdf' });
 		const trigger = byTestId('attach');
 		expect(trigger.hasAttribute('data-disabled')).toBe(false);
 		await userEvent.click(trigger);
-		expect(picker).not.toBeNull();
-		const input = picker as unknown as HTMLInputElement;
+		expect(click).toHaveBeenCalledTimes(1);
+		const input = click.mock.contexts[0] as HTMLInputElement;
 		expect(input.type).toBe('file');
 		expect(input.multiple).toBe(true);
 		expect(input.accept).toBe('image/*,.pdf');

@@ -165,6 +165,8 @@ export class ComposerContext {
 	#attachments: ComposerAttachment[] = $state.raw([]);
 	#focused = $state(false);
 	#lastValue: ComposerValue | undefined;
+	// Not state: nothing renders the abort controllers of the running uploads.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #controllers = new Map<string, AbortController>();
 	#destroyed = false;
 

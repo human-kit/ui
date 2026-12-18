@@ -6,7 +6,6 @@ import {
 	newlineInCode,
 	splitBlock
 } from 'prosemirror-commands';
-import { history } from 'prosemirror-history';
 import {
 	InputRule,
 	inputRules,
