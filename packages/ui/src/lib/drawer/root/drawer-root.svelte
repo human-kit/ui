@@ -17,6 +17,7 @@
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
 		focusWithModality,
+		getInteractionModality,
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
 
@@ -214,6 +215,7 @@
 		// A controlled parent may have rejected the close (by not flowing `false`
 		// back down) — don't steal focus while the drawer is still open.
 		if (!wasOpen || readOpen()) return;
+		closeFocusHandled = true;
 		// With a handle, focus belongs to the trigger that actually opened it — not to
 		// whichever one happened to register itself last.
 		const restoreTarget = handle?.trigger ?? triggerRef;
@@ -225,6 +227,34 @@
 	function toggle() {
 		setOpen(!isOpen);
 	}
+
+	// The panel element, to tell whether the focus is still in the drawer when it closes.
+	let contentElement: HTMLElement | null = null;
+	// Set when `closeDrawer` already returned the focus for the close in progress.
+	let closeFocusHandled = false;
+	let previousOpen = untrack(() => isOpen);
+
+	// A close that does not go through `closeDrawer` (the parent writes `false` to a bound `open`,
+	// or a handle closes) returns the focus the same way. The focus moves only when it is still in
+	// the panel or on the body: a focus that the user gave to a different element stays there.
+	$effect(() => {
+		const open = isOpen;
+		untrack(() => {
+			const closed = previousOpen && !open;
+			previousOpen = open;
+			if (!closed) return;
+			if (closeFocusHandled) {
+				closeFocusHandled = false;
+				return;
+			}
+			const restoreTarget = handle?.trigger ?? triggerRef;
+			const active = document.activeElement;
+			const focusInPanel = !!contentElement && !!active && contentElement.contains(active);
+			if (restoreTarget && (focusInPanel || focusFellToBody())) {
+				restoreFocusTo(restoreTarget, getInteractionModality());
+			}
+		});
+	});
 
 	const ctx: DrawerContext = {
 		get isOpen() {
@@ -319,6 +349,9 @@
 		},
 		setTriggerRef(el: HTMLElement | null) {
 			triggerRef = el;
+		},
+		setContentElement(el: HTMLElement | null) {
+			contentElement = el;
 		},
 		setStackLevel(level: number) {
 			stackLevel = level;

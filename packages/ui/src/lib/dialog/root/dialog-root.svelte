@@ -5,6 +5,7 @@
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
 		focusWithModality,
+		getInteractionModality,
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
 	import type { DialogCloseReason } from './context.js';
@@ -125,6 +126,7 @@
 		// A controlled parent may have rejected the close (by not flowing `false`
 		// back down) — don't steal focus while the dialog is still open.
 		if (!wasOpen || isOpen) return;
+		closeFocusHandled = true;
 		if (triggerRef) {
 			restoreFocusTo(triggerRef, resolveCloseInteractionModality(reason, event), reason);
 		}
@@ -133,6 +135,33 @@
 	function setTriggerRef(el: HTMLElement | null) {
 		triggerRef = el;
 	}
+
+	// The panel element, to tell whether the focus is still in the dialog when it closes.
+	let contentElement: HTMLElement | null = null;
+	// Set when `closeDialog` already returned the focus for the close in progress.
+	let closeFocusHandled = false;
+	let previousOpen = untrack(() => isOpen);
+
+	// A close that does not go through `closeDialog` (the parent writes `false` to a bound `open`)
+	// returns the focus the same way. The focus moves only when it is still in the panel or on the
+	// body: a focus that the user gave to a different element stays there.
+	$effect(() => {
+		const open = isOpen;
+		untrack(() => {
+			const closed = previousOpen && !open;
+			previousOpen = open;
+			if (!closed) return;
+			if (closeFocusHandled) {
+				closeFocusHandled = false;
+				return;
+			}
+			const active = document.activeElement;
+			const focusInPanel = !!contentElement && !!active && contentElement.contains(active);
+			if (triggerRef && (focusInPanel || focusFellToBody())) {
+				restoreFocusTo(triggerRef, getInteractionModality());
+			}
+		});
+	});
 
 	function handleOpenChange(newOpen: boolean) {
 		setOpen(newOpen);
@@ -181,6 +210,9 @@
 				});
 		},
 		setTriggerRef,
+		setContentElement(el: HTMLElement | null) {
+			contentElement = el;
+		},
 		setStackLevel,
 		toggle,
 		open: openDialog,

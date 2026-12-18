@@ -111,6 +111,74 @@ describe('Menu', () => {
 		});
 	});
 
+	describe('Open focus', () => {
+		function itemsWithFocusState() {
+			return document.querySelectorAll(
+				'[role="menuitem"][data-highlighted], [role="menuitem"][data-focus-visible]'
+			).length;
+		}
+
+		it('focuses the menu, and no item, when a mouse opens it', async () => {
+			const screen = render(MenuTest);
+			await screen.getByRole('button', { name: 'Open Menu' }).click();
+
+			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
+			expect(itemsWithFocusState()).toBe(0);
+		});
+
+		it('focuses the menu, and no item, when a tap opens it', async () => {
+			const screen = render(MenuTest);
+			const trigger = screen.getByRole('button', { name: 'Open Menu' }).element() as HTMLElement;
+			const touch = { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true };
+			trigger.dispatchEvent(new PointerEvent('pointerdown', { ...touch, button: 0 }));
+			trigger.dispatchEvent(new PointerEvent('pointerup', { ...touch, button: 0 }));
+			trigger.dispatchEvent(
+				new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })
+			);
+
+			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
+			await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			expect(itemsWithFocusState()).toBe(0);
+		});
+
+		it('starts the arrow keys at the first or the last item after a pointer open', async () => {
+			const screen = render(MenuTest);
+			const trigger = screen.getByRole('button', { name: 'Open Menu' });
+			await trigger.click();
+			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
+
+			await userEvent.keyboard('{ArrowDown}');
+			await expect.poll(highlightedText).toBe('Edit');
+
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => openMenuCount()).toBe(0);
+			await trigger.click();
+			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
+
+			await userEvent.keyboard('{ArrowUp}');
+			await expect.poll(highlightedText).toBe('Delete');
+		});
+
+		it('keeps the typeahead after a pointer open', async () => {
+			const screen = render(MenuTest);
+			await screen.getByRole('button', { name: 'Open Menu' }).click();
+			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
+
+			await userEvent.keyboard('c');
+
+			await expect.poll(highlightedText).toBe('Copy link');
+		});
+
+		it('highlights the last item when ArrowUp opens it', async () => {
+			const screen = render(MenuTest);
+			(screen.getByRole('button', { name: 'Open Menu' }).element() as HTMLElement).focus();
+
+			await userEvent.keyboard('{ArrowUp}');
+
+			await expect.poll(highlightedText).toBe('Delete');
+		});
+	});
+
 	describe('Two menus', () => {
 		it('opens a second menu pressed before the first one returns the focus', async () => {
 			const screen = render(MenuTwoMenusTest);
@@ -736,6 +804,19 @@ describe('Menu', () => {
 			await expect.poll(() => exitingMenu.getAttribute('data-exiting')).toBe('true');
 			expect(exitingMenu.getAttribute('aria-hidden')).toBe('true');
 			expect(exitingMenu.contains(document.activeElement)).toBe(false);
+		});
+
+		it('returns the focus to the trigger when the bound open turns false', async () => {
+			const screen = render(MenuControlledCloseTest);
+			const trigger = screen.getByRole('button', { name: 'Open Menu' });
+			await trigger.click();
+			await expect.poll(() => menuInput()).toBeTruthy();
+
+			await screen.getByRole('button', { name: 'Apply' }).click();
+
+			await expect.poll(() => openMenuCount()).toBe(0);
+			await expect.poll(() => document.activeElement).toBe(trigger.element());
+			expect(trigger.element().getAttribute('data-focus-visible')).toBeNull();
 		});
 	});
 
