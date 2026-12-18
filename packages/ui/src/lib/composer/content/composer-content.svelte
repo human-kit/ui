@@ -1,0 +1,79 @@
+<script lang="ts">
+	import { BROWSER } from 'esm-env';
+	import { untrack } from 'svelte';
+	import { renderDocument } from '../core/render-html.js';
+	import { getComposerContext } from '../root/context.svelte.js';
+	import type { ComposerContentProps } from '../types.js';
+
+	let {
+		class: className,
+		style,
+		element = $bindable(null),
+		...rest
+	}: ComposerContentProps = $props();
+
+	const composer = getComposerContext();
+
+	// The editor needs `pre-wrap` to keep spaces and line breaks as the user types them. The
+	// server render has it too, so the text does not move when the editor mounts.
+	const baseStyle = 'white-space: pre-wrap; overflow-wrap: break-word;';
+
+	// The server writes the document as the markup that the editor makes. The client renders an
+	// empty element: on hydration it keeps the server markup until the editor mounts on the same
+	// element and takes over its children.
+	const html = BROWSER
+		? ''
+		: renderDocument(composer.state.doc, { editor: true, placeholder: composer.placeholder });
+
+	$effect(() => {
+		const target = element;
+		if (!target) return;
+		// Untracked: the view reads the editor state, and a new state must not mount it again.
+		return untrack(() => composer.mount(target));
+	});
+
+	const render = BROWSER ? contentClient : contentServer;
+</script>
+
+{#snippet contentClient()}
+	<div
+		{...rest}
+		bind:this={element}
+		class={className ? `ProseMirror ${className}` : 'ProseMirror'}
+		style={style ? `${baseStyle} ${style}` : baseStyle}
+		translate="no"
+		role="textbox"
+		aria-multiline="true"
+		aria-placeholder={composer.placeholder}
+		aria-disabled={composer.disabled || undefined}
+		aria-readonly={composer.readonly || undefined}
+		data-composer-content=""
+		data-empty={composer.isEmpty || undefined}
+		data-focused={composer.focused || undefined}
+		data-disabled={composer.disabled || undefined}
+		data-readonly={composer.readonly || undefined}
+	></div>
+{/snippet}
+
+{#snippet contentServer()}
+	<div
+		{...rest}
+		class={className ? `ProseMirror ${className}` : 'ProseMirror'}
+		style={style ? `${baseStyle} ${style}` : baseStyle}
+		translate="no"
+		role="textbox"
+		aria-multiline="true"
+		aria-placeholder={composer.placeholder}
+		aria-disabled={composer.disabled || undefined}
+		aria-readonly={composer.readonly || undefined}
+		data-composer-content=""
+		data-empty={composer.isEmpty || undefined}
+		data-disabled={composer.disabled || undefined}
+		data-readonly={composer.readonly || undefined}
+	>
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- the markup of the schema, escaped by the renderer -->
+		{@html html}
+	</div>
+{/snippet}
+
+{@render render()}

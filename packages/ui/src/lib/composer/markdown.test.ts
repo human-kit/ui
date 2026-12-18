@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import { getDefaultComposerSchema } from './core/schema.js';
+import { fromMarkdown, toMarkdown, type MarkdownNode } from './markdown.js';
+
+const p = (...content: MarkdownNode[]): MarkdownNode => ({ type: 'paragraph', content });
+const t = (
+	text: string,
+	...marks: (string | { type: string; attrs?: Record<string, unknown> })[]
+) => {
+	const node: MarkdownNode = { type: 'text', text };
+	if (marks.length)
+		node.marks = marks.map((mark) => (typeof mark === 'string' ? { type: mark } : mark));
+	return node;
+};
+const doc = (...content: MarkdownNode[]): MarkdownNode => ({ type: 'doc', content });
+const item = (...content: MarkdownNode[]): MarkdownNode => ({ type: 'listItem', content });
+
+/** A value is valid when the schema reads it with no error. */
+function valid(value: MarkdownNode) {
+	getDefaultComposerSchema().nodeFromJSON(value).check();
+	return value;
+}
+
+describe('toMarkdown and fromMarkdown', () => {
+	const cases: [string, MarkdownNode, string][] = [
+		['a paragraph', doc(p(t('Hello'))), 'Hello'],
+		['two paragraphs', doc(p(t('One')), p(t('Two'))), 'One\n\nTwo'],
+		['bold', doc(p(t('a '), t('b', 'bold'))), 'a **b**'],
+		['italic', doc(p(t('i', 'italic'))), '*i*'],
+		['bold and italic', doc(p(t('x', 'bold', 'italic'))), '***x***'],
+		[
+			'nested marks',
+			doc(p(t('a ', 'bold'), t('b', 'bold', 'italic'), t(' c', 'bold'))),
+			'**a *b* c**'
+		],
+		['strike', doc(p(t('gone', 'strike'))), '~~gone~~'],
+		['inline code', doc(p(t('a', 'code'))), '`a`'],
+		['code with a backtick', doc(p(t('a`b', 'code'))), '``a`b``'],
+		[
+			'a link',
+			doc(p(t('docs', { type: 'link', attrs: { href: 'https://example.com', title: null } }))),
+			'[docs](https://example.com)'
+		],
+		[
+			'a link with a title and bold text',
+			doc(
+				p(t('x', { type: 'link', attrs: { href: 'https://example.com/a b', title: 'T' } }, 'bold'))
+			),
+			'[**x**](<https://example.com/a b> "T")'
+		],
+		[
+			'an image',
+			doc(
+				p({ type: 'image', attrs: { src: 'https://example.com/a.png', alt: 'A cat', title: null } })
+			),
+			'![A cat](https://example.com/a.png)'
+		],
+		['a hard break', doc(p(t('a'), { type: 'hardBreak' }, t('b'))), 'a\\\nb'],
+		[
+			'a bullet list',
+			doc({ type: 'bulletList', content: [item(p(t('a'))), item(p(t('b')))] }),
+			'- a\n- b'
+		],
+		[
+			'a numbered list',
+			doc({
+				type: 'orderedList',
+				attrs: { order: 3 },
+				content: [item(p(t('a'))), item(p(t('b')))]
+			}),
+			'3. a\n4. b'
+		],
+		[
+			'a nested list',
+			doc({
+				type: 'bulletList',
+				content: [item(p(t('a')), { type: 'bulletList', content: [item(p(t('b')))] })]
+			}),
+			'- a\n  - b'
+		],
+		[
+			'an item with two paragraphs',
+			doc({ type: 'bulletList', content: [item(p(t('a')), p(t('b')))] }),
+			'- a\n\n  b'
+		],
+		['a quote', doc({ type: 'blockquote', content: [p(t('a')), p(t('b'))] }), '> a\n>\n> b'],
+		[
+			'a code block',
+			doc({ type: 'codeBlock', attrs: { language: 'ts' }, content: [t('const a = 1;\n**no**')] }),
+			'```ts\nconst a = 1;\n**no**\n```'
+		],
+		[
+			'a code block with a fence in it',
+			doc({ type: 'codeBlock', attrs: { language: null }, content: [t('```')] }),
+			'````\n```\n````'
+		],
+		[
+			'text that looks like Markdown',
+			doc(p(t('1. not a list *or* [link] # x'))),
+			'1\\. not a list \\*or\\* \\[link\\] # x'
+		],
+		['a line that starts like a quote', doc(p(t('> no'))), '\\> no'],
+		['a snake_case word', doc(p(t('a snake_case word'))), 'a snake_case word']
+	];
+
+	it.each(cases)('writes %s', (_name, value, markdown) => {
+		expect(toMarkdown(valid(value))).toBe(markdown);
+	});
+
+	it.each(cases)('reads %s back', (_name, value, markdown) => {
+		expect(valid(fromMarkdown(markdown))).toEqual(value);
+	});
+
+	it('reads the Markdown that people type', () => {
+		expect(
+			fromMarkdown(
+				'* one\n* two\n\n1) first\n2) second\n\n__bold__ _it_ <https://example.com>\nnext line  \nbreak'
+			)
+		).toEqual(
+			doc(
+				{ type: 'bulletList', content: [item(p(t('one'))), item(p(t('two')))] },
+				{
+					type: 'orderedList',
+					attrs: { order: 1 },
+					content: [item(p(t('first'))), item(p(t('second')))]
+				},
+				p(
+					t('bold', 'bold'),
+					t(' '),
+					t('it', 'italic'),
+					t(' '),
+					t('https://example.com', {
+						type: 'link',
+						attrs: { href: 'https://example.com', title: null }
+					}),
+					t(' next line'),
+					{ type: 'hardBreak' },
+					t('break')
+				)
+			)
+		);
+	});
+
+	it('reads a single line break as a hard break with breaks', () => {
+		expect(fromMarkdown('a\nb', { breaks: true })).toEqual(
+			doc(p(t('a'), { type: 'hardBreak' }, t('b')))
+		);
+	});
+
+	it('drops unsafe URLs and keeps the text', () => {
+		expect(fromMarkdown('[x](javascript:alert(1)) ![y](data:image/svg+xml,a)')).toEqual(
+			doc(p(t('x y')))
+		);
+	});
+
+	it('keeps text that opens nothing', () => {
+		expect(fromMarkdown('a * b ** c _ d ` e [f] g')).toEqual(doc(p(t('a * b ** c _ d ` e [f] g'))));
+		expect(fromMarkdown('')).toEqual(doc({ type: 'paragraph' }));
+		expect(fromMarkdown('```\nopen fence')).toEqual(
+			doc({ type: 'codeBlock', attrs: { language: null }, content: [t('open fence')] })
+		);
+		expect(fromMarkdown('>')).toEqual(
+			doc({ type: 'blockquote', content: [{ type: 'paragraph' }] })
+		);
+		expect(fromMarkdown('-')).toEqual(
+			doc({ type: 'bulletList', content: [item({ type: 'paragraph' })] })
+		);
+	});
+
+	it('reads a lazy continuation line and a loose list', () => {
+		expect(fromMarkdown('- a\nb\n\n- c')).toEqual(
+			doc({ type: 'bulletList', content: [item(p(t('a b'))), item(p(t('c')))] })
+		);
+	});
+
+	it('writes unknown nodes with a writer or as their label', () => {
+		const value = doc(
+			p(t('Hi '), { type: 'mention', attrs: { id: '1', label: 'Ada', trigger: '@' } }),
+			{ type: 'callout', content: [p(t('x'))] }
+		);
+		expect(toMarkdown(value)).toBe('Hi @Ada\n\nx');
+		expect(
+			toMarkdown(value, {
+				nodes: {
+					mention: (node) => `<@${node.attrs?.id}>`,
+					callout: () => '!!!'
+				}
+			})
+		).toBe('Hi <@1>\n\n!!!');
+		expect(toMarkdown({ type: 'paragraph', content: [t('one node')] })).toBe('one node');
+		expect(toMarkdown(doc(p(t('a'), { type: 'hardBreak' })))).toBe('a');
+		expect(toMarkdown(doc(p({ type: 'widget' })))).toBe('');
+	});
+});
