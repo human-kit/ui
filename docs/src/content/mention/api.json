@@ -391,6 +391,10 @@
 					"description": "`open` while the suggestions show. `closed` during the exit animation."
 				},
 				{
+					"name": "data-top-layer",
+					"description": "Marks the popup as a layer above a modal. A press in it does not close the modal."
+				},
+				{
 					"name": "data-trigger",
 					"description": "The trigger of the current mention, for example `@`."
 				}
