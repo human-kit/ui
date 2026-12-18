@@ -1,7 +1,0 @@
----
-'@human-kit/ui': minor
----
-
-Add `Composer.Mention`, which connects the composer to `Mention.Root`. A trigger opens the suggestions at the caret, from editor transactions and not from `keydown`, and an IME composition reads no trigger. While the list shows, the arrow keys, `Enter`, `Tab` and `Escape` go to it before the keys of the composer, so `Enter` picks and does not send. A pick puts an atomic `mention` chip (`trigger`, `id`, `label`, `data`) and a space in the text. One `Backspace` or `Delete` removes a whole chip, the arrow keys move over it in one step, and copy and paste keep it. A paste of the mention markup (`@[Ana](user:42)`) makes chips. The content keeps `role="textbox"` and gets `aria-haspopup`, `aria-controls` and `aria-activedescendant` while the list shows. A `chip` snippet renders custom chip content on the client.
-
-`mentionNodeSpec` now has a `data` attribute and renders `<span data-mention-token>` with `data-trigger`, `data-id` and `data-label`. `toMarkdown` writes a chip in the markup of `Mention`, and `fromMarkdown` reads it (`mentionTriggers`, `@` and `#` by default). The context has `addPlugins`, and `createMentionPlugin` makes the plugin for a custom setup. `readMentionToken` reads one token of the markup. The server render now writes the separator image that the editor puts after a non-editable leaf at the end of a block, so such a block does not change when the editor mounts.
