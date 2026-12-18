@@ -1,0 +1,1008 @@
+{
+	"component": "reasoning",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The reasoning of an agent behind its status line. It is a `Collapsible.Root` that holds the state of the run. It has no styles.",
+			"props": [
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state. By default it goes in the two directions: use `bind:open`."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The open state at the start, for when you give no `open`."
+				},
+				{
+					"name": "controlledOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Give your own code full control of the open state. The component stops to write back to\n`open`, and it reports only through `onOpenChange`."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with the new open state when it changes."
+				},
+				{
+					"name": "streaming",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The agent thinks. The trigger shimmers and counts the time, and the content follows the\nnew text. When it goes off, the elapsed time stops, and a screen reader hears it once."
+				},
+				{
+					"name": "autoOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Opens the content when `streaming` comes on."
+				},
+				{
+					"name": "autoCollapse",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user\nopens or closes the content during the run, the content stays as the user set it."
+				},
+				{
+					"name": "collapseDelay",
+					"type": "number",
+					"required": false,
+					"default": "1000",
+					"description": "The time between the end of the run and the close of `autoCollapse`, in milliseconds."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Stops the trigger. It cannot open or close the content."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The parts of the reasoning."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the root. The ids of the trigger and of the content come from it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The root element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-open",
+					"description": "Present while the content is open."
+				},
+				{
+					"name": "data-reasoning-root",
+					"description": "Present on the element."
+				},
+				{
+					"name": "data-streaming",
+					"description": "Present while the agent thinks."
+				}
+			]
+		},
+		{
+			"name": "Trigger",
+			"description": "The status line of the run, as the button that opens the content. It is a `Collapsible.Trigger` in a `Shimmer.Root`, which is the live region around the button.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[ReasoningTriggerState]>",
+					"required": false,
+					"default": null,
+					"description": "The status line, such as \"Thinking\" or \"Thought for 12s\". Use `Shimmer.Text` and\n`Shimmer.Elapsed` in it. It gets the state of the run and the label of the running step."
+				},
+				{
+					"name": "duration",
+					"type": "number",
+					"required": false,
+					"default": "2000",
+					"description": "The time of one pass of the sweep, in milliseconds, as `--shimmer-duration`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-focus-visible",
+					"description": "Present on the button while the focus must be visible (keyboard modality)."
+				},
+				{
+					"name": "data-hovered",
+					"description": "Present on the button while a pointer is over it."
+				},
+				{
+					"name": "data-open",
+					"description": "Present on the button while the content is open."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present on the button while a pointer or the keyboard presses it."
+				},
+				{
+					"name": "data-reasoning-status",
+					"description": "Present on the `role=\"status\"` element around the button. It also has `data-active`, `data-settled`, `data-reduced-motion` and `--shimmer-duration`."
+				},
+				{
+					"name": "data-reasoning-trigger",
+					"description": "Present on the button."
+				},
+				{
+					"name": "data-streaming",
+					"description": "Present on the button while the agent thinks."
+				}
+			]
+		},
+		{
+			"name": "Content",
+			"description": "The text of the reasoning and the steps. It is a `Collapsible.Panel` and the element that scrolls. It is not a live region.",
+			"props": [
+				{
+					"name": "threshold",
+					"type": "number",
+					"required": false,
+					"default": "8",
+					"description": "The distance from the bottom, in pixels, that still counts as the bottom."
+				},
+				{
+					"name": "onAtBottomChange",
+					"type": "(atBottom: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the content comes to the bottom, or goes away from it."
+				},
+				{
+					"name": "forceMount",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Keep the closed content in the DOM, and hidden. It is on by default: the steps in it then\ngive the label of the running step to the trigger, and the scroll position stays."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text of the reasoning, and the steps."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The content element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-at-bottom",
+					"description": "Present while the content shows the end of the text. New text then scrolls into view while the agent thinks."
+				},
+				{
+					"name": "data-closed",
+					"description": "Present while the content is closed."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit transition."
+				},
+				{
+					"name": "data-open",
+					"description": "Present while the content is open."
+				},
+				{
+					"name": "data-reasoning-content",
+					"description": "Present on the element."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present during the enter transition."
+				},
+				{
+					"name": "data-streaming",
+					"description": "Present while the agent thinks."
+				}
+			]
+		},
+		{
+			"name": "JumpToLatest",
+			"description": "A button that scrolls the content to the end of the text. It is in the page only while the user is away from the end.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text of the button, such as \"Jump to latest\"."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-reasoning-jump-to-latest",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "Steps",
+			"description": "The timeline of the steps, as `role=\"list\"`. The arrow keys, `Home` and `End` move the focus between the step triggers.",
+			"props": [
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "The arrow keys go back to the first step trigger after the last one."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The steps. Use a keyed `{#each}` block."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The list element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-reasoning-steps",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "Step",
+			"description": "One thing that the agent did. It is a `listitem` and a `Collapsible.Root` for its detail. It gives the label of a running step to the trigger.",
+			"props": [
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state. By default it goes in the two directions: use `bind:open`."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The open state at the start, for when you give no `open`."
+				},
+				{
+					"name": "controlledOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Give your own code full control of the open state. The component stops to write back to\n`open`, and it reports only through `onOpenChange`."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with the new open state when it changes."
+				},
+				{
+					"name": "kind",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The kind of the step. Usual values are `thinking`, `search`, `tool`, `read` and `code`. Any\ntext is correct."
+				},
+				{
+					"name": "status",
+					"type": "ReasoningStepStatus",
+					"required": false,
+					"default": "'done'",
+					"description": "The status of the step."
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The label of the step, such as \"Searching the web\"."
+				},
+				{
+					"name": "duration",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The time of the step, in milliseconds."
+				},
+				{
+					"name": "startedAt",
+					"type": "Date | number",
+					"required": false,
+					"default": null,
+					"description": "The start of the step, as a `Date` or a time in milliseconds."
+				},
+				{
+					"name": "endedAt",
+					"type": "Date | number",
+					"required": false,
+					"default": null,
+					"description": "The end of the step, as a `Date` or a time in milliseconds."
+				},
+				{
+					"name": "onRetry",
+					"type": "() => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user pushes `Reasoning.StepRetry` on a step with the `error` status."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[ReasoningStepState]>",
+					"required": false,
+					"default": null,
+					"description": "The parts of the step. It gets the state of the step."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the element. The ids of its trigger and of its panel come from it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The step element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-kind",
+					"description": "The `kind` of the step, such as `search` or `tool`."
+				},
+				{
+					"name": "data-open",
+					"description": "Present while the detail is open."
+				},
+				{
+					"name": "data-reasoning-step",
+					"description": "Present on the element."
+				},
+				{
+					"name": "data-status",
+					"description": "The `status` of the step: `pending`, `running`, `done` or `error`."
+				}
+			]
+		},
+		{
+			"name": "StepLabel",
+			"description": "The label of a step. It is a `Shimmer.Text` that is active while the step runs. It is not a live region.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content in place of the `label` of the step."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The label element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present while the step runs."
+				},
+				{
+					"name": "data-reasoning-step-label",
+					"description": "Present on the element."
+				},
+				{
+					"name": "data-reduced-motion",
+					"description": "Present when the user asks for less motion (`prefers-reduced-motion: reduce`). Absent on the server."
+				},
+				{
+					"name": "data-settled",
+					"description": "Present while the step does not run."
+				},
+				{
+					"name": "data-status",
+					"description": "The `status` of the step."
+				},
+				{
+					"name": "data-text",
+					"description": "The text of the label, for a copy in a pseudo-element."
+				}
+			]
+		},
+		{
+			"name": "StepTrigger",
+			"description": "The button that opens the detail of a step, or a block of `StepInput` or `StepOutput`. It is a `Collapsible.Trigger` of the closest step or block.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-open",
+					"description": "Present while the detail is open."
+				},
+				{
+					"name": "data-reasoning-step-trigger",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "StepContent",
+			"description": "The detail of a step, or the text of a block. It is a `Collapsible.Panel` of the closest step or block, closed at the start.",
+			"props": [
+				{
+					"name": "forceMount",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Keep the closed detail in the DOM, and hidden."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The detail."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The detail element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-closed",
+					"description": "Present while the detail is closed."
+				},
+				{
+					"name": "data-open",
+					"description": "Present while the detail is open."
+				},
+				{
+					"name": "data-reasoning-step-content",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "StepInput",
+			"description": "The input of a tool call, as a block that is closed at the start. It is a `Collapsible.Root`, and it holds the text for `StepCopy`.",
+			"props": [
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state. By default it goes in the two directions: use `bind:open`."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state at the start, for when you give no `open`."
+				},
+				{
+					"name": "controlledOpen",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Give your own code full control of the open state. The component stops to write back to\n`open`, and it reports only through `onOpenChange`."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with the new open state when it changes."
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of the block, such as the arguments or the result of a tool call."
+				},
+				{
+					"name": "onCopy",
+					"type": "(value: string) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with `value` when the user pushes `Reasoning.StepCopy`. Write it to the clipboard."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "`Reasoning.StepTrigger`, `Reasoning.StepCopy` and `Reasoning.StepContent`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the element. The ids of its trigger and of its panel come from it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The block element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-open",
+					"description": "Present while the block is open."
+				},
+				{
+					"name": "data-reasoning-step-input",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "StepOutput",
+			"description": "The output of a tool call, as a block that is closed at the start. It is a `Collapsible.Root`, and it holds the text for `StepCopy`.",
+			"props": [
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state. By default it goes in the two directions: use `bind:open`."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state at the start, for when you give no `open`."
+				},
+				{
+					"name": "controlledOpen",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Give your own code full control of the open state. The component stops to write back to\n`open`, and it reports only through `onOpenChange`."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with the new open state when it changes."
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of the block, such as the arguments or the result of a tool call."
+				},
+				{
+					"name": "onCopy",
+					"type": "(value: string) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with `value` when the user pushes `Reasoning.StepCopy`. Write it to the clipboard."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "`Reasoning.StepTrigger`, `Reasoning.StepCopy` and `Reasoning.StepContent`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the element. The ids of its trigger and of its panel come from it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The block element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-open",
+					"description": "Present while the block is open."
+				},
+				{
+					"name": "data-reasoning-step-output",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "StepCopy",
+			"description": "A button that gives the text of its block to `onCopy`. The component does not write to the clipboard.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text of the button, such as \"Copy\"."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-reasoning-step-copy",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "StepRetry",
+			"description": "A button that calls `onRetry` of its step. It is in the page only while the step has the `error` status.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text of the button, such as \"Retry\"."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-reasoning-step-retry",
+					"description": "Present on the element."
+				},
+				{
+					"name": "data-status",
+					"description": "The `status` of the step."
+				}
+			]
+		},
+		{
+			"name": "Sources",
+			"description": "The sources of the run or of a step. It is a `Collapsible.Root`: a short row of chips opens the full list.",
+			"props": [
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state. By default it goes in the two directions: use `bind:open`."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The open state at the start, for when you give no `open`."
+				},
+				{
+					"name": "controlledOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Give your own code full control of the open state. The component stops to write back to\n`open`, and it reports only through `onOpenChange`."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with the new open state when it changes."
+				},
+				{
+					"name": "sources",
+					"type": "ReasoningSource[]",
+					"required": false,
+					"default": "[]",
+					"description": "The sources of the run or of the step."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "`Reasoning.SourcesTrigger` and `Reasoning.SourcesContent`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the element. The ids of its trigger and of its panel come from it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The sources element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-count",
+					"description": "The number of sources."
+				},
+				{
+					"name": "data-expanded",
+					"description": "Present while the list is open."
+				},
+				{
+					"name": "data-reasoning-sources",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "SourcesTrigger",
+			"description": "The short row of the sources, as the button that opens the list. It is a `Collapsible.Trigger`.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[ReasoningSourcesState]>",
+					"required": false,
+					"default": null,
+					"description": "The row of chips, such as the icons of the sources and their count."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-count",
+					"description": "The number of sources."
+				},
+				{
+					"name": "data-expanded",
+					"description": "Present while the list is open."
+				},
+				{
+					"name": "data-reasoning-sources-trigger",
+					"description": "Present on the element."
+				}
+			]
+		},
+		{
+			"name": "SourcesContent",
+			"description": "The full list of the sources. It is a `Collapsible.Panel`, closed at the start.",
+			"props": [
+				{
+					"name": "forceMount",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Keep the closed list in the DOM, and hidden."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[ReasoningSourcesState]>",
+					"required": false,
+					"default": null,
+					"description": "The list of the sources."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The list element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-expanded",
+					"description": "Present while the list is open."
+				},
+				{
+					"name": "data-reasoning-sources-content",
+					"description": "Present on the element."
+				}
+			]
+		}
+	]
+}
