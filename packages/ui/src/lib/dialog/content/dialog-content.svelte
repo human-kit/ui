@@ -172,6 +172,7 @@
 
 	function bindDialog(node: HTMLElement | null) {
 		dialogRef = node ?? undefined;
+		dialogCtx.setContentElement(node);
 		part.connect(node);
 	}
 

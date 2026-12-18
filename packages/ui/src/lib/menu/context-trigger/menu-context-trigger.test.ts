@@ -60,6 +60,19 @@ describe('Menu.ContextTrigger', () => {
 			expect(queryMenu()!.getBoundingClientRect().top).toBeCloseTo(90, 0);
 		});
 
+		it('focuses the menu, and no item, when a right click opens it', async () => {
+			render(MenuContextTriggerTest);
+
+			rightClick(surface(), 120, 90);
+
+			await expect.poll(() => !!queryMenu() && document.activeElement === queryMenu()).toBe(true);
+			expect(document.querySelector('[role="menuitem"][data-highlighted]')).toBeNull();
+			await userEvent.keyboard('{ArrowDown}');
+			await expect
+				.poll(() => document.querySelector('[role="menuitem"][data-highlighted]')?.textContent)
+				.toContain('Edit');
+		});
+
 		it('leaves at the point it opened at, not at the surface', async () => {
 			render(MenuContextTriggerTest);
 
@@ -240,6 +253,74 @@ describe('Menu.ContextTrigger', () => {
 
 			await new Promise((resolve) => setTimeout(resolve, LONG_PRESS_DELAY * 3));
 			expect(queryMenu()).toBeNull();
+		});
+
+		/** The events a phone sends for the end of a long press, in its own order. */
+		function finishLongPress(target: Element, platform: 'android' | 'ios') {
+			const mouse = (type: string) =>
+				target.dispatchEvent(
+					new MouseEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						detail: 1,
+						clientX: 70,
+						clientY: 80
+					})
+				);
+			// Android sends `contextmenu` while the finger is still down.
+			if (platform === 'android') mouse('contextmenu');
+			touch(target, 'pointerup', { clientX: 70, clientY: 80 });
+			mouse('mousedown');
+			mouse('mouseup');
+			mouse('click');
+		}
+
+		for (const platform of ['android', 'ios'] as const) {
+			it(`stays open after the compatibility mouse events of the lift (${platform})`, async () => {
+				const screen = render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
+				const outside = screen.getByRole('button', { name: 'Outside' }).element();
+				let outsideClicks = 0;
+				outside.addEventListener('click', () => (outsideClicks += 1));
+
+				touch(surface(), 'pointerdown', { clientX: 70, clientY: 80 });
+				await expect.poll(() => queryOpenMenu()).toBeTruthy();
+
+				// The events land where the finger lifts: on the surface, or on the page next to it.
+				finishLongPress(outside, platform);
+
+				await new Promise((resolve) => setTimeout(resolve, 100));
+				expect(queryOpenMenu()).toBeTruthy();
+				expect(outsideClicks).toBe(0);
+			});
+		}
+
+		it('closes on the next tap outside after the long press', async () => {
+			const screen = render(MenuContextTriggerTest, { longPressDelay: LONG_PRESS_DELAY });
+			const outside = screen.getByRole('button', { name: 'Outside' }).element();
+			let outsideClicks = 0;
+			outside.addEventListener('click', () => (outsideClicks += 1));
+
+			touch(surface(), 'pointerdown', { clientX: 70, clientY: 80 });
+			await expect.poll(() => queryOpenMenu()).toBeTruthy();
+			finishLongPress(surface(), 'android');
+
+			// A new tap outside: it dismisses, and its click does not also activate the button.
+			touch(outside, 'pointerdown', { pointerId: 6, clientX: 10, clientY: 10 });
+			touch(outside, 'pointerup', { pointerId: 6, clientX: 10, clientY: 10 });
+			for (const type of ['mousedown', 'mouseup', 'click']) {
+				outside.dispatchEvent(
+					new MouseEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						detail: 1,
+						clientX: 10,
+						clientY: 10
+					})
+				);
+			}
+
+			await expect.poll(() => queryOpenMenu()).toBeNull();
+			expect(outsideClicks).toBe(0);
 		});
 
 		it('does not open on a long press when long press is off', async () => {

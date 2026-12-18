@@ -134,7 +134,7 @@ Use `Menu.ContextTrigger` in place of `Menu.Trigger` to open the menu from a sur
 - **A long press** with a finger or a pen — at the finger. This is how the menu opens on a telephone, where the `contextmenu` event is not dependable. The surface sets `-webkit-touch-callout: none; user-select: none` in its style attribute. Thus iOS shows the menu and not the text callout. To stop this, set `preventTouchCallout={false}`. To stop the long press, set `longPress={false}`.
 - **The `Shift+F10` keys or the `ContextMenu` key** — against the surface, with the focus on the first item. There is no pointer. If the menu opened at the last position of the pointer, the panel would go to a position that the keyboard user did not select.
 
-A left press at any position, and also on the surface, closes the menu. This is the behavior of a native menu.
+A left press at any position, and also on the surface, closes the menu. This is the behavior of a native menu. After a long press, the phone sends mouse events for the same finger. The surface ignores them, thus they do not close the menu that the long press opened.
 
 In a list where each row has the same menu, give each row its own `Menu.Root`. The state belongs to the root. Thus the menu belongs to the row that the user clicked.
 
@@ -150,7 +150,7 @@ In a list where each row has the same menu, give each row its own `Menu.Root`. T
 
 ## Accessibility
 
-- `Menu.Trigger` is a button with `aria-haspopup="menu"` and `aria-expanded`. The `ArrowDown` key, the `Enter` key, and the `Space` key open the menu and move the focus to the first item. The `ArrowUp` key opens the menu and moves the focus to the last item.
+- `Menu.Trigger` is a button with `aria-haspopup="menu"` and `aria-expanded`. The `ArrowDown` key, the `Enter` key, and the `Space` key open the menu and move the focus to the first item. The `ArrowUp` key opens the menu and moves the focus to the last item. A press with a mouse, a finger or a pen moves the focus to the menu, and no item is highlighted. Then the `ArrowDown` key goes to the first item, and the `ArrowUp` key goes to the last item.
 - `Menu.Content` has `role="menu"`, and each item has `role="menuitem"`. A `Menu.CheckboxItem` has `role="menuitemcheckbox"`, and a `Menu.RadioItem` has `role="menuitemradio"`. Both set `aria-checked`. A `Menu.RadioGroup` has `role="group"`, and a `Menu.GroupLabel` in it gives the group its name.
 - The arrow keys move the focus. The typeahead moves the focus to an item by the text that the user types.
 - The `Enter` key and the `Space` key toggle a `Menu.CheckboxItem` and check a `Menu.RadioItem`.

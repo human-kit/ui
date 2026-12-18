@@ -45,8 +45,10 @@
 	import {
 		addTriggerBlurCleanup,
 		applyTriggerCloseFocusState,
-		clearTriggerFocusState
+		clearTriggerFocusState,
+		focusFellToBody
 	} from '../root/focus-state.js';
+	import { getInteractionModality } from '../../primitives/input-modality.js';
 
 	/**
 	 * Popover.Content - The floating content panel.
@@ -363,7 +365,34 @@
 			return;
 		}
 
+		// A close from outside the popover (the parent writes `false` to `open`) returns the focus to
+		// the trigger as `Escape` does, when the focus was still in the panel. A focus that the user
+		// gave to a different element stays there.
+		const active = document.activeElement;
+		const focusInPanel =
+			(!!popoverRef && !!active && popoverRef.contains(active)) || (isModal && focusFellToBody());
 		releaseFocusedDescendant(popoverRef, triggerRef);
+		if (!focusInPanel) return;
+		// The last input gives the modality, thus the trigger shows a focus ring only after a key.
+		const modality = getInteractionModality();
+		const closeEvent =
+			modality === 'keyboard'
+				? new KeyboardEvent('keydown')
+				: modality === 'pointer'
+					? new PointerEvent('pointerup')
+					: undefined;
+		if (isStandalone) {
+			if (triggerRefProp) {
+				applyStandaloneTriggerCloseState(triggerRefProp, 'imperative-action', closeEvent);
+			}
+		} else if (triggerRef) {
+			const trigger = triggerRef;
+			requestAnimationFrame(() => {
+				if (trigger.isConnected) {
+					applyTriggerCloseFocusState(trigger, 'imperative-action', closeEvent);
+				}
+			});
+		}
 	});
 
 	// Presence: mounted through the exit animation, phases timed from the panel's own CSS motion.
