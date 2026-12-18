@@ -98,6 +98,22 @@ function needsTrailingBreak(node: ProseMirrorNode): boolean {
 	return !last || !last.isText || /\n$/.test(last.text ?? '');
 }
 
+/** Whether the editor gives the inline leaf `contenteditable="false"`. */
+function isUneditableLeaf(node: ProseMirrorNode): boolean {
+	return node.isLeaf && !node.isText && node.type.name !== 'hardBreak';
+}
+
+/**
+ * Whether a text block ends with an inline leaf that is not editable. Chrome and Safari then get
+ * a separator image before the trailing break, for the caret; the server writes it too, so the
+ * markup does not change when the editor mounts. In Firefox the editor removes it, with no
+ * change of layout.
+ */
+function endsWithUneditable(node: ProseMirrorNode): boolean {
+	const last = node.lastChild;
+	return !!last && isUneditableLeaf(last);
+}
+
 function renderNode(
 	node: ProseMirrorNode,
 	options: RenderHTMLOptions,
@@ -106,20 +122,26 @@ function renderNode(
 	if (node.isText) return escapeHTML(node.text ?? '');
 	const toDOM = node.type.spec.toDOM;
 	if (!toDOM) return renderFragment(node.content, options);
-	let content = renderFragment(node.content, options);
-	if (options.editor && node.isTextblock && needsTrailingBreak(node)) {
-		content += '<br class="ProseMirror-trailingBreak">';
-	}
+	const hacks = options.editor && node.isTextblock && needsTrailingBreak(node);
+	let content = renderFragment(node.content, options, hacks && endsWithUneditable(node));
+	if (hacks) content += '<br class="ProseMirror-trailingBreak">';
 	let extra = attrs;
-	if (options.editor && node.isLeaf && node.type.name !== 'hardBreak') {
+	if (options.editor && isUneditableLeaf(node)) {
 		extra = { contenteditable: 'false' };
 		if (node.type.spec.draggable) extra.draggable = 'true';
 	}
 	return renderSpec(toDOM(node), content, extra);
 }
 
-/** Writes a fragment. Neighbours that share a mark share its element, as in the editor view. */
-export function renderFragment(fragment: Fragment, options: RenderHTMLOptions = {}): string {
+/**
+ * Writes a fragment. Neighbours that share a mark share its element, as in the editor view.
+ * `separator` adds the separator image of the editor after the last node, in its marks.
+ */
+export function renderFragment(
+	fragment: Fragment,
+	options: RenderHTMLOptions = {},
+	separator = false
+): string {
 	let out = '';
 	const active: { mark: Mark; close: string }[] = [];
 	fragment.forEach((node) => {
@@ -143,6 +165,7 @@ export function renderFragment(fragment: Fragment, options: RenderHTMLOptions = 
 		}
 		out += renderNode(node, options);
 	});
+	if (separator) out += '<img class="ProseMirror-separator" alt="">';
 	while (active.length) out += (active.pop() as { close: string }).close;
 	return out;
 }

@@ -137,6 +137,8 @@ In a part inside `Mention.Root`, read the controller with `useMentionContext().c
 
 The text before the caret starts at the last boundary: the start of the paragraph, or the end of the last token. Thus a trigger in a token never opens the suggestions.
 
+The [Composer](/docs/composer#mentions) has this adapter already. `Composer.Mention` connects the rich text composer to `Mention.Root`, and each pick becomes an atomic chip. See the mentions demo on the Composer page.
+
 ## Accessibility
 
 - While the suggestions show, `Mention.Input` has `role="combobox"`, `aria-expanded="true"`, `aria-controls` and `aria-activedescendant`.

@@ -102,6 +102,11 @@ function escapePlain(text: string, triggers: readonly string[] | undefined): str
 	return out + text.slice(index);
 }
 
+/** Writes one token with the default markup: `@[Ana Gómez](user:42)`. */
+export function serializeMentionToken(token: MentionToken): string {
+	return `${token.trigger}[${escapeLabel(token.label)}](${escapeId(String(token.id))})`;
+}
+
 /**
  * Writes the segments as one string with the default markup, `@[label](id)`.
  *
@@ -122,7 +127,7 @@ export function serializeMentions(
 		}
 		out += escapePlain(plain, triggers);
 		plain = '';
-		out += `${segment.trigger}[${escapeLabel(segment.label)}](${escapeId(String(segment.id))})`;
+		out += serializeMentionToken(segment);
 	}
 	return out + escapePlain(plain, triggers);
 }
@@ -201,6 +206,32 @@ export function parseMentions(value: string, options: ParseMentionsOptions = {})
 	plain += value.slice(index);
 	pushPlain();
 	return segments;
+}
+
+/**
+ * Reads one token of the default markup that starts at `index`: a trigger, then `[label](id)`.
+ * Gives the token and the index after it, or null when no full token starts there. A host with
+ * its own syntax around the markup (Markdown, say) uses it to read a token where it finds one.
+ */
+export function readMentionToken(
+	value: string,
+	index: number,
+	options: ParseMentionsOptions = {}
+): { token: MentionToken; end: number } | null {
+	const triggers = sortedTriggers(options.triggers);
+	let trigger: string | null = null;
+	if (triggers) {
+		trigger = triggers.find((candidate) => candidate && value.startsWith(candidate, index)) ?? null;
+	} else {
+		const code = value.charCodeAt(index);
+		const char = value.slice(index, index + (code >= 0xd800 && code <= 0xdbff ? 2 : 1));
+		trigger = isDefaultTrigger(char) ? char : null;
+	}
+	if (!trigger) return null;
+	const label = readEnclosed(value, index + trigger.length, '[', ']');
+	const id = label ? readEnclosed(value, label.next, '(', ')') : null;
+	if (!label || !id) return null;
+	return { token: { trigger, id: id.value, label: label.value }, end: id.next };
 }
 
 /** The default text of a token in a field: the trigger, then the label. */

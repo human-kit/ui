@@ -1,7 +1,53 @@
 [
 	{
+		"version": "1.21.0",
+		"date": "2026-12-18T22:28:18.947Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 268,
+						"prUrl": "https://github.com/human-kit/ui/pull/268",
+						"html": "<p>Add <code>Composer.Mention</code>, which connects the composer to <code>Mention.Root</code>. A trigger opens the suggestions at the caret, from editor transactions and not from <code>keydown</code>, and an IME composition reads no trigger. While the list shows, the arrow keys, <code>Enter</code>, <code>Tab</code> and <code>Escape</code> go to it before the keys of the composer, so <code>Enter</code> picks and does not send. A pick puts an atomic <code>mention</code> chip (<code>trigger</code>, <code>id</code>, <code>label</code>, <code>data</code>) and a space in the text. One <code>Backspace</code> or <code>Delete</code> removes a whole chip, the arrow keys move over it in one step, and copy and paste keep it. A paste of the mention markup (<code>@[Ana](user:42)</code>) makes chips. The content keeps <code>role=&quot;textbox&quot;</code> and gets <code>aria-haspopup</code>, <code>aria-controls</code> and <code>aria-activedescendant</code> while the list shows. A <code>chip</code> snippet renders custom chip content on the client.</p>\n<p><code>mentionNodeSpec</code> now has a <code>data</code> attribute and renders <code>&lt;span data-mention-token&gt;</code> with <code>data-trigger</code>, <code>data-id</code> and <code>data-label</code>. <code>toMarkdown</code> writes a chip in the markup of <code>Mention</code>, and <code>fromMarkdown</code> reads it (<code>mentionTriggers</code>, <code>@</code> and <code>#</code> by default). The context has <code>addPlugins</code>, and <code>createMentionPlugin</code> makes the plugin for a custom setup. <code>readMentionToken</code> reads one token of the markup. The server render now writes the separator image that the editor puts after a non-editable leaf at the end of a block, so such a block does not change when the editor mounts.</p>"
+					},
+					{
+						"pr": 261,
+						"prUrl": "https://github.com/human-kit/ui/pull/261",
+						"html": "<p>Add <code>Composer</code>, a headless rich-text editor on ProseMirror, at the new entry point <code>@human-kit/ui/composer</code>. The root entry does not export it, so an application that does not import it does not get ProseMirror.</p>\n<p>It has bold, italic, strikethrough, inline code, links, bullet and numbered lists, quotes, code blocks, images and hard breaks. Its parts are <code>Root</code>, <code>Content</code>, <code>Toolbar</code> with a roving focus, <code>Toggle</code>, <code>Button</code>, <code>UploadTrigger</code> and <code>Attachments</code>. It has Markdown shortcuts, <code>submitOn</code> with <code>onSubmit</code> (an input method composition never sends), <code>maxLength</code>, a clean paste, and uploads with progress, errors, retry and remove. The server writes the document in the markup of the editor, so the text does not move when the editor mounts.</p>\n<p>Two separate helpers convert the JSON value: <code>@human-kit/ui/composer/markdown</code> (<code>toMarkdown</code>, <code>fromMarkdown</code>, with no Markdown library) and <code>@human-kit/ui/composer/html</code> (<code>toHTML</code>, <code>fromHTML</code>). <code>mentionNodeSpec</code> and the <code>plugins</code> prop are the extension points for mentions.</p>"
+					},
+					{
+						"pr": 263,
+						"prUrl": "https://github.com/human-kit/ui/pull/263",
+						"html": "<p>Add the Reasoning family, which shows the reasoning and the activity of an agent behind its status line. <code>Reasoning.Root</code>, <code>Reasoning.Trigger</code> and <code>Reasoning.Content</code> are a <code>Collapsible</code>, and the status line is a <code>Shimmer</code> live region around the trigger. <code>streaming</code> holds the run. <code>autoOpen</code> and <code>autoCollapse</code> with <code>collapseDelay</code> follow the run, and a toggle of the user during the run wins. The content is not a live region: it keeps the end of the text in view while the run streams, stops when the user scrolls up, and shows <code>data-at-bottom</code>. <code>Reasoning.JumpToLatest</code> scrolls back to the end. <code>Reasoning.Steps</code> and <code>Reasoning.Step</code> are a list of steps with <code>data-kind</code> and <code>data-status</code>, a label that sweeps while it runs, and a detail that opens. <code>Reasoning.StepInput</code> and <code>Reasoning.StepOutput</code> are blocks for a tool call, with <code>Reasoning.StepCopy</code> for <code>onCopy</code>. <code>Reasoning.StepRetry</code> calls <code>onRetry</code> on a step with an error. <code>Reasoning.Sources</code> shows a row of chips that opens the full list, with <code>data-expanded</code> and <code>data-count</code>.</p>"
+					},
+					{
+						"pr": 265,
+						"prUrl": "https://github.com/human-kit/ui/pull/265",
+						"html": "<p>Sortable and Kanban: <code>onDragEnd</code> gives <code>dropRect</code>, the last rect of the overlay, or of the item without an overlay, on the screen. The root reads it before the overlay goes, thus a settle animation starts there. A cancel gives it too, and a move without a drag gives null. At the pick-up, Sortable now measures each item at its place in the layout. The <code>transform</code> of the item itself does not change the target any more, for example a settle animation that still runs.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 266,
+						"prUrl": "https://github.com/human-kit/ui/pull/266",
+						"html": "<p><code>DataGrid</code> and <code>Table</code> now keep <code>defaultSortDescriptor</code> after mount and after hydration. Before, the root cleared it on its second effect run: the sort went back to none, and <code>onSortChange</code> received <code>undefined</code>. The root also announced &quot;Sorting cleared.&quot; in its live region at mount, with no change to the sort. Now it announces only a real sort change.</p>\n<p>On the server, the <code>ColumnResizer</code> of a fill column now gives the <code>minWidth</code> of its column as <code>aria-valuenow</code>. Before, it gave <code>0</code>, because the server has no header to measure. The browser writes the measured width after hydration.</p>"
+					},
+					{
+						"pr": 267,
+						"prUrl": "https://github.com/human-kit/ui/pull/267",
+						"html": "<p><code>DataGrid</code> and <code>Table</code> now write <code>aria-sort</code> on the server, so hydration does not change it. The sorted column gets <code>ascending</code> or <code>descending</code> from <code>sortDescriptor</code> or <code>defaultSortDescriptor</code>. Before, the server wrote no <code>aria-sort</code>, because a header cell writes its attributes before its <code>SortTrigger</code> registers.</p>\n<p>A column that is not sorted no longer has <code>aria-sort=&quot;none&quot;</code>. WAI-ARIA advises <code>aria-sort</code> on one header at a time, and the server cannot know which other columns are sortable. Use <code>data-sortable</code> to style a sortable column. A sorted column now has <code>aria-sort</code> also when it has no <code>SortTrigger</code>.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.20.0",
-		"date": "2026-12-18T20:19:58.111Z",
+		"date": "2026-12-18T17:29:04-03:00",
 		"sections": [
 			{
 				"type": "Minor",

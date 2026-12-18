@@ -9,6 +9,8 @@ description: A headless rich-text composer on ProseMirror, with a toolbar, Markd
 	import heroSource from './demos/hero.svelte?highlight';
 	import MarkdownDemo from './demos/markdown.svelte';
 	import markdownSource from './demos/markdown.svelte?highlight';
+	import MentionsDemo from './demos/mentions.svelte';
+	import mentionsSource from './demos/mentions.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -153,11 +155,84 @@ const schema = createComposerSchema({ exclude: ['image', 'codeBlock'] });
 
 ## Mentions
 
-The composer has no mention feature yet. It has the extension points for a mention controller:
+`Composer.Mention` connects the composer to a [`Mention.Root`](/docs/mention). A trigger opens the suggestions at the caret, and a pick puts an atomic chip in the text. Each trigger has its own source, and an async source shows the loading and empty states of `Mention`.
 
-- `mentionNodeSpec` is an atomic inline node for a mention chip. Add it with `createComposerSchema({ nodes: { mention: mentionNodeSpec } })`.
-- The `plugins` prop adds ProseMirror plugins before the plugins of the composer, so a mention list gets Enter and the arrow keys first.
-- The context gives `textBeforeCaret()`, `caretRect()` and `replaceRange(from, to, content)`. A host adapter needs these three.
+<Demo source={mentionsSource}><MentionsDemo /></Demo>
+
+Add the mention node to the schema. Then put `Composer.Mention` in both roots, and `Mention.Popup` in `Mention.Root`:
+
+```svelte
+<script>
+	import { Mention } from '@human-kit/ui';
+	import { Composer, createComposerSchema, mentionNodeSpec } from '@human-kit/ui/composer';
+
+	const schema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
+</script>
+
+<Mention.Root triggers={[{ char: '@', items: people }, { char: '#', items: searchTopics }]}>
+	<Composer.Root {schema} submitOn="enter" {onSubmit}>
+		<Composer.Content aria-label="Message" />
+		<Composer.Mention />
+	</Composer.Root>
+	<Mention.Popup>
+		<Mention.Loading>Searching…</Mention.Loading>
+		<Mention.Empty />
+		<Mention.List aria-label="Suggestions">
+			{#snippet children(item)}
+				<Mention.Item {item}>{item.label}</Mention.Item>
+			{/snippet}
+		</Mention.List>
+	</Mention.Popup>
+</Mention.Root>
+```
+
+### Keys and input
+
+- While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list first. `Enter` picks an option and does not send the message.
+- The component reads each editor transaction, not `keydown`. Thus a virtual keyboard on a phone also opens the suggestions.
+- During an IME composition, the component reads no trigger and uses no key. It reads the text again when the composition ends.
+
+### Chips
+
+A pick puts a `mention` node in place of the trigger and the query, and a space after it. The node has `trigger`, `id`, `label` and `data`.
+
+- A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move the caret over it in one step.
+- Copy and paste keep the chip and its data.
+- A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text.
+
+A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label, thus a screen reader reads `@Ana Gómez`. Style it with the data attributes:
+
+```css
+[data-composer-content] [data-mention-token] {
+	padding: 0 0.25rem;
+	background: var(--color-neutral-100);
+}
+[data-composer-content] [data-mention-token][data-trigger='#'] {
+	background: var(--color-neutral-200);
+}
+```
+
+The `chip` snippet renders custom content in each chip on the client. The server always writes the trigger and the label, so keep the same text in the snippet.
+
+```svelte
+<Composer.Mention>
+	{#snippet chip(token)}
+		<img src={avatars[token.id]} alt="" />{token.trigger}{token.label}
+	{/snippet}
+</Composer.Mention>
+```
+
+### Value
+
+The JSON value keeps each chip as a node, with its data. The helpers convert a chip too:
+
+- `toMarkdown` writes the markup of `Mention`: `@[Ana Gómez](user:42)`. It does not write `data`.
+- `fromMarkdown` reads the markup for the `@` and `#` triggers. Give `mentionTriggers` for other triggers.
+- `toHTML` writes the `span` with its data attributes, and `fromHTML` reads it. An id from HTML is a string.
+
+### Accessibility
+
+While the suggestions show, the content keeps `role="textbox"`. It gets `aria-haspopup="listbox"`, `aria-controls` with the id of the list, and `aria-activedescendant` with the id of the active option. It has `aria-autocomplete="list"` while `Composer.Mention` is in it. The DOM focus stays in the editor.
 
 ## Paste
 

@@ -178,7 +178,10 @@ describe('toMarkdown and fromMarkdown', () => {
 			p(t('Hi '), { type: 'mention', attrs: { id: '1', label: 'Ada', trigger: '@' } }),
 			{ type: 'callout', content: [p(t('x'))] }
 		);
-		expect(toMarkdown(value)).toBe('Hi @Ada\n\nx');
+		expect(toMarkdown(value)).toBe('Hi @[Ada](1)\n\nx');
+		expect(toMarkdown(doc(p({ type: 'emoji', attrs: { label: 'smile', trigger: ':' } })))).toBe(
+			':smile'
+		);
 		expect(
 			toMarkdown(value, {
 				nodes: {
@@ -190,5 +193,62 @@ describe('toMarkdown and fromMarkdown', () => {
 		expect(toMarkdown({ type: 'paragraph', content: [t('one node')] })).toBe('one node');
 		expect(toMarkdown(doc(p(t('a'), { type: 'hardBreak' })))).toBe('a');
 		expect(toMarkdown(doc(p({ type: 'widget' })))).toBe('');
+	});
+});
+
+describe('mentions in Markdown', () => {
+	const mention = (id: string, label: string, trigger = '@') => ({
+		type: 'mention',
+		attrs: { trigger, id, label, data: null }
+	});
+
+	it('writes a chip in the markup of Mention, and reads it back', () => {
+		const value = doc(
+			p(
+				t('Ask '),
+				mention('user:42', 'Ana [Gómez]'),
+				t(' about '),
+				mention('topic:(1)', 'design', '#'),
+				t(' now')
+			)
+		);
+		const markdown = toMarkdown(value);
+		expect(markdown).toBe('Ask @[Ana \\[Gómez\\]](user:42) about #[design](topic:\\(1\\)) now');
+		expect(fromMarkdown(markdown)).toEqual(value);
+	});
+
+	it('keeps the marks of a chip, and a label with Markdown delimiters', () => {
+		const value = doc(
+			p(t('Hi ', 'bold'), { ...mention('1', 'A*B'), marks: [{ type: 'bold' }] }, t('!', 'bold'))
+		);
+		const markdown = toMarkdown(value);
+		expect(markdown).toBe('**Hi @[A*B](1)!**');
+		expect(fromMarkdown(markdown)).toEqual(value);
+	});
+
+	it('does not read typed text or a link as a mention', () => {
+		const value = doc(
+			p(t('mail @[x](y) and ['), {
+				...t('link'),
+				marks: [{ type: 'link', attrs: { href: 'https://a.example', title: null } }]
+			})
+		);
+		expect(toMarkdown(value)).toBe('mail @\\[x\\](y) and \\[[link](https://a.example)');
+		expect(fromMarkdown(toMarkdown(value))).toEqual(value);
+		expect(fromMarkdown('see [docs](https://a.example)').content?.[0].content?.[1].type).toBe(
+			'text'
+		);
+	});
+
+	it('reads the triggers of mentionTriggers only', () => {
+		expect(fromMarkdown('/[shrug](cmd:1)', { mentionTriggers: ['/'] })).toEqual(
+			doc(p(mention('cmd:1', 'shrug', '/')))
+		);
+		const plain = fromMarkdown('@[Ana](1)', { mentionTriggers: [] });
+		expect(plain.content?.[0].content?.some((node) => node.type === 'mention')).toBe(false);
+		// An image is never a mention.
+		expect(fromMarkdown('![a](https://a.example/a.png)').content?.[0].content?.[0].type).toBe(
+			'image'
+		);
 	});
 });
