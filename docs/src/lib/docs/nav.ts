@@ -28,6 +28,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'checkbox', title: 'Checkbox' },
 			{ slug: 'checkbox-group', title: 'CheckboxGroup' },
 			{ slug: 'input', title: 'Input' },
+			{ slug: 'mention', title: 'Mention' },
 			{ slug: 'numberfield', title: 'NumberField' },
 			{ slug: 'pin-input', title: 'PinInput' },
 			{ slug: 'radio-group', title: 'RadioGroup' },

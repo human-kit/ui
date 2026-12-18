@@ -32,6 +32,7 @@ export { Select } from './select/index.js';
 export { Slider } from './slider/index.js';
 export { Sortable } from './sortable/index.js';
 export { Kanban } from './kanban/index.js';
+export { Mention } from './mention/index.js';
 export { Switch } from './switch/index.js';
 export { Tooltip } from './tooltip/index.js';
 export { Table } from './table/index.js';
@@ -97,6 +98,7 @@ export * from './toggle/index.js';
 export * from './toggle-group/index.js';
 export * from './sortable/index.js';
 export * from './kanban/index.js';
+export * from './mention/index.js';
 export * from './transfer-list/index.js';
 export * from './tree/index.js';
 
