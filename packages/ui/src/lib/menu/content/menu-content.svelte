@@ -8,7 +8,11 @@
 		floating,
 		type ExtendedPlacement
 	} from '../../primitives/floating.js';
-	import { clickOutside, isTargetInTopLayerAbove } from '../../primitives/click-outside.js';
+	import {
+		clickOutside,
+		isTargetInTopLayerAbove,
+		TOP_LAYER_SELECTOR
+	} from '../../primitives/click-outside.js';
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
@@ -44,6 +48,14 @@
 		shouldCloseOnEscape?: boolean;
 		/** Closes the menu when the user interacts outside it. */
 		shouldCloseOnInteractOutside?: boolean;
+		/**
+		 * Positions the panel against the trigger, in a portal. Set `false` to render the panel in
+		 * place, for example as an action sheet in a `Drawer.Content`. Then the panel has no position
+		 * style, no portal and no scroll lock. An overlay around it is part of the menu. A press or the
+		 * focus in that overlay does not close the menu, and `Tab` goes to its focus trap.
+		 * @default true
+		 */
+		positioning?: boolean;
 		/** The content of the menu. */
 		children?: Snippet;
 		/** The CSS class names of the menu container. */
@@ -57,6 +69,7 @@
 		boundaryElement = null,
 		shouldCloseOnEscape = true,
 		shouldCloseOnInteractOutside = true,
+		positioning = true,
 		children,
 		class: className = '',
 		...restProps
@@ -109,6 +122,15 @@
 
 	function isTopmost() {
 		return layerId !== null && isTopmostMenu(layerId);
+	}
+
+	/**
+	 * The overlay that holds a menu rendered in place, such as a drawer. It is part of the menu: a
+	 * press or the focus in it does not close the menu.
+	 */
+	function getEnclosingLayer(): HTMLElement | null {
+		if (positioning || !menuRef?.parentElement) return null;
+		return menuRef.parentElement.closest<HTMLElement>(TOP_LAYER_SELECTOR);
 	}
 
 	/** Closes this menu and every ancestor menu (used for Tab-away / outside-press). */
@@ -196,7 +218,8 @@
 		// root trigger first (without preventDefault) so the browser's default Tab continues
 		// to the trigger's natural successor — otherwise it would resume from the portalled
 		// content and land at the end of the document.
-		if (event.key === 'Tab') {
+		// A menu in place leaves `Tab` to the focus trap of the overlay around it.
+		if (event.key === 'Tab' && positioning) {
 			let root: typeof ctx = ctx;
 			while (root.parent) root = root.parent;
 			root.triggerRef?.focus();
@@ -221,6 +244,7 @@
 		if (menuRef && isTargetInTopLayerAbove(menuRef, target)) {
 			return;
 		}
+		if (getEnclosingLayer()?.contains(target)) return;
 
 		// Focus inside any menu in the chain (this menu, an ancestor, or their triggers)
 		// keeps the chain open.
@@ -358,68 +382,75 @@
 </script>
 
 {#if presence.isMounted}
-	<Portal>
-		<div
-			bind:this={menuRef}
-			class={className}
-			role="menu"
-			tabindex="-1"
-			aria-orientation="vertical"
-			aria-hidden={isOpen ? undefined : 'true'}
-			inert={!isOpen}
-			data-menu-content="true"
-			data-state={isOpen ? 'open' : 'closed'}
-			data-entering={presence.isEntering || undefined}
-			data-exiting={presence.isExiting || undefined}
-			data-placement={resolvedPlacement}
-			use:floating={{
-				anchor: resolvedAnchor,
-				offset: resolvedOffset,
-				placement: resolvedPlacementProp,
-				shouldFlip,
-				boundaryElement,
-				onPositionUpdate: (_, __, finalPlacement) => {
-					resolvedPlacement = resolvePlacementSide(finalPlacement);
-				}
-			}}
-			use:clickOutside={{
-				handler: (event) => {
-					if (!isTopmost()) return false;
-					// A press inside an ancestor menu of the chain (its panel or its trigger)
-					// dismisses only this submenu — the user is still interacting with the
-					// menu system, so closing the whole chain (and re-toggling the root
-					// trigger) was wrong. Presses truly outside still close everything.
-					const target = event.target as Node;
-					let ancestor: typeof ctx.parent = ctx.parent;
-					while (ancestor) {
-						const inContent =
-							ancestor.contentRef?.contains(target) || target === ancestor.contentRef;
-						const inTrigger =
-							ancestor.triggerRef?.contains(target) || target === ancestor.triggerRef;
-						if (inContent || inTrigger) {
-							ctx.close('outside-press', event);
-							// The press stays in the menu system: it also acts on the item under it.
-							return false;
-						}
-						ancestor = ancestor.parent;
-					}
-					// No preventDefault: the outside press keeps its native behavior
-					// (focusing the clicked element, placing the caret). `clickOutside` takes
-					// only its `click`, so the press does not also activate what is under it.
-					closeChainOutward('outside-press', event);
-				},
-				enabled: isOpen && shouldCloseOnInteractOutside,
-				ignore: [triggerRef]
-			}}
-			use:scrollLock={presence.isMounted}
-			use:ctx.keyboardNav.action
-			onpointerenter={() => ctx.parent?.cancelPendingHighlight()}
-			style="position: fixed; z-index: {zIndex};"
-			{...restProps}
-		>
-			{#if children}
-				{@render children()}
-			{/if}
-		</div>
-	</Portal>
+	{#if positioning}
+		<Portal>
+			{@render panel()}
+		</Portal>
+	{:else}
+		{@render panel()}
+	{/if}
 {/if}
+
+{#snippet panel()}
+	<div
+		bind:this={menuRef}
+		class={className}
+		role="menu"
+		tabindex="-1"
+		aria-orientation="vertical"
+		aria-hidden={isOpen ? undefined : 'true'}
+		inert={!isOpen}
+		data-menu-content="true"
+		data-state={isOpen ? 'open' : 'closed'}
+		data-entering={presence.isEntering || undefined}
+		data-exiting={presence.isExiting || undefined}
+		data-placement={positioning ? resolvedPlacement : undefined}
+		use:floating={{
+			// Without an anchor the action computes nothing and writes no style.
+			anchor: positioning ? resolvedAnchor : null,
+			offset: resolvedOffset,
+			placement: resolvedPlacementProp,
+			shouldFlip,
+			boundaryElement,
+			onPositionUpdate: (_, __, finalPlacement) => {
+				resolvedPlacement = resolvePlacementSide(finalPlacement);
+			}
+		}}
+		use:clickOutside={{
+			handler: (event) => {
+				if (!isTopmost()) return false;
+				// A press inside an ancestor menu of the chain (its panel or its trigger)
+				// dismisses only this submenu — the user is still interacting with the
+				// menu system, so closing the whole chain (and re-toggling the root
+				// trigger) was wrong. Presses truly outside still close everything.
+				const target = event.target as Node;
+				let ancestor: typeof ctx.parent = ctx.parent;
+				while (ancestor) {
+					const inContent = ancestor.contentRef?.contains(target) || target === ancestor.contentRef;
+					const inTrigger = ancestor.triggerRef?.contains(target) || target === ancestor.triggerRef;
+					if (inContent || inTrigger) {
+						ctx.close('outside-press', event);
+						// The press stays in the menu system: it also acts on the item under it.
+						return false;
+					}
+					ancestor = ancestor.parent;
+				}
+				// No preventDefault: the outside press keeps its native behavior
+				// (focusing the clicked element, placing the caret). `clickOutside` takes
+				// only its `click`, so the press does not also activate what is under it.
+				closeChainOutward('outside-press', event);
+			},
+			enabled: isOpen && shouldCloseOnInteractOutside,
+			ignore: [triggerRef, getEnclosingLayer()]
+		}}
+		use:scrollLock={presence.isMounted && positioning}
+		use:ctx.keyboardNav.action
+		onpointerenter={() => ctx.parent?.cancelPendingHighlight()}
+		style={positioning ? `position: fixed; z-index: ${zIndex};` : undefined}
+		{...restProps}
+	>
+		{#if children}
+			{@render children()}
+		{/if}
+	</div>
+{/snippet}

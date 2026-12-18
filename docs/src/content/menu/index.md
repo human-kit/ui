@@ -17,6 +17,8 @@ description: An accessible dropdown / action menu with arrow-key navigation, typ
 	import checkableSource from './demos/checkable.svelte?highlight';
 	import Context from './demos/context.svelte';
 	import contextSource from './demos/context.svelte?highlight';
+	import ActionSheet from './demos/action-sheet.svelte';
+	import actionSheetSource from './demos/action-sheet.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -137,6 +139,19 @@ Use `Menu.ContextTrigger` in place of `Menu.Trigger` to open the menu from a sur
 A left press at any position, and also on the surface, closes the menu. This is the behavior of a native menu. After a long press, the phone sends mouse events for the same finger. The surface ignores them, thus they do not close the menu that the long press opened.
 
 In a list where each row has the same menu, give each row its own `Menu.Root`. The state belongs to the root. Thus the menu belongs to the row that the user clicked.
+
+## Menu inside a Drawer as an action sheet
+
+On a telephone, a menu is frequently a sheet at the bottom of the screen. Put `Menu.Content` in a `Drawer.Content`, and set `positioning={false}`. Then the panel stays in the drawer: it has no position style, no portal and no scroll lock. Give `Menu.Root` and `Drawer.Root` the same `bind:open` value.
+
+<Demo source={actionSheetSource}><ActionSheet /></Demo>
+
+- The drawer holds the focus trap. The menu does not add a second trap. `Tab` moves the focus to the next control in the drawer, and the menu stays open.
+- When the menu opens, it puts the focus on the menu or on an item. The focus trap of the drawer does not move it again.
+- The `Escape` key closes the menu, and the shared value closes the drawer. Then the focus goes back to the trigger. An item and a press outside the drawer do the same.
+- A press in the drawer, outside the menu, does not close the menu. Thus the user can drag the sheet.
+- The arrow keys, the typeahead and the submenus operate as in a usual menu. A submenu opens at a position against its trigger.
+- `Popover.Content` has the same `positioning` prop, for a popover that becomes a bottom sheet.
 
 ## Usage guidelines
 

@@ -14,7 +14,8 @@ primitives as `Popover`.
   first item; `ArrowUp` opens and focuses the last item.
 - Use `Menu.ContextTrigger` in place of `Menu.Trigger` to open the menu from a surface, and not from a button. It opens from a right click, a long press, the `Shift+F10` keys, or the `ContextMenu` key.
 - Use `Menu.Content` inside `Menu.Root`. It renders the `role="menu"` panel in a portal and
-  positions it against the trigger (default placement `bottom-start`).
+  positions it against the trigger (default placement `bottom-start`). Set `positioning={false}` to
+  render the panel in place, for example as an action sheet in a `Drawer.Content`.
 - Use `Menu.Item` for actions. Provide `onAction`, and optionally `disabled`, `closeOnSelect`, or
   `textValue` (for typeahead).
 - Use `Menu.CheckboxItem` for a setting that the user turns on or off. Use `Menu.RadioGroup` with

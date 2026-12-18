@@ -147,6 +147,10 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			// A trap stacked above us activated (or we deactivated) before this
 			// frame — applying initial focus now would steal it from that layer.
 			if (!isTopmostTrap(node)) return;
+			// A part in the panel already placed the focus, as a menu in a drawer does when it
+			// opens. Moving it again would fight that part. An explicit `initialFocus` still wins.
+			const active = document.activeElement;
+			if (!initialFocus && active && active !== node && node.contains(active)) return;
 
 			const initialFocusTarget = resolveInitialFocus(node, initialFocus);
 			const modality = getInteractionModality();
