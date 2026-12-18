@@ -79,8 +79,10 @@
 		descriptor: TableSortDescriptor | undefined;
 	} | null>(null);
 	let sortAnnouncement = $state('');
-	let hasObservedSortState = $state(false);
-	let hasInitializedSortSync = $state(false);
+	// Plain, not state, as `hasControlledColumnWidths` below: each effect that reads one of these
+	// also writes it, and state would run that effect again.
+	let hasObservedSortState = false;
+	let hasControlledSortDescriptor = false;
 	// Plain, not state: the effect that reads it also writes it, and state would run it again.
 	let hasControlledColumnWidths = false;
 
@@ -441,12 +443,10 @@
 	});
 
 	$effect(() => {
-		if (!hasInitializedSortSync) {
-			hasInitializedSortSync = true;
-			if (sortDescriptor === undefined) {
-				return;
-			}
-		}
+		// Uncontrolled, `defaultSortDescriptor` seeded the context: only a switch away from a
+		// controlled value clears it. Clearing on every run dropped the default sort on mount.
+		if (sortDescriptor !== undefined) hasControlledSortDescriptor = true;
+		else if (!hasControlledSortDescriptor) return;
 
 		if (
 			pendingControlledSortDescriptor &&
