@@ -1,5 +1,21 @@
 # @human-kit/ui
 
+## 1.20.0
+
+### Minor Changes
+
+- [#260](https://github.com/human-kit/ui/pull/260) [`2fd1a34`](https://github.com/human-kit/ui/commit/2fd1a3467491c21a29d35a7ed53adcc46696e0f4) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `Mention`: suggestions at a trigger in a text field, for example `@` for people and `#` for topics. Its parts are `Root`, `Input`, `Textarea`, `Highlight`, `Popup`, `List`, `Item`, `Empty` and `Loading`. Each trigger has its own rules (`boundary`, `maxLength`, `allowSpaces`) and its own `items`: an array, or a function that can give a promise, with a debounce and no stale answers. The field writes its value with a stable markup, `@[Ana Gómez](user:42)`, through the pure helpers `serializeMentions` and `parseMentions`. `Mention.Highlight` draws the tokens behind a textarea, and `atomicDelete` deletes a token in two steps. The core is independent of the host: a rich text editor can connect its own `MentionHostAdapter`.
+
+- [#259](https://github.com/human-kit/ui/pull/259) [`a88250f`](https://github.com/human-kit/ui/commit/a88250f944f7b7d9a217a90403d11335f2e32225) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add the Shimmer primitive with `Root`, `Text`, `Status` and `Elapsed`, for the status of work in progress, such as "Thinking" or "Searching". The root is a polite `role="status"` live region with no styles: your CSS draws the sweep with `--shimmer-duration`, `data-active`, `data-settled` and `data-reduced-motion`. When `active` goes off, the sweep ends its pass before `data-settled` comes. `Shimmer.Text` copies its text to `data-text`. `Shimmer.Status` shows its `labels` one after the other, one text change per label, and it stops when the user asks for less motion. `Shimmer.Elapsed` counts the seconds of the run as `12s` or `1m 5s`, and it is `aria-hidden` while it counts, thus the screen reader reads only the last value.
+
+### Patch Changes
+
+- [#262](https://github.com/human-kit/ui/pull/262) [`9a4ccc5`](https://github.com/human-kit/ui/commit/9a4ccc5e67957b58f20c4f3c14fb45550e2fbbee) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `DataGrid` and `Table` now render an `fr` column at its final width on the server. Before, the server gave it its `minWidth`, and the column grew at hydration. Now the server writes the same `calc()` rule that the browser writes after it measures the box. Thus the column fills the remaining space at the first paint, and hydration does not move the header or the cells. This applies to a column with an `fr` width, and to a column without a width in a grid that has a `ColumnResizer`.
+
+  `defaultColumnWidths` now stays after hydration and after mount. Before, the root cleared it on its second effect run, and each column went back to its own width. On the server, the sum of `defaultColumnWidths` or `columnWidths` is now a minimum width for the grid, not its width. Before, a list with only some of the columns made the grid too narrow.
+
+  A `%` column still has its `minWidth` on the server. In `Table`, an `fr` column also keeps its `minWidth` on the server when `ssrMinTableWidth` is set.
+
 ## 1.19.0
 
 ### Minor Changes
