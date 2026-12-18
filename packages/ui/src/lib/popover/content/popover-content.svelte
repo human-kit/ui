@@ -28,7 +28,7 @@
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
 	import type { FocusTrapOptions } from '../../primitives/focus-trap.js';
 	import { allowScrollWithin } from '../../primitives/scroll-lock.js';
-	import { clickOutside } from '../../primitives/click-outside.js';
+	import { clickOutside, TOP_LAYER_SELECTOR } from '../../primitives/click-outside.js';
 	// The modal behaviors come with `Popover.Content` (see `./modal.ts`).
 	import { modalActions } from './modal.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
@@ -102,6 +102,14 @@
 		shouldCloseOnBlur?: boolean;
 		/** The element, or the selector of the element, that gets the focus first in the modal mode. */
 		initialFocus?: FocusTrapOptions['initialFocus'];
+		/**
+		 * Positions the panel against the trigger, in a portal. Set `false` to render the panel in
+		 * place, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position
+		 * style and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay
+		 * around it does that. A press in that overlay does not close the popover.
+		 * @default true
+		 */
+		positioning?: boolean;
 		// Standalone mode props (used when not inside Popover.Root)
 		/** The open state, when you use the part alone. */
 		open?: boolean;
@@ -123,6 +131,7 @@
 		shouldCloseOnEscape,
 		shouldCloseOnBlur,
 		initialFocus,
+		positioning = true,
 		// Standalone mode props
 		open: openProp,
 		triggerRef: triggerRefProp = null,
@@ -140,6 +149,8 @@
 	const triggerRef = $derived(isStandalone ? triggerRefProp : ctx!.triggerRef);
 	const isOpen = $derived(isStandalone ? (openProp ?? false) : ctx!.isOpen);
 	const isModal = $derived(!nonModal);
+	// A panel in place is part of the overlay around it, which holds the focus for both.
+	const holdsFocus = $derived(isModal && positioning);
 	const shouldCloseOnBlurResolved = $derived(shouldCloseOnBlur ?? nonModal);
 	const closesOnInteractOutside = $derived(shouldCloseOnInteractOutside ?? true);
 	const consumesPress = takeOutsidePressConsumption();
@@ -182,6 +193,12 @@
 
 	function isTopmost() {
 		return layerId !== null && isTopmostPopover(layerId);
+	}
+
+	/** The overlay that holds a panel rendered in place, such as a drawer. */
+	function getEnclosingLayer(): HTMLElement | null {
+		if (positioning || !popoverRef?.parentElement) return null;
+		return popoverRef.parentElement.closest<HTMLElement>(TOP_LAYER_SELECTOR);
 	}
 
 	function resolvePlacementSide(value: string) {
@@ -391,9 +408,13 @@
 </script>
 
 {#if presence.isMounted}
-	<Portal>
+	{#if positioning}
+		<Portal>
+			{@render panel()}
+		</Portal>
+	{:else}
 		{@render panel()}
-	</Portal>
+	{/if}
 {/if}
 
 {#snippet panelClient()}
@@ -402,15 +423,16 @@
 		class={className}
 		role={attr('role', 'dialog')}
 		data-top-layer={attr('data-top-layer', '')}
-		aria-modal={attr('aria-modal', isOpen ? isModal : undefined)}
+		aria-modal={attr('aria-modal', isOpen ? holdsFocus : undefined)}
 		aria-hidden={attr('aria-hidden', isOpen ? undefined : 'true')}
 		inert={attr('inert', !isOpen)}
 		data-state={attr('data-state', isOpen ? 'open' : 'closed')}
 		data-entering={attr('data-entering', presence.isEntering || undefined)}
 		data-exiting={attr('data-exiting', presence.isExiting || undefined)}
-		data-placement={attr('data-placement', resolvedPlacement)}
+		data-placement={attr('data-placement', positioning ? resolvedPlacement : undefined)}
 		use:floating={{
-			anchor: triggerRef,
+			// Without an anchor the action computes nothing and writes no style.
+			anchor: positioning ? triggerRef : null,
 			offset: offset ?? 4,
 			placement,
 			shouldFlip,
@@ -430,16 +452,20 @@
 				close('outside-press', event);
 			},
 			enabled: isOpen && closesOnInteractOutside,
-			ignore: [triggerRef],
+			ignore: [triggerRef, getEnclosingLayer()],
 			// A non-modal popover lets the user operate the page, thus its press goes through.
 			// A select list closes like a native select and takes the press all the same.
 			consumePress: isModal || consumesPress
 		}}
-		use:modalActions.focusTrap={{ enabled: isOpen && isModal, restoreFocus: false, initialFocus }}
-		use:modalActions.scrollLock={(isOpen || presence.isExiting) && isModal}
-		use:allowScrollWithin={isOpen && !isModal}
-		use:modalActions.ariaHideOutside={isOpen && isModal}
-		style={attr('style', `position: fixed; z-index: ${zIndex};`)}
+		use:modalActions.focusTrap={{
+			enabled: isOpen && holdsFocus,
+			restoreFocus: false,
+			initialFocus
+		}}
+		use:modalActions.scrollLock={(isOpen || presence.isExiting) && holdsFocus}
+		use:allowScrollWithin={isOpen && !isModal && positioning}
+		use:modalActions.ariaHideOutside={isOpen && holdsFocus}
+		style={attr('style', positioning ? `position: fixed; z-index: ${zIndex};` : undefined)}
 	>
 		{@render children?.()}
 	</div>
@@ -450,14 +476,14 @@
 		class={className}
 		role="dialog"
 		data-top-layer=""
-		aria-modal={isOpen ? isModal : undefined}
+		aria-modal={isOpen ? holdsFocus : undefined}
 		aria-hidden={isOpen ? undefined : 'true'}
 		inert={!isOpen}
 		data-state={isOpen ? 'open' : 'closed'}
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
-		data-placement={resolvedPlacement}
-		style="position: fixed; z-index: {zIndex};"
+		data-placement={positioning ? resolvedPlacement : undefined}
+		style={positioning ? `position: fixed; z-index: ${zIndex};` : undefined}
 		{...restProps}
 	>
 		{@render children?.()}

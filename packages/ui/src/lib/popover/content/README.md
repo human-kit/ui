@@ -19,6 +19,7 @@ Description: Floating panel rendered in a portal. Supports context mode (`Popove
 | `shouldCloseOnInteractOutside` | `boolean`                        | `true`      | Closes when interacting outside the panel.                                     |
 | `shouldCloseOnEscape`          | `boolean`                        | `true`      | Closes on Escape key press.                                                    |
 | `shouldCloseOnBlur`            | `boolean`                        | `undefined` | Closes on focus leaving trigger/content. Defaults to `true` in non-modal mode. |
+| `positioning`                  | `boolean`                        | `true`      | Set `false` to render in place, with no position style and no portal.          |
 | `open`                         | `boolean`                        | `undefined` | Controlled open state in standalone mode.                                      |
 | `triggerRef`                   | `HTMLElement \| null`            | `null`      | Trigger reference in standalone mode.                                          |
 | `onOpenChange`                 | `(open: boolean) => void`        | `undefined` | Open-state callback in standalone mode.                                        |

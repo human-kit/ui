@@ -49,6 +49,10 @@ The default is the modal mode. The focus stays in the panel, the page does not s
 
 <Demo source={nonmodalSource}><NonModal /></Demo>
 
+## In a drawer
+
+On a telephone, a popover can become a sheet at the bottom of the screen. Put `Popover.Content` in a `Drawer.Content`, and set `positioning={false}`. Then the panel stays in the drawer: it has no position style and no portal. The drawer holds the focus trap, the scroll lock and the hidden page. The popover does not add them again. Give `Popover.Root` and `Drawer.Root` the same `bind:open` value, thus the `Escape` key closes the two together. The Menu page has a demo of the same pattern.
+
 ## Usage guidelines
 
 - Use `Popover.Root` to share the open state and the reference to the trigger.

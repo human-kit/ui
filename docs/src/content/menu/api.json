@@ -224,6 +224,13 @@
 					"description": "Closes the menu when the user interacts outside it."
 				},
 				{
+					"name": "positioning",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as an action sheet in a `Drawer.Content`. Then the panel has no position\nstyle, no portal and no scroll lock. An overlay around it is part of the menu. A press or the\nfocus in that overlay does not close the menu, and `Tab` goes to its focus trap."
+				},
+				{
 					"name": "children",
 					"type": "Snippet",
 					"required": false,
