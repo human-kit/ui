@@ -1,0 +1,93 @@
+# Composer
+
+## Description
+
+`Composer` is a headless rich-text editor for messages and comments. It uses ProseMirror, and it has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it, thus an application that does not import it does not get ProseMirror.
+
+The value is ProseMirror JSON. The helpers `@human-kit/ui/composer/markdown` and `@human-kit/ui/composer/html` convert it to Markdown and HTML, and back.
+
+## Usage guidelines
+
+- Wrap all parts in `Composer.Root`.
+- Give `value` (with `bind:value` or `onValueChange`) or `defaultValue`. The value is the JSON of the document.
+- Give `Composer.Content` an accessible name with `aria-label` or `aria-labelledby`.
+- Give `Composer.Toolbar` an accessible name with `aria-label` or `aria-labelledby`.
+- Use `submitOn="enter"` for a chat box and `submitOn="mod+enter"` for a longer message. `onSubmit` does not clear the editor: call `clear()` on the context.
+- Give `upload` to accept pasted, dropped and picked images. Use `attachmentMode` to put them into the text or into a list.
+- Use the context (`getComposerContext()`, the `context` binding, or the argument of the root snippet) for a custom control, such as a link editor.
+- Style the placeholder with `[data-composer-content] p[data-placeholder]::before { content: attr(data-placeholder) }`.
+
+## Anatomy
+
+```svelte
+<script>
+	import { Composer } from '@human-kit/ui/composer';
+</script>
+
+<Composer.Root placeholder="Write a message" submitOn="enter" {upload} {onSubmit}>
+	<Composer.Toolbar aria-label="Formatting">
+		<Composer.Toggle mark="bold">Bold</Composer.Toggle>
+		<Composer.Toggle node="bulletList">List</Composer.Toggle>
+		<Composer.Button command="undo">Undo</Composer.Button>
+		<Composer.UploadTrigger>Attach</Composer.UploadTrigger>
+	</Composer.Toolbar>
+	<Composer.Content aria-label="Message" />
+	<Composer.Attachments>
+		{#snippet children({ attachments, remove })}
+			{#each attachments as attachment (attachment.id)}
+				<span>{attachment.name}</span>
+			{/each}
+		{/snippet}
+	</Composer.Attachments>
+</Composer.Root>
+```
+
+- `Composer.Root`
+- `Composer.Content`
+- `Composer.Toolbar`
+- `Composer.Toggle`
+- `Composer.Button`
+- `Composer.UploadTrigger`
+- `Composer.Attachments`
+
+## Schema
+
+The default schema has paragraphs, hard breaks, quotes, code blocks, bullet lists, numbered lists and images. Its marks are link, bold, italic, strikethrough and code. Code excludes the other marks.
+
+`createComposerSchema({ exclude, nodes, marks })` removes nodes and marks, or adds them. Give the result to the `schema` prop of the root.
+
+## Markdown shortcuts and keys
+
+- `**text**`, `*text*`, `~~text~~` and `` `text` `` make bold, italic, strikethrough and code.
+- `- ` or `* ` starts a bullet list, `1. ` starts a numbered list, `> ` starts a quote and three backticks start a code block.
+- Backspace right after a shortcut takes it back.
+- `Mod+B`, `Mod+I`, `Mod+E` and `Mod+Shift+X` toggle bold, italic, code and strikethrough.
+- `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` toggle a bullet list, a numbered list and a quote.
+- `Mod+]` and `Mod+[` indent and outdent a list item. `Mod+Z` undoes, and `Mod+Shift+Z` or `Mod+Y` redoes.
+
+## Mentions
+
+The composer has no mention feature yet. It has two extension points for a mention controller:
+
+- `mentionNodeSpec` is an atomic inline node for a mention chip. Add it with `createComposerSchema({ nodes: { mention: mentionNodeSpec } })`.
+- The `plugins` prop adds ProseMirror plugins before the plugins of the composer. A mention list can then take Enter and the arrow keys first.
+
+The context gives what a host adapter needs: `textBeforeCaret()`, `caretRect()` and `replaceRange(from, to, content)`. The Markdown helper writes a mention as its trigger and label, or with a writer in `toMarkdown(value, { nodes })`.
+
+## Accessibility
+
+- `Composer.Content` has `role="textbox"` and `aria-multiline="true"`. The placeholder goes to `aria-placeholder`, so a screen reader reads it.
+- `Composer.Toolbar` has `role="toolbar"`. The arrow keys move the focus, and `Home` and `End` go to the first and the last control.
+- A toggle has `aria-pressed`. A control that does not apply has `aria-disabled="true"` and stays in the toolbar.
+- A format change from a toggle or a key announces "Bold on" or "Bold off" in a polite live region.
+- The Tab key leaves the editor. The composer does not bind Tab.
+
+## Server rendering
+
+On the server, `Composer.Content` writes the document in the markup that the editor makes. On the client, the editor mounts on the same element, thus the text does not move.
+
+## Notes
+
+- Paste keeps only the nodes and marks of the schema. Styles, scripts, classes and unsafe URLs go.
+- `maxLength` counts the text, with one character for each break between blocks. A paste that is too long is cut to fit.
+- The composer revokes each `blob:` preview URL when its upload ends, on remove and on destroy.
