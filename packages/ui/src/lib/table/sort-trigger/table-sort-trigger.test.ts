@@ -63,7 +63,7 @@ describe('Table.SortTrigger', () => {
 		await expect
 			.poll(() => document.querySelector('[data-testid="sort-descriptor"]')?.textContent)
 			.toBe('');
-		await expect.element(groupHeader).toHaveAttribute('aria-sort', 'none');
+		await expect.element(groupHeader).not.toHaveAttribute('aria-sort');
 		await expect
 			.poll(() => groupSortTrigger.getAttribute('data-sort-direction-state'))
 			.toBe('none');
