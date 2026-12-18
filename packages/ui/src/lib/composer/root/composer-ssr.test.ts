@@ -61,6 +61,8 @@ describe('Composer SSR', () => {
 		expect(contentOf(body)).toBe(
 			'<p>Hi <strong>there<em> &amp; &lt;you&gt;</em></strong><br>' +
 				'<img src="https://example.com/a.png" alt="A" contenteditable="false" draggable="true">' +
+				// The separator that the editor puts after a non-editable leaf at the end of a block.
+				'<img class="ProseMirror-separator" alt="">' +
 				'<br class="ProseMirror-trailingBreak"></p>' +
 				'<ul><li><p><br class="ProseMirror-trailingBreak"></p></li></ul>' +
 				'<pre><code class="language-js">a &lt; b</code></pre>'

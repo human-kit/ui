@@ -459,6 +459,51 @@
 					"description": "Present while an upload runs."
 				}
 			]
+		},
+		{
+			"name": "Mention",
+			"description": "Connects the composer to the nearest `Mention.Root`. Typing a trigger opens `Mention.Popup` at the caret, and a pick puts an atomic chip in the text. It renders no element.",
+			"props": [
+				{
+					"name": "node",
+					"type": "string",
+					"required": false,
+					"default": "'mention'",
+					"description": "The name of the chip node in the schema. Add the node with\n`createComposerSchema({ nodes: { mention: mentionNodeSpec } })`. Read once, at the start."
+				},
+				{
+					"name": "chip",
+					"type": "Snippet<[MentionToken]>",
+					"required": false,
+					"default": null,
+					"description": "The content of each chip, on the client. It gets the token: `trigger`, `id`, `label` and\n`data`. Without it, a chip holds its trigger and its label as text. The server always writes\nthat text. Read once, at the start."
+				},
+				{
+					"name": "pasteMarkup",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Turns pasted plain text with the mention markup, such as `@[Ana](user:42)`, into chips. Only\nthe triggers of `Mention.Root` count."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mention-token",
+					"description": "Identifies a chip in the content. The chip also has `data-trigger`, `data-id`, `data-label` and `contenteditable=\"false\"`."
+				},
+				{
+					"name": "data-mention-data",
+					"description": "The `data` of a chip as JSON. Present when the chip has data."
+				},
+				{
+					"name": "data-mention-open",
+					"description": "Present on the content while the suggestions show."
+				},
+				{
+					"name": "data-trigger",
+					"description": "On the content, the trigger of the open suggestions."
+				}
+			]
 		}
 	]
 }

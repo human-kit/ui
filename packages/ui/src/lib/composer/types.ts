@@ -8,6 +8,7 @@ import type {
 	ComposerNodeToggle
 } from './core/commands.js';
 import type { ComposerSubmitOn } from './core/plugins.js';
+import type { MentionToken } from '../mention/core/markup.js';
 import type {
 	ComposerAttachment,
 	ComposerAttachmentMode,
@@ -153,4 +154,25 @@ export type ComposerAttachmentsProps = Omit<
 	class?: string;
 	element?: HTMLDivElement | null;
 	children?: Snippet<[ComposerAttachmentsRenderProps]>;
+};
+
+export type ComposerMentionProps = {
+	/**
+	 * The name of the chip node in the schema. Add the node with
+	 * `createComposerSchema({ nodes: { mention: mentionNodeSpec } })`. Read once, at the start.
+	 * @default 'mention'
+	 */
+	node?: string;
+	/**
+	 * The content of each chip, on the client. It gets the token: `trigger`, `id`, `label` and
+	 * `data`. Without it, a chip holds its trigger and its label as text. The server always writes
+	 * that text. Read once, at the start.
+	 */
+	chip?: Snippet<[MentionToken]>;
+	/**
+	 * Turns pasted plain text with the mention markup, such as `@[Ana](user:42)`, into chips. Only
+	 * the triggers of `Mention.Root` count.
+	 * @default true
+	 */
+	pasteMarkup?: boolean;
 };

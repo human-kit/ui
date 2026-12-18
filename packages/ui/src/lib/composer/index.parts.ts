@@ -5,3 +5,4 @@ export { default as Toggle } from './toggle/composer-toggle.svelte';
 export { default as Button } from './button/composer-button.svelte';
 export { default as UploadTrigger } from './upload-trigger/composer-upload-trigger.svelte';
 export { default as Attachments } from './attachments/composer-attachments.svelte';
+export { default as Mention } from './mention/composer-mention.svelte';

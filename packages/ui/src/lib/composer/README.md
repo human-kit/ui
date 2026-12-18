@@ -49,6 +49,7 @@ The value is ProseMirror JSON. The helpers `@human-kit/ui/composer/markdown` and
 - `Composer.Button`
 - `Composer.UploadTrigger`
 - `Composer.Attachments`
+- `Composer.Mention`
 
 ## Schema
 
@@ -67,12 +68,41 @@ The default schema has paragraphs, hard breaks, quotes, code blocks, bullet list
 
 ## Mentions
 
-The composer has no mention feature yet. It has two extension points for a mention controller:
+`Composer.Mention` connects the composer to `Mention.Root`. Put it in both roots, with a schema that has the mention node:
 
-- `mentionNodeSpec` is an atomic inline node for a mention chip. Add it with `createComposerSchema({ nodes: { mention: mentionNodeSpec } })`.
-- The `plugins` prop adds ProseMirror plugins before the plugins of the composer. A mention list can then take Enter and the arrow keys first.
+```svelte
+<script>
+	import { Mention } from '@human-kit/ui';
+	import { Composer, createComposerSchema, mentionNodeSpec } from '@human-kit/ui/composer';
 
-The context gives what a host adapter needs: `textBeforeCaret()`, `caretRect()` and `replaceRange(from, to, content)`. The Markdown helper writes a mention as its trigger and label, or with a writer in `toMarkdown(value, { nodes })`.
+	const schema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
+</script>
+
+<Mention.Root triggers={[{ char: '@', items: people }]}>
+	<Composer.Root {schema} submitOn="enter">
+		<Composer.Content aria-label="Message" />
+		<Composer.Mention />
+	</Composer.Root>
+	<Mention.Popup>
+		<Mention.List>
+			{#snippet children(person)}
+				<Mention.Item item={person}>{person.label}</Mention.Item>
+			{/snippet}
+		</Mention.List>
+	</Mention.Popup>
+</Mention.Root>
+```
+
+- A trigger opens the suggestions at the caret. The component reads the editor transactions, not `keydown`, thus a virtual keyboard works. During an IME composition, it reads no trigger.
+- While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list before the keys of the composer. `Enter` picks an option and does not send.
+- A pick puts a `mention` node (`trigger`, `id`, `label`, `data`) and a space in place of the trigger and the query.
+- A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move over it in one step. Copy and paste keep the chip and its data.
+- A paste of plain text with the markup, such as `@[Ana](user:42)`, makes chips for the triggers of the root. Set `pasteMarkup={false}` to keep the text.
+- A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label. The `chip` snippet replaces that text on the client.
+- `toMarkdown` writes a chip in the markup of `Mention`, and `fromMarkdown` reads it for the `@` and `#` triggers. Use `mentionTriggers` for other triggers. `toHTML` writes the `span`, and `fromHTML` reads it.
+- While the suggestions show, the content keeps `role="textbox"` and gets `aria-haspopup="listbox"`, `aria-controls` and `aria-activedescendant`. It has `aria-autocomplete="list"` while `Composer.Mention` is in it.
+
+For a custom setup, `createMentionPlugin` makes the ProseMirror plugin, and `addPlugins` on the context adds it after the start.
 
 ## Accessibility
 

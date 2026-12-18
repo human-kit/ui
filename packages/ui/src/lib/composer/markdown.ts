@@ -4,7 +4,10 @@
  * server too. It reads and writes the subset that the default schema can hold: paragraphs,
  * hard breaks, bold, italic, strikethrough, inline code, links, images, bullet and numbered
  * lists, quotes and fenced code blocks. Other Markdown (a heading, a table) stays as text.
+ *
+ * A mention chip is written in the markup of `Mention`: `@[Ana](user:42)`.
  */
+import { readMentionToken, serializeMentionToken } from '../mention/core/markup.js';
 import { sanitizeImageUrl, sanitizeLinkUrl } from './core/url.js';
 
 /** A node of the composer value (ProseMirror JSON). */
@@ -20,9 +23,9 @@ type MarkJSON = NonNullable<MarkdownNode['marks']>[number];
 
 export type ToMarkdownOptions = {
 	/**
-	 * Writers for nodes that the default schema does not have, by node type. The default for an
-	 * unknown inline node is its `label` (with its `trigger`, for a mention), and nothing for an
-	 * unknown block.
+	 * Writers for nodes that the default schema does not have, by node type. A `mention` node is
+	 * written in the markup of `Mention` (`@[Ana](user:42)`, without its `data`). The default for
+	 * another unknown inline node is its `label`, and nothing for an unknown block.
 	 */
 	nodes?: Record<string, (node: MarkdownNode) => string>;
 };
@@ -30,7 +33,15 @@ export type ToMarkdownOptions = {
 export type FromMarkdownOptions = {
 	/** Reads a single line break in a paragraph as a hard break, not as a space. @default false */
 	breaks?: boolean;
+	/**
+	 * The triggers of the mention markup to read as `mention` nodes. A trigger before a link
+	 * (`@[Ana](user:42)`) makes a mention, not a link. Give `[]` to read no mentions.
+	 * @default ['@', '#']
+	 */
+	mentionTriggers?: readonly string[];
 };
+
+const DEFAULT_MENTION_TRIGGERS = ['@', '#'];
 
 // ---------------------------------------------------------------------------------------------
 // Out
@@ -126,6 +137,14 @@ function inlineLeaf(node: MarkdownNode, options: ToMarkdownOptions): string {
 			const label = node.attrs?.label;
 			if (typeof label !== 'string') return '';
 			const trigger = typeof node.attrs?.trigger === 'string' ? node.attrs.trigger : '';
+			if (node.type === 'mention') {
+				const id = node.attrs?.id;
+				return serializeMentionToken({
+					trigger,
+					label,
+					id: typeof id === 'number' ? id : String(id ?? '')
+				});
+			}
 			return escapeText(`${trigger}${label}`);
 		}
 	}
@@ -386,7 +405,17 @@ function parseBlocks(lines: string[], options: FromMarkdownOptions): MarkdownNod
 	return blocks;
 }
 
-type InlineState = { marks: MarkJSON[]; options: FromMarkdownOptions };
+type InlineState = {
+	marks: MarkJSON[];
+	options: FromMarkdownOptions;
+	triggers: readonly string[];
+};
+
+/** The mention token that starts at `index`, or null. */
+function mentionAt(text: string, index: number, triggers: readonly string[]) {
+	if (!triggers.length) return null;
+	return readMentionToken(text, index, { triggers });
+}
 
 const ESCAPABLE = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/;
 
@@ -419,14 +448,24 @@ function codeSpanEnd(text: string, from: number): { end: number; close: number; 
 
 /**
  * The start of the closing delimiter for an opening `delimiter` whose content starts at `from`,
- * or -1. It skips escapes, code spans and links, and it takes the last part of a longer run
+ * or -1. It skips escapes, code spans and mentions, and it takes the last part of a longer run
  * (`***` closes `**` and then `*`).
  */
-function findCloser(text: string, from: number, delimiter: string): number {
+function findCloser(
+	text: string,
+	from: number,
+	delimiter: string,
+	triggers: readonly string[]
+): number {
 	const char = delimiter[0];
 	let i = from;
 	while (i < text.length) {
 		const current = text[i];
+		const mention = mentionAt(text, i, triggers);
+		if (mention) {
+			i = mention.end;
+			continue;
+		}
 		if (current === '\\') {
 			i += 2;
 			continue;
@@ -598,6 +637,18 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 			continue;
 		}
 
+		const mention = mentionAt(text, i, state.triggers);
+		if (mention) {
+			flush();
+			const { trigger, id, label } = mention.token;
+			const node: MarkdownNode = { type: 'mention', attrs: { trigger, id, label, data: null } };
+			const marks = state.marks.filter((mark) => mark.type !== 'code');
+			if (marks.length) node.marks = marks;
+			out.push(node);
+			i = mention.end;
+			continue;
+		}
+
 		if (char === '!' && text[i + 1] === '[') {
 			const close = bracketEnd(text, i + 1);
 			const target = close === -1 ? null : readDestination(text, close + 1);
@@ -661,7 +712,7 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 				if (after === undefined || /\s/.test(after)) continue;
 				if (char === '_' && i > 0 && /[\p{L}\p{N}]/u.test(text[i - 1])) continue;
 				const start = i + delimiter.length;
-				const closer = findCloser(text, start, delimiter);
+				const closer = findCloser(text, start, delimiter, state.triggers);
 				if (closer === -1) continue;
 				flush();
 				parseInlineRange(
@@ -696,7 +747,8 @@ function sameMarks(a: MarkJSON[] | undefined, b: MarkJSON[] | undefined): boolea
 
 function parseInline(text: string, options: FromMarkdownOptions): MarkdownNode[] {
 	const nodes: MarkdownNode[] = [];
-	parseInlineRange(text, { marks: [], options }, nodes);
+	const triggers = options.mentionTriggers ?? DEFAULT_MENTION_TRIGGERS;
+	parseInlineRange(text, { marks: [], options, triggers }, nodes);
 	// Join neighbours with the same marks, and drop a trailing hard break.
 	const merged: MarkdownNode[] = [];
 	for (const node of nodes) {
