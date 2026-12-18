@@ -93,6 +93,9 @@
 		void table.widthEpoch;
 		return !isHidden && table.hasAuthoredColumnWidthSpec(column.id);
 	});
+	// An `fr` column's width is a `calc()` of the table's width. The server's table has no
+	// width of its own, so this mark lets a rule in `Table.Root` make it fill its box.
+	const fillsTable = $derived(!isHidden && columnWidthStyle?.startsWith('calc(') === true);
 	const columnMinWidth = $derived.by(() => {
 		void table.widthEpoch;
 		return table.getColumnMinWidth(column.id);
@@ -286,6 +289,7 @@
 	data-pinned={pinState?.side}
 	data-pin-edge={pinState?.isEdge ? 'true' : undefined}
 	data-table-column-width={hasAuthoredWidth ? 'true' : undefined}
+	data-table-column-fill={fillsTable ? 'true' : undefined}
 	style:box-sizing="border-box"
 	style:position={pinState ? 'sticky' : 'relative'}
 	style:inset-inline-start={pinState?.side === 'left' ? `${pinState.offset}px` : undefined}

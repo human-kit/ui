@@ -77,6 +77,8 @@ The table does not do the pagination. Cut the data before you make the table, an
 - Use `selectionBehavior="toggle"` to let the user remove the selection of a selected row. Use `"replace"` to keep a selected row selected when the user presses it again.
 - Use `sortDescriptor` and `onSortChange` when your own code controls the sort. Use `defaultSortDescriptor` for the initial sort when the component controls it. A `Table.SortTrigger` in a header cell makes that column sortable.
 - Use `columnWidths` and `onColumnWidthsChange` when your own code controls the widths of the columns. A width can be in px, in `%`, or in `fr`. Put a `Table.ColumnResizer` in a `Table.ColumnHeaderCell` to make that column resizable.
+- For a server render, give each column a px width or an `fr` width. The server writes the px widths, and CSS gives an `fr` column the remaining space. Thus the first paint has the final widths.
+- With `ssrMinTableWidth`, an `fr` column has its `minWidth` on the server. Set this prop only when the table can be wider than its box.
 - Give a utility column, for example a column of selection checkboxes, an explicit `width`, `minWidth`, and `maxWidth` on its `Table.Column`. Thus a resize of a different column does not change its space.
 - Use `Table.EmptyState` in `Table.Body`. Do not make your own body content with a condition.
 - Use `Table.InteractiveCell` for a body cell that contains its own controls that take the focus.
