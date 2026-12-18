@@ -367,6 +367,45 @@ describe('Kanban overlay', () => {
 	});
 });
 
+describe('Kanban drop rect and measure', () => {
+	it('gives the rect of the overlay in onDragEnd', async () => {
+		const ends: KanbanDragEndDetails[] = [];
+		let overlayInCallback: DOMRect | undefined;
+		render(KanbanTest, {
+			withOverlay: true,
+			onDragEnd: (details) => {
+				ends.push(details);
+				overlayInCallback = queryTestId('overlay')?.getBoundingClientRect();
+			}
+		});
+
+		await dragTo(byTestId('card-b'), below(byTestId('card-e')));
+
+		expect(ends[0]).toMatchObject({ kind: 'card', id: 'b', outcome: 'drop' });
+		expect(ends[0].dropRect).toBeInstanceOf(DOMRect);
+		expect(ends[0].dropRect?.toJSON()).toEqual(overlayInCallback?.toJSON());
+	});
+
+	it('finds the target at the place of a card that still runs an animation', async () => {
+		render(KanbanTest);
+
+		const c = byTestId('card-c').getBoundingClientRect();
+		// A settle animation of the card, from a place far below.
+		const animation = byTestId('card-c').animate(
+			[{ transform: 'translateY(150px)' }, { transform: 'none' }],
+			{ duration: 10_000 }
+		);
+		animation.pause();
+		animation.currentTime = 0;
+
+		const point = { x: c.left + c.width / 2, y: c.top + c.height * 0.75 };
+		await dragTo(byTestId('card-a'), point);
+		animation.cancel();
+
+		expect(order().todo).toEqual(['b', 'c', 'a']);
+	});
+});
+
 describe('Kanban touch and scroll', () => {
 	it('picks up a card after a long press of a finger', async () => {
 		const onDragStart = vi.fn();

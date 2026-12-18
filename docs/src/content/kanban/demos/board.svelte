@@ -108,14 +108,22 @@
 
 	// The library moves nothing at the drop. `onDragEnd` comes before the change: read where each
 	// card and column is on the screen, and after `tick()` slide each one from there.
-	async function slide({ kind, id }: { kind: 'card' | 'column'; id: string | number }) {
+	async function slide({
+		kind,
+		id,
+		dropRect
+	}: {
+		kind: 'card' | 'column';
+		id: string | number;
+		dropRect: DOMRect | null;
+	}) {
 		if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		const container = root;
 		const nodes = () => [...container.querySelectorAll<HTMLElement>('[data-flip]')];
 		const before: Record<string, DOMRect> = {};
 		for (const node of nodes()) before[node.dataset.flip ?? ''] = node.getBoundingClientRect();
-		const overlay = container.querySelector('[data-sortable-overlay]');
-		if (overlay) before[`${kind}:${id}`] = overlay.getBoundingClientRect();
+		// The overlay, or the item, where the drag ended.
+		if (dropRect) before[`${kind}:${id}`] = dropRect;
 		await tick();
 		for (const node of nodes()) {
 			const from = before[node.dataset.flip ?? ''];
