@@ -21,7 +21,8 @@
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
-	import { getInteractionModality } from '../../primitives/input-modality.js';
+	import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
+	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 
 	/**
@@ -285,8 +286,9 @@
 		} else if (intent === 'last') {
 			ctx.keyboardNav.focusLast();
 		} else {
-			// Pointer-opened menus focus the container; no item is highlighted yet.
-			menuRef.focus();
+			// A pointer open (mouse, touch, pen) focuses the container, and no item is highlighted:
+			// on touch a highlighted first item looks pressed. The arrow keys start from there.
+			ctx.keyboardNav.focusContainer();
 		}
 	}
 
@@ -317,7 +319,21 @@
 		const wasOpen = previousOpen;
 		previousOpen = isOpen;
 		if (wasOpen && !isOpen) {
+			// `closeReason` stays 'none' only for a close that skipped `ctx.close`, such as a parent
+			// that writes `false` to `open`. It returns the focus to the trigger as `Escape` does,
+			// when the focus was still in the menu.
+			const active = document.activeElement;
+			const refocus =
+				ctx.closeReason === 'none' && !!menuRef && !!active && menuRef.contains(active);
 			releaseFocusedDescendant(menuRef, triggerRef);
+			const trigger = triggerRef;
+			if (refocus && trigger) {
+				requestAnimationFrame(() => {
+					if (trigger.isConnected && canReturnFocusTo(trigger)) {
+						focusWithModality(trigger, getInteractionModality());
+					}
+				});
+			}
 		}
 	});
 

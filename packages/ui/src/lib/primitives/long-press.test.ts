@@ -158,6 +158,59 @@ describe('longPress action', () => {
 		t.cleanup();
 	});
 
+	it('swallows the compatibility mouse events that follow the lift', async () => {
+		const t = setup();
+		const seen: string[] = [];
+		for (const type of ['mousedown', 'mouseup', 'click']) {
+			document.addEventListener(type, () => seen.push(type), true);
+		}
+
+		t.down();
+		await held();
+		// Android: `contextmenu` while the finger is down, then the mouse events after the lift.
+		t.node.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		t.up();
+		for (const type of ['mousedown', 'mouseup', 'click']) {
+			t.node.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1 }));
+		}
+
+		expect(seen).toEqual([]);
+		t.cleanup();
+	});
+
+	it('keeps the suppression while the finger stays down after the long press', async () => {
+		const t = setup();
+		let downs = 0;
+		document.addEventListener('mousedown', () => (downs += 1), true);
+
+		t.down();
+		// Longer than the window that starts at the lift.
+		await new Promise((resolve) => setTimeout(resolve, 800));
+		t.up();
+		t.node.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+		expect(downs).toBe(0);
+		t.cleanup();
+	});
+
+	it('ends the suppression at the next press', async () => {
+		const t = setup();
+		let downs = 0;
+		t.node.addEventListener('mousedown', () => (downs += 1));
+
+		t.down();
+		await held();
+		t.up();
+		// A new tap: its own mouse events must go through.
+		t.node.dispatchEvent(
+			new PointerEvent('pointerdown', { ...base, pointerId: 4, clientX: 1, clientY: 1 })
+		);
+		t.node.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+
+		expect(downs).toBe(1);
+		t.cleanup();
+	});
+
 	it('does nothing while disabled', async () => {
 		const t = setup({ enabled: false });
 		t.down();

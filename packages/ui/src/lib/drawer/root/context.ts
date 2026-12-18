@@ -68,6 +68,8 @@ export type DrawerContext = {
 	setPanelExtent: (extent: number) => void;
 
 	setTriggerRef: (el: HTMLElement | null) => void;
+	/** Sets the panel element (used by Content), to find the focus when the drawer closes. */
+	setContentElement: (el: HTMLElement | null) => void;
 	setStackLevel: (level: number) => void;
 	/** Open the drawer. */
 	open: () => void;

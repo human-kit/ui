@@ -12,6 +12,8 @@ export type DialogContext = {
 	triggerRef: HTMLElement | null;
 	/** Set the trigger ref (used by Trigger component) */
 	setTriggerRef: (el: HTMLElement | null) => void;
+	/** Sets the panel element (used by Content), to find the focus when the dialog closes. */
+	setContentElement: (el: HTMLElement | null) => void;
 	/** Toggle dialog open state */
 	toggle: () => void;
 	/** Open the dialog */

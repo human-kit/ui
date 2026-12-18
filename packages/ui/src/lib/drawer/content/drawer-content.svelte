@@ -459,7 +459,11 @@
 	// Register this element so Drawer.Portal can measure its exit animation.
 	$effect(() => {
 		presence?.setMotionTarget(panelRef ?? null);
-		return () => presence?.setMotionTarget(null);
+		ctx.setContentElement(panelRef ?? null);
+		return () => {
+			presence?.setMotionTarget(null);
+			ctx.setContentElement(null);
+		};
 	});
 
 	// Keeps --drawer-width/--drawer-height honest as content grows, which nested

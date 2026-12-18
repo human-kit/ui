@@ -36,6 +36,8 @@ export type MentionLoadingProps = ComponentProps<typeof MentionLoadingComponent>
 // Pure helpers: the markup, the trigger rules and the token ranges.
 export {
 	serializeMentions,
+	serializeMentionToken,
+	readMentionToken,
 	parseMentions,
 	defaultMentionTokenText,
 	mentionSegmentsToText,

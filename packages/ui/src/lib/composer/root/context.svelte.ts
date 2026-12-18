@@ -490,6 +490,24 @@ export class ComposerContext {
 		};
 	}
 
+	/**
+	 * Adds ProseMirror plugins after the start, before all other plugins, as the `plugins` prop
+	 * does. A part such as `Composer.Mention` uses it. Returns the function that removes them.
+	 */
+	addPlugins(plugins: Plugin[]): () => void {
+		this.#reconfigure([...plugins, ...this.#state.plugins]);
+		return () => {
+			if (this.#destroyed) return;
+			this.#reconfigure(this.#state.plugins.filter((plugin) => !plugins.includes(plugin)));
+		};
+	}
+
+	#reconfigure(plugins: Plugin[]) {
+		const next = this.#state.reconfigure({ plugins });
+		this.#state = next;
+		this.#view?.updateState(next);
+	}
+
 	/** Makes the view read `editable` and `placeholder` again after a change of the props. */
 	refresh() {
 		const view = this.#view;

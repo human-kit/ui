@@ -74,6 +74,8 @@ A custom host gives `useMentionContext().controller` an object of the type `Ment
 
 The host calls `controller.connect(adapter)`. It calls `controller.update()` after each change of the text or the caret, and it gives its `keydown` events to `controller.handleKeydown()`.
 
+`Composer.Mention`, from `@human-kit/ui/composer`, is the adapter of the rich text composer. It inserts each token as an atomic chip.
+
 ## Keyboard
 
 - `ArrowDown` and `ArrowUp` move the active option. At the end of the list, they go to the other end.

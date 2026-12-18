@@ -1,5 +1,5 @@
-// Measures the gzip size of the composer entry (with ProseMirror) and of its Markdown and HTML
-// helpers, without the Svelte runtime. It also checks that the root entry of the library holds
+// Measures the gzip size of the composer entry (with ProseMirror), of the composer with mentions,
+// and of its Markdown and HTML helpers, without the Svelte runtime. It also checks that the root entry of the library holds
 // no ProseMirror code.
 // Usage: node scripts/composer-size.mjs [--json]
 import { gzipSync, brotliCompressSync } from 'node:zlib';
@@ -11,9 +11,14 @@ import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 const root = dirname(fileURLToPath(import.meta.url));
 const lib = join(root, '..', 'packages', 'ui', 'src', 'lib').split(sep).join('/');
 const fixture = join(root, 'composer-size-fixtures', 'composer.svelte').split(sep).join('/');
+const mentionFixture = join(root, 'composer-size-fixtures', 'composer-mention.svelte')
+	.split(sep)
+	.join('/');
 
 const entries = {
 	composer: `import { mount } from 'svelte';\nimport App from ${JSON.stringify(fixture)};\nmount(App, { target: document.body });`,
+	// The same composer with Composer.Mention and the parts of Mention.
+	'with mention': `import { mount } from 'svelte';\nimport App from ${JSON.stringify(mentionFixture)};\nmount(App, { target: document.body });`,
 	markdown: `import { toMarkdown, fromMarkdown } from '${lib}/composer/markdown.ts';\nconsole.log(toMarkdown, fromMarkdown);`,
 	html: `import { toHTML, fromHTML } from '${lib}/composer/html.ts';\nconsole.log(toHTML, fromHTML);`,
 	'root entry': `import * as all from '${lib}/index.ts';\nconsole.log(all);`
@@ -48,8 +53,9 @@ async function measure(name, source, external = /^svelte(\/|$)/) {
 		min: Buffer.byteLength(code),
 		gzip: gzipSync(code, { level: 9 }).length,
 		brotli: brotliCompressSync(code).length,
-		// A class name that only the ProseMirror view writes.
-		prosemirror: code.includes('ProseMirror-separator')
+		// A class name that only the ProseMirror view writes. The server renderer of the composer
+		// writes `ProseMirror-separator` too, thus that one does not tell.
+		prosemirror: code.includes('ProseMirror-hideselection')
 	};
 }
 

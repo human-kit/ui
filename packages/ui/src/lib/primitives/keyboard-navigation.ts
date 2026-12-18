@@ -161,6 +161,11 @@ export type KeyboardNavigationReturn = {
 	focusLast: (intent?: NavigationIntent) => void;
 	focusById: (id: string | number, intent?: NavigationIntent) => void;
 	setCurrentId: (id: string | number | null) => void;
+	/**
+	 * Focuses the container itself and leaves every item without the highlight. The arrow keys
+	 * then start at the first or the last item. For a widget that a pointer opened.
+	 */
+	focusContainer: () => void;
 
 	/** Update items (call after DOM changes) */
 	updateItems: () => void;
@@ -221,6 +226,8 @@ export function createKeyboardNavigation(
 	let items: HTMLElement[] = [];
 	let typeaheadBuffer = '';
 	let typeaheadTimeout: ReturnType<typeof setTimeout> | null = null;
+	// Set while `focusContainer` runs, thus the focus handler of the container keeps the focus.
+	let holdContainerFocus = false;
 
 	/** Nearest ancestor registered as a navigation container, or `null` if none. */
 	function nearestNavigationContainer(element: HTMLElement): HTMLElement | null {
@@ -663,6 +670,7 @@ export function createKeyboardNavigation(
 		function handleContainerFocus(event: FocusEvent) {
 			// If focusing container directly (not an item), focus first item
 			if (event.target === node) {
+				if (holdContainerFocus) return;
 				// Focus moving backwards out of an item (Shift+Tab) lands on the
 				// container; re-capturing it trapped keyboard users inside the
 				// widget — let the browser continue past it instead.
@@ -692,6 +700,17 @@ export function createKeyboardNavigation(
 		};
 	}
 
+	function focusContainer() {
+		if (!container) return;
+		focusItem(null);
+		holdContainerFocus = true;
+		try {
+			container.focus({ preventScroll: true });
+		} finally {
+			holdContainerFocus = false;
+		}
+	}
+
 	return {
 		state: {
 			focusedId,
@@ -704,6 +723,7 @@ export function createKeyboardNavigation(
 		focusLast,
 		focusById,
 		setCurrentId,
+		focusContainer,
 		updateItems,
 		typeahead: handleTypeahead
 	};

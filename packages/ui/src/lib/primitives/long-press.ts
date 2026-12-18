@@ -13,9 +13,10 @@
  *    the one thing worse than no menu is a menu that opens whenever the page is
  *    slow to scroll. Nothing captures the pointer either: capturing it would take
  *    the scroll away from the browser for the whole delay.
- * 2. The `click` and `contextmenu` that the platform emits around the same
- *    gesture are swallowed afterwards. Without that, the same finger press opens
- *    the menu and then immediately dismisses it.
+ * 2. The `contextmenu` and the compatibility mouse events (`mousedown`, `mouseup`,
+ *    `click`) that the platform emits around the same gesture are swallowed
+ *    afterwards. Without that, the same finger press opens the menu and then
+ *    immediately dismisses it.
  */
 
 export type LongPressPoint = { x: number; y: number };
@@ -27,12 +28,25 @@ export const LONG_PRESS_DELAY_MS = 500;
 export const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
 
 /**
- * How long the synthetic events that follow a long press are swallowed. Only has
- * to outlive the platform's own emulation, which is immediate in practice; the
- * timeout is there so a gesture that never produces them doesn't leave the
+ * How long the synthetic events that follow a long press are swallowed, counted from the moment
+ * the finger lifts. Only has to outlive the platform's own emulation, which is immediate in
+ * practice; the timeout is there so a gesture that never produces them doesn't leave the
  * listeners armed.
  */
 const SUPPRESSION_WINDOW_MS = 700;
+
+/**
+ * The longest time the suppression waits for the finger to lift. A `pointerup` that never comes
+ * (the page lost the pointer) must not leave the listeners armed for good.
+ */
+const MAX_HOLD_MS = 10_000;
+
+/**
+ * The events that the platform emits for the gesture after a long press. The compatibility mouse
+ * events come after the finger lifts: a `mousedown` there reaches the outside-press handler of the
+ * menu that the long press just opened, and closes it.
+ */
+const FOLLOWING_EVENTS = ['contextmenu', 'mousedown', 'mouseup', 'click'] as const;
 
 /** Whether the pointer moved far enough from where it went down to abandon the press. */
 export function hasMovedBeyond(
@@ -106,28 +120,48 @@ export function createLongPress(options: LongPressOptions): LongPressTracker {
 	}
 
 	/**
-	 * Swallows the `click` / `contextmenu` the platform emits for the same gesture.
-	 * Registered in the capture phase so they never reach the node's own handlers.
+	 * Swallows the `contextmenu` and the compatibility mouse events (`mousedown`, `mouseup`,
+	 * `click`) that the platform emits for the same gesture. Android sends `contextmenu` while the
+	 * finger is down; Android and iOS send the mouse events after it lifts. Registered in the
+	 * capture phase of the window, so they never reach the node's own handlers or an outside-press
+	 * handler on the document. The `click` is the last of them and ends the suppression. A new
+	 * press ends it too, so a real tap right after it is not lost.
 	 */
-	function suppressFollowingEvents() {
+	function suppressFollowingEvents(heldPointerId: number) {
 		releaseSuppression?.();
 
 		const suppress = (event: Event) => {
 			event.preventDefault();
 			event.stopPropagation();
-			release();
+			if (event.type === 'click') release();
+		};
+
+		const handlePointerEnd = (event: PointerEvent) => {
+			if (event.pointerId !== heldPointerId) return;
+			// The finger lifted: the mouse events follow at once.
+			clearTimeout(expiry);
+			expiry = setTimeout(release, SUPPRESSION_WINDOW_MS);
+		};
+
+		const handlePointerDown = (event: PointerEvent) => {
+			if (event.pointerId !== heldPointerId) release();
 		};
 
 		function release() {
 			clearTimeout(expiry);
 			releaseSuppression = null;
-			window.removeEventListener('click', suppress, true);
-			window.removeEventListener('contextmenu', suppress, true);
+			for (const type of FOLLOWING_EVENTS) window.removeEventListener(type, suppress, true);
+			window.removeEventListener('pointerup', handlePointerEnd, true);
+			window.removeEventListener('pointercancel', handlePointerEnd, true);
+			window.removeEventListener('pointerdown', handlePointerDown, true);
 		}
 
-		window.addEventListener('click', suppress, true);
-		window.addEventListener('contextmenu', suppress, true);
-		const expiry = setTimeout(release, SUPPRESSION_WINDOW_MS);
+		for (const type of FOLLOWING_EVENTS) window.addEventListener(type, suppress, true);
+		window.addEventListener('pointerup', handlePointerEnd, true);
+		window.addEventListener('pointercancel', handlePointerEnd, true);
+		window.addEventListener('pointerdown', handlePointerDown, true);
+		// The finger can still be down for a long time: the window starts when it lifts.
+		let expiry = setTimeout(release, MAX_HOLD_MS);
 		// Held so `destroy` can drop it: these listeners are on the window, and a
 		// surface that goes away mid-gesture must not keep swallowing the page's events.
 		releaseSuppression = release;
@@ -156,7 +190,7 @@ export function createLongPress(options: LongPressOptions): LongPressTracker {
 			const point = start;
 			stopTracking();
 			if (point === null) return;
-			suppressFollowingEvents();
+			suppressFollowingEvents(event.pointerId);
 			currentOptions.onLongPress(point, event);
 		}, currentOptions.delay ?? LONG_PRESS_DELAY_MS);
 	}

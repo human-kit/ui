@@ -1,5 +1,33 @@
 # @human-kit/ui
 
+## 1.21.0
+
+### Minor Changes
+
+- [#268](https://github.com/human-kit/ui/pull/268) [`df0066c`](https://github.com/human-kit/ui/commit/df0066c8f45aff02e2e11ad20f8a6771f8b534b8) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `Composer.Mention`, which connects the composer to `Mention.Root`. A trigger opens the suggestions at the caret, from editor transactions and not from `keydown`, and an IME composition reads no trigger. While the list shows, the arrow keys, `Enter`, `Tab` and `Escape` go to it before the keys of the composer, so `Enter` picks and does not send. A pick puts an atomic `mention` chip (`trigger`, `id`, `label`, `data`) and a space in the text. One `Backspace` or `Delete` removes a whole chip, the arrow keys move over it in one step, and copy and paste keep it. A paste of the mention markup (`@[Ana](user:42)`) makes chips. The content keeps `role="textbox"` and gets `aria-haspopup`, `aria-controls` and `aria-activedescendant` while the list shows. A `chip` snippet renders custom chip content on the client.
+
+  `mentionNodeSpec` now has a `data` attribute and renders `<span data-mention-token>` with `data-trigger`, `data-id` and `data-label`. `toMarkdown` writes a chip in the markup of `Mention`, and `fromMarkdown` reads it (`mentionTriggers`, `@` and `#` by default). The context has `addPlugins`, and `createMentionPlugin` makes the plugin for a custom setup. `readMentionToken` reads one token of the markup. The server render now writes the separator image that the editor puts after a non-editable leaf at the end of a block, so such a block does not change when the editor mounts.
+
+- [#261](https://github.com/human-kit/ui/pull/261) [`dd3d4c7`](https://github.com/human-kit/ui/commit/dd3d4c7fc249d685b378c5b49c8902f8cd153ef8) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `Composer`, a headless rich-text editor on ProseMirror, at the new entry point `@human-kit/ui/composer`. The root entry does not export it, so an application that does not import it does not get ProseMirror.
+
+  It has bold, italic, strikethrough, inline code, links, bullet and numbered lists, quotes, code blocks, images and hard breaks. Its parts are `Root`, `Content`, `Toolbar` with a roving focus, `Toggle`, `Button`, `UploadTrigger` and `Attachments`. It has Markdown shortcuts, `submitOn` with `onSubmit` (an input method composition never sends), `maxLength`, a clean paste, and uploads with progress, errors, retry and remove. The server writes the document in the markup of the editor, so the text does not move when the editor mounts.
+
+  Two separate helpers convert the JSON value: `@human-kit/ui/composer/markdown` (`toMarkdown`, `fromMarkdown`, with no Markdown library) and `@human-kit/ui/composer/html` (`toHTML`, `fromHTML`). `mentionNodeSpec` and the `plugins` prop are the extension points for mentions.
+
+- [#263](https://github.com/human-kit/ui/pull/263) [`b586360`](https://github.com/human-kit/ui/commit/b586360cbe15f2afdc2a3de12570d73fb93b63ae) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add the Reasoning family, which shows the reasoning and the activity of an agent behind its status line. `Reasoning.Root`, `Reasoning.Trigger` and `Reasoning.Content` are a `Collapsible`, and the status line is a `Shimmer` live region around the trigger. `streaming` holds the run. `autoOpen` and `autoCollapse` with `collapseDelay` follow the run, and a toggle of the user during the run wins. The content is not a live region: it keeps the end of the text in view while the run streams, stops when the user scrolls up, and shows `data-at-bottom`. `Reasoning.JumpToLatest` scrolls back to the end. `Reasoning.Steps` and `Reasoning.Step` are a list of steps with `data-kind` and `data-status`, a label that sweeps while it runs, and a detail that opens. `Reasoning.StepInput` and `Reasoning.StepOutput` are blocks for a tool call, with `Reasoning.StepCopy` for `onCopy`. `Reasoning.StepRetry` calls `onRetry` on a step with an error. `Reasoning.Sources` shows a row of chips that opens the full list, with `data-expanded` and `data-count`.
+
+- [#265](https://github.com/human-kit/ui/pull/265) [`6c8bf43`](https://github.com/human-kit/ui/commit/6c8bf4301e77f45f0de8bec990edbc9d1c9528c5) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Sortable and Kanban: `onDragEnd` gives `dropRect`, the last rect of the overlay, or of the item without an overlay, on the screen. The root reads it before the overlay goes, thus a settle animation starts there. A cancel gives it too, and a move without a drag gives null. At the pick-up, Sortable now measures each item at its place in the layout. The `transform` of the item itself does not change the target any more, for example a settle animation that still runs.
+
+### Patch Changes
+
+- [#266](https://github.com/human-kit/ui/pull/266) [`bcc84a1`](https://github.com/human-kit/ui/commit/bcc84a17cd428314c070b799917e744b663cf8b1) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `DataGrid` and `Table` now keep `defaultSortDescriptor` after mount and after hydration. Before, the root cleared it on its second effect run: the sort went back to none, and `onSortChange` received `undefined`. The root also announced "Sorting cleared." in its live region at mount, with no change to the sort. Now it announces only a real sort change.
+
+  On the server, the `ColumnResizer` of a fill column now gives the `minWidth` of its column as `aria-valuenow`. Before, it gave `0`, because the server has no header to measure. The browser writes the measured width after hydration.
+
+- [#267](https://github.com/human-kit/ui/pull/267) [`91b7e1d`](https://github.com/human-kit/ui/commit/91b7e1d44c6cf804b6f8f9e1cc5aff7d68b5ceef) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `DataGrid` and `Table` now write `aria-sort` on the server, so hydration does not change it. The sorted column gets `ascending` or `descending` from `sortDescriptor` or `defaultSortDescriptor`. Before, the server wrote no `aria-sort`, because a header cell writes its attributes before its `SortTrigger` registers.
+
+  A column that is not sorted no longer has `aria-sort="none"`. WAI-ARIA advises `aria-sort` on one header at a time, and the server cannot know which other columns are sortable. Use `data-sortable` to style a sortable column. A sorted column now has `aria-sort` also when it has no `SortTrigger`.
+
 ## 1.20.0
 
 ### Minor Changes
