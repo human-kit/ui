@@ -27,7 +27,8 @@ type ComponentFloating =
 	| 'tooltip'
 	| 'datepicker'
 	| 'daterangepicker'
-	| 'timepicker';
+	| 'timepicker'
+	| 'mention';
 type Container = 'dialog' | 'alertdialog' | 'drawer' | 'nested-dialog' | 'modal-popover';
 
 const FLOATING: Floating[] = [
@@ -42,7 +43,8 @@ const FLOATING: Floating[] = [
 	'tooltip',
 	'datepicker',
 	'daterangepicker',
-	'timepicker'
+	'timepicker',
+	'mention'
 ];
 const CONTAINERS: Container[] = [
 	'dialog',
@@ -95,7 +97,8 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		pick: '[data-date="2026-02-20"] [role="button"]'
 	},
 	// The wheel columns scroll under the pointer, so the time picker is picked by keyboard below.
-	timepicker: { surface: '[aria-label="Time picker"]' }
+	timepicker: { surface: '[aria-label="Time picker"]' },
+	mention: { surface: '[role="listbox"]', pick: '[role="option"]:nth-of-type(2)', picked: 'br' }
 };
 
 function isInert(element: Element): boolean {
@@ -124,6 +127,10 @@ async function openFloating(floating: Floating): Promise<void> {
 	const trigger = page.getByTestId('floating-trigger');
 	if (floating === 'tooltip') {
 		await trigger.hover();
+	} else if (floating === 'mention') {
+		// The field opens the suggestions when the user types a trigger.
+		await trigger.click();
+		await userEvent.keyboard('@');
 	} else {
 		await trigger.click();
 	}

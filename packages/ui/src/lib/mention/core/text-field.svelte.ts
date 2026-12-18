@@ -1,0 +1,312 @@
+/**
+ * The host of a mention in a native `<input>` or `<textarea>`. In a native field a token is
+ * plain text: this class keeps where the tokens are, moves them through each edit, and writes
+ * the value with the markup. It also gives the controller its `MentionHostAdapter`.
+ */
+
+import { untrack } from 'svelte';
+import type { MentionContext } from '../root/context.js';
+import type { MentionHostAdapter } from './controller.svelte.js';
+import {
+	defaultMentionTokenText,
+	mentionSegmentsToText,
+	mentionTextToSegments,
+	parseMentions,
+	serializeMentions,
+	type MentionRange,
+	type MentionSegment,
+	type MentionToken
+} from './markup.js';
+import { applyTextEdit, diffText } from './ranges.js';
+import { caretRectInViewport, measureCaret, type CaretCoordinates } from './caret.js';
+
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+/** What a field gets in `onValueChange`, next to the value. */
+export type MentionValueDetails = {
+	/** The plain text that the field shows. */
+	text: string;
+	/** Where the tokens are in that text. */
+	ranges: MentionRange[];
+	/** The value as segments: plain text and tokens. */
+	segments: MentionSegment[];
+};
+
+export type MentionTextFieldOptions = {
+	value: string | undefined;
+	defaultValue: string | undefined;
+	serialize: ((segments: MentionSegment[]) => string) | undefined;
+	parse: ((value: string) => MentionSegment[]) | undefined;
+	getTokenText: ((token: MentionToken) => string) | undefined;
+	atomicDelete: boolean;
+	onValueChange: ((value: string, details: MentionValueDetails) => void) | undefined;
+};
+
+type Pending = { start: number; text: string; token: MentionToken };
+
+export class MentionTextField implements MentionHostAdapter {
+	text = $state('');
+	ranges = $state.raw<MentionRange[]>([]);
+	element = $state.raw<TextField | null>(null);
+
+	#ctx: MentionContext;
+	#options: () => MentionTextFieldOptions;
+	#writeValue: (value: string) => void;
+	/** The last value that this field wrote, to tell an outside change from its own echo. */
+	#emitted: string | undefined;
+	#pending: Pending | null = null;
+	#caretCache: {
+		value: string;
+		offset: number;
+		width: number;
+		coordinates: CaretCoordinates;
+	} | null = null;
+
+	constructor(
+		ctx: MentionContext,
+		options: () => MentionTextFieldOptions,
+		writeValue: (value: string) => void
+	) {
+		this.#ctx = ctx;
+		this.#options = options;
+		this.#writeValue = writeValue;
+		const initial = untrack(() => {
+			const { value, defaultValue } = options();
+			return value ?? defaultValue ?? '';
+		});
+		this.#load(initial);
+	}
+
+	get #controller() {
+		return this.#ctx.controller;
+	}
+
+	#tokenText(token: MentionToken): string {
+		return (this.#options().getTokenText ?? defaultMentionTokenText)(token);
+	}
+
+	#parse(value: string): MentionSegment[] {
+		const parse = this.#options().parse;
+		return parse ? parse(value) : parseMentions(value, { triggers: this.#ctx.triggerChars });
+	}
+
+	#serialize(segments: MentionSegment[]): string {
+		const serialize = this.#options().serialize;
+		return serialize
+			? serialize(segments)
+			: serializeMentions(segments, { triggers: this.#ctx.triggerChars });
+	}
+
+	#load(value: string) {
+		const { text, ranges } = mentionSegmentsToText(this.#parse(value), (token) =>
+			this.#tokenText(token)
+		);
+		this.text = text;
+		this.ranges = ranges;
+		this.#emitted = value;
+	}
+
+	/** The serialized value of the current text. */
+	get value(): string {
+		return this.#serialize(mentionTextToSegments(this.text, this.ranges));
+	}
+
+	/** Takes a value from outside, unless it is the echo of the last change of the field. */
+	syncValue(value: string | undefined) {
+		if (value === undefined || value === this.#emitted) return;
+		untrack(() => this.#load(value));
+	}
+
+	#emit() {
+		const segments = mentionTextToSegments(this.text, this.ranges);
+		const value = this.#serialize(segments);
+		if (value === this.#emitted) return;
+		this.#emitted = value;
+		this.#writeValue(value);
+		this.#options().onValueChange?.(value, {
+			text: this.text,
+			ranges: this.ranges,
+			segments
+		});
+	}
+
+	#editable(): TextField | null {
+		const element = this.element;
+		if (!element || element.disabled || element.readOnly) return null;
+		return element;
+	}
+
+	// ---- MentionHostAdapter ----
+
+	getTextBeforeCaret(): string | null {
+		const element = this.#editable();
+		if (!element) return null;
+		const { selectionStart, selectionEnd } = element;
+		if (selectionStart === null || selectionStart !== selectionEnd) return null;
+		let from = 0;
+		for (const range of this.ranges) {
+			if (range.start < selectionStart && selectionStart < range.end) return null;
+			if (range.end <= selectionStart && range.end > from) from = range.end;
+		}
+		return element.value.slice(from, selectionStart);
+	}
+
+	getCaretRect(back: number): DOMRect | null {
+		const element = this.element;
+		if (!element || element.selectionStart === null) return null;
+		const offset = Math.max(0, element.selectionStart - back);
+		const width = element.clientWidth;
+		let cache = this.#caretCache;
+		if (
+			!cache ||
+			cache.value !== element.value ||
+			cache.offset !== offset ||
+			cache.width !== width
+		) {
+			const coordinates = measureCaret(element, offset);
+			if (!coordinates) return null;
+			cache = { value: element.value, offset, width, coordinates };
+			this.#caretCache = cache;
+		}
+		return caretRectInViewport(element, cache.coordinates);
+	}
+
+	insertToken({ length, token, suffix }: { length: number; token: MentionToken; suffix: string }) {
+		const element = this.#editable();
+		if (!element || element.selectionEnd === null) return;
+		const caret = element.selectionEnd;
+		const from = Math.max(0, caret - length);
+		const text = this.#tokenText(token);
+		// A space is already after the caret: the caret moves over it, and no second one goes in.
+		// A line break is not a space here: the caret stays on the line of the token.
+		const spaceAfter = suffix !== '' && /^[^\S\r\n]/.test(element.value.slice(caret, caret + 1));
+		const insert = text + (spaceAfter ? '' : suffix);
+
+		this.#pending = { start: from, text, token };
+		if (document.activeElement !== element) element.focus();
+		element.setSelectionRange(from, caret);
+		// `insertText` keeps the native undo stack, and fires `input` like typing does.
+		let inserted = false;
+		try {
+			inserted = document.execCommand('insertText', false, insert);
+		} catch {
+			inserted = false;
+		}
+		if (!inserted) {
+			element.setRangeText(insert, from, caret, 'end');
+			element.dispatchEvent(
+				new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText', data: insert })
+			);
+		}
+		// The handler of the field takes the pending token. When no handler heard the event, the
+		// edit is read here.
+		if (this.#pending) this.handleInput(new Event('input'));
+		this.#pending = null;
+		if (spaceAfter) {
+			const after = from + insert.length + 1;
+			element.setSelectionRange(after, after);
+		}
+		this.#controller.update();
+	}
+
+	// ---- Events of the field ----
+
+	handleInput = (event: Event) => {
+		const element = this.element;
+		if (!element) return;
+		const next = element.value;
+		const caret =
+			element.selectionStart !== null && element.selectionStart === element.selectionEnd
+				? (element.selectionEnd ?? undefined)
+				: undefined;
+		let ranges = this.ranges;
+		const edit = diffText(this.text, next, caret);
+		if (edit) ranges = applyTextEdit(ranges, edit);
+		const pending = this.#pending;
+		if (pending && next.startsWith(pending.text, pending.start)) {
+			const range = {
+				start: pending.start,
+				end: pending.start + pending.text.length,
+				token: pending.token
+			};
+			ranges = [...ranges.filter((existing) => existing.end <= range.start), range].concat(
+				ranges.filter((existing) => existing.start >= range.end)
+			);
+			this.#pending = null;
+		}
+		this.text = next;
+		this.ranges = ranges;
+		this.#emit();
+		// The query of an IME composition is not read until the composition ends. A virtual
+		// keyboard that sends no `keydown` still reaches this point, through `input`.
+		if (!(event as InputEvent).isComposing) this.#controller.update();
+	};
+
+	handleBeforeInput = (event: InputEvent) => {
+		if (!this.#options().atomicDelete || event.isComposing) return;
+		const element = this.#editable();
+		if (!element || element.selectionStart === null) return;
+		if (element.selectionStart !== element.selectionEnd) return;
+		const caret = element.selectionStart;
+		const backward =
+			event.inputType === 'deleteContentBackward' || event.inputType === 'deleteWordBackward';
+		const forward =
+			event.inputType === 'deleteContentForward' || event.inputType === 'deleteWordForward';
+		if (!backward && !forward) return;
+		const range = this.ranges.find((candidate) =>
+			backward
+				? candidate.start < caret && caret <= candidate.end
+				: candidate.start <= caret && caret < candidate.end
+		);
+		if (!range) return;
+		// The first press selects the whole token. The next one deletes the selection.
+		event.preventDefault();
+		element.setSelectionRange(range.start, range.end, backward ? 'backward' : 'forward');
+		this.#controller.close();
+	};
+
+	handleKeydown = (event: KeyboardEvent) => {
+		if (this.#controller.handleKeydown(event)) {
+			event.preventDefault();
+			if (event.key === 'Escape') event.stopPropagation();
+		}
+	};
+
+	/** The caret moved, or can have moved. */
+	handleCaretMove = () => {
+		if (this.#controller.composing) return;
+		this.#controller.update();
+	};
+
+	handleSelectionChange = () => {
+		if (this.element && document.activeElement === this.element) this.handleCaretMove();
+	};
+
+	handleFocus = () => {
+		document.addEventListener('selectionchange', this.handleSelectionChange);
+		this.handleCaretMove();
+	};
+
+	handleBlur = () => {
+		document.removeEventListener('selectionchange', this.handleSelectionChange);
+		this.#controller.close();
+	};
+
+	handleCompositionStart = () => {
+		this.#controller.compositionStart();
+	};
+
+	handleCompositionEnd = () => {
+		this.#controller.compositionEnd();
+	};
+
+	handleScroll = () => {
+		this.#controller.reposition();
+	};
+
+	destroy() {
+		if (typeof document !== 'undefined') {
+			document.removeEventListener('selectionchange', this.handleSelectionChange);
+		}
+	}
+}

@@ -1,7 +1,38 @@
 [
 	{
+		"version": "1.20.0",
+		"date": "2026-12-18T20:19:58.111Z",
+		"sections": [
+			{
+				"type": "Minor",
+				"entries": [
+					{
+						"pr": 260,
+						"prUrl": "https://github.com/human-kit/ui/pull/260",
+						"html": "<p>Add <code>Mention</code>: suggestions at a trigger in a text field, for example <code>@</code> for people and <code>#</code> for topics. Its parts are <code>Root</code>, <code>Input</code>, <code>Textarea</code>, <code>Highlight</code>, <code>Popup</code>, <code>List</code>, <code>Item</code>, <code>Empty</code> and <code>Loading</code>. Each trigger has its own rules (<code>boundary</code>, <code>maxLength</code>, <code>allowSpaces</code>) and its own <code>items</code>: an array, or a function that can give a promise, with a debounce and no stale answers. The field writes its value with a stable markup, <code>@[Ana Gómez](user:42)</code>, through the pure helpers <code>serializeMentions</code> and <code>parseMentions</code>. <code>Mention.Highlight</code> draws the tokens behind a textarea, and <code>atomicDelete</code> deletes a token in two steps. The core is independent of the host: a rich text editor can connect its own <code>MentionHostAdapter</code>.</p>"
+					},
+					{
+						"pr": 259,
+						"prUrl": "https://github.com/human-kit/ui/pull/259",
+						"html": "<p>Add the Shimmer primitive with <code>Root</code>, <code>Text</code>, <code>Status</code> and <code>Elapsed</code>, for the status of work in progress, such as &quot;Thinking&quot; or &quot;Searching&quot;. The root is a polite <code>role=&quot;status&quot;</code> live region with no styles: your CSS draws the sweep with <code>--shimmer-duration</code>, <code>data-active</code>, <code>data-settled</code> and <code>data-reduced-motion</code>. When <code>active</code> goes off, the sweep ends its pass before <code>data-settled</code> comes. <code>Shimmer.Text</code> copies its text to <code>data-text</code>. <code>Shimmer.Status</code> shows its <code>labels</code> one after the other, one text change per label, and it stops when the user asks for less motion. <code>Shimmer.Elapsed</code> counts the seconds of the run as <code>12s</code> or <code>1m 5s</code>, and it is <code>aria-hidden</code> while it counts, thus the screen reader reads only the last value.</p>"
+					}
+				]
+			},
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 262,
+						"prUrl": "https://github.com/human-kit/ui/pull/262",
+						"html": "<p><code>DataGrid</code> and <code>Table</code> now render an <code>fr</code> column at its final width on the server. Before, the server gave it its <code>minWidth</code>, and the column grew at hydration. Now the server writes the same <code>calc()</code> rule that the browser writes after it measures the box. Thus the column fills the remaining space at the first paint, and hydration does not move the header or the cells. This applies to a column with an <code>fr</code> width, and to a column without a width in a grid that has a <code>ColumnResizer</code>.</p>\n<p><code>defaultColumnWidths</code> now stays after hydration and after mount. Before, the root cleared it on its second effect run, and each column went back to its own width. On the server, the sum of <code>defaultColumnWidths</code> or <code>columnWidths</code> is now a minimum width for the grid, not its width. Before, a list with only some of the columns made the grid too narrow.</p>\n<p>A <code>%</code> column still has its <code>minWidth</code> on the server. In <code>Table</code>, an <code>fr</code> column also keeps its <code>minWidth</code> on the server when <code>ssrMinTableWidth</code> is set.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.19.0",
-		"date": "2026-12-15T19:57:30.381Z",
+		"date": "2026-12-15T17:07:31-03:00",
 		"sections": [
 			{
 				"type": "Minor",

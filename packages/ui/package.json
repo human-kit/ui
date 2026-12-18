@@ -1,6 +1,6 @@
 {
 	"name": "@human-kit/ui",
-	"version": "1.19.0",
+	"version": "1.20.0",
 	"description": "Accessible, typed UI components for Svelte 5 — shipped as native ESM with per-component subpath exports so bundlers only include what you import.",
 	"license": "MIT",
 	"author": "Agustin Delgado <agustindariodelgado@gmail.com>",
@@ -169,6 +169,11 @@
 			"svelte": "./dist/kanban/index.js",
 			"default": "./dist/kanban/index.js"
 		},
+		"./mention": {
+			"types": "./dist/mention/index.d.ts",
+			"svelte": "./dist/mention/index.js",
+			"default": "./dist/mention/index.js"
+		},
 		"./transfer-list": {
 			"types": "./dist/transfer-list/index.d.ts",
 			"svelte": "./dist/transfer-list/index.js",
@@ -214,6 +219,11 @@
 			"svelte": "./dist/color-picker/index.js",
 			"default": "./dist/color-picker/index.js"
 		},
+		"./reasoning": {
+			"types": "./dist/reasoning/index.d.ts",
+			"svelte": "./dist/reasoning/index.js",
+			"default": "./dist/reasoning/index.js"
+		},
 		"./search-field": {
 			"types": "./dist/search-field/index.d.ts",
 			"svelte": "./dist/search-field/index.js",
@@ -223,6 +233,11 @@
 			"types": "./dist/select/index.d.ts",
 			"svelte": "./dist/select/index.js",
 			"default": "./dist/select/index.js"
+		},
+		"./shimmer": {
+			"types": "./dist/shimmer/index.d.ts",
+			"svelte": "./dist/shimmer/index.js",
+			"default": "./dist/shimmer/index.js"
 		},
 		"./table": {
 			"types": "./dist/table/index.d.ts",

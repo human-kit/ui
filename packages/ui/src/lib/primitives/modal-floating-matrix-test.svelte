@@ -10,6 +10,7 @@
 	import DatePicker from '../datepicker/index.js';
 	import DateRangePicker from '../daterangepicker/index.js';
 	import TimePicker from '../timepicker/index.js';
+	import { Mention } from '../mention/index.js';
 	import LocaleProvider from '../locale-provider/locale-provider.svelte';
 
 	type Props = {
@@ -25,7 +26,8 @@
 			| 'tooltip'
 			| 'datepicker'
 			| 'daterangepicker'
-			| 'timepicker';
+			| 'timepicker'
+			| 'mention';
 		container: 'dialog' | 'alertdialog' | 'drawer' | 'nested-dialog' | 'modal-popover' | 'none';
 	};
 
@@ -220,6 +222,20 @@
 					</TimePicker.Clock>
 				</TimePicker.Popover>
 			</TimePicker.Root>
+		{:else if floating === 'mention'}
+			<Mention.Root
+				triggers={[{ char: '@', items: countries }]}
+				onSelect={({ token }) => (picked = String(token.id))}
+			>
+				<Mention.Input data-testid="floating-trigger" aria-label="Message" />
+				<Mention.Popup>
+					<Mention.List>
+						{#snippet children(country)}
+							<Mention.Item item={country}>{country.name}</Mention.Item>
+						{/snippet}
+					</Mention.List>
+				</Mention.Popup>
+			</Mention.Root>
 		{/if}
 	</LocaleProvider>
 	<output data-testid="picked">{picked}</output>
