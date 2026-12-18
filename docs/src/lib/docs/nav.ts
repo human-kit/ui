@@ -78,6 +78,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'datagrid', title: 'DataGrid' },
 			{ slug: 'kanban', title: 'Kanban' },
 			{ slug: 'progress', title: 'Progress' },
+			{ slug: 'reasoning', title: 'Reasoning' },
 			{ slug: 'separator', title: 'Separator' },
 			{ slug: 'shimmer', title: 'Shimmer' },
 			{ slug: 'sortable', title: 'Sortable' },
