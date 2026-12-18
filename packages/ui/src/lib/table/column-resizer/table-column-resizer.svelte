@@ -82,7 +82,9 @@
 	});
 	const currentWidth = $derived.by(() => {
 		void table.widthEpoch;
-		return table.getColumnWidth(column.id) ?? getHeaderWidth();
+		// A fill column has no px width until the browser measures it. Before the element is
+		// there (on the server) its floor is the nearest true value, not the 0 of no header.
+		return table.getColumnWidth(column.id) ?? (element ? getHeaderWidth() : minWidth);
 	});
 	const minWidth = $derived.by(() => {
 		void table.widthEpoch;
