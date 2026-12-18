@@ -1,0 +1,5 @@
+---
+'@human-kit/ui': minor
+---
+
+Add the Reasoning family, which shows the reasoning and the activity of an agent behind its status line. `Reasoning.Root`, `Reasoning.Trigger` and `Reasoning.Content` are a `Collapsible`, and the status line is a `Shimmer` live region around the trigger. `streaming` holds the run. `autoOpen` and `autoCollapse` with `collapseDelay` follow the run, and a toggle of the user during the run wins. The content is not a live region: it keeps the end of the text in view while the run streams, stops when the user scrolls up, and shows `data-at-bottom`. `Reasoning.JumpToLatest` scrolls back to the end. `Reasoning.Steps` and `Reasoning.Step` are a list of steps with `data-kind` and `data-status`, a label that sweeps while it runs, and a detail that opens. `Reasoning.StepInput` and `Reasoning.StepOutput` are blocks for a tool call, with `Reasoning.StepCopy` for `onCopy`. `Reasoning.StepRetry` calls `onRetry` on a step with an error. `Reasoning.Sources` shows a row of chips that opens the full list, with `data-expanded` and `data-count`.
