@@ -245,8 +245,11 @@
 		typeof value === 'string' ? (xCategories.index.get(value) ?? NaN) : +value;
 	const toY = (value: ChartValue) =>
 		typeof value === 'string' ? (yCategories.index.get(value) ?? NaN) : +value;
-	const xValues = $derived(rawX.map(toX));
-	const yValues = $derived(rawY.map(toY));
+	// An array of numbers is its own values: a copy of a long one is memory for nothing.
+	const numbers = (values: ChartValue[], to: (value: ChartValue) => number) =>
+		values.some((value) => typeof value !== 'number') ? values.map(to) : (values as number[]);
+	const xValues = $derived(numbers(rawX, toX));
+	const yValues = $derived(numbers(rawY, toY));
 
 	/** About one tick for each 80 pixels of a horizontal axis, and each 40 of a vertical one. */
 	function tickCount(range: readonly [number, number], spacing: number) {
