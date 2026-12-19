@@ -6,7 +6,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { getDialogContext } from '../root/context.js';
@@ -58,7 +58,7 @@
 	);
 	// The client renders the heading without a spread; the server renders it with one. A client
 	// build drops the server copy.
-	const render = BROWSER ? clientTitle : serverTitle;
+	const render = browser ? clientTitle : serverTitle;
 </script>
 
 {#snippet clientTitle()}

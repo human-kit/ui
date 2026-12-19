@@ -6,7 +6,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { getDialogContext } from '../root/context.js';
@@ -59,7 +59,7 @@
 		() => children
 	);
 	// The client renders the paragraph without a spread; the server renders it with one.
-	const render = BROWSER ? clientDescription : serverDescription;
+	const render = browser ? clientDescription : serverDescription;
 </script>
 
 {#snippet clientDescription()}

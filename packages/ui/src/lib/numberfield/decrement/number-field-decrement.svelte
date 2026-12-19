@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { StepperPart } from '../internal/stepper-part.svelte.js';
@@ -26,8 +26,8 @@
 		generatedId,
 		() => children ?? sign
 	);
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? stepperClient : stepperServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? stepperClient : stepperServer;
 </script>
 
 {#snippet sign()}-{/snippet}

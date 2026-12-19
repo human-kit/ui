@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../internal/environment.js';
 	import type { HTMLLabelAttributes } from 'svelte/elements';
 	import { stopRest, syncRest, type RestOwner } from '../primitives/rest-props.svelte.js';
 	import type { ClassValue } from '../utils/cn.js';
@@ -53,8 +53,8 @@
 		onMouseDownExternal?.(event);
 	}
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? labelClient : labelServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? labelClient : labelServer;
 </script>
 
 {#snippet labelClient()}

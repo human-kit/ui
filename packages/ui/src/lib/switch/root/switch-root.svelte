@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { forwardHiddenInputFocus, stopHiddenInputClick } from '../../primitives/hidden-input.js';
 	import { setSwitchContext } from './context.js';
 	import { handleCheckableEvent, syncedContent } from '../../primitives/checkable.svelte.js';
@@ -106,17 +106,17 @@
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
 	const state = new SwitchState(
-		(BROWSER ? props.valueOf() : { ...props, checked, element }) as SwitchProps,
+		(browser ? props.valueOf() : { ...props, checked, element }) as SwitchProps,
 		generatedId
 	);
 	setSwitchContext(state);
 
 	// The client renders the switch without a spread (see `syncRest`); the server renders the
-	// same attributes with one. `BROWSER` is a constant of the build, read here so that a
+	// same attributes with one. `browser` is a constant of the build, read here so that a
 	// bundler drops the server copy; `sync` sets the tab stop and `aria-checked` of the client
 	// element. Both snippets take the state as their argument, so Svelte
 	// makes them once for every switch, not once per switch.
-	const render = BROWSER ? clientSwitch : serverSwitch;
+	const render = browser ? clientSwitch : serverSwitch;
 </script>
 
 {#snippet clientSwitch(state: SwitchState)}

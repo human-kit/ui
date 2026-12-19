@@ -7,7 +7,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import CollapsibleRoot from '../../collapsible/root/collapsible-root.svelte';
 	import { setShimmerContext } from '../../shimmer/root/context.js';
 	import {
@@ -118,7 +118,7 @@
 		}
 	});
 
-	if (BROWSER && reasoning) {
+	if (browser && reasoning) {
 		const entry: ReasoningRunningStep = {
 			get label() {
 				return label;

@@ -37,12 +37,11 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { getNumberFormat } from '../../internal/intl-cache.js';
 	import { formatPlainInteger } from '../../internal/plain-integer-format.js';
 	import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
@@ -571,7 +570,7 @@
 	// reader reads "Minimum, Price".
 	//
 	// The client renders the element without a spread, a binding or a block for the children
-	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
+	// (see `ElementPart`); the server renders a spread. `browser` is a constant of the build,
 	// read here so that a bundler drops the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(
@@ -586,7 +585,7 @@
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a method call: Svelte
 	// memoizes a call in an attribute with a derived of its own, one more per instance.
-	const render = BROWSER ? partClient : partServer;
+	const render = browser ? partClient : partServer;
 </script>
 
 {#snippet partClient()}

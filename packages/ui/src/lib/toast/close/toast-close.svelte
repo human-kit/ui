@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { useToastContext } from '../root/context.js';
 	import type { ToastCloseProps } from '../types.js';
 
@@ -29,7 +29,7 @@
 		() => ctx.close(),
 		(node) => writeBindable(own, 'element', node)
 	);
-	const render = BROWSER ? clientButton : serverButton;
+	const render = browser ? clientButton : serverButton;
 </script>
 
 {#snippet clientButton(part: ToastButtonPart)}

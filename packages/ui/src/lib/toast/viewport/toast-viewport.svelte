@@ -108,7 +108,7 @@
 
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import {
 		TOAST_MULTIPLE_NOTIFICATIONS,
 		TOAST_NOTIFICATIONS,
@@ -443,7 +443,7 @@
 			writeBindable(own, 'element', node);
 			ctx.setViewportElement(node);
 		},
-		() => (BROWSER ? clientToasts : serverToasts),
+		() => (browser ? clientToasts : serverToasts),
 		() => manager.toasts
 	);
 
@@ -528,7 +528,7 @@
 		});
 	}
 
-	const renderRegion = BROWSER ? clientRegion : serverDiv;
+	const renderRegion = browser ? clientRegion : serverDiv;
 </script>
 
 <!-- Out of the component, thus a client build drops it with the list block it needs. -->

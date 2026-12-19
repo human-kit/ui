@@ -23,7 +23,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { ProgressIndicatorProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -46,7 +46,7 @@
 			'data-progress-indicator': 'true'
 		}
 	);
-	const render = BROWSER ? clientIndicator : serverDiv;
+	const render = browser ? clientIndicator : serverDiv;
 </script>
 
 {#snippet clientIndicator(part: IndicatorPart)}

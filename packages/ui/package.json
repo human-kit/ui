@@ -1,6 +1,6 @@
 {
 	"name": "@human-kit/ui",
-	"version": "1.22.0",
+	"version": "1.22.1",
 	"description": "Accessible, typed UI components for Svelte 5 — shipped as native ESM with per-component subpath exports so bundlers only include what you import.",
 	"license": "MIT",
 	"author": "Agustin Delgado <agustindariodelgado@gmail.com>",
@@ -46,6 +46,16 @@
 		"access": "public"
 	},
 	"sideEffects": false,
+	"imports": {
+		"#env": {
+			"types": "./env/index.d.ts",
+			"browser": "./env/browser.js",
+			"node": "./env/server.js",
+			"development": "./env/server.js",
+			"production": "./env/server.js",
+			"default": "./env/runtime.js"
+		}
+	},
 	"svelte": "./dist/index.js",
 	"types": "./dist/index.d.ts",
 	"exports": {
@@ -353,6 +363,7 @@
 	},
 	"files": [
 		"dist",
+		"env",
 		"docs",
 		"!dist/**/*.test.*",
 		"!dist/**/*.spec.*",
@@ -372,7 +383,6 @@
 	},
 	"dependencies": {
 		"@floating-ui/dom": "^1.7.4",
-		"esm-env": "^1.2.2",
 		"prosemirror-commands": "^1.7.2",
 		"prosemirror-history": "^1.5.3",
 		"prosemirror-inputrules": "^1.7.0",

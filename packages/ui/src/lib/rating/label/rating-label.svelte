@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { serverSpan } from '../../primitives/server-element.svelte';
 	import { syncedContent } from '../../primitives/synced-content.svelte.js';
@@ -33,7 +33,7 @@
 				id: this.id,
 				// As Svelte renders a `class`: no attribute on the client for an empty class, and an
 				// empty one on the server.
-				class: (this.props.class as string | undefined) || (BROWSER ? undefined : ''),
+				class: (this.props.class as string | undefined) || (browser ? undefined : ''),
 				'data-rating-label': 'true',
 				'data-disabled': this.ctx.isDisabled || undefined
 			};
@@ -73,7 +73,7 @@
 
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
-	const render = BROWSER ? clientLabel : serverSpan;
+	const render = browser ? clientLabel : serverSpan;
 </script>
 
 {#snippet clientLabel(part: LabelPart)}

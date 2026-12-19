@@ -79,7 +79,7 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { renderWhile } from '../../primitives/render-while.svelte.js';
 	import type { AvatarRootProps } from '../types.js';
 	import { getAvatarGroupContext } from '../group/context.js';
@@ -119,7 +119,7 @@
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy. Only an avatar in a group can be hidden, and
 	// the client renders it without a block (see `renderWhile`).
-	const renderElement = BROWSER ? clientRoot : serverSpan;
+	const renderElement = browser ? clientRoot : serverSpan;
 	function groupedClient(anchor: Node, getState: () => AvatarState) {
 		renderWhile(
 			anchor,
@@ -133,7 +133,7 @@
 		if (!state.hidden) (serverSpan as unknown as typeof groupedServer)(renderer, state);
 	}
 	const render = group
-		? ((BROWSER ? groupedClient : groupedServer) as unknown as Snippet<[AvatarState]>)
+		? ((browser ? groupedClient : groupedServer) as unknown as Snippet<[AvatarState]>)
 		: renderElement;
 </script>
 

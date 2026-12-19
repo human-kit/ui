@@ -41,7 +41,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import {
@@ -319,7 +319,7 @@
 			writeBindable(own, 'element', node);
 		}
 	);
-	const render = BROWSER ? clientRoot : serverDiv;
+	const render = browser ? clientRoot : serverDiv;
 </script>
 
 <!-- A dialog is a tab stop here on purpose: `F6` lands on it, and the keyboard reads it whole

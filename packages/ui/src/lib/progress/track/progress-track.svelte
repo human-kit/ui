@@ -23,7 +23,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { ProgressTrackProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -44,7 +44,7 @@
 			'data-progress-track': 'true'
 		}
 	);
-	const render = BROWSER ? clientTrack : serverDiv;
+	const render = browser ? clientTrack : serverDiv;
 </script>
 
 {#snippet clientTrack(part: TrackPart)}

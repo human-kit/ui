@@ -202,7 +202,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { useTooltipContext } from '../root/context.js';
 	import type { TooltipTriggerProps } from '../types.js';
 
@@ -231,9 +231,9 @@
 	});
 
 	// The client renders the button without a spread (see `syncRest`); the server renders the
-	// same attributes with one. `BROWSER` is a constant of the build, so a bundler drops the
+	// same attributes with one. `browser` is a constant of the build, so a bundler drops the
 	// server copy.
-	const render = BROWSER ? clientTrigger : serverTrigger;
+	const render = browser ? clientTrigger : serverTrigger;
 </script>
 
 {#snippet clientTrigger(trigger: TriggerState)}

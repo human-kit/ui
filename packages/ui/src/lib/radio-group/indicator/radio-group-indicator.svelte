@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { Snippet } from 'svelte';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
@@ -26,7 +26,7 @@
 
 	// The client renders the indicator without a spread (see `syncRest`); the server renders the
 	// same attributes with one.
-	const render = BROWSER ? clientIndicator : serverIndicator;
+	const render = browser ? clientIndicator : serverIndicator;
 </script>
 
 {#snippet clientIndicator(indicator: RadioIndicatorState)}

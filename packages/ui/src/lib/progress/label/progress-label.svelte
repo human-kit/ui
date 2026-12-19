@@ -49,7 +49,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { ProgressLabelProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -71,7 +71,7 @@
 		generatedId
 	);
 
-	const render = BROWSER ? clientLabel : serverSpan;
+	const render = browser ? clientLabel : serverSpan;
 </script>
 
 {#snippet clientLabel(part: LabelPart)}

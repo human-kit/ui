@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { useToastContext } from '../root/context.js';
 	import type { ToastTitleProps } from '../types.js';
 
@@ -44,7 +44,7 @@
 		undefined,
 		() => props.children ?? text
 	);
-	const render = BROWSER ? clientTitle : serverDiv;
+	const render = browser ? clientTitle : serverDiv;
 </script>
 
 {#snippet text()}{ctx.toast.title}{/snippet}
