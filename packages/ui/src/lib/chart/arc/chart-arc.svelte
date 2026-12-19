@@ -2,6 +2,7 @@
 	import { arcPath, inArc, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { dev } from '../../internal/environment.js';
+	import { numberFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { groupRows } from '../internal/series.js';
 	import {
@@ -50,9 +51,7 @@
 		}
 	});
 
-	const percent = $derived(
-		new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
-	);
+	const percent = $derived(numberFormat(ctx.locale, 0, 1, true));
 	const total = $derived(groups[0]?.points.reduce((sum, p) => sum + +p.y, 0) ?? 0);
 
 	// The start and the end angle of each slice. The first slice starts at the top, and the slices
@@ -91,7 +90,7 @@
 		// are far from each slice, thus they open no tooltip.
 		distance: (_, i, px, py) =>
 			inArc(r0, r1, angles[i][0], angles[i][1], px - cx, py - cy) ? 0 : Infinity,
-		share: (p) => (total ? percent.format(+p.y / total) : '')
+		share: (p) => (total ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;

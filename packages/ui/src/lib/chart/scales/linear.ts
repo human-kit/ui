@@ -1,3 +1,4 @@
+import { numberFormat } from '../internal/number.js';
 import type { FormatOptions, Scale } from './types.js';
 
 /** A scale that maps numbers to positions in proportion. */
@@ -72,13 +73,10 @@ export function scaleLinear(
 		tickFormat(count = 10, locale?: string) {
 			// As many decimals as the step has, and not more: 0.5 shows as "0.5", 2 as "2".
 			const digits = Math.max(0, -Math.floor(Math.log10(tickStep(d0, d1, count) || 1)));
-			const format = new Intl.NumberFormat(locale, {
-				minimumFractionDigits: digits,
-				maximumFractionDigits: digits
-			});
-			return (value: number) => format.format(value);
+			return numberFormat(locale, digits, digits);
 		},
 		valueFormat(_values: number[], locale?: string, options?: FormatOptions) {
+			if (!options) return numberFormat(locale);
 			const format = new Intl.NumberFormat(locale, options as Intl.NumberFormatOptions);
 			return (value: number) => format.format(value);
 		},

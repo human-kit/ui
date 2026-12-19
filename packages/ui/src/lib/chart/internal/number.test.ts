@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { numberFormat } from './number.js';
+
+/** A small generator of numbers that repeats, thus a failure repeats too. */
+function random(seed: number) {
+	return () => {
+		seed = (seed + 0x6d2b79f5) >>> 0;
+		let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+		return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+const CASES: [min: number, max: number, percent: boolean][] = [
+	[0, 3, false],
+	[0, 0, false],
+	[1, 1, false],
+	[2, 2, false],
+	[4, 4, false],
+	[0, 1, true],
+	[0, 0, true]
+];
+
+describe('numberFormat', () => {
+	it('writes the same text as Intl.NumberFormat in English', () => {
+		const next = random(7);
+		const values = [0, 1, -1, 0.5, 1.005, 2.5, 0.125, 0.0625, 999.9995, 1e6, 1234567.891, 9.995];
+		values.push(0.045, 0.555, 0.9995, 99.95, 0.1235, 1e21, 1e-7, 123456789012345680000);
+		for (let i = 0; i < 4000; i++) {
+			const size = 10 ** Math.floor(next() * 12 - 5);
+			const value = (next() - 0.3) * size;
+			// Raw values, and values with few decimals, as the data of a chart has them.
+			values.push(value, Math.round(value * 100) / 100, Math.round(value * 2000) / 2000);
+		}
+		for (const locale of ['en-US', 'en', 'en-GB']) {
+			for (const [min, max, percent] of CASES) {
+				const intl = new Intl.NumberFormat(locale, {
+					style: percent ? 'percent' : 'decimal',
+					minimumFractionDigits: min,
+					maximumFractionDigits: max
+				});
+				const format = numberFormat(locale, min, max, percent);
+				const wrong = values.filter((value) => format(value) !== intl.format(value));
+				expect(
+					wrong.slice(0, 5).map((value) => [value, format(value), intl.format(value)])
+				).toEqual([]);
+			}
+		}
+	});
+
+	it('writes the special numbers as Intl.NumberFormat does', () => {
+		const intl = new Intl.NumberFormat('en-US');
+		const format = numberFormat('en-US');
+		for (const value of [NaN, Infinity, -Infinity, -0, 1e21, -1e-9]) {
+			expect(format(value)).toBe(intl.format(value));
+		}
+	});
+
+	it('uses the format of the locale for a locale that is not English', () => {
+		expect(numberFormat('de-DE')(1234.5)).toBe(new Intl.NumberFormat('de-DE').format(1234.5));
+		expect(numberFormat('en-IN')(1234567)).toBe(new Intl.NumberFormat('en-IN').format(1234567));
+		expect(numberFormat('ar-EG')(12)).toBe(new Intl.NumberFormat('ar-EG').format(12));
+	});
+
+	it('uses the default locale of Intl without a locale', () => {
+		expect(numberFormat(undefined)(1234.5)).toBe(new Intl.NumberFormat().format(1234.5));
+	});
+});
