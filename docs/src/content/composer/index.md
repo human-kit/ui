@@ -63,6 +63,8 @@ The composer has its own entry point, `@human-kit/ui/composer`. The root entry o
 
 The value is the JSON of a ProseMirror document. Give it with `bind:value`, or with `value` and `onValueChange`. Use `defaultValue` when the composer holds its own state.
 
+The value can be a plain `$state`. You do not need `$state.raw`. The composer knows its own value when it comes back through the binding, so typing does not parse the document again. A new value from the parent goes into the editor, and a value with the same document changes nothing.
+
 ```svelte
 <Composer.Root bind:value>
 	<Composer.Content aria-label="Message" />
@@ -115,6 +117,7 @@ For a custom control, use the context. It has `isActive(name)`, `can(name)` and 
 The composer has no link dialog. `composer.link` gives the link at the selection: `active`, `href`, `text`, `from`, `to` and `canSet`. Build a dialog with it, then call `setLink(href)` or `removeLink()`.
 
 - On a selection, `setLink` links the selected text.
+- On a selection over blocks, such as `Mod+A` on the whole document, `setLink` links the text in each block. Images, chips and code do not get the link.
 - In a link, `setLink` changes the URL of the link. Give `{ text }` to change its text too.
 - Elsewhere, `setLink` inserts the text, or the URL, as a link.
 - An unsafe URL, such as `javascript:`, does nothing, and `setLink` returns `false`.
@@ -240,7 +243,16 @@ A paste keeps only the nodes and marks of the schema. Styles, scripts, classes, 
 
 ## Server rendering
 
-On the server, `Composer.Content` writes the document in the same markup that the editor makes. On the client, the editor mounts on the same element, so the text does not move. Until then the text is read-only.
+On the server, `Composer.Content` writes the document in the same markup that the editor makes. On the client, the editor mounts on the same element, so the text does not move.
+
+The server element is editable, so the user can type before the script loads. When the editor mounts, it keeps that text:
+
+- The text goes into the value as a change by the user, and undo removes it.
+- The caret goes to the end of the text, and the focus stays in the editor.
+- An input method composition that runs at that time ends, and its text stays.
+- The nodes that the user did not change stay as they are.
+
+A read-only or disabled composer is not editable on the server. A composer that you load later on the client has no server element: until it loads, nothing keeps the keys. Render it on the server to keep them.
 
 ## Styles
 

@@ -55,9 +55,12 @@
 	></div>
 {/snippet}
 
+<!-- The server element is editable: the text typed before the editor mounts stays, and the editor
+     takes it over when it mounts (see `mount` on the context). -->
 {#snippet contentServer()}
 	<div
 		{...rest}
+		contenteditable={composer.editable ? 'true' : undefined}
 		class={className ? `ProseMirror ${className}` : 'ProseMirror'}
 		style={style ? `${baseStyle} ${style}` : baseStyle}
 		translate="no"

@@ -31,7 +31,7 @@ export type ComposerCommand = {
 	isActive?: (state: EditorState) => boolean;
 };
 
-/** Whether the mark is on at the selection: in the stored marks, or over all of the range. */
+/** Whether the mark is on at the selection: in the stored marks, or over any of the range. */
 export function isMarkActive(state: EditorState, type: MarkType): boolean {
 	const { from, $from, to, empty } = state.selection;
 	if (empty) return !!type.isInSet(state.storedMarks || $from.marks());
@@ -45,6 +45,20 @@ function ancestorDepth(state: EditorState, types: NodeType[]): number {
 		if (types.includes($from.node(depth).type)) return depth;
 	}
 	return -1;
+}
+
+/** Whether the selection is in code: the stored marks, or all of the text of the range. */
+function isAllCode(state: EditorState, code: MarkType): boolean {
+	const { from, to, empty } = state.selection;
+	if (empty) return isMarkActive(state, code);
+	let inCode = false;
+	let other = false;
+	state.doc.nodesBetween(from, to, (node) => {
+		if (!node.isText) return;
+		if (code.isInSet(node.marks)) inCode = true;
+		else other = true;
+	});
+	return inCode && !other;
 }
 
 function nearestList(state: EditorState): ProseMirrorNode | null {
@@ -146,22 +160,51 @@ export type ComposerLinkState = {
 	/** The document range of the link, or of the selection when there is no link. */
 	from: number;
 	to: number;
-	/** Whether a link can be set here (not in a code block or in code). */
+	/**
+	 * Whether a link can be set here (not in a code block or in code). A selection that spans
+	 * blocks, such as the whole document, can take a link when it holds text.
+	 */
 	canSet: boolean;
 };
+
+/**
+ * Calls `each` for the text in the range that can take the mark, with the range of each text
+ * node. A range over several blocks (the whole document, a selected block) has text in many
+ * text blocks. Inline leaves such as images and chips are not text, and code is literal text:
+ * they do not get the mark.
+ */
+function eachMarkableText(
+	doc: ProseMirrorNode,
+	from: number,
+	to: number,
+	type: MarkType,
+	each: (from: number, to: number) => void
+) {
+	doc.nodesBetween(from, to, (node, pos, parent) => {
+		if (
+			node.isText &&
+			parent?.type.allowsMarkType(type) &&
+			!node.marks.some((mark) => mark.type.spec.code)
+		) {
+			each(Math.max(pos, from), Math.min(pos + node.nodeSize, to));
+		}
+	});
+}
 
 export function getLinkState(state: EditorState): ComposerLinkState {
 	const type = state.schema.marks.link;
 	const { from, to, empty, $from } = state.selection;
 	const selectedText = state.doc.textBetween(from, to, ' ');
 	const code = state.schema.marks.code;
-	const inCode = code
-		? empty
-			? !!code.isInSet(state.storedMarks || $from.marks())
-			: state.doc.rangeHasMark(from, to, code)
-		: false;
-	const canSet =
-		!!type && $from.parent.inlineContent && $from.parent.type.allowsMarkType(type) && !inCode;
+	let canSet = false;
+	if (type && empty) {
+		canSet =
+			$from.parent.inlineContent &&
+			$from.parent.type.allowsMarkType(type) &&
+			!code?.isInSet(state.storedMarks || $from.marks());
+	} else if (type) {
+		eachMarkableText(state.doc, from, to, type, () => (canSet = true));
+	}
 	if (!type) return { active: false, href: null, text: selectedText, from, to, canSet: false };
 	const range = markRange(state.doc, from, type);
 	if (range && (empty || to <= range.to)) {
@@ -200,7 +243,8 @@ export function setLink(href: string, options: SetLinkOptions = {}): Command {
 		const tr = state.tr;
 		const { empty, from, to } = state.selection;
 		if (!empty) {
-			tr.removeMark(from, to, type).addMark(from, to, mark);
+			tr.removeMark(from, to, type);
+			eachMarkableText(state.doc, from, to, type, (start, end) => tr.addMark(start, end, mark));
 		} else if (link.active) {
 			tr.removeMark(link.from, link.to, type).addMark(link.from, link.to, mark);
 			if (options.text !== undefined && options.text !== link.text && options.text !== '') {
@@ -268,9 +312,10 @@ export function createCommands(
 		const toggle = toggleMark(type);
 		const code = name === 'code' ? undefined : schema.marks.code;
 		commands[name] = {
-			// Code excludes the other marks, thus they do not apply to code.
+			// Code excludes the other marks, thus they do not apply to code. A range with some
+			// code and some other text, such as the whole document, takes the mark on that text.
 			run: (state, dispatch, view) =>
-				code && isMarkActive(state, code) ? false : toggle(state, dispatch, view),
+				code && isAllCode(state, code) ? false : toggle(state, dispatch, view),
 			isActive: (state) => isMarkActive(state, type)
 		};
 	}

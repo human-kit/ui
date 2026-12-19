@@ -5,7 +5,7 @@
 ### Composer.Content
 
 Name: `Composer.Content`  
-Description: The editable element. It makes a `div` with `role="textbox"` and `aria-multiline="true"`, and the editor mounts on it. On the server it holds the document as static markup.
+Description: The editable element. It makes a `div` with `role="textbox"` and `aria-multiline="true"`, and the editor mounts on it. On the server it holds the document, and it is editable when the composer is: the editor keeps the text typed before it mounts.
 
 | Prop              | Type                             | Default     | Description                             |
 | ----------------- | -------------------------------- | ----------- | --------------------------------------- |
