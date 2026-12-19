@@ -1,8 +1,8 @@
-import { TextSelection } from 'prosemirror-state';
+import { AllSelection, NodeSelection, TextSelection } from 'prosemirror-state';
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { createComposerSchema } from '../core/schema.js';
+import { createComposerSchema, mentionNodeSpec } from '../core/schema.js';
 import { byTestId, setupComposer, textDoc } from '../../test-utils/composer.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerSubmitDetail, ComposerValue } from './context.svelte.js';
@@ -384,6 +384,120 @@ describe('Composer.Root', () => {
 			expect(composer.link.href).toBe('https://example.net');
 			expect(composer.removeLink()).toBe(true);
 			expect(composer.removeLink()).toBe(false);
+		});
+
+		describe('with the whole document selected', () => {
+			const link = { type: 'link', attrs: { href: 'https://example.com', title: null } };
+			// Text in two blocks, an image, a chip, inline code and a code block.
+			const mixed = {
+				type: 'doc',
+				content: [
+					{
+						type: 'paragraph',
+						content: [
+							{ type: 'text', text: 'Read ' },
+							{
+								type: 'image',
+								attrs: { src: 'https://example.com/a.png', alt: null, title: null }
+							},
+							{ type: 'text', text: ' and ' },
+							{ type: 'mention', attrs: { trigger: '@', id: 1, label: 'Ada', data: null } },
+							{ type: 'text', text: ' the ' },
+							{ type: 'text', text: 'docs', marks: [{ type: 'code' }] }
+						]
+					},
+					{
+						type: 'codeBlock',
+						attrs: { language: null },
+						content: [{ type: 'text', text: 'x = 1' }]
+					},
+					{
+						type: 'blockquote',
+						content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Quote' }] }]
+					}
+				]
+			};
+			const schema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
+
+			async function setupAll() {
+				const result = await setupComposer(ComposerTest, { schema, defaultValue: mixed });
+				const { composer } = result;
+				composer.dispatch(composer.state.tr.setSelection(new AllSelection(composer.state.doc)));
+				return result;
+			}
+
+			it('links the text and skips images, chips and code', async () => {
+				const { composer } = await setupAll();
+				expect(composer.link.canSet).toBe(true);
+				expect(composer.setLink('https://example.com')).toBe(true);
+				const [paragraph, codeBlock, quote] = composer.value.content ?? [];
+				expect(paragraph.content?.map((node) => node.marks ?? [])).toEqual([
+					[link],
+					[],
+					[link],
+					[],
+					[link],
+					[{ type: 'code' }]
+				]);
+				expect(codeBlock.content?.[0].marks).toBeUndefined();
+				expect(quote.content?.[0].content?.[0].marks).toEqual([link]);
+
+				// The link goes again over the same range.
+				expect(composer.removeLink()).toBe(true);
+				expect(JSON.stringify(composer.value)).not.toContain('"link"');
+			});
+
+			it('refuses a link when no text can take it', async () => {
+				const { composer } = await setupComposer(ComposerTest, {
+					schema,
+					defaultValue: {
+						type: 'doc',
+						content: [
+							{
+								type: 'codeBlock',
+								attrs: { language: null },
+								content: [{ type: 'text', text: 'x' }]
+							},
+							{
+								type: 'paragraph',
+								content: [{ type: 'text', text: 'y', marks: [{ type: 'code' }] }]
+							}
+						]
+					}
+				});
+				composer.dispatch(composer.state.tr.setSelection(new AllSelection(composer.state.doc)));
+				expect(composer.link.canSet).toBe(false);
+				expect(composer.setLink('https://example.com')).toBe(false);
+			});
+
+			it('links the text of a selected block', async () => {
+				const { composer } = await setupComposer(ComposerTest, { schema, defaultValue: mixed });
+				const quote = composer.state.doc.content.size - composer.state.doc.lastChild!.nodeSize;
+				composer.dispatch(
+					composer.state.tr.setSelection(NodeSelection.create(composer.state.doc, quote))
+				);
+				expect(composer.link.canSet).toBe(true);
+				expect(composer.setLink('https://example.com')).toBe(true);
+				expect(composer.value.content?.[2].content?.[0].content?.[0].marks).toEqual([link]);
+				expect(composer.value.content?.[0].content?.[0].marks).toBeUndefined();
+			});
+
+			it('toggles the marks over the text, and leaves code as it is', async () => {
+				const { composer } = await setupAll();
+				for (const mark of ['bold', 'italic', 'strike'] as const) {
+					expect(composer.can(mark)).toBe(true);
+					expect(composer.run(mark)).toBe(true);
+					expect(composer.isActive(mark)).toBe(true);
+				}
+				const [paragraph, codeBlock, quote] = composer.value.content ?? [];
+				const marks = ['bold', 'italic', 'strike'].map((type) => ({ type }));
+				expect(paragraph.content?.[0].marks).toEqual(marks);
+				expect(paragraph.content?.[5].marks).toEqual([{ type: 'code' }]);
+				expect(codeBlock.content?.[0].marks).toBeUndefined();
+				expect(quote.content?.[0].content?.[0].marks).toEqual(marks);
+				expect(composer.run('bold')).toBe(true);
+				expect(composer.isActive('bold')).toBe(false);
+			});
 		});
 
 		it('inserts images and refuses unsafe sources', async () => {
