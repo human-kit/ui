@@ -405,7 +405,7 @@
 		// Where the item shows now: the overlay, or the item itself. Read before the overlay goes.
 		let shown: Element | null | undefined = node;
 		for (const getOverlay of overlays) if (wasPointer) shown = getOverlay() ?? shown;
-		const dropRect = shown?.isConnected ? shown.getBoundingClientRect() : null;
+		const dropRect = onDragEnd && shown?.isConnected ? shown.getBoundingClientRect() : null;
 		stopSession();
 		drag = null;
 		syncItems();
@@ -806,8 +806,10 @@
 				return;
 			}
 			if (distance < dragThreshold) return;
+			// The pick-up finds the target and paints this move itself.
 			activate(event);
-			if (!session?.active) return;
+			if (session?.active && event.cancelable) event.preventDefault();
+			return;
 		}
 		if (event.cancelable) event.preventDefault();
 		// Before the writes of this move, thus the rects it reads need no new layout.
@@ -1251,8 +1253,11 @@
 			stopSession();
 			return;
 		}
-		current.last = { x: event.clientX, y: event.clientY };
-		updatePointerTarget();
+		// A release where the last move was has the target of that move.
+		if (current.dirty || event.clientX !== current.last.x || event.clientY !== current.last.y) {
+			current.last = { x: event.clientX, y: event.clientY };
+			updatePointerTarget();
+		}
 		suppressClick(current.source.ownerDocument.defaultView ?? window);
 		// A release outside the lists, or over a list that refuses the item, is a cancel: the item
 		// stays at its place and takes the focus back.
