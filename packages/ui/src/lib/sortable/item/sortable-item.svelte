@@ -1,20 +1,24 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { browser } from '../../internal/environment.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import {
+		ITEM_DRAGGING,
+		ITEM_DROP_AFTER,
+		ITEM_DROP_BEFORE,
+		ITEM_PLACEHOLDER,
 		setSortableItemContext,
 		useSortableListContext,
 		useSortableRootContext,
 		type SortableItemContext,
-		type SortableItemRegistration
+		type SortableItemPart
 	} from '../root/context.js';
 	import type { SortableItemProps, SortableItemRenderState } from '../types.js';
-	import SortableItemContent from './sortable-item-content.svelte';
+	import SortableItemEnd from './sortable-item-end.svelte';
 
 	/**
 	 * Sortable.Item — one item of a list.
@@ -27,13 +31,14 @@
 	 */
 	const domId = $props.id();
 
+	// No default values here: a default makes a closure per prop on every item.
 	let {
 		id,
 		type,
-		disabled = false,
+		disabled,
 		label,
 		children,
-		class: className = '',
+		class: className,
 		element = $bindable<HTMLDivElement | null>(null),
 		style,
 		onpointerdown,
@@ -45,114 +50,137 @@
 	const root = useSortableRootContext('Sortable.Item');
 	const list = useSortableListContext('Sortable.Item');
 
-	let handleRef: (() => HTMLElement | null) | null = $state(null);
-	let focused = $state(false);
-	let focusVisible = $state(false);
+	// The bits after the bits of the drag, which the root writes.
+	const DRAG_BITS = ITEM_DRAGGING | ITEM_PLACEHOLDER | ITEM_DROP_BEFORE | ITEM_DROP_AFTER;
+	const TAB_STOP = 16;
+	const FOCUSED = 32;
+	const FOCUS_VISIBLE = 64;
 
-	const isDisabled = $derived(disabled || list.isDisabled || root.isDisabled);
-	// Functions, not deriveds: a derived keeps its first value on the server, and the second
-	// render of the item there must see the handle.
-	const hasHandle = () => handleRef !== null;
+	// The root and the list write these: the item reads no state that all the items share, thus
+	// a change of the drag or of the tab stop reaches only the items that show it.
+	let bits = $state(0);
+	let shift = $state(0);
 
-	function itemLabel(): string {
-		if (label) return label;
-		return element?.textContent?.replace(/\s+/g, ' ').trim() ?? String(id);
-	}
-
-	const registration: SortableItemRegistration = {
-		get id() {
-			return id;
-		},
-		element: () => element,
-		source: () => handleRef?.() ?? element,
-		get disabled() {
-			return isDisabled;
-		},
-		get type() {
-			return type;
-		},
-		label: itemLabel
-	};
-
-	registerAtSetup(
-		() => list.registerItem(registration),
-		() => id
-	);
-
-	const dragging = $derived(root.drag?.itemId === id);
-	const placeholder = $derived(dragging && root.isPointerDrag && root.hasOverlay);
-	const dropPosition = $derived.by(() => {
-		const edge = root.drag?.edge;
-		return edge?.itemId === id ? edge.side : undefined;
-	});
-	// Written as `0px` too: a custom property inherits, thus the items of a Sortable in this item
-	// would take its shift.
-	const shift = $derived(root.drag && !dragging ? root.getShift(id) : 0);
-	const isTabStop = $derived(list.activeItemId === id);
-
-	// The item takes the focus back after a move, also when the move makes it again in a new list.
-	$effect(() => {
-		if (root.pendingFocusId !== id || !element) return;
-		queueMicrotask(root.restoreFocus);
-	});
-
+	let node: HTMLDivElement | null = null;
+	let handleRef: (() => HTMLElement | null) | null = null;
 	let stopFocusVisible: (() => void) | null = null;
-	let renderAgain: (() => void) | null = null;
 	let renders: number | undefined = $state();
 
 	const elementId = `sortable-item-${domId}`;
 
-	const itemContext: SortableItemContext = {
+	function itemLabel(): string {
+		if (label) return label;
+		return node?.textContent?.replace(/\s+/g, ' ').trim() ?? String(id);
+	}
+
+	// One object is the registration of the item and the context of its handle.
+	const item: SortableItemPart & SortableItemContext = {
 		get id() {
 			return id;
 		},
+		element: () => node,
+		source: () => handleRef?.() ?? node,
+		get disabled() {
+			return disabled || list.isDisabled || root.isDisabled || false;
+		},
+		get type() {
+			return type;
+		},
+		label: itemLabel,
 		elementId,
-		get label() {
+		get text() {
 			return label ?? '';
 		},
-		get isDisabled() {
-			return isDisabled;
-		},
 		get isDragging() {
-			return dragging;
+			return (bits & ITEM_DRAGGING) !== 0;
 		},
 		get isTabStop() {
-			return isTabStop;
+			return (bits & TAB_STOP) !== 0;
 		},
 		registerHandle(getElement) {
-			const first = handleRef === null;
 			handleRef = getElement;
-			// On the server the attributes of the item are out already: render it again.
-			if (first) renderAgain?.();
+			isSource = false;
 			return () => {
-				if (handleRef === getElement) handleRef = null;
+				if (handleRef !== getElement) return;
+				handleRef = null;
+				isSource = true;
 			};
 		},
-		setSourceFocus(nextFocused, nextVisible) {
-			focused = nextFocused;
-			focusVisible = nextFocused && nextVisible;
-		}
+		setSourceFocus(focused, focusVisible) {
+			bits =
+				(bits & ~(FOCUSED | FOCUS_VISIBLE)) |
+				(focused ? FOCUSED : 0) |
+				(focused && focusVisible ? FOCUS_VISIBLE : 0);
+		},
+		setDrag(next, nextShift) {
+			bits = (bits & ~DRAG_BITS) | next;
+			shift = nextShift;
+		},
+		setTabStop(tabStop) {
+			bits = tabStop ? bits | TAB_STOP : bits & ~TAB_STOP;
+		},
+		isSource: () => handleRef === null
 	};
 
-	setSortableItemContext(itemContext);
+	// Whether the item starts the drag itself: it has no handle. The handle registers after the
+	// attributes of the item render, thus the item guesses from the item before it. A right guess
+	// writes these attributes one time. The server renders the item again instead.
+	let isSource = $state(browser ? list.guessSource(item) : true);
 
-	const renderState: SortableItemRenderState = $derived({
-		dragging,
-		placeholder,
-		focused,
-		focusVisible,
-		disabled: isDisabled
+	/** After the content rendered: the item knows whether it has a handle. */
+	function settle(): number | undefined {
+		// On the server the attributes of the item are out already: render it again.
+		if (!browser) return handleRef === null ? undefined : 1;
+		// A wrong guess of a handle.
+		if (handleRef === null) isSource = true;
+		return undefined;
+	}
+
+	let unregister = list.registerItem(item);
+	let registered = true;
+
+	$effect(() => {
+		const current = id;
+		untrack(() => {
+			// The setup registered the item. A new id registers it again.
+			if (!registered) unregister = list.registerItem(item);
+			registered = true;
+			// The item takes the focus back after a move, also when the move makes it again in a
+			// new list.
+			if (root.pendingFocusId === current) queueMicrotask(root.restoreFocus);
+		});
+		return () => {
+			registered = false;
+			unregister();
+			// The element is out of the document when the item goes, and not when its id changes.
+			if (!node?.isConnected) stopFocusVisible?.();
+		};
 	});
 
+	setSortableItemContext(item);
+
+	const renderState: SortableItemRenderState = $derived({
+		dragging: (bits & ITEM_DRAGGING) !== 0,
+		placeholder: (bits & ITEM_PLACEHOLDER) !== 0,
+		focused: (bits & FOCUSED) !== 0,
+		focusVisible: (bits & FOCUS_VISIBLE) !== 0,
+		disabled: item.disabled
+	});
+
+	function setNode(value: HTMLDivElement | null) {
+		node = value;
+		element = value;
+	}
+
 	function isOwnEvent(event: Event): boolean {
-		return !hasHandle() && event.target === element;
+		return handleRef === null && event.target === node;
 	}
 
 	function handlePointerDown(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
 		onpointerdown?.(event);
-		if (event.defaultPrevented || hasHandle()) return;
+		if (event.defaultPrevented || handleRef !== null) return;
 		root.pressSource(event, list.id, id, { handle: false });
 	}
 
@@ -171,13 +199,14 @@
 	// `focusin` and `focusout` are delegated: no listener per item. An `onfocus` or `onblur`
 	// of the consumer goes to the element with the other props.
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		if (!isOwnEvent(event) || !element) return;
-		trackInteractionModality(event, element);
+		if (!isOwnEvent(event) || !node) return;
+		const target = node;
+		trackInteractionModality(event, target);
 		list.setActiveItem(id);
-		itemContext.setSourceFocus(true, shouldShowFocusVisible(element));
+		item.setSourceFocus(true, shouldShowFocusVisible(target));
 		stopFocusVisible?.();
-		stopFocusVisible = followFocusVisible(element, (visible) => {
-			focusVisible = focused && visible;
+		stopFocusVisible = followFocusVisible(target, (visible) => {
+			item.setSourceFocus((bits & FOCUSED) !== 0, visible);
 		});
 	}
 
@@ -185,52 +214,47 @@
 		if (!isOwnEvent(event)) return;
 		stopFocusVisible?.();
 		stopFocusVisible = null;
-		itemContext.setSourceFocus(false, false);
+		item.setSourceFocus(false, false);
 		root.blurSource(event, id);
 	}
-
-	$effect(() => () => untrack(() => stopFocusVisible?.()));
-
-	// Without a handle the item is the element that starts a drag. It keeps its own scroll: a
-	// finger that waits for `touchDelay` starts the drag, and a swipe scrolls. The callout of a
-	// long press on a link or an image in the item must not open.
-	const inlineStyle = () =>
-		`${!hasHandle() && !isDisabled ? '-webkit-touch-callout: none;' : ''}${style ? ` ${style}` : ''}` ||
-		undefined;
-	const isSource = () => !hasHandle();
 </script>
 
 <!-- The item is the element that starts a drag when it has no handle: it takes the focus and the
 keys then. A list item has no interactive role, and a button inside a list breaks the list. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<!-- Without a handle the item keeps its own scroll: a finger that waits for `touchDelay` starts
+the drag, and a swipe scrolls. The callout of a long press on a link or an image in the item must
+not open. The expressions call no function: a call in an attribute makes a derived per item. -->
 <div
 	{...restProps}
-	bind:this={element}
+	bind:this={() => node, setNode}
 	id={elementId}
 	role="listitem"
-	tabindex={isSource() ? (isTabStop ? 0 : -1) : undefined}
-	aria-roledescription={isSource() && !isDisabled ? root.itemRoleDescription : undefined}
-	aria-describedby={isSource() && !isDisabled ? root.instructionsId : undefined}
-	class={className}
-	style={inlineStyle()}
+	tabindex={isSource ? ((bits & TAB_STOP) !== 0 ? 0 : -1) : undefined}
+	aria-roledescription={isSource && !item.disabled ? root.itemRoleDescription : undefined}
+	aria-describedby={isSource && !item.disabled ? root.instructionsId : undefined}
+	class={className === undefined ? '' : className}
+	style={`${isSource && !item.disabled ? '-webkit-touch-callout: none;' : ''}${style ? ` ${style}` : ''}` ||
+		undefined}
 	data-sortable-item="true"
-	data-dragging={dragging || undefined}
-	data-placeholder={placeholder || undefined}
-	data-drop-position={dropPosition}
+	data-dragging={(bits & ITEM_DRAGGING) !== 0 || undefined}
+	data-placeholder={(bits & ITEM_PLACEHOLDER) !== 0 || undefined}
+	data-drop-position={(bits & ITEM_DROP_BEFORE) !== 0
+		? 'before'
+		: (bits & ITEM_DROP_AFTER) !== 0
+			? 'after'
+			: undefined}
 	data-shifted={shift !== 0 || undefined}
 	style:--sortable-shift="{shift}px"
-	data-disabled={isDisabled || undefined}
-	data-focused={focused || undefined}
-	data-focus-visible={focusVisible || undefined}
+	data-disabled={item.disabled || undefined}
+	data-focused={(bits & FOCUSED) !== 0 || undefined}
+	data-focus-visible={(bits & FOCUS_VISIBLE) !== 0 || undefined}
 	onpointerdown={handlePointerDown}
 	onkeydown={handleKeyDown}
 	onclick={handleClick}
 	onfocusin={handleFocus}
 	onfocusout={handleBlur}
 >
-	<SortableItemContent bind:renders connect={(next) => (renderAgain = next)}>
-		{#if children}
-			{@render (children as Snippet<[SortableItemRenderState]>)(renderState)}
-		{/if}
-	</SortableItemContent>
+	{@render (children as Snippet<[SortableItemRenderState]> | undefined)?.(renderState)}
+	<SortableItemEnd bind:renders {settle} />
 </div>

@@ -34,7 +34,7 @@
 	);
 	const itemLabel = $derived.by(() => {
 		if (id === undefined) return '';
-		if (item?.id === id && item.label) return item.label;
+		if (item?.id === id && item.text) return item.text;
 		for (const list of root.getLists()) {
 			const registration = list.getItem(id);
 			if (registration) return registration.label();

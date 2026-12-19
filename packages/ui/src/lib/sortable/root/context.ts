@@ -228,6 +228,38 @@ export function useSortableRootContext(part: string): SortableRootContext {
 	return ctx;
 }
 
+// What an item shows of a drag, as bits of one number: a state per boolean is memory and mount
+// time on every item of a long list.
+export const ITEM_DRAGGING = 1;
+export const ITEM_PLACEHOLDER = 2;
+export const ITEM_DROP_BEFORE = 4;
+export const ITEM_DROP_AFTER = 8;
+
+/**
+ * A `Sortable.Item`, as its list and the root know it. The root and the list write the state of
+ * an item on it, thus an item does not read the drag: a change of the drag reaches only the
+ * items that show it. Internal: `SortableItemRegistration` is the public type.
+ */
+export type SortableItemPart = SortableItemRegistration & {
+	/** Writes what the item shows of the drag: `ITEM_*` bits, and its shift in pixels. */
+	setDrag: (bits: number, shift: number) => void;
+	setTabStop: (tabStop: boolean) => void;
+	/** Whether the item starts the drag itself: it has no handle. */
+	isSource: () => boolean;
+};
+
+/** A `Sortable.List`, as the root knows it. Internal. */
+export type SortableListPart = SortableListRegistration & {
+	/** The items of the list, in no order. */
+	parts: () => Iterable<SortableItemPart>;
+};
+
+/** The root, as a `Sortable.List` knows it. Internal. */
+export type SortableRootPart = SortableRootContext & {
+	/** Writes the state of the drag on an item that registers. */
+	syncItem: (item: SortableItemPart) => void;
+};
+
 /** Context shared between Sortable.List and its items. */
 export type SortableListContext = {
 	readonly id: SortableKey;
@@ -235,7 +267,12 @@ export type SortableListContext = {
 	readonly isDisabled: boolean;
 	/** The id of the item that is the tab stop of the list. */
 	readonly activeItemId: SortableKey | null;
-	registerItem: (item: SortableItemRegistration) => () => void;
+	registerItem: (item: SortableItemPart) => () => void;
+	/**
+	 * Whether a new item is the source of its drag, before its content renders: what the item
+	 * before it was. A wrong guess costs one more write of the attributes of the item.
+	 */
+	guessSource: (item: SortableItemPart) => boolean;
 	setActiveItem: (id: SortableKey) => void;
 };
 
@@ -258,8 +295,9 @@ export type SortableItemContext = {
 	readonly id: SortableKey;
 	/** The id of the item element. */
 	readonly elementId: string;
-	readonly label: string;
-	readonly isDisabled: boolean;
+	/** The `label` of the item, or an empty string. */
+	readonly text: string;
+	readonly disabled: boolean;
 	readonly isDragging: boolean;
 	readonly isTabStop: boolean;
 	registerHandle: (element: () => HTMLElement | null) => () => void;

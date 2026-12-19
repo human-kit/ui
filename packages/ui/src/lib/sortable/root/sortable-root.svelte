@@ -23,16 +23,22 @@
 	import { announcePolite } from '../../primitives/live-announcer.js';
 	import type { SortableRootProps } from '../types.js';
 	import {
+		ITEM_DRAGGING,
+		ITEM_DROP_AFTER,
+		ITEM_DROP_BEFORE,
+		ITEM_PLACEHOLDER,
 		setSortableRootContext,
 		type SortableAnnouncementDetails,
 		type SortableAnnouncementType,
 		type SortableDragState,
+		type SortableItemPart,
 		type SortableItemRegistration,
 		type SortableKey,
+		type SortableListPart,
 		type SortableListRegistration,
 		type SortableMoveReason,
 		type SortablePosition,
-		type SortableRootContext
+		type SortableRootPart
 	} from './context.js';
 	import {
 		compareDocumentOrder,
@@ -221,6 +227,36 @@
 			return;
 		}
 		drag = merged;
+		syncItems();
+	}
+
+	/**
+	 * Writes on an item what it shows of the drag. The items do not read the drag: with a read in
+	 * each item, each change of the target ran a check in every item of every list.
+	 */
+	function syncItem(item: SortableItemPart) {
+		const current = drag;
+		let bits = 0;
+		let shift = 0;
+		if (current) {
+			if (item.id === current.itemId) {
+				bits = pointerDrag && overlayCount > 0 ? ITEM_DRAGGING | ITEM_PLACEHOLDER : ITEM_DRAGGING;
+			} else {
+				shift = getShift(item.id);
+			}
+			if (current.edge?.itemId === item.id) {
+				bits |= current.edge.side === 'before' ? ITEM_DROP_BEFORE : ITEM_DROP_AFTER;
+			}
+		}
+		item.setDrag(bits, shift);
+	}
+
+	function syncItems() {
+		for (const list of lists.values()) {
+			// A list of your own, without `Sortable.List`, has no parts: its items read the drag.
+			const parts = (list as Partial<SortableListPart>).parts?.();
+			if (parts) for (const item of parts) syncItem(item);
+		}
 	}
 
 	// --- Text ---------------------------------------------------------------------------------
@@ -372,6 +408,7 @@
 		const dropRect = shown?.isConnected ? shown.getBoundingClientRect() : null;
 		stopSession();
 		drag = null;
+		syncItems();
 
 		sayPosition(
 			outcome === 'drop' ? 'drop' : 'cancel',
@@ -411,6 +448,7 @@
 			edge: null
 		};
 		measure(located);
+		syncItems();
 		onDragStart?.({ itemId: located.item.id, from, reason, event });
 		sayPosition('start', located.item.id, located.item.label(), from, reason);
 	}
@@ -1317,7 +1355,7 @@
 
 	// --- Context ------------------------------------------------------------------------------
 
-	const sortableContext: SortableRootContext = {
+	const sortableContext: SortableRootPart = {
 		rootId,
 		instructionsId,
 		get isDisabled() {
@@ -1354,6 +1392,8 @@
 		registerOverlay(getElement) {
 			overlays.add(getElement);
 			overlayCount += 1;
+			// The item of a pointer drag is a placeholder while an overlay shows it.
+			if (drag) syncItems();
 			return {
 				paint() {
 					paintOverlaySize();
@@ -1361,6 +1401,7 @@
 				},
 				unregister() {
 					if (overlays.delete(getElement)) overlayCount -= 1;
+					if (drag) untrack(syncItems);
 				}
 			};
 		},
@@ -1380,6 +1421,10 @@
 		getLists,
 		getShift,
 		getListShift,
+		// An item that registers during a drag shows the drag too.
+		syncItem(item) {
+			if (drag) syncItem(item);
+		},
 		announce,
 		get pendingFocusId() {
 			return pendingFocusId;
