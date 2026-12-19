@@ -199,9 +199,6 @@ importers:
 
   packages/ui:
     dependencies:
-      '@floating-ui/dom':
-        specifier: ^1.7.4
-        version: 1.7.6
       esm-env:
         specifier: ^1.2.2
         version: 1.2.2
@@ -233,6 +230,9 @@ importers:
         specifier: ^5.0.0
         version: 5.57.3(@typescript-eslint/types@8.62.1)
     devDependencies:
+      '@floating-ui/dom':
+        specifier: ^1.7.4
+        version: 1.7.6
       '@sveltejs/kit':
         specifier: ^2.49.1
         version: 2.69.0(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.57.3(@typescript-eslint/types@8.62.1))(vite@7.3.6(@types/node@20.19.43)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)))(svelte@5.57.3(@typescript-eslint/types@8.62.1))(typescript@5.9.3)(vite@7.3.6(@types/node@20.19.43)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0))

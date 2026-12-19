@@ -1,22 +1,19 @@
-import {
-	arrow as arrowMiddleware,
-	computePosition,
-	flip,
-	shift,
-	limitShift,
-	offset as offsetMiddleware,
-	size,
-	autoUpdate,
-	type Placement as FloatingPlacement,
-	type VirtualElement
-} from '@floating-ui/dom';
+import { arrow as arrowStep } from '../internal/floating/arrow.js';
+import { autoUpdate } from '../internal/floating/auto-update.js';
+import { computePosition } from '../internal/floating/compute.js';
+import { flip } from '../internal/floating/flip.js';
+import { offset as offsetStep } from '../internal/floating/offset.js';
+import { limitShift, shift } from '../internal/floating/shift.js';
+import { size } from '../internal/floating/size.js';
+import type { VirtualElement } from '../internal/floating/types.js';
+
+export type { VirtualElement };
 
 /**
  * What a floating panel can be positioned against: a real element, or a virtual
- * one — an object that only knows how to report a rect. Floating UI supports
- * both natively, in `computePosition` and in `autoUpdate` (which checks for a
- * real element before observing it for resizes, and falls back to the virtual
- * element's `contextElement` for the ancestor scroll listeners).
+ * one — an object that only knows how to report a rect. The position needs only
+ * the rect. The automatic updates observe a real element for resizes and moves,
+ * and use the `contextElement` of a virtual one for the ancestor scroll listeners.
  */
 export type FloatingAnchor = HTMLElement | VirtualElement | null;
 
@@ -36,7 +33,7 @@ export type FloatingAnchor = HTMLElement | VirtualElement | null;
  * Because the rect has no size, `--trigger-width` / `--trigger-height` resolve to
  * `0px` on the panel. Everything else (`flip`, `shift`, `size`, the
  * `--available-*` custom properties and `--transform-origin`) works unchanged,
- * which is the whole reason to go through Floating UI rather than assigning
+ * which is the whole reason to go through the positioning code rather than assigning
  * `left`/`top` by hand.
  */
 export function createPointAnchor(
@@ -118,17 +115,17 @@ export type FloatingOptions = {
 	 */
 	arrow?: HTMLElement | null;
 	/** Callback when position is updated. */
-	onPositionUpdate?: (x: number, y: number, placement: FloatingPlacement) => void;
+	onPositionUpdate?: (x: number, y: number, placement: Placement) => void;
 };
 
 /** Viewport gutter applied when no `collisionPadding` is given. */
 const DEFAULT_COLLISION_PADDING = 8;
 
 /**
- * Converts extended placement syntax to Floating UI placement.
+ * Converts extended placement syntax to a placement.
  */
-function normalizeExtendedPlacement(placement: ExtendedPlacement): FloatingPlacement {
-	const mappings: Record<string, FloatingPlacement> = {
+function normalizeExtendedPlacement(placement: ExtendedPlacement): Placement {
+	const mappings: Record<string, Placement> = {
 		bottom: 'bottom',
 		'bottom-start': 'bottom-start',
 		'bottom-end': 'bottom-end',
@@ -164,7 +161,7 @@ function normalizeExtendedPlacement(placement: ExtendedPlacement): FloatingPlace
  * Calculates the transform origin based on the final placement.
  * Used for animations that should originate from the anchor point.
  */
-function getTransformOrigin(placement: FloatingPlacement): string {
+function getTransformOrigin(placement: Placement): string {
 	const [side, align] = placement.split('-') as [string, string | undefined];
 
 	const sideMap: Record<string, string> = {
@@ -244,16 +241,16 @@ export function floating(
 	let currentOptions = options;
 	let cleanup: (() => void) | null = null;
 
-	function buildMiddleware() {
+	function buildSteps() {
 		const offset = currentOptions.offset ?? 8;
 		const shouldFlip = currentOptions.shouldFlip ?? true;
-		const boundaryElement = currentOptions.boundaryElement || null;
+		const boundary = currentOptions.boundaryElement || null;
 		const padding = currentOptions.collisionPadding ?? DEFAULT_COLLISION_PADDING;
 
 		return [
-			offsetMiddleware(offset),
-			...(shouldFlip ? [flip({ boundary: boundaryElement || undefined, padding })] : []),
-			// `shift`'s main axis is the one running ALONG the placement edge, and its
+			offsetStep(offset),
+			...(shouldFlip ? [flip({ boundary, padding })] : []),
+			// The main axis of `shift` is the one running ALONG the placement edge, and its
 			// cross axis is off by default. For `top`/`bottom` that main axis is x, so a
 			// dropdown too wide for the viewport is pulled back into view. For
 			// `left`/`right` it is y — nothing pulls it back horizontally, so a panel
@@ -266,35 +263,37 @@ export function floating(
 			// vertical and shifting there would slide a dropdown over its own trigger —
 			// which `flip` already handles better. `limitShift` keeps the panel from
 			// sliding so far that it detaches from its anchor.
-			shift((state) => ({
-				boundary: boundaryElement || undefined,
+			shift({
+				boundary,
 				padding,
-				crossAxis: state.placement.startsWith('left') || state.placement.startsWith('right'),
-				limiter: limitShift()
-			})),
+				crossAxis: (placement) => placement.startsWith('left') || placement.startsWith('right'),
+				limiter: limitShift
+			}),
+			// No boundary here: the available space is always the space that the ancestors
+			// which clip the panel leave.
 			size({
 				padding,
-				apply({ rects, availableWidth, availableHeight, elements, placement }) {
-					const floatingEl = elements.floating;
+				apply({ rects, availableWidth, availableHeight, placement }) {
 					const clampedAvailableWidth = Math.max(0, availableWidth);
 					const clampedAvailableHeight = Math.max(0, availableHeight);
-					floatingEl.style.setProperty('--trigger-width', `${rects.reference.width}px`);
-					floatingEl.style.setProperty('--trigger-height', `${rects.reference.height}px`);
-					floatingEl.style.setProperty('--available-width', `${clampedAvailableWidth}px`);
-					floatingEl.style.setProperty('--available-height', `${clampedAvailableHeight}px`);
-					floatingEl.style.setProperty('--transform-origin', getTransformOrigin(placement));
-					floatingEl.style.maxWidth = `${clampedAvailableWidth}px`;
-					floatingEl.style.maxHeight = `${clampedAvailableHeight}px`;
+					const style = floatingElement.style;
+					style.setProperty('--trigger-width', `${rects.reference.width}px`);
+					style.setProperty('--trigger-height', `${rects.reference.height}px`);
+					style.setProperty('--available-width', `${clampedAvailableWidth}px`);
+					style.setProperty('--available-height', `${clampedAvailableHeight}px`);
+					style.setProperty('--transform-origin', getTransformOrigin(placement));
+					style.maxWidth = `${clampedAvailableWidth}px`;
+					style.maxHeight = `${clampedAvailableHeight}px`;
 				}
 			}),
-			...(currentOptions.arrow ? [arrowMiddleware({ element: currentOptions.arrow })] : [])
+			...(currentOptions.arrow ? [arrowStep(currentOptions.arrow)] : [])
 		];
 	}
 
 	function applyArrowPosition(
 		arrowElement: HTMLElement,
 		data: { x?: number; y?: number } | undefined,
-		finalPlacement: FloatingPlacement
+		finalPlacement: Placement
 	) {
 		const side = finalPlacement.split('-')[0];
 		arrowElement.dataset.placement = side;
@@ -302,7 +301,7 @@ export function floating(
 		arrowElement.style.top = data?.y !== undefined ? `${roundToDevicePixel(data.y)}px` : '';
 	}
 
-	async function updatePosition() {
+	function updatePosition() {
 		const anchor = currentOptions.anchor;
 		if (!anchor || !floatingElement) return;
 
@@ -310,23 +309,36 @@ export function floating(
 			x,
 			y,
 			placement: finalPlacement,
-			middlewareData
-		} = await computePosition(anchor, floatingElement, {
-			placement: normalizeExtendedPlacement(currentOptions.placement || 'bottom'),
-			middleware: buildMiddleware(),
-			strategy: 'fixed' // Use fixed strategy for portal-rendered elements
-		});
+			arrow
+		} = computePosition(
+			anchor,
+			floatingElement,
+			normalizeExtendedPlacement(currentOptions.placement || 'bottom'),
+			buildSteps()
+		);
 
-		Object.assign(floatingElement.style, {
-			left: `${roundToDevicePixel(x)}px`,
-			top: `${roundToDevicePixel(y)}px`
-		});
+		floatingElement.style.left = `${roundToDevicePixel(x)}px`;
+		floatingElement.style.top = `${roundToDevicePixel(y)}px`;
 
 		if (currentOptions.arrow) {
-			applyArrowPosition(currentOptions.arrow, middlewareData.arrow, finalPlacement);
+			applyArrowPosition(currentOptions.arrow, arrow, finalPlacement);
 		}
 
 		currentOptions.onPositionUpdate?.(x, y, finalPlacement);
+	}
+
+	// The position is computed in a microtask: all the changes that Svelte makes in one
+	// flush are in the DOM before the measurement, and the requests of one flush give one
+	// computation.
+	let queued = false;
+	let destroyed = false;
+	function requestUpdate() {
+		if (queued) return;
+		queued = true;
+		queueMicrotask(() => {
+			queued = false;
+			if (!destroyed) updatePosition();
+		});
 	}
 
 	function stop() {
@@ -338,7 +350,7 @@ export function floating(
 		stop();
 		const anchor = currentOptions.anchor;
 		if (!anchor) return;
-		cleanup = autoUpdate(anchor, floatingElement, updatePosition);
+		cleanup = autoUpdate(anchor, floatingElement, requestUpdate);
 	}
 
 	start();
@@ -362,10 +374,11 @@ export function floating(
 				start();
 			} else if (cleanup) {
 				// Same anchor, new placement/offset/boundary/arrow: reposition immediately.
-				void updatePosition();
+				requestUpdate();
 			}
 		},
 		destroy() {
+			destroyed = true;
 			stop();
 		}
 	};
