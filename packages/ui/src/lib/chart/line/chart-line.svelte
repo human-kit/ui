@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import type { Channel } from '../internal/channel.js';
+	import { shownPoints } from '../internal/lazy.js';
 	import { layout, layoutPath } from '../internal/path.js';
 	import { groupRows } from '../internal/series.js';
 	import {
@@ -30,14 +31,16 @@
 
 	// The position of each point in the plot, made in one pass for each series. The points read
 	// their place from it, thus a point has no reactive state of its own.
-	const layouts = $derived(
-		groups.map((s) =>
+	const layouts = $derived.by(() => {
+		// The scales are read once, not once for each point.
+		const { xScale, yScale } = ctx;
+		return groups.map((s) =>
 			layout(s.points.length, (i) => [
-				ctx.xScale(ctx.toX(s.points[i].x)),
-				ctx.yScale(ctx.toY(s.points[i].y))
+				xScale(ctx.toX(s.points[i].x)),
+				yScale(ctx.toY(s.points[i].y))
 			])
-		)
-	);
+		);
+	});
 
 	// A mark with data or channels of its own adds its values to the domains.
 	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
@@ -52,46 +55,54 @@
 		anchor(si, i) {
 			const { x, y } = layouts[si];
 			return [x[i], y[i]];
-		}
+		},
+		places: (si) => layouts[si]
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 </script>
 
-<g class={className} data-mark="line">
-	{#each groups as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			<path
-				d={layoutPath(layouts[si], s.breaks)}
-				fill="none"
-				stroke="currentColor"
-				aria-hidden="true"
-				data-line=""
-			/>
-			{#each s.points as p, i (p.key)}
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<circle
-					cx={layouts[si].rx[i]}
-					cy={layouts[si].ry[i]}
-					{r}
-					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={pointState.label(registration.id, p as ChartPoint)}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
-						? 'true'
-						: undefined}
+{#if ctx.settled}
+	<g class={className} data-mark="line">
+		{#each groups as s, si (s.name)}
+			<!-- A long series with hidden points has an element only for the points in use. -->
+			{@const shown = shownPoints(pointState, prefix, si, s as ChartSeries, r)}
+			<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
+				<path
+					d={layoutPath(layouts[si], s.breaks)}
+					fill="none"
+					stroke="currentColor"
+					aria-hidden="true"
+					data-line=""
 				/>
-			{/each}
-		</g>
-	{/each}
-</g>
+				{#each shown as i (s.points[i].key)}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<circle
+						cx={layouts[si].rx[i]}
+						cy={layouts[si].ry[i]}
+						{r}
+						fill="currentColor"
+						data-point=""
+						id="{prefix}-{si}-{i}"
+						role="img"
+						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+						aria-label={pointState.label(registration.id, s.points[i] as ChartPoint)}
+						aria-current={pointState.selected.key === s.points[i].key &&
+						pointState.selected.series === s.name
+							? 'true'
+							: undefined}
+						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+							? 'true'
+							: undefined}
+						data-selected={pointState.selected.key === s.points[i].key &&
+						pointState.selected.series === s.name
+							? 'true'
+							: undefined}
+					/>
+				{/each}
+			</g>
+		{/each}
+	</g>
+{/if}

@@ -1,6 +1,5 @@
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
+	import { flushSync, untrack } from 'svelte';
 	import { move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
@@ -72,6 +71,29 @@
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 
+	/**
+	 * A map that the parts of the chart add to. A read of `all` depends on each entry: the parts
+	 * change it only when they start and stop, thus one signal is enough.
+	 */
+	function registry<K, V>() {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `version` makes it reactive.
+		const map = new Map<K, V>();
+		let version = $state(0);
+		return {
+			get all() {
+				void version;
+				return map;
+			},
+			set(key: K, value: V) {
+				map.set(key, value);
+				version++;
+			},
+			delete(key: K) {
+				if (map.delete(key)) version++;
+			}
+		};
+	}
+
 	/** The width of the SVG before the first measure, on the server and at hydration. */
 	const DEFAULT_WIDTH = 640;
 	let measuredWidth = $state(0);
@@ -81,41 +103,56 @@
 	// The space that each axis needs for its labels. The largest need of a side is its margin.
 	const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 	const MIN_MARGIN = 8;
-	const reserved = new SvelteMap<string, Partial<ChartMargin>>();
+	const reserved = registry<string, Partial<ChartMargin>>();
 	let reserveCount = 0;
+	// A chart that starts in the browser first shows its axes with a guess of their size, measures
+	// them, and then moves each part, sometimes more than once. The marks wait for the pass of
+	// effects that moves no margin: they are made once, at their final place, and the measures read
+	// a plot without their points. A chart from the markup of a server has its marks already. The
+	// id that Svelte makes in the browser starts with "c".
+	let settled = $state(true);
+	let started = false;
+	let pass = $state(0);
+	let seen: ChartMargin | undefined;
+	$effect(() => {
+		void pass;
+		started = true;
+		if (settled) return;
+		// The effects of the axes run before this one. Look again after their next pass.
+		if (seen === (seen = margin)) settled = true;
+		else pass = untrack(() => pass) + 1;
+	});
 	const sameNeeds = (a: Partial<ChartMargin>, b: Partial<ChartMargin>) =>
 		SIDES.every((side) => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1);
-	const sizesOf = (needs: Partial<ChartMargin>) =>
-		SIDES.map((side) => Math.max(MIN_MARGIN, Math.ceil(needs[side] ?? 0))).join();
+	let lastMargin: ChartMargin | undefined;
 	const margin = $derived.by(() => {
 		const out: ChartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 		for (const side of SIDES) {
 			let size = MIN_MARGIN;
-			for (const needs of reserved.values()) size = Math.max(size, Math.ceil(needs[side] ?? 0));
+			for (const needs of reserved.all.values()) size = Math.max(size, Math.ceil(needs[side] ?? 0));
 			out[side] = marginProp?.[side] ?? size;
 		}
-		// In a box that is too small for the labels, the plot has no size. A larger margin would turn
-		// the ranges around, and the marks would go out of the chart.
-		out.right = Math.min(out.right, width - out.left);
-		out.bottom = Math.min(out.bottom, height - out.top);
-		return out;
+		// The same sizes are the same object: a measure that moves no margin, as the second measure
+		// of an axis does, must not make the scales and the marks again.
+		const last = lastMargin;
+		return (lastMargin = last && SIDES.every((side) => last[side] === out[side]) ? last : out);
 	});
 
 	// The marks, in mount order. The series names in the order of their first appearance in the
 	// marks are the order of the legend.
-	const marks = new SvelteMap<string, ChartMark>();
+	const marks = registry<string, ChartMark>();
 	let markCount = 0;
 
 	// The rules, in mount order. A rule is not a mark: it is not in `entries`, thus the keyboard
 	// does not stop on it, and the parts that read the first mark do not see it.
-	const rules = new SvelteMap<ChartRule, 0>();
+	const rules = registry<ChartRule, 0>();
 	// The rules that make a line. A function and not a `$derived`: on a server, a `$derived` keeps
 	// the value of its first read, and the plot reads it before the rules in it start.
-	const ruleList = () => [...rules.keys()].filter((rule) => rule.text);
+	const ruleList = () => [...rules.all.keys()].filter((rule) => rule.text);
 
 	const entries = $derived.by(() => {
 		const out: ChartEntry[] = [];
-		for (const [mark, m] of marks) {
+		for (const [mark, m] of marks.all) {
 			const horizontal = m.horizontal?.() ?? false;
 			const share = !!m.share;
 			m.read().forEach((s, index) => {
@@ -144,17 +181,19 @@
 		)
 	);
 
-	// The id of each point to its place in `entries`.
-	const positions = $derived.by(() => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup made in one pass, not state.
-		const map = new Map<string, { series: number; index: number }>();
-		entries.forEach((entry, s) =>
-			entry.points.forEach((_, index) =>
-				map.set(pointId(entry.mark, entry.series, index), { series: s, index })
-			)
-		);
-		return map;
-	});
+	/**
+	 * The place in `entries` of the point with the id, or `undefined`. The id holds the place, thus
+	 * the chart keeps no table of the ids of its points.
+	 */
+	function positionOf(id: string | null | undefined) {
+		// The instance id can have a hyphen, thus the place is read from the end.
+		const [index, s, mark] = (id ?? '').split('-').reverse();
+		const series = entries.findIndex((e) => e.mark === mark && e.series === +s);
+		// The id made from the place again must be the id: "01" is not the index of a point.
+		if (entries[series]?.points[+index] && id === pointId(mark, +s, +index)) {
+			return { series, index: +index };
+		}
+	}
 
 	// The values of the domains. On a server, a `$derived` keeps the value of its first read, and
 	// the parts read it in markup order. Thus the values of the root come from its own props, which
@@ -175,10 +214,24 @@
 		return { xs, ys };
 	});
 	const extents = $derived(
-		[...marks.values(), ...rules.keys()].flatMap((m) => (m.extent ? [m.extent()] : []))
+		[...marks.all.values(), ...rules.all.keys()].flatMap((m) => (m.extent ? [m.extent()] : []))
 	);
-	const rawX = $derived([...rootValues.xs, ...extents.flatMap((e) => e.x ?? [])]);
-	const rawY = $derived([...rootValues.ys, ...extents.flatMap((e) => e.y ?? [])]);
+	// Without values from the marks, the values are the array of the root itself: a mark that
+	// starts after the axes, and adds no value, must not make the scales and the ticks again.
+	const all = (values: ChartValue[], more: ChartValue[]) =>
+		more.length ? [...values, ...more] : values;
+	const rawX = $derived(
+		all(
+			rootValues.xs,
+			extents.flatMap((e) => e.x ?? [])
+		)
+	);
+	const rawY = $derived(
+		all(
+			rootValues.ys,
+			extents.flatMap((e) => e.y ?? [])
+		)
+	);
 
 	/** The categories of a channel, in the order of their first appearance, with their indexes. */
 	function categoriesOf(values: ChartValue[]) {
@@ -188,12 +241,12 @@
 	const xCategories = $derived(categoriesOf(rawX));
 	const yCategories = $derived(categoriesOf(rawY));
 
-	/** A value as a number: a date is its time, and a category is its index. */
-	function toNumber(value: ChartValue, categories: { index: Map<string, number> }) {
-		return typeof value === 'string' ? (categories.index.get(value) ?? NaN) : +value;
-	}
-	const toX = (value: ChartValue) => toNumber(value, xCategories);
-	const toY = (value: ChartValue) => toNumber(value, yCategories);
+	// A value as a number: a date is its time, and a category is its index. Only a category reads
+	// the categories: a mark calls these for each point, and a number must cost no signal read.
+	const toX = (value: ChartValue) =>
+		typeof value === 'string' ? (xCategories.index.get(value) ?? NaN) : +value;
+	const toY = (value: ChartValue) =>
+		typeof value === 'string' ? (yCategories.index.get(value) ?? NaN) : +value;
 	const xValues = $derived(rawX.map(toX));
 	const yValues = $derived(rawY.map(toY));
 
@@ -285,8 +338,35 @@
 		return scale.valueFormat(values, locale, format);
 	}
 
-	const xValueFormat = $derived(valueFormatter(xScale, xValues, xCategories.names, xFormat));
-	const yValueFormat = $derived(valueFormatter(yScale, yValues, yCategories.names, yFormat));
+	/**
+	 * Keeps the value of `make` while `inputs` are the same. The range of a scale has no part in
+	 * the format of its values: a change of the margins or of the width keeps the function, thus
+	 * the names of the points are not written again.
+	 */
+	function kept<V>() {
+		let last: unknown[] = [];
+		let value: V;
+		return (inputs: unknown[], make: () => V) =>
+			inputs.some((input, i) => input !== last[i]) ? ((last = inputs), (value = make())) : value;
+	}
+	const formatInputs = (
+		scale: Scale,
+		options: ScaleOptions | undefined,
+		values: number[],
+		categories: readonly string[],
+		format: ValueFormat | undefined
+	) => [scale.kind, ...scale.domain, options?.type, values, categories, format, locale];
+	const [keptX, keptY] = [kept<(value: number) => string>(), kept<(value: number) => string>()];
+	const xValueFormat = $derived(
+		keptX(formatInputs(xScale, xScaleOptions, xValues, xCategories.names, xFormat), () =>
+			valueFormatter(xScale, xValues, xCategories.names, xFormat)
+		)
+	);
+	const yValueFormat = $derived(
+		keptY(formatInputs(yScale, yScaleOptions, yValues, yCategories.names, yFormat), () =>
+			valueFormatter(yScale, yValues, yCategories.names, yFormat)
+		)
+	);
 
 	function makeTicks(
 		scale: Scale,
@@ -322,7 +402,11 @@
 		const parts = [horizontal ? yText : xText, horizontal ? xText : yText];
 		parts.splice(mark?.list ? 0 : 1, 0, point.series);
 		// The share of a slice and the texts of the rules come last. An empty text adds nothing.
-		return [...parts, mark?.share?.(point), ...[...rules.keys()].map((rule) => rule.note(point))]
+		return [
+			...parts,
+			mark?.share?.(point),
+			...[...rules.all.keys()].map((rule) => rule.note(point))
+		]
 			.filter(Boolean)
 			.join(', ');
 	}
@@ -330,7 +414,7 @@
 	// The point that has the tab stop. Without a valid one, the first point has it.
 	let activeId: string | null = $state(null);
 	const tabStopId = $derived.by(() => {
-		if (activeId && positions.has(activeId)) return activeId;
+		if (positionOf(activeId)) return activeId;
 		const first = entries[0];
 		return first ? pointId(first.mark, first.series, 0) : null;
 	});
@@ -339,7 +423,7 @@
 	let plotElement: SVGSVGElement | null = $state(null);
 
 	function locate(id: string | null) {
-		const position = id ? positions.get(id) : undefined;
+		const position = positionOf(id);
 		return position ? { entry: entries[position.series], index: position.index } : null;
 	}
 
@@ -363,7 +447,7 @@
 
 	function targetId(event: Event) {
 		const id = (event.target as Element | null)?.id;
-		return id && positions.has(id) ? id : null;
+		return positionOf(id) ? id! : null;
 	}
 
 	/**
@@ -378,15 +462,21 @@
 		let best: string | null = null;
 		let distance = 40 * 40;
 		for (const entry of entries) {
-			const mark = marks.get(entry.mark);
-			entry.points.forEach((_, index) => {
-				if (!mark) return;
-				const anchor = mark.distance ? null : mark.anchor(entry.series, index);
-				const d = anchor
-					? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
-					: mark.distance!(entry.series, index, px, py);
+			const mark = marks.all.get(entry.mark);
+			if (!mark) continue;
+			// A mark with many points gives all of their places at once: a move of the pointer
+			// reads each point, and a call and an array for each one is the cost of the move.
+			const places = mark.places?.(entry.series);
+			for (let index = 0; index < entry.points.length; index++) {
+				let d: number;
+				if (places) d = (places.x[index] - px) ** 2 + (places.y[index] - py) ** 2;
+				else if (mark.distance) d = mark.distance(entry.series, index, px, py);
+				else {
+					const anchor = mark.anchor(entry.series, index);
+					d = (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2;
+				}
 				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
-			});
+			}
 		}
 		return best;
 	}
@@ -405,19 +495,38 @@
 	// the element is not in the data, the tab stop goes to the same place, or to the first point.
 	let tab: Element | null = null;
 	let hadFocus = false;
+	// The row of the tab stop and its mark, as the last move of the focus left them.
+	let stop: { mark: string; point: ChartPoint } | null = null;
 	$effect.pre(() => {
 		void entries;
 		untrack(() => {
 			tab = activeId ? document.getElementById(activeId) : null;
 			hadFocus = !!focusedId;
+			// A mark that makes elements only for the points in use reads the tab stop to choose
+			// them. Thus the tab stop goes to the new place of its row before the marks update.
+			if (!stop) return;
+			const { mark, point } = stop;
+			for (const entry of entries) {
+				if (entry.mark !== mark || entry.points[0].series !== point.series) continue;
+				const index = entry.points.findIndex((p) => p.key === point.key);
+				if (index < 0) return;
+				activeId = pointId(mark, entry.series, index);
+				if (focusedId) focusedId = activeId;
+			}
 		});
 	});
+	/** Moves the tab stop to the point with the id. */
+	function activate(id: string) {
+		activeId = id;
+		const found = locate(id);
+		stop = found && { mark: found.entry.mark, point: found.entry.points[found.index] };
+	}
 	$effect(() => {
 		void entries;
 		const element = tab && (document.getElementById(tab.id) ?? document.getElementById(tabStopId!));
 		tab = null;
 		if (!element) return;
-		activeId = element.id;
+		activate(element.id);
 		if (hadFocus) {
 			focusedId = element.id;
 			keptFocused.value = pointAt(element.id) as ChartPoint<T> | null;
@@ -451,7 +560,7 @@
 				select(id);
 				return;
 			}
-			const position = positions.get(id)!;
+			const position = positionOf(id)!;
 			const { horizontal, share } = entries[position.series];
 			const key = event.key;
 			const vertical = key === 'ArrowDown' || key === 'ArrowUp';
@@ -465,12 +574,14 @@
 			const entry = entries[next.series];
 			const nextId = pointId(entry.mark, entry.series, next.index);
 			activeId = nextId;
+			// A hidden point gets its element when it gets the tab stop: make it before the focus.
+			if (!document.getElementById(nextId)) flushSync();
 			document.getElementById(nextId)?.focus();
 		},
 		onfocusin(event) {
 			const id = targetId(event);
 			if (!id) return;
-			activeId = id;
+			activate(id);
 			focusedId = id;
 			focusVisible = isFocusVisible(event.target as Element);
 			keptFocused.value = pointAt(id) as ChartPoint<T> | null;
@@ -478,7 +589,7 @@
 		onfocusout(event) {
 			// A move to another point keeps the state, and focusin changes it. A move to another
 			// element, in the plot or out of it, clears the state.
-			if (positions.has((event.relatedTarget as Element | null)?.id ?? '')) return;
+			if (positionOf((event.relatedTarget as Element | null)?.id)) return;
 			focusedId = null;
 			focusVisible = false;
 			keptFocused.value = null;
@@ -522,6 +633,9 @@
 		get fluid() {
 			return fluid;
 		},
+		get settled() {
+			return settled;
+		},
 		get height() {
 			return height;
 		},
@@ -543,6 +657,8 @@
 		reserve(needs) {
 			const id = `a${reserveCount++}`;
 			reserved.set(id, needs);
+			// A mark that is already made does not wait: to remove it would cost more.
+			if (!started && !markCount && generatedId[0] === 'c') settled = false;
 			// The needs seen in the current pass of updates, and whether they went in a circle. A
 			// pass is all of the updates before the next microtask: a flush of effects.
 			let seen: Partial<ChartMargin>[] | null = null;
@@ -550,18 +666,7 @@
 			let measuredAt: number | undefined;
 			return {
 				update(next) {
-					let last = reserved.get(id);
-					// A need belongs to the width of its measure. Another width starts again: a need of
-					// the last width, in this pass or before it, says nothing about this one.
-					const now = untrack(() => width);
-					if (measuredAt !== now) {
-						measuredAt = now;
-						seen = null;
-						circled = false;
-						// The same margins in whole pixels: nothing moves.
-						if (last && sizesOf(last) === sizesOf(next)) return;
-						last = undefined;
-					}
+					const last = reserved.all.get(id);
 					// A change below one pixel does not count: it stops a loop of measures.
 					if (last && sameNeeds(last, next)) return;
 					if (!seen) {
@@ -611,7 +716,7 @@
 			return { id, unregister: () => marks.delete(id) };
 		},
 		get marks() {
-			return [...marks.values()];
+			return [...marks.all.values()];
 		},
 		rule(rule) {
 			rules.set(rule, 0);
@@ -626,7 +731,7 @@
 		pointId,
 		pointAt,
 		locate,
-		anchor: (mark, s, index) => marks.get(mark)?.anchor(s, index) ?? null,
+		anchor: (mark, s, index) => marks.all.get(mark)?.anchor(s, index) ?? null,
 		nearest,
 		formatX: (value) => xValueFormat(value),
 		formatY: (value) => yValueFormat(value),
@@ -645,7 +750,7 @@
 			// Each value is a derived of its own. A move of the focus changes the state of the root,
 			// and each point compares it again, but only the two points whose values change update
 			// their element. The name, with its number formats, is not made again.
-			const label = $derived(pointLabel(point, marks.get(mark)));
+			const label = $derived(pointLabel(point, marks.all.get(mark)));
 			const tabindex = $derived(id === tabStopId ? 0 : -1);
 			const focus = $derived(id === focusedId ? (focusVisible ? 2 : 1) : 0);
 			const current = $derived(isSelected(point) ? 'true' : undefined);
@@ -695,7 +800,7 @@
 		get selected() {
 			return keptSelected.value ?? none;
 		},
-		label: (mark, point) => pointLabel(point, marks.get(mark))
+		label: (mark, point) => pointLabel(point, marks.all.get(mark))
 	});
 
 	context = ctx;

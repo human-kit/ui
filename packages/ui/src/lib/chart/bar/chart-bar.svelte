@@ -45,25 +45,29 @@
 	// Categories on the y axis make horizontal bars: the bars grow along x. The data decides, not
 	// the scale, thus the server knows it before the scales exist.
 	const horizontal = $derived(typeof groups[0]?.points[0]?.y === 'string');
-	const category = (p: ChartPoint<T>) => (horizontal ? p.y : p.x);
-	const value = (p: ChartPoint<T>) => +(horizontal ? p.x : p.y);
+	// A loop over the bars gives `flat`, thus it reads `horizontal` once and not once for each bar.
+	const category = (p: ChartPoint<T>, flat = horizontal) => (flat ? p.y : p.x);
+	const value = (p: ChartPoint<T>, flat = horizontal) => +(flat ? p.x : p.y);
 
 	// The start and the end of each bar, in data values.
-	const spans = $derived(
-		layout === 'stacked'
+	const spans = $derived.by(() => {
+		const flat = horizontal;
+		return layout === 'stacked'
 			? stack(
-					groups.map((s) => s.points.map((p) => ({ key: stackKey(category(p)), y: value(p) }))),
-					!horizontal
+					groups.map((s) =>
+						s.points.map((p) => ({ key: stackKey(category(p, flat)), y: value(p, flat) }))
+					),
+					!flat
 				)
-			: groups.map((s) => s.points.map((p): [number, number] => [0, value(p)]))
-	);
+			: groups.map((s) => s.points.map((p): [number, number] => [0, value(p, flat)]));
+	});
 
 	// The domains must include the ends of a stack, and the data of a mark with its own data.
 	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent() {
-			const categories = own ? groups.flatMap((s) => s.points.map(category)) : undefined;
+			const categories = own ? groups.flatMap((s) => s.points.map((p) => category(p))) : undefined;
 			const values = layout === 'stacked' || own ? spans.flat(2) : undefined;
 			return horizontal ? { x: values, y: categories } : { x: categories, y: values };
 		},
@@ -86,6 +90,10 @@
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	// The names of the points, made in one pass: a call in the markup makes a signal for each point.
+	const names = $derived(
+		groups.map((s) => s.points.map((p) => pointState.label(registration.id, p as ChartPoint)))
+	);
 
 	const bandScale = $derived(horizontal ? ctx.yScale : ctx.xScale);
 	const valueScale = $derived(horizontal ? ctx.xScale : ctx.yScale);
@@ -131,9 +139,8 @@
 		return { x: box.x + box.width + LABEL_GAP, anchor: 'start' };
 	}
 
-	function labelPlace(si: number, i: number, p: ChartPoint<T>) {
-		const box = rect(si, i, p);
-		const negative = value(p) < 0;
+	function labelPlace(si: number, i: number) {
+		const { box, negative } = bars[si][i];
 		if (horizontal) {
 			const { x, anchor } = horizontalLabel(box, negative, `${si}-${i}`);
 			return { x, y: box.y + box.height / 2, dy: '0.32em', 'text-anchor': anchor };
@@ -176,12 +183,6 @@
 		});
 	});
 
-	/** The value on the value scale nearest to `v`: a bar does not go out of the plot. */
-	function clamp(v: number) {
-		const [a, b] = valueScale.domain;
-		return Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
-	}
-
 	type Box = { x: number; y: number; width: number; height: number };
 
 	/**
@@ -207,110 +208,117 @@
 	}
 
 	// The box of each bar in the plot, made in one pass for each series.
-	const bars = $derived(
-		groups.map((s, si) => s.points.map((p, i) => ({ box: rect(si, i, p), negative: value(p) < 0 })))
-	);
-
-	function rect(si: number, i: number, p: ChartPoint<T>): Box {
-		const band = bandScale.bandwidth;
-		const center = bandScale(horizontal ? ctx.toY(p.y) : ctx.toX(p.x));
-		let start = center - band / 2;
-		let size = band;
-		if (layout === 'grouped' && groups.length > 1) {
-			const slot = band / groups.length;
-			size = slot * (1 - groupPadding);
-			start += si * slot + (slot - size) / 2;
-		}
-		const [from, to] = spans[si][i];
-		const a = valueScale(clamp(from));
-		const b = valueScale(clamp(to));
-		const across = { start: round(start), size: round(Math.max(0, size)) };
-		const along = { start: round(Math.min(a, b)), size: round(Math.abs(b - a)) };
-		return horizontal
-			? { x: along.start, y: across.start, width: along.size, height: across.size }
-			: { x: across.start, y: along.start, width: across.size, height: along.size };
-	}
+	const bars = $derived.by(() => {
+		// The scales and the settings are read once here, not once for each bar.
+		const [flat, bands, scale, all] = [horizontal, bandScale, valueScale, spans];
+		const band = bands.bandwidth;
+		const slots = layout === 'grouped' && groups.length > 1 ? groups.length : 0;
+		const slot = band / (slots || 1);
+		const size = slots ? slot * (1 - groupPadding) : band;
+		const [d0, d1] = scale.domain;
+		// The value on the value scale nearest to `v`: a bar does not go out of the plot.
+		const at = (v: number) => scale(Math.min(Math.max(v, Math.min(d0, d1)), Math.max(d0, d1)));
+		const to = flat ? ctx.toY : ctx.toX;
+		return groups.map((s, si) =>
+			s.points.map((p, i) => {
+				let start = bands(to(category(p, flat))) - band / 2;
+				if (slots) start += si * slot + (slot - size) / 2;
+				const [a, b] = [at(all[si][i][0]), at(all[si][i][1])];
+				const across = { start: round(start), size: round(Math.max(0, size)) };
+				const along = { start: round(Math.min(a, b)), size: round(Math.abs(b - a)) };
+				const box: Box = flat
+					? { x: along.start, y: across.start, width: along.size, height: across.size }
+					: { x: across.start, y: along.start, width: across.size, height: along.size };
+				return { box, negative: value(p, flat) < 0 };
+			})
+		);
+	});
 </script>
 
-<g
-	class={className}
-	data-mark="bar"
-	data-layout={layout}
-	data-orientation={horizontal ? 'horizontal' : 'vertical'}
->
-	{#each groups as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			{#each s.points as p, i (p.key)}
+{#if ctx.settled}
+	<g
+		class={className}
+		data-mark="bar"
+		data-layout={layout}
+		data-orientation={horizontal ? 'horizontal' : 'vertical'}
+	>
+		{#each groups as s, si (s.name)}
+			<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
+				<!-- One test of the shape for the series, not one for each bar. -->
 				{#if rounded}
-					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<path
-						d={barPath(bars[si][i].box, p)}
-						fill="currentColor"
-						data-point=""
-						data-bar=""
-						data-negative={bars[si][i].negative ? 'true' : undefined}
-						id="{prefix}-{si}-{i}"
-						role="img"
-						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-						aria-label={pointState.label(registration.id, p as ChartPoint)}
-						aria-current={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
-							? 'true'
-							: undefined}
-						data-selected={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-					/>
+					{#each s.points as p, i (p.key)}
+						<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+						<path
+							d={barPath(bars[si][i].box, p)}
+							fill="currentColor"
+							data-point=""
+							data-bar=""
+							data-negative={bars[si][i].negative ? 'true' : undefined}
+							id="{prefix}-{si}-{i}"
+							role="img"
+							tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+							aria-label={names[si][i]}
+							aria-current={pointState.selected.key === p.key &&
+							pointState.selected.series === p.series
+								? 'true'
+								: undefined}
+							data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+							data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+								? 'true'
+								: undefined}
+							data-selected={pointState.selected.key === p.key &&
+							pointState.selected.series === p.series
+								? 'true'
+								: undefined}
+						/>
+					{/each}
 				{:else}
-					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<rect
-						x={bars[si][i].box.x}
-						y={bars[si][i].box.y}
-						width={bars[si][i].box.width}
-						height={bars[si][i].box.height}
-						fill="currentColor"
-						data-point=""
-						data-bar=""
-						data-negative={bars[si][i].negative ? 'true' : undefined}
-						id="{prefix}-{si}-{i}"
-						role="img"
-						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-						aria-label={pointState.label(registration.id, p as ChartPoint)}
-						aria-current={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
-							? 'true'
-							: undefined}
-						data-selected={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-					/>
+					{#each s.points as p, i (p.key)}
+						<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+						<rect
+							x={bars[si][i].box.x}
+							y={bars[si][i].box.y}
+							width={bars[si][i].box.width}
+							height={bars[si][i].box.height}
+							fill="currentColor"
+							data-point=""
+							data-bar=""
+							data-negative={bars[si][i].negative ? 'true' : undefined}
+							id="{prefix}-{si}-{i}"
+							role="img"
+							tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+							aria-label={names[si][i]}
+							aria-current={pointState.selected.key === p.key &&
+							pointState.selected.series === p.series
+								? 'true'
+								: undefined}
+							data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+							data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+								? 'true'
+								: undefined}
+							data-selected={pointState.selected.key === p.key &&
+							pointState.selected.series === p.series
+								? 'true'
+								: undefined}
+						/>
+					{/each}
 				{/if}
-			{/each}
-		</g>
-	{/each}
-	{#if ends && labels}
-		<!-- The names of the bars already say their values: the labels are for the eye only. -->
-		<g bind:this={labelsGroup} aria-hidden="true" data-bar-labels="" fill="currentColor">
-			{#each groups as s, si (s.name)}
-				{#each s.points as p, i (i)}
-					{@const text = labelText(p)}
-					{#if text}
-						<text {...labelPlace(si, i, p)} data-key="{si}-{i}" data-bar-label="">{text}</text>
-					{/if}
+			</g>
+		{/each}
+		{#if ends && labels}
+			<!-- The names of the bars already say their values: the labels are for the eye only. -->
+			<g bind:this={labelsGroup} aria-hidden="true" data-bar-labels="" fill="currentColor">
+				{#each groups as s, si (s.name)}
+					{#each s.points as p, i (i)}
+						{@const text = labelText(p)}
+						{#if text}
+							<text {...labelPlace(si, i)} data-key="{si}-{i}" data-bar-label="">{text}</text>
+						{/if}
+					{/each}
 				{/each}
-			{/each}
-		</g>
-	{/if}
-</g>
+			</g>
+		{/if}
+	</g>
+{/if}

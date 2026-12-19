@@ -53,14 +53,16 @@
 	});
 
 	// The position of each dot in the plot, made in one pass for each series.
-	const layouts = $derived(
-		groups.map((s) =>
+	const layouts = $derived.by(() => {
+		// The scales are read once, not once for each dot.
+		const { xScale, yScale } = ctx;
+		return groups.map((s) =>
 			layout(s.points.length, (i) => [
-				ctx.xScale(ctx.toX(s.points[i].x)),
-				ctx.yScale(ctx.toY(s.points[i].y))
+				xScale(ctx.toX(s.points[i].x)),
+				yScale(ctx.toY(s.points[i].y))
 			])
-		)
-	);
+		);
+	});
 
 	const shapeOf = (si: number) => (symbol === 'auto' ? SYMBOLS[si % SYMBOLS.length] : symbol);
 
@@ -78,46 +80,56 @@
 			const { x, y } = layouts[si];
 			return [x[i], y[i]];
 		},
+		places: (si) => layouts[si],
 		list: true,
 		symbol: (si) => ({ name: shapeOf(si), d: symbolPath(shapeOf(si), 40) })
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	// The names of the points, made in one pass: a call in the markup makes a signal for each point.
+	const names = $derived(
+		groups.map((s) => s.points.map((p) => pointState.label(registration.id, p as ChartPoint)))
+	);
 </script>
 
-<g class={className} data-mark="dot">
-	{#each groups as s, si (s.name)}
-		{@const shape = shapeOf(si)}
-		{@const d = symbolPath(shape, Math.PI * r * r)}
-		<g
-			role="group"
-			aria-label={s.name || undefined}
-			data-series={s.name || undefined}
-			data-symbol={shape}
-		>
-			{#each s.points as p, i (p.key)}
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<path
-					{d}
-					transform="translate({layouts[si].rx[i]},{layouts[si].ry[i]})"
-					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={pointState.label(registration.id, p as ChartPoint)}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-				/>
-			{/each}
-		</g>
-	{/each}
-</g>
+{#if ctx.settled}
+	<g class={className} data-mark="dot">
+		{#each groups as s, si (s.name)}
+			{@const shape = shapeOf(si)}
+			{@const d = symbolPath(shape, Math.PI * r * r)}
+			<g
+				role="group"
+				aria-label={s.name || undefined}
+				data-series={s.name || undefined}
+				data-symbol={shape}
+			>
+				{#each s.points as p, i (p.key)}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<path
+						{d}
+						transform="translate({layouts[si].rx[i]},{layouts[si].ry[i]})"
+						fill="currentColor"
+						data-point=""
+						id="{prefix}-{si}-{i}"
+						role="img"
+						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+						aria-label={names[si][i]}
+						aria-current={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+							? 'true'
+							: undefined}
+						data-selected={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+					/>
+				{/each}
+			</g>
+		{/each}
+	</g>
+{/if}

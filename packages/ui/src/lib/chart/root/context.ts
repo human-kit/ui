@@ -64,6 +64,8 @@ export type ChartMark = {
 	extent?: () => ChartExtent;
 	/** The position in pixels where the tooltip of a point points. */
 	anchor: (series: number, index: number) => [number, number];
+	/** The anchors of all of the points of a series, when the mark keeps them in arrays. */
+	places?: (series: number) => { x: ArrayLike<number>; y: ArrayLike<number> };
 	/**
 	 * The squared distance in pixels from a position on the plot to the shape of a point, for a
 	 * mark with points that have an area. Without it, the distance goes to the anchor.
@@ -167,6 +169,11 @@ export type ChartContext = {
 	 * before the first measure, the SVG fills its container and scales the default width.
 	 */
 	readonly fluid: boolean;
+	/**
+	 * Whether the marks can show: `false` in a chart that starts in the browser, until the first
+	 * measure of its axes. Then a mark is made once, with the final margins.
+	 */
+	readonly settled: boolean;
 	readonly height: number;
 	readonly margin: ChartMargin;
 	readonly xScale: Scale;

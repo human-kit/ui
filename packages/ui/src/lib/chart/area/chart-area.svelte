@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import type { Channel } from '../internal/channel.js';
+	import { shownPoints } from '../internal/lazy.js';
 	import { groupRows, stackKey } from '../internal/series.js';
 	import { layout, layoutAreaPath, layoutPath } from '../internal/path.js';
 	import { stack } from '../internal/stack.js';
@@ -50,22 +51,22 @@
 			: groups.map((s) => s.points.map((p): [number, number] => [0, +p.y]))
 	);
 
-	/** The value on the y scale nearest to `value`: an area does not go below the plot. */
-	function clamp(value: number) {
-		const [a, b] = ctx.yScale.domain;
-		return Math.min(Math.max(value, Math.min(a, b)), Math.max(a, b));
+	/** The top (`end` 1) or the bottom (`end` 0) of each series in the plot, in one pass. */
+	function edge(end: 0 | 1) {
+		// The scales and the spans are read once, not once for each point.
+		const { xScale, yScale } = ctx;
+		const [a, b] = yScale.domain;
+		const [low, high, all] = [Math.min(a, b), Math.max(a, b), spans];
+		return groups.map((s, si) =>
+			layout(s.points.length, (i) => [
+				xScale(ctx.toX(s.points[i].x)),
+				// The value on the y scale nearest to the span: an area does not go below the plot.
+				yScale(Math.min(Math.max(all[si][i][end], low), high))
+			])
+		);
 	}
-
-	function position(si: number, i: number, end: 0 | 1): [number, number] {
-		const p = groups[si].points[i];
-		return [ctx.xScale(ctx.toX(p.x)), ctx.yScale(clamp(spans[si][i][end]))];
-	}
-
-	// The top and the bottom of each series in the plot, made in one pass for each series.
-	const tops = $derived(groups.map((s, si) => layout(s.points.length, (i) => position(si, i, 1))));
-	const bottoms = $derived(
-		groups.map((s, si) => layout(s.points.length, (i) => position(si, i, 0)))
-	);
+	const tops = $derived(edge(1));
+	const bottoms = $derived(edge(0));
 	// The radius of the point that has the focus.
 	const focusR = $derived(Math.max(r, focusRadius));
 
@@ -79,53 +80,61 @@
 		anchor(si, i) {
 			const { x, y } = tops[si];
 			return [x[i], y[i]];
-		}
+		},
+		places: (si) => tops[si]
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 </script>
 
-<g class={className} data-mark="area" data-stacked={stacked ? 'true' : undefined}>
-	{#each groups as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			<path
-				d={layoutAreaPath(tops[si], bottoms[si], s.breaks)}
-				fill="currentColor"
-				aria-hidden="true"
-				data-area=""
-			/>
-			<path
-				d={layoutPath(tops[si], s.breaks)}
-				fill="none"
-				stroke="currentColor"
-				aria-hidden="true"
-				data-line=""
-			/>
-			{#each s.points as p, i (p.key)}
-				<!-- A point is hidden by default, and it grows when it has the focus. -->
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<circle
-					cx={tops[si].rx[i]}
-					cy={tops[si].ry[i]}
-					r={pointState.focusedId === `${prefix}-${si}-${i}` ? focusR : r}
+{#if ctx.settled}
+	<g class={className} data-mark="area" data-stacked={stacked ? 'true' : undefined}>
+		{#each groups as s, si (s.name)}
+			<!-- A long series with hidden points has an element only for the points in use. -->
+			{@const shown = shownPoints(pointState, prefix, si, s as ChartSeries, r)}
+			<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
+				<path
+					d={layoutAreaPath(tops[si], bottoms[si], s.breaks)}
 					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={pointState.label(registration.id, p as ChartPoint)}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
-						? 'true'
-						: undefined}
+					aria-hidden="true"
+					data-area=""
 				/>
-			{/each}
-		</g>
-	{/each}
-</g>
+				<path
+					d={layoutPath(tops[si], s.breaks)}
+					fill="none"
+					stroke="currentColor"
+					aria-hidden="true"
+					data-line=""
+				/>
+				{#each shown as i (s.points[i].key)}
+					<!-- A point is hidden by default, and it grows when it has the focus. -->
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<circle
+						cx={tops[si].rx[i]}
+						cy={tops[si].ry[i]}
+						r={pointState.focusedId === `${prefix}-${si}-${i}` ? focusR : r}
+						fill="currentColor"
+						data-point=""
+						id="{prefix}-{si}-{i}"
+						role="img"
+						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+						aria-label={pointState.label(registration.id, s.points[i] as ChartPoint)}
+						aria-current={pointState.selected.key === s.points[i].key &&
+						pointState.selected.series === s.name
+							? 'true'
+							: undefined}
+						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+							? 'true'
+							: undefined}
+						data-selected={pointState.selected.key === s.points[i].key &&
+						pointState.selected.series === s.name
+							? 'true'
+							: undefined}
+					/>
+				{/each}
+			</g>
+		{/each}
+	</g>
+{/if}
