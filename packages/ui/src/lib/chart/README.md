@@ -41,6 +41,7 @@ The charts are a preview. Their API can change in a minor version of the package
 - **Accessibility is the primary function.** A chart is one tab stop, and the arrow keys move the focus over the data. Each point has an accessible name with all of its values. `Chart.DataTable` gives the same data as a table.
 - **Size is the second function.** The charts add no runtime dependency. Each scale has its own subpath export, and a chart includes only the parts that it imports. `pnpm size:chart` measures the size of a set of fixed charts, and CI runs it on each change.
 - **A chart is a composition of marks.** You put a line, an area or bars on shared scales. Each mark can have its own data.
+- **A long line makes few elements.** A series of `Chart.Line` or `Chart.Area` with hidden points (`r={0}`) and more than 50 points has an element only for the points in use: the tab stop, the point that has the focus and the selected point. The keys, the tooltip, the selection and `Chart.DataTable` work on all of the points. `LAZY_FROM` in `internal/lazy.ts` is the limit.
 
 ## Design
 
