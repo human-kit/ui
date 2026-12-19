@@ -1,7 +1,28 @@
 [
 	{
+		"version": "1.22.1",
+		"date": "2026-12-19T15:45:47.321Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 273,
+						"prUrl": "https://github.com/human-kit/ui/pull/273",
+						"html": "<p>fix(composer): accept a plain <code>$state</code> as the bound value with no proxy warning, link the text of a whole-document selection, and keep the text typed into the server element before the editor mounts</p>\n<ul>\n<li><code>Composer.Root</code> no longer compares a <code>$state</code> proxy with its own value by identity. Svelte showed <code>state_proxy_equality_mismatch</code> on each keystroke. A plain <code>$state</code> now syncs both ways, with no warning and no update loop.</li>\n<li>With <code>Mod+A</code>, <code>composer.link.canSet</code> is <code>true</code> when the selection holds text. <code>setLink</code> links the text in each block, and skips images, chips and code. Bold, italic and strikethrough apply to a selection with some code, and leave the code as it is.</li>\n<li>The server element of <code>Composer.Content</code> is editable. When the editor mounts, it keeps the text that the user typed, puts the caret at its end and keeps the focus. A running input method composition ends, and its text stays.</li>\n</ul>"
+					},
+					{
+						"pr": 274,
+						"prUrl": "https://github.com/human-kit/ui/pull/274",
+						"html": "<p>Remove the <code>esm-env</code> dependency. The package now picks its browser flag with a <code>#env</code> subpath import and the same export conditions. Browser bundles still drop the server copy of each part, and server bundles drop the browser copy. No API change.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.22.0",
-		"date": "2026-12-18T23:28:01.502Z",
+		"date": "2026-12-18T20:39:09-03:00",
 		"sections": [
 			{
 				"type": "Minor",
