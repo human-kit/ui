@@ -9,7 +9,7 @@ The value is ProseMirror JSON. The helpers `@human-kit/ui/composer/markdown` and
 ## Usage guidelines
 
 - Wrap all parts in `Composer.Root`.
-- Give `value` (with `bind:value` or `onValueChange`) or `defaultValue`. The value is the JSON of the document.
+- Give `value` (with `bind:value` or `onValueChange`) or `defaultValue`. The value is the JSON of the document. A plain `$state` is correct for it.
 - Give `Composer.Content` an accessible name with `aria-label` or `aria-labelledby`.
 - Give `Composer.Toolbar` an accessible name with `aria-label` or `aria-labelledby`.
 - Use `submitOn="enter"` for a chat box and `submitOn="mod+enter"` for a longer message. `onSubmit` does not clear the editor: call `clear()` on the context.
@@ -115,6 +115,8 @@ For a custom setup, `createMentionPlugin` makes the ProseMirror plugin, and `add
 ## Server rendering
 
 On the server, `Composer.Content` writes the document in the markup that the editor makes. On the client, the editor mounts on the same element, thus the text does not move.
+
+The server element is editable. The text that the user types before the editor mounts goes into the value as a change by the user. The caret goes to its end and the focus stays. An input method composition that runs at that time ends, and its text stays.
 
 ## Notes
 

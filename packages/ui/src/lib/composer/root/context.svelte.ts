@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import { DOMParser as ProseMirrorDOMParser } from 'prosemirror-model';
 import type { Node as ProseMirrorNode, Schema } from 'prosemirror-model';
 import { history } from 'prosemirror-history';
 import { EditorState, TextSelection, type Plugin, type Transaction } from 'prosemirror-state';
@@ -164,7 +165,6 @@ export class ComposerContext {
 	#view: EditorView | null = $state.raw(null);
 	#attachments: ComposerAttachment[] = $state.raw([]);
 	#focused = $state(false);
-	#lastValue: ComposerValue | undefined;
 	// Not state: nothing renders the abort controllers of the running uploads.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #controllers = new Map<string, AbortController>();
@@ -176,7 +176,6 @@ export class ComposerContext {
 		this.schema = initial.schema ?? getDefaultComposerSchema();
 		this.commands = createCommands(this.schema);
 		const doc = this.#parse(initial.value ?? initial.defaultValue);
-		this.#lastValue = initial.value;
 		this.#state = EditorState.create({
 			schema: this.schema,
 			doc: doc ?? undefined,
@@ -205,7 +204,9 @@ export class ComposerContext {
 	#parse(value: ComposerValue | undefined): ProseMirrorNode | null {
 		if (!value) return null;
 		try {
-			const doc = this.schema.nodeFromJSON(value);
+			// A plain copy: the value can be a `$state` proxy, and the document must not keep
+			// proxies in its attributes.
+			const doc = this.schema.nodeFromJSON($state.snapshot(value));
 			doc.check();
 			return doc;
 		} catch (error) {
@@ -305,9 +306,7 @@ export class ComposerContext {
 		this.#state = next;
 		this.#view?.updateState(next);
 		if (tr.docChanged && !tr.getMeta(EXTERNAL_CHANGE)) {
-			const value = next.doc.toJSON() as ComposerValue;
-			this.#lastValue = value;
-			this.#options().onValueChange?.(value);
+			this.#options().onValueChange?.(next.doc.toJSON() as ComposerValue);
 		}
 	};
 
@@ -401,10 +400,11 @@ export class ComposerContext {
 		this.#view?.focus();
 	}
 
-	/** Puts a new value in the editor, as an external change: it does not call `onValueChange`. */
+	/**
+	 * Puts a new value in the editor, as an external change: it does not call `onValueChange`.
+	 * A value with the same document changes nothing. The value can be a `$state` proxy.
+	 */
 	setValue(value: ComposerValue | undefined) {
-		if (value === this.#lastValue) return;
-		this.#lastValue = value;
 		const doc = this.#parse(value) ?? (this.schema.topNodeType.createAndFill() as ProseMirrorNode);
 		if (doc.eq(this.#state.doc)) return;
 		const tr = this.#state.tr
@@ -446,8 +446,59 @@ export class ComposerContext {
 		this.#focused = focused;
 	}
 
-	/** Mounts the editor view on the element. Returns the function that destroys it. */
+	/**
+	 * Reads the text that the user typed into the server element before the editor mounted.
+	 * Returns the document of the element, or `null` when its text is the text of the state.
+	 */
+	#readEarlyInput(element: HTMLElement): ProseMirrorNode | null {
+		// A client render makes an empty element: only a server element has content here.
+		if (!element.firstChild || !this.editable) return null;
+		const { doc } = this.#state;
+		// Spaces do not count: a hard break is a line break in the text and nothing in the DOM.
+		const strip = (text: string) => text.replace(/\s+/g, '');
+		const text = doc.textBetween(
+			0,
+			doc.content.size,
+			'',
+			(leaf) => leaf.type.spec.leafText?.(leaf) ?? ''
+		);
+		if (strip(element.textContent ?? '') === strip(text)) return null;
+		const copy = element.cloneNode(true) as HTMLElement;
+		// The caret helpers of the editor, and the `<br>` that a browser puts at the end of a
+		// block to keep it open, are not content.
+		for (const node of copy.querySelectorAll('.ProseMirror-separator, br')) {
+			if (node.matches('.ProseMirror-trailingBreak, .ProseMirror-separator') || !node.nextSibling) {
+				node.remove();
+			}
+		}
+		return ProseMirrorDOMParser.fromSchema(this.schema).parse(copy, { preserveWhitespace: 'full' });
+	}
+
+	/**
+	 * Mounts the editor view on the element. Returns the function that destroys it.
+	 *
+	 * On the server element, the user can type before the editor mounts. The editor takes that
+	 * text as a user change, puts the caret at its end and keeps the focus.
+	 */
 	mount(element: HTMLElement): () => void {
+		const active = element.ownerDocument.activeElement;
+		const focused = !!active && element.contains(active);
+		let early = this.#readEarlyInput(element);
+		if (focused) {
+			if (early) {
+				// The editor renders the text again, and an input method composition that runs
+				// would then write its text a second time. A blur ends the composition and keeps
+				// its text; the focus comes back below.
+				element.blur();
+				early = this.#readEarlyInput(element);
+			}
+			// A browser selection in the nodes that the editor replaces makes Chrome drop the
+			// next composition. The editor puts its own selection when it takes the focus.
+			const selection = element.ownerDocument.getSelection();
+			if (selection?.anchorNode && element.contains(selection.anchorNode)) {
+				selection.removeAllRanges();
+			}
+		}
 		const view = new EditorView(
 			{ mount: element },
 			{
@@ -483,6 +534,23 @@ export class ComposerContext {
 			}
 		);
 		this.#view = view;
+		if (early || focused) {
+			const tr = this.#state.tr;
+			const before = this.#state.doc.content;
+			const start = early ? before.findDiffStart(early.content) : null;
+			const end = early && start !== null ? before.findDiffEnd(early.content) : null;
+			if (early && start !== null && end) {
+				// Only the changed range: the rest of the document keeps its nodes as they are.
+				const overlap = Math.max(0, start - Math.min(end.a, end.b));
+				tr.replace(start, end.a + overlap, early.slice(start, end.b + overlap));
+			}
+			this.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)));
+			if (focused) {
+				// The element had the focus already: no focus event comes.
+				this.#focused = true;
+				view.focus();
+			}
+		}
 		return () => {
 			view.destroy();
 			if (this.#view === view) this.#view = null;
