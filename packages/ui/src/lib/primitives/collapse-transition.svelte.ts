@@ -1,4 +1,4 @@
-import { untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { ElementPart } from './element-part.js';
 
 export type CollapseTransitionStatus = 'starting' | 'ending' | undefined;
@@ -108,8 +108,44 @@ class Transition implements CollapseTransition {
 	#measured: HTMLElement | null = null;
 	#resizeObserver: ResizeObserver | undefined;
 	#stopTracker: (() => void) | undefined;
-	#releaseFrame: number | undefined;
 	#previousOpen: boolean;
+
+	// The panels that opened in the current update, until `#release` lets them go.
+	static #opening: Transition[] | undefined;
+
+	/**
+	 * Lets the panels that opened in this update go to their open size, in the task that opened
+	 * them.
+	 *
+	 * A CSS transition starts at the style change after the one that set its start value. The
+	 * helper waited a frame for each (measure, then release), so a panel started to open two
+	 * frames after the click. The exit of another panel starts with the click: in an accordion
+	 * with one open item, the two heights added up to less than a panel for those frames, and
+	 * the page below moved up and back.
+	 *
+	 * The measure does both jobs. It reads the layout, which makes the browser apply the
+	 * starting style, and the release that follows is then a change from that style. The
+	 * transition starts in the frame of the click, the same frame as an exit.
+	 *
+	 * All the panels are measured before one is released: an update that opens many panels
+	 * reads the layout one time. That is one layout more than before in the frame of the
+	 * click, and none in the frames after it.
+	 */
+	static #release() {
+		const opening = Transition.#opening;
+		Transition.#opening = undefined;
+		if (!opening) return;
+		// A panel that closed again in the same task stays closed: its exit goes on.
+		for (const transition of opening) {
+			if (transition.#previousOpen) {
+				transition.#measure();
+				transition.#observe();
+			}
+		}
+		for (const transition of opening) {
+			if (transition.#previousOpen) transition.status = undefined;
+		}
+	}
 
 	constructor(open: () => boolean, forceMount: () => boolean) {
 		this.#open = open;
@@ -132,11 +168,11 @@ class Transition implements CollapseTransition {
 		const nextPanel = panel ?? null;
 		const nextMeasured = content ?? panel ?? null;
 		if (nextPanel === this.#panel && nextMeasured === this.#measured) return;
-		// Without a panel, the exit tracker and the observer end. The release frames do not: the
-		// panel is taken away and handed back in the middle of every open (mounting the content
-		// re-runs the `hostContent` effect, whose teardown hands over `null`), and cancelling them
-		// there left the panel in `starting`, collapsed, for good. A frame that runs after the
-		// panel really went measures nothing and only clears `status`.
+		// Without a panel, the exit tracker and the observer end. The release of an open does
+		// not: the panel is taken away and handed back in the middle of every open (mounting the
+		// content re-runs the `hostContent` effect, whose teardown hands over `null`), and
+		// cancelling it there left the panel in `starting`, collapsed, for good. A release that
+		// runs after the panel really went measures nothing and only clears `status`.
 		if (nextPanel) this.#disconnect();
 		else this.#stopExit();
 		this.#panel = nextPanel;
@@ -195,14 +231,6 @@ class Transition implements CollapseTransition {
 		this.#resizeObserver = undefined;
 	}
 
-	#stop() {
-		if (this.#releaseFrame !== undefined) {
-			cancelAnimationFrame(this.#releaseFrame);
-			this.#releaseFrame = undefined;
-		}
-		this.#stopExit();
-	}
-
 	#stopExit() {
 		this.#stopTracker?.();
 		this.#stopTracker = undefined;
@@ -220,23 +248,22 @@ class Transition implements CollapseTransition {
 			return;
 		}
 		this.#previousOpen = isOpen;
-		// The frames, the exit tracker and the observer of the step before end here (a closed
-		// panel needs no observer; the next open makes one).
-		this.#stop();
+		// The exit tracker and the observer of the step before end here (a closed panel needs
+		// no observer; the next open makes one). A release that is pending reads `open` itself.
+		this.#stopExit();
 
 		if (isOpen) {
 			this.mounted = true;
-			this.status = 'starting';
-			// Measure the now-rendered content, let the collapsed "starting" state paint, then
-			// release so the panel transitions to the open size.
-			this.#releaseFrame = requestAnimationFrame(() => {
-				this.#measure();
-				this.#observe();
-				this.#releaseFrame = requestAnimationFrame(() => {
-					this.#releaseFrame = undefined;
-					if (this.#open()) this.status = undefined;
-				});
-			});
+			// A panel that opens again in the middle of its exit is not collapsed: it goes back
+			// from the size it has, and the starting style would hold it at 0 until the release.
+			this.status = this.status === 'ending' ? undefined : 'starting';
+			// The release runs after this update is in the DOM: the content is rendered, and the
+			// panel has its starting style.
+			if (!Transition.#opening) {
+				Transition.#opening = [];
+				void tick().then(Transition.#release);
+			}
+			Transition.#opening.push(this);
 			return;
 		}
 
