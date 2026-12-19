@@ -35,8 +35,8 @@
 			body: 'The components use runes. You can use bind: on each stateful prop. If you must hold the state in your own code, use the controlled props.'
 		},
 		{
-			title: 'One dependency at run time',
-			body: 'Only the components that float use Floating UI. The package is native ESM, and each component has a subpath export. Your bundler includes only the components that you import.'
+			title: 'No positioning library',
+			body: 'The components that float use positioning code that is part of the package. The package is native ESM, and each component has a subpath export. Your bundler includes only the components that you import.'
 		}
 	];
 

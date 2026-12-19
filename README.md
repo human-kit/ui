@@ -26,7 +26,8 @@ give you the behavior, and you give them the styles.
 - **Made for Svelte 5.** The components use runes, snippets, and `bind:`, and
   every prop has a type.
 - **Small.** The package is native ESM with one subpath export for each
-  component. The only dependency at run time is `@floating-ui/dom`.
+  component. The overlays use the positioning code of the package, and need no
+  positioning library.
 
 ## Documentation
 
