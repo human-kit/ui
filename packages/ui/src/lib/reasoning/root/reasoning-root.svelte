@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import CollapsibleRoot from '../../collapsible/root/collapsible-root.svelte';
 	import type { ReasoningRootProps } from '../types.js';
 	import {
@@ -134,7 +134,7 @@
 	};
 	setReasoningContext(context);
 
-	if (BROWSER) {
+	if (browser) {
 		const query =
 			typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 		if (query) {

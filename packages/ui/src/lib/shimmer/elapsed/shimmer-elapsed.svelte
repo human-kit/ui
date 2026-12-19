@@ -85,7 +85,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import type { ShimmerElapsedProps } from '../types.js';
 	import { useShimmerContext } from '../root/context.js';
@@ -107,7 +107,7 @@
 		writeBindable(own, 'element', node)
 	);
 
-	if (BROWSER) {
+	if (browser) {
 		// One timer at a time, set to the next whole second of the count.
 		$effect(() => {
 			if (!part.active) return;
@@ -124,7 +124,7 @@
 	}
 
 	// svelte-ignore state_referenced_locally
-	const render = BROWSER ? clientElapsed : props.children ? serverSpan : serverText;
+	const render = browser ? clientElapsed : props.children ? serverSpan : serverText;
 </script>
 
 <!-- The text alone in the element: on the client, `hostContent` takes it as its anchor. -->

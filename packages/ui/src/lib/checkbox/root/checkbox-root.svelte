@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { forwardHiddenInputFocus, stopHiddenInputClick } from '../../primitives/hidden-input.js';
 	import { handleCheckableEvent, syncedContent } from '../../primitives/checkable.svelte.js';
 	import { getCheckboxGroupContext } from '../../checkbox-group/root/context.svelte.js';
@@ -112,7 +112,7 @@
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
 	const state = new CheckboxRootState(
-		(BROWSER ? props.valueOf() : { ...props, checked, indeterminate, element }) as CheckboxProps,
+		(browser ? props.valueOf() : { ...props, checked, indeterminate, element }) as CheckboxProps,
 		generatedId,
 		checkboxGroup
 	);
@@ -120,11 +120,11 @@
 	setCheckboxContext(state);
 
 	// The client renders the checkbox without a spread (see `syncRest`); the server renders the
-	// same attributes with one. `BROWSER` is a constant of the build, read here so that a
+	// same attributes with one. `browser` is a constant of the build, read here so that a
 	// bundler drops the server copy; `sync` sets the tab stop and `aria-checked` of the client
 	// element. Both snippets take the state as their argument, so Svelte makes them once for
 	// every checkbox, not once per checkbox.
-	const render = BROWSER ? clientCheckbox : serverCheckbox;
+	const render = browser ? clientCheckbox : serverCheckbox;
 </script>
 
 {#snippet clientCheckbox(state: CheckboxRootState)}

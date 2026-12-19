@@ -33,7 +33,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { untrack } from 'svelte';
@@ -143,7 +143,7 @@
 	}
 
 	// The client renders the button without a spread, a binding or a block for the children (see
-	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `browser` is a constant of the build, read here
 	// so that a bundler drops the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(
@@ -153,7 +153,7 @@
 		(node) => (element = node as HTMLButtonElement | null),
 		() => children
 	);
-	const render = BROWSER ? tabClient : tabServer;
+	const render = browser ? tabClient : tabServer;
 </script>
 
 {#snippet tabClient()}

@@ -25,7 +25,7 @@
 
 <script lang="ts">
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import {
 		getGroupedToggleFactory,
 		getToggleGroupContext,
@@ -86,16 +86,16 @@
 	// prop from it, as it is, for its life. The server gets a copy of the props without the
 	// bindable ones: it puts them back, to render their values.
 	// svelte-ignore state_referenced_locally
-	const ownProps = (BROWSER ? props.valueOf() : { ...props, selected, element }) as ToggleProps;
+	const ownProps = (browser ? props.valueOf() : { ...props, selected, element }) as ToggleProps;
 	const toggle = toggleGroup
 		? getGroupedToggleFactory()!(toggleGroup, ownProps, generatedId)
 		: new ToggleState(ownProps, generatedId);
 
 	// The client renders the button without a spread (see `syncRest`); the server renders the
-	// same attributes with one. `BROWSER` is a constant of the build, read here rather than
+	// same attributes with one. `browser` is a constant of the build, read here rather than
 	// through another module so that a bundler can drop the server copy. Both snippets take the
 	// state as their argument, so Svelte makes them once for every toggle, not once per toggle.
-	const render = BROWSER ? clientToggle : serverToggle;
+	const render = browser ? clientToggle : serverToggle;
 </script>
 
 {#snippet clientToggle(toggle: ToggleState)}

@@ -13,7 +13,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { tick, untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
@@ -731,8 +731,8 @@
 		};
 	}
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? listClient : listServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? listClient : listServer;
 </script>
 
 {#snippet listClient()}

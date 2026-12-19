@@ -24,7 +24,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
@@ -159,8 +159,8 @@
 		});
 	});
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? triggerClient : triggerServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? triggerClient : triggerServer;
 </script>
 
 {#snippet triggerClient()}

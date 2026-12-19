@@ -36,7 +36,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import {
@@ -250,8 +250,8 @@
 		forwardButtonEvent(restProps, event);
 	}
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? triggerClient : triggerServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? triggerClient : triggerServer;
 </script>
 
 {#snippet triggerClient()}

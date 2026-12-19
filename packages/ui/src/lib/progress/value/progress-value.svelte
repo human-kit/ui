@@ -56,7 +56,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { ProgressValueProps } from '../types.js';
 	import { useProgressContext } from '../root/context.js';
 
@@ -76,7 +76,7 @@
 	);
 
 	// svelte-ignore state_referenced_locally
-	const render = BROWSER ? clientValue : props.children ? serverSpan : serverText;
+	const render = browser ? clientValue : props.children ? serverSpan : serverText;
 </script>
 
 <!-- The text alone in the element: on the client, `hostContent` takes it as its anchor. -->

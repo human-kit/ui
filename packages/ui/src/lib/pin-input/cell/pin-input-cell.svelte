@@ -28,7 +28,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { untrack } from 'svelte';
 	import { isRtl } from '../../internal/rtl.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
@@ -127,8 +127,8 @@
 		}
 	}
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? cellClient : cellServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? cellClient : cellServer;
 
 	function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
 		oninput?.(event as never);

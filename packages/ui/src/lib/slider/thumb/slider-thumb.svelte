@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { untrack, type Snippet } from 'svelte';
@@ -244,7 +244,7 @@
 	});
 
 	// The client renders the thumb without a spread or a binding (see `ElementPart`); the server
-	// renders a spread. `BROWSER` is a constant of the build, read here so that a bundler drops
+	// renders a spread. `browser` is a constant of the build, read here so that a bundler drops
 	// the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(
@@ -261,7 +261,7 @@
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a method call: Svelte
 	// memoizes a call in an attribute with a derived of its own, one more per instance.
-	const render = BROWSER ? thumbClient : thumbServer;
+	const render = browser ? thumbClient : thumbServer;
 </script>
 
 {#snippet input()}

@@ -32,7 +32,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { serverRest } from '../../primitives/rest-props.svelte.js';
@@ -176,13 +176,13 @@
 	}
 
 	// The client renders the trigger without a spread, a binding or a block for the children (see
-	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `browser` is a constant of the build, read here
 	// so that a bundler drops the server copy.
 	const host = new ElementPart(own, OWN_PROPS, undefined, (node) => {
 		buttonRef = node as HTMLButtonElement | null;
 		writeBindable(own, 'element', node);
 	});
-	const render = BROWSER ? triggerClient : triggerServer;
+	const render = browser ? triggerClient : triggerServer;
 </script>
 
 {#snippet triggerClient()}

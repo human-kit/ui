@@ -62,7 +62,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import {
 		shouldShowFocusVisible,
@@ -268,7 +268,7 @@
 
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
 	// a call in an attribute with a derived of its own, one more per instance.
-	const render = BROWSER ? inputClient : inputServer;
+	const render = browser ? inputClient : inputServer;
 </script>
 
 {#snippet inputClient()}

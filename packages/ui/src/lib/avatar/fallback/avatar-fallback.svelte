@@ -49,7 +49,7 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { renderWhile } from '../../primitives/render-while.svelte.js';
 	import type { AvatarFallbackProps } from '../types.js';
 	import { useAvatarContext } from '../root/context.js';
@@ -115,7 +115,7 @@
 			(serverSpan as unknown as (renderer: unknown, part: FallbackPart) => void)(renderer, part);
 	}
 
-	const render = (BROWSER ? clientRender : serverRender) as unknown as Snippet;
+	const render = (browser ? clientRender : serverRender) as unknown as Snippet;
 </script>
 
 {#snippet clientFallback(part: FallbackPart)}

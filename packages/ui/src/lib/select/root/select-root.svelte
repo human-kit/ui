@@ -14,11 +14,10 @@
 
 <script lang="ts" generics="T extends object = object">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { SELECT_PLACEHOLDER, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import {
@@ -485,8 +484,8 @@
 	setSelectContext(ctx);
 	context = ctx;
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? rootClient : rootServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? rootClient : rootServer;
 </script>
 
 {#snippet rootClient()}

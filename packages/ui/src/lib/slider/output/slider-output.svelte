@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { fromStore } from 'svelte/store';
@@ -46,7 +46,7 @@
 	const renderState = $derived<SliderOutputRenderState>({ values: ctx.values, texts, text });
 
 	// The client renders the output without a spread (see `ElementPart`); the server renders a
-	// spread. `BROWSER` is a constant of the build, read here so that a bundler drops the server
+	// spread. `browser` is a constant of the build, read here so that a bundler drops the server
 	// copy.
 	// svelte-ignore state_referenced_locally
 	// Two snippets rather than an `{#if children}`, a block per output: `hostContent` renders the
@@ -56,7 +56,7 @@
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a method call: Svelte
 	// memoizes a call in an attribute with a derived of its own, one more per instance.
-	const render = BROWSER ? outputClient : outputServer;
+	const render = browser ? outputClient : outputServer;
 </script>
 
 {#snippet plain()}{text}{/snippet}

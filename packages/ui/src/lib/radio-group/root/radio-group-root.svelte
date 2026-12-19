@@ -165,7 +165,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import type { RadioGroupRootProps } from '../types.js';
 	import { createRadioGroupContext, setRadioGroupContext } from './context.svelte.js';
@@ -187,7 +187,7 @@
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
 	const ownProps = (
-		BROWSER ? rest.valueOf() : { ...rest, value, element, context }
+		browser ? rest.valueOf() : { ...rest, value, element, context }
 	) as RadioGroupRootProps & Record<string | symbol, unknown>;
 
 	const radioGroup = setRadioGroupContext(
@@ -226,9 +226,9 @@
 	const part = new GroupPart(ownProps, untrack(() => ownProps.id) ?? generatedId, radioGroup);
 
 	// The client renders the group without a spread (see `syncRest`); the server renders the
-	// same attributes with one. `BROWSER` is a constant of the build, read here so that a
+	// same attributes with one. `browser` is a constant of the build, read here so that a
 	// bundler drops the server copy.
-	const render = BROWSER ? groupClient : groupServer;
+	const render = browser ? groupClient : groupServer;
 </script>
 
 {#snippet groupClient(part: GroupPart)}

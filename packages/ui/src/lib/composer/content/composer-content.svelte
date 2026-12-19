@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { untrack } from 'svelte';
 	import { renderDocument } from '../core/render-html.js';
 	import { getComposerContext } from '../root/context.svelte.js';
@@ -21,7 +21,7 @@
 	// The server writes the document as the markup that the editor makes. The client renders an
 	// empty element: on hydration it keeps the server markup until the editor mounts on the same
 	// element and takes over its children.
-	const html = BROWSER
+	const html = browser
 		? ''
 		: renderDocument(composer.state.doc, { editor: true, placeholder: composer.placeholder });
 
@@ -32,7 +32,7 @@
 		return untrack(() => composer.mount(target));
 	});
 
-	const render = BROWSER ? contentClient : contentServer;
+	const render = browser ? contentClient : contentServer;
 </script>
 
 {#snippet contentClient()}
