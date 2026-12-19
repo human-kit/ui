@@ -41,7 +41,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import type { ShimmerTextProps } from '../types.js';
 	import { useShimmerContext } from '../root/context.js';
@@ -62,7 +62,7 @@
 		writeBindable(own, 'element', node)
 	);
 
-	const render = BROWSER ? clientText : serverSpan;
+	const render = browser ? clientText : serverSpan;
 </script>
 
 {#snippet clientText(part: TextPart)}

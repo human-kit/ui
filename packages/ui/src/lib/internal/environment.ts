@@ -1,10 +1,22 @@
 type ImportMetaWithEnv = ImportMeta & {
 	readonly env?: {
 		readonly DEV?: boolean;
+		readonly SSR?: boolean;
 	};
 };
 
-export const browser = typeof window !== 'undefined' && typeof document !== 'undefined';
+/**
+ * Whether the code runs in a browser.
+ *
+ * In a Vite client build `import.meta.env.SSR` is the literal `false`, so the whole expression
+ * folds to `true` and a bundler drops every server-only branch. That is what keeps the server
+ * copy of a part out of the browser bundle. Anywhere else (a server build, Vitest, another
+ * bundler, plain Node) the flag is `true` or missing and a runtime check decides. A jsdom test
+ * has a `window` and gets the browser path, as before.
+ */
+export const browser =
+	(import.meta as ImportMetaWithEnv).env?.SSR === false ||
+	(typeof window !== 'undefined' && typeof document !== 'undefined');
 export const dev = (import.meta as ImportMetaWithEnv).env?.DEV ?? false;
 /**
  * Whether the platform uses Cmd where the rest use Ctrl.

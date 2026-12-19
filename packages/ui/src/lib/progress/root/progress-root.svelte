@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { untrack } from 'svelte';
 	import type { Readable } from 'svelte/store';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { partContent } from './part-content.svelte.js';
 	import { serverDiv } from '../../primitives/server-element.svelte';
 	import type { ElementPart } from '../../primitives/element-part.js';
@@ -42,7 +42,7 @@
 	function followLocale(store: Readable<string | undefined>) {
 		let current = $state.raw<string | undefined>();
 		const stop = store.subscribe((value) => (current = value));
-		if (BROWSER) $effect(() => stop);
+		if (browser) $effect(() => stop);
 		else stop();
 		return () => current;
 	}
@@ -188,7 +188,7 @@
 	writeBindable(own, 'context', progress);
 
 	// The client renders the element without a spread (see `ElementPart`).
-	const render = BROWSER ? clientRoot : serverDiv;
+	const render = browser ? clientRoot : serverDiv;
 </script>
 
 {#snippet clientRoot(state: ProgressState)}

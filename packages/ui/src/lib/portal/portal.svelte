@@ -1,6 +1,4 @@
 <script lang="ts" module>
-	import { BROWSER } from 'esm-env';
-
 	// Hands the wrapper to the portal: the element of the anchor it renders at, as the first child
 	// of the wrapper. In place of `bind:this`, whose code no other part of a page with a toast
 	// needs. Nothing on the server.
@@ -8,7 +6,7 @@
 		getSet()(anchor.parentNode as HTMLElement);
 	}
 
-	const capture = (BROWSER ? captureClient : () => {}) as unknown as Snippet<
+	const capture = (browser ? captureClient : () => {}) as unknown as Snippet<
 		[(wrapper: HTMLElement) => void]
 	>;
 </script>

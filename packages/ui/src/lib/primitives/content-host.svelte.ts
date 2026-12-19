@@ -1,5 +1,5 @@
 import { untrack, type Snippet } from 'svelte';
-import { BROWSER } from 'esm-env';
+import { browser } from '../internal/environment.js';
 
 /** The state of a part that renders its content through `hostContent`. */
 export interface ContentHost {
@@ -55,6 +55,6 @@ function hostContentServer(renderer: unknown, state: ContentHost) {
 }
 
 /** See `hostContentClient`. Typed as a snippet, so that `{@render}` takes it. */
-export const hostContent = (BROWSER ? hostContentClient : hostContentServer) as unknown as Snippet<
+export const hostContent = (browser ? hostContentClient : hostContentServer) as unknown as Snippet<
 	[ContentHost]
 >;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import CollapsiblePanel from '../../collapsible/panel/collapsible-panel.svelte';
 	import { useCollapsibleContext } from '../../collapsible/root/context.js';
 	import { useReasoningContext } from '../root/context.js';
@@ -41,7 +41,7 @@
 	// The follow of the connected element: an open content shows the end of the text again.
 	let refollow: (() => void) | null = null;
 
-	if (BROWSER) {
+	if (browser) {
 		$effect(() => {
 			const node = element;
 			if (!node) return;

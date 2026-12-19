@@ -11,7 +11,7 @@
 
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { getDialogContext } from '../root/context.js';
 	import { getDialogPresenceContext } from '../root/presence-context.js';
 	import { getOverlayZIndex } from '../root/dialog-stack.js';
@@ -52,7 +52,7 @@
 		style: `position: fixed; inset: 0; z-index: ${zIndex};`
 	}));
 	// The client renders the overlay without a spread; the server renders it with one.
-	const render = BROWSER ? clientOverlay : serverOverlay;
+	const render = browser ? clientOverlay : serverOverlay;
 </script>
 
 {#snippet clientOverlay()}

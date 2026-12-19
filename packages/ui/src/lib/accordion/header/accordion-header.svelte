@@ -43,7 +43,7 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { serverRest } from '../../primitives/rest-props.svelte.js';
 	import { writeBindable } from '../../primitives/bindable.js';
@@ -67,14 +67,14 @@
 	const disabled = () => accordion.isItemDisabled(item.value);
 
 	// The client renders the element without a spread, a binding or a block (see `ElementPart`);
-	// the server renders a spread. `BROWSER` is a constant of the build, read here so that a
+	// the server renders a spread. `browser` is a constant of the build, read here so that a
 	// bundler drops the server copy.
 	const host = new HeaderPart(own, (node) => writeBindable(own, 'element', node), open, disabled);
 	// The element follows `level`: a new level renders the other copy, and its content in it.
 	// The server makes the same choice, so that hydration finds the same nodes.
 	// A derived: the props of a spread change together, and only a new level renders again.
 	const copy = $derived(
-		BROWSER
+		browser
 			? ([h3, h1, h2, h3, h4, h5, h6][own.level ?? 3] ?? h3)
 			: ([s3, s1, s2, s3, s4, s5, s6][own.level ?? 3] ?? s3)
 	);
@@ -107,7 +107,7 @@
 	}
 
 	// A build drops the copy of the other side.
-	const render = (BROWSER ? clientHeading : serverHeading) as unknown as Snippet;
+	const render = (browser ? clientHeading : serverHeading) as unknown as Snippet;
 </script>
 
 <!-- `data-sync` reads a getter: a call there would be a derived per element. It also sets the

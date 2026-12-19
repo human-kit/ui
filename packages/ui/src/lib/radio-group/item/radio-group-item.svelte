@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { forwardHiddenInputFocus, stopHiddenInputClick } from '../../primitives/hidden-input.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import { useRadioGroupContext } from '../root/context.svelte.js';
@@ -70,7 +70,7 @@
 	// prop from it, as it is, for its life.
 	// svelte-ignore state_referenced_locally
 	const state = new RadioItemState(
-		(BROWSER ? props.valueOf() : { ...props, element }) as RadioItemProps,
+		(browser ? props.valueOf() : { ...props, element }) as RadioItemProps,
 		generatedId,
 		useRadioGroupContext()
 	);
@@ -78,11 +78,11 @@
 	setRadioGroupItemContext(state);
 
 	// The client renders the radio without a spread (see `syncRest`); the server renders the same
-	// attributes with one. `BROWSER` is a constant of the build, read here so that a bundler drops
+	// attributes with one. `browser` is a constant of the build, read here so that a bundler drops
 	// the server copy; `sync` sets the tab stop and `aria-checked` of the client element. Both
 	// snippets take the state as their argument, so Svelte makes them once for every radio, not
 	// once per radio.
-	const render = BROWSER ? clientRadio : serverRadio;
+	const render = browser ? clientRadio : serverRadio;
 </script>
 
 {#snippet clientRadio(state: RadioItemState)}

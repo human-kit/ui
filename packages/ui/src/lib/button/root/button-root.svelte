@@ -330,7 +330,7 @@
 
 <script lang="ts">
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 
 	type ButtonRootProps = Omit<
 		HTMLButtonAttributes,
@@ -382,10 +382,10 @@
 	const button = new ButtonState(props.valueOf() as ButtonProps, generatedId);
 
 	// The client renders the button without a spread (see `syncRest`); the server renders the
-	// same attributes with one. `BROWSER` is a constant of the build, read here rather than
+	// same attributes with one. `browser` is a constant of the build, read here rather than
 	// through another module so that a bundler can drop the server copy. Both snippets take the
 	// state as their argument, so Svelte makes them once for every button, not once per button.
-	const render = BROWSER ? clientButton : serverButton;
+	const render = browser ? clientButton : serverButton;
 </script>
 
 {#snippet clientButton(button: ButtonState)}

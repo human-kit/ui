@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { useToastContext } from '../root/context.js';
 	import type { ToastContentProps } from '../types.js';
 
@@ -36,7 +36,7 @@
 			'data-priority': ctx.toast.priority
 		})
 	);
-	const render = BROWSER ? clientContent : serverDiv;
+	const render = browser ? clientContent : serverDiv;
 </script>
 
 {#snippet clientContent(part: ToastPart)}

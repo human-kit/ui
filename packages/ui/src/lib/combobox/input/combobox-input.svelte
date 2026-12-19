@@ -40,7 +40,7 @@
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { getComboBoxTagDomId, useComboBoxContext } from '../root/context.js';
 	import {
@@ -253,8 +253,8 @@
 
 	const invalidValue = () => Boolean(invalid || isAriaInvalidValue(ariaInvalidProp));
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? inputClient : inputServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? inputClient : inputServer;
 </script>
 
 <!--
