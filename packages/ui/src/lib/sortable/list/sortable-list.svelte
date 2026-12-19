@@ -49,7 +49,6 @@
 	let count = $state(0);
 	/** The item the user was on. */
 	let activeItemId: SortableKey | null = null;
-	let tabStopId: SortableKey | null = $state(null);
 	let tabStop: SortableItemPart | null = null;
 
 	$effect(() => {
@@ -105,24 +104,15 @@
 
 	/** The tab stop: the item the user was on, or the first item. */
 	function syncTabStop() {
-		let next = activeItemId !== null && registered.has(activeItemId) ? activeItemId : null;
-		if (next === null) {
-			for (const key of registered.keys()) {
-				next = key;
-				break;
-			}
-		}
-		const item = next === null ? null : (registered.get(next) ?? null);
-		tabStopId = next;
+		const item =
+			(activeItemId !== null && registered.get(activeItemId)) ||
+			registered.values().next().value ||
+			null;
 		if (item === tabStop) return;
 		tabStop?.setTabStop(false);
 		item?.setTabStop(true);
 		tabStop = item;
 	}
-
-	// What the last item was, for the guess of the next one.
-	let lastItem: SortableItemPart | null = null;
-	let lastWasSource = true;
 
 	const registration: SortableListPart = {
 		get id() {
@@ -188,30 +178,19 @@
 		get isDisabled() {
 			return disabled;
 		},
-		get activeItemId() {
-			return tabStopId;
-		},
 		registerItem(item) {
 			registered.set(item.id, item);
 			count = registered.size;
 			syncTabStop();
 			root.syncItem(item);
 			return () => {
-				if (lastItem === item) {
-					lastWasSource = item.isSource();
-					lastItem = null;
-				}
 				if (registered.get(item.id) !== item) return;
 				registered.delete(item.id);
 				count = registered.size;
 				syncTabStop();
 			};
 		},
-		guessSource(item) {
-			if (lastItem) lastWasSource = lastItem.isSource();
-			lastItem = item;
-			return lastWasSource;
-		},
+		guessSource: true,
 		setActiveItem
 	};
 

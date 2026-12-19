@@ -244,8 +244,6 @@ export type SortableItemPart = SortableItemRegistration & {
 	/** Writes what the item shows of the drag: `ITEM_*` bits, and its shift in pixels. */
 	setDrag: (bits: number, shift: number) => void;
 	setTabStop: (tabStop: boolean) => void;
-	/** Whether the item starts the drag itself: it has no handle. */
-	isSource: () => boolean;
 };
 
 /** A `Sortable.List`, as the root knows it. Internal. */
@@ -265,14 +263,13 @@ export type SortableListContext = {
 	readonly id: SortableKey;
 	readonly orientation: SortableOrientation;
 	readonly isDisabled: boolean;
-	/** The id of the item that is the tab stop of the list. */
-	readonly activeItemId: SortableKey | null;
 	registerItem: (item: SortableItemPart) => () => void;
 	/**
-	 * Whether a new item is the source of its drag, before its content renders: what the item
-	 * before it was. A wrong guess costs one more write of the attributes of the item.
+	 * Whether a new item is the source of its drag, before its content renders: what the last
+	 * item was. The items write it. A wrong guess costs one more write of the attributes of the
+	 * item.
 	 */
-	guessSource: (item: SortableItemPart) => boolean;
+	guessSource: boolean;
 	setActiveItem: (id: SortableKey) => void;
 };
 

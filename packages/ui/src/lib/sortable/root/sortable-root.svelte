@@ -765,7 +765,7 @@
 		win.addEventListener('pointercancel', handlePointerCancel, true);
 		win.addEventListener('keydown', handleSessionKeyDown, true);
 		win.addEventListener('blur', handleWindowBlur);
-		win.addEventListener('resize', handleResize);
+		win.addEventListener('resize', wakeScroll);
 		// A press must not select the text near the item, open the menu of a long press, or start
 		// the native drag of a link or an image in the item.
 		win.document.addEventListener('selectstart', preventDefault, true);
@@ -811,7 +811,7 @@
 		}
 		if (event.cancelable) event.preventDefault();
 		// Before the writes of this move, thus the rects it reads need no new layout.
-		wakeScroll(current);
+		wakeScroll();
 		updatePointerTarget();
 		paint();
 	}
@@ -839,7 +839,7 @@
 		// The overlay starts where the user sees the item, also while an animation of your own
 		// still moves it.
 		current.sourceStart = current.itemElement?.getBoundingClientRect() ?? itemRect;
-		wakeScroll(current);
+		wakeScroll();
 		updatePointerTarget();
 		paintOverlaySize();
 		paint();
@@ -1111,14 +1111,11 @@
 	}
 
 	/** Starts the frames when the item is near an edge that can scroll. */
-	function wakeScroll(current: PointerSession) {
-		if (!autoScroll || !current.active || current.frame !== 0) return;
+	function wakeScroll() {
+		const current = session;
+		if (!autoScroll || !current?.active || current.frame !== 0) return;
 		const view = current.source.ownerDocument.defaultView;
 		if (view && nearScrollEdge(current, scrollPoint(current, view), view)) requestFrame(current);
-	}
-
-	function handleResize() {
-		if (session) wakeScroll(session);
 	}
 
 	function scrollElement(node: Element, point: SortablePoint, view: Window): boolean {
@@ -1303,7 +1300,7 @@
 		win.removeEventListener('pointercancel', handlePointerCancel, true);
 		win.removeEventListener('keydown', handleSessionKeyDown, true);
 		win.removeEventListener('blur', handleWindowBlur);
-		win.removeEventListener('resize', handleResize);
+		win.removeEventListener('resize', wakeScroll);
 		doc.removeEventListener('selectstart', preventDefault, true);
 		doc.removeEventListener('contextmenu', preventDefault, true);
 		doc.removeEventListener('dragstart', preventDefault, true);

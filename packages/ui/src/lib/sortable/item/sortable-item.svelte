@@ -118,21 +118,20 @@
 		},
 		setTabStop(tabStop) {
 			bits = tabStop ? bits | TAB_STOP : bits & ~TAB_STOP;
-		},
-		isSource: () => handleRef === null
+		}
 	};
 
 	// Whether the item starts the drag itself: it has no handle. The handle registers after the
-	// attributes of the item render, thus the item guesses from the item before it. A right guess
+	// attributes of the item render, thus the item guesses from the last item. A right guess
 	// writes these attributes one time. The server renders the item again instead.
-	let isSource = $state(browser ? list.guessSource(item) : true);
+	let isSource = $state(!browser || list.guessSource);
 
 	/** After the content rendered: the item knows whether it has a handle. */
 	function settle(): number | undefined {
 		// On the server the attributes of the item are out already: render it again.
 		if (!browser) return handleRef === null ? undefined : 1;
-		// A wrong guess of a handle.
-		if (handleRef === null) isSource = true;
+		// A wrong guess of a handle, and the guess of the next item.
+		if ((list.guessSource = handleRef === null)) isSource = true;
 		return undefined;
 	}
 
