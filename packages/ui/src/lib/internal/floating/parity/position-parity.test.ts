@@ -6,7 +6,9 @@ import { page } from 'vitest/browser';
 import { PLACEMENTS, random } from './harness.js';
 import { counter, expectParity, sampled, scenes, VIEWPORT, type Case } from './scenes.js';
 
-describe('floating position parity', () => {
+// The cases of a test run in one browser task. Firefox and WebKit take about twice as long as
+// Chromium for the 2,592 cases of the full matrix, which is more than the default limit.
+describe('floating position parity', { timeout: 120_000 }, () => {
 	beforeAll(async () => {
 		await page.viewport(VIEWPORT.width, VIEWPORT.height);
 	});
