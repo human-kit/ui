@@ -381,15 +381,15 @@
 	// svelte-ignore state_referenced_locally
 	let entered = !treeMounted;
 
-	function rowTransition(element: Element, params: undefined): TransitionConfig {
+	function rowTransition(element: Element): TransitionConfig {
 		if (!itemTransition) return {};
 		const id = String(nodeId);
 		if (!tree.getVisibleNodes().some((visible) => String(visible.id) === id)) {
-			return itemTransition(element, params, { direction: 'out' });
+			return itemTransition(element, undefined, { direction: 'out' });
 		}
 		if (entered) return {};
 		entered = true;
-		return itemTransition(element, params, { direction: 'in' });
+		return itemTransition(element, undefined, { direction: 'in' });
 	}
 </script>
 
