@@ -69,7 +69,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useListBoxContext } from '../root/context.js';
 	import { onMount, untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import {
@@ -662,8 +662,8 @@
 		}
 	}
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? itemClient : itemServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? itemClient : itemServer;
 </script>
 
 {#snippet itemClient()}

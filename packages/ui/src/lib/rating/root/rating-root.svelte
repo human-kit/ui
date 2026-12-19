@@ -1,5 +1,4 @@
 <script lang="ts" module>
-	import { BROWSER } from 'esm-env';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { syncedContent } from '../../primitives/synced-content.svelte.js';
 	import { serverDiv } from '../../primitives/server-element.svelte';
@@ -62,7 +61,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
 		RATING_LABEL,
@@ -787,8 +786,8 @@
 			'aria-orientation': isRadioGroup ? undefined : 'horizontal',
 			// As Svelte renders a `class`: no attribute on the client for an empty class, and an
 			// empty one on the server. The client sets the style itself (see `sync`).
-			class: className || (BROWSER ? undefined : ''),
-			style: BROWSER ? undefined : inlineStyle,
+			class: className || (browser ? undefined : ''),
+			style: browser ? undefined : inlineStyle,
 			'data-rating-root': 'true',
 			'data-disabled': disabled || undefined,
 			'data-readonly': readonly || undefined,
@@ -803,7 +802,7 @@
 
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
-	const render = BROWSER ? clientRoot : serverDiv;
+	const render = browser ? clientRoot : serverDiv;
 </script>
 
 <!-- The role is a radio group, or a slider at a precision below 1. The slider is the one tab

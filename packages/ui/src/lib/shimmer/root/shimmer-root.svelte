@@ -132,7 +132,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import type { ShimmerRootProps } from '../types.js';
 	import { setShimmerContext } from './context.js';
@@ -157,7 +157,7 @@
 	const shimmer = new ShimmerState(own, (node) => writeBindable(own, 'element', node));
 	setShimmerContext(shimmer);
 
-	if (BROWSER) {
+	if (browser) {
 		// The media query of the user, followed until the root goes away.
 		const query =
 			typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -178,7 +178,7 @@
 
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
-	const render = BROWSER ? clientRoot : serverSpan;
+	const render = browser ? clientRoot : serverSpan;
 </script>
 
 {#snippet clientRoot(state: ShimmerState)}

@@ -25,7 +25,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { serverRest } from '../../primitives/rest-props.svelte.js';
@@ -101,12 +101,12 @@
 	}
 
 	// The client renders the element without a spread, a binding or a block for the children
-	// (see `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build,
+	// (see `ElementPart`); the server renders a spread. `browser` is a constant of the build,
 	// read here so that a bundler drops the server copy.
 	const host = new ElementPart(own, OWN_PROPS, undefined, (node) =>
 		writeBindable(own, 'element', node)
 	);
-	const render = BROWSER ? partClient : partServer;
+	const render = browser ? partClient : partServer;
 </script>
 
 {#snippet partClient()}

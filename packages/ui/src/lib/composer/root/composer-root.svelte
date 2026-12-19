@@ -47,16 +47,23 @@
 			onValueChange: (next) => {
 				value = next;
 				onValueChange?.(next);
+				// Read back: a parent `$state` gives a proxy of `next`, not `next`. Compared with
+				// the proxy, the effect below knows its own write with no warning and no parse.
+				written = untrack(() => value);
 			}
 		}))
 	);
 	context = composer;
 
+	// The value as the parent gave it back, the last time the composer wrote it or read it.
+	let written: unknown = untrack(() => value);
+
 	// A parent that passes `value` drives the document. The composer skips the value that it
 	// wrote itself.
 	$effect.pre(() => {
 		const next = value;
-		if (next === undefined) return;
+		if (next === undefined || next === written) return;
+		written = next;
 		untrack(() => composer.setValue(next));
 	});
 

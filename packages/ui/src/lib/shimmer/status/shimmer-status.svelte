@@ -101,7 +101,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import type { ShimmerStatusProps } from '../types.js';
 	import { useShimmerContext } from '../root/context.js';
@@ -122,7 +122,7 @@
 	const own = props.valueOf() as Record<string | symbol, unknown>;
 	const part = new StatusPart(own, shimmer, (node) => writeBindable(own, 'element', node));
 
-	if (BROWSER) {
+	if (browser) {
 		// A new run starts from the first label.
 		let running = untrack(() => shimmer.active);
 		$effect(() => {
@@ -140,7 +140,7 @@
 	}
 
 	// svelte-ignore state_referenced_locally
-	const render = BROWSER ? clientStatus : props.children ? serverSpan : serverText;
+	const render = browser ? clientStatus : props.children ? serverSpan : serverText;
 </script>
 
 <!-- The text alone in the element: on the client, `hostContent` takes it as its anchor. -->

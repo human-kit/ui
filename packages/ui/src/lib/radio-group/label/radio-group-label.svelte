@@ -56,7 +56,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import type { RadioGroupLabelProps } from '../types.js';
 	import { getRadioGroupContext } from '../root/context.svelte.js';
@@ -84,7 +84,7 @@
 
 	// The client renders the label without a spread (see `syncRest`); the server renders the same
 	// attributes with one.
-	const render = BROWSER ? clientLabel : serverLabel;
+	const render = browser ? clientLabel : serverLabel;
 </script>
 
 {#snippet clientLabel(label: LabelPart)}

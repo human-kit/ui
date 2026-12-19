@@ -141,7 +141,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
@@ -591,7 +591,7 @@
 	setNumberFieldContext(numberFieldContext);
 
 	// The client renders the root without a spread or a binding (see `ElementPart`); the server
-	// renders a spread. `BROWSER` is a constant of the build, read here so that a bundler drops
+	// renders a spread. `browser` is a constant of the build, read here so that a bundler drops
 	// the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new RootPart(
@@ -602,7 +602,7 @@
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
 	// a call in an attribute with a derived of its own, one more per instance.
-	const render = BROWSER ? rootClient : rootServer;
+	const render = browser ? rootClient : rootServer;
 </script>
 
 {#snippet rootClient()}

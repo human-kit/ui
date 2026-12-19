@@ -109,7 +109,6 @@
 
 <script lang="ts">
 	import type { AvatarImageProps } from '../types.js';
-	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
 	import { useAvatarContext } from '../root/context.js';
 	import { writeBindable } from '../../primitives/bindable.js';
@@ -133,7 +132,7 @@
 	const own = props.valueOf() as Record<string | symbol, unknown>;
 	const part = new ImagePart(own, avatar, (node) => writeBindable(own, 'element', node));
 	// A client build drops the server copy.
-	const renderImage = BROWSER ? clientImage : serverImage;
+	const renderImage = browser ? clientImage : serverImage;
 
 	// The fallback takes the name of the image, thus a failed image is not a nameless avatar. The
 	// root reads it through this getter, set during setup, thus the fallback has its name on its

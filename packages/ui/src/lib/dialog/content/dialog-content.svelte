@@ -16,7 +16,6 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onMount, onDestroy } from 'svelte';
-	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { focusTrap } from '../../primitives/focus-trap.js';
@@ -178,7 +177,7 @@
 
 	// The client renders the panel without a spread; the server renders it with one. A client
 	// build drops the server copy.
-	const render = BROWSER ? clientDialog : serverDialog;
+	const render = browser ? clientDialog : serverDialog;
 </script>
 
 <!--

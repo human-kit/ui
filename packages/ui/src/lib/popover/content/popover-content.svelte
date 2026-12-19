@@ -21,7 +21,6 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy } from 'svelte';
-	import { BROWSER } from 'esm-env';
 	import { browser } from '../../internal/environment.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
@@ -432,8 +431,8 @@
 		}
 	);
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const panel = BROWSER ? panelClient : panelServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const panel = browser ? panelClient : panelServer;
 </script>
 
 {#if presence.isMounted}

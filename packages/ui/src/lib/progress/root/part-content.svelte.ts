@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import { BROWSER } from 'esm-env';
+import { browser } from '../../internal/environment.js';
 import { hostContent } from '../../primitives/content-host.svelte.js';
 import type { ProgressPart } from './part.js';
 
@@ -21,6 +21,6 @@ function partContentClient(anchor: ChildNode, getPart: () => ProgressPart) {
 }
 
 /** See `partContentClient`. Typed as a snippet, so that `{@render}` takes it. */
-export const partContent = (BROWSER ? partContentClient : hostContent) as unknown as Snippet<
+export const partContent = (browser ? partContentClient : hostContent) as unknown as Snippet<
 	[ProgressPart]
 >;

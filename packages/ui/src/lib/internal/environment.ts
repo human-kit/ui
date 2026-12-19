@@ -1,10 +1,19 @@
+import { browser } from '#env';
+
 type ImportMetaWithEnv = ImportMeta & {
 	readonly env?: {
 		readonly DEV?: boolean;
 	};
 };
 
-export const browser = typeof window !== 'undefined' && typeof document !== 'undefined';
+/**
+ * Whether the code runs in a browser.
+ *
+ * The package `imports` map picks the module by export condition, as `esm-env` did. A browser
+ * build gets the literal `true` and a server build the literal `false`, so a bundler drops the
+ * variant it does not need. With no condition the module checks `window` at run time.
+ */
+export { browser };
 export const dev = (import.meta as ImportMetaWithEnv).env?.DEV ?? false;
 /**
  * Whether the platform uses Cmd where the rest use Ctrl.

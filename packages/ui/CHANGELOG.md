@@ -1,5 +1,28 @@
 # @human-kit/ui
 
+## 1.22.2
+
+### Patch Changes
+
+- [#277](https://github.com/human-kit/ui/pull/277) [`9b20a3e`](https://github.com/human-kit/ui/commit/9b20a3e31d370b91e7ca5a4905d27ab09b55ff70) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(accordion, collapsible, reasoning, tree): start the open and the close of one interaction in the same frame, and reverse an interrupted transition from where it is
+
+  - `Accordion.Panel`, `Collapsible.Panel` and the `Reasoning` panels started to open two frames after the click, and started to close with the click. In an accordion with one open item, the list lost about 17px for those frames and the page below moved. The two panels now start in the frame of the click. With the same duration and easing, the height of the list stays constant.
+  - A panel that opens again in the middle of its close goes back from the height it has. Before, the close continued for two frames. A close in those two frames hid the panel with no transition.
+  - `Tree.Root`: a branch that changes again in the middle of its `itemTransition` goes back from where it is, in the time that is left. Before, its rows jumped to 0 or to their full height and started again. `itemTransition` is now one transition that Svelte can reverse. It gets `direction: 'in'` or `'out'` as before.
+  - Many toggles in a short time end in the correct state. The panel or the rows stay in the DOM until the last close ends.
+
+## 1.22.1
+
+### Patch Changes
+
+- [#273](https://github.com/human-kit/ui/pull/273) [`9650858`](https://github.com/human-kit/ui/commit/9650858aec6ab2a67a84dd4d40565c26f42db1cb) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(composer): accept a plain `$state` as the bound value with no proxy warning, link the text of a whole-document selection, and keep the text typed into the server element before the editor mounts
+
+  - `Composer.Root` no longer compares a `$state` proxy with its own value by identity. Svelte showed `state_proxy_equality_mismatch` on each keystroke. A plain `$state` now syncs both ways, with no warning and no update loop.
+  - With `Mod+A`, `composer.link.canSet` is `true` when the selection holds text. `setLink` links the text in each block, and skips images, chips and code. Bold, italic and strikethrough apply to a selection with some code, and leave the code as it is.
+  - The server element of `Composer.Content` is editable. When the editor mounts, it keeps the text that the user typed, puts the caret at its end and keeps the focus. A running input method composition ends, and its text stays.
+
+- [#274](https://github.com/human-kit/ui/pull/274) [`7a21925`](https://github.com/human-kit/ui/commit/7a219259d6252008c5ea1f54ec3c061885eaf32f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Remove the `esm-env` dependency. The package now picks its browser flag with a `#env` subpath import and the same export conditions. Browser bundles still drop the server copy of each part, and server bundles drop the browser copy. No API change.
+
 ## 1.22.0
 
 ### Minor Changes

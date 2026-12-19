@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
@@ -67,8 +67,8 @@
 		}
 	};
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? labelClient : labelServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? labelClient : labelServer;
 </script>
 
 {#snippet labelClient()}

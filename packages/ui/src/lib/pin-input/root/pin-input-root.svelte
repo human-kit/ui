@@ -15,9 +15,8 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
 	import { untrack } from 'svelte';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { storeReader } from '../../internal/store-reader.js';
 	import {
 		PIN_INPUT_CHARACTER_LABEL,
@@ -405,8 +404,8 @@
 		}
 	};
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? rootClient : rootServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? rootClient : rootServer;
 </script>
 
 {#snippet rootClient()}

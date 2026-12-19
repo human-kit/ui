@@ -143,7 +143,7 @@
 					"type": "TreeItemTransition",
 					"required": false,
 					"default": null,
-					"description": "The enter transition and the exit transition of each item row, when a node expands or closes.\nThe default is none."
+					"description": "The enter transition and the exit transition of each item row, when a node expands or closes.\nThe default is none. When the tree itself is removed, its rows do not play the exit.\nA node that changes again in the middle of the transition goes back from where it is."
 				},
 				{
 					"name": "virtualizer",

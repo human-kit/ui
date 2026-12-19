@@ -18,7 +18,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
@@ -52,7 +52,7 @@
 	}
 
 	// The client renders the group without a spread or a block for the children (see
-	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `browser` is a constant of the build, read here
 	// so that a bundler drops the server copy.
 	// A getter rather than a call in the template, which Svelte memoizes with a derived of its own.
 	const group = {
@@ -65,7 +65,7 @@
 	const host = new ElementPart(restProps, OWN_PROPS, undefined, undefined, () => children);
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
 	// a call in an attribute with a derived of its own, one more per instance.
-	const render = BROWSER ? groupClient : groupServer;
+	const render = browser ? groupClient : groupServer;
 </script>
 
 {#snippet groupClient()}

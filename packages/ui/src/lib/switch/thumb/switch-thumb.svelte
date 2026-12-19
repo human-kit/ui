@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { useSwitchContext } from '../root/context.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import { SwitchThumbState } from '../root/switch-state.svelte.js';
@@ -23,7 +23,7 @@
 
 	// The client renders the thumb without a spread (see `syncRest`); the server renders the same
 	// attributes with one.
-	const render = BROWSER ? clientThumb : serverThumb;
+	const render = browser ? clientThumb : serverThumb;
 </script>
 
 {#snippet clientThumb(thumb: SwitchThumbState)}

@@ -16,7 +16,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { useTabsContext } from '../root/context.svelte.js';
@@ -63,7 +63,7 @@
 	const content = $derived(selected || forceMount ? children : undefined);
 
 	// The client renders the panel without a spread, a binding or a block for its content (see
-	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `browser` is a constant of the build, read here
 	// so that a bundler drops the server copy.
 	// svelte-ignore state_referenced_locally
 	const host = new ElementPart(
@@ -73,7 +73,7 @@
 		(node) => (element = node as HTMLDivElement | null),
 		() => content
 	);
-	const render = BROWSER ? panelClient : panelServer;
+	const render = browser ? panelClient : panelServer;
 </script>
 
 {#snippet panelClient()}

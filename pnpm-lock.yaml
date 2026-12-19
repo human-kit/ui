@@ -199,9 +199,6 @@ importers:
 
   packages/ui:
     dependencies:
-      esm-env:
-        specifier: ^1.2.2
-        version: 1.2.2
       prosemirror-commands:
         specifier: ^1.7.2
         version: 1.7.2

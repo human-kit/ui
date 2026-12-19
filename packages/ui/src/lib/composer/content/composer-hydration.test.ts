@@ -1,8 +1,9 @@
 import { flushSync, hydrate, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { commands, userEvent } from 'vitest/browser';
+import { cdp, commands, userEvent } from 'vitest/browser';
 import ComposerTest from '../root/composer-test.svelte';
-import type { ComposerContext } from '../root/context.svelte.js';
+import type { ComposerContext, ComposerValue } from '../root/context.svelte.js';
+import { textDoc } from '../../test-utils/composer.js';
 
 const FIXTURE = 'src/lib/composer/root/composer-test.svelte';
 
@@ -89,5 +90,196 @@ describe('Composer.Content, hydrated', () => {
 		await expect.poll(() => context?.view).toBeTruthy();
 		expect(content.innerHTML).toBe(htmlBefore);
 		expect(content.getAttribute('data-empty')).toBe('true');
+	});
+
+	describe('text typed before the editor mounts', () => {
+		async function serverRender(props: Record<string, unknown>) {
+			target = document.createElement('div');
+			target.style.width = '320px';
+			target.innerHTML = await commands.renderOnServer(FIXTURE, props);
+			document.body.append(target);
+			return target.querySelector<HTMLElement>('[data-testid="content"]') as HTMLElement;
+		}
+
+		async function hydrateWith(props: Record<string, unknown>) {
+			let context: ComposerContext | undefined;
+			const changes: ComposerValue[] = [];
+			const warn = vi.spyOn(console, 'warn');
+			const error = vi.spyOn(console, 'error');
+			try {
+				app = hydrate(ComposerTest, {
+					target: target as HTMLElement,
+					props: {
+						...props,
+						onValueChange: (next: ComposerValue) => changes.push(next),
+						onContext: (next: ComposerContext) => (context = next)
+					}
+				});
+				flushSync();
+				expect(warn).not.toHaveBeenCalled();
+				expect(error).not.toHaveBeenCalled();
+			} finally {
+				warn.mockRestore();
+				error.mockRestore();
+			}
+			await expect.poll(() => context?.view).toBeTruthy();
+			return { composer: context as ComposerContext, changes };
+		}
+
+		it('renders an editable element on the server', async () => {
+			const content = await serverRender({ placeholder: 'Write' });
+			expect(content.getAttribute('contenteditable')).toBe('true');
+			target?.remove();
+			const disabled = await serverRender({ disabled: true });
+			expect(disabled.hasAttribute('contenteditable')).toBe(false);
+		});
+
+		it('keeps the text, the caret at its end and the focus', async () => {
+			const content = await serverRender({ placeholder: 'Write' });
+			const before = content.getBoundingClientRect();
+			await userEvent.click(content);
+			await userEvent.keyboard('Hello there');
+			expect(document.activeElement).toBe(content);
+			expect(content.textContent).toBe('Hello there');
+
+			const { composer, changes } = await hydrateWith({ placeholder: 'Write' });
+			expect(composer.view?.dom).toBe(content);
+			expect(composer.value).toEqual(textDoc('Hello there'));
+			expect(changes.at(-1)).toEqual(textDoc('Hello there'));
+			expect(composer.state.selection.head).toBe(composer.state.doc.content.size - 1);
+			expect(document.activeElement).toBe(content);
+			expect(composer.focused).toBe(true);
+			expect(content.getBoundingClientRect().height).toBe(before.height);
+
+			// The typing goes on where it stopped.
+			await userEvent.keyboard('!');
+			expect(composer.text).toBe('Hello there!');
+			// Undo takes the early text back as one change.
+			expect(composer.run('undo')).toBe(true);
+		});
+
+		it('adds to the server value, and keeps the nodes the user did not change', async () => {
+			const start = {
+				type: 'doc',
+				content: [
+					{ type: 'paragraph', content: [{ type: 'text', text: 'One' }] },
+					{
+						type: 'paragraph',
+						content: [{ type: 'text', text: 'Two', marks: [{ type: 'bold' }] }]
+					}
+				]
+			};
+			const content = await serverRender({ defaultValue: start });
+			await userEvent.click(content);
+			const range = document.createRange();
+			range.selectNodeContents(content.querySelector('strong') as HTMLElement);
+			range.collapse(false);
+			getSelection()?.removeAllRanges();
+			getSelection()?.addRange(range);
+			await userEvent.keyboard(' and three');
+
+			const { composer } = await hydrateWith({ defaultValue: start });
+			expect(composer.value).toEqual({
+				type: 'doc',
+				content: [
+					start.content[0],
+					{
+						type: 'paragraph',
+						content: [{ type: 'text', text: 'Two and three', marks: [{ type: 'bold' }] }]
+					}
+				]
+			});
+			expect(document.activeElement).toBe(content);
+		});
+
+		it('keeps new blocks from Enter', async () => {
+			const content = await serverRender({});
+			await userEvent.click(content);
+			await userEvent.keyboard('One{Enter}Two');
+			const { composer } = await hydrateWith({});
+			expect(composer.text).toBe('One\nTwo');
+			expect(composer.state.doc.childCount).toBe(2);
+		});
+
+		it('keeps text typed before a late mount, after the focus left', async () => {
+			const content = await serverRender({ defaultValue: textDoc('Hi') });
+			await userEvent.click(content);
+			await userEvent.keyboard('{End} you');
+			(document.activeElement as HTMLElement).blur();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			const { composer } = await hydrateWith({ defaultValue: textDoc('Hi') });
+			expect(composer.text).toBe('Hi you');
+			expect(document.activeElement).not.toBe(content);
+		});
+
+		/** One input method composition of `text`, then its commit, as a keyboard of Japanese. */
+		async function compose(text: string) {
+			const length = text.length;
+			await cdp().send('Input.imeSetComposition', {
+				text,
+				selectionStart: length,
+				selectionEnd: length
+			});
+			await cdp().send('Input.insertText', { text });
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		}
+
+		it('ends a composition that runs at the mount and keeps its text', async () => {
+			const content = await serverRender({});
+			await userEvent.click(content);
+			await userEvent.keyboard('Hi ');
+			await cdp().send('Input.imeSetComposition', {
+				text: 'にほ',
+				selectionStart: 2,
+				selectionEnd: 2
+			});
+			const ended: string[] = [];
+			content.addEventListener('compositionend', (event) => ended.push(event.data));
+
+			const { composer } = await hydrateWith({});
+			expect(ended).toEqual(['にほ']);
+			expect(composer.text).toBe('Hi にほ');
+			expect(composer.view?.composing).toBe(false);
+			expect(document.activeElement).toBe(content);
+
+			// The next composition writes its text once.
+			await compose('ん');
+			expect(composer.text).toBe('Hi にほん');
+			await userEvent.keyboard('!');
+			expect(composer.text).toBe('Hi にほん!');
+		});
+
+		it('takes a composition after a click on the server element', async () => {
+			const content = await serverRender({});
+			await userEvent.click(content);
+			const { composer } = await hydrateWith({});
+			await compose('ん');
+			expect(composer.text).toBe('ん');
+			// Plain keys go on after the composition.
+			await userEvent.keyboard('c');
+			expect(composer.text).toBe('んc');
+		});
+
+		it('changes nothing when the user only focused the element', async () => {
+			const value = textDoc('Hi');
+			const content = await serverRender({ defaultValue: value });
+			await userEvent.click(content);
+			const { composer, changes } = await hydrateWith({ defaultValue: value });
+			expect(changes).toEqual([]);
+			expect(composer.value).toEqual(value);
+			expect(document.activeElement).toBe(content);
+		});
+
+		it('ignores the server text of a read-only composer', async () => {
+			const content = await serverRender({ readonly: true, defaultValue: textDoc('Hi') });
+			// Not editable on the server: a script edit stands for what the user cannot do.
+			(content.querySelector('p') as HTMLElement).textContent = 'Changed';
+			const { composer, changes } = await hydrateWith({
+				readonly: true,
+				defaultValue: textDoc('Hi')
+			});
+			expect(changes).toEqual([]);
+			expect(composer.text).toBe('Hi');
+		});
 	});
 });

@@ -27,7 +27,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import { serverRest } from '../../primitives/rest-props.svelte.js';
 	import { writeBindable } from '../../primitives/bindable.js';
@@ -92,7 +92,7 @@
 	};
 
 	// The client renders the panel without a spread, a binding or a block for its content (see
-	// `ElementPart`); the server renders a spread. `BROWSER` is a constant of the build, read here
+	// `ElementPart`); the server renders a spread. `browser` is a constant of the build, read here
 	// so that a bundler drops the server copy.
 	const host = new CollapsePanelPart(
 		own,
@@ -105,7 +105,7 @@
 		// away after the exit. A page of closed panels mounts none of it.
 		() => (collapse.mounted ? content : undefined)
 	);
-	const render = BROWSER ? panelClient : panelServer;
+	const render = browser ? panelClient : panelServer;
 </script>
 
 <!--

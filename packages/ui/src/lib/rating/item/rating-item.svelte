@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import type { ContentHost } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
@@ -125,8 +125,8 @@
 				'aria-disabled': radio && ctx.isDisabled ? true : undefined,
 				// As Svelte renders a `class`: no attribute on the client for an empty class, and an
 				// empty one on the server. The client sets the style itself (see `sync`).
-				class: (props.class as string | undefined) || (BROWSER ? undefined : ''),
-				style: BROWSER ? undefined : this.style,
+				class: (props.class as string | undefined) || (browser ? undefined : ''),
+				style: browser ? undefined : this.style,
 				'data-rating-item': 'true',
 				'data-index': this.index,
 				'data-value': value,
@@ -324,7 +324,7 @@
 
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
-	const render = BROWSER ? clientItem : serverItem;
+	const render = browser ? clientItem : serverItem;
 </script>
 
 <!-- The item is a radio in a radio group, and the checker cannot read a role that the context

@@ -54,8 +54,8 @@ describe('Composer SSR', () => {
 		expect(tag).toContain('class="ProseMirror"');
 		expect(tag).toContain('translate="no"');
 		expect(tag).toContain('white-space: pre-wrap');
-		// Not editable until the editor mounts.
-		expect(tag).not.toContain('contenteditable');
+		// Editable before the editor mounts: the editor keeps the text typed into it.
+		expect(tag).toContain('contenteditable="true"');
 		expect(tag).not.toContain('data-empty');
 
 		expect(contentOf(body)).toBe(

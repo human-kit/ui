@@ -1,7 +1,44 @@
 [
 	{
+		"version": "1.22.2",
+		"date": "2026-12-19T17:20:23.592Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 277,
+						"prUrl": "https://github.com/human-kit/ui/pull/277",
+						"html": "<p>fix(accordion, collapsible, reasoning, tree): start the open and the close of one interaction in the same frame, and reverse an interrupted transition from where it is</p>\n<ul>\n<li><code>Accordion.Panel</code>, <code>Collapsible.Panel</code> and the <code>Reasoning</code> panels started to open two frames after the click, and started to close with the click. In an accordion with one open item, the list lost about 17px for those frames and the page below moved. The two panels now start in the frame of the click. With the same duration and easing, the height of the list stays constant.</li>\n<li>A panel that opens again in the middle of its close goes back from the height it has. Before, the close continued for two frames. A close in those two frames hid the panel with no transition.</li>\n<li><code>Tree.Root</code>: a branch that changes again in the middle of its <code>itemTransition</code> goes back from where it is, in the time that is left. Before, its rows jumped to 0 or to their full height and started again. <code>itemTransition</code> is now one transition that Svelte can reverse. It gets <code>direction: 'in'</code> or <code>'out'</code> as before.</li>\n<li>Many toggles in a short time end in the correct state. The panel or the rows stay in the DOM until the last close ends.</li>\n</ul>"
+					}
+				]
+			}
+		]
+	},
+	{
+		"version": "1.22.1",
+		"date": "2026-12-19T12:56:31-03:00",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 273,
+						"prUrl": "https://github.com/human-kit/ui/pull/273",
+						"html": "<p>fix(composer): accept a plain <code>$state</code> as the bound value with no proxy warning, link the text of a whole-document selection, and keep the text typed into the server element before the editor mounts</p>\n<ul>\n<li><code>Composer.Root</code> no longer compares a <code>$state</code> proxy with its own value by identity. Svelte showed <code>state_proxy_equality_mismatch</code> on each keystroke. A plain <code>$state</code> now syncs both ways, with no warning and no update loop.</li>\n<li>With <code>Mod+A</code>, <code>composer.link.canSet</code> is <code>true</code> when the selection holds text. <code>setLink</code> links the text in each block, and skips images, chips and code. Bold, italic and strikethrough apply to a selection with some code, and leave the code as it is.</li>\n<li>The server element of <code>Composer.Content</code> is editable. When the editor mounts, it keeps the text that the user typed, puts the caret at its end and keeps the focus. A running input method composition ends, and its text stays.</li>\n</ul>"
+					},
+					{
+						"pr": 274,
+						"prUrl": "https://github.com/human-kit/ui/pull/274",
+						"html": "<p>Remove the <code>esm-env</code> dependency. The package now picks its browser flag with a <code>#env</code> subpath import and the same export conditions. Browser bundles still drop the server copy of each part, and server bundles drop the browser copy. No API change.</p>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.22.0",
-		"date": "2026-12-18T23:28:01.502Z",
+		"date": "2026-12-18T20:39:09-03:00",
 		"sections": [
 			{
 				"type": "Minor",

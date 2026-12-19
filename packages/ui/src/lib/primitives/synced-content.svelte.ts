@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import { BROWSER } from 'esm-env';
+import { browser } from '../internal/environment.js';
 import { hostContent } from './content-host.svelte.js';
 import type { ElementPart } from './element-part.js';
 
@@ -23,6 +23,6 @@ function syncedContentClient(anchor: ChildNode, getPart: () => ElementPart) {
 }
 
 /** See `syncedContentClient`. Typed as a snippet, so that `{@render}` takes it. */
-export const syncedContent = (BROWSER ? syncedContentClient : hostContent) as unknown as Snippet<
+export const syncedContent = (browser ? syncedContentClient : hostContent) as unknown as Snippet<
 	[ElementPart]
 >;

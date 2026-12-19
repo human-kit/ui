@@ -301,6 +301,8 @@
 	}
 
 	onMount(() => {
+		// The enter of the row, if it has one, started before this (see `rowTransition`).
+		entered = true;
 		tree.confirmChildren(nodeId);
 	});
 
@@ -358,34 +360,36 @@
 		onkeyup: handleKeyUp
 	});
 
-	// Bridges the consumer's `itemTransition` to the row. Both must be `|global` (applied below):
-	// the row element lives in this component while its add/remove happens in the parent's `{#each}`,
-	// and a local transition never fires across that boundary. Split into `in:`/`out:` so the entry
-	// animation can be skipped for rows already present on the tree's initial mount — only branches
-	// expanded/collapsed afterwards animate. (`transition:` can't do this: it always reports
-	// `direction: 'both'`, hiding whether it's an enter or an exit.)
-	function rowEnter(
-		element: Element,
-		params: undefined,
-		options: { direction: 'in' | 'out' | 'both' }
-	): TransitionConfig {
-		if (!itemTransition || !treeMounted) return {};
-		return itemTransition(element, params, options);
-	}
+	// Bridges the consumer's `itemTransition` to the row. It is `|global` (applied below): the row
+	// element lives in this component while its add/remove happens in the parent's `{#each}`, and
+	// a local transition never fires across that boundary.
+	//
+	// One `transition:`, not an `in:` and an `out:`. Svelte reverses only a transition that goes
+	// both ways: a branch that closes in the middle of its expand goes back from where it is, in
+	// the time that is left. Two directives each started from their own end. The row jumped to
+	// 0 or to its full size, and `slide` measured the row in the middle of its motion as its
+	// full size.
+	//
+	// Svelte reports `direction: 'both'`, so the row finds the direction itself:
+	// - The first call of a row made after the tree mounted is its enter. Rows present on the
+	//   initial mount do not animate in.
+	// - A row that the tree takes away (a closed branch, a removed item) is gone from the
+	//   visible nodes: that call is its exit.
+	// - Any other call comes from something around the tree that removes it (a page that
+	//   changes, an `{#if}`). `|global` plays that exit too, and it would hold the old markup on
+	//   screen until it ends, so it does not animate.
+	// svelte-ignore state_referenced_locally
+	let entered = !treeMounted;
 
-	// `|global` also plays the exit when something around the tree removes it (a page that
-	// changes, an `{#if}`), and that exit holds the old markup on screen until it ends. Only a
-	// row that the tree itself takes away animates: a closed branch or a removed item is gone
-	// from the visible nodes, while a tree that is torn down still lists all of its rows.
-	function rowLeave(
-		element: Element,
-		params: undefined,
-		options: { direction: 'in' | 'out' | 'both' }
-	): TransitionConfig {
+	function rowTransition(element: Element): TransitionConfig {
 		if (!itemTransition) return {};
 		const id = String(nodeId);
-		if (tree.getVisibleNodes().some((visible) => String(visible.id) === id)) return {};
-		return itemTransition(element, params, options);
+		if (!tree.getVisibleNodes().some((visible) => String(visible.id) === id)) {
+			return itemTransition(element, undefined, { direction: 'out' });
+		}
+		if (entered) return {};
+		entered = true;
+		return itemTransition(element, undefined, { direction: 'in' });
 	}
 </script>
 
@@ -402,8 +406,7 @@
 		bind:this={elementRef}
 		{...rowAttributes}
 		{...node.domProps ?? {}}
-		in:rowEnter|global
-		out:rowLeave|global
+		transition:rowTransition|global
 	>
 		{@render rowBody()}
 	</div>

@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-	import { BROWSER } from 'esm-env';
+	import { browser } from '../internal/environment.js';
 	import { untrack } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import {
@@ -199,8 +199,8 @@
 		(external as Handler)?.(event);
 	}
 
-	// `BROWSER` is a constant of the build, read here so that a bundler drops the server copy.
-	const render = BROWSER ? inputClient : inputServer;
+	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
+	const render = browser ? inputClient : inputServer;
 </script>
 
 {#snippet inputClient()}
