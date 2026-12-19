@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import type { Channel } from '../internal/channel.js';
-	import { shownPoints } from '../internal/lazy.js';
+	import { shownPoints, type ShownPoints } from '../internal/lazy.js';
 	import { layout, layoutPath } from '../internal/path.js';
 	import { groupRows } from '../internal/series.js';
 	import {
@@ -52,57 +52,52 @@
 					y: groups.flatMap((s) => s.points.map((p) => p.y))
 				})
 			: undefined,
-		anchor(si, i) {
-			const { x, y } = layouts[si];
-			return [x[i], y[i]];
-		},
 		places: (si) => layouts[si]
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	// In a chart that starts in the browser, the series wait for the margins to settle.
+	const drawn = $derived(ctx.settled ? groups : []);
+	const memo: ShownPoints = new Map();
 </script>
 
-{#if ctx.settled}
-	<g class={className} data-mark="line">
-		{#each groups as s, si (s.name)}
-			<!-- A long series with hidden points has an element only for the points in use. -->
-			{@const shown = shownPoints(pointState, prefix, si, s as ChartSeries, r)}
-			<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-				<path
-					d={layoutPath(layouts[si], s.breaks)}
-					fill="none"
-					stroke="currentColor"
-					aria-hidden="true"
-					data-line=""
+<g class={className} data-mark="line">
+	{#each drawn as s, si (s.name)}
+		<!-- A long series with hidden points has an element only for the points in use. -->
+		{@const shown = shownPoints(pointState, prefix, si, s as ChartSeries, r, memo)}
+		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
+			<path
+				d={layoutPath(layouts[si], s.breaks)}
+				fill="none"
+				stroke="currentColor"
+				aria-hidden="true"
+				data-line=""
+			/>
+			{#each shown as i (s.points[i].key)}
+				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<circle
+					cx={layouts[si].rx[i]}
+					cy={layouts[si].ry[i]}
+					{r}
+					fill="currentColor"
+					data-point=""
+					id="{prefix}-{si}-{i}"
+					role="img"
+					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+					aria-label={pointState.label(registration.id, s.points[i] as ChartPoint)}
+					aria-current={pointState.selected.key === s.points[i].key &&
+					pointState.selected.series === s.name
+						? 'true'
+						: undefined}
+					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+					data-selected={pointState.selected.key === s.points[i].key &&
+					pointState.selected.series === s.name
+						? 'true'
+						: undefined}
 				/>
-				{#each shown as i (s.points[i].key)}
-					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<circle
-						cx={layouts[si].rx[i]}
-						cy={layouts[si].ry[i]}
-						{r}
-						fill="currentColor"
-						data-point=""
-						id="{prefix}-{si}-{i}"
-						role="img"
-						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-						aria-label={pointState.label(registration.id, s.points[i] as ChartPoint)}
-						aria-current={pointState.selected.key === s.points[i].key &&
-						pointState.selected.series === s.name
-							? 'true'
-							: undefined}
-						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
-							? 'true'
-							: undefined}
-						data-selected={pointState.selected.key === s.points[i].key &&
-						pointState.selected.series === s.name
-							? 'true'
-							: undefined}
-					/>
-				{/each}
-			</g>
-		{/each}
-	</g>
-{/if}
+			{/each}
+		</g>
+	{/each}
+</g>

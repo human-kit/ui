@@ -90,6 +90,8 @@
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	// In a chart that starts in the browser, the series wait for the margins to settle.
+	const drawn = $derived(ctx.settled ? groups : []);
 	// The names of the points, made in one pass: a call in the markup makes a signal for each point.
 	const names = $derived(
 		groups.map((s) => s.points.map((p) => pointState.label(registration.id, p as ChartPoint)))
@@ -98,14 +100,17 @@
 	const bandScale = $derived(horizontal ? ctx.yScale : ctx.xScale);
 	const valueScale = $derived(horizontal ? ctx.xScale : ctx.yScale);
 
-	$effect(() => {
-		if (dev && groups.length && bandScale.bandwidth === 0) {
-			const axis = horizontal ? 'y' : 'x';
-			console.warn(
-				`Chart.Bar: the ${axis} scale has no bands. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${axis}Scale={{ type: scaleBand }}\`.`
-			);
-		}
-	});
+	// The warning is for development: a build for production has no effect for it.
+	if (dev) {
+		$effect(() => {
+			if (groups.length && bandScale.bandwidth === 0) {
+				const axis = horizontal ? 'y' : 'x';
+				console.warn(
+					`Chart.Bar: the ${axis} scale has no bands. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${axis}Scale={{ type: scaleBand }}\`.`
+				);
+			}
+		});
+	}
 
 	// The rounded end and the value label are for the end of a bar. In a stack, only the last bar
 	// has that end, thus a stack keeps square bars and no labels.
@@ -235,90 +240,88 @@
 	});
 </script>
 
-{#if ctx.settled}
-	<g
-		class={className}
-		data-mark="bar"
-		data-layout={layout}
-		data-orientation={horizontal ? 'horizontal' : 'vertical'}
-	>
-		{#each groups as s, si (s.name)}
-			<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-				<!-- One test of the shape for the series, not one for each bar. -->
-				{#if rounded}
-					{#each s.points as p, i (p.key)}
-						<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-						<path
-							d={barPath(bars[si][i].box, p)}
-							fill="currentColor"
-							data-point=""
-							data-bar=""
-							data-negative={bars[si][i].negative ? 'true' : undefined}
-							id="{prefix}-{si}-{i}"
-							role="img"
-							tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-							aria-label={names[si][i]}
-							aria-current={pointState.selected.key === p.key &&
-							pointState.selected.series === p.series
-								? 'true'
-								: undefined}
-							data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-							data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
-								? 'true'
-								: undefined}
-							data-selected={pointState.selected.key === p.key &&
-							pointState.selected.series === p.series
-								? 'true'
-								: undefined}
-						/>
-					{/each}
-				{:else}
-					{#each s.points as p, i (p.key)}
-						<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-						<rect
-							x={bars[si][i].box.x}
-							y={bars[si][i].box.y}
-							width={bars[si][i].box.width}
-							height={bars[si][i].box.height}
-							fill="currentColor"
-							data-point=""
-							data-bar=""
-							data-negative={bars[si][i].negative ? 'true' : undefined}
-							id="{prefix}-{si}-{i}"
-							role="img"
-							tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-							aria-label={names[si][i]}
-							aria-current={pointState.selected.key === p.key &&
-							pointState.selected.series === p.series
-								? 'true'
-								: undefined}
-							data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-							data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
-								? 'true'
-								: undefined}
-							data-selected={pointState.selected.key === p.key &&
-							pointState.selected.series === p.series
-								? 'true'
-								: undefined}
-						/>
-					{/each}
-				{/if}
-			</g>
-		{/each}
-		{#if ends && labels}
-			<!-- The names of the bars already say their values: the labels are for the eye only. -->
-			<g bind:this={labelsGroup} aria-hidden="true" data-bar-labels="" fill="currentColor">
-				{#each groups as s, si (s.name)}
-					{#each s.points as p, i (i)}
-						{@const text = labelText(p)}
-						{#if text}
-							<text {...labelPlace(si, i)} data-key="{si}-{i}" data-bar-label="">{text}</text>
-						{/if}
-					{/each}
+<g
+	class={className}
+	data-mark="bar"
+	data-layout={layout}
+	data-orientation={horizontal ? 'horizontal' : 'vertical'}
+>
+	{#each drawn as s, si (s.name)}
+		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
+			<!-- One test of the shape for the series, not one for each bar. -->
+			{#if rounded}
+				{#each s.points as p, i (p.key)}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<path
+						d={barPath(bars[si][i].box, p)}
+						fill="currentColor"
+						data-point=""
+						data-bar=""
+						data-negative={bars[si][i].negative ? 'true' : undefined}
+						id="{prefix}-{si}-{i}"
+						role="img"
+						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+						aria-label={names[si][i]}
+						aria-current={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+							? 'true'
+							: undefined}
+						data-selected={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+					/>
 				{/each}
-			</g>
-		{/if}
-	</g>
-{/if}
+			{:else}
+				{#each s.points as p, i (p.key)}
+					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<rect
+						x={bars[si][i].box.x}
+						y={bars[si][i].box.y}
+						width={bars[si][i].box.width}
+						height={bars[si][i].box.height}
+						fill="currentColor"
+						data-point=""
+						data-bar=""
+						data-negative={bars[si][i].negative ? 'true' : undefined}
+						id="{prefix}-{si}-{i}"
+						role="img"
+						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
+						aria-label={names[si][i]}
+						aria-current={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
+						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
+							? 'true'
+							: undefined}
+						data-selected={pointState.selected.key === p.key &&
+						pointState.selected.series === p.series
+							? 'true'
+							: undefined}
+					/>
+				{/each}
+			{/if}
+		</g>
+	{/each}
+	{#if ends && labels}
+		<!-- The names of the bars already say their values: the labels are for the eye only. -->
+		<g bind:this={labelsGroup} aria-hidden="true" data-bar-labels="" fill="currentColor">
+			{#each drawn as s, si (s.name)}
+				{#each s.points as p, i (i)}
+					{@const text = labelText(p)}
+					{#if text}
+						<text {...labelPlace(si, i)} data-key="{si}-{i}" data-bar-label="">{text}</text>
+					{/if}
+				{/each}
+			{/each}
+		</g>
+	{/if}
+</g>

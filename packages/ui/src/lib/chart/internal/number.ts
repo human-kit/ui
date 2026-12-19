@@ -29,27 +29,27 @@ export function numberFormat(
 		return slow;
 	}
 	return (value) => {
+		let n = Math.abs(value);
 		// The shortest digits that give the number back, as `Intl` uses them.
-		const match = /^(\d+)\.?(\d*)$/.exec(String(Math.abs(value)));
-		if (!match || Object.is(value, -0)) return slow(value);
-		let [, whole, fraction] = match;
+		let [whole, fraction = ''] = String(n).split('.');
 		if (percent) {
-			whole = (whole + fraction.padEnd(2, '0').slice(0, 2)).replace(/^0+(?=\d)/, '');
-			fraction = fraction.slice(2);
+			// A percentage moves the point in the digits: a product has an error in its last digit.
+			n = +`${whole}${(fraction + '00').slice(0, 2)}.${fraction.slice(2)}`;
+			[whole, fraction = ''] = String(n).split('.');
 		}
-		if (fraction.length > max) {
-			// Half of the last digit goes away from zero, in decimal digits and not in binary ones.
-			const length = whole.length + max;
-			let digits = whole + fraction.slice(0, max);
-			if (fraction[max] >= '5') digits = String(BigInt(digits) + 1n).padStart(length, '0');
-			whole = digits.slice(0, digits.length - max);
-			fraction = digits.slice(digits.length - max);
-		}
-		fraction = fraction.replace(/0+$/, '').padEnd(min, '0');
+		// Not for an exponent or a number that is not finite. And not for a 5 as the last digit, in
+		// the first place to drop: only there `toFixed` and `Intl` can differ.
+		if (/\D/.test(whole + fraction) || fraction.slice(max) === '5') return slow(value);
+		// A number with a fraction is small enough: `toFixed` writes its whole part as it is.
+		if (fraction.length > max) [whole, fraction = ''] = n.toFixed(max).split('.');
 		return (
-			(value < 0 ? '-' : '') +
+			// Also for -0, as `Intl` writes it.
+			(1 / value < 0 ? '-' : '') +
 			whole.replace(/\B(?=(\d{3})+$)/g, ',') +
-			(fraction && '.' + fraction) +
+			fraction
+				.replace(/0+$/, '')
+				.padEnd(min, '0')
+				.replace(/^(?=.)/, '.') +
 			(percent ? '%' : '')
 		);
 	};

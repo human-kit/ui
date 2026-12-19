@@ -29,7 +29,7 @@ describe('Chart with axes, started in the browser', () => {
 
 		app = mount(AxisTest, { target, props: {} });
 		// The marks wait for the measure of the axes, and the same flush makes them.
-		expect(target.querySelector('[data-mark]')).toBeNull();
+		expect(target.querySelector('[data-mark] *')).toBeNull();
 		expect(target.querySelector('[data-axis]')).not.toBeNull();
 		flushSync();
 		expect(target.querySelectorAll('[data-point]')).toHaveLength(6);

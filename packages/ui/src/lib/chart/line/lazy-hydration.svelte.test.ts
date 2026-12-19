@@ -1,4 +1,4 @@
-import { flushSync, hydrate, unmount } from 'svelte';
+import { flushSync, hydrate, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 
@@ -37,7 +37,8 @@ describe('Chart: a long line with hidden points, hydrated', () => {
 
 		(fromServer[0] as SVGElement).focus();
 		fromServer[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-		flushSync();
+		// The element of the next point comes with the update, and the focus goes to it after.
+		await tick();
 		expect(document.activeElement?.getAttribute('aria-label')).toBe('1, A, 7');
 	});
 });

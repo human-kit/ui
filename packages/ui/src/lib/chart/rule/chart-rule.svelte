@@ -46,9 +46,12 @@
 	});
 	$effect(() => unregister);
 
-	$effect(() => {
-		if (dev && !text) console.warn(`Chart.Rule: "${label}" has no place on the ${axis} scale.`);
-	});
+	// The warning is for development: a build for production has no effect for it.
+	if (dev) {
+		$effect(() => {
+			if (!text) console.warn(`Chart.Rule: "${label}" has no place on the ${axis} scale.`);
+		});
+	}
 </script>
 
 <!--

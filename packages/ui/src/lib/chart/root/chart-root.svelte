@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-	import { flushSync, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
@@ -111,12 +111,10 @@
 	// a plot without their points. A chart from the markup of a server has its marks already. The
 	// id that Svelte makes in the browser starts with "c".
 	let settled = $state(true);
-	let started = false;
 	let pass = $state(0);
 	let seen: ChartMargin | undefined;
 	$effect(() => {
 		void pass;
-		started = true;
 		if (settled) return;
 		// The effects of the axes run before this one. Look again after their next pass.
 		if (seen === (seen = margin)) settled = true;
@@ -300,72 +298,66 @@
 		})
 	);
 
-	$effect(() => {
-		if (!dev) return;
-		for (const [axis, raw, scale] of [
-			['x', rawX[0], xScale],
-			['y', rawY[0], yScale]
-		] as const) {
-			if (raw instanceof Date && scale.kind !== 'time') {
-				console.warn(
-					`Chart.Root: the ${axis} values are dates, but the ${axis} scale is not a time scale. Import \`scaleTime\` from "@human-kit/ui/chart/scales/time" and give \`${axis}Scale={{ type: scaleTime }}\`.`
-				);
+	// The warnings are for development: a build for production has no effect for them.
+	if (dev) {
+		$effect(() => {
+			for (const [axis, raw, scale] of [
+				['x', rawX[0], xScale],
+				['y', rawY[0], yScale]
+			] as const) {
+				if (raw instanceof Date && scale.kind !== 'time') {
+					console.warn(
+						`Chart.Root: the ${axis} values are dates, but the ${axis} scale is not a time scale. Import \`scaleTime\` from "@human-kit/ui/chart/scales/time" and give \`${axis}Scale={{ type: scaleTime }}\`.`
+					);
+				}
+				if (typeof raw === 'string' && scale.kind !== 'band') {
+					console.warn(
+						`Chart.Root: the ${axis} values are categories, but the ${axis} scale is not a band scale. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${axis}Scale={{ type: scaleBand }}\`.`
+					);
+				}
 			}
-			if (typeof raw === 'string' && scale.kind !== 'band') {
-				console.warn(
-					`Chart.Root: the ${axis} values are categories, but the ${axis} scale is not a band scale. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${axis}Scale={{ type: scaleBand }}\`.`
-				);
-			}
-		}
-	});
-
-	function valueFormatter(
-		scale: Scale,
-		values: number[],
-		categories: readonly string[],
-		format: ValueFormat | undefined
-	) {
-		if (typeof format === 'function') {
-			return (value: number) =>
-				format(
-					scale.kind === 'time'
-						? new Date(value)
-						: scale.kind === 'band'
-							? categories[value]
-							: value
-				);
-		}
-		return scale.valueFormat(values, locale, format);
+		});
 	}
 
 	/**
-	 * Keeps the value of `make` while `inputs` are the same. The range of a scale has no part in
-	 * the format of its values: a change of the margins or of the width keeps the function, thus
-	 * the names of the points are not written again.
+	 * Makes the function that gives the format of the values of a scale, and keeps it while its
+	 * inputs are the same. The range of a scale has no part in the format: a change of the margins
+	 * or of the width keeps the format, thus the names of the points are not written again.
 	 */
-	function kept<V>() {
+	function valueFormatter() {
 		let last: unknown[] = [];
-		let value: V;
-		return (inputs: unknown[], make: () => V) =>
-			inputs.some((input, i) => input !== last[i]) ? ((last = inputs), (value = make())) : value;
+		let kept: (value: number) => string;
+		return (
+			scale: Scale,
+			type: ScaleOptions['type'],
+			values: number[],
+			categories: readonly string[],
+			format: ValueFormat | undefined
+		) => {
+			const inputs = [...scale.domain, type, values, categories, format, locale];
+			if (inputs.some((input, i) => input !== last[i])) {
+				last = inputs;
+				kept =
+					typeof format === 'function'
+						? (value) =>
+								format(
+									scale.kind === 'time'
+										? new Date(value)
+										: scale.kind === 'band'
+											? categories[value]
+											: value
+								)
+						: scale.valueFormat(values, locale, format);
+			}
+			return kept;
+		};
 	}
-	const formatInputs = (
-		scale: Scale,
-		options: ScaleOptions | undefined,
-		values: number[],
-		categories: readonly string[],
-		format: ValueFormat | undefined
-	) => [scale.kind, ...scale.domain, options?.type, values, categories, format, locale];
-	const [keptX, keptY] = [kept<(value: number) => string>(), kept<(value: number) => string>()];
+	const [formatOfX, formatOfY] = [valueFormatter(), valueFormatter()];
 	const xValueFormat = $derived(
-		keptX(formatInputs(xScale, xScaleOptions, xValues, xCategories.names, xFormat), () =>
-			valueFormatter(xScale, xValues, xCategories.names, xFormat)
-		)
+		formatOfX(xScale, xScaleOptions?.type, xValues, xCategories.names, xFormat)
 	);
 	const yValueFormat = $derived(
-		keptY(formatInputs(yScale, yScaleOptions, yValues, yCategories.names, yFormat), () =>
-			valueFormatter(yScale, yValues, yCategories.names, yFormat)
-		)
+		formatOfY(yScale, yScaleOptions?.type, yValues, yCategories.names, yFormat)
 	);
 
 	function makeTicks(
@@ -466,15 +458,11 @@
 			if (!mark) continue;
 			// A mark with many points gives all of their places at once: a move of the pointer
 			// reads each point, and a call and an array for each one is the cost of the move.
-			const places = mark.places?.(entry.series);
+			const at = mark.places?.(entry.series);
 			for (let index = 0; index < entry.points.length; index++) {
-				let d: number;
-				if (places) d = (places.x[index] - px) ** 2 + (places.y[index] - py) ** 2;
-				else if (mark.distance) d = mark.distance(entry.series, index, px, py);
-				else {
-					const anchor = mark.anchor(entry.series, index);
-					d = (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2;
-				}
+				const d = at
+					? (at.x[index] - px) ** 2 + (at.y[index] - py) ** 2
+					: mark.distance!(entry.series, index, px, py);
 				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			}
 		}
@@ -495,38 +483,19 @@
 	// the element is not in the data, the tab stop goes to the same place, or to the first point.
 	let tab: Element | null = null;
 	let hadFocus = false;
-	// The row of the tab stop and its mark, as the last move of the focus left them.
-	let stop: { mark: string; point: ChartPoint } | null = null;
 	$effect.pre(() => {
 		void entries;
 		untrack(() => {
 			tab = activeId ? document.getElementById(activeId) : null;
 			hadFocus = !!focusedId;
-			// A mark that makes elements only for the points in use reads the tab stop to choose
-			// them. Thus the tab stop goes to the new place of its row before the marks update.
-			if (!stop) return;
-			const { mark, point } = stop;
-			for (const entry of entries) {
-				if (entry.mark !== mark || entry.points[0].series !== point.series) continue;
-				const index = entry.points.findIndex((p) => p.key === point.key);
-				if (index < 0) return;
-				activeId = pointId(mark, entry.series, index);
-				if (focusedId) focusedId = activeId;
-			}
 		});
 	});
-	/** Moves the tab stop to the point with the id. */
-	function activate(id: string) {
-		activeId = id;
-		const found = locate(id);
-		stop = found && { mark: found.entry.mark, point: found.entry.points[found.index] };
-	}
 	$effect(() => {
 		void entries;
 		const element = tab && (document.getElementById(tab.id) ?? document.getElementById(tabStopId!));
 		tab = null;
 		if (!element) return;
-		activate(element.id);
+		activeId = element.id;
 		if (hadFocus) {
 			focusedId = element.id;
 			keptFocused.value = pointAt(element.id) as ChartPoint<T> | null;
@@ -574,14 +543,16 @@
 			const entry = entries[next.series];
 			const nextId = pointId(entry.mark, entry.series, next.index);
 			activeId = nextId;
-			// A hidden point gets its element when it gets the tab stop: make it before the focus.
-			if (!document.getElementById(nextId)) flushSync();
-			document.getElementById(nextId)?.focus();
+			const focus = () => document.getElementById(nextId)?.focus();
+			// A hidden point gets its element when it gets the tab stop, in the update that the
+			// line above asks for: the focus goes there after it.
+			if (document.getElementById(nextId)) focus();
+			else queueMicrotask(focus);
 		},
 		onfocusin(event) {
 			const id = targetId(event);
 			if (!id) return;
-			activate(id);
+			activeId = id;
 			focusedId = id;
 			focusVisible = isFocusVisible(event.target as Element);
 			keptFocused.value = pointAt(id) as ChartPoint<T> | null;
@@ -658,7 +629,7 @@
 			const id = `a${reserveCount++}`;
 			reserved.set(id, needs);
 			// A mark that is already made does not wait: to remove it would cost more.
-			if (!started && !markCount && generatedId[0] === 'c') settled = false;
+			if (!markCount && generatedId[0] === 'c') settled = false;
 			// The needs seen in the current pass of updates, and whether they went in a circle. A
 			// pass is all of the updates before the next microtask: a flush of effects.
 			let seen: Partial<ChartMargin>[] | null = null;
@@ -731,7 +702,11 @@
 		pointId,
 		pointAt,
 		locate,
-		anchor: (mark, s, index) => marks.all.get(mark)?.anchor(s, index) ?? null,
+		anchor(id, s, index) {
+			const mark = marks.all.get(id);
+			const at = mark?.places?.(s);
+			return at ? [at.x[index], at.y[index]] : (mark?.anchor?.(s, index) ?? null);
+		},
 		nearest,
 		formatX: (value) => xValueFormat(value),
 		formatY: (value) => yValueFormat(value),

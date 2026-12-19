@@ -62,13 +62,16 @@ export type ChartMark = {
 	 * mark with data or channels of its own, or the tops of a stack.
 	 */
 	extent?: () => ChartExtent;
-	/** The position in pixels where the tooltip of a point points. */
-	anchor: (series: number, index: number) => [number, number];
-	/** The anchors of all of the points of a series, when the mark keeps them in arrays. */
+	/** The position in pixels where the tooltip of a point points, with `distance`. */
+	anchor?: (series: number, index: number) => [number, number];
+	/**
+	 * The anchors of all of the points of a series, for a mark that keeps them in arrays. The
+	 * pointer finds the nearest anchor. A mark gives these, or `anchor` and `distance`.
+	 */
 	places?: (series: number) => { x: ArrayLike<number>; y: ArrayLike<number> };
 	/**
 	 * The squared distance in pixels from a position on the plot to the shape of a point, for a
-	 * mark with points that have an area. Without it, the distance goes to the anchor.
+	 * mark with points that have an area.
 	 */
 	distance?: (series: number, index: number, x: number, y: number) => number;
 	/**
