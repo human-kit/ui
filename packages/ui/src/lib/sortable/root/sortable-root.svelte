@@ -727,6 +727,7 @@
 		win.addEventListener('pointercancel', handlePointerCancel, true);
 		win.addEventListener('keydown', handleSessionKeyDown, true);
 		win.addEventListener('blur', handleWindowBlur);
+		win.addEventListener('resize', handleResize);
 		// A press must not select the text near the item, open the menu of a long press, or start
 		// the native drag of a link or an image in the item.
 		win.document.addEventListener('selectstart', preventDefault, true);
@@ -771,6 +772,8 @@
 			if (!session?.active) return;
 		}
 		if (event.cancelable) event.preventDefault();
+		// Before the writes of this move, thus the rects it reads need no new layout.
+		wakeScroll(current);
 		updatePointerTarget();
 		paint();
 	}
@@ -798,10 +801,10 @@
 		// The overlay starts where the user sees the item, also while an animation of your own
 		// still moves it.
 		current.sourceStart = current.itemElement?.getBoundingClientRect() ?? itemRect;
+		wakeScroll(current);
 		updatePointerTarget();
 		paintOverlaySize();
 		paint();
-		current.frame = requestAnimationFrame(frame);
 	}
 
 	/**
@@ -1046,18 +1049,38 @@
 		}
 	}
 
+	/**
+	 * The frames of a drag run only while the item is near an edge that can scroll, and one time
+	 * after a scroll. A loop that asks for every frame makes the browser hold each move of the
+	 * pointer until the next frame.
+	 */
 	function frame() {
 		const current = session;
 		if (!current?.active) return;
 		current.frame = 0;
-		if (autoScroll) scrollStep(current);
+		const near = autoScroll && scrollStep(current);
 		if (current.dirty) {
 			current.dirty = false;
 			rebase();
 			updatePointerTarget();
 			paint();
 		}
-		current.frame = requestAnimationFrame(frame);
+		if (near) current.frame = requestAnimationFrame(frame);
+	}
+
+	function requestFrame(current: PointerSession) {
+		if (current.active && current.frame === 0) current.frame = requestAnimationFrame(frame);
+	}
+
+	/** Starts the frames when the item is near an edge that can scroll. */
+	function wakeScroll(current: PointerSession) {
+		if (!autoScroll || !current.active || current.frame !== 0) return;
+		const view = current.source.ownerDocument.defaultView;
+		if (view && nearScrollEdge(current, scrollPoint(current, view), view)) requestFrame(current);
+	}
+
+	function handleResize() {
+		if (session) wakeScroll(session);
 	}
 
 	function scrollElement(node: Element, point: SortablePoint, view: Window): boolean {
@@ -1097,31 +1120,38 @@
 	 * Scrolls the nearest container under the center of the item that can scroll toward the edge,
 	 * and the window after it. A container at its end gives the scroll to the next one out.
 	 */
-	function scrollStep(current: PointerSession) {
+	function scrollStep(current: PointerSession): boolean {
 		const doc = current.source.ownerDocument;
 		const view = doc.defaultView;
-		if (!view) return;
-		// The center of the part of the item in the window: an item taller than the window does
-		// not scroll it at once.
-		const rect = getDragRect(current);
-		const point = {
-			x: (Math.max(rect.left, 0) + Math.min(rect.right, view.innerWidth)) / 2,
-			y: (Math.max(rect.top, 0) + Math.min(rect.bottom, view.innerHeight)) / 2
-		};
+		if (!view) return false;
+		const point = scrollPoint(current, view);
 		// Finding the containers under that point is the costly part of a frame: it runs only
 		// with the point in the edge zone of the window or of a container around the lists.
-		if (!nearScrollEdge(current, point, view)) return;
+		if (!nearScrollEdge(current, point, view)) return false;
 		const stack = doc.elementsFromPoint?.(point.x, point.y) ?? [];
 		// The item of the drag can follow the pointer. The containers around it are not the ones
 		// under the point.
 		let node: Element | null =
 			stack.find((candidate) => !current.itemElement?.contains(candidate)) ?? null;
 		for (; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
-			if (scrollElement(node, point, view)) return;
+			if (scrollElement(node, point, view)) return true;
 		}
 		const dy = getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
 		const dx = getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
 		if (dx !== 0 || dy !== 0) view.scrollBy(dx, dy);
+		return true;
+	}
+
+	/**
+	 * The center of the part of the item in the window: an item taller than the window does not
+	 * scroll it at once.
+	 */
+	function scrollPoint(current: PointerSession, view: Window): SortablePoint {
+		const rect = getDragRect(current);
+		return {
+			x: (Math.max(rect.left, 0) + Math.min(rect.right, view.innerWidth)) / 2,
+			y: (Math.max(rect.top, 0) + Math.min(rect.bottom, view.innerHeight)) / 2
+		};
 	}
 
 	function nearScrollEdge(current: PointerSession, point: SortablePoint, view: Window): boolean {
@@ -1163,6 +1193,7 @@
 	function handleScroll() {
 		if (session?.active) {
 			session.dirty = true;
+			requestFrame(session);
 			return;
 		}
 		// A keyboard drag measures its line again after a scroll.
@@ -1234,6 +1265,7 @@
 		win.removeEventListener('pointercancel', handlePointerCancel, true);
 		win.removeEventListener('keydown', handleSessionKeyDown, true);
 		win.removeEventListener('blur', handleWindowBlur);
+		win.removeEventListener('resize', handleResize);
 		doc.removeEventListener('selectstart', preventDefault, true);
 		doc.removeEventListener('contextmenu', preventDefault, true);
 		doc.removeEventListener('dragstart', preventDefault, true);
