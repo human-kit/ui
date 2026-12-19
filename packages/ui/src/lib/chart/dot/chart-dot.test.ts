@@ -21,7 +21,7 @@ describe('Chart.Dot', () => {
 			'B, Weight 2, Speed 5',
 			'B, Weight 4, Speed 32'
 		]);
-		expect(dots()[0].getAttribute('transform')).toBe('translate(75,150)');
+		expect(dots()[0].getAttribute('d')).toMatch(/^M75,150m/);
 		expect(dots().map((dot) => dot.getAttribute('role'))).toEqual(Array(7).fill('img'));
 	});
 

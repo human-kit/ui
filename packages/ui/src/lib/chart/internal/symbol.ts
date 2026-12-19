@@ -43,3 +43,21 @@ export function symbolPath(symbol: ChartSymbol, area: number): string {
 		d += `${i ? 'L' : 'M'}${corners[i]},${corners[i + 1]}`;
 	return d + 'Z';
 }
+
+/**
+ * The same shape with relative commands and no start: `M${x},${y}` before it puts the center at
+ * x,y. A dot that takes its place from a `transform` gets a layer of its own in the browser, and
+ * each change of the page then costs time for each dot.
+ */
+export function symbolAt(symbol: ChartSymbol, area: number): string {
+	if (symbol === 'circle') {
+		const r = round(Math.sqrt(area / Math.PI));
+		return `m${r},0a${r},${r} 0 1 1 ${-2 * r},0a${r},${r} 0 1 1 ${2 * r},0z`;
+	}
+	const scale = Math.sqrt(area);
+	const corners = POLYGONS[symbol].map((value) => round(value * scale));
+	let d = '';
+	for (let i = 0; i < corners.length; i += 2)
+		d += `${i ? 'l' : 'm'}${round(corners[i] - (corners[i - 2] ?? 0))},${round(corners[i + 1] - (corners[i - 1] ?? 0))}`;
+	return d + 'z';
+}

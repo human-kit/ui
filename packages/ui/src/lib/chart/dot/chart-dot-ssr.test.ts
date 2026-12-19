@@ -11,7 +11,7 @@ describe('Chart.Dot SSR', () => {
 		expect(body).toContain('aria-label="B, Weight 2, Speed 5"');
 		expect(body.match(/tabindex="0"/g)).toHaveLength(1);
 		expect(body).toContain('data-symbol="square"');
-		expect(body).toContain('transform="translate(75,150)"');
+		expect(body).toContain(' d="M75,150m');
 		expect(body.match(/<tbody>[\s\S]*<\/tbody>/)![0].match(/<tr/g)).toHaveLength(7);
 	});
 });

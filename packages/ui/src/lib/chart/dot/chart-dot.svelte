@@ -3,7 +3,7 @@
 	import type { Channel } from '../internal/channel.js';
 	import { layout } from '../internal/path.js';
 	import { groupRows } from '../internal/series.js';
-	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
+	import { SYMBOLS, symbolAt, symbolPath } from '../internal/symbol.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -93,7 +93,7 @@
 <g class={className} data-mark="dot">
 	{#each drawn as s, si (s.name)}
 		{@const shape = shapeOf(si)}
-		{@const d = symbolPath(shape, Math.PI * r * r)}
+		{@const d = symbolAt(shape, Math.PI * r * r)}
 		<g
 			role="group"
 			aria-label={s.name || undefined}
@@ -104,8 +104,7 @@
 				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<path
-					{d}
-					transform="translate({layouts[si].rx[i]},{layouts[si].ry[i]})"
+					d="M{layouts[si].rx[i]},{layouts[si].ry[i]}{d}"
 					fill="currentColor"
 					data-point=""
 					id="{prefix}-{si}-{i}"
