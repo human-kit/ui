@@ -245,6 +245,8 @@ describe('Composer.Content, hydrated', () => {
 			// The next composition writes its text once.
 			await compose('ん');
 			expect(composer.text).toBe('Hi にほん');
+			await userEvent.keyboard('!');
+			expect(composer.text).toBe('Hi にほん!');
 		});
 
 		it('takes a composition after a click on the server element', async () => {
@@ -253,6 +255,9 @@ describe('Composer.Content, hydrated', () => {
 			const { composer } = await hydrateWith({});
 			await compose('ん');
 			expect(composer.text).toBe('ん');
+			// Plain keys go on after the composition.
+			await userEvent.keyboard('c');
+			expect(composer.text).toBe('んc');
 		});
 
 		it('changes nothing when the user only focused the element', async () => {
