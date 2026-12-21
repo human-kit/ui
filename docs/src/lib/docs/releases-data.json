@@ -1,7 +1,23 @@
 [
 	{
+		"version": "1.22.3",
+		"date": "2026-12-20T01:19:40.120Z",
+		"sections": [
+			{
+				"type": "Patch",
+				"entries": [
+					{
+						"pr": 279,
+						"prUrl": "https://github.com/human-kit/ui/pull/279",
+						"html": "<p>perf(sortable): less work for each item at mount and during a drag</p>\n<ul>\n<li>The root and the list now write the state of a drag on the items that show it. Before, each <code>Sortable.Item</code> read the drag, the tab stop of its list and the pending focus, and each change ran a check in every item. A list of 200 items mounts in about 25% less time and keeps about 35% less memory.</li>\n<li>A pointer drag asks for an animation frame only while the item is near an edge that can scroll, and one time after a scroll. Before, it asked for every frame, and on a busy page the browser held each pointer move until the next frame. Auto-scroll now starts on the next pointer move, scroll or resize that puts the item near an edge.</li>\n<li>The move that picks an item up finds the target and paints one time, not two. A release at the place of the last move does not find the target again, and a drop reads the rect of the item only when <code>onDragEnd</code> is set.</li>\n<li>No change to the props, to the HTML or to the keyboard and screen reader behaviour. <code>Kanban</code> gets the same gains.</li>\n</ul>"
+					}
+				]
+			}
+		]
+	},
+	{
 		"version": "1.22.2",
-		"date": "2026-12-19T17:20:23.592Z",
+		"date": "2026-12-19T14:32:42-03:00",
 		"sections": [
 			{
 				"type": "Patch",
