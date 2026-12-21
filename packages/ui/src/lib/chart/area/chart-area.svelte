@@ -1,7 +1,6 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import type { Channel } from '../internal/channel.js';
-	import { shownPoints, type ShownPoints } from '../internal/lazy.js';
 	import { groupRows, stackKey } from '../internal/series.js';
 	import { layout, layoutAreaPath, layoutPath } from '../internal/path.js';
 	import { stack } from '../internal/stack.js';
@@ -83,13 +82,14 @@
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 	// In a chart that starts in the browser, the series wait for the margins to settle.
 	const drawn = $derived(ctx.settled ? groups : []);
-	const memo: ShownPoints = new Map();
+	// The names of the points, made in one pass: a call in the markup makes a signal for each point.
+	const names = $derived(
+		groups.map((s) => s.points.map((p) => pointState.label(registration.id, p as ChartPoint)))
+	);
 </script>
 
 <g class={className} data-mark="area" data-stacked={stacked ? 'true' : undefined}>
 	{#each drawn as s, si (s.name)}
-		<!-- A long series with hidden points has an element only for the points in use. -->
-		{@const shown = shownPoints(pointState, prefix, si, s as ChartSeries, r, memo)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
 			<path
 				d={layoutAreaPath(tops[si], bottoms[si], s.breaks)}
@@ -104,7 +104,7 @@
 				aria-hidden="true"
 				data-line=""
 			/>
-			{#each shown as i (s.points[i].key)}
+			{#each s.points as p, i (p.key)}
 				<!-- A point is hidden by default, and it grows when it has the focus. -->
 				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -117,15 +117,13 @@
 					id="{prefix}-{si}-{i}"
 					role="img"
 					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={pointState.label(registration.id, s.points[i] as ChartPoint)}
-					aria-current={pointState.selected.key === s.points[i].key &&
-					pointState.selected.series === s.name
+					aria-label={names[si][i]}
+					aria-current={pointState.selected.key === p.key && pointState.selected.series === s.name
 						? 'true'
 						: undefined}
 					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
 					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === s.points[i].key &&
-					pointState.selected.series === s.name
+					data-selected={pointState.selected.key === p.key && pointState.selected.series === s.name
 						? 'true'
 						: undefined}
 				/>

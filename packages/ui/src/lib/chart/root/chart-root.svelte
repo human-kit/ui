@@ -546,11 +546,7 @@
 			const entry = entries[next.series];
 			const nextId = pointId(entry.mark, entry.series, next.index);
 			activeId = nextId;
-			const focus = () => document.getElementById(nextId)?.focus();
-			// A hidden point gets its element when it gets the tab stop, in the update that the
-			// line above asks for: the focus goes there after it.
-			if (document.getElementById(nextId)) focus();
-			else queueMicrotask(focus);
+			document.getElementById(nextId)?.focus();
 		},
 		onfocusin(event) {
 			const id = targetId(event);
