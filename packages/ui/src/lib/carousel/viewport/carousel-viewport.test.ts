@@ -376,6 +376,22 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 		await atRest();
 		expect(viewport().scrollLeft).toBe(0);
 	});
+
+	it('does not keep the scroll of the page for a vertical carousel at its first or last slide', async () => {
+		// A finger that starts on the carousel at an end must scroll the page. A horizontal carousel
+		// keeps the swipe on its own axis, thus the browser does not go back to the previous page.
+		render(CarouselTest, { orientation: 'vertical' });
+		await atRest();
+		expect(getComputedStyle(viewport()).overscrollBehaviorY).toBe('auto');
+		expect(getComputedStyle(viewport()).overscrollBehaviorX).toBe('auto');
+	});
+
+	it('keeps a swipe past the last slide of a horizontal carousel out of the browser history', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		expect(getComputedStyle(viewport()).overscrollBehaviorX).toBe('contain');
+		expect(getComputedStyle(viewport()).overscrollBehaviorY).toBe('auto');
+	});
 });
 
 describe('Carousel.Viewport in a slide of another carousel', () => {

@@ -44,7 +44,10 @@
 			carousel.viewportVariables +
 			`position:relative;display:flex;flex-direction:${vertical ? 'column' : 'row'};` +
 			`gap:var(--carousel-space);overflow:${overflow};scroll-snap-type:${carousel.snapType};` +
-			`overscroll-behavior-${vertical ? 'y' : 'x'}:contain;overflow-anchor:none;` +
+			// A swipe past the last slide must not go to the page behind the carousel on the same axis
+			// (the back gesture of a browser). A vertical carousel in a page does not keep it: the page
+			// scrolls when the finger starts on the carousel at its first or last slide.
+			`${vertical ? '' : 'overscroll-behavior-x:contain;'}overflow-anchor:none;` +
 			`scrollbar-width:none${options.autoHeight && !vertical ? ';align-items:flex-start' : ''}` +
 			// A loop puts the slides in a different order from the one of the page. Where the browser
 			// knows this property, the keyboard and a screen reader follow what the user sees.
