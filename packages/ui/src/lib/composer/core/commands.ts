@@ -1,8 +1,17 @@
-import { lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
-import { redo, undo } from 'prosemirror-history';
-import type { Mark, MarkType, Node as ProseMirrorNode, NodeType } from 'prosemirror-model';
-import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list';
-import { TextSelection, type Command, type EditorState } from 'prosemirror-state';
+import { lift, setBlockType, toggleMark, wrapIn } from '../../internal/editor/commands.js';
+import { redo, undo } from '../../internal/editor/history.js';
+import type {
+	Mark,
+	MarkType,
+	Node as ProseMirrorNode,
+	NodeType
+} from '../../internal/editor/model/index.js';
+import { liftListItem, sinkListItem, wrapInList } from '../../internal/editor/lists.js';
+import {
+	TextSelection,
+	type Command,
+	type EditorState
+} from '../../internal/editor/state/index.js';
 import { sanitizeImageUrl, sanitizeLinkUrl } from './url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */

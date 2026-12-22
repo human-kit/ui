@@ -1,7 +1,12 @@
-import type { DOMOutputSpec, Fragment, Mark, Node as ProseMirrorNode } from 'prosemirror-model';
+import type {
+	DOMOutputSpec,
+	Fragment,
+	Mark,
+	Node as ProseMirrorNode
+} from '../../internal/editor/model/index.js';
 
 /**
- * Writes a ProseMirror document as an HTML string, from the `toDOM` of its schema and with no
+ * Writes a document of the editor as an HTML string, from the `toDOM` of its schema and with no
  * DOM. The server uses it to render the value before the editor mounts, and the HTML helper
  * uses it to export.
  *

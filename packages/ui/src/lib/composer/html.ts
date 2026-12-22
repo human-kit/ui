@@ -1,13 +1,14 @@
 /**
  * HTML in and out for the composer, as `@human-kit/ui/composer/html`. It uses the schema of the
- * composer (with `prosemirror-model`), but not the editor view.
+ * composer, but not the editor view.
  */
-import { DOMParser as ProseMirrorDOMParser, type Schema } from 'prosemirror-model';
+import { DOMParser as ProseMirrorDOMParser, type Schema } from '../internal/editor/model/index.js';
 import { cleanPastedHTML } from './core/clean-html.js';
+import { readTableRows } from './core/table-rows.js';
 import { renderDocument } from './core/render-html.js';
-import { getDefaultComposerSchema } from './core/schema.js';
+import { getDefaultComposerSchema, ownSchema } from './core/schema.js';
 
-/** A node of the composer value (ProseMirror JSON). */
+/** A node of the composer value (JSON in the format of ProseMirror). */
 export type HTMLValue = {
 	type: string;
 	content?: HTMLValue[];
@@ -26,7 +27,7 @@ export type HTMLOptions = {
  * runs on the server. Unsafe link and image URLs are left out.
  */
 export function toHTML(value: HTMLValue, options: HTMLOptions = {}): string {
-	const schema = options.schema ?? getDefaultComposerSchema();
+	const schema = options.schema ? ownSchema(options.schema) : getDefaultComposerSchema();
 	return renderDocument(schema.nodeFromJSON(value));
 }
 
@@ -43,12 +44,13 @@ export type FromHTMLOptions = HTMLOptions & {
  * and unknown elements go, and unsafe URLs go with them.
  */
 export function fromHTML(html: string, options: FromHTMLOptions = {}): HTMLValue {
-	const schema = options.schema ?? getDefaultComposerSchema();
+	const schema = options.schema ? ownSchema(options.schema) : getDefaultComposerSchema();
 	const doc =
 		options.document ??
 		(typeof document !== 'undefined' ? document.implementation.createHTMLDocument('') : undefined);
 	if (!doc) throw new Error('fromHTML needs a DOM. Give `document` on the server.');
 	const container = doc.createElement('div');
 	container.innerHTML = cleanPastedHTML(html);
+	readTableRows(container, schema);
 	return ProseMirrorDOMParser.fromSchema(schema).parse(container).toJSON() as HTMLValue;
 }

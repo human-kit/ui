@@ -10,7 +10,7 @@
 					"type": "ComposerValue",
 					"required": false,
 					"default": null,
-					"description": "The document as ProseMirror JSON. When you give this prop, it is the source of truth, with\n`bind:value` or without it. The composer writes each change here and reports it through\n`onValueChange`."
+					"description": "The document as JSON, in the format of ProseMirror. When you give this prop, it is the source of truth, with\n`bind:value` or without it. The composer writes each change here and reports it through\n`onValueChange`."
 				},
 				{
 					"name": "defaultValue",
@@ -31,7 +31,7 @@
 					"type": "Schema",
 					"required": false,
 					"default": null,
-					"description": "The ProseMirror schema. Make one with `createComposerSchema` to remove nodes and marks, or\nto add them (a mention node, say). Read once, at the start."
+					"description": "The schema of the document. Make one with `createComposerSchema` to remove nodes and marks, or\nto add them (a mention node, say). Read once, at the start."
 				},
 				{
 					"name": "placeholder",
@@ -105,10 +105,10 @@
 				},
 				{
 					"name": "plugins",
-					"type": "Plugin[]",
+					"type": "readonly ComposerPlugin[]",
 					"required": false,
 					"default": null,
-					"description": "More ProseMirror plugins. They go before the plugins of the composer, thus their keys win\n(a mention list can take Enter before submit does). Read once, at the start."
+					"description": "More editor plugins, made with `Plugin`. They go before the plugins of the composer, thus\ntheir keys win (a mention list can take Enter before submit does). A plugin from\n`prosemirror-state` also works. Read once, at the start."
 				},
 				{
 					"name": "formatAnnouncement",

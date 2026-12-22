@@ -127,6 +127,47 @@ jobs:
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 
+  # The editor of the composer depends on how each browser edits the DOM and moves the selection,
+  # so its parity tests (the old packages against the new code, with the same input) run in
+  # WebKit and in Firefox too, and with the user agent of a phone.
+  editor:
+    name: Editor (${{ matrix.device || matrix.browser }})
+    # The download of a browser can hang.
+    timeout-minutes: 25
+    # Pinned for the same reason as the Test job.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: webkit
+          - browser: firefox
+          # Not real phones: the browser has their user agent, which turns on the code for them.
+          - browser: chromium
+            device: android
+          - browser: webkit
+            device: iphone
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright ${{ matrix.browser }}
+        run: cd packages/ui && pnpm exec playwright install ${{ matrix.browser }} --with-deps
+
+      - name: Run the editor tests
+        run: cd packages/ui && pnpm exec vitest run src/lib/composer/parity
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+          TEST_DEVICE: ${{ matrix.device }}
+
   coverage:
     name: Coverage
     # Pinned: when `ubuntu-latest` moved to 26.04 (October 2026), the browser tests began

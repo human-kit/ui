@@ -2,9 +2,9 @@
 
 ## Description
 
-`Composer` is a headless rich-text editor for messages and comments. It uses ProseMirror, and it has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it, thus an application that does not import it does not get ProseMirror.
+`Composer` is a headless rich-text editor for messages and comments. It has its own editor engine, with no other package, and its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it, thus an application that does not import it does not get the editor.
 
-The value is ProseMirror JSON. The helpers `@human-kit/ui/composer/markdown` and `@human-kit/ui/composer/html` convert it to Markdown and HTML, and back.
+The value is the document as JSON, in the format of ProseMirror. The helpers `@human-kit/ui/composer/markdown` and `@human-kit/ui/composer/html` convert it to Markdown and HTML, and back.
 
 ## Usage guidelines
 
@@ -64,6 +64,7 @@ The default schema has paragraphs, hard breaks, quotes, code blocks, bullet list
 - Backspace right after a shortcut takes it back.
 - `Mod+B`, `Mod+I`, `Mod+E` and `Mod+Shift+X` toggle bold, italic, code and strikethrough.
 - `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` toggle a bullet list, a numbered list and a quote.
+- On the last line of a code block at the end of the document, `ArrowDown` goes to a new paragraph after it.
 - `Mod+]` and `Mod+[` indent and outdent a list item. `Mod+Z` undoes, and `Mod+Shift+Z` or `Mod+Y` redoes.
 
 ## Mentions
@@ -96,13 +97,13 @@ The default schema has paragraphs, hard breaks, quotes, code blocks, bullet list
 - A trigger opens the suggestions at the caret. The component reads the editor transactions, not `keydown`, thus a virtual keyboard works. During an IME composition, it reads no trigger.
 - While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list before the keys of the composer. `Enter` picks an option and does not send.
 - A pick puts a `mention` node (`trigger`, `id`, `label`, `data`) and a space in place of the trigger and the query.
-- A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move over it in one step. Copy and paste keep the chip and its data.
+- A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move over it in one step. Copy and paste keep the chip and its data. A pick is its own step of the undo.
 - A paste of plain text with the markup, such as `@[Ana](user:42)`, makes chips for the triggers of the root. Set `pasteMarkup={false}` to keep the text.
 - A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label. The `chip` snippet replaces that text on the client.
 - `toMarkdown` writes a chip in the markup of `Mention`, and `fromMarkdown` reads it for the `@` and `#` triggers. Use `mentionTriggers` for other triggers. `toHTML` writes the `span`, and `fromHTML` reads it.
 - While the suggestions show, the content keeps `role="textbox"` and gets `aria-haspopup="listbox"`, `aria-controls` and `aria-activedescendant`. It has `aria-autocomplete="list"` while `Composer.Mention` is in it.
 
-For a custom setup, `createMentionPlugin` makes the ProseMirror plugin, and `addPlugins` on the context adds it after the start.
+For a custom setup, `createMentionPlugin` makes the editor plugin, and `addPlugins` on the context adds it after the start.
 
 ## Accessibility
 
@@ -121,5 +122,6 @@ The server element is editable. The text that the user types before the editor m
 ## Notes
 
 - Paste keeps only the nodes and marks of the schema. Styles, scripts, classes and unsafe URLs go.
+- Each row of a pasted table becomes a paragraph, with the cells apart: `A1 | B1`. A clipboard with text and a picture of that text gives the text.
 - `maxLength` counts the text, with one character for each break between blocks. A paste that is too long is cut to fit.
 - The composer revokes each `blob:` preview URL when its upload ends, on remove and on destroy.

@@ -1,9 +1,14 @@
 import { getContext, setContext } from 'svelte';
-import { DOMParser as ProseMirrorDOMParser } from 'prosemirror-model';
-import type { Node as ProseMirrorNode, Schema } from 'prosemirror-model';
-import { history } from 'prosemirror-history';
-import { EditorState, TextSelection, type Plugin, type Transaction } from 'prosemirror-state';
-import { EditorView } from 'prosemirror-view';
+import { DOMParser as ProseMirrorDOMParser } from '../../internal/editor/model/index.js';
+import type { Node as ProseMirrorNode, Schema } from '../../internal/editor/model/index.js';
+import { history } from '../../internal/editor/history.js';
+import {
+	EditorState,
+	TextSelection,
+	type Plugin,
+	type Transaction
+} from '../../internal/editor/state/index.js';
+import { EditorView } from '../../internal/editor/view/index.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
 import {
 	createCommands,
@@ -32,9 +37,10 @@ import {
 	type ComposerSubmitOn
 } from '../core/plugins.js';
 import { cleanPastedHTML } from '../core/clean-html.js';
-import { getDefaultComposerSchema } from '../core/schema.js';
+import { readTableRows } from '../core/table-rows.js';
+import { getDefaultComposerSchema, ownSchema } from '../core/schema.js';
 
-/** A ProseMirror document as JSON (`node.toJSON()`): the value of the composer. */
+/** A document as JSON, in the format of ProseMirror: the value of the composer. */
 export type ComposerValue = {
 	type: string;
 	content?: ComposerValue[];
@@ -93,6 +99,16 @@ export type ComposerSubmitDetail = {
 	uploading: boolean;
 };
 
+/**
+ * An editor plugin. The type is open, thus it also accepts a plugin that an application makes with
+ * its own copy of `prosemirror-state`.
+ */
+export type ComposerPlugin = {
+	readonly spec: object;
+	readonly props: object;
+	getState(state: never): unknown;
+};
+
 /** The names that a format announcement can have. */
 export type ComposerFormatName = ComposerCommandName;
 
@@ -111,7 +127,7 @@ export type ComposerOptions = {
 	attachmentMode?: ComposerAttachmentMode;
 	accept?: string;
 	onAttachmentsChange?: (attachments: ComposerAttachment[]) => void;
-	plugins?: Plugin[];
+	plugins?: readonly ComposerPlugin[];
 	formatAnnouncement?: (name: ComposerFormatName, active: boolean) => string | null;
 };
 
@@ -149,6 +165,35 @@ function fileMatches(file: File, tokens: string[]): boolean {
 	});
 }
 
+/** The attributes of a node, without proxies: the value can be a `$state` proxy. */
+function plainAttrs(attrs: Record<string, unknown> | undefined) {
+	if (!attrs) return attrs;
+	const copy: Record<string, unknown> = {};
+	for (const name in attrs) {
+		const value = attrs[name];
+		copy[name] = typeof value === 'object' && value !== null ? $state.snapshot(value) : value;
+	}
+	return copy;
+}
+
+/**
+ * Makes the node of a value. `schema.nodeFromJSON` keeps the objects that it reads in the
+ * attributes, and a copy of the whole value before it takes longer than the rest of the mount.
+ */
+function nodeFromValue(schema: Schema, value: ComposerValue): ProseMirrorNode {
+	const marks = value.marks?.map((mark) => {
+		const type = schema.marks[mark.type];
+		if (!type) throw new RangeError(`There is no mark type ${mark.type} in this schema`);
+		return type.create(plainAttrs(mark.attrs));
+	});
+	if (value.type === 'text') {
+		if (typeof value.text !== 'string') throw new RangeError('Invalid text node in JSON');
+		return schema.text(value.text, marks);
+	}
+	const content = value.content?.map((child) => nodeFromValue(schema, child));
+	return schema.nodeType(value.type).create(plainAttrs(value.attrs), content, marks);
+}
+
 let attachmentCount = 0;
 
 /**
@@ -173,7 +218,7 @@ export class ComposerContext {
 	constructor(options: () => ComposerOptions) {
 		this.#options = options;
 		const initial = options();
-		this.schema = initial.schema ?? getDefaultComposerSchema();
+		this.schema = initial.schema ? ownSchema(initial.schema) : getDefaultComposerSchema();
 		this.commands = createCommands(this.schema);
 		const doc = this.#parse(initial.value ?? initial.defaultValue);
 		this.#state = EditorState.create({
@@ -183,11 +228,11 @@ export class ComposerContext {
 		});
 	}
 
-	#plugins(extra: Plugin[]): Plugin[] {
+	#plugins(extra: readonly ComposerPlugin[]): Plugin[] {
 		const options = this.#options;
 		return [
 			// The plugins of the consumer go first: a mention list must see Enter before submit.
-			...extra,
+			...(extra as readonly Plugin[]),
 			submitPlugin({
 				submitOn: () => options().submitOn ?? 'none',
 				submit: () => this.submit()
@@ -204,9 +249,7 @@ export class ComposerContext {
 	#parse(value: ComposerValue | undefined): ProseMirrorNode | null {
 		if (!value) return null;
 		try {
-			// A plain copy: the value can be a `$state` proxy, and the document must not keep
-			// proxies in its attributes.
-			const doc = this.schema.nodeFromJSON($state.snapshot(value));
+			const doc = nodeFromValue(this.schema, value);
 			doc.check();
 			return doc;
 		} catch (error) {
@@ -506,9 +549,19 @@ export class ComposerContext {
 				editable: () => this.editable,
 				dispatchTransaction: this.dispatch,
 				transformPastedHTML: cleanPastedHTML,
-				handlePaste: (view, event) => {
+				transformPastedDOM: (dom, view) => readTableRows(dom, view.state.schema),
+				handlePaste: (_view, event, slice) => {
 					const files = [...(event.clipboardData?.files ?? [])];
 					if (!files.length || !this.#options().upload || !this.editable) return false;
+					// A spreadsheet or a word processor adds a picture of the text: the text wins. The
+					// HTML of a copied image has no text.
+					const { content } = slice;
+					if (
+						event.clipboardData?.getData('text/html') &&
+						content.textBetween(0, content.size, ' ').trim()
+					) {
+						return false;
+					}
 					return this.uploadFiles(files).length > 0;
 				},
 				handleDrop: (view, event, _slice, moved) => {
@@ -559,11 +612,11 @@ export class ComposerContext {
 	}
 
 	/**
-	 * Adds ProseMirror plugins after the start, before all other plugins, as the `plugins` prop
+	 * Adds editor plugins after the start, before all other plugins, as the `plugins` prop
 	 * does. A part such as `Composer.Mention` uses it. Returns the function that removes them.
 	 */
-	addPlugins(plugins: Plugin[]): () => void {
-		this.#reconfigure([...plugins, ...this.#state.plugins]);
+	addPlugins(plugins: readonly ComposerPlugin[]): () => void {
+		this.#reconfigure([...(plugins as Plugin[]), ...this.#state.plugins]);
 		return () => {
 			if (this.#destroyed) return;
 			this.#reconfigure(this.#state.plugins.filter((plugin) => !plugins.includes(plugin)));

@@ -1,6 +1,6 @@
 ---
 title: Composer
-description: A headless rich-text composer on ProseMirror, with a toolbar, Markdown shortcuts, image uploads, submit keys, a character limit and Markdown and HTML helpers.
+description: A headless rich-text composer with its own editor engine, a toolbar, Markdown shortcuts, image uploads, submit keys, a character limit and Markdown and HTML helpers.
 ---
 
 <script>
@@ -16,7 +16,7 @@ description: A headless rich-text composer on ProseMirror, with a toolbar, Markd
 
 # Composer
 
-`Composer` is a headless rich-text editor for messages and comments. It has a toolbar with a roving focus, Markdown shortcuts, image uploads, submit keys and a character limit. It uses ProseMirror.
+`Composer` is a headless rich-text editor for messages and comments. It has a toolbar with a roving focus, Markdown shortcuts, image uploads, submit keys and a character limit. It has its own editor engine, thus it adds no other package to your application.
 
 <Demo source={heroSource}><Hero /></Demo>
 
@@ -24,7 +24,7 @@ The upload in this demo is a fake. It takes about one second, and a file with "f
 
 ## Installation
 
-The composer has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it. An application that does not import the composer does not get ProseMirror.
+The composer has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it. An application that does not import the composer does not get the editor.
 
 ```svelte
 <script>
@@ -61,7 +61,7 @@ The composer has its own entry point, `@human-kit/ui/composer`. The root entry o
 
 ## Value
 
-The value is the JSON of a ProseMirror document. Give it with `bind:value`, or with `value` and `onValueChange`. Use `defaultValue` when the composer holds its own state.
+The value is the document as JSON, in the format of ProseMirror. Give it with `bind:value`, or with `value` and `onValueChange`. Use `defaultValue` when the composer holds its own state.
 
 The value can be a plain `$state`. You do not need `$state.raw`. The composer knows its own value when it comes back through the binding, so typing does not parse the document again. A new value from the parent goes into the editor, and a value with the same document changes nothing.
 
@@ -75,7 +75,7 @@ The value can be a plain `$state`. You do not need `$state.raw`. The composer kn
 
 Two helpers convert the value. They are separate entry points, so the editor does not carry them.
 
-- `@human-kit/ui/composer/markdown` has `toMarkdown` and `fromMarkdown`. It uses no ProseMirror and no Markdown library, and it runs on the server.
+- `@human-kit/ui/composer/markdown` has `toMarkdown` and `fromMarkdown`. It uses no editor code and no Markdown library, and it runs on the server.
 - `@human-kit/ui/composer/html` has `toHTML` and `fromHTML`. `toHTML` runs on the server. `fromHTML` needs a DOM.
 
 The Markdown helper reads and writes the subset that the schema can hold. Other Markdown, such as a heading or a table, stays as text.
@@ -201,6 +201,7 @@ A pick puts a `mention` node in place of the trigger and the query, and a space 
 
 - A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move the caret over it in one step.
 - Copy and paste keep the chip and its data.
+- A pick is its own step of the undo. After a `Backspace` on a chip, an undo gives the chip back.
 - A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text.
 
 A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label, thus a screen reader reads `@Ana Gómez`. Style it with the data attributes:
@@ -240,6 +241,8 @@ While the suggestions show, the content keeps `role="textbox"`. It gets `aria-ha
 ## Paste
 
 A paste keeps only the nodes and marks of the schema. Styles, scripts, classes, unknown elements and unsafe URLs go. The bold, italic and strikethrough styles of a word processor become marks.
+
+The default schema has no tables. Each row of a pasted table or of pasted spreadsheet cells becomes a paragraph, with the cells apart: `A1 | B1`. A row with a list or another block in a cell gives one block for each cell. When the clipboard has text and a picture of that text, the text goes in and the picture does not. `fromHTML` reads a table in the same way.
 
 ## Server rendering
 
@@ -286,6 +289,7 @@ The composer is headless. Give the empty paragraph its placeholder with CSS:
 | `Mod+]`, `Mod+[`                 | Indent and outdent a list item.                |
 | `Mod+Z`, `Mod+Shift+Z`, `Mod+Y`  | Undo and redo.                                 |
 | `Backspace` after a shortcut     | Takes the Markdown shortcut back.              |
+| `ArrowDown` in a code block      | At the end of the document, adds a paragraph.  |
 
 ## API reference
 
