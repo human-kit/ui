@@ -1,0 +1,363 @@
+{
+	"component": "meter",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "A value in a known range. It is the `role=\"meter\"` element, and it holds the numbers for the parts in it.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "value",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The value, between `min` and `max`. A value out of the range is held at the near end."
+				},
+				{
+					"name": "min",
+					"type": "number",
+					"required": false,
+					"default": "0",
+					"description": "The start of the range."
+				},
+				{
+					"name": "max",
+					"type": "number",
+					"required": false,
+					"default": "100",
+					"description": "The end of the range."
+				},
+				{
+					"name": "low",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The end of the low part of the range. The default is `min`: there is no low part."
+				},
+				{
+					"name": "high",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The start of the high part of the range. The default is `max`: there is no high part."
+				},
+				{
+					"name": "optimum",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The best value. The part of the range that holds it is the best part: give `min` when less is\nbetter, and `max` when more is better. The default is the middle of the range."
+				},
+				{
+					"name": "format",
+					"type": "Intl.NumberFormatOptions",
+					"required": false,
+					"default": null,
+					"description": "The format of the value as text. Without it, the text is the position in the range as a\npercentage. Give the options of `Intl.NumberFormat` to show the value itself, in a unit."
+				},
+				{
+					"name": "getValueText",
+					"type": "(formattedValue: string, value: number, status: MeterStatus) => string",
+					"required": false,
+					"default": null,
+					"description": "Makes the text that a screen reader gets for the value. It gets the formatted text, the value\nand the status. Use it to tell the status in words, because a color does not reach everyone."
+				},
+				{
+					"name": "aria-valuetext",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text that a screen reader gets for the value. It wins over `getValueText`."
+				},
+				{
+					"name": "orientation",
+					"type": "MeterOrientation",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The direction of the meter. It tells the indicator which side to fill from."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The parts of the meter."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the root element. The component makes one when you give none."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The root element. Use `bind:element` to read it."
+				},
+				{
+					"name": "context",
+					"type": "MeterContext",
+					"required": false,
+					"default": null,
+					"description": "The state of the meter. Use `bind:context` to read `percent`, `status` and `formattedValue`\nfor a shape of your own, such as a gauge."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-meter-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "`horizontal` or `vertical`."
+				},
+				{
+					"name": "data-status",
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+				}
+			]
+		},
+		{
+			"name": "Label",
+			"description": "The name of the measurement. It gives its id to the meter as `aria-labelledby`.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The name of the measurement."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the label element. The component makes one when you give none."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-meter-label",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "`horizontal` or `vertical`."
+				},
+				{
+					"name": "data-status",
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+				}
+			]
+		},
+		{
+			"name": "Track",
+			"description": "The full range. The indicator, or the segments, fill a part of it.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The indicator, or the segments."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-meter-track",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "`horizontal` or `vertical`."
+				},
+				{
+					"name": "data-status",
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+				}
+			]
+		},
+		{
+			"name": "Indicator",
+			"description": "The part of the range from `min` to the value. It sizes itself.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Content inside the indicator."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-meter-indicator",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "`horizontal` or `vertical`."
+				},
+				{
+					"name": "data-status",
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+				}
+			]
+		},
+		{
+			"name": "Segment",
+			"description": "A piece of the track, from one value to another one. The CSS variable `--meter-segment-percent` tells how much of it is filled.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "from",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The value at the start of the segment."
+				},
+				{
+					"name": "to",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The value at the end of the segment. The segment is filled when the value reaches it."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Content inside the segment."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-meter-segment",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "`horizontal` or `vertical`."
+				},
+				{
+					"name": "data-status",
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+				}
+			]
+		},
+		{
+			"name": "Value",
+			"description": "The value as text, for the user. It is `aria-hidden`: the meter already gives the value to the screen reader.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[MeterValueState]>",
+					"required": false,
+					"default": null,
+					"description": "The content in place of the formatted text. It gets the text, the value and the status."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-meter-value",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "`horizontal` or `vertical`."
+				},
+				{
+					"name": "data-status",
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+				}
+			]
+		}
+	]
+}
