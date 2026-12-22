@@ -29,7 +29,7 @@ export function swarm(places: readonly number[], size: number, half: number): nu
 		};
 		let end = -reach;
 		for (const [from, to] of taken) {
-			offer(end, Math.min(from, reach));
+			offer(end, from);
 			end = Math.max(end, to);
 		}
 		offer(end, reach);
