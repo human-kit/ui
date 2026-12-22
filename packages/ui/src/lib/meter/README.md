@@ -27,10 +27,10 @@
 
 - Give the meter a name with `Meter.Label`, or with `aria-label` on the root.
 - Use a meter for a measurement, and `Progress` for a task that moves to its end.
-- Give `low`, `high` and `optimum` for a status. Style the parts with `data-status`.
+- Give `low`, `high` or `optimum` for a status. Style the parts with `data-status`. Without them, there is no status.
 - Tell the status in words too, with `getValueText` and with the children of `Meter.Value`.
 - Use `Meter.Segment` in place of the indicator for a track with pieces.
-- Read `percent` and `status` from `bind:context` for a shape of your own, such as a gauge.
+- Use the CSS variable `--meter-percent` for a shape of your own in CSS, such as a ring or a marker. For other shapes, read `percent` and `status` from `bind:context`.
 
 ## API reference
 

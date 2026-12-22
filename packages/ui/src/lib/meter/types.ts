@@ -55,9 +55,13 @@ export type MeterRootProps = Omit<
 		format?: Intl.NumberFormatOptions;
 		/**
 		 * Makes the text that a screen reader gets for the value. It gets the formatted text, the value
-		 * and the status. Use it to tell the status in words, because a color does not reach everyone.
+		 * and the status, which is `undefined` without `low`, `high` and `optimum`. Use it to tell the status in words, because a color does not reach everyone.
 		 */
-		getValueText?: (formattedValue: string, value: number, status: MeterStatus) => string;
+		getValueText?: (
+			formattedValue: string,
+			value: number,
+			status: MeterStatus | undefined
+		) => string;
 		/** The text that a screen reader gets for the value. It wins over `getValueText`. */
 		'aria-valuetext'?: string;
 		/**
@@ -116,8 +120,8 @@ export type MeterValueState = {
 	formattedValue: string;
 	/** The value, held in the range. */
 	value: number;
-	/** How good the value is. */
-	status: MeterStatus;
+	/** How good the value is. It is `undefined` without `low`, `high` and `optimum`. */
+	status: MeterStatus | undefined;
 };
 
 export type MeterValueProps = SpanAttributes &

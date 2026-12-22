@@ -18,4 +18,4 @@ Data attributes:
 
 - `data-meter-track`: always present.
 - `data-orientation`: `horizontal` or `vertical`.
-- `data-status`: `optimum`, `suboptimum` or `critical`.
+- `data-status`: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`.

@@ -20,6 +20,7 @@ const byTestId = (id: string) => target!.querySelector<HTMLElement>(`[data-testi
 describe('Meter, hydrated', () => {
 	it.each([
 		{ value: 95, low: 70, high: 90, optimum: 0 },
+		{ value: 31, secondLabel: 'on the server' },
 		{ value: 1.5, max: 4, segments: 4, customValue: true }
 	])('keeps the server elements and names the meter: %o', async (props) => {
 		target = document.createElement('div');
@@ -29,6 +30,7 @@ describe('Meter, hydrated', () => {
 			(element) => [element.dataset.testid!, element] as const
 		);
 		const html = byTestId('track').outerHTML;
+		expect(byTestId('meter').getAttribute('aria-labelledby')).toBe(byTestId('label').id);
 		const warn = vi.spyOn(console, 'warn');
 		try {
 			app = hydrate(MeterTest, { target, props });
@@ -39,6 +41,8 @@ describe('Meter, hydrated', () => {
 		}
 		for (const [id, element] of ids) expect(byTestId(id)).toBe(element);
 		expect(byTestId('track').outerHTML).toBe(html);
-		expect(byTestId('meter').getAttribute('aria-labelledby')).toBe(byTestId('label').id);
+		expect(byTestId('meter').getAttribute('aria-labelledby')).toBe(
+			[...target.querySelectorAll('[data-meter-label]')].map(({ id }) => id).join(' ')
+		);
 	});
 });

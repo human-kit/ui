@@ -11,14 +11,17 @@
 	// Registered during setup, so the meter has its name on its first render; `connect(null)`
 	// unregisters it, and `attributes` follows a new id.
 	class LabelPart extends MeterPart {
-		readonly #generatedId: string;
+		#generatedId = '';
 		#id = '';
 		#unregister: (() => void) | null = null;
 
 		constructor(props: Record<string | symbol, unknown>, meter: MeterContext, id: string) {
 			super(props, meter, OWN_PROPS, { 'data-meter-label': 'true' });
-			this.#generatedId = id;
-			untrack(() => this.#register());
+			untrack(() => {
+				// The first label takes the id that the server gave to the meter (see `Meter.Root`).
+				this.#generatedId = meter.labelledBy ? id : `${meter.id}-label`;
+				this.#register();
+			});
 		}
 
 		#register() {

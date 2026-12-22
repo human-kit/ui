@@ -20,7 +20,7 @@ Data attributes:
 
 - `data-meter-segment`: always present.
 - `data-orientation`: `horizontal` or `vertical`.
-- `data-status`: `optimum`, `suboptimum` or `critical`.
+- `data-status`: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`.
 - `data-filled`: present when the value reaches `to`.
 - `data-partial`: present while the value is between `from` and `to`.
 

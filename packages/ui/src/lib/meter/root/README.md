@@ -30,4 +30,8 @@ Data attributes:
 
 - `data-meter-root`: always present.
 - `data-orientation`: `horizontal` or `vertical`.
-- `data-status`: `optimum`, `suboptimum` or `critical`.
+- `data-status`: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`.
+
+CSS variables:
+
+- `--meter-percent`: the position of the value in the range, from `0%` to `100%`. Every element in the root inherits it.

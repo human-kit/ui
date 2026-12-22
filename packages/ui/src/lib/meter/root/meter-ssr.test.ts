@@ -16,8 +16,28 @@ describe('Meter SSR', () => {
 		expect(meter).toContain('aria-valuenow="95"');
 		expect(meter).toContain('aria-valuetext="95%"');
 		expect(meter).toContain('data-status="critical"');
+		expect(meter).toContain('--meter-percent: 95%');
 		expect(tag(body, 'indicator')).toContain('width: 95%');
 		expect(body).toMatch(/data-testid="value"[^>]*>(<!--[^>]*-->)*95%/);
+	});
+
+	it('names the meter before hydration', () => {
+		const names = (props: Record<string, unknown>) => {
+			const { body } = render(MeterTest, { props });
+			const read = (name: string, id: string) =>
+				new RegExp(` ${name}="([^"]*)"`).exec(tag(body, id))?.[1];
+			return [read('aria-labelledby', 'meter'), read('id', 'label')];
+		};
+		const [labelledBy, id] = names({});
+		expect(id).toBeTruthy();
+		expect(labelledBy).toBe(id);
+		expect(names({ id: 'disk' })).toEqual(['disk-label', 'disk-label']);
+		expect(names({ 'aria-labelledby': 'title' })[0]).toBe('title');
+		expect(names({ label: null, 'aria-label': 'Disk' })[0]).toBe(undefined);
+	});
+
+	it('has no status without low, high and optimum', () => {
+		expect(render(MeterTest, { props: {} }).body).not.toContain('data-status');
 	});
 
 	it('renders the segments', () => {

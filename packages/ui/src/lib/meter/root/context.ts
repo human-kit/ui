@@ -14,8 +14,8 @@ export type MeterContext = {
 	max: number;
 	/** The position in the range, from 0 to 100. */
 	percent: number;
-	/** How good the value is, from `low`, `high` and `optimum`. */
-	status: MeterStatus;
+	/** How good the value is. It is `undefined` without `low`, `high` and `optimum`. */
+	status: MeterStatus | undefined;
 	orientation: MeterOrientation;
 	/** The value as text, for the user. */
 	formattedValue: string;

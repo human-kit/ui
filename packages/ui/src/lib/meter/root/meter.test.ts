@@ -50,6 +50,31 @@ describe('Meter.Root', () => {
 		expect(new Set(status())).toEqual(new Set(['optimum']));
 	});
 
+	it('has no status without low, high and optimum', async () => {
+		const screen = render(MeterTest, { value: 40, segments: 1 });
+		const parts = ['meter', 'label', 'value', 'track', 'segment-0'];
+		const withStatus = () => parts.filter((id) => byTestId(id).hasAttribute('data-status'));
+		expect(withStatus()).toEqual([]);
+		await expect.poll(() => byTestId('context').textContent).toBe('40  40% meter');
+		await screen.rerender({ high: 30, optimum: 0 });
+		expect(withStatus()).toEqual(parts);
+		expect(attribute('data-status')).toBe('suboptimum');
+		await screen.rerender({ high: undefined });
+		expect(attribute('data-status')).toBe('optimum');
+		await screen.rerender({ optimum: undefined });
+		expect(withStatus()).toEqual([]);
+	});
+
+	it('gives the percentage to the CSS of everything in it', async () => {
+		const screen = render(MeterTest, { value: 1, max: 4, style: 'margin: 2px' });
+		const percent = (id: string) =>
+			getComputedStyle(byTestId(id)).getPropertyValue('--meter-percent').trim();
+		expect([percent('meter'), percent('track'), percent('value')]).toEqual(['25%', '25%', '25%']);
+		await screen.rerender({ value: 3 });
+		expect([percent('meter'), percent('track'), percent('value')]).toEqual(['75%', '75%', '75%']);
+		expect(byTestId('meter').style.margin).toBe('2px');
+	});
+
 	it('formats the value, and follows the locale', async () => {
 		const format = { style: 'unit', unit: 'gigabyte', maximumFractionDigits: 1 } as const;
 		const screen = render(MeterTest, { value: 1.5, max: 4, format, locale: 'de-DE' });
@@ -60,7 +85,7 @@ describe('Meter.Root', () => {
 	});
 
 	it('tells the status in the text of getValueText, and aria-valuetext wins', async () => {
-		const getValueText = vi.fn((text: string, _: number, status: string) => `${text}, ${status}`);
+		const getValueText = vi.fn((text: string, _: number, status?: string) => `${text}, ${status}`);
 		const screen = render(MeterTest, { value: 95, low: 70, high: 90, optimum: 0, getValueText });
 		expect(attribute('aria-valuetext')).toBe('95%, critical');
 		expect(getValueText).toHaveBeenLastCalledWith('95%', 95, 'critical');
@@ -84,6 +109,6 @@ describe('Meter.Root', () => {
 		expect(byTestId('meter').title).toBe('T');
 		await screen.rerender({ class: undefined, style: undefined });
 		expect(byTestId('meter').hasAttribute('class')).toBe(false);
-		expect(byTestId('meter').hasAttribute('style')).toBe(false);
+		expect(byTestId('meter').getAttribute('style')).toBe('--meter-percent: 31%;');
 	});
 });

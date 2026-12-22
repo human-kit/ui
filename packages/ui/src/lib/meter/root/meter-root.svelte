@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import { untrack } from 'svelte';
 	import { fromStore, type Readable } from 'svelte/store';
+	import { browser } from '../../internal/environment.js';
 	import { partContent } from '../../progress/root/part-content.svelte.js';
 	import { PART_PROPS, type PartRegistry } from '../../progress/root/part.js';
 	import {
@@ -58,6 +59,11 @@
 			this.#locale = locale && fromStore(locale);
 		}
 
+		/** The position in the range, for the CSS of the root and of everything in it. */
+		override get baseStyle() {
+			return `--meter-percent: ${this.percent}%;`;
+		}
+
 		override get templateAttributes() {
 			return TEMPLATE;
 		}
@@ -66,7 +72,7 @@
 			return {
 				...super.attributes,
 				id: this.id,
-				'aria-labelledby': this.labelledBy,
+				'aria-labelledby': this.labelledBy ?? this.#serverLabel,
 				'aria-valuemin': this.min,
 				'aria-valuemax': this.max,
 				'aria-valuenow': this.value,
@@ -93,6 +99,8 @@
 		}
 		get status() {
 			const { low, high, optimum } = this.props;
+			// Without any of them, no part of the range is better than another one.
+			if (low == null && high == null && optimum == null) return undefined;
 			return getMeterStatus(this.value, this.min, this.max, low, high, optimum);
 		}
 		get formattedValue() {
@@ -104,6 +112,13 @@
 			if (typeof text === 'string') return text;
 			const formatted = this.formattedValue;
 			return getValueText ? getValueText(formatted, this.value, this.status) : formatted;
+		}
+		/**
+		 * The server writes the root before the label registers. It writes the id that the first
+		 * label takes, thus the meter has its name before hydration too.
+		 */
+		get #serverLabel() {
+			return browser || this.props['aria-label'] ? undefined : `${this.id}-label`;
 		}
 		get labelledBy() {
 			return this.props['aria-labelledby'] ?? (this.#labels.join(' ') || undefined);
@@ -135,7 +150,6 @@
 </script>
 
 <script lang="ts">
-	import { browser } from '../../internal/environment.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { setMeterContext } from './context.js';

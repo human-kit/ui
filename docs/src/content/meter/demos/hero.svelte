@@ -18,13 +18,13 @@
 			high={461}
 			optimum={0}
 			format={{ style: 'unit', unit: 'gigabyte' }}
-			getValueText={(text, _, status) => `${text} of 512 GB, ${words[status]}`}
+			getValueText={(text, _, status) => `${text} of 512 GB, ${words[status!]}`}
 			class="grid grid-cols-[1fr_auto] gap-y-2 text-sm"
 		>
 			<Meter.Label class="text-neutral-900 dark:text-white">{disk.name}</Meter.Label>
 			<Meter.Value class="tabular-nums text-neutral-500 dark:text-neutral-400">
 				{#snippet children({ formattedValue, status })}
-					{formattedValue}, {words[status]}
+					{formattedValue}, {words[status!]}
 				{/snippet}
 			</Meter.Value>
 			<Meter.Track class="col-span-2 h-2 bg-neutral-200 dark:bg-neutral-800">

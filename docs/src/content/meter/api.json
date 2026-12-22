@@ -3,7 +3,7 @@
 	"parts": [
 		{
 			"name": "Root",
-			"description": "A value in a known range. It is the `role=\"meter\"` element, and it holds the numbers for the parts in it.",
+			"description": "A value in a known range. It is the `role=\"meter\"` element, and it holds the numbers for the parts in it. The CSS variable `--meter-percent` tells the position of the value in the range.",
 			"props": [
 				{
 					"name": "class",
@@ -70,10 +70,10 @@
 				},
 				{
 					"name": "getValueText",
-					"type": "(formattedValue: string, value: number, status: MeterStatus) => string",
+					"type": "(formattedValue: string, value: number, status: MeterStatus | undefined) => string",
 					"required": false,
 					"default": null,
-					"description": "Makes the text that a screen reader gets for the value. It gets the formatted text, the value\nand the status. Use it to tell the status in words, because a color does not reach everyone."
+					"description": "Makes the text that a screen reader gets for the value. It gets the formatted text, the value\nand the status, which is `undefined` without `low`, `high` and `optimum`. Use it to tell the status in words, because a color does not reach everyone."
 				},
 				{
 					"name": "aria-valuetext",
@@ -129,7 +129,7 @@
 				},
 				{
 					"name": "data-status",
-					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`."
 				}
 			]
 		},
@@ -177,7 +177,7 @@
 				},
 				{
 					"name": "data-status",
-					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`."
 				}
 			]
 		},
@@ -218,7 +218,7 @@
 				},
 				{
 					"name": "data-status",
-					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`."
 				}
 			]
 		},
@@ -259,7 +259,7 @@
 				},
 				{
 					"name": "data-status",
-					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`."
 				}
 			]
 		},
@@ -314,7 +314,7 @@
 				},
 				{
 					"name": "data-status",
-					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`."
 				}
 			]
 		},
@@ -355,7 +355,7 @@
 				},
 				{
 					"name": "data-status",
-					"description": "How good the value is: `optimum`, `suboptimum` or `critical`."
+					"description": "How good the value is: `optimum`, `suboptimum` or `critical`. It is absent without `low`, `high` and `optimum`."
 				}
 			]
 		}

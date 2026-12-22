@@ -48,7 +48,9 @@ description: A value in a known range, such as the disk in use or the strength o
 - `suboptimum`: the value is in the part next to the best one.
 - `critical`: the value is at the other end of the range.
 
-For a disk, less is better: give `optimum={0}`. For a score, more is better: give the `max` value. Without `optimum`, the middle part is the best one, and no value is `critical`. Without `low` and `high`, the status is always `optimum`. The rules are the ones of the HTML `<meter>` element.
+For a disk, less is better: give `optimum={0}`. For a score, more is better: give the `max` value. Without `optimum`, the best value is the middle of the range. The rules are the ones of the HTML `<meter>` element.
+
+Without `low`, `high` and `optimum`, no value is better than another one. The meter then has no status and no `data-status`.
 
 ## Segments
 
@@ -66,7 +68,20 @@ Without `format`, the text of the value is the position in the range as a percen
 
 ## A shape of your own
 
-Read `percent` and `status` from `bind:context` for a shape that is not a bar, such as a gauge. The root stays the meter, thus the screen reader gets the same name and numbers.
+The root sets the CSS variable `--meter-percent`, such as `41%`, and every element in it inherits the variable. Use it for a shape that is not a bar, such as a ring from a gradient, or for a marker on the track:
+
+```css
+.ring {
+	background: conic-gradient(currentColor var(--meter-percent), transparent 0);
+}
+
+.marker {
+	position: absolute;
+	inset-inline-start: var(--meter-percent);
+}
+```
+
+For a shape that needs the number, such as the gauge below, read `percent` and `status` from `bind:context`. The root stays the meter, thus the screen reader gets the same name and numbers.
 
 <Demo source={gaugeSource}><Gauge /></Demo>
 
@@ -80,7 +95,7 @@ Read `percent` and `status` from `bind:context` for a shape that is not a bar, s
 ## Accessibility
 
 - `Meter.Root` has `role="meter"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext`.
-- `Meter.Label` writes `aria-labelledby` on the meter. An `aria-labelledby` that you give stands.
+- `Meter.Label` writes `aria-labelledby` on the meter. The server HTML has it too. An `aria-labelledby` that you give stands.
 - `Meter.Value` is `aria-hidden`. The meter already gives the value to the screen reader, and a second copy would read twice.
 - A value change makes no announcement. When a change is important, tell it in a live region of your own.
 - The meter takes no focus.
