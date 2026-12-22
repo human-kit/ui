@@ -18,7 +18,7 @@
 		tabs = false,
 		children,
 		class: className,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		onkeydown,
 		...restProps
 	}: CarouselSlideTriggersProps = $props();

@@ -21,7 +21,7 @@
 		pauseOnHover = true,
 		stopOnInteraction = true,
 		children,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onclick,
 		...restProps
 	}: CarouselAutoplayProps = $props();

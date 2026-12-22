@@ -20,7 +20,7 @@
 		class: className,
 		style,
 		tabindex = 0,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		onkeydown,
 		onfocusin,
 		onfocusout,
