@@ -83,7 +83,8 @@
 			layer.style.cssText = 'position:fixed;inset:0;z-index:2147483647;touch-action:none';
 			const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
 			for (const type of ['touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click']) layer.addEventListener(type, stop, { passive: false });
-			layer.addEventListener('click', () => layer.remove());
+			// No click comes after a touch that is prevented.
+			layer.addEventListener('pointerup', () => setTimeout(() => layer.remove(), 150));
 			setTimeout(() => layer.remove(), 4000);
 			(document.querySelector('dialog[open]') ?? document.body).append(layer);
 			return true;

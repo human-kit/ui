@@ -26,14 +26,6 @@ const scenarios = [
 	{ name: 'emoji', value: doc(p()), async run(k, snap) {
 		await k.focusEnd(); await k.type('hi '); await k.emoji(); await snap('one emoji'); await k.press('delete'); await snap('one delete'); await k.type('ok'); await snap('typed on');
 	} },
-	{ name: 'japanese', value: doc(p('x')), async run(k, snap) {
-		await k.focusEnd(); await k.ime('ja'); await k.type('nihongo', 120); await snap('composition'); await k.candidate(); await snap('candidate'); await k.commit(); await snap('commit');
-		await k.type('ka', 120); await k.press('delete'); await snap('composition and delete'); await k.commit(); await snap('commit 2'); await k.ime('en'); await k.type('ok'); await snap('english again');
-	} },
-	{ name: 'chinese', value: doc(p('x')), async run(k, snap) {
-		await k.focusEnd(); await k.ime('zh'); await k.type('nihao', 120); await snap('composition'); await k.candidate(); await snap('candidate'); await k.type('zhong', 120); await k.press('delete'); await snap('composition and delete'); await k.candidate(); await snap('candidate 2');
-		await k.ime('en'); await k.type('ok'); await snap('english again');
-	} },
 	{ name: 'hold to delete', value: doc(p('first paragraph here'), p('hello ', chip('Ana'), ' some words'), p('the last paragraph has more words than the others')), async run(k, snap) {
 		await k.caret('others', 6); await k.hold('delete', 1500); await snap('1.5 s'); await k.hold('delete', 6000); await snap('6 s more'); await k.type('ok'); await snap('typed on');
 	} },
@@ -82,6 +74,14 @@ const scenarios = [
 	{ name: 'rotation and keyboard', skip: ['macos'], value: doc(p('one two three')), async run(k, snap) {
 		await k.caret('two', 3); await k.type('x'); await snap('typed'); await k.rotate('LANDSCAPE'); await snap('landscape'); await k.type('y'); await snap('typed in landscape'); await k.rotate('PORTRAIT'); await snap('portrait'); await k.type('z'); await snap('typed in portrait');
 		await k.hideKeyboard(); await snap('keyboard hidden'); await k.tapText('three', 5); await k.wait(1200); await k.type('w'); await snap('keyboard shown, typed');
+	} },
+	{ name: 'japanese', value: doc(p('x')), async run(k, snap) {
+		await k.focusEnd(); await k.ime('ja'); await k.type('nihongo', 120); await snap('composition'); await k.candidate(); await snap('candidate'); await k.commit(); await snap('commit');
+		await k.type('ka', 120); await k.press('delete'); await snap('composition and delete'); await k.commit(); await snap('commit 2'); await k.ime('en'); await k.type('ok'); await snap('english again');
+	} },
+	{ name: 'chinese', value: doc(p('x')), async run(k, snap) {
+		await k.focusEnd(); await k.ime('zh'); await k.type('nihao', 120); await snap('composition'); await k.candidate(); await snap('candidate'); await k.type('zhong', 120); await k.press('delete'); await snap('composition and delete'); await k.candidate(); await snap('candidate 2');
+		await k.ime('en'); await k.type('ok'); await snap('english again');
 	} }
 ];
 
@@ -134,6 +134,8 @@ export default {
 		await d.host.command('mount', { name: scenario.name, value: scenario.value, submitOn: scenario.submitOn });
 		await d.wait(400);
 	},
+	/** Each run starts with a keyboard that learned nothing. */
+	start: (d) => d.resetKeyboard?.(),
 	close: (d) => d.reset(),
 	brief: ({ page: s }) => `${brief(s.doc)} ${caret(s.selection)}${s.focused ? '' : ' blurred'}${s.sent.length ? ` sent ${JSON.stringify(s.sent)}` : ''}`,
 	same: ({ page: s }) => [s.doc, s.selection, s.text, s.html, s.focused, s.sent]

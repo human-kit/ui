@@ -81,6 +81,7 @@ for (const [index, variant] of order.entries()) {
 	const run = order.length > 1 ? `${variant.name}-${index + 1}` : variant.name;
 	mkdirSync(`out/${run}`, { recursive: true });
 	let url = null;
+	await suite.start?.(d, variant);
 	for (const scenario of suite.scenarios) {
 		if (only && !only.test(scenario.name)) continue;
 		if (scenario.skip?.includes(platform) || (scenario.only && !scenario.only.includes(platform))) continue;

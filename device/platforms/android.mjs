@@ -38,6 +38,7 @@ export async function connect(host) {
 	let film = null;
 	let filmFile = '';
 	let asked = false;
+	let added = false;
 	const read = () => {
 		map = { all: nodes().filter(ime), keys: {} };
 		for (const n of map.all) if (n.desc) map.keys[n.desc.length === 1 ? n.desc.toLowerCase() : n.desc] ??= n.at;
@@ -54,7 +55,7 @@ export async function connect(host) {
 	};
 	/** Adds the Japanese and Chinese keyboards in the settings of Gboard. */
 	async function addKeyboards() {
-		for (const [query, title] of [['japanese', '日本語'], ['chinese', '中文']]) {
+		for (const [query, title] of [['japanese', /^(日本語|Japanese)$/], ['chinese', /^(简体中文|Chinese \(Simplified\))$/]]) {
 			sh(`am start -n ${GBOARD}/com.google.android.apps.inputmethod.latin.preference.SettingsActivity --activity-clear-task`);
 			await wait(2500);
 			try {
@@ -63,7 +64,7 @@ export async function connect(host) {
 				await tapNode((n) => /search/i.test(n.text + n.desc + n.id), 'search'); await wait(1200);
 				sh(`input text ${query}`); await wait(2000);
 				await d.shot(`out/setup-${query}-1.png`);
-				await tapNode((n) => n.id === 'title' && n.text.startsWith(title), title); await wait(2500);
+				await tapNode((n) => title.test(n.text), String(title)); await wait(2500);
 				await d.shot(`out/setup-${query}-2.png`);
 				save(`setup-${query}`, nodes());
 				if (query === 'japanese') try { await tapNode((n) => /^qwerty$/i.test(n.text), 'QWERTY', 2); await wait(800); } catch (e) { console.log(String(e)); }
@@ -72,7 +73,8 @@ export async function connect(host) {
 				await d.shot(`out/setup-${query}-4.png`);
 			} catch (e) { console.log('setup', query, String(e)); await d.shot(`out/setup-${query}-error.png`); }
 		}
-		sh('input keyevent KEYCODE_HOME');
+		sh('am start -n com.android.chrome/com.google.android.apps.chrome.Main'); await wait(2000);
+		added = true;
 	}
 	const d = {
 		quiet: 1200,
@@ -93,8 +95,8 @@ export async function connect(host) {
 			try { await wait(2000); await tapNode((n) => /no thanks/i.test(n.text), 'No thanks', 2); } catch {}
 			await wait(1000);
 		},
-		/** Gboard learns the words of the user: this makes it forget them and adds the keyboards again. */
-		async resetKeyboard() { sh(`pm clear ${GBOARD}`); await wait(1500); await addKeyboards(); map = null; },
+		/** Gboard learns the words of the user: this makes it forget them, and removes the added keyboards. */
+		async resetKeyboard() { sh(`pm clear ${GBOARD}`); await wait(2500); added = false; map = null; },
 		async touch([x, y], { count = 1, ms = 0 } = {}) {
 			const at = `${Math.round(x)} ${Math.round(y)}`;
 			sh(ms ? `input swipe ${at} ${at} ${ms}` : Array(count).fill(`input tap ${at}`).join('; '));
@@ -142,6 +144,7 @@ export async function connect(host) {
 			await wait(300);
 		},
 		async emoji() {
+			if (!map) read();
 			tap(await need('Emoji button', 'Switch to emoji keyboard')); await wait(2500);
 			await d.shot('out/emoji-panel.png');
 			const all = nodes().filter(ime);
@@ -155,19 +158,30 @@ export async function connect(host) {
 			await wait(900); map = null;
 		},
 		async ime(language) {
-			const test = { ja: /日本語|Japanese/, zh: /中文|Chinese|拼音/, en: /English/ }[language];
+			if (language !== 'en' && !added) { await addKeyboards(); await d.focusEnd(); }
+			const seen = [];
 			for (let i = 0; i < 6; i++) {
 				read();
-				const row = map.all.filter((n) => n.id.includes('space') || (n.b[1] > 2050 && n.b[1] < 2290)).map((n) => n.desc + n.text).join(' ');
-				if (test.test(row) || (language === 'en' && map.keys.q && !/日本語|中文|拼音|Japanese|Chinese/.test(row))) return;
-				if (i === 0) { await d.shot(`out/ime-${language}.png`); save(`ime-${language}`, map.all); }
+				const now = d.language();
+				seen.push(now.why);
+				save(`ime-${language}-${i}`, map.all);
+				await d.shot(`out/ime-${language}-${i}.png`);
+				if (now.language === language) return;
 				const globe = map.all.find((n) => /next language|switch.*language|言語|语言/i.test(n.desc))?.at;
 				const space = map.all.find((n) => n.id.includes('space'));
 				if (globe) tap(globe); else if (space) sh(`input swipe ${space.at.join(' ')} ${space.at.join(' ')} 900`);
 				await wait(1300);
-				if (i === 1) await d.shot(`out/ime-${language}-2.png`);
 			}
-			throw new Error(`no keyboard ${language}`);
+			throw new Error(`no keyboard ${language}: ${seen.join(' ; ')}`);
+		},
+		/** The language of the keyboard: the system knows it, and the keys tell it too. */
+		language() {
+			const subtype = sh('dumpsys input_method').match(/mCurrentSubtype=.*/g)?.at(-1) ?? '';
+			const locale = subtype.match(/(?:languageTag|locale|mLocale)[=:]\s*"?([\w-]+)/i)?.[1] ?? '';
+			const row = map.all.filter((n) => n.id.includes('key_pos')).map((n) => n.desc + n.text).join(' ');
+			const why = `${subtype.slice(0, 160)} / ${row.slice(-120)}`;
+			const language = /[ぁ-んァ-ヶ]|Japanese/.test(row) || /^ja/.test(locale) ? 'ja' : /[，]|Chinese|拼音|中文|语/.test(row) || /^(zh|cmn)/.test(locale) ? 'zh' : 'en';
+			return { language, why };
 		},
 		async candidate() {
 			const all = nodes().filter(ime);
@@ -214,7 +228,7 @@ export async function connect(host) {
 		async reset() {
 			sh('settings put system user_rotation 0');
 			read();
-			if (map.all.length && /日本語|中文|拼音|Japanese|Chinese/.test(map.all.map((n) => n.desc + n.text).join(' '))) await d.ime('en');
+			if (map.all.length && added && d.language().language !== 'en') await d.ime('en');
 			map = null;
 		}
 	};
