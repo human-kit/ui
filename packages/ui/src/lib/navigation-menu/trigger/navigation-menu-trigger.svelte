@@ -1,0 +1,74 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import { ButtonRoot } from '../../button/index.js';
+	import { useNavigationMenuItem } from '../root/context.svelte.js';
+
+	/**
+	 * NavigationMenu.Trigger - The button that opens the panel of its item.
+	 */
+	type NavigationMenuTriggerProps = {
+		/**
+		 * Disables the trigger.
+		 * @default false
+		 */
+		disabled?: boolean;
+		/** The content of the button. */
+		children?: Snippet;
+		/** The CSS class names of the button. */
+		class?: string;
+		/** A bindable reference to the button element. */
+		element?: HTMLButtonElement | null;
+	} & Omit<
+		HTMLButtonAttributes,
+		'type' | 'class' | 'children' | 'disabled' | 'aria-expanded' | 'aria-controls'
+	>;
+
+	let {
+		disabled = false,
+		children,
+		class: className,
+		element = $bindable<HTMLButtonElement | null>(null),
+		onclick: onClickExternal,
+		onpointerenter: onPointerEnterExternal,
+		onpointerleave: onPointerLeaveExternal,
+		...restProps
+	}: NavigationMenuTriggerProps = $props();
+
+	const item = useNavigationMenuItem('NavigationMenu.Trigger');
+	const menu = item.root;
+
+	$effect(() => {
+		item.trigger = element;
+		return () => (item.trigger = null);
+	});
+</script>
+
+<ButtonRoot
+	{...restProps}
+	bind:element
+	class={className}
+	type="button"
+	{disabled}
+	aria-expanded={item.isOpen}
+	aria-controls={item.isOpen ? item.panelId : undefined}
+	data-navigation-menu-trigger="true"
+	data-state={item.isOpen ? 'open' : 'closed'}
+	onclick={(event) => {
+		onClickExternal?.(event);
+		menu.press(item, event);
+	}}
+	onpointerenter={(event) => {
+		onPointerEnterExternal?.(event);
+		if (!disabled) menu.enterTrigger(item, event);
+	}}
+	onpointerleave={(event) => {
+		onPointerLeaveExternal?.(event);
+		menu.leaveTrigger(item, event);
+	}}
+	{children}
+/>
+{#if item.isOpen && menu.viewport}
+	<!-- The panel is in the viewport: here a screen reader finds it after its trigger. -->
+	<span aria-owns={item.panelId}></span>
+{/if}

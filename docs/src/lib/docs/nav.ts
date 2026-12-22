@@ -82,6 +82,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'meter', title: 'Meter' },
 			{ slug: 'link', title: 'Link' },
 			{ slug: 'message-list', title: 'MessageList' },
+			{ slug: 'navigation-menu', title: 'NavigationMenu' },
 			{ slug: 'progress', title: 'Progress' },
 			{ slug: 'reasoning', title: 'Reasoning' },
 			{ slug: 'scroll-area', title: 'ScrollArea' },

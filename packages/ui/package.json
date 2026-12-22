@@ -216,6 +216,10 @@
 			"types": "./dist/menubar/index.d.ts",
 			"svelte": "./dist/menubar/index.js",
 			"default": "./dist/menubar/index.js"
+		"./navigation-menu": {
+			"types": "./dist/navigation-menu/index.d.ts",
+			"svelte": "./dist/navigation-menu/index.js",
+			"default": "./dist/navigation-menu/index.js"
 		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",
