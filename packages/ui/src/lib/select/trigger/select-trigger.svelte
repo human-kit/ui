@@ -66,7 +66,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeyDownExternal,
 		onfocus: onFocusExternal,

@@ -127,7 +127,10 @@ const MAC =
 
 export type SubmitPluginOptions = {
 	submitOn: () => ComposerSubmitOn;
-	/** Sends the message. Returns `false` when there is nothing to send to. */
+	/**
+	 * The user pressed the send key. Returns `false` when the key does not send here, and then it
+	 * goes to the editor. A send that must wait returns `true`: the key must not change the text.
+	 */
 	submit: () => boolean;
 };
 

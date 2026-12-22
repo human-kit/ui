@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ReasoningTest from '../root/reasoning-test.svelte';
+import StepTriggerAloneTest from './reasoning-step-trigger-alone-test.svelte';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 	return document.querySelector<T>(`[data-testid="${id}"]`);
@@ -32,5 +33,31 @@ describe('Reasoning.StepTrigger', () => {
 		expect(document.activeElement).toBe(trigger);
 		// The reasoning stays open: the step has its own state.
 		expect(byTestId('trigger')?.getAttribute('aria-expanded')).toBe('true');
+	});
+
+	it('does not announce an expanded state while its step has no content', async () => {
+		render(StepTriggerAloneTest);
+		const trigger = byTestId<HTMLButtonElement>('step-trigger')!;
+		await expect.poll(() => trigger.hasAttribute('aria-expanded')).toBe(false);
+		expect(trigger.hasAttribute('aria-controls')).toBe(false);
+
+		// A click has nothing to open, and the trigger stays silent.
+		await userEvent.click(trigger);
+		expect(trigger.hasAttribute('aria-expanded')).toBe(false);
+	});
+
+	it('announces the expanded state when the content comes and takes it back when it goes', async () => {
+		render(StepTriggerAloneTest);
+		const trigger = byTestId<HTMLButtonElement>('step-trigger')!;
+		await expect.poll(() => trigger.hasAttribute('aria-expanded')).toBe(false);
+
+		await userEvent.click(byTestId('add-content')!);
+		const content = byTestId('step-content')!;
+		await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+		expect(trigger.getAttribute('aria-controls')).toBe(content.id);
+
+		await userEvent.click(byTestId('remove-content')!);
+		await expect.poll(() => trigger.hasAttribute('aria-expanded')).toBe(false);
+		expect(trigger.hasAttribute('aria-controls')).toBe(false);
 	});
 });

@@ -236,7 +236,13 @@ export class ComposerContext {
 			...(extra as readonly Plugin[]),
 			submitPlugin({
 				submitOn: () => options().submitOn ?? 'none',
-				submit: () => this.submit()
+				submit: () => {
+					// Read first: `onSubmit` can change them.
+					const sends = !!options().onSubmit && !this.disabled;
+					this.submit();
+					// An upload can stop the send. The key is still the send key, not a new block.
+					return sends;
+				}
 			}),
 			...composerKeymap(this.schema, { run: (name) => this.run(name, { announce: true }) }),
 			composerInputRules(this.schema),

@@ -13,6 +13,7 @@ The value is the document as JSON, in the format of ProseMirror. The helpers `@h
 - Give `Composer.Content` an accessible name with `aria-label` or `aria-labelledby`.
 - Give `Composer.Toolbar` an accessible name with `aria-label` or `aria-labelledby`.
 - Use `submitOn="enter"` for a chat box and `submitOn="mod+enter"` for a longer message. `onSubmit` does not clear the editor: call `clear()` on the context.
+- The send key sends nothing while an attachment uploads or has failed, and it does not change the text. Show this state with `data-uploading` and `data-failed` on the root.
 - Give `upload` to accept pasted, dropped and picked images. Use `attachmentMode` to put them into the text or into a list.
 - Use the context (`getComposerContext()`, the `context` binding, or the argument of the root snippet) for a custom control, such as a link editor.
 - Style the placeholder with `[data-composer-content] p[data-placeholder]::before { content: attr(data-placeholder) }`.

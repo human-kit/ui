@@ -29,7 +29,7 @@
 		collapseDelay = 1000,
 		disabled = false,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningRootProps = $props();
 

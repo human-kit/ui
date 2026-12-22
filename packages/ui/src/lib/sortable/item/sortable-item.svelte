@@ -39,7 +39,7 @@
 		label,
 		children,
 		class: className,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onpointerdown,
 		onkeydown,

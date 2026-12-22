@@ -81,7 +81,7 @@
 		getAnnouncement,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: SortableRootProps = $props();

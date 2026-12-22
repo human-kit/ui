@@ -88,6 +88,81 @@ describe('Composer: sending with attachments', () => {
 	});
 });
 
+describe('Composer: the send key while an attachment stops the send', () => {
+	const paragraph = { type: 'paragraph', content: [{ type: 'text', text: 'msg' }] };
+	const list = (...items: object[]) => ({
+		type: 'bulletList',
+		content: items.map((item) => ({ type: 'listItem', content: [item] }))
+	});
+	const code = (text: string) => ({ type: 'codeBlock', content: [{ type: 'text', text }] });
+	const empty = { type: 'paragraph' };
+	const blocks = [
+		{ name: 'text', before: [paragraph], after: [paragraph, empty] },
+		{ name: 'a list', before: [list(paragraph)], after: [list(paragraph, empty)] },
+		{ name: 'a code block', before: [code('msg')], after: [code('msg\n')] }
+	];
+	const modes = [
+		{ submitOn: 'enter', send: '{Enter}', newBlock: '{Shift>}{Enter}{/Shift}' },
+		{ submitOn: 'mod+enter', send: '{Control>}{Enter}{/Control}', newBlock: '{Enter}' }
+	] as const;
+	const cases = modes.flatMap((mode) =>
+		(['uploading', 'failed'] as const).flatMap((state) =>
+			blocks.map((block) => ({ ...mode, ...block, state }))
+		)
+	);
+
+	it.each(cases)(
+		'$submitOn, $state, in $name: changes nothing, and the new block key works',
+		async ({ submitOn, send, newBlock, state, before, after }) => {
+			const { upload, pending } = fakeUpload();
+			const onSubmit = vi.fn();
+			const onValueChange = vi.fn();
+			const { composer, content } = await setupComposer(ComposerTest, {
+				upload,
+				onSubmit,
+				onValueChange,
+				submitOn,
+				defaultValue: { type: 'doc', content: before }
+			});
+			composer.uploadFiles([imageFile()]);
+			await expect.poll(() => pending.length).toBe(1);
+			if (state === 'failed') pending[0].reject(new Error('Network'));
+			await expect.poll(() => composer[state]).toBe(true);
+
+			await userEvent.click(content);
+			composer.view?.dispatch(
+				composer.state.tr.setSelection(TextSelection.atEnd(composer.state.doc))
+			);
+			await userEvent.keyboard(send);
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(composer.value).toMatchObject({ type: 'doc', content: before });
+
+			await userEvent.keyboard(newBlock);
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(composer.value).toMatchObject({ type: 'doc', content: after });
+
+			// Without the attachment, the same key sends.
+			composer.removeAttachment(composer.attachments[0].id);
+			await userEvent.keyboard(send);
+			expect(onSubmit).toHaveBeenCalledTimes(1);
+		}
+	);
+
+	it('still calls onSubmit for an empty composer', async () => {
+		const onSubmit = vi.fn();
+		const { composer, content } = await setupComposer(ComposerTest, {
+			onSubmit,
+			submitOn: 'enter'
+		});
+		await userEvent.click(content);
+		await userEvent.keyboard('{Enter}');
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(onSubmit.mock.calls[0][0].isEmpty).toBe(true);
+		expect(composer.state.doc.childCount).toBe(1);
+	});
+});
+
 describe('Composer: isEmpty', () => {
 	const mentionSchema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
 	const empty = (text: string, extra = {}) =>

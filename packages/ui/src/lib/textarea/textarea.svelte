@@ -64,7 +64,7 @@
 		'aria-invalid': ariaInvalidProp,
 		autofocus = false,
 		value = $bindable<TextAreaValue>(),
-		element = $bindable<HTMLTextAreaElement | null>(null),
+		element = $bindable(),
 		autoResize = false,
 		minRows,
 		maxRows,
