@@ -99,6 +99,9 @@
 		children
 	}: DrawerRootProps = $props();
 
+	const generatedId = $props.id();
+	const titleId = `${generatedId}-label`;
+
 	// Function call so only the INITIAL value is captured, not a reactive read.
 	let isOpenInternal = $state((() => defaultOpen)());
 
@@ -287,6 +290,7 @@
 		setStackIndex(index: number) {
 			stackIndex = index;
 		},
+		titleId,
 		get labelledBy() {
 			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
 		},
