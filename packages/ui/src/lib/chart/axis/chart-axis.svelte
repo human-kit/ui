@@ -49,15 +49,15 @@
 	// The size of the tick labels across the axis. The axis label goes after it.
 	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
 
-	// A web font that loads after the first measure changes the size of the labels.
-	let measures = $state(0);
+	// A web font that loads after the first measure changes the size of the labels. The event comes
+	// for each font, also for one that the labels start to load. `document.fonts.ready` says the
+	// same, but to read it makes the browser do a layout.
+	let fonts = $state(0);
 	$effect(() => {
 		const set = document.fonts;
-		if (!set) return;
-		const remeasure = () => measures++;
-		set.addEventListener('loadingdone', remeasure);
-		void set.ready.then(remeasure);
-		return () => set.removeEventListener('loadingdone', remeasure);
+		const remeasure = () => fonts++;
+		set?.addEventListener('loadingdone', remeasure);
+		return () => set?.removeEventListener('loadingdone', remeasure);
 	});
 
 	$effect(() => {
