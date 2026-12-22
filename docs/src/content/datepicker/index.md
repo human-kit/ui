@@ -69,7 +69,7 @@ The `minValue` and `maxValue` props set the limits for the calendar and for the 
 ## Accessibility
 
 - The accessible name of each segment comes from the active locale.
-- `DatePicker.Input` gets `aria-invalid` and `data-invalid` when the segments do not make a valid date. The component shows the text of the user, and it never corrects the text.
+- When the segments make a full date that the picker rejects, `DatePicker.Input` gets `data-invalid`. Each segment gets `aria-invalid`. The picker rejects a date outside the limits and an unavailable date. The component shows the text of the user, and it never corrects the text.
 - A disabled date in the calendar keeps the focus. Thus a screen reader can find it and announce it as disabled.
 - When the popover opens, the focus goes to the day cell of the current date. If the user closes the popover with the keyboard, the focus goes back to the trigger.
 - In the read-only mode, the calendar trigger is not in the DOM.
