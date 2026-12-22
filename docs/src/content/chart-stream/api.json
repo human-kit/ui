@@ -1,0 +1,109 @@
+{
+	"component": "chart-stream",
+	"parts": [
+		{
+			"name": "Stream",
+			"description": "A mark for the size of many series over time, with one layer for each series. It makes one `<path>` per row, and one path for each layer.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows of this mark. Give the rows of the root again to use the same data."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel of this mark. Each series makes a layer."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series of this mark, when it has no series channel."
+				},
+				{
+					"name": "offset",
+					"type": "'center' | 'wiggle'",
+					"required": false,
+					"default": "'wiggle'",
+					"description": "Where the layers are. `wiggle` moves them so that they have small slopes. `center` puts the\nmiddle of all of the layers on one line. The default is `wiggle`."
+				},
+				{
+					"name": "r",
+					"type": "number",
+					"required": false,
+					"default": "3",
+					"description": "The radius of a point, in pixels. The default is 3."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `stream`."
+				},
+				{
+					"name": "data-offset",
+					"description": "On the group of the mark. The value is `wiggle` or `center`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of a series. The series has a name."
+				},
+				{
+					"name": "data-stream-layer",
+					"description": "On the layer. One for each series."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}

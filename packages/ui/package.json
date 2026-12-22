@@ -347,6 +347,62 @@
 			"types": "./dist/chart/scales/band.d.ts",
 			"default": "./dist/chart/scales/band.js"
 		},
+		"./chart/scales/log": {
+			"types": "./dist/chart/scales/log.d.ts",
+			"default": "./dist/chart/scales/log.js"
+		},
+		"./chart/scales/power": {
+			"types": "./dist/chart/scales/power.d.ts",
+			"default": "./dist/chart/scales/power.js"
+		},
+		"./chart/scales/point": {
+			"types": "./dist/chart/scales/point.d.ts",
+			"default": "./dist/chart/scales/point.js"
+		},
+		"./chart/scales/week": {
+			"types": "./dist/chart/scales/week.d.ts",
+			"default": "./dist/chart/scales/week.js"
+		},
+		"./chart/scales/color": {
+			"types": "./dist/chart/scales/color.d.ts",
+			"default": "./dist/chart/scales/color.js"
+		},
+		"./chart/transforms/calendar": {
+			"types": "./dist/chart/transforms/calendar.d.ts",
+			"default": "./dist/chart/transforms/calendar.js"
+		},
+		"./chart/transforms/bin": {
+			"types": "./dist/chart/transforms/bin.d.ts",
+			"default": "./dist/chart/transforms/bin.js"
+		},
+		"./chart/transforms/density": {
+			"types": "./dist/chart/transforms/density.d.ts",
+			"default": "./dist/chart/transforms/density.js"
+		},
+		"./chart/transforms/quartiles": {
+			"types": "./dist/chart/transforms/quartiles.d.ts",
+			"default": "./dist/chart/transforms/quartiles.js"
+		},
+		"./chart/transforms/waterfall": {
+			"types": "./dist/chart/transforms/waterfall.d.ts",
+			"default": "./dist/chart/transforms/waterfall.js"
+		},
+		"./chart/projections/albers": {
+			"types": "./dist/chart/projections/albers.d.ts",
+			"default": "./dist/chart/projections/albers.js"
+		},
+		"./chart/projections/equal-earth": {
+			"types": "./dist/chart/projections/equal-earth.d.ts",
+			"default": "./dist/chart/projections/equal-earth.js"
+		},
+		"./chart/projections/equirectangular": {
+			"types": "./dist/chart/projections/equirectangular.d.ts",
+			"default": "./dist/chart/projections/equirectangular.js"
+		},
+		"./chart/projections/mercator": {
+			"types": "./dist/chart/projections/mercator.d.ts",
+			"default": "./dist/chart/projections/mercator.js"
+		},
 		"./composer": {
 			"types": "./dist/composer/index.d.ts",
 			"svelte": "./dist/composer/index.js",

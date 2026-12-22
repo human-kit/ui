@@ -78,6 +78,317 @@
 	font-weight: 600;
 }
 
+/* A color scale: the place of a value in the domain is the part of the color. The legend uses the
+   same rule, thus its swatches have the colors of the cells. */
+.demo-chart :is([data-mark='cell'] [data-point], [data-color-legend] [data-swatch]) {
+	--series: color-mix(in oklab, var(--chart-1) calc(8% + var(--value) * 62%), var(--background));
+	color: var(--series);
+}
+
+/* The strongest tint is still light enough for a label with the color of the text. */
+.demo-chart [data-cell-label] {
+	fill: var(--foreground);
+	font-weight: 500;
+	pointer-events: none;
+}
+
+/* An interval is over a bar or behind a line. */
+.demo-chart [data-mark='interval'][data-shape='bar'] > g {
+	color: var(--foreground);
+}
+
+.demo-chart [data-interval][stroke='currentColor'] {
+	stroke-width: 1.5;
+}
+
+.demo-chart [data-mark='interval'][data-shape='area'] [data-interval] {
+	opacity: 0.18;
+}
+
+/* The steps of a waterfall. The text of each step also has its sign. */
+.demo-chart [data-mark='span'] [data-category='Increase'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='span'] [data-category='Decrease'] {
+	color: var(--chart-4);
+}
+.demo-chart [data-mark='span'] [data-category='Total'] {
+	color: var(--chart-1);
+}
+.demo-chart [data-connectors] {
+	color: var(--muted-foreground);
+}
+
+/* The fill makes the box a surface. The median and the whiskers stay lines. */
+.demo-chart :is([data-mark='box'], [data-mark='violin'], [data-mark='violin'] > g) {
+	color: var(--chart-1);
+	stroke-width: 1.5;
+}
+.demo-chart :is([data-mark='box'], [data-mark='violin']) [data-point] {
+	fill: color-mix(in oklab, currentColor 18%, var(--background));
+}
+
+/* A candle that goes up has only a border: the direction does not come from the color alone. */
+.demo-chart [data-mark='candlestick'] {
+	stroke-width: 1.5;
+}
+.demo-chart [data-mark='candlestick'] [data-direction='up'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='candlestick'][data-shape='candle'] [data-direction='up'] {
+	fill: var(--background);
+}
+.demo-chart [data-mark='candlestick'] [data-direction='down'] {
+	color: var(--chart-4);
+}
+
+/* A node gets the color of its top level node, as the legend item of that node does. */
+.demo-chart :is([data-mark='treemap'], [data-mark='sunburst']) [data-category='Compute'] {
+	color: var(--chart-1);
+}
+.demo-chart :is([data-mark='treemap'], [data-mark='sunburst']) [data-category='Storage'] {
+	color: var(--chart-2);
+}
+.demo-chart :is([data-mark='treemap'], [data-mark='sunburst']) [data-category='Network'] {
+	color: var(--chart-3);
+}
+.demo-chart :is([data-mark='treemap'], [data-mark='sunburst']) [data-category='Tools'] {
+	color: var(--chart-4);
+}
+.demo-chart [data-mark='treemap'] [data-point] {
+	fill: color-mix(in oklab, currentColor 16%, var(--background));
+}
+.demo-chart [data-mark='treemap'] [data-point]:not([data-depth='0']) {
+	fill: color-mix(in oklab, currentColor 34%, var(--background));
+}
+.demo-chart [data-mark='sunburst'] [data-point] {
+	fill: color-mix(in oklab, currentColor 60%, var(--background));
+}
+.demo-chart [data-mark='sunburst'] [data-point]:not([data-depth='0']) {
+	fill: color-mix(in oklab, currentColor 34%, var(--background));
+}
+.demo-chart [data-mark='sunburst'] [data-point]:not([data-focus-visible], [data-selected]) {
+	stroke: var(--background);
+	stroke-width: 1.5;
+}
+.demo-chart :is([data-tile-label], [data-slice-label])[data-category] {
+	font-size: 0.75rem;
+	color: var(--foreground);
+	fill: currentColor;
+}
+.demo-chart :is([data-tile-label], [data-slice-label])[data-depth='0'] {
+	font-weight: 600;
+}
+
+.demo-chart [data-radar-line] {
+	fill-opacity: 0.16;
+	stroke-width: 2;
+}
+.demo-chart [data-mark] > :is(g, path):is([data-radar-grid], [data-radar-labels]) {
+	color: var(--muted-foreground);
+}
+.demo-chart [data-radar-grid] {
+	opacity: 0.35;
+}
+.demo-chart :is([data-radar-labels], [data-radial-labels], [data-funnel-labels]) {
+	font-size: 0.75rem;
+}
+
+.demo-chart :is([data-mark='radial-bar'], [data-mark='funnel']) [data-point] {
+	color: var(--chart-1);
+}
+.demo-chart [data-track] {
+	color: var(--muted-foreground);
+	opacity: 0.18;
+}
+.demo-chart [data-mark] > g:is([data-radial-labels], [data-funnel-labels]) {
+	color: var(--foreground);
+}
+.demo-chart .demo-gauge-value {
+	font-size: 1.5rem;
+	font-weight: 600;
+	fill: var(--foreground);
+}
+/* A light fill keeps the label readable on the stage and next to it. */
+.demo-chart [data-mark='funnel'] [data-point] {
+	fill: color-mix(in oklab, currentColor 30%, var(--background));
+}
+
+/* Two marks in one plot: the second one has the second color, as its legend item does. */
+.demo-chart .demo-second > g {
+	color: var(--chart-2);
+}
+/* The chart takes the room that is left, up to 9rem, so the last value stays on one line
+   on a phone. */
+.demo-sparklines li {
+	display: grid;
+	grid-template-columns: 4.5rem minmax(3rem, 9rem) auto;
+	gap: 0.75rem;
+	align-items: center;
+	padding-block: 0.375rem;
+}
+.demo-sparklines strong {
+	min-width: 3.5rem;
+	text-align: end;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.demo-chart [data-mark='bubble'] [data-point] {
+	fill-opacity: 0.45;
+	stroke: currentColor;
+}
+
+.demo-chart [data-mark='sankey'] [data-point] {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='chord'] [data-category='North'] {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='chord'] [data-category='Center'] {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='chord'] [data-category='Coast'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='chord'] [data-category='South'] {
+	color: var(--chart-4);
+}
+.demo-chart [data-mark='chord'] [data-node-labels] text[data-category] {
+	color: var(--foreground);
+}
+/* A dumbbell has one stem for the two series, thus it has the color of neither. */
+.demo-chart [data-stem='range'] [data-stems] {
+	color: var(--muted-foreground);
+	opacity: 0.6;
+}
+.demo-chart [data-stems] {
+	stroke-width: 2;
+}
+.demo-chart :is([data-mark='hexbin'], [data-mark='contour']) [data-point] {
+	color: color-mix(in oklab, var(--chart-1) calc(8% + var(--value) * 62%), var(--background));
+}
+.demo-chart [data-mark='hexbin'] [data-point]:not([data-focus-visible], [data-selected]) {
+	stroke: var(--background);
+}
+.demo-chart [data-mark='contour'] [data-point]:not([data-focus-visible], [data-selected]) {
+	stroke: var(--background);
+}
+.demo-chart [data-mark='polar-area'] [data-point]:not([data-focus-visible], [data-selected]) {
+	stroke: var(--background);
+}
+.demo-chart [data-stream-layer] {
+	opacity: 0.75;
+	stroke: var(--background);
+}
+.demo-chart [data-mark='stream'] [data-point]:not([data-focused], [data-selected]) {
+	opacity: 0;
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 1) {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 2) {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 3) {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 4) {
+	color: var(--chart-4);
+}
+.demo-chart [data-mark='parallel'] [data-point] {
+	stroke-width: 1.5;
+	opacity: 0.7;
+}
+.demo-chart [data-mark='parallel'] :is([data-focused], [data-selected]) {
+	stroke-width: 3;
+	opacity: 1;
+}
+.demo-chart [data-parallel-label] {
+	fill: var(--foreground);
+	font-weight: 500;
+}
+.demo-chart [data-mark='geo'] [data-point] {
+	color: color-mix(in oklab, var(--chart-1) calc(8% + var(--value, 0) * 62%), var(--background));
+	stroke: var(--background);
+}
+.demo-chart [data-mark='geo'] [data-empty] {
+	color: var(--muted);
+	stroke: var(--muted-foreground);
+	stroke-dasharray: 3 3;
+}
+.demo-chart [data-mark='icicle'] [data-category='Heating'] {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='icicle'] [data-category='Kitchen'] {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='icicle'] [data-category='Living room'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='icicle'] [data-point] {
+	fill: color-mix(in oklab, currentColor 16%, var(--background));
+}
+.demo-chart [data-mark='icicle'] [data-point]:not([data-depth='0']) {
+	fill: color-mix(in oklab, currentColor 34%, var(--background));
+}
+.demo-chart [data-icicle-labels] [data-category] {
+	font-size: 0.75rem;
+	color: var(--foreground);
+	fill: currentColor;
+}
+.demo-chart [data-mark='pack'] [data-category='Heating'] {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='pack'] [data-category='Kitchen'] {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='pack'] [data-category='Living room'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='pack'] [data-point] {
+	fill: color-mix(in oklab, currentColor 16%, var(--background));
+}
+.demo-chart [data-mark='pack'] [data-point]:not([data-depth='0']) {
+	fill: color-mix(in oklab, currentColor 34%, var(--background));
+}
+.demo-chart [data-pack-labels] [data-category] {
+	font-size: 0.75rem;
+	color: var(--foreground);
+	fill: currentColor;
+}
+/* The groups of a mark that are not a series: the lines and the texts around the data. */
+.demo-chart [data-mark] > :is([data-polar-labels], [data-mosaic-labels], [data-parallel-axes]) {
+	color: var(--muted-foreground);
+}
+.demo-chart [data-mark] > [data-polar-grid] {
+	color: var(--border);
+}
+.demo-chart [data-mark] > [data-tree-links] {
+	color: var(--border);
+	stroke-width: 1.5;
+}
+.demo-chart [data-mark='tree'] {
+	color: var(--chart-1);
+}
+/* The edge of the text hides the links behind it. */
+.demo-chart [data-mark] > [data-tree-labels] {
+	color: var(--foreground);
+	stroke: var(--background);
+	stroke-width: 4;
+	paint-order: stroke;
+}
+.demo-chart [data-links] [data-point] {
+	opacity: 0.28;
+}
+.demo-chart [data-links] [data-point]:is(:hover, [data-focused], [data-selected]) {
+	opacity: 0.55;
+}
+.demo-chart [data-mark] > g[data-node-labels] {
+	font-size: 0.75rem;
+	color: var(--foreground);
+}
+
 /* A dash pattern keeps a rule apart from a grid line, also without color. */
 .demo-chart [data-rule] {
 	color: var(--foreground);
@@ -143,7 +454,7 @@
 	stroke-dasharray: 3 2;
 }
 
-.demo-chart [data-legend] {
+.demo-chart :is([data-legend], [data-color-legend]) {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem 1rem;
@@ -248,6 +559,10 @@
 	}
 	.demo-chart [data-arc-label] {
 		fill: Canvas;
+	}
+	/* The tints of a color scale carry the values: they stay, and the labels keep their contrast. */
+	.demo-chart :is([data-mark='cell'], [data-cell-labels], [data-color-legend]) {
+		forced-color-adjust: none;
 	}
 	.demo-chart [data-rule] {
 		color: CanvasText;

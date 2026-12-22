@@ -1,0 +1,109 @@
+{
+	"component": "chart-hexbin",
+	"parts": [
+		{
+			"name": "Hexbin",
+			"description": "A mark for many rows with two values. It puts the rows in hexagons, and it makes one `<path>` for each hexagon with a row in it.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows, one for each position."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "r",
+					"type": "number",
+					"required": false,
+					"default": "12",
+					"description": "The distance from the center of a hexagon to a corner, in pixels. The default is 12."
+				},
+				{
+					"name": "valueLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the number of rows in a hexagon, for a user. The default is \"Values\", in the\nlanguage of the chart."
+				},
+				{
+					"name": "valueFormat",
+					"type": "NumberFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the number of rows: the options of `Intl.NumberFormat`, or a function."
+				},
+				{
+					"name": "domain",
+					"type": "readonly [number, number]",
+					"required": false,
+					"default": null,
+					"description": "The two ends of the color scale. The default is 0 and the largest number of rows."
+				},
+				{
+					"name": "steps",
+					"type": "number | readonly number[]",
+					"required": false,
+					"default": "5",
+					"description": "The number of steps of the color scale, or the limits between the steps. The default is 5."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `hexbin`."
+				},
+				{
+					"name": "data-row",
+					"description": "On the group of each row of the grid."
+				},
+				{
+					"name": "data-step",
+					"description": "On each hexagon. The value is the step of the color scale, from 0."
+				},
+				{
+					"name": "--value",
+					"description": "On each hexagon. A CSS custom property with the place of the number of rows in the domain, from 0 to 1."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}
