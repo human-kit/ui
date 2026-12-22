@@ -71,6 +71,21 @@ describe('Carousel SSR', () => {
 		expect(slides.get('s1')).not.toContain('margin-inline-start');
 	});
 
+	it('takes the index of the parent, and marks its stop', () => {
+		const marked = (props: ComponentProps<typeof CarouselTest>) => {
+			const { body } = render(CarouselTest, { props });
+			const current = [...tags(body)].filter(([, tag]) => tag.includes('data-current'));
+			const trigger = body.match(/data-carousel-slide-trigger="(\d)" data-current/)?.[1];
+			return [
+				current.map(([id]) => id).join(),
+				trigger,
+				body.replace(/<!--.*?-->/g, '').match(/>(\d of \d)<\/span>/)?.[1]
+			];
+		};
+		expect(marked({ index: 2, count: 5 })).toEqual(['s2', '2', '3 of 5']);
+		expect(marked({ index: 4, count: 5, slidesPerView: 3 })).toEqual(['s2', '2', '3 of 5']);
+	});
+
 	it('names the slides and the buttons when it knows the number of slides', () => {
 		const { body } = render(CarouselTest, { props: { count: 5, loop: true, align: 'center' } });
 		const slides = tags(body);

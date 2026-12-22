@@ -71,6 +71,8 @@ The slides then have the right size in the HTML of the server, for each screen. 
 
 With `moveBy="page"`, the controls go to the next slides that are not in view. Give a number to go by that many slides.
 
+A stop is a place where the slides come to rest. Without a loop, the last slides share one stop. With 9 slides and 3 in view, the last stop shows the slides 7, 8 and 9. The current slide is always the first slide of the current stop, here slide 7. It is the same after a button, a key, a slide trigger, a swipe and a change of `index`. Thus the last value of `Carousel.Status` can be less than the number of slides. In a loop that moves by one slide, each slide is a stop.
+
 <Demo source={pagesSource}><Pages /></Demo>
 
 ## Slides of different sizes
@@ -182,7 +184,9 @@ Do not use it for a list of less than some hundreds of slides. Put all of them i
 
 ## State
 
-`bind:index` reads and sets the current slide. `onChange` runs when the current slide changes, also while the slides move. `onChangeEnd` runs when they come to rest. The second argument tells the `reason`, such as `next`, `drag` or `autoplay`.
+`bind:index` reads and sets the current slide. When you set a slide that is not a stop, the carousel goes to the stop that holds it. It then gives you the index of that stop. A new layout can also change the stops, for example when more slides fit in the viewport. The reason is then `layout-change`.
+
+`onChange` runs when the current slide changes, also while the slides move. `onChangeEnd` runs when they come to rest. The second argument tells the `reason`, such as `next`, `drag` or `autoplay`.
 
 With `controlledIndex`, the index changes only when you change it. The slides go back when you do not accept a change.
 
@@ -202,7 +206,7 @@ With `controlledIndex`, the index changes only when you change it. The slides go
 | <kbd>Tab</kbd>                              | Goes to the viewport, to the content in view, and the controls |
 | <kbd>ArrowRight</kbd>, <kbd>ArrowLeft</kbd> | On the viewport: the next or the previous slide                |
 | <kbd>ArrowDown</kbd>, <kbd>ArrowUp</kbd>    | The same, when the carousel is vertical                        |
-| <kbd>Home</kbd>, <kbd>End</kbd>             | The first or the last slide                                    |
+| <kbd>Home</kbd>, <kbd>End</kbd>             | The first or the last stop                                     |
 | <kbd>Enter</kbd>, <kbd>Space</kbd>          | On a control: its action                                       |
 | Arrow keys on `tabs`                        | The next or the previous slide, with the focus on its tab      |
 

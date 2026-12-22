@@ -9,7 +9,7 @@ Description: The set of slides. It holds the index and the options, and it is a 
 
 | Prop              | Type                                 | Default        | Description                                                                             |
 | ----------------- | ------------------------------------ | -------------- | --------------------------------------------------------------------------------------- |
-| `index`           | `number`                             | `0`            | The index of the current slide. Bindable.                                               |
+| `index`           | `number`                             | `0`            | The index of the current slide, which is always a stop. Bindable.                       |
 | `defaultIndex`    | `number`                             | `0`            | The first index, when the carousel holds its own state.                                 |
 | `controlledIndex` | `boolean`                            | `false`        | Your state controls the index. The slides go back when you do not accept a change.      |
 | `onChange`        | `(index, { reason, event }) => void` | `undefined`    | The current slide changed, also while the slides move.                                  |
@@ -48,8 +48,10 @@ CSS variables:
 
 ## Notes
 
+- The current slide is always the first slide of a stop. The last slides share one stop when more than one slide is in view. The buttons, the keys, the slide triggers, a swipe, `scrollTo` and `index` all give the same index there.
+- When `index` is a slide that is not a stop, `onChange` and `bind:index` give the stop that holds it.
 - `useCarouselContext(part?)` gives the context of the closest `Carousel.Root`, or throws. `getCarouselContext()` gives it, or `undefined`.
-- The `reason` of a change is `next`, `previous`, `slide-trigger`, `keyboard`, `drag`, `scroll`, `autoplay`, `imperative-action` or `items-change`.
+- The `reason` of a change is `next`, `previous`, `slide-trigger`, `keyboard`, `drag`, `scroll`, `autoplay`, `imperative-action`, `items-change` or `layout-change`.
 - A touch, a wheel and a trackpad have the reason `scroll`: the browser moves the slides, and it does not tell which one it was.
 
 ```svelte

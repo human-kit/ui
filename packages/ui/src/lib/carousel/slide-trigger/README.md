@@ -21,4 +21,5 @@ CSS variables: `--carousel-current`, with `progress` on the root: from `0` to `1
 
 ## Notes
 
+- For a slide that is not a stop, it goes to the stop that holds the slide. The slide trigger of that stop is then the current one.
 - It has no content of its own. Its name is "Go to slide 2" in the locale of the page.

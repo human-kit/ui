@@ -42,7 +42,7 @@ export class SlideWindow {
 	/** Called at the setup of `Carousel.VirtualItems`, and after its items change. */
 	update(source: VirtualSource) {
 		const carousel = this.#carousel;
-		const { index } = carousel;
+		const index = carousel.wanted;
 		const current = this.#keys[index];
 		this.#keys = Array.from({ length: source.count }, (_, item) => source.keyAt(item));
 		this.#source = source;

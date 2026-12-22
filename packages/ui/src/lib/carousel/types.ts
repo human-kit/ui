@@ -15,7 +15,8 @@ export type CarouselChangeReason =
 	| 'scroll'
 	| 'autoplay'
 	| 'imperative-action'
-	| 'items-change';
+	| 'items-change'
+	| 'layout-change';
 
 export type CarouselChangeDetails = {
 	/** What made the change. `scroll` is a touch, a wheel, a trackpad or the browser. */
@@ -31,7 +32,7 @@ export type CarouselScrollToOptions = {
 
 /** What `bind:context` gives, and what `useCarouselContext` returns. */
 export interface CarouselContext {
-	/** The index of the current slide. */
+	/** The index of the current slide. It is always one of the `stops`. */
 	readonly index: number;
 	/** The number of slides. */
 	readonly count: number;
@@ -45,7 +46,7 @@ export interface CarouselContext {
 	readonly dragging: boolean;
 	/** The autoplay runs. */
 	readonly autoplaying: boolean;
-	/** Goes to the slide with this index. */
+	/** Goes to the stop that holds the slide with this index. */
 	scrollTo(index: number, options?: CarouselScrollToOptions): void;
 	/** Goes to the next slide, or to the next page. */
 	next(): void;
@@ -54,7 +55,10 @@ export interface CarouselContext {
 }
 
 export type CarouselRootProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'class'> & {
-	/** The index of the current slide. Use `bind:index` to read it and to set it. */
+	/**
+	 * The index of the current slide: the first slide of the current stop. Use `bind:index` to read
+	 * it and to set it. A slide that is not a stop gives the index of the stop that holds it.
+	 */
 	index?: number;
 	/**
 	 * The index of the first slide to show, when the carousel holds its own state.
@@ -252,7 +256,7 @@ export type CarouselSlideTriggersProps = Omit<
 };
 
 export type CarouselSlideTriggerProps = ButtonProps & {
-	/** The index of the slide that the slide trigger goes to. */
+	/** The index of the slide. The slide trigger goes to the stop that holds it. */
 	index: number;
 };
 

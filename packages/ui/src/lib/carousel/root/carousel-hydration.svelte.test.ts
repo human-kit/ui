@@ -56,6 +56,8 @@ describe('Carousel, hydrated', () => {
 		['a plain carousel', {}],
 		['a part of the next slide', { slidesPerView: 1.4, gap: 10 }],
 		['a first index', { defaultIndex: 2, gap: 10 }],
+		['an index of the parent', { index: 2, gap: 10 }],
+		['an index after the last stop', { index: 4, count: 5, slidesPerView: 3 }],
 		[
 			'a last index in the center',
 			{ count: 5, defaultIndex: 4, slidesPerView: 3, align: 'center' }
@@ -76,6 +78,7 @@ describe('Carousel, hydrated', () => {
 		start(props);
 		await atRest();
 		expect(picture()).toEqual(before);
+		expect(slides().filter((slide) => slide.hasAttribute('data-current')).length).toBe(1);
 		for (const element of elements) expect(element.isConnected).toBe(true);
 		const next = byTestId('next');
 		const last = next.getAttribute('aria-disabled') === 'true';

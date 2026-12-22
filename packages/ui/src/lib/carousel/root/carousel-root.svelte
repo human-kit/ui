@@ -85,7 +85,8 @@
 				own.onChange?.(next, details);
 			}
 		},
-		untrack(() => own.index ?? own.defaultIndex ?? 0)
+		// On the server, `own` has no prop that the line above names.
+		untrack(() => (browser ? own.index : index) ?? own.defaultIndex ?? 0)
 	);
 	setCarouselContext(carousel);
 	writeBindable(own, 'context', carousel);

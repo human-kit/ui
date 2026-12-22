@@ -16,4 +16,5 @@ Description: The position of the current slide as text, such as "3 of 10".
 
 ## Notes
 
+- It gives the first slide of the current stop. With 9 slides and 3 in view, the last text is "7 of 9".
 - It is not a live region. The viewport is one, and the position would be read two times.

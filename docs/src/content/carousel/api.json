@@ -10,7 +10,7 @@
 					"type": "number",
 					"required": false,
 					"default": null,
-					"description": "The index of the current slide. Use `bind:index` to read it and to set it."
+					"description": "The index of the current slide: the first slide of the current stop. Use `bind:index` to read\nit and to set it. A slide that is not a stop gives the index of the stop that holds it."
 				},
 				{
 					"name": "defaultIndex",
@@ -461,7 +461,7 @@
 					"type": "number",
 					"required": true,
 					"default": null,
-					"description": "The index of the slide that the slide trigger goes to."
+					"description": "The index of the slide. The slide trigger goes to the stop that holds it."
 				}
 			],
 			"dataAttributes": [

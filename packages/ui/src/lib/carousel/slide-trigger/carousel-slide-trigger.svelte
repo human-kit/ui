@@ -22,7 +22,7 @@
 	const carousel = useCarouselState('Carousel.SlideTrigger');
 	const group = getSlideTriggersContext();
 	const tab = $derived(group?.tabs ?? false);
-	const current = $derived(carousel.stop === index);
+	const current = $derived(carousel.index === index);
 
 	// How much this is the current stop, from the progress of the root: `1` at the stop, and `0` at
 	// the next one. The last term is the way from the last stop of a loop to the first one. It is

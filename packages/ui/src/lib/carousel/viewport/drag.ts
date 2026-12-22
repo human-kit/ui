@@ -21,6 +21,8 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 	let pointerId: number | null = null;
 	let startX = 0;
 	let startY = 0;
+	/** The pixels of the pointer for one pixel of the scroll offset. */
+	let scale = 1;
 	let claimed = false;
 	// The press stopped the slides: its click is not for the slide under it.
 	let stopped = false;
@@ -62,6 +64,9 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 		startX = event.clientX;
 		startY = event.clientY;
 		stopped = carousel.grab();
+		// A `zoom` or a `scale` in the CSS of the page. The rest is the rounding of `offsetWidth`.
+		const ratio = viewport.getBoundingClientRect().width / viewport.offsetWidth;
+		scale = Math.abs(ratio - 1) > 0.01 ? ratio : 1;
 		samples = [{ time: performance.now(), position: 0 }];
 		window.addEventListener('pointermove', move);
 		window.addEventListener('pointerup', up);
@@ -79,7 +84,7 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 		const main = vertical ? y : x;
 		const cross = vertical ? x : y;
 		// The slides go with the pointer: the scroll offset goes the other way.
-		const distance = carousel.rtl ? main : -main;
+		const distance = (carousel.rtl ? main : -main) / scale;
 		if (!claimed) {
 			// A carousel in a slide took it: its listener runs first, because it got the press first.
 			if (event.defaultPrevented) return end();

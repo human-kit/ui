@@ -41,10 +41,10 @@
 
 	// A strip of thumbnails scrolls by itself, never the page: `scrollIntoView` moves both.
 	$effect(() => {
-		const { stop } = carousel;
+		const { index } = carousel;
 		if (!element) return;
 		const strip = element;
-		const current = strip.querySelector<HTMLElement>(`[data-carousel-slide-trigger="${stop}"]`);
+		const current = strip.querySelector<HTMLElement>(`[data-carousel-slide-trigger="${index}"]`);
 		if (!current) return;
 		const box = strip.getBoundingClientRect();
 		const item = current.getBoundingClientRect();
@@ -62,9 +62,9 @@
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		onkeydown?.(event);
 		if (!tabs || event.defaultPrevented || carousel.disabled) return;
-		const { stops, stop } = carousel;
+		const { stops, index } = carousel;
 		const rtl = isRtl(event.currentTarget);
-		const position = stops.indexOf(stop);
+		const position = stops.indexOf(index);
 		let next: number;
 		switch (event.key) {
 			case 'ArrowDown':
@@ -107,7 +107,7 @@
 >
 	{#each carousel.stops as index, position (index)}
 		{#if children}
-			{@render children({ index, position, current: index === carousel.stop })}
+			{@render children({ index, position, current: index === carousel.index })}
 		{:else}
 			<CarouselSlideTrigger {index} />
 		{/if}

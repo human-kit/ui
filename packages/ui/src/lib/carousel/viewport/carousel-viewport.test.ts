@@ -85,6 +85,19 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 		expect(selection()).toBe(true);
 	});
 
+	it.each(['zoom:2', 'transform:scale(2);transform-origin:0 0'])(
+		'keeps the slides on the pointer in a page with %s',
+		async (css) => {
+			render(CarouselTest, { css: `[data-testid="root"]{${css}}` });
+			await atRest();
+			const start = startOf('s0');
+			const at = await dragBy(-120);
+			expect(Math.abs(startOf('s0') - start + 120)).toBeLessThan(3);
+			await release(at);
+			await expectAt('s0');
+		}
+	);
+
 	it('goes to the next slide after a short flick', async () => {
 		render(CarouselTest, {});
 		await atRest();

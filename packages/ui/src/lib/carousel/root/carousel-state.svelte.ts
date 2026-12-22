@@ -103,7 +103,11 @@ type GoOptions = { instant?: boolean; velocity?: number };
 export class CarouselState implements CarouselContext {
 	readonly options: RootOptions;
 
-	#index = $state(0);
+	/**
+	 * The slide that the user or the parent asked for. The current index is the stop that holds it:
+	 * see `index`. It stays, thus a new layout, or a late measure, finds the right stop again.
+	 */
+	#wanted = $state(0);
 	#count = $state(0);
 	#track = $state.raw<Track | null>(null);
 	#edges = $state(0);
@@ -168,6 +172,10 @@ export class CarouselState implements CarouselContext {
 	#corrections = 0;
 	/** The index that the parent heard last. */
 	#reported: number;
+	/** The index that the parent has: the one that it gave, or the one that it got. */
+	#known: number;
+	/** The slides changed, and the parent hears about the new index after the layout. */
+	#renewed = false;
 	#settledIndex: number;
 	#lastDetails: CarouselChangeDetails = { reason: 'scroll' };
 
@@ -177,8 +185,8 @@ export class CarouselState implements CarouselContext {
 	constructor(options: RootOptions, index: number) {
 		this.options = options;
 		const start = Math.max(0, Math.floor(index) || 0);
-		this.#index = start;
-		this.#slot = this.#reported = this.#settledIndex = start;
+		this.#wanted = start;
+		this.#slot = this.#reported = this.#known = this.#settledIndex = start;
 	}
 
 	// --- Options ------------------------------------------------------------------------------
@@ -216,8 +224,20 @@ export class CarouselState implements CarouselContext {
 
 	// --- State --------------------------------------------------------------------------------
 
+	/**
+	 * The current index is always a stop: the first slide of the place where the carousel comes to
+	 * rest. Each control, the keys, a scroll and the parent give the same index for the same place.
+	 */
 	get index() {
-		return this.#index;
+		const wanted = this.#wanted;
+		const count = this.#track ? this.count : (this.knownCount ?? 0);
+		const track = this.#current;
+		// The slides changed, or the server does not know them yet: the layout gives the stop.
+		if (!count || track.count !== count) return wanted;
+		return track.stopOf(Math.min(wanted, count - 1));
+	}
+	get wanted() {
+		return this.#wanted;
 	}
 	get count() {
 		return this.virtual?.count ?? this.#count;
@@ -236,10 +256,6 @@ export class CarouselState implements CarouselContext {
 	get stops(): readonly number[] {
 		return this.#current.stops;
 	}
-	/** The stop of the current slide. */
-	get stop() {
-		return this.#current.stopOf(this.#index);
-	}
 	get canPrevious() {
 		return (this.#knownEdges & CAN_PREVIOUS) !== 0;
 	}
@@ -251,9 +267,9 @@ export class CarouselState implements CarouselContext {
 	get #knownEdges() {
 		if (this.#track) return this.#edges;
 		const track = this.#current;
-		if (track.count) return this.#edgesAt(track, track.position(this.#index));
+		if (track.count) return this.#edgesAt(track, track.position(this.#wanted));
 		// The slides come after this part, on the server: a carousel has more of them, as a rule.
-		return OVERFLOWS | HIDDEN_END | (this.#index > 0 ? HIDDEN_START : 0);
+		return OVERFLOWS | HIDDEN_END | (this.#wanted > 0 ? HIDDEN_START : 0);
 	}
 
 	/** `reference` is the position that the controls start from: the end of a movement. */
@@ -288,8 +304,8 @@ export class CarouselState implements CarouselContext {
 	/** The position in stops: `1.5` is between the second stop and the third one. */
 	get #progress(): number {
 		const track = this.#current;
-		if (!track.count) return this.#index;
-		return track.progress(this.#track ? this.#position : track.position(this.#index));
+		if (!track.count) return this.#wanted;
+		return track.progress(this.#track ? this.#position : track.position(this.#wanted));
 	}
 
 	/** The position of a slide in the list of stops. */
@@ -339,12 +355,13 @@ export class CarouselState implements CarouselContext {
 	firstPaint() {
 		const { count: given, slidesPerView: perView = 1 } = this.options.props;
 		const known = this.virtual?.count ?? given;
-		const track = this.#equalSlides(known ?? this.#index + Math.ceil(perView) + 1);
-		const at = track.count ? track.position(this.#index) / 1000 : 0;
+		const track = this.#equalSlides(known ?? this.#wanted + Math.ceil(perView) + 1);
+		const at = track.count ? track.position(this.#wanted) / 1000 : 0;
 		const loops = track.loops && known !== undefined;
 		// In a loop, half of the slides that are out of the viewport go before the first one.
 		const head = loops ? Math.floor(at) - Math.floor((track.count - perView) / 2) : 0;
-		return { count: track.count, at, loops, head, perView };
+		const current = track.count ? track.stopOf(Math.min(this.#wanted, track.count - 1)) : 0;
+		return { count: track.count, at, loops, head, perView, current };
 	}
 
 	/**
@@ -380,11 +397,11 @@ export class CarouselState implements CarouselContext {
 	initialFlags(index: number): number {
 		// A slide that comes later: the carousel marks it when it is at its place.
 		if (this.#track) return 0;
-		const { count, at, loops, perView } = this.firstPaint();
+		const { count, at, loops, perView, current } = this.firstPaint();
 		const first = Math.floor(at);
 		const away = loops ? modulo(index - first, count) : index - first;
 		const inView = away >= 0 && away < Math.ceil(at + perView) - first;
-		return (inView ? IN_VIEW : 0) | (index === this.#index ? CURRENT : 0);
+		return (inView ? IN_VIEW : 0) | (index === current ? CURRENT : 0);
 	}
 
 	// --- Elements -----------------------------------------------------------------------------
@@ -467,7 +484,7 @@ export class CarouselState implements CarouselContext {
 		queueMicrotask(() => {
 			this.#collecting = false;
 			if (!this.viewport || this.virtual) return;
-			const current = this.#slides.get(this.#index);
+			const current = this.#slides.get(this.#wanted);
 			const slides: CarouselSlide[] = [];
 			for (const child of this.viewport.children) {
 				const slide = this.#slideOf.get(child);
@@ -476,7 +493,7 @@ export class CarouselState implements CarouselContext {
 			this.#slides = new Map(slides.entries());
 			this.#slides.forEach((slide, index) => (slide.index = index));
 			this.#count = slides.length;
-			this.#keep(this.#track && current ? slides.indexOf(current) : this.#index);
+			this.#keep(this.#track && current ? slides.indexOf(current) : this.#wanted);
 			if (!this.#track) return;
 			// A slide without a size gets it before the next paint, and the layout follows. Its size
 			// alone does not tell that: it can be the one of the slide that was at its index.
@@ -490,12 +507,12 @@ export class CarouselState implements CarouselContext {
 		const { count } = this;
 		const old = this.#track;
 		if (count > 0) {
-			const index = Math.min(kept < 0 ? this.#index : kept, count - 1);
-			if (index !== this.#index) {
+			const index = Math.min(kept < 0 ? this.#wanted : kept, count - 1);
+			if (index !== this.#wanted) {
 				if (old?.count) this.#carry = this.#position - old.aligned(old.stopOf(this.#slot));
 				// A different number for the place where the carousel is already.
-				this.#slot = this.#settledIndex = index;
-				this.#change(index, { reason: 'items-change' });
+				this.#slot = this.#wanted = index;
+				this.#renewed = true;
 			}
 		}
 		this.#markCurrent();
@@ -656,6 +673,7 @@ export class CarouselState implements CarouselContext {
 				free: motion.free
 			});
 		}
+		this.#agree(atRest);
 	}
 
 	/** The first layout, or the first one after the carousel came back to the page. */
@@ -663,16 +681,20 @@ export class CarouselState implements CarouselContext {
 		const track = this.#track!;
 		this.#halt();
 		this.#moving = false;
-		this.#slot = Math.min(this.#index, track.count - 1);
+		this.#slot = Math.min(this.#wanted, track.count - 1);
 		// The user can scroll before the script runs: the slides stay where they are then.
 		const scrolled = mount ? this.#read() : 0;
 		this.#position = track.clamp(track.position(this.#slot) + scrolled);
 		if (mount) this.#offset = NaN;
 		// The styles of the first paint go. `#place` writes the ones that a slide needs.
-		for (const { styles } of this.#mounted) styles.clear(FIRST_PAINT);
+		for (const slide of this.#mounted) {
+			slide.styles.clear(FIRST_PAINT);
+			// The first paint can have a different current slide: it did not know the stops.
+			if (slide !== this.#currentSlide) slide.mark(CURRENT, false);
+		}
 		this.#rebase();
 		this.#apply();
-		this.#markCurrent();
+		this.#agree(true);
 		if (scrolled > EPSILON) {
 			this.#moving = true;
 			this.#pass();
@@ -988,37 +1010,58 @@ export class CarouselState implements CarouselContext {
 		const track = this.#track!;
 		const stop = track.nearestStop(this.#position);
 		this.#slot = this.#within(stop);
-		if (track.stopOf(this.#index) !== modulo(stop, track.count)) {
+		if (this.index !== modulo(stop, track.count)) {
 			this.#change(modulo(stop, track.count), {
 				reason: this.dragging || this.#motion ? 'drag' : 'scroll',
 				event
 			});
 		} else {
 			// Back at the start of the drag: the next slide is a new change for the parent.
-			this.#reported = this.#index;
+			this.#reported = this.index;
 		}
 	}
 
-	/** The slot to keep at a stop: the one of the current slide, when the stop holds it. */
+	/** The slot to keep at a stop: the one of the slide that was asked for, when the stop holds it. */
 	#within(stop: number): number {
 		const track = this.#track!;
 		const index = modulo(stop, track.count);
-		return track.stopOf(this.#index) === index ? stop - index + this.#index : stop;
+		return this.index === index ? stop - index + Math.min(this.#wanted, track.count - 1) : stop;
 	}
 
-	#change(index: number, details: CarouselChangeDetails) {
+	/** `wanted` is the slide that was asked for, and `index` is its stop. */
+	#change(index: number, details: CarouselChangeDetails, wanted = index) {
+		const controlled = this.options.props.controlledIndex;
+		if (!controlled) {
+			this.#wanted = wanted;
+			this.#markCurrent();
+		}
 		if (index === this.#reported) return;
 		this.#reported = index;
 		this.#lastDetails = details;
-		if (!this.options.props.controlledIndex) {
-			this.#index = index;
-			this.#markCurrent();
-		}
+		if (!controlled) this.#known = index;
+		this.options.publish(index, details);
+	}
+
+	/** After a layout: the stops can be different, and the parent hears about a new index. */
+	#agree(atRest: boolean) {
+		const { index } = this;
+		const reason = this.#renewed ? 'items-change' : 'layout-change';
+		if (atRest || this.#renewed) this.#settledIndex = index;
+		this.#renewed = false;
+		this.#markCurrent();
+		this.#correct({ reason });
+	}
+
+	/** Gives the current index to a parent that has a different one. */
+	#correct(details: CarouselChangeDetails) {
+		const { index } = this;
+		if (index === this.#known) return;
+		this.#known = this.#reported = index;
 		this.options.publish(index, details);
 	}
 
 	#markCurrent() {
-		const slide = this.#slides.get(this.#index) ?? null;
+		const slide = this.#slides.get(this.index) ?? null;
 		if (slide === this.#currentSlide) return;
 		this.#currentSlide?.mark(CURRENT, false);
 		slide?.mark(CURRENT, true);
@@ -1027,22 +1070,32 @@ export class CarouselState implements CarouselContext {
 
 	/** The parent changed the index. */
 	setIndex(value: number) {
-		let index = Math.max(0, Math.floor(value) || 0);
-		if (this.count) index = Math.min(index, this.count - 1);
-		if (index === this.#index) return;
+		let wanted = Math.max(0, Math.floor(value) || 0);
+		if (this.count) wanted = Math.min(wanted, this.count - 1);
+		this.#known = value;
+		const track = this.#track;
+		const before = this.index;
+		// The parent gives back the index that it got.
+		if (value === before) return;
+		const index = track?.count === this.count ? track.stopOf(wanted) : wanted;
 		const accepted = index === this.#reported;
 		if (!accepted) this.#lastDetails = { reason: 'imperative-action' };
-		this.#index = this.#reported = index;
+		this.#wanted = wanted;
+		this.#reported = index;
 		this.#markCurrent();
-		const track = this.#track;
 		if (!track?.count) {
-			this.#slot = this.#settledIndex = index;
+			this.#slot = this.#settledIndex = wanted;
 			return;
 		}
 		// The user moves the slides, and the parent agrees: they are on their way already.
-		if (this.dragging || this.#touching || (this.#moving && accepted)) return;
-		const pending = modulo(this.#slot, track.count) === index;
-		this.#go(pending ? this.#slot : track.nearestSlot(index, this.#position));
+		const moving = this.dragging || this.#touching || (this.#moving && accepted);
+		if (index !== before && !moving) {
+			const pending = modulo(track.stopOf(this.#slot), track.count) === index;
+			if (pending) this.#wanted = modulo(this.#slot, track.count);
+			this.#go(pending ? this.#slot : track.nearestSlot(wanted, this.#position));
+		}
+		// A slide that is not a stop: the parent gets the stop that holds it.
+		if (track.count === this.count) this.#correct({ reason: 'imperative-action' });
 	}
 
 	// --- Movement -----------------------------------------------------------------------------
@@ -1067,7 +1120,7 @@ export class CarouselState implements CarouselContext {
 		if (!track.count) return;
 		const motion = this.#motion;
 		let from = this.#position;
-		if (!this.#track) from = track.position(this.#index);
+		if (!this.#track) from = track.position(this.#wanted);
 		else if (motion && !motion.free) from = motion.target;
 		const stop = track.stopFrom(from, direction);
 		if (stop !== null) this.#request(stop, details);
@@ -1076,20 +1129,21 @@ export class CarouselState implements CarouselContext {
 	#request(slot: number, details: CarouselChangeDetails, options?: GoOptions) {
 		const { reason } = details;
 		if (reason !== 'autoplay' && reason !== 'imperative-action') this.onInteract?.();
-		const index = modulo(slot, this.count);
+		const wanted = modulo(slot, this.count);
+		const index = this.#current.stopOf(wanted);
 		this.#corrections = 0;
 		// A controlled carousel goes to this slot when the parent gives the index.
 		this.#slot = slot;
-		if (reason !== 'drag') this.#reported = this.#index;
-		this.#change(index, details);
-		if (index !== this.#index) {
+		if (reason !== 'drag') this.#reported = this.index;
+		this.#change(index, details, wanted);
+		if (index !== this.index) {
 			// The parent can refuse the change. The slides then go back to the current one.
 			void tick().then(() => {
-				const accepted = index === this.#index;
+				const accepted = index === this.index;
 				if (!accepted && this.#slot === slot) {
 					// The same change can come again, from a different source.
-					this.#reported = this.#index;
-					this.#slot = this.#track?.nearestSlot(this.#index, this.#position) ?? this.#index;
+					this.#reported = this.index;
+					this.#slot = this.#track?.nearestSlot(this.#wanted, this.#position) ?? this.#wanted;
 				}
 				if (!this.#moving || this.dragging || this.#pressed) return;
 				if (accepted) this.#go(slot, options);
@@ -1110,6 +1164,7 @@ export class CarouselState implements CarouselContext {
 		if (this.#fitsHeight) this.#fitHeight();
 		if (instant || reducedMotion()) {
 			this.#halt();
+			this.#snapping(false);
 			this.#jump(target);
 			this.#rest();
 			return;
@@ -1127,8 +1182,18 @@ export class CarouselState implements CarouselContext {
 
 	#jump(position: number) {
 		this.#position = position;
-		this.#rebase();
+		// Only when it must: the browser follows the snap target that it was at, also with snap off
+		// for a moment, and a new range moves that target.
+		if (this.#nearRangeEnd()) this.#rebase();
 		this.#apply();
+	}
+
+	/** Whether the scroll offset is far from the middle of its range. */
+	#nearRangeEnd(): boolean {
+		const track = this.#track!;
+		const inMiddle = track.loops || (this.virtual !== null && track.total > RANGE);
+		const offset = this.#position + this.#base;
+		return inMiddle ? Math.abs(offset - RANGE / 2) > RANGE / 4 : this.#base !== 0;
 	}
 
 	#animate(target: number, { velocity = 0, free = false }: { velocity?: number; free?: boolean }) {
@@ -1165,21 +1230,19 @@ export class CarouselState implements CarouselContext {
 
 	/** The slides are at rest: snap comes back, and the parent hears about the new slide. */
 	#rest() {
-		const track = this.#track!;
 		this.#moving = false;
 		// The scroll range follows the slides now, while a write does not stop a movement.
-		const inMiddle = track.loops || (this.virtual !== null && track.total > RANGE);
-		const offset = this.#position + this.#base;
-		if (inMiddle ? Math.abs(offset - RANGE / 2) > RANGE / 4 : this.#base !== 0) {
+		if (this.#nearRangeEnd()) {
 			this.#rebase();
 			this.#apply();
 		}
 		if (this.#fitsHeight) this.#fitHeight();
 		this.#snapping(true);
-		this.#reported = this.#index;
-		if (this.#index !== this.#settledIndex) {
-			this.#settledIndex = this.#index;
-			this.options.props.onChangeEnd?.(this.#index, this.#lastDetails);
+		const { index } = this;
+		this.#reported = index;
+		if (index !== this.#settledIndex) {
+			this.#settledIndex = index;
+			this.options.props.onChangeEnd?.(index, this.#lastDetails);
 		}
 	}
 
@@ -1193,8 +1256,9 @@ export class CarouselState implements CarouselContext {
 		let slot = this.#within(track.nearestStop(this.#position));
 		// The parent did not accept the slide that the user moved to.
 		const refused =
-			!!this.options.props.controlledIndex && modulo(slot, track.count) !== this.#index;
-		if (refused) slot = track.nearestSlot(this.#index, this.#position);
+			!!this.options.props.controlledIndex &&
+			modulo(track.stopOf(slot), track.count) !== this.index;
+		if (refused) slot = track.nearestSlot(this.#wanted, this.#position);
 		const away = Math.abs(track.position(slot) - this.#position);
 		// Your CSS can give the slides a different snap position (a scroll margin). The browser wins
 		// then: two that correct each other do not stop.
