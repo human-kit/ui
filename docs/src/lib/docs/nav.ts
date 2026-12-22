@@ -92,6 +92,7 @@ export const nav: NavGroup[] = [
 		label: 'Charts',
 		items: [
 			{ slug: 'charts', title: 'Introduction', guide: true },
+			{ slug: 'chart-recipes', title: 'Recipes', guide: true },
 			{ slug: 'chart-accessibility', title: 'Accessibility', guide: true },
 			{ slug: 'chart', title: 'Chart' },
 			{ slug: 'chart-scales', title: 'Scales' },

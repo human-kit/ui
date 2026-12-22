@@ -1,0 +1,125 @@
+<script lang="ts" module>
+	export const MARKS = [
+		'cell',
+		'span',
+		'interval',
+		'candlestick',
+		'box',
+		'violin',
+		'bubble',
+		'radar',
+		'radial-bar',
+		'funnel',
+		'treemap',
+		'sunburst',
+		'sankey'
+	] as const;
+	export type MarkName = (typeof MARKS)[number];
+</script>
+
+<script lang="ts">
+	import * as Chart from '../index.parts.js';
+	import { scaleBand } from '../scales/band.js';
+	import { scaleLinear } from '../scales/linear.js';
+
+	let {
+		marks = MARKS,
+		width,
+		dir,
+		reversed = false,
+		hidden = [],
+		labels = true
+	}: {
+		marks?: readonly MarkName[];
+		/** The width of the container: the charts follow it. */
+		width: number;
+		dir?: 'rtl';
+		reversed?: boolean;
+		hidden?: string[];
+		labels?: boolean;
+	} = $props();
+
+	const all = ['A', 'B', 'C', 'D'].flatMap((k, i) =>
+		['one', 'two'].map((s, j) => {
+			const v = 10 + i * 5 + j * 3;
+			return { k, i, s, v, low: v - 4, high: v + 6, open: v - 2, size: 1 + i + j };
+		})
+	);
+	const rows = $derived(all.filter((row) => !hidden.includes(row.s)));
+	const single = $derived(rows.filter((row) => row.s === rows[0].s));
+	const boxes = $derived(
+		rows.map((row) => ({ ...row, q1: row.v - 2, median: row.v, q3: row.v + 2, outliers: [30] }))
+	);
+	const nodes = [
+		{ id: 'a', up: '', v: 0 },
+		{ id: 'a1', up: 'a', v: 3 },
+		{ id: 'a2', up: 'a', v: 2 },
+		{ id: 'b', up: '', v: 4 }
+	];
+	const links = [
+		{ a: 'x', b: 'y', v: 3 },
+		{ a: 'x', b: 'z', v: 2 }
+	];
+
+	const yScale = (mark: MarkName) =>
+		mark === 'cell'
+			? { type: scaleBand }
+			: { type: scaleLinear, domain: (reversed ? [40, 0] : [0, 40]) as [number, number] };
+	const xScale = (mark: MarkName) =>
+		mark === 'bubble'
+			? { domain: (reversed ? [4, -1] : [-1, 4]) as [number, number] }
+			: { type: scaleBand };
+</script>
+
+<div style="width: {width}px" {dir}>
+	{#each marks as mark (mark)}
+		<Chart.Root
+			data={rows}
+			x={mark === 'bubble' ? 'i' : 'k'}
+			y={mark === 'cell' ? 's' : 'v'}
+			series={mark === 'cell' ? undefined : 's'}
+			xScale={xScale(mark)}
+			yScale={yScale(mark)}
+			locale="en-US"
+			height={200}
+			margin={{ top: 10, right: 10, bottom: 10, left: 10 }}
+			style="margin: 0"
+			data-chart={mark}
+			aria-label={mark}
+		>
+			<Chart.Plot>
+				{#if mark === 'cell'}
+					<Chart.Cell data={rows} value="v" {labels} />
+				{:else if mark === 'span'}
+					<Chart.Span data={rows} start="low" end="high" />
+				{:else if mark === 'interval'}
+					<Chart.Line />
+					<Chart.Interval data={rows} low="low" high="high" label="CI" />
+				{:else if mark === 'candlestick'}
+					<Chart.Candlestick data={single} open="open" high="high" low="low" />
+				{:else if mark === 'box'}
+					<Chart.Box data={boxes} />
+				{:else if mark === 'violin'}
+					<Chart.Violin data={all.map((row) => ({ ...row, k: row.s }))} />
+				{:else if mark === 'bubble'}
+					<Chart.Bubble data={rows} size="size" r={12} />
+				{:else if mark === 'radar'}
+					<Chart.Radar {labels} />
+				{:else if mark === 'radial-bar'}
+					<Chart.RadialBar data={single} {labels} />
+				{:else if mark === 'funnel'}
+					<Chart.Funnel data={single} {labels} />
+				{:else if mark === 'treemap'}
+					<Chart.Treemap data={nodes} key="id" parent="up" value="v" {labels} />
+				{:else if mark === 'sunburst'}
+					<Chart.Sunburst data={nodes} key="id" parent="up" value="v" {labels} />
+				{:else}
+					<Chart.Sankey data={links} source="a" target="b" value="v" {labels} />
+				{/if}
+			</Chart.Plot>
+			<Chart.Legend />
+			<Chart.Tooltip />
+			<Chart.DataTable />
+		</Chart.Root>
+	{/each}
+</div>
