@@ -1,0 +1,344 @@
+<script
+	lang="ts"
+	generics="T extends SchedulerEvent = SchedulerEvent, R extends SchedulerResource = SchedulerResource"
+>
+	import { tick, untrack } from 'svelte';
+	import { getSystemLocale } from '../../internal/intl-cache.js';
+	import { isRtl } from '../../internal/rtl.js';
+	import { followClock } from '../../internal/timeline/clock.js';
+	import { formatDay, parseDay } from '../../internal/timeline/zoned-time.js';
+	import { getLocaleContext } from '../../locale-provider/context.js';
+	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import {
+		shouldShowFocusVisible,
+		trackInteractionModality
+	} from '../../primitives/input-modality.js';
+	import type { SchedulerEvent, SchedulerResource, SchedulerRootProps } from '../types.js';
+	import { setSchedulerContext } from './context.js';
+	import { moveFocus, syncTabStop } from './focus.js';
+	import { SchedulerState } from './state.svelte.js';
+	import { INSTRUCTIONS } from './strings.js';
+
+	/**
+	 * Scheduler.Root — the dates, the events and the changes of an event calendar.
+	 *
+	 * The views only draw. The root listens for the pointer and for the keys of all of the events,
+	 * thus an event costs one element and no listener.
+	 */
+	const generatedId = $props.id();
+
+	let {
+		events = $bindable([]),
+		controlledEvents = false,
+		timeZone,
+		date = $bindable(),
+		onDateChange,
+		view = $bindable('week'),
+		onViewChange,
+		onRangeChange,
+		days = 7,
+		agendaDays = 30,
+		firstDayOfWeek,
+		hiddenWeekdays,
+		dayStart = '00:00',
+		dayEnd = '24:00',
+		slotMinutes = 30,
+		snapMinutes,
+		resources,
+		ranges,
+		canChange,
+		onEventChange,
+		onCreate,
+		onEventPress,
+		onMorePress,
+		readonly = false,
+		classes,
+		event: eventSnippet,
+		children,
+		class: className = '',
+		element = $bindable<HTMLDivElement | null>(null),
+		...restProps
+	}: SchedulerRootProps<T, R> = $props();
+
+	const localeStore = getLocaleContext()?.locale;
+	const locale = $derived($localeStore ?? getSystemLocale());
+
+	// The state does not know the fields that your events add.
+	type Props = ConstructorParameters<typeof SchedulerState>[0];
+	const settings = {
+		get events() {
+			return events;
+		},
+		get controlledEvents() {
+			return controlledEvents;
+		},
+		get timeZone() {
+			return timeZone;
+		},
+		get date() {
+			return date;
+		},
+		get view() {
+			return view;
+		},
+		get days() {
+			return Math.max(1, days);
+		},
+		get agendaDays() {
+			return agendaDays;
+		},
+		get firstDayOfWeek() {
+			return firstDayOfWeek;
+		},
+		get hiddenWeekdays() {
+			return hiddenWeekdays;
+		},
+		get dayStart() {
+			return dayStart;
+		},
+		get dayEnd() {
+			return dayEnd;
+		},
+		get slotMinutes() {
+			return slotMinutes;
+		},
+		get snapMinutes() {
+			return snapMinutes;
+		},
+		get resources() {
+			return resources;
+		},
+		get ranges() {
+			return ranges;
+		},
+		get canChange() {
+			return canChange;
+		},
+		get onEventChange() {
+			return onEventChange;
+		},
+		get onCreate() {
+			return onCreate;
+		},
+		get readonly() {
+			return readonly;
+		},
+		get classes() {
+			return classes;
+		},
+		get event() {
+			return eventSnippet;
+		},
+		get locale() {
+			return locale;
+		}
+	} as unknown as Props;
+
+	const scheduler = setSchedulerContext(
+		new SchedulerState(settings, {
+			setEvents: (next) => (events = next as T[]),
+			setDate: (next) => {
+				date = next;
+				onDateChange?.(next);
+			},
+			setView: (next) => {
+				view = next;
+				onViewChange?.(next);
+			}
+		})
+	);
+
+	let rootRef: HTMLDivElement | null = $state(null);
+	const instructionsId = `scheduler-${generatedId}-instructions`;
+	scheduler.instructionsId = instructionsId;
+
+	$effect(() => {
+		element = rootRef;
+		scheduler.rootElement = rootRef;
+	});
+
+	// The clock. The line of the current time moves with it, one time each minute.
+	$effect(() => {
+		const stop = followClock((now) => (scheduler.now = now));
+		return () => {
+			stop();
+			untrack(() => scheduler.destroy());
+		};
+	});
+
+	const visibleRange = $derived(
+		`${view}|${formatDay(scheduler.firstDay)}|${formatDay(scheduler.lastDay)}`
+	);
+	$effect(() => {
+		const [, start, end] = visibleRange.split('|');
+		untrack(() => onRangeChange?.({ start, end, view }));
+	});
+
+	// One tab stop for all of the events, as the views draw them.
+	$effect(() => {
+		void [scheduler.entries, scheduler.days, view];
+		if (rootRef) syncTabStop(rootRef);
+	});
+
+	const EVENT = '[data-scheduler-event]:not([data-preview])';
+	const EMPTY = '[data-scheduler-column],[data-scheduler-all-day],[data-scheduler-day]';
+	const CONTROL = 'a,button,input,select,textarea,[contenteditable]';
+
+	function closest(event: Event, selector: string): HTMLElement | null {
+		return (event.target as Element).closest<HTMLElement>(selector);
+	}
+
+	function handlePointerDown(event: PointerEvent) {
+		trackInteractionModality(event, rootRef);
+		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
+		const target = closest(event, EVENT);
+		if (target) {
+			const entry = scheduler.entryOf(target);
+			if (!entry || !scheduler.canEdit(entry)) return;
+			const edge = closest(event, '[data-scheduler-resize]')?.dataset.schedulerResize;
+			scheduler.pressEntry(event, target, entry, edge as 'start' | 'end' | undefined);
+			return;
+		}
+		const empty = scheduler.canCreate ? closest(event, EMPTY) : null;
+		if (empty) scheduler.pressEmpty(event, empty);
+	}
+
+	function press(target: HTMLElement, nativeEvent: Event, reason: 'pointer' | 'keyboard') {
+		const event = scheduler.entryOf(target)?.event;
+		if (event) onEventPress?.(event as unknown as T, { element: target, reason, nativeEvent });
+	}
+
+	function pressMore(target: HTMLElement) {
+		const day = parseDay(target.dataset.schedulerMore!)!;
+		if (!onMorePress) return scheduler.goTo(day, 'day');
+		const covering = scheduler.entries.filter(
+			(entry) => entry.startDay <= day && entry.endDay >= day
+		);
+		onMorePress(
+			formatDay(day),
+			covering.map((entry) => entry.event as unknown as T),
+			target
+		);
+	}
+
+	function handleClick(event: MouseEvent) {
+		if (event.defaultPrevented) return;
+		const more = closest(event, '[data-scheduler-more]');
+		if (more) return pressMore(more);
+		if (closest(event, CONTROL)) return;
+		const target = closest(event, EVENT);
+		if (target) return press(target, event, 'pointer');
+		const label = closest(event, '[data-scheduler-day-label]');
+		if (label) return scheduler.goTo(parseDay(label.dataset.schedulerDayLabel!)!, 'day');
+		if (!scheduler.canCreate || !closest(event, EMPTY)) return;
+		const aim = scheduler.surface?.locate({ x: event.clientX, y: event.clientY });
+		if (aim) scheduler.create(aim, 'pointer');
+	}
+
+	function handleKeyDown(event: KeyboardEvent) {
+		trackInteractionModality(event, rootRef);
+		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+		const { key } = event;
+		const target = closest(event, `${EVENT},[data-scheduler-more],[data-scheduler-day]`);
+		// A control in your own content keeps its keys.
+		if (!target || target !== event.target) return;
+
+		if (key === 'Enter' || key === ' ') {
+			if (target.hasAttribute('data-scheduler-more')) return;
+			event.preventDefault();
+			const day = target.dataset.schedulerDay;
+			if (day) {
+				const aim = {
+					mode: 'date' as const,
+					day: parseDay(day)!,
+					minutes: 0,
+					resourceId: undefined
+				};
+				if (scheduler.canCreate) scheduler.create(aim, 'keyboard');
+				else scheduler.goTo(aim.day, 'day');
+				return;
+			}
+			const entry = scheduler.entryOf(target);
+			if (key === ' ' && entry && view !== 'agenda' && scheduler.canEdit(entry)) {
+				scheduler.pickUp(entry, isRtl(target));
+			} else press(target, event, 'keyboard');
+			return;
+		}
+
+		if (key === 'PageDown' || key === 'PageUp') {
+			event.preventDefault();
+			scheduler.go(key === 'PageDown' ? 1 : -1);
+			void tick().then(() => rootRef && syncTabStop(rootRef, scheduler.day)?.focus());
+			return;
+		}
+		if (rootRef && moveFocus(rootRef, target, key, view)) event.preventDefault();
+		else if (view === 'month' && key.startsWith('Arrow')) {
+			// Past the first or the last week: the next day is in a different month.
+			const day = target.closest<HTMLElement>('[data-scheduler-day]')?.dataset.schedulerDay;
+			if (!day) return;
+			event.preventDefault();
+			const step = key === 'ArrowUp' ? -7 : key === 'ArrowDown' ? 7 : 1;
+			const next = parseDay(day)! + (key === 'ArrowLeft' ? -1 : step);
+			scheduler.goTo(isRtl(target) && step === 1 ? parseDay(day)! * 2 - next : next);
+			void tick().then(() => rootRef && syncTabStop(rootRef, scheduler.day)?.focus());
+		}
+	}
+
+	let stopFollow: (() => void) | undefined;
+
+	function handleFocusIn(event: FocusEvent) {
+		const target = closest(event, `${EVENT},[data-scheduler-day],[data-scheduler-more]`);
+		if (!target || target !== event.target || !rootRef) return;
+		syncTabStop(rootRef, target);
+		target.setAttribute('data-focused', 'true');
+		const show = (visible: boolean) => {
+			if (visible) target.setAttribute('data-focus-visible', 'true');
+			else target.removeAttribute('data-focus-visible');
+		};
+		show(shouldShowFocusVisible(target));
+		stopFollow = followFocusVisible(target, show);
+	}
+
+	function handleFocusOut(event: FocusEvent) {
+		stopFollow?.();
+		const target = event.target as HTMLElement;
+		target.removeAttribute('data-focused');
+		target.removeAttribute('data-focus-visible');
+	}
+</script>
+
+<!-- The root has no role that takes keys: the events in it do. -->
+<div
+	{...restProps}
+	bind:this={rootRef}
+	class={className}
+	data-scheduler-root="true"
+	data-view={view}
+	data-readonly={readonly ? 'true' : undefined}
+	data-dragging={scheduler.draft ? scheduler.draft.kind : undefined}
+	onpointerdown={(event) => {
+		restProps.onpointerdown?.(event);
+		handlePointerDown(event);
+	}}
+	onclick={(event) => {
+		restProps.onclick?.(event);
+		handleClick(event);
+	}}
+	onkeydown={(event) => {
+		restProps.onkeydown?.(event);
+		handleKeyDown(event);
+	}}
+	onfocusin={(event) => {
+		restProps.onfocusin?.(event);
+		handleFocusIn(event);
+	}}
+	onfocusout={(event) => {
+		restProps.onfocusout?.(event);
+		handleFocusOut(event);
+	}}
+>
+	{@render children?.()}
+	{#if !readonly && view !== 'agenda'}
+		<div id={instructionsId} hidden data-scheduler-instructions>{scheduler.text(INSTRUCTIONS)}</div>
+	{/if}
+</div>

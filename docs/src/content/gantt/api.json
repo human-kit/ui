@@ -1,0 +1,524 @@
+{
+	"component": "gantt",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The tasks, the zoom and the changes of the chart. The buttons and the chart go in it.",
+			"props": [
+				{
+					"name": "tasks",
+					"type": "T[]",
+					"required": false,
+					"default": "[]",
+					"description": "The tasks. Use `bind:tasks`, and the component writes each change for you."
+				},
+				{
+					"name": "controlledTasks",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The component writes nothing in `tasks`. Change them in `onTaskChange` yourself."
+				},
+				{
+					"name": "rows",
+					"type": "R[]",
+					"required": false,
+					"default": null,
+					"description": "The rows, for many tasks in one row, such as the bookings of a room. The `rowId` of a task\ngives its row. Without this prop, each task has its own row."
+				},
+				{
+					"name": "dependencies",
+					"type": "GanttDependency[]",
+					"required": false,
+					"default": null,
+					"description": "The lines between the tasks."
+				},
+				{
+					"name": "scale",
+					"type": "GanttScale",
+					"required": false,
+					"default": "'day'",
+					"description": "The zoom of the chart. You can bind it."
+				},
+				{
+					"name": "onScaleChange",
+					"type": "(scale: GanttScale) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when one of the buttons changes the zoom."
+				},
+				{
+					"name": "scales",
+					"type": "GanttScale[]",
+					"required": false,
+					"default": null,
+					"description": "The zooms that the buttons go through. The default is all of them."
+				},
+				{
+					"name": "unitWidth",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The pixels of one unit of the scale. Each scale has its own default."
+				},
+				{
+					"name": "timeZone",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The time zone of the screen, such as `America/Bogota`. The default is the zone of the browser.\nGive it for a page that the server renders with tasks that have a time."
+				},
+				{
+					"name": "firstDayOfWeek",
+					"type": "CalendarFirstDayOfWeek",
+					"required": false,
+					"default": null,
+					"description": "The first day of a week. The default comes from the locale."
+				},
+				{
+					"name": "start",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The first date of the chart. The default comes from the tasks."
+				},
+				{
+					"name": "end",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The last date of the chart. The default comes from the tasks."
+				},
+				{
+					"name": "defaultDate",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The date at the side when the chart opens. The default is today, or the first task."
+				},
+				{
+					"name": "expandedKeys",
+					"type": "Iterable<GanttKey>",
+					"required": false,
+					"default": null,
+					"description": "The open groups. You can bind it. Without it, every group is open."
+				},
+				{
+					"name": "onExpandedKeysChange",
+					"type": "(keys: Set<GanttKey>) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user opens or closes a group."
+				},
+				{
+					"name": "snapMinutes",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The minutes of one step of a task with a time. The default is 15 with the `hour` scale, and one\nday with the others. A task of full days always goes by days."
+				},
+				{
+					"name": "canChange",
+					"type": "(change: GanttTaskChange<T>) => boolean",
+					"required": false,
+					"default": null,
+					"description": "Says whether a place is good, for each step of a drag. Return `false` for a bad place."
+				},
+				{
+					"name": "onTaskChange",
+					"type": "(change: GanttTaskChange<T>) => void | boolean | PromiseLike<void | boolean>",
+					"required": false,
+					"default": null,
+					"description": "Called for a move or a resize. Return `false`, or a promise of it, to refuse the change."
+				},
+				{
+					"name": "onTaskPress",
+					"type": "(task: T, details: GanttPressDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user presses a bar, or the name of a row that is a task."
+				},
+				{
+					"name": "readonly",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The user cannot change the tasks."
+				},
+				{
+					"name": "classes",
+					"type": "GanttClasses",
+					"required": false,
+					"default": null,
+					"description": "The class names of the elements in the chart, one key for each. A change of one key changes only\nits elements."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The buttons and the chart, with your own markup around them."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the root."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The root element. You can bind it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dragging",
+					"description": "The change in progress: \"move\" or \"resize\"."
+				},
+				{
+					"name": "data-gantt-instructions",
+					"description": "Identifies the hidden text that tells how to move a task."
+				},
+				{
+					"name": "data-gantt-root",
+					"description": "Identifies the root element."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the user cannot change the tasks."
+				},
+				{
+					"name": "data-scale",
+					"description": "The scale: \"hour\", \"day\", \"week\", \"month\", \"quarter\" or \"year\"."
+				}
+			]
+		},
+		{
+			"name": "TriggerZoomIn",
+			"description": "A button that goes to a smaller unit. It is disabled at the last one.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. The default is its name."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "TriggerZoomOut",
+			"description": "A button that goes to a larger unit. It is disabled at the last one.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. The default is its name."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "TriggerToday",
+			"description": "A button that brings the current time to the middle of the chart.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. The default is its name."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Chart",
+			"description": "The names, the time scale, the bars and the dependencies.",
+			"props": [
+				{
+					"name": "bar",
+					"type": "Snippet<[GanttItem<T>]>",
+					"required": false,
+					"default": null,
+					"description": "The look of a bar. Put a `Gantt.Bar` in it. The default is a plain bar."
+				},
+				{
+					"name": "label",
+					"type": "Snippet<[GanttRowItem<T, R>]>",
+					"required": false,
+					"default": null,
+					"description": "The name of a row. The default is a button for a group, and the title."
+				},
+				{
+					"name": "labelHeader",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The header of the names. The default is the word for a task."
+				},
+				{
+					"name": "nowLabel",
+					"type": "boolean | Snippet<[string]>",
+					"required": false,
+					"default": "false",
+					"description": "Shows the current time on the time scale: the time with the `hour` scale, and the date with the\nothers. Give a snippet for your own content."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the chart."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The element of the chart. It scrolls. You can bind it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-broken",
+					"description": "Present on a line when its second task starts too early."
+				},
+				{
+					"name": "data-expandable",
+					"description": "Present on a row with rows in it."
+				},
+				{
+					"name": "data-expanded",
+					"description": "Present on an open group."
+				},
+				{
+					"name": "data-from",
+					"description": "The id of the first task of the line."
+				},
+				{
+					"name": "data-gantt-body",
+					"description": "Identifies the box of the rows."
+				},
+				{
+					"name": "data-gantt-chart",
+					"description": "Identifies the chart. It scrolls."
+				},
+				{
+					"name": "data-gantt-column",
+					"description": "Identifies a column behind the bars."
+				},
+				{
+					"name": "data-gantt-group",
+					"description": "Identifies a unit of the row at the top, such as a month."
+				},
+				{
+					"name": "data-gantt-header",
+					"description": "Identifies the box that stays at the top."
+				},
+				{
+					"name": "data-gantt-label",
+					"description": "Identifies the name of a row."
+				},
+				{
+					"name": "data-gantt-label-header",
+					"description": "Identifies the header of the names."
+				},
+				{
+					"name": "data-gantt-link",
+					"description": "Identifies a line between two tasks."
+				},
+				{
+					"name": "data-gantt-links",
+					"description": "Identifies the drawing of the dependencies."
+				},
+				{
+					"name": "data-gantt-now",
+					"description": "Identifies the line of the current time."
+				},
+				{
+					"name": "data-gantt-now-label",
+					"description": "Identifies the label of the current time, with `nowLabel`."
+				},
+				{
+					"name": "data-gantt-row",
+					"description": "A row, with its id."
+				},
+				{
+					"name": "data-gantt-unit",
+					"description": "A unit of the scale, with its first date."
+				},
+				{
+					"name": "data-index",
+					"description": "The number of the row."
+				},
+				{
+					"name": "data-to",
+					"description": "The id of the second task of the line."
+				},
+				{
+					"name": "data-today",
+					"description": "Present on the unit of the current time."
+				},
+				{
+					"name": "data-weekend",
+					"description": "Present on a Saturday and on a Sunday, with the hour scale and the day scale."
+				}
+			]
+		},
+		{
+			"name": "Bar",
+			"description": "One task. Put it in the bar snippet of the chart.",
+			"props": [
+				{
+					"name": "item",
+					"type": "GanttItem",
+					"required": true,
+					"default": null,
+					"description": "The item from the snippet."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. The default is the title."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the bar."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-complete",
+					"description": "Present when the progress is 100."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the task is disabled."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present on the bar that the user moves or resizes."
+				},
+				{
+					"name": "data-dropped",
+					"description": "Present after a drop at a new place, until the animations of the bar end."
+				},
+				{
+					"name": "data-editable",
+					"description": "Present when the user can move or resize the task."
+				},
+				{
+					"name": "data-gantt-bar",
+					"description": "Identifies a bar."
+				},
+				{
+					"name": "data-gantt-bar-title",
+					"description": "Identifies the title, in the default content."
+				},
+				{
+					"name": "data-gantt-resize",
+					"description": "The edge that resizes the bar: \"start\" or \"end\"."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the place of the drag is bad."
+				},
+				{
+					"name": "data-milestone",
+					"description": "Present on a milestone."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while the promise of onTaskChange waits."
+				},
+				{
+					"name": "data-preview",
+					"description": "Present on the copy that shows where the bar goes."
+				},
+				{
+					"name": "data-summary",
+					"description": "Present on the bar of a group that takes its dates from its tasks."
+				},
+				{
+					"name": "data-task-id",
+					"description": "The id of the task."
+				}
+			]
+		},
+		{
+			"name": "Toggle",
+			"description": "The icon that opens and closes a group with the pointer. In a row that is not a group, it only takes its place.",
+			"props": [
+				{
+					"name": "row",
+					"type": "GanttRowItem",
+					"required": true,
+					"default": null,
+					"description": "The row from the snippet."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The icon. The default is a triangle."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-expanded",
+					"description": "Present on an open group."
+				},
+				{
+					"name": "data-gantt-toggle",
+					"description": "Present on the icon of a group."
+				},
+				{
+					"name": "data-gantt-toggle-icon",
+					"description": "Identifies the default icon."
+				}
+			]
+		}
+	]
+}

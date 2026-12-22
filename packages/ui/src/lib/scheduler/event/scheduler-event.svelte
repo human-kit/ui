@@ -1,0 +1,85 @@
+<script lang="ts">
+	import { cn } from '../../utils/cn.js';
+	import { useSchedulerContext } from '../root/context.js';
+	import type { SchedulerEventProps } from '../types.js';
+
+	/**
+	 * Scheduler.Event — one event on the screen. Put it in the `event` snippet of the root. The view
+	 * gives it its place, and the root listens for its pointer and its keys.
+	 */
+	let {
+		item,
+		children,
+		class: className = '',
+		style = '',
+		...restProps
+	}: SchedulerEventProps = $props();
+
+	const scheduler = useSchedulerContext('Scheduler.Event');
+	const { classes } = scheduler;
+
+	const id = $derived(item.event.id);
+	const pending = $derived(scheduler.pending.has(id));
+	const editable = $derived(
+		item.view !== 'agenda' && !scheduler.props.readonly && !item.event.disabled && !pending
+	);
+	const dragging = $derived(!item.preview && scheduler.draft?.source?.event?.id === id);
+	// A block of a month has no edge to pull: it holds the time of one day.
+	const resizable = $derived(
+		editable && !item.preview && (item.bar || item.view === 'day' || item.view === 'week')
+	);
+	const handle = $derived(
+		`position:absolute;touch-action:none;cursor:${item.bar ? 'ew' : 'ns'}-resize;` +
+			(item.bar
+				? 'inset-block:0;width:var(--scheduler-resize-size,0.5rem);'
+				: 'inset-inline:0;height:var(--scheduler-resize-size,0.375rem);')
+	);
+</script>
+
+<div
+	{...restProps}
+	role={item.preview ? undefined : 'button'}
+	tabindex={item.preview ? undefined : -1}
+	aria-label={item.preview ? undefined : item.label}
+	aria-hidden={item.preview ? 'true' : undefined}
+	aria-describedby={editable && !item.preview ? scheduler.instructionsId : undefined}
+	class={cn(classes.event, className)}
+	style="{item.style}{item.preview ? 'pointer-events:none;' : ''}{style}"
+	data-scheduler-event="true"
+	data-event-id={id}
+	data-column={item.column}
+	data-view={item.view}
+	data-bar={item.bar ? 'true' : undefined}
+	data-continues-before={item.continuesBefore ? 'true' : undefined}
+	data-continues-after={item.continuesAfter ? 'true' : undefined}
+	data-preview={item.preview ? 'true' : undefined}
+	data-invalid={item.preview && scheduler.draft?.valid === false ? 'true' : undefined}
+	data-dragging={dragging ? 'true' : undefined}
+	data-dropped={!item.preview && scheduler.dropped.has(id) ? 'true' : undefined}
+	data-pending={pending ? 'true' : undefined}
+	data-disabled={item.event.disabled ? 'true' : undefined}
+	data-editable={editable ? 'true' : undefined}
+>
+	{#if children}
+		{@render children()}
+	{:else}
+		<span class={classes.eventTitle} data-scheduler-event-title>{item.event.title}</span>
+		<span class={classes.eventTime} data-scheduler-event-time>{item.timeText}</span>
+	{/if}
+	{#if resizable}
+		{#if !item.continuesBefore}
+			<span
+				class={classes.resizeHandle}
+				data-scheduler-resize="start"
+				style="{handle}{item.bar ? 'inset-inline-start:0;' : 'top:0;'}"
+			></span>
+		{/if}
+		{#if !item.continuesAfter}
+			<span
+				class={classes.resizeHandle}
+				data-scheduler-resize="end"
+				style="{handle}{item.bar ? 'inset-inline-end:0;' : 'bottom:0;'}"
+			></span>
+		{/if}
+	{/if}
+</div>

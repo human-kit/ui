@@ -1,0 +1,738 @@
+{
+	"component": "scheduler",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The dates, the events and the changes of the scheduler. The views go in it.",
+			"props": [
+				{
+					"name": "events",
+					"type": "T[]",
+					"required": false,
+					"default": "[]",
+					"description": "The events. With `bind:events`, the component writes each accepted change in it."
+				},
+				{
+					"name": "controlledEvents",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Your own code holds the events. The component writes nothing in `events`: apply the change of\n`onEventChange` yourself."
+				},
+				{
+					"name": "timeZone",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The time zone of the screen, such as `America/Bogota`. The default is the zone of the browser.\nGive it for a page that the server renders. The server does not know the zone of the user, thus\nwithout the prop the events come after the page starts."
+				},
+				{
+					"name": "date",
+					"type": "CalendarDateValue",
+					"required": false,
+					"default": null,
+					"description": "The date on the screen (`YYYY-MM-DD`). You can bind it. The default is today."
+				},
+				{
+					"name": "onDateChange",
+					"type": "(date: CalendarDateValue) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user goes to a different date."
+				},
+				{
+					"name": "view",
+					"type": "SchedulerView",
+					"required": false,
+					"default": "'week'",
+					"description": "The view. You can bind it."
+				},
+				{
+					"name": "onViewChange",
+					"type": "(view: SchedulerView) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the component changes the view, for example from a day of the month."
+				},
+				{
+					"name": "onRangeChange",
+					"type": "(range: SchedulerVisibleRange) => void",
+					"required": false,
+					"default": null,
+					"description": "Called with the dates on the screen, at the start and after each change. Load your data here."
+				},
+				{
+					"name": "days",
+					"type": "number",
+					"required": false,
+					"default": "7",
+					"description": "The number of days in the week view. Seven days start at the first day of the week. A different\nnumber starts at `date`."
+				},
+				{
+					"name": "agendaDays",
+					"type": "number",
+					"required": false,
+					"default": "30",
+					"description": "The number of days in the agenda view."
+				},
+				{
+					"name": "firstDayOfWeek",
+					"type": "CalendarFirstDayOfWeek",
+					"required": false,
+					"default": null,
+					"description": "The first day of the week. The default comes from the locale."
+				},
+				{
+					"name": "hiddenWeekdays",
+					"type": "CalendarFirstDayOfWeek[]",
+					"required": false,
+					"default": null,
+					"description": "The days of the week that the views do not show, such as `['sat', 'sun']`."
+				},
+				{
+					"name": "dayStart",
+					"type": "string",
+					"required": false,
+					"default": "'00:00'",
+					"description": "The first hour of the time grid (`HH:mm`)."
+				},
+				{
+					"name": "dayEnd",
+					"type": "string",
+					"required": false,
+					"default": "'24:00'",
+					"description": "The end of the time grid (`HH:mm`)."
+				},
+				{
+					"name": "slotMinutes",
+					"type": "number",
+					"required": false,
+					"default": "30",
+					"description": "The minutes of one slot: a line of the time grid, and the length of a new event."
+				},
+				{
+					"name": "snapMinutes",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The minutes of one step of a move or a resize. The default is `slotMinutes`."
+				},
+				{
+					"name": "resources",
+					"type": "R[]",
+					"required": false,
+					"default": null,
+					"description": "The people, rooms or machines. Each one gets its own columns in the time grid."
+				},
+				{
+					"name": "ranges",
+					"type": "SchedulerRange[]",
+					"required": false,
+					"default": null,
+					"description": "The ranges behind the events. An event cannot go in a blocked range."
+				},
+				{
+					"name": "canChange",
+					"type": "(change: SchedulerChange<T>) => boolean",
+					"required": false,
+					"default": null,
+					"description": "Says whether a place is good while the user drags. A drop on a bad place does nothing."
+				},
+				{
+					"name": "onEventChange",
+					"type": "(change: SchedulerEventChange<T>) => void | boolean | PromiseLike<void | boolean>",
+					"required": false,
+					"default": null,
+					"description": "Called when the user moves or resizes an event. Return `false` to refuse the change. A promise\nkeeps the change on the screen, and takes it back when it gives `false` or fails."
+				},
+				{
+					"name": "onCreate",
+					"type": "(change: SchedulerChange<T>) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user selects empty time, with a click, a drag or the keyboard. Add the event to\nyour data here. Without it, the user cannot select empty time."
+				},
+				{
+					"name": "onEventPress",
+					"type": "(event: T, details: SchedulerPressDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user clicks an event, or presses `Enter` on it."
+				},
+				{
+					"name": "onMorePress",
+					"type": "(date: CalendarDateValue, events: T[], element: HTMLElement) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user presses the button for the events that do not fit in a day. Without it,\nthe button opens the day view."
+				},
+				{
+					"name": "readonly",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The user cannot move, resize or create an event."
+				},
+				{
+					"name": "classes",
+					"type": "SchedulerClasses",
+					"required": false,
+					"default": null,
+					"description": "The class names of the elements in each view, one key for each. A change of one key changes only\nits elements."
+				},
+				{
+					"name": "event",
+					"type": "Snippet<[SchedulerItem<T>]>",
+					"required": false,
+					"default": null,
+					"description": "The look of an event, in each view. Put one `Scheduler.Event` in it."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The heading, the buttons and the views, with your own markup around them."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the root element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dragging",
+					"description": "The change in progress: \"create\", \"move\" or \"resize\"."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the user cannot change the events."
+				},
+				{
+					"name": "data-scheduler-instructions",
+					"description": "Identifies the hidden text that tells how to move an event."
+				},
+				{
+					"name": "data-scheduler-root",
+					"description": "Identifies the root element."
+				},
+				{
+					"name": "data-view",
+					"description": "The view: \"day\", \"week\", \"month\" or \"agenda\"."
+				}
+			]
+		},
+		{
+			"name": "Heading",
+			"description": "The dates on the screen, in an h2. A screen reader reads each change.",
+			"props": [],
+			"dataAttributes": [
+				{
+					"name": "data-scheduler-heading",
+					"description": "Identifies the heading."
+				}
+			]
+		},
+		{
+			"name": "TriggerPrevious",
+			"description": "A button that goes to the previous day, week or month of the view.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. The default is its name."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "TriggerNext",
+			"description": "A button that goes to the next day, week or month of the view.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. The default is its name."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "TriggerToday",
+			"description": "A button that goes to today, in the time zone of the scheduler.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. The default is its name."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-current",
+					"description": "Present when today is on the screen."
+				}
+			]
+		},
+		{
+			"name": "TimeGrid",
+			"description": "The day view and the week view: a column of hours for each day, and a row for the events that take full days. It draws nothing in the other views.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "columnHeader",
+					"type": "Snippet<[SchedulerColumn<R>]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the header of a column. The default is the day."
+				},
+				{
+					"name": "resourceHeader",
+					"type": "Snippet<[R]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the header of a resource. The default is its title."
+				},
+				{
+					"name": "timeLabel",
+					"type": "Snippet<[string]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the label of an hour."
+				},
+				{
+					"name": "allDayLabel",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The label of the all-day row."
+				},
+				{
+					"name": "hideAllDay",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Hides the row of the events that take full days."
+				},
+				{
+					"name": "scrollTime",
+					"type": "string",
+					"required": false,
+					"default": "'08:00'",
+					"description": "The time at the top when the view opens (`HH:mm`)."
+				},
+				{
+					"name": "nowLabel",
+					"type": "boolean | Snippet<[string]>",
+					"required": false,
+					"default": "false",
+					"description": "Shows the current time on the column of the hours. Give a snippet for your own content."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-blocked",
+					"description": "Present on a range that stops the events."
+				},
+				{
+					"name": "data-date",
+					"description": "The date of the column."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present on the empty time when it has the focus."
+				},
+				{
+					"name": "data-hour",
+					"description": "Present on the line of a full hour."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the place of the drag is bad."
+				},
+				{
+					"name": "data-scheduler-all-day",
+					"description": "A day of the all-day row, with its date."
+				},
+				{
+					"name": "data-scheduler-all-day-label",
+					"description": "Identifies the label of the all-day row."
+				},
+				{
+					"name": "data-scheduler-all-day-row",
+					"description": "Identifies the all-day row."
+				},
+				{
+					"name": "data-scheduler-axis",
+					"description": "Identifies the column of the hours."
+				},
+				{
+					"name": "data-scheduler-body",
+					"description": "Identifies the box of the hours."
+				},
+				{
+					"name": "data-scheduler-clock-change",
+					"description": "The hour of a clock change: \"gap\" for an hour that does not exist, \"repeat\" for one that comes two times."
+				},
+				{
+					"name": "data-scheduler-column",
+					"description": "A column, with its number."
+				},
+				{
+					"name": "data-scheduler-column-header",
+					"description": "The header of a column, with its date."
+				},
+				{
+					"name": "data-scheduler-cursor",
+					"description": "Identifies the empty time for the keyboard."
+				},
+				{
+					"name": "data-scheduler-header",
+					"description": "Identifies the box that stays at the top."
+				},
+				{
+					"name": "data-scheduler-hover",
+					"description": "Identifies the empty slot under the pointer, with `onCreate`."
+				},
+				{
+					"name": "data-scheduler-now",
+					"description": "Identifies the line of the current time."
+				},
+				{
+					"name": "data-scheduler-now-label",
+					"description": "Identifies the label of the current time, with `nowLabel`."
+				},
+				{
+					"name": "data-scheduler-range",
+					"description": "Identifies a range of ranges."
+				},
+				{
+					"name": "data-scheduler-resource-header",
+					"description": "The header of a resource, with its id."
+				},
+				{
+					"name": "data-scheduler-selection",
+					"description": "Identifies the empty time that the user selects."
+				},
+				{
+					"name": "data-scheduler-slot",
+					"description": "Identifies a line of the grid."
+				},
+				{
+					"name": "data-scheduler-time-grid",
+					"description": "Identifies the time grid."
+				},
+				{
+					"name": "data-scheduler-time-label",
+					"description": "Identifies the label of an hour."
+				},
+				{
+					"name": "data-today",
+					"description": "Present on today."
+				},
+				{
+					"name": "data-view",
+					"description": "The view: \"day\", \"week\", \"month\" or \"agenda\"."
+				},
+				{
+					"name": "data-weekend",
+					"description": "Present on a Saturday and on a Sunday."
+				}
+			]
+		},
+		{
+			"name": "MonthGrid",
+			"description": "The month view: a row for each week, and the events of each day as bars. It draws nothing in the other views.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "maxEvents",
+					"type": "number",
+					"required": false,
+					"default": "3",
+					"description": "The events of a day before the \"more\" button."
+				},
+				{
+					"name": "dayLabel",
+					"type": "Snippet<[{ date: CalendarDateValue; label: string; today: boolean }]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the number of a day."
+				},
+				{
+					"name": "more",
+					"type": "Snippet<[number]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the \"more\" button."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-current",
+					"description": "Present on the day of the date prop."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the place of the drag is bad."
+				},
+				{
+					"name": "data-outside-month",
+					"description": "Present on a day of a different month."
+				},
+				{
+					"name": "data-scheduler-day",
+					"description": "A day, with its date."
+				},
+				{
+					"name": "data-scheduler-day-label",
+					"description": "The number of a day, with its date."
+				},
+				{
+					"name": "data-scheduler-month-grid",
+					"description": "Identifies the month grid."
+				},
+				{
+					"name": "data-scheduler-more",
+					"description": "The button for the events with no room, with its date."
+				},
+				{
+					"name": "data-scheduler-selection",
+					"description": "Identifies the empty time that the user selects."
+				},
+				{
+					"name": "data-scheduler-week",
+					"description": "Identifies a week."
+				},
+				{
+					"name": "data-scheduler-weekday",
+					"description": "Identifies the header of a day of the week."
+				},
+				{
+					"name": "data-scheduler-weekdays",
+					"description": "Identifies the row of the headers."
+				},
+				{
+					"name": "data-today",
+					"description": "Present on today."
+				},
+				{
+					"name": "data-weekend",
+					"description": "Present on a Saturday and on a Sunday."
+				}
+			]
+		},
+		{
+			"name": "Agenda",
+			"description": "The agenda view: a list of the days with an event. It draws nothing in the other views.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "empty",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content for a range with no event."
+				},
+				{
+					"name": "dayHeader",
+					"type": "Snippet<[{ date: CalendarDateValue; label: string; today: boolean }]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the header of a day."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-scheduler-agenda",
+					"description": "Identifies the agenda."
+				},
+				{
+					"name": "data-scheduler-agenda-day",
+					"description": "A day of the agenda, with its date."
+				},
+				{
+					"name": "data-scheduler-agenda-header",
+					"description": "Identifies the header of a day."
+				},
+				{
+					"name": "data-today",
+					"description": "Present on today."
+				}
+			]
+		},
+		{
+			"name": "Event",
+			"description": "One event. Put it in the event snippet of the root.",
+			"props": [
+				{
+					"name": "item",
+					"type": "SchedulerItem",
+					"required": true,
+					"default": null,
+					"description": "The item from the `event` snippet of the root."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. The default is the title and the time. Put no button or link in it."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-bar",
+					"description": "Present on an event that goes across the days."
+				},
+				{
+					"name": "data-column",
+					"description": "The column of the event, for the arrow keys."
+				},
+				{
+					"name": "data-continues-after",
+					"description": "Present when the event ends after this part."
+				},
+				{
+					"name": "data-continues-before",
+					"description": "Present when the event started before this part."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the event is disabled."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present on the event that the user moves or resizes."
+				},
+				{
+					"name": "data-dropped",
+					"description": "Present after a drop at a new place, until the animations of the event end."
+				},
+				{
+					"name": "data-editable",
+					"description": "Present when the user can move or resize the event."
+				},
+				{
+					"name": "data-event-id",
+					"description": "The id of the event."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the place of the drag is bad."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while the promise of onEventChange waits."
+				},
+				{
+					"name": "data-preview",
+					"description": "Present on the copy that shows where the event goes."
+				},
+				{
+					"name": "data-scheduler-event",
+					"description": "Identifies an event."
+				},
+				{
+					"name": "data-scheduler-event-time",
+					"description": "Identifies the time, in the default content."
+				},
+				{
+					"name": "data-scheduler-event-title",
+					"description": "Identifies the title, in the default content."
+				},
+				{
+					"name": "data-scheduler-resize",
+					"description": "The edge that resizes the event: \"start\" or \"end\"."
+				},
+				{
+					"name": "data-view",
+					"description": "The view: \"day\", \"week\", \"month\" or \"agenda\"."
+				}
+			]
+		}
+	]
+}
