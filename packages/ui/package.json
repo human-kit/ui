@@ -208,6 +208,10 @@
 			"types": "./dist/meter/index.d.ts",
 			"svelte": "./dist/meter/index.js",
 			"default": "./dist/meter/index.js"
+		"./message-list": {
+			"types": "./dist/message-list/index.d.ts",
+			"svelte": "./dist/message-list/index.js",
+			"default": "./dist/message-list/index.js"
 		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",
