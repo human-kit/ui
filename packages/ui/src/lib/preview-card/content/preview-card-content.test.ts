@@ -7,6 +7,8 @@ import PreviewCardTest from '../root/preview-card-test.svelte';
 const rest = restCursor();
 
 const box = (element: Element) => element.getBoundingClientRect();
+/** A position is on a full pixel of the screen, thus a distance can be half a pixel off. */
+const PIXEL = 0.6;
 
 let styles: HTMLStyleElement | undefined;
 afterEach(() => styles?.remove());
@@ -14,12 +16,14 @@ afterEach(() => styles?.remove());
 it('goes under the link, or where you put it', async () => {
 	const screen = render(PreviewCardTest, { defaultOpen: true });
 	await expect
-		.poll(() => card() && box(card()!).top - box(trigger('ada')).bottom)
-		.toBeCloseTo(8, 0);
+		.poll(() => (card() ? Math.abs(box(card()!).top - box(trigger('ada')).bottom - 8) : Infinity))
+		.toBeLessThan(PIXEL);
 	expect(card()!.dataset.placement).toBe('bottom');
 	await screen.rerender({ placement: 'top', offset: 20 });
 	await expect.poll(() => card()!.dataset.placement).toBe('top');
-	await expect.poll(() => box(trigger('ada')).top - box(card()!).bottom).toBeCloseTo(20, 0);
+	await expect
+		.poll(() => Math.abs(box(trigger('ada')).top - box(card()!).bottom - 20))
+		.toBeLessThan(PIXEL);
 });
 
 it('goes against the line of the link that the pointer is on', async () => {
@@ -29,7 +33,7 @@ it('goes against the line of the link that the pointer is on', async () => {
 	expect(second.top).toBeGreaterThan(first.top);
 	point(link, 'pointerenter', { x: first.left + 5, y: first.top + 3 });
 	await expect.poll(shownName).toBe('Ada');
-	await expect.poll(() => box(card()!).top - first.bottom).toBeCloseTo(8, 0);
+	await expect.poll(() => Math.abs(box(card()!).top - first.bottom - 8)).toBeLessThan(PIXEL);
 });
 
 it('stays in the page through the exit animation', async () => {

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
-import { card, restCursor, shownName, trigger } from '../../test-utils/preview-card.js';
+import { card, restCursor, shownName, tabTo, trigger } from '../../test-utils/preview-card.js';
 import PreviewCardTest from '../root/preview-card-test.svelte';
 import { PreviewCardTrigger } from '../index.js';
 
@@ -25,7 +25,7 @@ it('follows the link with Enter, and closes the card', async () => {
 	const onLink = vi.fn();
 	render(PreviewCardTest, { delay: 0, onLink });
 	document.querySelector('button')!.focus();
-	await userEvent.keyboard('{Tab}');
+	await tabTo(trigger('ada'));
 	await expect.poll(shownName).toBe('Ada');
 	await userEvent.keyboard('{Enter}');
 	expect(onLink).toHaveBeenCalledOnce();

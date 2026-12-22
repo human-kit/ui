@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { focusWithModality } from '../primitives/input-modality.js';
 
 export const trigger = (href: string) =>
 	document.querySelector<HTMLAnchorElement>(`a[href="#${href}"]`)!;
@@ -47,4 +48,12 @@ export function restCursor() {
 	});
 	afterEach(() => rest.remove());
 	return () => rest;
+}
+
+const isWebKit = /AppleWebKit(?!.*Chrome)/.test(navigator.userAgent);
+
+/** `Tab` to the next element. In WebKit, `Tab` goes over the links: this does that step for it. */
+export async function tabTo(target: HTMLElement) {
+	if (isWebKit && target.matches('a')) focusWithModality(target, 'keyboard');
+	else await userEvent.keyboard('{Tab}');
 }

@@ -8,6 +8,7 @@ import {
 	middleOf,
 	point,
 	restCursor,
+	tabTo,
 	shownName,
 	trigger,
 	wait
@@ -111,7 +112,7 @@ describe('PreviewCard keyboard', () => {
 		const onOpenChange = vi.fn();
 		render(PreviewCardTest, { delay: 50, onOpenChange, cardLink: false });
 		button('Before').focus();
-		await userEvent.keyboard('{Tab}');
+		await tabTo(trigger('ada'));
 		expect(document.activeElement).toBe(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
@@ -122,7 +123,7 @@ describe('PreviewCard keyboard', () => {
 	it('goes through the card with Tab, as if it was after its link', async () => {
 		render(PreviewCardTest, { delay: 0 });
 		button('Before').focus();
-		await userEvent.keyboard('{Tab}');
+		await tabTo(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.keyboard('{Tab}');
 		expect(document.activeElement?.textContent).toBe('More about Ada');
@@ -130,7 +131,7 @@ describe('PreviewCard keyboard', () => {
 		expect(document.activeElement).toBe(trigger('ada'));
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(document.activeElement).toBe(button('Follow'));
-		await userEvent.keyboard('{Tab}');
+		await tabTo(trigger('grace'));
 		expect(document.activeElement).toBe(trigger('grace'));
 		await expect.poll(shownName).toBe('Grace');
 	});
@@ -139,7 +140,7 @@ describe('PreviewCard keyboard', () => {
 		const onOpenChange = vi.fn();
 		render(PreviewCardTest, { delay: 0, onOpenChange });
 		button('Before').focus();
-		await userEvent.keyboard('{Tab}');
+		await tabTo(trigger('ada'));
 		await expect.poll(shownName).toBe('Ada');
 		await userEvent.keyboard('{Tab}{Escape}');
 		await expect.poll(card).toBeNull();
