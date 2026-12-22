@@ -138,7 +138,9 @@ describe('Chart.Chord', () => {
 		]) {
 			await userEvent.unhover(svg);
 			await userEvent.hover(svg, { position: { x, y } });
-			await expect.poll(() => texts('[data-tooltip-key]'), `${x},${y}`).toEqual(['a → b']);
+			await expect
+				.poll(() => texts('[data-tooltip-key]'), { message: `${x},${y}` })
+				.toEqual(['a → b']);
 		}
 	});
 
