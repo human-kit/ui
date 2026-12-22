@@ -1,8 +1,9 @@
-import { flushSync, hydrate, tick, unmount } from 'svelte';
+import { flushSync, hydrate, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 
 import PointsTest, { rows } from './points-test.svelte';
+import SeriesFallback from './series-fallback-test.svelte';
 
 const FIXTURE = 'src/lib/chart/internal/points-test.svelte';
 
@@ -66,5 +67,43 @@ describe('Chart: the id of a hydrated chart', () => {
 		});
 		expect(points().map((p) => p.outerHTML)).toEqual(html);
 		expect(points()).toEqual(elements);
+	});
+});
+
+describe('Chart: a series in a bundle without the `browser` condition', () => {
+	it('takes the elements of the server as they are', async () => {
+		target = document.createElement('div');
+		target.innerHTML = await commands.renderOnServer(
+			'src/lib/chart/internal/series-fallback-test.svelte'
+		);
+		document.body.append(target);
+		const group = target.querySelector('g')!;
+		const elements = [...group.children];
+		expect(elements.map((e) => e.tagName)).toEqual(['path', 'circle', 'circle']);
+		expect(elements[2].getAttribute('aria-label')).toBe('"1" < & >');
+		expect(elements[2].hasAttribute('data-none')).toBe(false);
+
+		const onattach = vi.fn();
+		const warn = vi.spyOn(console, 'warn');
+		try {
+			app = hydrate(SeriesFallback, { target, props: { onattach } });
+			flushSync();
+			expect(warn).not.toHaveBeenCalled();
+		} finally {
+			warn.mockRestore();
+		}
+		expect(onattach).toHaveBeenCalledExactlyOnceWith(group);
+		expect(target.querySelector('g')).toBe(group);
+		expect([...group.children]).toEqual(elements);
+	});
+
+	it('starts without elements in the browser', () => {
+		target = document.createElement('div');
+		document.body.append(target);
+		const onattach = vi.fn();
+		app = mount(SeriesFallback, { target, props: { onattach } });
+		flushSync();
+		expect(onattach).toHaveBeenCalledOnce();
+		expect(target.querySelector('g')!.children).toHaveLength(0);
 	});
 });
