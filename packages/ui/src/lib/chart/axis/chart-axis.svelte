@@ -40,30 +40,51 @@
 
 	let group: SVGGElement;
 	let ticksGroup: SVGGElement;
+	// The width of each label at the last measure, for a scale that leaves out labels that touch.
+	// Another font, or another size of the text at a breakpoint, changes the width of the first one.
+	let widths: Map<string, number> | undefined;
 	// The size of the tick labels across the axis. The axis label goes after it.
 	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
 
 	// A web font that loads after the first measure changes the size of the labels. The event comes
 	// for each font, also for one that the labels start to load. `document.fonts.ready` says the
 	// same, but to read it makes the browser do a layout.
-	let fonts = $state(0);
+	let measures = $state(0);
+	const remeasure = () => {
+		measures++;
+	};
 	$effect(() => {
 		const set = document.fonts;
-		const remeasure = () => fonts++;
 		set?.addEventListener('loadingdone', remeasure);
 		return () => set?.removeEventListener('loadingdone', remeasure);
 	});
 
 	$effect(() => {
 		// Measure again after each change of the ticks, the label, the position and the fonts.
-		void [ticks, label, offset, range, fonts];
+		void [ticks, label, offset, range, measures];
+		const texts = ticksGroup.querySelectorAll('text');
+		if (
+			horizontal &&
+			ctx.xScale.isStale?.(
+				ticks,
+				widths,
+				// Without a width from before, the result is not a number, and `isStale` finds the missing width.
+				Math.abs((widths?.get(ticks[0]?.label) as number) - texts[0]?.getComputedTextLength()) > 0.5
+			)
+		) {
+			const shown = ticks;
+			ctx.labelWidths = widths = new Map(
+				[...texts].map((text) => [text.textContent!, text.getComputedTextLength()])
+			);
+			// The labels that show are other ones: measure their boxes after they are on the page.
+			if (ticks !== shown) return remeasure();
+		}
 		const tickBox = ticksGroup.getBBox();
 		depth = horizontal ? tickBox.height : tickBox.width;
 		const box = group.getBBox();
-		// A linear y range runs up and a band y range runs down: use the lower end as the start.
-		const [start, end] = [Math.min(...range), Math.max(...range)];
-		const before = start - (horizontal ? box.x : box.y);
-		const after = (horizontal ? box.x + box.width : box.y + box.height) - end;
+		// A linear y range runs up and a band y range runs down: the lower end is the start.
+		const before = Math.min(...range) - (horizontal ? box.x : box.y);
+		const after = (horizontal ? box.x + box.width : box.y + box.height) - Math.max(...range);
 		const across =
 			sign > 0
 				? horizontal

@@ -178,6 +178,11 @@ export type ChartContext = {
 	readonly yScale: Scale;
 	/** The ticks of each axis. `Chart.Axis` and `Chart.Grid` share them. */
 	readonly xTicks: ChartTick[];
+	/**
+	 * The widths of the labels of `xTicks`, from the horizontal axis. A band scale leaves out the
+	 * labels that would touch.
+	 */
+	set labelWidths(widths: ReadonlyMap<string, number> | undefined);
 	readonly yTicks: ChartTick[];
 	/**
 	 * Asks for space around the plot, for the labels of an axis. The margin of a side is the

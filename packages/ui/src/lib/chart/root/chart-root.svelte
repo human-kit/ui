@@ -361,7 +361,11 @@
 			.map((value) => ({ value, position: scale(value), label: label(value) }));
 	}
 
-	const xTicks = $derived(makeTicks(xScale, xCount, 32, xFormat, xValueFormat));
+	const allXTicks = $derived(makeTicks(xScale, xCount, 32, xFormat, xValueFormat));
+	// The widths of the labels along x, from the axis. A band scale leaves out the labels that would
+	// touch. The ticks go out here, not in the axis, thus the grid has the same ones.
+	let labelWidths: ReadonlyMap<string, number> | undefined = $state.raw();
+	const xTicks = $derived(xScale.thin?.(allXTicks, labelWidths) ?? allXTicks);
 	const yTicks = $derived(makeTicks(yScale, yCount, 16, yFormat, yValueFormat));
 
 	/** A value as text, after the label of its channel when there is one. */
@@ -600,6 +604,9 @@
 		},
 		get xTicks() {
 			return xTicks;
+		},
+		set labelWidths(value: ReadonlyMap<string, number> | undefined) {
+			labelWidths = value;
 		},
 		get yTicks() {
 			return yTicks;
