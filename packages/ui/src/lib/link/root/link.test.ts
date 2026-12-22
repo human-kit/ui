@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
 import LinkTest from './link-test.svelte';
+
+// WebKit does not focus an `<a href>` with a click or with `Tab`: it is a setting of the user.
+const webkit = server.browser === 'webkit';
+async function tabToLink() {
+	await userEvent.tab();
+	if (webkit) link().focus();
+}
 
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const link = () => byTestId('link') as HTMLAnchorElement;
@@ -112,11 +119,11 @@ describe('Link.Root states', () => {
 	it('shows the focus, and the ring only for the keyboard', async () => {
 		render(LinkTest, { onclick: (event: MouseEvent) => event.preventDefault() });
 		await userEvent.click(link());
-		await expect.poll(() => has('data-focused')).toBe(true);
+		await expect.poll(() => has('data-focused')).toBe(!webkit);
 		expect(has('data-focus-visible')).toBe(false);
 		byTestId('before').focus();
 		await expect.poll(() => has('data-focused')).toBe(false);
-		await userEvent.tab();
+		await tabToLink();
 		expect(document.activeElement).toBe(link());
 		await expect.poll(() => has('data-focus-visible')).toBe(true);
 	});
@@ -178,7 +185,7 @@ describe('Link.Root disabled', () => {
 	it('keeps the focus when it turns off, until the user leaves', async () => {
 		const screen = render(LinkTest);
 		byTestId('before').focus();
-		await userEvent.tab();
+		await tabToLink();
 		await screen.rerender({ disabled: true });
 		await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 		expect(document.activeElement).toBe(link());
