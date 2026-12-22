@@ -17,7 +17,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		onclick,
 		...restProps

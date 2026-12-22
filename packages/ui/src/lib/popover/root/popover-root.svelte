@@ -53,9 +53,13 @@
 		defaultOpen,
 		controlledOpen,
 		onOpenChange,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: PopoverRootProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
 	let closeReason: PopoverCanonicalCloseReason = $state('none');
 	let cleanupTriggerBlurListener: (() => void) | undefined;
 	let pendingTriggerCloseFocusFrame: number | undefined;
@@ -132,21 +136,20 @@
 		const wasOpen = isOpen;
 		setOpenWithDetails(false, { reason, event });
 		if (!wasOpen || isOpen) return;
-		if (!triggerRef) return;
-		scheduleTriggerCloseFocus(triggerRef, reason, event);
+		if (!currentTrigger) return;
+		scheduleTriggerCloseFocus(currentTrigger, reason, event);
 	}
 
 	function setTriggerRef(el: HTMLElement | null) {
 		clearPendingTriggerCloseFocus();
 		cleanupTriggerBlurListener?.();
 		cleanupTriggerBlurListener = undefined;
-		if (triggerRef && triggerRef !== el) {
-			clearTriggerFocusState(triggerRef);
+		if (currentTrigger && currentTrigger !== el) {
+			clearTriggerFocusState(currentTrigger);
 		}
-		triggerRef = el;
-		if (!triggerRef) return;
-		const currentTrigger = triggerRef;
-		cleanupTriggerBlurListener = addTriggerBlurCleanup(currentTrigger);
+		ownTrigger = triggerRef = el;
+		if (!el) return;
+		cleanupTriggerBlurListener = addTriggerBlurCleanup(el);
 	}
 
 	function handleOpenChange(newOpen: boolean, details: PopoverOpenChangeDetails) {
@@ -161,7 +164,7 @@
 			return isOpen;
 		},
 		get triggerRef() {
-			return triggerRef ?? null;
+			return currentTrigger;
 		},
 		setTriggerRef,
 		toggle,

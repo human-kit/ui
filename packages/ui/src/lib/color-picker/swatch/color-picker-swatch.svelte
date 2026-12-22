@@ -19,7 +19,7 @@
 		color,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		style,
 		onclick,

@@ -3,7 +3,7 @@
 	import { getComposerContext } from '../root/context.svelte.js';
 	import type { ComposerUploadTriggerProps } from '../types.js';
 
-	let { element = $bindable(null), ...rest }: ComposerUploadTriggerProps = $props();
+	let { element = $bindable(), ...rest }: ComposerUploadTriggerProps = $props();
 
 	const composer = getComposerContext();
 </script>

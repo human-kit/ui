@@ -53,7 +53,7 @@
 		textValue,
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		...restProps
 	}: MenuCheckboxItemProps = $props();

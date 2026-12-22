@@ -8,12 +8,7 @@
 	 * Put it in `Reasoning.StepInput` or `Reasoning.StepOutput`, next to the trigger and not in
 	 * it. The component does not write to the clipboard: `onCopy` of the block does.
 	 */
-	let {
-		children,
-		onclick,
-		element = $bindable<HTMLButtonElement | null>(null),
-		...restProps
-	}: ReasoningStepCopyProps = $props();
+	let { children, onclick, element = $bindable(), ...restProps }: ReasoningStepCopyProps = $props();
 
 	const block = getReasoningStepBlockContext();
 	if (!block) {

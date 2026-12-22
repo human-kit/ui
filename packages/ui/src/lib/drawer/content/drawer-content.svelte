@@ -569,7 +569,7 @@
 	class={className}
 	role="dialog"
 	aria-modal={isOpen && isModal ? 'true' : undefined}
-	aria-labelledby={ctx.labelledBy}
+	aria-labelledby={ctx.labelledBy ?? (browser || restProps['aria-label'] ? undefined : ctx.titleId)}
 	aria-describedby={ctx.describedBy}
 	inert={!isOpen}
 	data-drawer-content

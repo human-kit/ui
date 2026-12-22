@@ -69,7 +69,7 @@
 		onOpenChange,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel
 	}: TimePickerRootProps = $props();
 

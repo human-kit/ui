@@ -5,7 +5,7 @@ import { flip } from '../internal/floating/flip.js';
 import { offset as offsetStep } from '../internal/floating/offset.js';
 import { limitShift, shift } from '../internal/floating/shift.js';
 import { size } from '../internal/floating/size.js';
-import type { VirtualElement } from '../internal/floating/types.js';
+import type { Step, VirtualElement } from '../internal/floating/types.js';
 
 export type { VirtualElement };
 
@@ -117,6 +117,28 @@ export type FloatingOptions = {
 	/** Callback when position is updated. */
 	onPositionUpdate?: (x: number, y: number, placement: Placement) => void;
 };
+
+/**
+ * Runs a step with the height that the content needs. The `size` step of an earlier pass limited
+ * the panel to the space of its side, and a measure would take that limit for the height of
+ * the panel: a panel that grew would stay on its side, squashed, and never flip. Only a panel
+ * that is as tall as its limit can have more content, so the others read nothing more. It
+ * reads the limit of an earlier pass: after the `size` step wrote its own, the height is right.
+ */
+function withContentHeight(step: Step, limit: () => number): Step {
+	return (state) => {
+		const { floating, rects } = state;
+		// The part that scrolls is the panel, or a part with its own use of the limit.
+		const part =
+			rects.floating.height >= limit() &&
+			(floating.querySelector<HTMLElement>('[style*="--available-height"]') ?? floating);
+		const extra = part && part.offsetHeight >= limit() ? part.scrollHeight - part.clientHeight : 0;
+		rects.floating.height += extra;
+		const result = step(state);
+		rects.floating.height -= extra;
+		return result;
+	};
+}
 
 /** Viewport gutter applied when no `collisionPadding` is given. */
 const DEFAULT_COLLISION_PADDING = 8;
@@ -247,9 +269,12 @@ export function floating(
 		const boundary = currentOptions.boundaryElement || null;
 		const padding = currentOptions.collisionPadding ?? DEFAULT_COLLISION_PADDING;
 
+		// The limit that an earlier pass wrote. The `size` step of this pass ends its use (NaN).
+		let limit = parseFloat(floatingElement.style.getPropertyValue('--available-height')) - 1;
+
 		return [
 			offsetStep(offset),
-			...(shouldFlip ? [flip({ boundary, padding })] : []),
+			...(shouldFlip ? [withContentHeight(flip({ boundary, padding }), () => limit)] : []),
 			// The main axis of `shift` is the one running ALONG the placement edge, and its
 			// cross axis is off by default. For `top`/`bottom` that main axis is x, so a
 			// dropdown too wide for the viewport is pulled back into view. For
@@ -274,6 +299,7 @@ export function floating(
 			size({
 				padding,
 				apply({ rects, availableWidth, availableHeight, placement }) {
+					limit = NaN;
 					const clampedAvailableWidth = Math.max(0, availableWidth);
 					const clampedAvailableHeight = Math.max(0, availableHeight);
 					const style = floatingElement.style;
