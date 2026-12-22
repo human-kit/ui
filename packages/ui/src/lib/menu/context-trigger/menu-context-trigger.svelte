@@ -45,7 +45,7 @@
 		tabindex = 0,
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		style: styleExternal,
 		oncontextmenu: onContextMenuExternal,
 		onkeydown: onKeydownExternal,

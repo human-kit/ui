@@ -19,7 +19,7 @@
 		command,
 		onPress,
 		disabled = false,
-		element = $bindable(null),
+		element = $bindable(),
 		...rest
 	}: ComposerButtonProps = $props();
 

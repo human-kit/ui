@@ -69,7 +69,7 @@
 		'aria-describedby': ariaDescribedBy,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: SelectRootProps<T> = $props();
@@ -311,7 +311,8 @@
 		if (currentIsOpen) {
 			closePopover('trigger-press', event);
 		} else {
-			openPopover(reason, event, 'selected');
+			// A press highlights no option when there is no selection, as a menu does.
+			openPopover(reason, event, 'pointer');
 		}
 	}
 

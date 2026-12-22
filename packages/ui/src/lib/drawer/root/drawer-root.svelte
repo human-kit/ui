@@ -95,9 +95,13 @@
 		onSnapPointChange,
 		snapToSequentialPoints = false,
 		handle,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: DrawerRootProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
 
 	const generatedId = $props.id();
 	const titleId = `${generatedId}-label`;
@@ -221,7 +225,7 @@
 		closeFocusHandled = true;
 		// With a handle, focus belongs to the trigger that actually opened it — not to
 		// whichever one happened to register itself last.
-		const restoreTarget = handle?.trigger ?? triggerRef;
+		const restoreTarget = handle?.trigger ?? currentTrigger;
 		if (restoreTarget) {
 			restoreFocusTo(restoreTarget, resolveCloseInteractionModality(reason, event), reason);
 		}
@@ -250,7 +254,7 @@
 				closeFocusHandled = false;
 				return;
 			}
-			const restoreTarget = handle?.trigger ?? triggerRef;
+			const restoreTarget = handle?.trigger ?? currentTrigger;
 			const active = document.activeElement;
 			const focusInPanel = !!contentElement && !!active && contentElement.contains(active);
 			if (restoreTarget && (focusInPanel || focusFellToBody())) {
@@ -279,7 +283,7 @@
 			return shouldCloseOnInteractOutside;
 		},
 		get triggerRef() {
-			return handle?.trigger ?? triggerRef ?? null;
+			return handle?.trigger ?? currentTrigger;
 		},
 		get stackLevel() {
 			return stackLevel;
@@ -352,7 +356,7 @@
 			panelExtent = extent;
 		},
 		setTriggerRef(el: HTMLElement | null) {
-			triggerRef = el;
+			ownTrigger = triggerRef = el;
 		},
 		setContentElement(el: HTMLElement | null) {
 			contentElement = el;

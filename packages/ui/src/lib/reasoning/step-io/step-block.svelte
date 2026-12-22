@@ -16,7 +16,7 @@
 		controlledOpen = false,
 		onOpenChange,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningStepInputProps & { block: 'input' | 'output' } = $props();
 

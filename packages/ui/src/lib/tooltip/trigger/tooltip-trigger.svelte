@@ -216,8 +216,7 @@
 	const generatedId = $props.id();
 
 	// Only `element` is named: the trigger reads every other prop from `props`, as they are.
-	let { element = $bindable<HTMLButtonElement | null>(null), ...props }: TooltipTriggerProps =
-		$props();
+	let { element = $bindable(), ...props }: TooltipTriggerProps = $props();
 
 	const ctx = useTooltipContext('Tooltip.Trigger');
 
