@@ -48,6 +48,29 @@ describe('numberFormat', () => {
 		}
 	});
 
+	it('writes very small numbers as Intl.NumberFormat does, with as many decimals', () => {
+		const next = random(11);
+		const values = [1e-4, 1.5e-4, 2.5e-5, 1e-6, 1.05e-6, 9.9995e-6, 1e-7, 5e-7, 1.5e-7, 1e-12];
+		values.push(1000.0001, 1000.00015, 0.30000000000000004, 0.0001 + 0.0002, 123456.000001);
+		for (let i = 0; i < 4000; i++) {
+			const value = (next() - 0.3) * 10 ** -Math.floor(next() * 14);
+			values.push(value, Number(value.toPrecision(2)), 1000 + value);
+		}
+		for (let max = 4; max <= 20; max++) {
+			for (const min of [0, max]) {
+				const intl = new Intl.NumberFormat('en-US', {
+					minimumFractionDigits: min,
+					maximumFractionDigits: max
+				});
+				const format = numberFormat('en-US', min, max);
+				const wrong = values.filter((value) => format(value) !== intl.format(value));
+				expect(
+					wrong.slice(0, 5).map((value) => [max, value, format(value), intl.format(value)])
+				).toEqual([]);
+			}
+		}
+	});
+
 	it('writes the special numbers as Intl.NumberFormat does', () => {
 		const intl = new Intl.NumberFormat('en-US');
 		const format = numberFormat('en-US');

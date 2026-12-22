@@ -8,7 +8,7 @@ export type LinearScale = Scale & { readonly kind: 'linear' };
  * The distance between two ticks: 1, 2 or 5 times a power of ten, so that about `count` ticks
  * cover the span.
  */
-export function tickStep(start: number, stop: number, count: number): number {
+export function tickStep(start: number, stop: number, count = 10): number {
 	const raw = Math.abs(stop - start) / Math.max(1, count);
 	const power = 10 ** Math.floor(Math.log10(raw));
 	// The step nearest to `raw` in proportion: the limit between 1 and 2 is the root of 2.
@@ -58,6 +58,13 @@ export function scaleLinear(
 	const span = d1 - d0;
 	const k = span ? (r1 - r0) / span : 0;
 	const scale = (value: number) => (span ? r0 + (value - d0) * k : (r0 + r1) / 2);
+	// The decimals of the step between two ticks: 1 for a step of 0.5, 0 for a step of 2. One value
+	// alone has no step, thus its own size says how small it is. `Intl` takes 20 decimals at most.
+	const decimals = (count?: number) =>
+		Math.min(
+			19,
+			Math.max(0, -Math.floor(Math.log10(tickStep(d0, d1, count) || Math.abs(d0) / 10 || 1)))
+		);
 	return Object.assign(scale, {
 		kind: 'linear' as const,
 		domain,
@@ -65,13 +72,14 @@ export function scaleLinear(
 		bandwidth: 0,
 		invert: (position: number) => (k ? d0 + (position - r0) / k : d0),
 		ticks: (count?: number) => ticks(d0, d1, count),
-		tickFormat(count = 10, locale?: string) {
+		tickFormat(count?: number, locale?: string) {
 			// As many decimals as the step has, and not more: 0.5 shows as "0.5", 2 as "2".
-			const digits = Math.max(0, -Math.floor(Math.log10(tickStep(d0, d1, count) || 1)));
-			return numberFormat(locale, digits, digits);
+			const digits = decimals(count);
+			return numberFormat(locale, span && digits, digits);
 		},
 		valueFormat(_values: number[], locale?: string, options?: FormatOptions) {
-			if (!options) return numberFormat(locale);
+			// A value is more precise than its axis: a very small one must not have the name "0".
+			if (!options) return numberFormat(locale, 0, Math.max(3, decimals() + 1));
 			const format = new Intl.NumberFormat(locale, options as Intl.NumberFormatOptions);
 			return (value: number) => format.format(value);
 		},
