@@ -99,7 +99,7 @@
 					? 'scale-75 rotate-45 bg-amber-500 data-invalid:bg-red-600'
 					: item.summary
 						? ''
-						: 'bg-blue-200 text-xs text-blue-950 data-invalid:bg-red-200 dark:bg-blue-900 dark:text-blue-50'}"
+						: 'overflow-hidden bg-blue-200 text-xs text-blue-950 data-invalid:bg-red-200 dark:bg-blue-900 dark:text-blue-50'}"
 			>
 				{#if item.summary}
 					<span class="absolute inset-x-0 h-1.5 bg-neutral-800 dark:bg-neutral-300"></span>

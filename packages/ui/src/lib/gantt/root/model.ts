@@ -1,4 +1,3 @@
-/* eslint-disable svelte/prefer-svelte-reactivity -- Local maps of a pure function. */
 import {
 	allDayEntry,
 	parseEvent,

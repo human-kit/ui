@@ -17,7 +17,6 @@ import {
 } from './model.js';
 
 const NEW_YORK = { timeZone: 'America/New_York', firstWeekday: 1 };
-const UTC = { timeZone: 'UTC', firstWeekday: 1 };
 const at = (text: string) => Date.parse(text);
 const day = (text: string) => parseDay(text)!;
 

@@ -9,7 +9,6 @@ const tasks = [
 ];
 const show = (props: Record<string, unknown> = {}) =>
 	render(GanttTest, { props: { tasks, ...props } } as never);
-const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 
 const bar = (id: string | number) => document.querySelector<HTMLElement>(`[data-task-id="${id}"]`)!;
 

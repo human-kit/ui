@@ -407,7 +407,7 @@ describe('Gantt pointer', () => {
 		await expect.poll(() => preview()).not.toBeNull();
 		await expect.poll(() => get('chart').scrollLeft).toBeGreaterThan(0);
 		window.dispatchEvent(pointer('pointerup', 0, 0));
-		await expect.poll(() => read().tasks[1].start < '2026-03-02').toBe(true);
+		await expect.poll(() => read().tasks[1].start! < '2026-03-02').toBe(true);
 		await expect
 			.poll(() => document.querySelector<HTMLElement>('[data-gantt-unit]')!.dataset.ganttUnit)
 			.toBe(new Date(Date.parse(read().tasks[1].start!) - 86_400_000).toISOString().slice(0, 10));
