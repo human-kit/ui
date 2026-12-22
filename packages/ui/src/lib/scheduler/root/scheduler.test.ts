@@ -816,6 +816,19 @@ describe('Scheduler keyboard', () => {
 		}
 	);
 
+	it('keeps half of a short event for the move: each edge is a quarter of it at the most', async () => {
+		show({
+			events: [
+				{ id: 9, title: 'Short', start: '2026-03-09T09:00:00Z', end: '2026-03-09T09:15:00Z' }
+			]
+		});
+		await expect.poll(() => eventOf(9)).toBeTruthy();
+		const height = eventOf(9).getBoundingClientRect().height;
+		for (const edge of eventOf(9).querySelectorAll<HTMLElement>('[data-scheduler-resize]')) {
+			expect(edge.getBoundingClientRect().height).toBeLessThanOrEqual(height / 4 + 0.01);
+		}
+	});
+
 	it('goes between the grid and the row at the top', async () => {
 		const { harness } = show({ events, dayStart: '09:00' });
 		await expect.poll(() => eventOf(1)).toBeTruthy();

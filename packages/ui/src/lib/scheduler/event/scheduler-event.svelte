@@ -31,13 +31,14 @@
 	// A finger taps or holds an event to select it. Until then its edges are part of its body, and a
 	// swipe on them scrolls. A mouse and a pen do not wait.
 	const active = $derived(resizable && scheduler.handlesId === id);
-	// An active handle is 1.5rem, but no more than a third of the event: the body stays free to move it.
+	// A handle is no more than a quarter of the event (a third when active): the body stays free to
+	// move it, also for a short event.
 	const handle = $derived(
 		`position:absolute;${active || scheduler.pointer === 'pen' ? 'touch-action:none;' : ''}` +
 			`cursor:${item.bar ? 'ew' : 'ns'}-resize;` +
 			(item.bar
-				? `inset-block:0;width:${active ? 'min(1.5rem,33.34%)' : 'var(--scheduler-resize-size,0.5rem)'};`
-				: `inset-inline:0;height:${active ? 'min(1.5rem,33.34%)' : 'var(--scheduler-resize-size,0.375rem)'};`)
+				? `inset-block:0;width:${active ? 'min(1.5rem,33.34%)' : 'min(var(--scheduler-resize-size,0.5rem),25%)'};`
+				: `inset-inline:0;height:${active ? 'min(1.5rem,33.34%)' : 'min(var(--scheduler-resize-size,0.375rem),25%)'};`)
 	); // The handles of the event that a finger holds must be over the events near it, also when your CSS
 	// puts them over one another. The month view has no stacking context of its own: it keeps its order.
 	// A long press must not select the text of an event, or open the menu of the system. The mouse
