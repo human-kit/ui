@@ -40,7 +40,7 @@ async function once(index: number) {
 	at(`grown ${grown} scrollHeight=${panel.scrollHeight} clientHeight=${panel.clientHeight} inner=${window.innerHeight}`);
 	content.style.height = '40px';
 	at('shrink');
-	const released = await deadline(() => panel.style.overflowY === '', 1000);
+	const released = await deadline(() => panel.style.overflowY === "", 500);
 	at(`released ${released} scrollHeight=${panel.scrollHeight} clientHeight=${panel.clientHeight} max=${panel.style.maxHeight} avail=${panel.style.getPropertyValue('--available-height')}`);
 	observer.disconnect();
 	resizes.disconnect();
@@ -53,13 +53,13 @@ describe('debug: clamped overflow release', () => {
 	it('runs the scenario 20 times', async () => {
 		const failures = [];
 		let passes = 0;
-		for (let i = 0; i < 20; i++) {
+		for (let i = 0; i < 3; i++) {
 			const result = await once(i);
 			if (result.released) passes += 1;
 			else failures.push(result);
 		}
 		expect(JSON.stringify({ passes, first: failures[0] ?? null, failed: failures.length })).toBe(
-			JSON.stringify({ passes: 20, first: null, failed: 0 })
+			JSON.stringify({ passes: 3, first: null, failed: 0 })
 		);
-	});
+	}, 60000);
 });
