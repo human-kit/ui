@@ -235,6 +235,32 @@ describe('Menubar vertical', () => {
 		expect(openNames()).toEqual([]);
 	});
 
+	it.each([
+		['ltr', '{ArrowRight}', '{ArrowLeft}', 'right'],
+		['rtl', '{ArrowLeft}', '{ArrowRight}', 'left']
+	] as const)(
+		'goes into a submenu and out of the bar, one level for each key, in %s',
+		async (dir, into, out, side) => {
+			render(MenubarTest, { orientation: 'vertical', dir });
+			await userEvent.click(trigger('File'));
+			await expect.poll(() => panels()[0]?.getAttribute('data-placement')).toBe(side);
+			// In the panel the up and down keys go to its items, and not to the next menu.
+			await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+			await expect.poll(focusedText).toBe('Share');
+			await userEvent.keyboard(into);
+			await expect.poll(focusedText).toBe('Email');
+			await expect.poll(() => panels()[1]?.getAttribute('data-placement')).toBe(side);
+			await userEvent.keyboard(out);
+			await expect.poll(focusedText).toBe('Share');
+			expect(openNames()).toEqual(['File']);
+			await userEvent.keyboard(out);
+			await expect.poll(openNames).toEqual([]);
+			await expect.poll(() => document.activeElement).toBe(trigger('File'));
+			await userEvent.keyboard('{ArrowUp}');
+			expect(focusedText()).toBe('View');
+		}
+	);
+
 	it('opens with ArrowLeft in a right-to-left page', async () => {
 		render(MenubarTest, { orientation: 'vertical', dir: 'rtl' });
 		trigger('File').focus();

@@ -12,6 +12,7 @@ import {
 	tabStops,
 	trigger
 } from '../../test-utils/menubar.js';
+import type { MenubarChangeDetails, MenubarValue } from '../index.js';
 import MenubarTest from './menubar-test.svelte';
 
 restCursor();
@@ -65,6 +66,49 @@ describe('Menubar state', () => {
 		await expect.poll(() => panels()[0]?.contains(document.activeElement)).toBe(true);
 		await screen.rerender({ value: null });
 		await expect.poll(openNames).toEqual([]);
+	});
+
+	it('closes when the user goes back, in a bar that stays in the page', async () => {
+		const onChange = vi.fn();
+		history.pushState({}, '', '#next');
+		try {
+			render(MenubarTest, { onChange });
+			trigger('File').focus();
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(focusedText).toBe('New');
+			await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+			await expect.poll(focusedText).toBe('Email');
+			history.back();
+			await expect.poll(() => location.hash).toBe('');
+			await expect.poll(openNames).toEqual([]);
+			await expect.poll(() => document.querySelectorAll('[role="menu"]').length).toBe(0);
+			expect(onChange.mock.calls.map(([value, { reason }]) => [value, reason])).toEqual([
+				['file', 'trigger-press'],
+				[null, 'history']
+			]);
+			await expect.poll(() => document.activeElement).toBe(trigger('File'));
+		} finally {
+			if (location.hash) history.back();
+		}
+	});
+
+	it('stays open when the consumer refuses the close of a move back', async () => {
+		history.pushState({}, '', '#next');
+		try {
+			render(MenubarTest, {
+				onChange: (value: MenubarValue | null, details: MenubarChangeDetails) => {
+					if (value === null) details.cancel();
+				}
+			});
+			await userEvent.click(trigger('File'));
+			await expect.poll(openNames).toEqual(['File']);
+			history.back();
+			await expect.poll(() => location.hash).toBe('');
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			expect(openNames()).toEqual(['File']);
+		} finally {
+			if (location.hash) history.back();
+		}
 	});
 
 	it('disables all of the menus', async () => {

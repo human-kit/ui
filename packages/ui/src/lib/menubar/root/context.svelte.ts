@@ -12,8 +12,11 @@ export type MenubarValue = string | number;
 
 export type MenubarOrientation = 'horizontal' | 'vertical';
 
-/** `hover` and `keyboard` are moves from an open menu to a different one. */
-export type MenubarChangeReason = MenuChangeReason | 'hover' | 'keyboard';
+/**
+ * `hover` and `keyboard` are moves from an open menu to a different one. `history` is a close
+ * because the user goes back or forward in the browser.
+ */
+export type MenubarChangeReason = MenuChangeReason | 'hover' | 'keyboard' | 'history';
 
 export type MenubarChangeDetails = {
 	/** What caused the change. */
@@ -45,6 +48,20 @@ type MenubarOptions = {
 };
 
 const TYPEAHEAD_RESET_MS = 500;
+
+function createDetails(reason: MenubarChangeReason, event?: Event): MenubarChangeDetails {
+	let isCanceled = false;
+	return {
+		reason,
+		event,
+		cancel: () => {
+			isCanceled = true;
+		},
+		get isCanceled() {
+			return isCanceled;
+		}
+	};
+}
 
 /** The side of `target` that a menu key acts on, or `null` for a key press with a modifier. */
 function plainKey(event: KeyboardEvent): string | null {
@@ -141,19 +158,9 @@ export class MenubarContext {
 	) {
 		const before = this.value;
 		if (before === null || before === next.value) return;
-		let isCanceled = false;
-		const details: MenubarChangeDetails = {
-			reason,
-			event,
-			cancel: () => {
-				isCanceled = true;
-			},
-			get isCanceled() {
-				return isCanceled;
-			}
-		};
+		const details = createDetails(reason, event);
 		this.#options.onChange(next.value, details);
-		if (isCanceled) return;
+		if (details.isCanceled) return;
 		const open = this.#entries.get(before);
 		this.#switching = true;
 		try {
@@ -172,6 +179,24 @@ export class MenubarContext {
 			this.#switching = false;
 			// One of the two menus refused: the consumer must know which one is open.
 			if (this.value !== next.value) this.#options.onChange(this.value, details);
+		}
+	}
+
+	/** Closes the open menu because the user goes back or forward in the browser. */
+	closeForHistory(event: Event) {
+		const open = this.value === null ? undefined : this.#entries.get(this.value);
+		if (!open) return;
+		const details = createDetails('history', event);
+		this.#options.onChange(null, details);
+		if (details.isCanceled) return;
+		this.#switching = true;
+		try {
+			if (open.menu.activeChild) closeQuietly(open.menu.activeChild);
+			// This reason gives the focus back to the trigger.
+			open.menu.close('imperative-action', event);
+		} finally {
+			this.#switching = false;
+			if (this.value !== null) this.#options.onChange(this.value, details);
 		}
 	}
 

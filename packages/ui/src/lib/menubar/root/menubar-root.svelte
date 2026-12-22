@@ -79,6 +79,19 @@
 	);
 
 	onDestroy(() => bar.destroy());
+
+	// A bar in a layout stays when the page changes. `popstate` also fires for a link to a place in
+	// the page, thus the Navigation API, where a browser has it, tells that the user goes back.
+	const isOpen = $derived(bar.value !== null);
+	$effect(() => {
+		if (!isOpen) return;
+		const { navigation } = window as Window & { navigation?: EventTarget };
+		const handleNavigate = (event: Event & { navigationType?: string }) => {
+			if (event.navigationType === 'traverse') bar.closeForHistory(event);
+		};
+		navigation?.addEventListener('navigate', handleNavigate);
+		return () => navigation?.removeEventListener('navigate', handleNavigate);
+	});
 </script>
 
 <div

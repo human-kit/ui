@@ -51,6 +51,7 @@
 		{disabled}
 		{onChange}
 		aria-label="Application"
+		style={orientation === 'vertical' ? 'display:flex;flex-direction:column;width:90px' : undefined}
 	>
 		{#if withLogo}
 			<Menubar.Menu value="logo">

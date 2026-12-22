@@ -78,7 +78,7 @@ The component holds the open state. To read it or to set it, give each `Menubar.
 - `onChange` on the root runs before the open menu changes, with the value of the next one. A move from one menu to a different one is one call.
 - `onOpenChange` on a `Menubar.Menu` runs before that menu opens or closes.
 
-The two give the cause in `details.reason`, and `details.cancel()` stops the change. For a move between two open menus, the reason on the root is `hover`, `keyboard` or `trigger-press`.
+The two give the cause in `details.reason`, and `details.cancel()` stops the change. For a move between two open menus, the reason on the root is `hover`, `keyboard` or `trigger-press`. An open menu closes when the user goes back or forward in the browser, with the reason `history`.
 
 ## Vertical bar
 

@@ -10,6 +10,7 @@ import {
 	tap,
 	trigger
 } from '../../test-utils/menubar.js';
+import type { MenubarChangeDetails, MenubarValue } from '../index.js';
 import MenubarTest from '../root/menubar-test.svelte';
 
 const rest = restCursor();
@@ -161,6 +162,60 @@ describe('Menubar.Trigger pointer', () => {
 		tap(trigger('View'));
 		await expect.poll(openNames).toEqual([]);
 	});
+
+	it.each(['horizontal', 'vertical'] as const)(
+		'stays as it is when the consumer refuses the change, in a %s bar',
+		async (orientation) => {
+			const seen: [MenubarValue | null, string][] = [];
+			let refuse: MenubarValue | null | undefined = 'file';
+			render(MenubarTest, {
+				orientation,
+				onChange: (value: MenubarValue | null, details: MenubarChangeDetails) => {
+					seen.push([value, details.reason]);
+					if (value === refuse) details.cancel();
+				}
+			});
+			const settled = async (names: string[]) => {
+				await new Promise((resolve) => setTimeout(resolve, 100));
+				expect(openNames()).toEqual(names);
+				await expect
+					.poll(() => document.querySelectorAll('[role="menu"]').length)
+					.toBe(names.length);
+			};
+			await userEvent.click(trigger('File'));
+			await settled([]);
+			refuse = 'edit';
+			await userEvent.click(trigger('File'));
+			await settled(['File']);
+			await userEvent.hover(trigger('Edit'));
+			await settled(['File']);
+			await userEvent.click(trigger('Edit'), { force: true });
+			await settled(['File']);
+			// The menu that is open still has the keys.
+			await userEvent.keyboard('{ArrowDown}');
+			await expect.poll(focusedText).toBe('New');
+			refuse = null;
+			await userEvent.click(rest(), { force: true });
+			await settled(['File']);
+			await userEvent.click(trigger('File'));
+			await settled(['File']);
+			refuse = undefined;
+			await userEvent.hover(trigger('View'));
+			await settled(['View']);
+			await userEvent.click(rest(), { force: true });
+			await settled([]);
+			expect(seen).toEqual([
+				['file', 'trigger-press'],
+				['file', 'trigger-press'],
+				['edit', 'hover'],
+				['edit', 'trigger-press'],
+				[null, 'outside-press'],
+				[null, 'trigger-press'],
+				['view', 'hover'],
+				[null, 'outside-press']
+			]);
+		}
+	);
 
 	it('closes on a press outside', async () => {
 		render(MenubarTest);
