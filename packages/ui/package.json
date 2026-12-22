@@ -359,6 +359,10 @@
 			"types": "./dist/chart/transforms/calendar.d.ts",
 			"default": "./dist/chart/transforms/calendar.js"
 		},
+		"./chart/transforms/quartiles": {
+			"types": "./dist/chart/transforms/quartiles.d.ts",
+			"default": "./dist/chart/transforms/quartiles.js"
+		},
 		"./chart/transforms/waterfall": {
 			"types": "./dist/chart/transforms/waterfall.d.ts",
 			"default": "./dist/chart/transforms/waterfall.js"

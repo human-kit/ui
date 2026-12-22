@@ -225,6 +225,26 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-box': [
+		{
+			name: 'Box',
+			type: 'ChartBoxProps',
+			file: 'box/chart-box.svelte',
+			description: 'A mark for box plots. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `box`.'],
+				['data-orientation', 'On the group of the mark: `vertical` or `horizontal`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartBoxSummary',
+			type: 'ChartBoxSummary',
+			description: 'The numbers of a box. `boxes` makes them, or the data already has them.',
+			dataAttributes: []
+		}
+	],
 	'chart-candlestick': [
 		{
 			name: 'Candlestick',

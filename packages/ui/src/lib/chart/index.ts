@@ -18,12 +18,16 @@ export { default as ChartCell } from './cell/chart-cell.svelte';
 export { default as ChartInterval } from './interval/chart-interval.svelte';
 export { default as ChartSpan } from './span/chart-span.svelte';
 export { default as ChartCandlestick } from './candlestick/chart-candlestick.svelte';
+export { default as ChartBox } from './box/chart-box.svelte';
 export { default as ChartColorLegend } from './color-legend/chart-color-legend.svelte';
 
 export type {
 	Channel,
 	ChartCellProps,
 	ChartColorLegendProps,
+	ChartBoxLabels,
+	ChartBoxProps,
+	ChartBoxSummary,
 	ChartCandlestickLabels,
 	ChartCandlestickProps,
 	ChartIntervalProps,
