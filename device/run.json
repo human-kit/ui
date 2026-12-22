@@ -1,7 +1,1 @@
-{
-	"site": "editor",
-	"scenarios": "device/scenarios/editor.mjs",
-	"platforms": ["ios-18", "ios-26", "android-36", "android-34", "macos-15"],
-	"only": "",
-	"variants": ""
-}
+{ "site": "editor", "scenarios": "device/scenarios/editor-words-pairs.mjs", "turn": 2, "platforms": ["ios-26-arm", "ios-26"] }
