@@ -484,7 +484,8 @@ export class TagsInputContext {
 		) {
 			this.text = field.value;
 			this.#addText();
-		} else {
+		} else if (key !== 'Backspace' || !this.options.readonly) {
+			// Some browsers go to the last page for `Backspace` in a read-only field.
 			return;
 		}
 		event.preventDefault();

@@ -89,7 +89,7 @@
 
 <style>
 	:global(.moving-tag:is([data-entering], [data-exiting])) {
-		animation: moving-tag 150ms;
+		animation: moving-tag 400ms;
 	}
 	:global(.moving-tag[data-duplicate]) {
 		animation: moving-tag 10s;

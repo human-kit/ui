@@ -43,7 +43,8 @@ export function announcement(): string {
 export function paste(field: HTMLInputElement, text: string): boolean {
 	const clipboardData = new DataTransfer();
 	clipboardData.setData('text/plain', text);
-	return field.dispatchEvent(
-		new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
-	);
+	const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+	// Firefox drops the data that a script gives to the constructor.
+	Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+	return field.dispatchEvent(event);
 }

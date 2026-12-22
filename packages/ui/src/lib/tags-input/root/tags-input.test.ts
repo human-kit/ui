@@ -385,7 +385,9 @@ describe('TagsInput: state', () => {
 		await userEvent.click(field);
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => field.checkValidity()).toBe(true);
-		await userEvent.click(getByRole('button', { name: 'Save' }));
+		// With the keyboard: in Firefox, the message of the browser can be over the button.
+		(getByRole('button', { name: 'Save' }).element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
 		expect(onsubmit).toHaveBeenCalledWith([['tags', 'a']]);
 	});
 
@@ -399,7 +401,15 @@ describe('TagsInput: state', () => {
 		await userEvent.click(field);
 		await userEvent.keyboard('{Backspace}{ArrowLeft}');
 		expect(activeTag(container)).toBe('b');
-		await userEvent.keyboard('{Delete}{Enter}');
+		// A browser that goes to the last page for this key leaves the form.
+		const backspace = new KeyboardEvent('keydown', {
+			key: 'Backspace',
+			bubbles: true,
+			cancelable: true
+		});
+		await userEvent.keyboard('{ArrowRight}');
+		expect(field.dispatchEvent(backspace)).toBe(false);
+		await userEvent.keyboard('{ArrowLeft}{Delete}{Enter}');
 		expect(paste(field, 'x,y')).toBe(true);
 		expect(tagsOf(container)).toEqual(['a', 'b']);
 		expect(container.querySelectorAll('input[type=hidden]')).toHaveLength(2);
