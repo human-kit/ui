@@ -44,6 +44,12 @@ pnpm run dev        # start the docs/demo app
    After a change to a prop or to its JSDoc, run `pnpm run docs:api` to make
    the API tables of the documentation site again.
 
+   The tests run in Chromium. To run them in WebKit or Firefox, set
+   `TEST_BROWSER`, for example
+   `cd packages/ui && TEST_BROWSER=webkit pnpm exec vitest run src/lib/internal/floating`.
+   Install the browser first with `pnpm exec playwright install webkit firefox`.
+   CI runs the positioning tests in these two browsers.
+
 4. Add a changeset describing your change (see below).
 5. Open a pull request against `main`.
 
