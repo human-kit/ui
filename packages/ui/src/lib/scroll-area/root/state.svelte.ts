@@ -110,6 +110,8 @@ export class ScrollAreaState {
 	// The size of the corner: the width of the vertical bar, and the height of the horizontal one.
 	#corner: readonly [number, number] = [0, 0];
 	#rtl = false;
+	/** The scroller is a `column-reverse` one, such as a chat: `scrollTop` is 0 at its end. */
+	#fromEnd = false;
 	#stop: (() => void) | null = null;
 	#stopPress: (() => void) | null = null;
 	readonly #timers: Record<number, ReturnType<typeof setTimeout>> = {};
@@ -239,7 +241,13 @@ export class ScrollAreaState {
 		const viewport = this.viewport;
 		if (!viewport?.isConnected) return;
 		this.#measured = true;
-		this.#rtl = isRtl(viewport);
+		const rtl = isRtl(viewport);
+		const fromEnd = getComputedStyle(viewport).flexDirection === 'column-reverse';
+		// The other direction needs another kind of animation (see `#animate`).
+		if (rtl !== this.#rtl) this.#cancel(0);
+		if (fromEnd !== this.#fromEnd) this.#cancel(1);
+		this.#rtl = rtl;
+		this.#fromEnd = fromEnd;
 
 		let flags = this.flags & ~(OVERFLOW * BOTH);
 		for (const axis of AXES) {
@@ -298,7 +306,8 @@ export class ScrollAreaState {
 			return;
 		}
 		const Timeline = (globalThis as { ScrollTimeline?: ScrollTimelineConstructor }).ScrollTimeline;
-		if (Timeline) {
+		// The browsers do not agree on the start of the timeline of a reversed scroller.
+		if (Timeline && !(axis ? this.#fromEnd : this.#rtl)) {
 			animation = thumb.animate(keyframes, {
 				fill: 'both',
 				timeline: new Timeline({ source: viewport, axis: axis ? 'y' : 'x' })
@@ -313,8 +322,11 @@ export class ScrollAreaState {
 	/** The scroll position from the start edge, which is the right one in a right-to-left area. */
 	#position(axis: Axis) {
 		const viewport = this.viewport;
+		if (!viewport) return 0;
+		const range = this.#range[axis];
+		const offset = viewport[GEOMETRY[axis].offset];
 		// A browser can scroll past the edges, and it can round.
-		return viewport ? clamp(Math.abs(viewport[GEOMETRY[axis].offset]), this.#range[axis]) : 0;
+		return clamp(axis && this.#fromEnd ? range + offset : Math.abs(offset), range);
 	}
 
 	#edges(x: number, y: number) {
@@ -366,7 +378,11 @@ export class ScrollAreaState {
 
 	#scrollTo(axis: Axis, position: number, behavior: ScrollBehavior) {
 		this.viewport?.scrollTo({
-			[GEOMETRY[axis].edge]: axis === 0 && this.#rtl ? -position : position,
+			[GEOMETRY[axis].edge]: axis
+				? position - (this.#fromEnd ? this.#range[1] : 0)
+				: this.#rtl
+					? -position
+					: position,
 			behavior
 		});
 	}

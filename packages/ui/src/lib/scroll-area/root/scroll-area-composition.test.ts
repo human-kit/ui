@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
 import { byTestId, frames, measured, thumbOffset } from '../../test-utils/scroll-area.js';
 import NestedTest from './scroll-area-nested-test.svelte';
+import ReversedTest from './scroll-area-reversed-test.svelte';
 import OverlaysTest from './scroll-area-overlays-test.svelte';
 import ViewportPropTest from './scroll-area-viewport-prop-test.svelte';
 
@@ -57,6 +58,42 @@ describe('ScrollArea with the scroller of another component', () => {
 		expect(getComputedStyle(byTestId('viewport')).scrollbarWidth).toBe('auto');
 		await screen.rerender({ attached: true });
 		await expect.poll(() => byTestId('thumb-y').getAnimations().length).toBe(1);
+	});
+});
+
+describe('ScrollArea with a scroller that starts at its end', () => {
+	it('shows the thumb at the end, and follows the scroll', async () => {
+		render(ReversedTest);
+		await measured();
+		const viewport = byTestId('viewport');
+		const root = byTestId('root');
+		expect(viewport.scrollTop).toBe(0);
+		await expect.poll(() => thumbOffset()).toBe(150);
+		expect(root.hasAttribute('data-overflow-y-end')).toBe(false);
+		expect(root.getAttribute('data-overflow-y-start')).toBe('true');
+		viewport.scrollTop = -300;
+		await expect.poll(() => thumbOffset()).toBe(75);
+		viewport.scrollTop = -600;
+		await expect.poll(() => thumbOffset()).toBe(0);
+		expect(root.hasAttribute('data-overflow-y-start')).toBe(false);
+	});
+
+	it('scrolls with a press on the track', async () => {
+		render(ReversedTest);
+		await measured();
+		const bar = byTestId('bar-y');
+		const { left, top } = bar.getBoundingClientRect();
+		bar.dispatchEvent(
+			new PointerEvent('pointerdown', {
+				bubbles: true,
+				button: 0,
+				shiftKey: true,
+				clientX: left + 5,
+				clientY: top + 100
+			})
+		);
+		await expect.poll(() => Math.round(byTestId('viewport').scrollTop)).toBe(-300);
+		bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 	});
 });
 
