@@ -17,6 +17,7 @@ export { default as ChartRule } from './rule/chart-rule.svelte';
 
 export type {
 	Channel,
+	ChartColorStep,
 	ChartContext,
 	ChartMargin,
 	ChartPoint,
@@ -25,6 +26,7 @@ export type {
 	ChartPlotProps,
 	ChartLineProps,
 	ChartMarkData,
+	ChartOwnData,
 	ChartAxisProps,
 	ChartBarProps,
 	ChartAreaProps,
@@ -39,6 +41,7 @@ export type {
 	ChartRuleProps,
 	ChartTick,
 	FormatOptions,
+	NumberFormat,
 	Scale,
 	ScaleOptions,
 	ScaleType,
