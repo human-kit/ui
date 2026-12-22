@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Scheduler, type SchedulerChange } from '@human-kit/ui';
+	import { LocaleProvider, Scheduler, type SchedulerChange } from '@human-kit/ui';
 
 	const resources = [
 		{ id: 'ana', title: 'Ana Ruiz' },
@@ -54,45 +54,48 @@
 	const line = 'border-neutral-200 dark:border-neutral-800';
 </script>
 
-<Scheduler.Root
-	bind:events
-	{resources}
-	{ranges}
-	view="day"
-	date="2026-03-09"
-	timeZone="UTC"
-	dayStart="08:00"
-	dayEnd="18:00"
-	snapMinutes={15}
-	onCreate={add}
-	classes={{
-		header: `border-b bg-white dark:bg-neutral-950 ${line}`,
-		resourceHeader: `border-s p-2 text-center text-sm font-medium ${line}`,
-		columnHeader: 'hidden',
-		axis: 'bg-white dark:bg-neutral-950',
-		timeLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
-		slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
-		column: `border-s ${line}`,
-		range:
-			'bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgb(115_115_115/0.18)_4px_5px)] data-blocked:cursor-not-allowed',
-		hover: 'bg-neutral-500/10',
-		selection:
-			'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600',
-		resizeHandle: 'group-data-handles-active:bg-emerald-600/40'
-	}}
-	class="w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
->
-	<Scheduler.TimeGrid
-		hideAllDay
-		class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-column-width:7rem]"
-	/>
-	{#snippet event(item)}
-		<Scheduler.Event
-			{item}
-			class="group overflow-hidden border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
-		>
-			<div class="truncate font-medium">{item.event.title}</div>
-			<div class="truncate opacity-75">{item.timeText}</div>
-		</Scheduler.Event>
-	{/snippet}
-</Scheduler.Root>
+<!-- One language for the dates and the buttons of the demo, not the language of the browser. -->
+<LocaleProvider locale="en-US">
+	<Scheduler.Root
+		bind:events
+		{resources}
+		{ranges}
+		view="day"
+		date="2026-03-09"
+		timeZone="UTC"
+		dayStart="08:00"
+		dayEnd="18:00"
+		snapMinutes={15}
+		onCreate={add}
+		classes={{
+			header: `border-b bg-white dark:bg-neutral-950 ${line}`,
+			resourceHeader: `border-s p-2 text-center text-sm font-medium ${line}`,
+			columnHeader: 'hidden',
+			axis: 'bg-white dark:bg-neutral-950',
+			timeLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
+			slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
+			column: `border-s ${line}`,
+			range:
+				'bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgb(115_115_115/0.18)_4px_5px)] data-blocked:cursor-not-allowed',
+			hover: 'bg-neutral-500/10',
+			selection:
+				'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600',
+			resizeHandle: 'group-data-handles-active:bg-emerald-600/40'
+		}}
+		class="w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
+	>
+		<Scheduler.TimeGrid
+			hideAllDay
+			class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-column-width:7rem]"
+		/>
+		{#snippet event(item)}
+			<Scheduler.Event
+				{item}
+				class="group overflow-hidden border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+			>
+				<div class="truncate font-medium">{item.event.title}</div>
+				<div class="truncate opacity-75">{item.timeText}</div>
+			</Scheduler.Event>
+		{/snippet}
+	</Scheduler.Root>
+</LocaleProvider>
