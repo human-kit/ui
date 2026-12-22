@@ -67,16 +67,16 @@ export async function connect(host) {
 		throw new Error(`no element ${what}`);
 	};
 	const d = {
-		quiet: 600,
+		quiet: 1500,
 		scale: 1,
 		origin: [0, 59],
 		nodes,
-		lab: { fingers, move, down, up, pause, need, read, dump },
+		lab: { s, fingers, move, down, up, pause, need, read, dump },
 		tapNode,
 		async open(url) { execFileSync('xcrun', ['simctl', 'openurl', udid, url]); await wait(3000); },
 		async shot(file) { execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', file], { stdio: 'ignore' }); },
 		async touch([x, y], { count = 1, ms = 45 } = {}) {
-			await fingers(Array.from({ length: count }, () => [move([x, y]), down, pause(ms), up, pause(70)]).flat());
+			await s.touches(Array.from({ length: count }, () => [x, y, ms, 90]));
 		},
 		async move(from, to, { ms, hold }) {
 			await fingers([move(from), down, pause(hold || 20), move(to, ms), pause(30), up]);
@@ -86,12 +86,24 @@ export async function connect(host) {
 			const finger = (side) => [move([x + (side * from) / 2, y]), down, pause(60), move([x + (side * to) / 2, y], ms), pause(30), up];
 			await fingers(finger(-1), finger(1));
 		},
-		async keyboardShown() { if (!map?.keys.q) { await wait(1500); await read(); } },
+		/** The first keyboard after the start can take minutes: its keys are in the tree, but not visible. */
+		async keyboardShown() {
+			if (map?.keys.q) return;
+			for (const end = Date.now() + 300000; Date.now() < end; await wait(1000)) {
+				await read();
+				if (map.all.some((n) => n.type === 'Key' && n.visible && n.w)) return;
+			}
+			throw new Error('no keyboard');
+		},
 		async type(text, gap = 30) {
 			await need('q', 'a');
 			const list = [];
 			for (const c of text) list.push([...(c === ' ' ? await need('space', '空白', '空格') : await need(c)), 35, gap]);
+			const count = () => host.state.log.filter((l) => l.startsWith('input')).length;
+			const before = count();
 			await s.touches(list);
+			// The letters can come late.
+			await host.until(() => count() >= before + text.length, 8000, 'letters').catch(() => console.log(`letters: ${count() - before} of ${text.length}`));
 		},
 		async symbol(c) {
 			await s.touches([await need('more', 'numbers')]);
@@ -137,14 +149,16 @@ export async function connect(host) {
 				if (test(map)) return;
 				const globe = map.keys['Next keyboard'] ?? map.keys['Next Keyboard'] ?? map.keys.Emoji ?? map.keys['次のキーボード'] ?? map.keys['下一个键盘'];
 				if (!globe) { save('no-globe', map.all); throw new Error(`no globe for ${what}: ${Object.keys(map.keys).join(' ')}`); }
-				await s.touches([globe]);
-				await wait(1200);
+				// One tap goes to the last keyboard, and fast taps go through the list.
+				await s.touches(Array.from({ length: (i % 3) + 1 }, () => [...globe, 50, 120]));
+				await wait(1500);
 			}
 			save(`no-keyboard-${what}`, map.all);
 			throw new Error(`no keyboard ${what}`);
 		},
 		async emoji() {
 			const cellOf = (m) => m.all.find((n) => n.visible && n.type === 'Key' && EMOJI.test(n.name + n.label));
+			await s.touches([await need('emoji', 'Emoji')]); await wait(1500);
 			await d.next(cellOf, 'emoji');
 			const cell = cellOf(map);
 			console.log('emoji', cell.name, cell.label);

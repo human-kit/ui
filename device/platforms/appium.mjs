@@ -33,10 +33,23 @@ export async function session(udid) {
 		settings: (settings) => call('POST', `${base}/appium/settings`, { settings }),
 		source: () => call('GET', `${base}/source`),
 		shot: async () => Buffer.from(await call('GET', `${base}/screenshot`), 'base64'),
-		/** Touches one after the other: [x, y, how long the finger is down, the pause after]. */
-		touches: (list) => call('POST', `${base}/actions`, { actions: [{ type: 'pointer', id: 'f', parameters: { pointerType: 'touch' }, actions: list.flatMap(([x, y, down = 50, after = 60]) => [
-			{ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: down }, { type: 'pointerUp', button: 0 }, { type: 'pause', duration: after }
-		]) }] }),
+		/**
+		 * Touches one after the other: [x, y, how long the finger is down, the pause after]. Each touch is
+		 * a finger of its own: the test agent makes two touches of the second touch of the same finger.
+		 */
+		async touches(list) {
+			for (let i = 0; i < list.length; i += 5) {
+				let start = 0;
+				await call('POST', `${base}/actions`, { actions: list.slice(i, i + 5).map(([x, y, down = 50, after = 60], k) => {
+					const actions = [
+						...(start ? [{ type: 'pause', duration: start }] : []),
+						{ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: down }, { type: 'pointerUp', button: 0 }
+					];
+					start += down + after;
+					return { type: 'pointer', id: `finger${k}`, parameters: { pointerType: 'touch' }, actions };
+				}) });
+			}
+		},
 		find: (using, value) => call('POST', `${base}/elements`, { using, value }).then((list) => list.map((e) => Object.values(e)[0])),
 		rect: (id) => call('GET', `${base}/element/${id}/rect`),
 		click: (id) => call('POST', `${base}/element/${id}/click`, {})
