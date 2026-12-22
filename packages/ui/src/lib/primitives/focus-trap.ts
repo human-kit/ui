@@ -13,15 +13,15 @@ const FOCUS_WITHOUT_SCROLL: FocusOptions = { preventScroll: true };
 const FOCUSABLE_SELECTOR = [
 	'a[href]',
 	'area[href]',
-	'button:not([disabled])',
-	'input:not([disabled])',
-	'select:not([disabled])',
-	'textarea:not([disabled])',
+	'button',
+	'input',
+	'select',
+	'textarea',
 	'audio[controls]',
 	'video[controls]',
 	'iframe',
 	'summary',
-	'[tabindex]:not([tabindex="-1"])',
+	'[tabindex]',
 	'[contenteditable]:not([contenteditable="false"])'
 ].join(', ');
 
@@ -32,11 +32,14 @@ const FOCUSABLE_SELECTOR = [
  * the nested layer had marked `inert` — would preventDefault and try to focus
  * its own unfocusable content, leaving Tab dead inside the nested overlay.
  */
-const activeTraps: HTMLElement[] = [];
+const activeTraps: Trap[] = [];
 
-function isTopmostTrap(node: HTMLElement): boolean {
-	return activeTraps.length > 0 && activeTraps[activeTraps.length - 1] === node;
-}
+type Trap = {
+	/** The element that had the focus at the activation, and gets it back. */
+	previous: HTMLElement | null;
+	/** The trap below, which `previous` is in. */
+	parent: Trap | undefined;
+};
 
 export type FocusTrapOptions = {
 	enabled?: boolean;
@@ -68,16 +71,32 @@ function resolveInitialFocus(
 	return initialFocus;
 }
 
+/** `Tab` stops one time in a group of radios: on the one with the focus, or on the checked one. */
+function isRadioStop(element: HTMLElement, _: number, elements: HTMLElement[]): boolean {
+	const { type, name, form } = element as HTMLInputElement;
+	if (type !== 'radio' || !name) return true;
+	const group = (elements as HTMLInputElement[]).filter(
+		(other) => other.type === type && other.name === name && other.form === form
+	);
+	const active = group.find((radio) => radio === document.activeElement);
+	return element === (active ?? group.find((radio) => radio.checked) ?? group[0]);
+}
+
 /** The elements in `container` that a `Tab` can reach, in DOM order. */
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
-	return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+	const elements = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
 		(element) =>
+			// A link or a button with a negative `tabindex` takes the focus, but not from `Tab`.
+			!(Number(element.getAttribute('tabindex')) < 0) &&
+			// Also for a control in a `<fieldset disabled>`.
+			!element.matches(':disabled') &&
 			// getClientRects covers display:none and detached nodes while still
 			// accepting position:fixed descendants (whose offsetParent is null).
 			element.getClientRects().length > 0 &&
 			element.closest('[inert]') === null &&
 			getComputedStyle(element).visibility !== 'hidden'
 	);
+	return elements.filter(isRadioStop);
 }
 
 /** Whether the focus is on nothing, or still in `container` that is closing. */
@@ -98,7 +117,8 @@ function isFocusInsideOrLost(container: HTMLElement): boolean {
  * ```
  */
 export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions = true) {
-	let previousActiveElement: HTMLElement | null = null;
+	const trap: Trap = { previous: null, parent: undefined };
+	const isTopmost = () => activeTraps.at(-1) === trap;
 	let enabled = resolveEnabled(options);
 	let restoreFocus = resolveRestoreFocus(options);
 	let initialFocus = typeof options === 'boolean' ? undefined : options.initialFocus;
@@ -108,7 +128,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		if (event.key !== 'Tab') return;
 		// Only the topmost active trap arbitrates Tab; ancestor traps under a
 		// nested overlay must not intercept it.
-		if (!isTopmostTrap(node)) return;
+		if (!isTopmost()) return;
 		// A surface that stays reachable behind the modal, such as a toast viewport, manages its
 		// own Tab while the focus is in it, and sends the focus back on its own.
 		if (document.activeElement?.closest(`[${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`)) return;
@@ -130,23 +150,23 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			return;
 		}
 
-		if (event.shiftKey) {
-			if (document.activeElement === firstElement || document.activeElement === node) {
-				event.preventDefault();
-				lastElement.focus();
-			}
-			return;
-		}
-
-		if (document.activeElement === lastElement || document.activeElement === node) {
+		// By place and not by identity: a press can put the focus on an element that `Tab` does not
+		// reach, and after the last stop (or before the first one) the browser leaves the trap.
+		const active = document.activeElement!;
+		const target = event.shiftKey ? firstElement : lastElement;
+		const direction = event.shiftKey
+			? Node.DOCUMENT_POSITION_PRECEDING
+			: Node.DOCUMENT_POSITION_FOLLOWING;
+		if (active === node || !(active.compareDocumentPosition(target) & direction)) {
 			event.preventDefault();
-			firstElement.focus();
+			(event.shiftKey ? lastElement : firstElement).focus();
 		}
 	}
 
 	function activate() {
-		previousActiveElement = document.activeElement as HTMLElement;
-		activeTraps.push(node);
+		trap.previous = document.activeElement as HTMLElement;
+		trap.parent = activeTraps.at(-1);
+		activeTraps.push(trap);
 
 		if (!node.hasAttribute('tabindex')) {
 			node.setAttribute('tabindex', '-1');
@@ -156,7 +176,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			pendingInitialFocusFrame = undefined;
 			// A trap stacked above us activated (or we deactivated) before this
 			// frame — applying initial focus now would steal it from that layer.
-			if (!isTopmostTrap(node)) return;
+			if (!isTopmost()) return;
 			// A part in the panel already placed the focus, as a menu in a drawer does when it
 			// opens. Moving it again would fight that part. An explicit `initialFocus` still wins.
 			const active = document.activeElement;
@@ -182,7 +202,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	}
 
 	function deactivate() {
-		const index = activeTraps.lastIndexOf(node);
+		const index = activeTraps.lastIndexOf(trap);
 		if (index !== -1) {
 			activeTraps.splice(index, 1);
 		}
@@ -194,27 +214,24 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 
 		document.removeEventListener('keydown', handleKeydown, true);
 
-		// Restore only as a fallback: if something else (e.g. the overlay's own
-		// close handler focusing its trigger) already moved focus outside the
-		// trapped subtree, restoring here would stomp that deliberate move.
-		const focusStillInside = isFocusInsideOrLost(node);
-		if (
-			restoreFocus &&
-			focusStillInside &&
-			previousActiveElement &&
-			previousActiveElement.isConnected
-		) {
-			const target = previousActiveElement;
-			target.focus();
-			// A modal marks the page `inert` until its own cleanup runs, which can come after this
-			// one in the same update, and `focus()` on an inert element does nothing. The retry
-			// costs nothing when the first attempt worked.
-			if (document.activeElement !== target) {
-				queueMicrotask(() => {
-					if (target.isConnected && isFocusInsideOrLost(node)) target.focus();
-				});
-			}
-		}
+		// A modal marks the page `inert` until its own cleanup runs, which can come after this one in
+		// the same update, and `focus()` on an inert element does nothing. The retry costs nothing
+		// when the first attempt worked.
+		if (restoreFocus && !returnFocus()) queueMicrotask(returnFocus);
+	}
+
+	/** Gives the focus back. Returns whether there is nothing more to do. */
+	function returnFocus(): boolean {
+		// Only as a fallback: if something else (e.g. the overlay's own close handler focusing its
+		// trigger) already moved focus outside the trapped subtree, restoring here would stomp that
+		// deliberate move.
+		if (!isFocusInsideOrLost(node)) return true;
+		// One action can close a dialog and the one below it. The element to return to then goes away
+		// with the lower one, and the focus goes to where that one would return it.
+		let { previous, parent } = trap;
+		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
+		if (previous?.isConnected) previous.focus();
+		return document.activeElement === previous;
 	}
 
 	if (enabled) {
