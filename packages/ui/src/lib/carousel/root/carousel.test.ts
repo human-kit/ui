@@ -352,6 +352,42 @@ describe('Carousel, by its layout', () => {
 		expect(slide('s3').getBoundingClientRect().width).toBe(260);
 	});
 
+	it('keeps the current slide when the browser moves the offset before the new size is measured', async () => {
+		// A turn of the phone: the browser keeps the slide that it snapped to, and it moves the offset
+		// to the new place of the slide. Its scroll event can come before the observer of the size.
+		const log = newLog();
+		render(CarouselTest, { log, defaultIndex: 3, slidesPerView: 1.15, gap: 12 });
+		await atRest();
+		expect(current()).toBe('s3');
+		const box = byTestId('root').parentElement!;
+		for (const width of [420, 300]) {
+			box.style.width = `${width}px`;
+			const port = viewport();
+			port.scrollLeft +=
+				slide('s3').getBoundingClientRect().left - port.getBoundingClientRect().left;
+			port.dispatchEvent(new Event('scroll'));
+			await expectAt('s3');
+			expect(slide('s3').getBoundingClientRect().width).toBeGreaterThan(width * 0.8);
+		}
+		expect(log.changes).toEqual([]);
+	});
+
+	it('goes on to read the scroll after a change that the size observer does not report', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, viewportStyle: 'box-sizing:content-box;width:300px' });
+		await atRest();
+		const port = viewport();
+		// The padding changes the scroll port, and the content box stays the same.
+		port.style.paddingInline = '10px';
+		port.dispatchEvent(new Event('scroll'));
+		await nextFrame();
+		await nextFrame();
+		await nextFrame();
+		port.scrollLeft = 2 * (port.clientWidth + 0);
+		await expectAt('s2', 0);
+		expect(log.changes.at(-1)).toEqual([2, 'scroll']);
+	});
+
 	it('comes back to its slide after a time out of the layout', async () => {
 		const screen = render(CarouselTest, { defaultIndex: 2 });
 		await atRest();
