@@ -68,6 +68,25 @@ describe('DatePicker with the month and year views', () => {
 		await expect.poll(() => active()).toBe(opener());
 	});
 
+	it('keeps the focus in the calendar after a click on the buttons of the year, so Escape works', async () => {
+		render(DatePickerCalendarViewTest);
+		await open();
+		await userEvent.click(trigger());
+		await userEvent.click(yearCell(2026));
+		await expect.poll(() => calendarView()).toBe('months');
+		const next = Array.from(
+			document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')
+		).find((button) => button.textContent?.trim() === 'Next')!;
+		await userEvent.click(next);
+		await expect.poll(() => active()).toBe(monthCell('2027-02'));
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => calendarView()).toBe('days');
+		expect(dialog()).not.toBeNull();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => dialog()).toBeNull();
+		await expect.poll(() => active()).toBe(opener());
+	});
+
 	it('closes from the month view in three Escape presses at most', async () => {
 		render(DatePickerCalendarViewTest);
 		await open();

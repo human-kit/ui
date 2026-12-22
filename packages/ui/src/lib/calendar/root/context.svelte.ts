@@ -7,6 +7,7 @@
 import { getContext, setContext } from 'svelte';
 import { getSystemLocale } from '../../internal/intl-cache.js';
 import { asCommand } from '../../internal/as-command.js';
+import { getInteractionModality } from '../../primitives/input-modality.js';
 import { createUtcDate } from '../../utils/date-only.js';
 import {
 	addDays,
@@ -817,10 +818,18 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		onChange?.(date);
 	}
 
+	// Some engines do not focus a button on a click, so after a click on the year buttons the focus
+	// would stay outside the calendar and Escape would not reach it. A keyboard user keeps the focus
+	// on the button, to press it again.
+	function focusAfterPointer() {
+		if (getInteractionModality() === 'pointer') requestFocusedCellFocus();
+	}
+
 	function goToNextPage() {
 		if (isNextPageDisabled) return;
 		if (currentView === 'months') {
 			navYear += 1;
+			focusAfterPointer();
 			return;
 		}
 		currentVisibleMonth = startOfMonth(addMonths(currentVisibleMonth, visibleMonths));
@@ -835,6 +844,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		if (isPreviousPageDisabled) return;
 		if (currentView === 'months') {
 			navYear -= 1;
+			focusAfterPointer();
 			return;
 		}
 		currentVisibleMonth = startOfMonth(addMonths(currentVisibleMonth, -visibleMonths));

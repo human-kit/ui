@@ -168,6 +168,19 @@ describe('Calendar.YearGrid', () => {
 		expect(Number(active().dataset.year)).toBeGreaterThan(1990);
 	});
 
+	it('tells with attributes when rows are out of view before and after the rows in view', async () => {
+		render(CalendarViewTest, { defaultValue: '2010-05-05' });
+		await openYears();
+		expect(years().hasAttribute('data-overflow-start')).toBe(true);
+		expect(years().hasAttribute('data-overflow-end')).toBe(true);
+		years().scrollTop = 0;
+		await expect.poll(() => years().hasAttribute('data-overflow-start')).toBe(false);
+		expect(years().hasAttribute('data-overflow-end')).toBe(true);
+		years().scrollTop = years().scrollHeight;
+		await expect.poll(() => years().hasAttribute('data-overflow-end')).toBe(false);
+		expect(years().hasAttribute('data-overflow-start')).toBe(true);
+	});
+
 	it('picks the year with Enter and with Space', async () => {
 		render(CalendarViewTest, { defaultValue: '2010-05-05' });
 		await openYears();

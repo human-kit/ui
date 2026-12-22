@@ -21,6 +21,9 @@ Description: Year view of the calendar: one list of years that the user scrolls.
 Name: Range of years  
 Description: `minValue` and `maxValue` set the ends. With no bounds, the list goes from 100 years before today to 20 years after today. With `maxValue` only, it has 120 years. With `minValue` only, it ends 20 years after today. It always includes the visible year and the selected year.
 
+Name: Scroll attributes  
+Description: The container has `data-overflow-start` while rows are out of view before the first row in view. It has `data-overflow-end` while rows are out of view after the last row in view. Use them for an edge fade.
+
 Name: Cell attributes  
 Description: A cell has `data-year`, `data-current` (the visible year), `data-selected`, `data-today`, `data-disabled`, `data-focused`, and `data-focus-visible`. A cell for today has `aria-current="date"`. A year that the bounds exclude is disabled.
 

@@ -118,3 +118,35 @@
 		animation: none;
 	}
 }
+
+/*
+ * An edge fade for a scroll container: it shows that more rows wait out of view. The calendar year
+ * list sets data-overflow-start and data-overflow-end only while rows are out of view in that
+ * direction, so the fade shows only at the edge that can scroll.
+ */
+@utility scroll-fade-y {
+	--fade-start: 0px;
+	--fade-end: 0px;
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		#000 var(--fade-start),
+		#000 calc(100% - var(--fade-end)),
+		transparent
+	);
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		#000 var(--fade-start),
+		#000 calc(100% - var(--fade-end)),
+		transparent
+	);
+
+	&[data-overflow-start] {
+		--fade-start: 1.75rem;
+	}
+
+	&[data-overflow-end] {
+		--fade-end: 1.75rem;
+	}
+}

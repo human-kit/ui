@@ -510,6 +510,14 @@
 				{
 					"name": "data-calendar-years",
 					"description": "Identifies the container of the year view."
+				},
+				{
+					"name": "data-overflow-end",
+					"description": "Present while rows are out of view after the rows in view. Use it for an edge fade."
+				},
+				{
+					"name": "data-overflow-start",
+					"description": "Present while rows are out of view before the rows in view. Use it for an edge fade."
 				}
 			]
 		}

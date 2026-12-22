@@ -83,11 +83,46 @@ describe('Calendar.MonthGrid', () => {
 		expect(trigger().textContent?.trim()).toBe('2024');
 		expect(button('Previous').getAttribute('aria-label')).toBe('Previous year');
 		expect(button('Next').getAttribute('aria-label')).toBe('Next year');
-		// A year that the user only looked at changes nothing in the days. Some engines do not focus a
-		// button on a click, so the test puts the focus in the calendar first.
-		button('Next').focus();
+		// A year that the user only looked at changes nothing in the days. A click on the button keeps
+		// the focus in the calendar in every engine, so Escape reaches it.
+		await expect.poll(() => active().dataset.month).toBeDefined();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => trigger().textContent?.trim()).toBe('May 2026');
+	});
+
+	it('marks the month that the heading shows in every year, also after another year', async () => {
+		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await openMonths(1990);
+		expect(monthCell('1990-05').hasAttribute('data-current')).toBe(true);
+		expect(document.querySelectorAll('[data-month][data-current]')).toHaveLength(1);
+		expect(monthCell('1990-05').hasAttribute('data-selected')).toBe(false);
+		await userEvent.click(button('Next'));
+		expect(monthCell('1991-05').hasAttribute('data-current')).toBe(true);
+		expect(document.querySelectorAll('[data-month][data-current]')).toHaveLength(1);
+		// The selected month is another mark, and it shows only in its own year.
+		expect(monthCell('1991-05').hasAttribute('data-selected')).toBe(false);
+	});
+
+	it('keeps the focus in the calendar after a click on the buttons of the year', async () => {
+		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await openMonths();
+		await userEvent.click(button('Next'));
+		await expect.poll(() => active()).toBe(monthCell('2027-05'));
+		await userEvent.click(button('Previous'));
+		await expect.poll(() => active()).toBe(monthCell('2026-05'));
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => view()).toBe('days');
+	});
+
+	it('does not take the focus from the button when the keyboard presses it', async () => {
+		render(CalendarViewTest, { defaultValue: '2026-05-10' });
+		await openMonths();
+		button('Next').focus();
+		await userEvent.keyboard('{Enter}');
+		expect(trigger().textContent?.trim()).toBe('2027');
+		expect(active()).toBe(button('Next'));
+		await userEvent.keyboard('{Enter}');
+		expect(active()).toBe(button('Next'));
 	});
 
 	it('picks a month and goes back to the days of that month', async () => {

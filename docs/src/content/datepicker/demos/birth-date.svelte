@@ -15,8 +15,10 @@
 		'inline-flex size-10 items-center justify-center text-neutral-600 outline-none transition-colors data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 data-disabled:opacity-40 dark:text-neutral-300 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:ring-white';
 	const heading =
 		'group inline-flex h-10 items-center gap-1 px-2 text-sm font-medium text-neutral-900 outline-none transition-colors data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 dark:text-white dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:ring-white';
+	// Three marks that do not hide each other: the filled cell is the selected one, the outline is the
+	// month or the year that the heading shows, and the underline is today.
 	const cell =
-		'flex h-10 w-full items-center justify-center text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-current:bg-neutral-100 data-today:font-semibold data-today:underline data-today:underline-offset-4 data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-neutral-900 data-disabled:pointer-events-none data-disabled:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-current:bg-neutral-800 dark:data-focus-visible:ring-white dark:data-selected:bg-white dark:data-selected:text-neutral-900';
+		'flex h-10 w-full items-center justify-center border border-transparent text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-current:border-neutral-400 data-current:font-semibold data-today:underline data-today:underline-offset-4 data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-neutral-900 data-disabled:pointer-events-none data-disabled:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-current:border-neutral-500 dark:data-focus-visible:ring-white dark:data-selected:bg-white dark:data-selected:text-neutral-900';
 </script>
 
 <div class="w-full max-w-xs">
@@ -97,7 +99,7 @@
 							</DatePicker.GridBody>
 						</DatePicker.Grid>
 						<DatePicker.YearGrid
-							class="calendar-view h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
+							class="calendar-view scroll-fade-y h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
 							cellClass={cell}
 						/>
 						<DatePicker.MonthGrid

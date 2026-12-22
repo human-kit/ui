@@ -52,6 +52,7 @@
 		children,
 		element = $bindable<HTMLDivElement | null>(null),
 		style,
+		onscroll,
 		'aria-label': ariaLabel,
 		...restProps
 	}: CalendarYearGridProps = $props();
@@ -101,8 +102,20 @@
 		const target = element.querySelector<HTMLElement>('[tabindex="0"]');
 		untrack(() => {
 			if (target && element) scrollToItem(element, target, 'center');
+			measureOverflow();
 		});
 	});
+
+	// Tells the consumer that the list has more rows before or after the rows in view, so that it
+	// can show an edge fade. Two booleans, so that a scroll changes the markup only at an edge.
+	let overflowStart = $state(false);
+	let overflowEnd = $state(false);
+
+	function measureOverflow() {
+		if (!element) return;
+		overflowStart = element.scrollTop > 1;
+		overflowEnd = element.scrollTop + element.clientHeight < element.scrollHeight - 1;
+	}
 
 	// A page of the list is the rows in view, so a few presses of PageUp reach far years.
 	function pageSize(): number {
@@ -166,6 +179,12 @@
 		class={className}
 		data-calendar-years
 		data-calendar-scroll
+		data-overflow-start={overflowStart || undefined}
+		data-overflow-end={overflowEnd || undefined}
+		onscroll={(event) => {
+			measureOverflow();
+			onscroll?.(event);
+		}}
 		style="overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;{style
 			? ` ${style}`
 			: ''}"

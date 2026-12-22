@@ -10,7 +10,7 @@
 		longLabel: string;
 		/** True when the selected date, or an end of the selected range, is in this month. */
 		selected: boolean;
-		/** True for the visible month. */
+		/** True for the month that the heading shows: the month of the visible month, in any year. */
 		current: boolean;
 		/** True for the month of today. */
 		today: boolean;
@@ -153,8 +153,8 @@
 								label: formatMonthName(calendar.locale, month, monthStyle),
 								longLabel: formatMonthHeading(createUtcDate(year, month, 1), calendar.locale),
 								selected: isMonthSelected(calendar, year, month),
-								current:
-									year === visibleMonth.getUTCFullYear() && month === visibleMonth.getUTCMonth(),
+								// The month that the heading shows, in the year that the view shows.
+								current: month === visibleMonth.getUTCMonth(),
 								today: year === today.getUTCFullYear() && month === today.getUTCMonth(),
 								disabled: isMonthDisabled(calendar, year, month)
 							}}

@@ -106,6 +106,12 @@ The previous trigger and the next trigger follow the view. In the month view, th
 
 The list always includes the visible year and the year of the selected date. It opens with the current year in the middle, in the first frame. A year at an end of the list stays at that end, as in the birth date demo. The list is not virtual: each year is one cell, and the open is fast.
 
+A list that fits its height exactly does not show that it scrolls. The container has `data-overflow-start` while rows are out of view before the rows in view, and `data-overflow-end` while rows are out of view after them. The demo uses them for an edge fade.
+
+### Marks on the cells
+
+A year cell and a month cell have three separate marks. `data-selected` marks the year or the month of the selected date. `data-current` marks the year or the month that the heading shows. `data-today` marks today. In the month view, `data-current` marks the same month in every year, also after the user selects another year. Give each mark its own style, as in the demo: a filled cell, an outline, and an underline. Then the user can tell them apart in the light theme and in the dark theme.
+
 ### Size and motion
 
 The three views must have the same size, so that a popover does not move. The library cannot know the size of your cells, so put the parts in one element with a fixed height, as in the demo. The root has `data-view` in the month view and in the year view. Use it, or the `data-view` of a trigger, to change the style of the other parts.
