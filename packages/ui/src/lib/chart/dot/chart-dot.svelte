@@ -37,11 +37,10 @@
 		// The numbers of the values are read once for each dot, not once for each comparison.
 		const { toX, toY } = ctx;
 		for (const s of out) {
-			const xs = s.points.map((p) => toX(p.x));
-			const ys = s.points.map((p) => toY(p.y));
-			const order = s.points.map((_, i) => i);
-			order.sort((a, b) => xs[a] - xs[b] || ys[a] - ys[b]);
-			const points = s.points;
+			const { points } = s;
+			const xs = points.map((p) => toX(p.x));
+			const ys = points.map((p) => toY(p.y));
+			const order = [...xs.keys()].sort((a, b) => xs[a] - xs[b] || ys[a] - ys[b]);
 			s.points = order.map((i) => points[i]);
 		}
 		return out;

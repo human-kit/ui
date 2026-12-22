@@ -32,10 +32,12 @@ describe('symbolPath', () => {
 		expect(symbolPath('circle', Math.PI * 16)).toBe('4,0a4,4 0 1 1 -8,0a4,4 0 1 1 8,0z');
 	});
 
-	it('puts the center of each shape at 0,0', () => {
+	it('puts the center of each shape at 0,0, with no drift from the steps between corners', () => {
 		for (const symbol of POLYGONS) {
-			const xs = corners(symbolPath(symbol, 100)).map(([x]) => x);
-			expect(Math.min(...xs) + Math.max(...xs), symbol).toBeCloseTo(0, 1);
+			for (const area of [28.27, 40, 50.27, 100]) {
+				const xs = corners(symbolPath(symbol, area)).map(([x]) => x);
+				expect(Math.min(...xs) + Math.max(...xs), `${symbol} ${area}`).toBeCloseTo(0, 5);
+			}
 		}
 	});
 
