@@ -18,7 +18,7 @@ export async function session(udid) {
 		if (value?.error) throw new Error(`${path}: ${value.error}: ${value.message}`.slice(0, 600));
 		return value;
 	};
-	const { sessionId } = await call('POST', '/session', {
+	const start = () => call('POST', '/session', {
 		capabilities: { alwaysMatch: {
 			platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid, 'appium:bundleId': 'com.apple.mobilesafari',
 			'appium:noReset': true, 'appium:connectHardwareKeyboard': false, 'appium:forceSimulatorSoftwareKeyboardPresence': true,
@@ -26,6 +26,8 @@ export async function session(udid) {
 			'appium:waitForQuiescence': false, 'appium:waitForIdleTimeout': 0
 		} }
 	});
+	// The first start of the test agent can fail on a slow runner.
+	const { sessionId } = await start().catch((e) => { console.log('session', String(e).slice(0, 200)); return start(); });
 	const base = `/session/${sessionId}`;
 	const s = {
 		call: (method, path, body) => call(method, base + path, body),

@@ -26,7 +26,7 @@ prefs -g AppleKeyboardsExpanded -int 1
 open -a Simulator --args -CurrentDeviceUDID "$UDID"
 step 'booted with the keyboards'
 wait $INSTALL; tail -3 out/npm.log
-appium --address 127.0.0.1 --port 4723 --log-level info > out/appium.log 2>&1 &
+appium --address 127.0.0.1 --port 4723 --keep-alive-timeout 3600 --log-level info > out/appium.log 2>&1 &
 for _ in $(seq 90); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
 step 'Appium is ready'
 UDID="$UDID" node device/run.mjs ios "$1"
