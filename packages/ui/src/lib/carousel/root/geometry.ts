@@ -153,7 +153,7 @@ export class Track {
 		const next = this.step(stop, direction);
 		const length = next === null ? 0 : Math.abs(this.position(next) - this.position(stop));
 		const at = this.stopIndex(modulo(stop, this.count)) + (length ? away / length : 0);
-		return modulo(Math.round(at * 1e3) / 1e3, this.stops.length);
+		return modulo(Math.round(at * 1e3), this.stops.length * 1e3) / 1e3;
 	}
 
 	/** The stop closest to a scroll position. */

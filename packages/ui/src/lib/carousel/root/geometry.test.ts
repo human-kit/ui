@@ -32,6 +32,17 @@ describe('the stops of a track', () => {
 		expect(three.stopOf(9)).toBe(7);
 	});
 
+	it('tells how far a position is between two stops', () => {
+		const pages = track(equal(5, 100), { moveBy: 2, view: 200 });
+		expect([0, 50, 200, 250, 300].map((at) => pages.progress(at))).toEqual([0, 0.25, 1, 1.5, 2]);
+		// A loop starts again at 0, and a fraction has no error of a floating point number.
+		const loop = track(equal(4, 300), { loop: true });
+		expect([-75, 135.3, 1200, 1335.3].map((at) => loop.progress(at))).toEqual([
+			3.75, 0.451, 0, 0.451
+		]);
+		expect(track([100]).progress(0)).toBe(0);
+	});
+
 	it('is one stop for fewer slides than the viewport shows', () => {
 		expect(track([100, 100]).stops).toEqual([0]);
 		expect(track([100, 100]).max).toBe(0);
