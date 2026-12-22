@@ -35,13 +35,25 @@ The tooltip is HTML, thus it goes in `Chart.Root` and not in `Chart.Plot`. It ma
 
 - The pointer opens the tooltip on the nearest point, when the point is less than 40 pixels from the pointer.
 - On a touch screen, a tap opens the tooltip on the nearest point. The tooltip stays when the finger lifts. A tap out of the plot closes it, and a finger that scrolls the page also closes it.
-- Near an edge of the figure, the tooltip moves away from the point. It stays in the width of the figure, thus it does not make the page wider on a narrow screen.
 - The keyboard focus opens the tooltip on the focused point. A focus from a pointer press does not open it.
 - `Escape` closes the tooltip. A move to another point opens it again.
 
-`offset` is the distance between the point and the tooltip, in pixels. The tooltip is above the point, and its middle is at the x position of the point.
+## Position
 
-With `follow`, the tooltip moves along with the pointer, at the height of the point under the pointer. Use it for a large mark, as a long bar, whose position can be far from the pointer. The point that has the keyboard focus keeps its tooltip at the point. A tooltip that follows the pointer stays in the box that would cut it, not in the figure. That box is the nearest ancestor whose `overflow` is not `visible`, or the page. Thus on a figure narrower than the tooltip, the tooltip still goes where the pointer goes.
+The tooltip is above the point, and its middle is at the x position of the point. `offset` is the distance between the two, in pixels.
+
+All of the tooltip stays visible. It stays in the window, in each ancestor whose `overflow` is not `visible`, and in the width of the figure. Near an edge, it does this:
+
+1. It moves along the edge.
+2. Without room above the point, it goes to the nearest side with room: below, right or left. It does not cover the point, and for a bar it does not cover the bar.
+3. It stays on that side while it has room there. Thus it does not jump when the pointer moves along points near the limit.
+4. Without room on any side, it goes to the side where it covers the least of the point.
+
+On a touch screen, the tooltip also stays away from the finger.
+
+A tooltip wider than the figure can go past the edges of the figure. It continues to stay in the window and in the ancestors that cut it.
+
+With `follow`, the tooltip moves along with the pointer, at the height of the point under the pointer. Use it for a large mark, as a long bar, whose position can be far from the pointer. The point that has the keyboard focus keeps its tooltip at the point. A tooltip that follows the pointer can go past the edges of the figure, but not past the ancestors that cut it.
 
 ## Content of your own
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { onResize } from '../internal/resize.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartTooltipProps } from '../types.js';
@@ -16,7 +15,9 @@
 
 	let hoveredId: string | null = $state(null);
 	// Where the pointer is in the plot, for a tooltip that follows it.
-	let pointer: [number, number] | null = $state(null);
+	let pointerX = $state(0);
+	// The last event of a finger, or `null` for a pointer that hides nothing.
+	let finger: PointerEvent | null = $state.raw(null);
 	// Escape closes the tooltip until the user moves to another point.
 	let dismissed = $state(false);
 
@@ -26,175 +27,233 @@
 	const tip = $derived.by(() => {
 		const found = ctx.locate(id);
 		if (!found) return null;
-		const { entry, index } = found;
-		const point = entry.points[index];
-		const anchor = ctx.anchor(entry.mark, entry.series, index);
-		if (!anchor) return null;
+		const { mark, series, points, horizontal } = found.entry;
+		const point = points[found.index];
+		const [left, y] = ctx.anchor(mark, series, found.index)!;
 		// A tooltip that follows the pointer goes along with it, at the height of the point under it.
 		// The point that has the keyboard focus has no pointer, thus its tooltip stays at the point.
-		const x = follow && pointer && id === hoveredId ? pointer[0] : anchor[0];
-		const y = anchor[1];
+		const x = follow && hoveredId ? pointerX : left;
 		return {
 			point,
 			x,
 			y,
 			xText: ctx.formatX(ctx.toX(point.x)),
 			yText: ctx.formatY(ctx.toY(point.y)),
-			horizontal: entry.horizontal
+			horizontal
 		};
 	});
+
+	// A tooltip that closes shows its last point until its animations end. The `out:` directive of
+	// Svelte does this too, but it adds about 1 kB of the transition engine to each application.
+	let last: typeof tip = null;
+	let closed: typeof tip = $state.raw(null);
+	const shown = $derived(tip ? (last = tip) : last === closed ? null : last);
 
 	// A move of the focus to another point opens the tooltip again.
 	$effect(() => {
 		void ctx.focus.id;
-		untrack(() => (dismissed = false));
+		dismissed = false;
 	});
 
 	$effect(() => {
 		const plot = ctx.plotElement;
 		if (!plot) return;
-		const onPointerMove = (event: PointerEvent) => {
+		// One signal removes all of the listeners.
+		const controller = new AbortController();
+		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>
+			target.addEventListener(type, handler as (event: Event) => void, controller);
+		const onPointer = (event: PointerEvent) => {
 			const next = ctx.nearest(event.clientX, event.clientY);
 			if (next !== hoveredId) dismissed = false;
 			hoveredId = next;
-			const box = plot.getBoundingClientRect();
-			pointer = [event.clientX - box.left, event.clientY - box.top];
+			pointerX = event.clientX - plot.getBoundingClientRect().left;
+			finger = event.pointerType === 'touch' ? event : null;
 		};
+		on('pointermove', onPointer);
+		on('pointerdown', onPointer);
 		// A finger leaves the plot when it lifts. The tooltip of a tap stays until the next tap.
-		const onPointerLeave = (event: PointerEvent) => {
+		on<PointerEvent>('pointerleave', (event) => {
 			if (event.pointerType !== 'touch') hoveredId = null;
-		};
+		});
 		// A finger that scrolls the page cancels its pointer: that is not a tap.
-		const onPointerCancel = () => (hoveredId = null);
-		// A tap out of the plot closes the tooltip of a tap.
-		const onOutside = (event: PointerEvent) => {
-			if (!plot.contains(event.target as Node)) hoveredId = null;
-		};
-		const onKeyDown = (event: KeyboardEvent) => {
+		on('pointercancel', () => (hoveredId = null));
+		on<KeyboardEvent>('keydown', (event) => {
 			// Only a visible tooltip uses the key; otherwise a dialog around the chart gets it.
 			if (event.key !== 'Escape' || !tip) return;
 			event.preventDefault();
 			dismissed = true;
 			hoveredId = null;
-		};
-		plot.addEventListener('pointermove', onPointerMove);
-		plot.addEventListener('pointerdown', onPointerMove);
-		plot.addEventListener('pointerleave', onPointerLeave);
-		plot.addEventListener('pointercancel', onPointerCancel);
-		plot.addEventListener('keydown', onKeyDown);
-		document.addEventListener('pointerdown', onOutside);
-		return () => {
-			document.removeEventListener('pointerdown', onOutside);
-			plot.removeEventListener('pointerdown', onPointerMove);
-			plot.removeEventListener('pointermove', onPointerMove);
-			plot.removeEventListener('pointerleave', onPointerLeave);
-			plot.removeEventListener('pointercancel', onPointerCancel);
-			plot.removeEventListener('keydown', onKeyDown);
-		};
-	});
-
-	// The figure is the containing block of the tooltip, thus the position adds the distance from
-	// the padding edge of the figure to the plot. The tooltip shows only in a browser.
-	// `bounds` is the space the tooltip stays in, from the padding edge of the figure: the width of
-	// the figure, or for a tooltip that follows the pointer —which must go wherever the pointer goes
-	// on a figure narrower than itself— the width of the box that would cut it.
-	const placement = $derived.by(() => {
-		const plot = ctx.plotElement;
-		const figure = plot?.closest('figure');
-		if (!tip || !plot || !figure) return { offset: [0, 0], bounds: [0, 0] };
-		const a = plot.getBoundingClientRect();
-		const b = figure.getBoundingClientRect();
-		const start = b.left + figure.clientLeft;
-		return {
-			offset: [a.left - start, a.top - b.top - figure.clientTop],
-			bounds: follow ? clipBounds(figure).map((x) => x - start) : [0, figure.clientWidth]
-		};
-	});
-
-	/**
-	 * The left and the right of the nearest ancestor that cuts what overflows it, on the screen,
-	 * or of the page without one.
-	 */
-	function clipBounds(figure: Element): [number, number] {
-		for (let node = figure.parentElement; node; node = node.parentElement) {
-			if (getComputedStyle(node).overflowX === 'visible') continue;
-			const box = node.getBoundingClientRect();
-			return [box.left + node.clientLeft, box.left + node.clientLeft + node.clientWidth];
-		}
-		return [0, document.documentElement.clientWidth];
-	}
-
-	// Near an edge of its bounds, the tooltip moves away from the point. Thus it does not make the
-	// page wider on a narrow screen.
-	let width = $state(0);
-	const left = $derived.by(() => {
-		const center = placement.offset[0] + (tip?.x ?? 0);
-		const half = width / 2;
-		const [min, max] = placement.bounds;
-		return Math.max(min + half, Math.min(center, max - half));
-	});
-
-	/** The animations that CSS gives the tooltip, or none in a browser without the API. */
-	function animationsOf(node: HTMLElement): Animation[] {
-		return typeof node.getAnimations === 'function' ? node.getAnimations() : [];
-	}
-
-	/**
-	 * `data-entering` while the tooltip opens, thus CSS can animate it in. The attribute goes when
-	 * the animations that it starts end.
-	 */
-	function entering(node: HTMLElement) {
-		node.setAttribute('data-entering', '');
-		Promise.all(animationsOf(node).map((animation) => animation.finished))
-			.catch(() => undefined)
-			.then(() => node.removeAttribute('data-entering'));
-	}
-
-	/**
-	 * `data-exiting` while the tooltip closes. It stays for as long as the animations that the
-	 * attribute starts, thus CSS can animate it out. Without an animation it goes at once.
-	 */
-	function exiting(node: HTMLElement) {
-		node.removeAttribute('data-entering');
-		node.setAttribute('data-exiting', '');
-		const ends = animationsOf(node).map((animation) => {
-			const end = animation.effect?.getComputedTiming().endTime;
-			return typeof end === 'number' ? end : 0;
 		});
-		return { duration: Math.max(0, ...ends) };
+		// A tap out of the plot closes the tooltip of a tap.
+		on(
+			'pointerdown',
+			(event) => {
+				if (!plot.contains(event.target as Node)) hoveredId = null;
+			},
+			document
+		);
+		return () => controller.abort();
+	});
+
+	// Two numbers, not an array: a tooltip that opens again with the same size then changes nothing.
+	let width = $state(0);
+	let height = $state(0);
+	// The figure and the boxes around it that can cut the tooltip, while it is open.
+	let clips: Element[] | undefined;
+	// The side of the point that the tooltip is on: 0 above, 1 below, 2 right and 3 left.
+	let side = 0;
+	// The place of a tooltip that closes does not change.
+	let spot: number[] = [];
+
+	/**
+	 * Sets an attribute for CSS, and calls `done` when the animations that it starts end. Without
+	 * an animation, or in a browser without the API, that is at once.
+	 */
+	function animate(node: HTMLElement, attribute: string, done: () => void) {
+		node.setAttribute(attribute, '');
+		const animations = node.getAnimations?.() ?? [];
+		if (!animations.length) return done();
+		Promise.allSettled(animations.map((animation) => animation.finished)).then(done);
 	}
+
+	/** From when the tooltip opens until it goes. */
+	function mounted(node: HTMLElement) {
+		const entered = () => node.removeAttribute('data-entering');
+		animate(node, 'data-entering', entered);
+		$effect(() => {
+			if (tip) return;
+			const point = last;
+			entered();
+			animate(node, 'data-exiting', () => (closed = point));
+			// The user can come back to a point before the tooltip goes.
+			return () => node.removeAttribute('data-exiting');
+		});
+		let measured = false;
+		return onResize(node, () => {
+			const [w, h] = [node.offsetWidth, node.offsetHeight];
+			// The first place used the size of the last tooltip: with another size, choose the side again.
+			if (!measured && (w !== width || h !== height)) side = 0;
+			measured = true;
+			width = w;
+			height = h;
+		});
+	}
+
+	// The tooltip shows only in a browser. Its containing block is the figure.
+	const place = $derived.by(() => {
+		const plot = ctx.plotElement;
+		if (!tip || !plot) {
+			side = 0;
+			clips = undefined;
+			return spot;
+		}
+		const figure = plot.closest('figure')!;
+		// To read a style at each point is slow, thus this looks only once for the boxes that cut.
+		if (!clips) {
+			clips = [];
+			for (
+				let box: Element | null = figure;
+				box && box !== document.body;
+				box = box.parentElement
+			) {
+				if (getComputedStyle(box).overflow !== 'visible') clips.push(box);
+			}
+		}
+		// Each box is four distances from the point: to its top, bottom, right and left.
+		const origin = plot.getBoundingClientRect();
+		const [x, y] = [origin.left + tip.x, origin.top + tip.y];
+		const from = (left: number, top: number, right: number, bottom: number) => [
+			y - top,
+			bottom - y,
+			right - x,
+			x - left
+		];
+		const inside = (box: Element, left = 0, top = 0) =>
+			from(left, top, left + box.clientWidth, top + box.clientHeight);
+		const within = (box: Element) => {
+			const { left, top } = box.getBoundingClientRect();
+			return inside(box, left + box.clientLeft, top + box.clientTop);
+		};
+
+		// The space to keep free: the sides and the bottom of the shape of the point, and what the
+		// finger and the hand below it hide. The anchor of a dot or of a slice is in its middle, and the
+		// tooltip starts there. A bar stays free: a horizontal one, or one that ends at its bottom.
+		const shape = document.getElementById(id!)?.getBoundingClientRect() ?? origin;
+		const down = shape.bottom - y < 2;
+		const mark = from(
+			shape.left,
+			tip.horizontal || down ? shape.top : y,
+			shape.right,
+			shape.bottom
+		);
+		const hand =
+			hoveredId && finger
+				? from(finger.clientX - 24, finger.clientY - 24, finger.clientX + 24, finger.clientY + 48)
+				: mark;
+		const gap = mark.map((space, i) => Math.max(0, space, hand[i]) + offset);
+
+		// The tooltip stays in the window, in each box that cuts it, and in the width of the figure.
+		// One that is wider than the figure or that follows the pointer can go past the figure.
+		const frame = within(figure);
+		const boxes = [inside(document.documentElement), ...clips.map(within)];
+		if (!follow && width <= figure.clientWidth) boxes.push([1e5, 1e5, frame[2], frame[3]]);
+		// A box without the point in it does not cut the chart, or it hides the point too.
+		const room = gap.map((_, i) =>
+			Math.min(...boxes.map((box) => (Math.min(...box) < -1 ? 1e5 : box[i])))
+		);
+
+		// What stays free on each side with the tooltip there. Less than 0: it does not fit.
+		const free = gap.map((space, i) => room[i] - space - (i < 2 ? height : width));
+		// Above the point, or else on the nearest side with room, or else where it covers the least of
+		// the point. It goes back above only with room to spare: the points under a pointer that moves
+		// can be at the limit, and the tooltip must not jump at each one.
+		if (!side || free[side] < 0 || free[0] >= height) {
+			const cost = free.map((space, i) => (space < 0 ? 1e5 - space : i || down ? gap[i] : 0));
+			side = cost.indexOf(Math.min(...cost));
+		}
+		const far = gap[side];
+		const [along, end] =
+			side < 2
+				? [0, side ? far + height : -far]
+				: [(far + width / 2) * (side > 2 ? -1 : 1), height / 2];
+		return (spot = [
+			frame[3] + Math.max(width / 2 - room[3], Math.min(along, room[2] - width / 2)),
+			frame[0] + Math.max(height - room[0], Math.min(end, room[1]))
+		]);
+	});
 </script>
 
 <!--
 	The screen reader reads the name of the focused point, thus the tooltip does not say it again.
 	The tooltip never takes the focus and never contains a control.
 -->
-{#if tip}
+{#if shown}
 	<div
 		class={className}
-		{@attach entering}
-		{@attach (node) => onResize(node, () => (width = node.offsetWidth))}
-		out:exiting
+		{@attach mounted}
 		aria-hidden="true"
 		data-tooltip=""
-		data-series={tip.point.series || undefined}
+		data-series={shown.point.series || undefined}
 		style:position="absolute"
-		style:left="{left}px"
-		style:top="{placement.offset[1] + tip.y - offset}px"
+		style:left="{place[0]}px"
+		style:top="{place[1]}px"
+		style:margin-right="{-place[0]}px"
 		style:translate="-50% -100%"
 		style:pointer-events="none"
 		{...restProps}
 	>
 		{#if children}
-			{@render children(tip)}
+			{@render children(shown)}
 		{:else}
-			{@const xText = ctx.xLabel ? `${ctx.xLabel} ${tip.xText}` : tip.xText}
-			{@const yText = ctx.yLabel ? `${ctx.yLabel} ${tip.yText}` : tip.yText}
+			{@const texts = [
+				[ctx.xLabel, shown.xText],
+				[ctx.yLabel, shown.yText]
+			].map((part) => part.join(' ').trim())}
 			<!-- The category or the x value first, then the series and the value. -->
-			<div data-tooltip-key="">{tip.horizontal ? yText : xText}</div>
+			<div data-tooltip-key="">{texts[+shown.horizontal]}</div>
 			<div data-tooltip-value="">
-				{#if tip.point.series}<span data-tooltip-series="">{tip.point.series}</span>{/if}
-				{tip.horizontal ? xText : yText}
+				{#if shown.point.series}<span data-tooltip-series="">{shown.point.series}</span>{/if}
+				{texts[+!shown.horizontal]}
 			</div>
 		{/if}
 	</div>
