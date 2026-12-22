@@ -1,0 +1,25 @@
+import { tick } from 'svelte';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page, userEvent } from 'vitest/browser';
+import FieldTest from '../root/field-test.svelte';
+
+const element = (id: string) => page.getByTestId(id).element() as HTMLElement;
+const input = () => element('input') as HTMLInputElement;
+
+describe('Field.Label', () => {
+	it('gives the label to the first control, and an id to each one', async () => {
+		render(FieldTest, { second: true });
+		await tick();
+		expect(element('second').id).not.toBe(input().id);
+		await userEvent.click(element('label'));
+		expect(document.activeElement).toBe(input());
+	});
+
+	it('gives the label to a control that replaces the first one', async () => {
+		const screen = render(FieldTest, {});
+		await screen.rerender({ swap: true });
+		await tick();
+		expect((element('label') as HTMLLabelElement).htmlFor).toBe(element('swapped').id);
+	});
+});

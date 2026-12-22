@@ -55,12 +55,25 @@
 
 	const dateRangePicker = useDateRangePickerContext();
 	const segments = $derived(dateRangePicker.getSegments(part));
-	const groupId = $derived(id ? `${id}-group` : `${dateRangePicker.id}-${part}-input`);
+	const field = dateRangePicker.field;
+	const formName = $derived(name ?? (field?.name && `${field.name}.${part}`));
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
+	const groupId = $derived(
+		part === 'start' && field && !id
+			? field.id
+			: id
+				? `${id}-group`
+				: `${dateRangePicker.id}-${part}-input`
+	);
 	const proxyValue = $derived(dateRangePicker.value?.[part] ?? '');
 	const isInvalid = $derived(
-		ariaInvalid === true || ariaInvalid === 'true' || dateRangePicker.isPartInvalid(part)
+		field?.invalid ||
+			ariaInvalid === true ||
+			ariaInvalid === 'true' ||
+			dateRangePicker.isPartInvalid(part)
 	);
-	const shouldRenderProxyInput = $derived(Boolean(id || name));
+	const shouldRenderProxyInput = $derived(Boolean(id || formName));
 	const proxyInputStyle =
 		'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
 
@@ -149,7 +162,7 @@
 {#if shouldRenderProxyInput}
 	<input
 		{id}
-		{name}
+		name={formName}
 		value={proxyValue}
 		readonly
 		tabindex="-1"
@@ -166,9 +179,12 @@
 <div
 	id={groupId}
 	class={className}
-	{...restProps}
+	{...attributes}
 	role="group"
 	aria-label={ariaLabel}
+	aria-labelledby={field?.labelledBy && ariaLabel
+		? `${field.labelledBy} ${groupId}`
+		: attributes['aria-labelledby']}
 	tabindex={dateRangePicker.isDisabled || dateRangePicker.focusWithin ? -1 : 0}
 	data-date-range-picker-input={part}
 	data-disabled={dateRangePicker.isDisabled || undefined}

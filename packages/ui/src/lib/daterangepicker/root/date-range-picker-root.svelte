@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
@@ -80,7 +81,7 @@
 		defaultValue,
 		controlledValue = false,
 		onChange,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
 		minValue,
 		maxValue,
@@ -96,6 +97,8 @@
 	}: DateRangePickerRootProps = $props();
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
 
 	let triggerRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
@@ -627,6 +630,7 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
@@ -697,6 +701,14 @@
 	};
 
 	setDateRangePickerContext(context);
+	field?.track(
+		() => valueInternal,
+		(initial) => {
+			startSegmentDraft = initial ? toDraftFromValue(initial.start) : createEmptySegmentDraft();
+			endSegmentDraft = initial ? toDraftFromValue(initial.end) : createEmptySegmentDraft();
+			publishCommittedValue(initial, true);
+		}
+	);
 </script>
 
 <div

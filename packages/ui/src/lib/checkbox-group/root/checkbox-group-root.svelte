@@ -92,6 +92,7 @@
 
 <script lang="ts">
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import type { CheckboxGroupRootProps } from '../types.js';
 	import { createCheckboxGroupContext, setCheckboxGroupContext } from './context.svelte.js';
 
@@ -111,9 +112,11 @@
 	// svelte-ignore state_referenced_locally
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
-	const ownProps = (
+	const givenProps = (
 		browser ? rest.valueOf() : { ...rest, value, element, context }
 	) as CheckboxGroupRootProps & Record<string | symbol, unknown>;
+	const field = takeField();
+	const ownProps = field?.merge(givenProps) ?? givenProps;
 
 	const id = untrack(() => ownProps.id) ?? generatedId;
 	const checkboxGroup = setCheckboxGroupContext(
@@ -138,6 +141,13 @@
 	);
 
 	writeBindable(ownProps, 'context', checkboxGroup);
+	field?.track(
+		() => [...checkboxGroup.selectedValues],
+		(initial) => {
+			checkboxGroup.setSelectedValues(initial);
+			writeBindable(ownProps, 'value', initial);
+		}
+	);
 
 	// Marks the window in which a checkbox disappearing is a real change rather than the group
 	// itself coming or going. `$effect.pre` because Svelte destroys an effect's children

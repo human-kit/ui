@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack } from 'svelte';
 	import { browser, dev } from '../../internal/environment.js';
 	import { storeReader } from '../../internal/store-reader.js';
@@ -88,7 +89,8 @@
 	const readLocale = storeReader(getLocaleContext()?.locale);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
-	const rootId = `pin-input-${instanceId}`;
+	const field = takeField();
+	const rootId = field?.id ?? `pin-input-${instanceId}`;
 
 	// Not reactive: `hostContent` hands the element over before the template effect first runs.
 	let rootRef: HTMLDivElement | null = null;
@@ -157,7 +159,8 @@
 	function syncHiddenInput(root: HTMLDivElement) {
 		const current = currentValue();
 		ready = true;
-		if (!name) {
+		const formName = name ?? field?.name;
+		if (!formName) {
 			hiddenInput?.remove();
 			listenForReset(null);
 			return;
@@ -168,7 +171,8 @@
 			hiddenInput.setAttribute('data-pin-input-value', 'true');
 		}
 		if (hiddenInput.parentNode !== root) root.appendChild(hiddenInput);
-		hiddenInput.name = name;
+		hiddenInput.name = formName;
+		hiddenInput.disabled = pinInputContext.isDisabled;
 		if (form) hiddenInput.setAttribute('form', form);
 		else hiddenInput.removeAttribute('form');
 		hiddenInput.value = current;
@@ -222,7 +226,7 @@
 	}
 
 	function insertText(index: number, text: string, details: PinInputChangeDetails) {
-		if (disabled || readonly) return;
+		if (pinInputContext.isDisabled || readonly) return;
 		const characters = filterPinInputText(text, getPinInputPattern(type(), pattern));
 		if (!characters) return;
 
@@ -242,12 +246,12 @@
 	}
 
 	function deleteCharacter(index: number, details: PinInputChangeDetails) {
-		if (disabled || readonly) return;
+		if (pinInputContext.isDisabled || readonly) return;
 		publish(deletePinInputCharacter(currentValue(), index), details);
 	}
 
 	function clear(event?: Event) {
-		if (disabled || readonly) return;
+		if (pinInputContext.isDisabled || readonly) return;
 		publish('', { reason: 'clear', event });
 		focusCell(0);
 	}
@@ -255,7 +259,7 @@
 	// --- Focus --------------------------------------------------------------------------------
 
 	function focusCell(index: number, modality: 'keyboard' | 'pointer' = 'keyboard') {
-		if (disabled) return;
+		if (pinInputContext.isDisabled) return;
 		const target = clampPinInputIndex(index, currentValue(), resolvedLength());
 		const input = cells.get(target)?.inputRef();
 		if (!input) return;
@@ -267,7 +271,7 @@
 	}
 
 	$effect(() => {
-		if (!disabled) return;
+		if (!pinInputContext.isDisabled) return;
 		focusedIndex = null;
 		focusVisible = false;
 	});
@@ -313,16 +317,16 @@
 			return placeholder;
 		},
 		get isDisabled() {
-			return !!disabled;
+			return !!(disabled || field?.disabled);
 		},
 		get isReadOnly() {
 			return !!readonly;
 		},
 		get isRequired() {
-			return !!required;
+			return !!(required || field?.required);
 		},
 		get isInvalid() {
-			return !!invalid;
+			return !!(invalid || field?.invalid);
 		},
 		get focusedIndex() {
 			return focusedIndex;
@@ -331,7 +335,7 @@
 			return focusVisible;
 		},
 		get ariaDescribedBy() {
-			return ariaDescribedBy;
+			return field ? field.describe(ariaDescribedBy) : ariaDescribedBy;
 		},
 		registerLabel(id) {
 			labelId = id;
@@ -387,16 +391,20 @@
 	};
 
 	setPinInputContext(pinInputContext);
+	field?.track(currentValue);
 	context = pinInputContext;
 
 	// The template reads these as properties: Svelte memoizes a call in the template with a
 	// derived of its own, one more per instance.
 	const view = {
+		get given() {
+			return ariaLabelledBy ?? (ariaLabel ? undefined : field?.labelledBy);
+		},
 		get labelledBy() {
-			return ariaLabelledBy ?? labelId ?? undefined;
+			return this.given ?? labelId ?? undefined;
 		},
 		get label() {
-			if (ariaLabelledBy ?? labelId) return undefined;
+			if (this.given ?? labelId) return undefined;
 			return ariaLabel ?? (otp ? localize(readLocale(), PIN_INPUT_LABEL) : undefined);
 		},
 		get complete() {
@@ -414,14 +422,14 @@
 		role="group"
 		aria-labelledby={view.labelledBy}
 		aria-label={view.label}
-		aria-describedby={ariaDescribedBy}
-		aria-disabled={disabled || undefined}
+		aria-describedby={pinInputContext.ariaDescribedBy}
+		aria-disabled={pinInputContext.isDisabled || undefined}
 		data-pin-input-root="true"
 		data-complete={view.complete}
-		data-disabled={disabled || undefined}
+		data-disabled={pinInputContext.isDisabled || undefined}
 		data-readonly={readonly || undefined}
-		data-required={required || undefined}
-		data-invalid={invalid || undefined}
+		data-required={pinInputContext.isRequired || undefined}
+		data-invalid={pinInputContext.isInvalid || undefined}
 		data-focus-within={focusedIndex !== null || undefined}
 		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
 	>
@@ -435,23 +443,24 @@
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
+		aria-labelledby={view.given ?? (ariaLabel ? undefined : `${rootId}-label`)}
 		aria-label={view.label}
-		aria-describedby={ariaDescribedBy}
-		aria-disabled={disabled || undefined}
+		aria-describedby={pinInputContext.ariaDescribedBy}
+		aria-disabled={pinInputContext.isDisabled || undefined}
 		data-pin-input-root="true"
 		data-complete={view.complete}
-		data-disabled={disabled || undefined}
+		data-disabled={pinInputContext.isDisabled || undefined}
 		data-readonly={readonly || undefined}
-		data-required={required || undefined}
-		data-invalid={invalid || undefined}
+		data-required={pinInputContext.isRequired || undefined}
+		data-invalid={pinInputContext.isInvalid || undefined}
 	>
 		<!-- Without a block, which would leave its markers after the children: the client drops
 		     the input when there is no `name`. -->
 		{@render children?.()}<input
 			type="hidden"
-			{name}
+			name={name ?? field?.name}
 			{form}
+			disabled={pinInputContext.isDisabled}
 			value={pinInputContext.value}
 			data-pin-input-value="true"
 		/>

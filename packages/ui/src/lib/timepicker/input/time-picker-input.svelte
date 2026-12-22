@@ -54,13 +54,17 @@
 	const segments = $derived(timePicker.getSegments());
 	// With an `id` the group keeps a derived one: the id itself belongs to the proxy input, so
 	// a `<label for>` points at something focusable. Mirrors `DatePicker.Input`.
-	const groupId = $derived(id ? `${id}-group` : `${timePicker.id}-input`);
+	const field = timePicker.field;
+	const formName = $derived(name ?? field?.name);
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
+	const groupId = $derived(field && !id ? field.id : id ? `${id}-group` : `${timePicker.id}-input`);
 	const proxyValue = $derived(timePicker.value ?? '');
 	// Invalid is either half: the consumer's (a form rule) or an uncommittable segment draft.
 	const isInvalid = $derived(
-		ariaInvalid === true || ariaInvalid === 'true' || timePicker.isInvalidDraft
+		field?.invalid || ariaInvalid === true || ariaInvalid === 'true' || timePicker.isInvalidDraft
 	);
-	const shouldRenderProxyInput = $derived(Boolean(id || name));
+	const shouldRenderProxyInput = $derived(Boolean(id || formName));
 	const proxyInputStyle =
 		'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
 
@@ -133,7 +137,7 @@
 	-->
 	<input
 		{id}
-		{name}
+		name={formName}
 		value={proxyValue}
 		readonly
 		tabindex="-1"
@@ -151,9 +155,10 @@
 <div
 	id={groupId}
 	class={className}
-	{...restProps}
+	{...attributes}
 	role="group"
 	aria-label={ariaLabel}
+	aria-labelledby={attributes['aria-labelledby'] ?? (ariaLabel ? undefined : field?.labelledBy)}
 	aria-invalid={isInvalid || undefined}
 	tabindex={timePicker.isDisabled || timePicker.focusWithin ? -1 : 0}
 	data-disabled={timePicker.isDisabled || undefined}

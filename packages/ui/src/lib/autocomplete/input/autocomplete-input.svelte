@@ -43,11 +43,14 @@
 		...restProps
 	}: AutocompleteInputProps & { element?: HTMLInputElement | null } = $props();
 
-	const resolvedId = untrack(() => id) ?? generatedId;
+	const ctx = useAutocompleteContext();
+	const field = ctx.field;
+	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.merge(restProps) ?? restProps;
 
 	let inputRef = $state<HTMLInputElement | null>(null);
 	const typed = new TypedBeforeHydration(() => inputRef);
-	const ctx = useAutocompleteContext();
 
 	let isFocused = $state(false);
 	let isFocusVisible = $state(false);
@@ -98,7 +101,6 @@
 
 <input
 	bind:this={inputRef}
-	id={resolvedId}
 	type="text"
 	role="searchbox"
 	aria-autocomplete="list"
@@ -124,5 +126,6 @@
 	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
 	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
 	class={className}
-	{...restProps}
+	{...attributes}
+	id={resolvedId}
 />

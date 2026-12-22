@@ -5,6 +5,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { takeField } from '../primitives/field-context.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
@@ -57,9 +58,9 @@
 	let {
 		id,
 		class: className,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		invalid = false,
 		'aria-invalid': ariaInvalidProp,
 		autofocus = false,
@@ -79,7 +80,12 @@
 		...restProps
 	}: TextAreaProps = $props();
 
-	const resolvedId = untrack(() => id) ?? generatedId;
+	const field = takeField();
+	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.rest(restProps) ?? restProps;
+	const disabled = $derived(disabledProp || field?.disabled);
+	const required = $derived(requiredProp || field?.required);
 
 	let textAreaRef: HTMLTextAreaElement | null = $state(null);
 	const typed = new TypedBeforeHydration(() => textAreaRef);
@@ -87,7 +93,9 @@
 	let focused = $state(false);
 	let focusVisible = $state(false);
 
-	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalidProp)));
+	const resolvedInvalid = $derived(
+		Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalidProp))
+	);
 	const renderedAriaInvalid = $derived.by<AriaInvalidValue | undefined>(() => {
 		if (!resolvedInvalid) return undefined;
 		return ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
@@ -208,23 +216,13 @@
 		focusVisible = focused ? true : shouldShowFocusVisible(textAreaRef);
 	}
 
-	function handleMouseDown(event: MouseEvent) {
-		trackInteractionModality(event, textAreaRef);
-		focusVisible = false;
-	}
-
-	function handlePointerDown(event: PointerEvent) {
+	function handlePress(event: MouseEvent) {
 		trackInteractionModality(event, textAreaRef);
 		focusVisible = false;
 	}
 
 	function handleMouseEnter() {
-		if (disabled) {
-			hovered = false;
-			return;
-		}
-
-		hovered = true;
+		hovered = !disabled;
 	}
 
 	function handleMouseLeave() {
@@ -233,7 +231,7 @@
 </script>
 
 <textarea
-	{...restProps}
+	{...attributes}
 	bind:this={textAreaRef}
 	id={resolvedId}
 	bind:value={() => typed.read(value), typed.adopt}
@@ -256,8 +254,8 @@
 	onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
 	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
 	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
-	onmousedown={composeEventHandlers(handleMouseDown, onMouseDownExternal ?? undefined)}
-	onpointerdown={composeEventHandlers(handlePointerDown, onPointerDownExternal ?? undefined)}
+	onmousedown={composeEventHandlers(handlePress, onMouseDownExternal ?? undefined)}
+	onpointerdown={composeEventHandlers(handlePress, onPointerDownExternal ?? undefined)}
 	onmouseenter={composeEventHandlers(handleMouseEnter, onMouseEnterExternal ?? undefined)}
 	onmouseleave={composeEventHandlers(handleMouseLeave, onMouseLeaveExternal ?? undefined)}
 	class={className}

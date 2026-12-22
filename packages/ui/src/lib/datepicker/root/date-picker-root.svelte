@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
@@ -73,7 +74,7 @@
 		 */
 		controlledValue = false,
 		onChange,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
 		minValue,
 		maxValue,
@@ -90,6 +91,8 @@
 	}: DatePickerRootProps = $props();
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
 
 	let triggerRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
@@ -388,6 +391,7 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
@@ -457,6 +461,13 @@
 	};
 
 	setDatePickerContext(context);
+	field?.track(
+		() => valueInternal,
+		(initial) => {
+			segmentDraft = initial ? toDraftFromValue(initial) : createEmptySegmentDraft();
+			publishCommittedValue(initial, true);
+		}
+	);
 </script>
 
 <div

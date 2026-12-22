@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
 	import { oppositeSide, type TransferListKey, type TransferListMoveDetails } from './types.js';
@@ -69,12 +70,17 @@
 		controlledValue = false,
 		onChange,
 		disabledKeys,
-		name,
+		name: nameProp,
 		moveShortcut = true,
 		class: className = '',
 		children,
 		...restProps
 	}: TransferListRootProps = $props();
+
+	const field = takeField();
+	const name = $derived(nameProp ?? field?.name);
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
 
 	// Controlled-ness is opt-in, never inferred from `value` being defined: `bind:value={keys}`
 	// and `value={keys}` are indistinguishable at runtime, and inferring it silently breaks
@@ -325,6 +331,14 @@
 	};
 
 	setTransferListContext(ctx);
+	field?.track(
+		() => targetKeys,
+		(initial) => {
+			if (isControlled) return;
+			internalValue = [...initial];
+			value = internalValue;
+		}
+	);
 </script>
 
 <!-- Two listboxes and a row of buttons otherwise reach assistive technology as unrelated
@@ -332,11 +346,13 @@
 	so the role is added exactly when there is a name to hang on it. -->
 <div
 	class={className}
-	role={ariaLabel || ariaLabelledBy ? 'group' : undefined}
+	role={ariaLabel || ariaLabelledBy || field ? 'group' : undefined}
 	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledBy}
+	aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : field?.labelledBy)}
 	data-transfer-list
-	{...restProps}
+	id={field?.id}
+	data-invalid={field?.invalid || undefined}
+	{...attributes}
 >
 	{@render children?.()}
 

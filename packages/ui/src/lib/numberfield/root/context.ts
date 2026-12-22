@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { getContext, setContext } from 'svelte';
 import type { NumberFieldStep } from './number-utils.js';
 
@@ -18,6 +19,8 @@ export type NumberFieldInputState = 'synced' | 'empty' | 'partial' | 'invalid' |
 export type NumberFieldContext = {
 	id: string;
 	inputId: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	value: number | null;
 	inputValue: string;
 	inputState: NumberFieldInputState;

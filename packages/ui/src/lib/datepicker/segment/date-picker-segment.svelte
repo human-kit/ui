@@ -328,6 +328,8 @@
 		data-focus-visible={isFocusVisible ? 'true' : undefined}
 		role="spinbutton"
 		aria-valuetext={valueText}
+		aria-required={datePicker.field?.required || undefined}
+		aria-invalid={datePicker.field?.invalid || undefined}
 		aria-valuemin={valueMin}
 		aria-valuemax={valueMax}
 		aria-valuenow={currentNumericValue}

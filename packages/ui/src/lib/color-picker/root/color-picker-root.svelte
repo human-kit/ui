@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack } from 'svelte';
 	import { readable } from 'svelte/store';
 	import { browser, dev } from '../../internal/environment.js';
@@ -56,14 +57,14 @@
 		onChangeEnd,
 		format = 'hex',
 		alpha = false,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		invalid = false,
-		name,
+		invalid: invalidProp = false,
+		name: nameProp,
 		form,
 		'aria-label': ariaLabel,
-		'aria-labelledby': ariaLabelledBy,
-		'aria-describedby': ariaDescribedBy,
+		'aria-labelledby': labelledByProp,
+		'aria-describedby': describedByProp,
 		children,
 		class: className = '',
 		element = $bindable(),
@@ -75,7 +76,13 @@
 	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
-	const rootId = `color-picker-${instanceId}`;
+	const field = takeField();
+	const rootId = field?.id ?? `color-picker-${instanceId}`;
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const invalid = $derived(invalidProp || !!field?.invalid);
+	const name = $derived(nameProp ?? field?.name);
+	const ariaLabelledBy = $derived(labelledByProp ?? (ariaLabel ? undefined : field?.labelledBy));
+	const ariaDescribedBy = $derived(field ? field.describe(describedByProp) : describedByProp);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	let hiddenInputRef: HTMLInputElement | null = $state(null);
@@ -331,6 +338,7 @@
 	};
 
 	setColorPickerContext(pickerContext);
+	field?.track(() => text);
 	context = pickerContext;
 
 	const defaultLabel = $derived(localize(resolvedLocale, COLOR_PICKER_LABEL));
@@ -366,6 +374,7 @@
 		<input
 			bind:this={hiddenInputRef}
 			type="hidden"
+			{disabled}
 			{name}
 			{form}
 			value={text}

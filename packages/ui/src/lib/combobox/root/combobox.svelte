@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends object = object">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
@@ -78,7 +79,7 @@
 
 	let {
 		id: rootId,
-		disabled = false,
+		disabled: disabledProp = false,
 		pending = false,
 		readonly = false,
 		value = $bindable(),
@@ -118,6 +119,8 @@
 	}
 
 	const instanceId = untrack(() => rootId) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
 
 	// Track if selectionBehavior was explicitly passed (for dev warning)
 	const selectionBehaviorExplicit = $derived(selectionBehavior !== undefined);
@@ -902,6 +905,7 @@
 		get instanceId() {
 			return instanceId;
 		},
+		field,
 		get inputValue() {
 			return filterValue; // Returns empty string when shouldFilter is false
 		},
@@ -1057,6 +1061,20 @@
 	};
 
 	setComboBoxContext(ctx);
+	// The input holds the text of the option, thus the field submits the keys.
+	field?.track(
+		() => toExternalValue(currentSelection),
+		(initial) => {
+			const selection = parseSelection(initial);
+			if (!isSelectionControlled) {
+				selectedInternal = selection;
+				value = toExternalValue(selection);
+			}
+			syncInputValue('');
+			onChange?.(toExternalValue(selection));
+		},
+		true
+	);
 </script>
 
 <div

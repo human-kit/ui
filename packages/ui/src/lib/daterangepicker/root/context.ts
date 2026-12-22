@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { getContext, setContext } from 'svelte';
 import type {
 	DatePickerDateValue,
@@ -27,6 +28,8 @@ export type DateRangePickerActiveSegment = {
 
 export type DateRangePickerContext = {
 	id: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	isDisabled: boolean;
 	isReadOnly: boolean;
 	open: boolean;

@@ -113,9 +113,10 @@
 	}: NumberFieldInputProps = $props();
 
 	const numberField = useNumberFieldContext();
-
 	// svelte-ignore state_referenced_locally
-	const host = new InputPart(restProps, numberField, (node) => {
+	const attributes = numberField.field?.named(restProps) ?? restProps;
+
+	const host = new InputPart(attributes, numberField, (node) => {
 		element = node as HTMLInputElement | null;
 		numberField.setInputRef(element);
 	});
@@ -312,7 +313,7 @@
 
 {#snippet inputServer()}
 	<input
-		{...restProps}
+		{...attributes}
 		id={id ?? numberField.inputId}
 		type="text"
 		role="spinbutton"

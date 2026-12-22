@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends object = object">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import {
@@ -49,7 +50,7 @@
 
 	let {
 		id: rootId,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
 		inputValue = $bindable(),
 		defaultInputValue = '',
@@ -68,6 +69,8 @@
 
 	const generatedInstanceId = $props.id();
 	const instanceId = untrack(() => rootId) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
 
 	let rootElement = $state<HTMLElement>();
 	$effect(() => {
@@ -219,6 +222,7 @@
 
 	const ctx: AutocompleteContext = {
 		instanceId,
+		field,
 		get inputValue() {
 			return currentValue;
 		},
@@ -303,6 +307,7 @@
 	};
 
 	setAutocompleteContext(ctx);
+	field?.track(() => currentValue);
 
 	// Clear the virtual focus when DOM focus leaves the autocomplete entirely,
 	// so no option keeps a stale focus ring and the input drops its stale
