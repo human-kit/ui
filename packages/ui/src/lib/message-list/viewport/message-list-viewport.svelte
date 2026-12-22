@@ -81,6 +81,10 @@
 	const view = $derived(list.view(items));
 	const rendered = $derived(view.indexes.map((index) => items[index]));
 
+	// The user can get to the start before the older messages come. The next step of the wheel would
+	// then scroll the page, and take the list away from the pointer.
+	const contain = $derived(list.loading && onReachStart ? 'overscroll-behavior: contain; ' : '');
+
 	let tail: HTMLElement;
 	// Not `element`: a prop that nothing binds loses its value when a spread of the parent changes.
 	let node = $state.raw<HTMLDivElement | null>(null);
@@ -103,7 +107,7 @@
 	tabindex="0"
 	{...restProps}
 	bind:this={() => node, (next) => (element = node = next)}
-	style="display: flex; flex-direction: column-reverse; overflow: hidden auto; overflow-anchor: none; {style}"
+	style="display: flex; flex-direction: column-reverse; overflow: hidden auto; overflow-anchor: none; {contain}{style}"
 	data-message-list-viewport="true"
 	data-at-bottom={list.atBottom || undefined}
 	data-streaming={streaming || undefined}

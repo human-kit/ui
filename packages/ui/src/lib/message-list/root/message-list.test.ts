@@ -219,6 +219,33 @@ describe('MessageList.Root', () => {
 		expect(byId(id)!.getAttribute('aria-setsize')).toBe('80');
 	});
 
+	it('keeps the text in place when the oldest message loses its date', async () => {
+		const older = makeMessages(100, -40);
+		const { rerender, context } = await setup({
+			items: makeMessages(60),
+			withHeader: true,
+			withFirstLine: true
+		});
+		await scrollTo(1e6);
+		await scrollTo(1e6);
+		const place = viewport().scrollTop;
+		let before = topOf('m0');
+		expect(before).toBeCloseTo(80, 0);
+		await rerender({ items: older });
+		await frames();
+		expect(topOf('m0')).toBeCloseTo(before, 0);
+		// No write: it would stop the momentum of a touch scroll.
+		expect(viewport().scrollTop).toBe(place);
+
+		// The same after a jump to the oldest message, whose target is new.
+		context.scrollToMessage('m-40', { behavior: 'instant' });
+		await frames();
+		before = topOf('m-40');
+		await rerender({ items: makeMessages(140, -80) });
+		await frames();
+		expect(topOf('m-40')).toBeCloseTo(before, 0);
+	});
+
 	it('keeps the text in place while the user scrolls to messages with no measure yet', async () => {
 		await setup({ items: makeMessages(2000), estimatedHeight: 30 });
 		await scrollTo(500);

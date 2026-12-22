@@ -93,6 +93,8 @@ Set `scroll-padding-top` on the viewport for a space above that message.
 
 `onReachStart` runs when the user comes near the oldest message. Add the older messages at the start of `items`: the view stays in place. When `onReachStart` returns a promise, the list waits for it before the next call. Remove the prop when there are no more messages.
 
+While older messages load, a scroll that gets to the start of the list does not continue in the page. The list stays below the pointer, and the user can continue when the messages come.
+
 `header` is content before the oldest message, such as a status. Give it a height that does not change.
 
 <Demo source={historySource}><History /></Demo>

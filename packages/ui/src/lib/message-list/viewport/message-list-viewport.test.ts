@@ -1,6 +1,6 @@
 import { render } from 'vitest-browser-svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import MessageListTest, { makeMessages } from '../root/message-list-test.svelte';
 import MessageListViewport from './message-list-viewport.svelte';
 
@@ -108,6 +108,125 @@ describe('MessageList.Viewport onReachStart', () => {
 		expect(onReachStart).toHaveBeenCalledTimes(1);
 		await scrollTo(1e6);
 		expect(onReachStart).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not take the end of an older load for the end of the next one', async () => {
+		const ends: (() => void)[] = [];
+		const onReachStart = vi.fn(() => new Promise<void>((done) => ends.push(done)));
+		const { rerender } = render(MessageListTest, { items: makeMessages(2), onReachStart });
+		await frames();
+		expect(onReachStart).toHaveBeenCalledTimes(1);
+		// Too few messages: the list asks again before the promise of the first load ends.
+		await rerender({ items: makeMessages(4, -2) });
+		await frames();
+		expect(onReachStart).toHaveBeenCalledTimes(2);
+		ends[0]();
+		await frames();
+		await rerender({ viewportHeight: 401 });
+		await frames();
+		expect(onReachStart).toHaveBeenCalledTimes(2);
+	});
+
+	// The WebKit build of the tests has no `overscroll-behavior` on Windows.
+	const contains = CSS.supports('overscroll-behavior', 'contain');
+	it.runIf(contains)('contains the scroll only while older messages load', async () => {
+		let resolve = () => {};
+		const onReachStart = () => new Promise<void>((done) => (resolve = done));
+		const { rerender } = render(MessageListTest, { items: makeMessages(60), onReachStart });
+		const behavior = () => getComputedStyle(viewport()).overscrollBehaviorY;
+		await frames();
+		expect(behavior()).toBe('auto');
+		await scrollTo(1e6);
+		await scrollTo(1e6);
+		expect(behavior()).toBe('contain');
+		await rerender({ items: makeMessages(160, -100) });
+		resolve();
+		await frames();
+		expect(behavior()).toBe('auto');
+		// No more messages: the consumer removes the handler during a load.
+		await scrollTo(1e6);
+		await scrollTo(1e6);
+		expect(behavior()).toBe('contain');
+		await rerender({ onReachStart: undefined });
+		expect(behavior()).toBe('auto');
+	});
+
+	it('goes with the wheel through each load, up to the oldest message', async () => {
+		let first = 0;
+		let loads = 0;
+		const jumps: number[] = [];
+		const load = async () => {
+			await later(150);
+			const visible = document.querySelectorAll<HTMLElement>('[data-message-list-item]');
+			const anchor = [...visible].find((item) => rect(item).bottom > rect(viewport()).top)!;
+			const top = () => rect(byId(anchor.dataset.testid!)!).top;
+			const before = top();
+			first -= 40;
+			const done = ++loads === 3;
+			await view.rerender({
+				items: makeMessages(60 - first, first),
+				onReachStart: done ? undefined : load
+			});
+			jumps.push(Math.abs(top() - before));
+		};
+		const view = render(MessageListTest, { items: makeMessages(60), onReachStart: load });
+		await frames();
+		const list = page.elementLocator(viewport());
+		const start = () => viewport().clientHeight - viewport().scrollHeight;
+		for (let i = 0; i < 120 && (loads < 3 || viewport().scrollTop > start() + 1); i++) {
+			await list.wheel({ delta: { y: -600 } });
+			await later(50);
+		}
+		expect(loads).toBe(3);
+		expect(Math.max(...jumps)).toBeLessThan(1);
+		expect(rect(byId('m-120')!).top).toBeCloseTo(rect(viewport()).top, 0);
+	});
+
+	// The wheel of the tests does not follow `overscroll-behavior` in Firefox.
+	it.runIf(server.browser === 'chromium')('keeps the wheel while older messages load', async () => {
+		// The space makes a page that scrolls, with the list in the middle of it.
+		document.body.style.padding = '1000px 0';
+		try {
+			let resolve = () => {};
+			const onReachStart = vi.fn(() => new Promise<void>((done) => (resolve = done)));
+			const { rerender } = render(MessageListTest, { items: makeMessages(60), onReachStart });
+			await frames();
+			viewport().scrollIntoView({ block: 'center' });
+			const pageY = scrollY;
+			expect(pageY).toBeGreaterThan(400);
+			const list = page.elementLocator(viewport());
+			const wheel = async (y: number, times = 1) => {
+				await list.wheel({ delta: { y }, times });
+				await later(200);
+			};
+			const start = () => viewport().clientHeight - viewport().scrollHeight;
+
+			for (let i = 0; i < 40 && viewport().scrollTop > start() + 1; i++) await wheel(-600);
+			expect(viewport().scrollTop).toBeCloseTo(start(), 0);
+			expect(onReachStart).toHaveBeenCalledTimes(1);
+			await wheel(-300, 3);
+			expect(scrollY).toBe(pageY);
+
+			// The messages come, and the wheel goes on from the same place.
+			const top = () => rect(byId('m0')!).top;
+			const before = top();
+			await rerender({ items: makeMessages(160, -100) });
+			resolve();
+			await frames();
+			expect(top()).toBeCloseTo(before, 0);
+			const place = viewport().scrollTop;
+			await wheel(-300);
+			expect(viewport().scrollTop).toBeLessThan(place - 200);
+			expect(scrollY).toBe(pageY);
+
+			// At the end, with no load, the page scrolls as usual.
+			viewport().scrollTop = 0;
+			await wheel(300);
+			expect(scrollY).toBeGreaterThan(pageY);
+		} finally {
+			document.body.style.padding = '';
+			window.scrollTo(0, 0);
+		}
 	});
 
 	it('asks at once when the messages do not fill the viewport', async () => {

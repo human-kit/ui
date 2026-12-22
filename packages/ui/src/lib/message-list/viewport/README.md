@@ -38,3 +38,5 @@ Data attributes:
 - `data-message-list-row`: on the element that the list measures, one for each message.
 
 The viewport is a `column-reverse` flex container, thus its `scrollTop` is 0 at the end and negative above it. Set `scroll-padding-top` for a space above a message that `scrollToMessage` or `anchor="start"` puts at the top.
+
+While older messages load, the viewport has `overscroll-behavior: contain`: a scroll that gets to the start does not continue in the page. Set `overscroll-behavior` in `style` to change this.

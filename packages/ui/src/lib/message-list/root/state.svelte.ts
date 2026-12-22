@@ -71,6 +71,8 @@ export class MessageListState implements MessageListContext {
 	firstUnreadKey = $state.raw<MessageKey>();
 	/** Written only when another message gets to the top edge. */
 	firstVisibleKey = $state.raw<MessageKey>();
+	/** `#loading`, for the page: `#sync` runs in a derived, and it can write no signal. */
+	loading = $state(false);
 	/** Changes when `view` must run again for another reason than new messages. */
 	#version = $state(0);
 
@@ -110,6 +112,9 @@ export class MessageListState implements MessageListContext {
 	#top = 0;
 	#topEdge = 0;
 
+	/** The index of the message that was the oldest one until older ones came, up to their measure. */
+	#joint = -1;
+
 	#appended: number[] = [];
 	/** The messages that came live, until their rows are in the page. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -127,6 +132,7 @@ export class MessageListState implements MessageListContext {
 	/** A smooth scroll to the end is on its way. The timer ends one that the browser stopped. */
 	#ending: ReturnType<typeof setTimeout> | 0 = 0;
 	#loading = false;
+	#loads = 0;
 	#frame = 0;
 
 	// --- The messages ---------------------------------------------------------
@@ -180,6 +186,9 @@ export class MessageListState implements MessageListContext {
 		};
 		if (added) {
 			const [keys, heights] = fill(0, added);
+			this.#joint = added;
+			// The user went to the oldest message, and it is not at the start now.
+			if (this.#target?.key === this.#keys[0]) this.#target = null;
 			this.#keys = keys.concat(this.#keys);
 			this.#heights = heights.concat(this.#heights);
 			this.#top += added;
@@ -223,7 +232,7 @@ export class MessageListState implements MessageListContext {
 		// The row that held the view went away: there is nothing to hold.
 		if (index < 0) this.#topEdge = this.#edge(0);
 		this.#loading = false;
-		this.#to = -1;
+		this.#to = this.#joint = -1;
 	}
 
 	// --- The window -----------------------------------------------------------
@@ -378,13 +387,18 @@ export class MessageListState implements MessageListContext {
 			const key = index === undefined ? undefined : this.#keys[index];
 			if (index === undefined || key === undefined || !target.isConnected) continue;
 			const height = borderBoxSize[0].blockSize;
-			this.#total += height - this.#heights[index];
+			const change = height - this.#heights[index];
+			this.#total += change;
 			this.#heights[index] = height;
+			// Older messages came into view, and the message after them can lose the line with its date:
+			// the text below that line stays.
+			if (index >= this.#top && index <= this.#joint) this.#topEdge += change;
 			if (!this.#measured.has(key)) {
 				this.#measured.add(key);
 				this.#measuredTotal += height;
 			}
 		}
+		this.#joint = -1;
 		this.#layout();
 		this.#correct();
 		this.#checkStart();
@@ -568,6 +582,7 @@ export class MessageListState implements MessageListContext {
 		this.#announce(finished);
 		this.#wasStreaming = streaming;
 		this.#refresh();
+		this.loading = this.#loading;
 		this.#checkStart();
 	}
 
@@ -594,13 +609,19 @@ export class MessageListState implements MessageListContext {
 		const { onReachStart } = this.options;
 		if (!onReachStart || this.#loading || !this.#measured.size) return;
 		if (this.#distance + this.#height * 2 < this.#edge(0)) return;
-		this.#loading = true;
+		this.loading = this.#loading = true;
+		const load = ++this.#loads;
 		// Not in the middle of a render or of a measure.
 		queueMicrotask(() => {
 			const result = onReachStart();
 			// Older messages set the flag back (see `#sync`). A promise with no new message does it
-			// too, and the next scroll asks again.
-			if (result) void Promise.resolve(result).finally(() => (this.#loading = false));
+			// too, and the next scroll asks again. The messages of one load can start the next one
+			// before the promise of the first ends.
+			if (result) {
+				void Promise.resolve(result).finally(() => {
+					if (load === this.#loads) this.loading = this.#loading = false;
+				});
+			}
 		});
 	}
 

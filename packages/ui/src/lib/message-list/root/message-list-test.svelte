@@ -24,12 +24,15 @@
 		viewportHeight?: number;
 		onContext?: (context: MessageListContext) => void;
 		withHeader?: boolean;
+		/** A line before the oldest message, as a date. */
+		withFirstLine?: boolean;
 	};
 	let {
 		items = makeMessages(3),
 		viewportHeight = 400,
 		onContext,
 		withHeader = false,
+		withFirstLine = false,
 		...viewportProps
 	}: Props = $props();
 
@@ -54,6 +57,9 @@
 		{...viewportProps}
 	>
 		{#snippet children(message, index)}
+			{#if withFirstLine && !index}
+				<div style="height: 50px">A date</div>
+			{/if}
 			<MessageList.Item data-testid={message.id} data-index={index}>
 				<div style="min-height: {message.height ?? 40}px; white-space: pre-wrap">
 					{message.text}
