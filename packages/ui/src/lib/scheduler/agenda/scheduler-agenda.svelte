@@ -72,7 +72,7 @@
 				</div>
 				{#each items as entry (`${typeof entry.event!.id}:${entry.event!.id}`)}
 					<RenderItem
-						item={scheduler.itemOf(entry, day, '', {
+						item={scheduler.itemOf(entry, day, '', day, {
 							continuesBefore: entry.startDay < day,
 							continuesAfter: entry.endDay > day
 						})}

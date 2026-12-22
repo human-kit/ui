@@ -130,6 +130,10 @@ const eventName = (event: SchedulerEvent) => `the event "${event.title ?? event.
 const rangeName = () => 'a range';
 
 /** The dates, the events and the drag of a scheduler, for each of its views. */
+/** The day of the last instant. An entry that ends at midnight has the day before as its end. */
+const lastDay = ({ endDay, endMinutes }: Entry<unknown>) =>
+	endMinutes === DAY_MINUTES ? endDay + 1 : endDay;
+
 export class SchedulerState {
 	readonly props: Props;
 	readonly #set: Setters;
@@ -318,14 +322,27 @@ export class SchedulerState {
 		return getDateTimeFormat(locale, options).format((minutes % DAY_MINUTES) * MINUTE_MS);
 	}
 
-	/** The time of an event, or its dates when it has none. */
-	timeText({ allDay, bar, from, to, startDay, endDay }: Entry<unknown>) {
+	/**
+	 * The time of an event, or its dates when it has none. `day` is the day of the page around it: a
+	 * side on a different day tells its weekday, or its date when that is a week away.
+	 */
+	timeText(entry: Entry<unknown>, day?: number) {
+		const { allDay, from, to, startDay, endDay } = entry;
 		if (allDay) {
 			return startDay === endDay
 				? this.text(ALL_DAY)
 				: this.formatDays(startDay, endDay, { month: 'short', day: 'numeric' });
 		}
-		return (bar ? this.#dateTimeFormat : this.#timeFormat).formatRange(from, to);
+		if (startDay === endDay && lastDay(entry) === endDay) {
+			return this.#timeFormat.formatRange(from, to);
+		}
+		// A range of `Intl` that goes over midnight writes two full dates, with no short form.
+		const side = (instant: number, onDay: number, realDay: number) => {
+			if (onDay === day) return this.#clockFormat.format(instant);
+			const near = day !== undefined && Math.abs(realDay - day) < 7;
+			return (near ? this.#weekdayFormat : this.#dateTimeFormat).format(instant);
+		};
+		return `${side(from, startDay, startDay)} – ${side(to, endDay, lastDay(entry))}`;
 	}
 
 	// One formatter for all of the events: a look in the cache for each one is slow.
@@ -338,15 +355,25 @@ export class SchedulerState {
 		});
 	}
 	readonly #timeFormat = $derived.by(() => this.#formatOf({}));
+	readonly #clockFormat = $derived.by(() =>
+		getDateTimeFormat(this.props.locale, { timeStyle: 'short', timeZone: this.timeZone })
+	);
+	readonly #weekdayFormat = $derived.by(() => this.#formatOf({ weekday: 'short' }));
 	readonly #dateTimeFormat = $derived.by(() => this.#formatOf({ month: 'short', day: 'numeric' }));
 
 	/** The day, the time and the resource of an entry, for a screen reader. */
-	placeText(entry: Entry<unknown>, timeText = this.timeText(entry)) {
-		const { startDay, endDay, bar } = entry;
+	placeText(entry: Entry<unknown>) {
+		const { allDay, startDay, endDay, from, to } = entry;
+		const time = this.#clockFormat;
 		const resource = this.props.resources?.find(({ id }) => id === entry.resourceId);
 		const parts = [
-			!bar || startDay === endDay ? this.fullDay(startDay) : null,
-			timeText,
+			...(allDay || startDay === endDay
+				? [startDay === endDay && this.fullDay(startDay), this.timeText(entry, startDay)]
+				: [
+						this.fullDay(startDay),
+						`${time.format(from)} – ${this.fullDay(lastDay(entry))}`,
+						time.format(to)
+					]),
 			resource && String(resource.title ?? resource.id)
 		];
 		return parts.filter(Boolean).join(', ');
@@ -360,16 +387,16 @@ export class SchedulerState {
 		entry: Entry<SchedulerEvent>,
 		column: number,
 		style: string,
-		extra: Partial<SchedulerItem> = {}
+		day: number | undefined,
+		extra: Partial<SchedulerItem>
 	): SchedulerItem {
-		const timeText = this.timeText(entry);
 		return {
 			key: `${typeof entry.event!.id}:${entry.event!.id}|${column}`,
 			event: entry.event!,
 			view: this.props.view,
 			bar: entry.bar,
-			timeText,
-			label: `${this.titleOf(entry)}, ${this.placeText(entry, timeText)}`,
+			timeText: this.timeText(entry, day),
+			label: `${this.titleOf(entry)}, ${this.placeText(entry)}`,
 			continuesBefore: false,
 			continuesAfter: false,
 			preview: false,

@@ -180,13 +180,25 @@ These CSS variables set the sizes:
 | `--scheduler-event-height`     | `1.5rem`   | The height of an event in the month view and the all-day row. |
 | `--scheduler-day-label-height` | `2rem`     | The room for the number of a day in the month view.           |
 | `--scheduler-event-gap`        | `1px`      | The space between two events.                                 |
-| `--scheduler-resize-size`      | `0.375rem` | The size of the edge that resizes an event. An event across days uses `0.5rem`.                   |
+| `--scheduler-resize-size` | `0.375rem` or `0.5rem` | The size of the edge that resizes an event. The smaller size is for the top and the bottom of a block. A bar across days uses the larger size. Your value applies to the two. |
 
 The time grid sets `--scheduler-header-height`: the height of the box that stays at the top. Use it for a line or a shadow below that box.
+
+The browser measures this height, thus the page of a server does not have it. Give a fallback near the real height:
+
+```css
+.header-edge {
+	top: var(--scheduler-header-height, 3.5rem);
+}
+```
 
 ### The empty time under the pointer
 
 With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is the slot that a click creates. In the month view and in the all-day row, use the `:hover` style of `day` and `allDayCell`.
+
+### The time of an event
+
+`item.timeText` is short. When an event goes over midnight, the side on a different day has its weekday: `10:00 PM – Thu 6:00 AM` on Wednesday, and `Wed 10:00 PM – 6:00 AM` on Thursday. A day that is a week away has its date. The accessible name always has the two full days.
 
 ### The current time
 
