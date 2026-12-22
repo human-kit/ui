@@ -21,7 +21,7 @@
 
 	const views: SchedulerView[] = ['day', 'week', 'month', 'agenda'];
 	const button =
-		'inline-flex h-8 items-center justify-center px-2 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-600 dark:text-neutral-200 dark:hover:bg-neutral-800';
+		'inline-flex h-8 items-center justify-center px-2 pointer-coarse:h-10 pointer-coarse:min-w-10 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-600 dark:text-neutral-200 dark:hover:bg-neutral-800';
 	const line = 'border-neutral-200 dark:border-neutral-800';
 </script>
 
@@ -47,7 +47,8 @@
 		now: 'z-1 h-0.5 bg-red-500',
 		weekday: 'p-1.5 text-center text-xs text-neutral-500',
 		day: `border-s border-t outline-none data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-blue-600 data-outside-month:text-neutral-400 dark:data-outside-month:text-neutral-600 ${line}`,
-		dayLabel: 'inline-block cursor-pointer p-1.5 text-xs',
+		dayLabel:
+			'inline-flex cursor-pointer items-center justify-center p-1.5 text-xs pointer-coarse:size-10',
 		more: 'px-1.5 text-xs text-neutral-500 hover:underline',
 		agendaDay: `flex flex-col gap-1 border-b p-2 ${line}`,
 		agendaHeader: 'text-xs text-neutral-500'
@@ -77,7 +78,9 @@
 	<Scheduler.TimeGrid
 		class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-slot-height:1.375rem] max-sm:[--scheduler-column-width:5rem]"
 	/>
-	<Scheduler.MonthGrid class="h-[30rem] overflow-auto" />
+	<Scheduler.MonthGrid
+		class="h-[30rem] overflow-auto pointer-coarse:[--scheduler-day-label-height:2.5rem]"
+	/>
 	<Scheduler.Agenda class="h-96 overflow-auto" />
 
 	{#snippet event(item)}

@@ -252,6 +252,10 @@ An event with active handles has `z-index: 1000` in the day and week views. Thus
 
 The mouse and the keyboard do not use the attribute.
 
+### The number of a day
+
+The number of a day in the month view is at least 1.5rem wide and high, thus a finger can tap it. On a screen with a finger, make it larger in your class, and give `--scheduler-day-label-height` a larger value for the room above the events. The first demo uses 2.5rem for a finger.
+
 ### The empty time under the pointer
 
 With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is the slot that a click creates. In the month view and in the all-day row, use the `:hover` style of `day` and `allDayCell`.

@@ -665,6 +665,15 @@ describe('Scheduler pointer', () => {
 			expect(selectOf(eventOf(1))).not.toBe('none');
 		});
 
+		it('gives the number of a day a place of 24 px that a finger can tap', async () => {
+			show({ view: 'month', events: [] });
+			await expect.poll(() => day('2026-03-11')).toBeTruthy();
+			const label = day('2026-03-11').querySelector<HTMLElement>('[data-scheduler-day-label]')!;
+			const { width, height } = label.getBoundingClientRect();
+			expect(width).toBeGreaterThanOrEqual(24);
+			expect(height).toBeGreaterThanOrEqual(24);
+		});
+
 		it('gives the agenda the same', async () => {
 			show({ view: 'agenda', events: [meeting] });
 			await expect.poll(() => get('agenda')).toBeTruthy();
