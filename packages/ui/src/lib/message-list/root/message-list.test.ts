@@ -98,7 +98,8 @@ describe('MessageList.Root', () => {
 				items: [...list.slice(0, -1), { ...list[49], text: 'word\n'.repeat(i * 10) }]
 			});
 			await frames(2);
-			expect(topOf(id)).toBeCloseTo(top, 0);
+			// The browser rounds the scroll position, and the rounding does not add up.
+			expect(Math.abs(topOf(id) - top)).toBeLessThan(1);
 		}
 	});
 
@@ -112,9 +113,22 @@ describe('MessageList.Root', () => {
 				items: [...list.slice(0, -1), { ...list[49], text: 'word\n'.repeat(i * 3) }]
 			});
 			await frames(2);
-			expect(topOf('m48')).toBeCloseTo(top, 0);
+			expect(Math.abs(topOf('m48') - top)).toBeLessThan(1);
 		}
 		expect(viewport().hasAttribute('data-at-bottom')).toBe(false);
+	});
+
+	it('does not drift when a message grows by parts of a pixel', async () => {
+		const list = makeMessages(50);
+		const { rerender } = await setup({ items: list });
+		await scrollTo(300);
+		const id = firstVisible();
+		const top = topOf(id);
+		for (let i = 1; i <= 20; i++) {
+			await rerender({ items: [...list.slice(0, -1), { ...list[49], height: 40 + i * 10.4 }] });
+			await frames(2);
+		}
+		expect(Math.abs(topOf(id) - top)).toBeLessThan(1);
 	});
 
 	it('follows again when the user comes back to the end', async () => {

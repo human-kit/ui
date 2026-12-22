@@ -397,12 +397,22 @@ export class MessageListState implements MessageListContext {
 		return this.options.threshold ?? DEFAULT_THRESHOLD;
 	}
 
+	/**
+	 * The scroll distance from the end now. The browser rounds the position that it gets: a
+	 * difference of less than a pixel is that rounding, and it must not add up token by token.
+	 */
+	#read(expected: number) {
+		// A browser can scroll past the end.
+		const distance = Math.max(0, -this.viewport!.scrollTop);
+		return Math.abs(distance - expected) < 1 ? expected : distance;
+	}
+
 	/** Moves the viewport now. */
 	#jump(distance: number) {
-		const viewport = this.viewport;
-		if (!viewport) return;
-		viewport.scrollTop = -Math.max(0, distance);
-		this.#distance = Math.max(0, -viewport.scrollTop);
+		if (!this.viewport) return;
+		distance = Math.max(0, distance);
+		this.viewport.scrollTop = -distance;
+		this.#distance = this.#read(distance);
 		this.#locate();
 	}
 
@@ -419,7 +429,7 @@ export class MessageListState implements MessageListContext {
 			if (this.#distance && this.#distance <= this.#threshold) this.#jump(0);
 			else this.#locate();
 		} else if (Math.abs(moved) >= 0.5 && this.viewport) {
-			this.#jump(Math.max(0, -this.viewport.scrollTop) + moved);
+			this.#jump(this.#read(this.#distance) + moved);
 			if (this.#released && this.#distance > this.#threshold) this.#follow(false);
 		} else {
 			this.#locate();
@@ -447,11 +457,10 @@ export class MessageListState implements MessageListContext {
 	#onScroll() {
 		const viewport = this.viewport;
 		if (!viewport?.clientHeight) return;
-		// A browser can scroll past the end.
-		const distance = Math.max(0, -viewport.scrollTop);
+		const distance = this.#read(this.#distance);
 		const moved = distance - this.#distance;
 		// The event of a write of this class comes later: the position is known.
-		if (Math.abs(moved) < 1) return;
+		if (!moved) return;
 		this.#distance = distance;
 		this.#locate();
 		if (distance <= this.#threshold) {
