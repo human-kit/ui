@@ -1,0 +1,38 @@
+<script lang="ts">
+	import { Button, Switch, Toolbar } from '@human-kit/ui';
+
+	let hasSelection = $state(false);
+	let result = $state('No action');
+
+	const itemClass =
+		'h-8 px-3 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-[focus-visible=true]:outline-white';
+</script>
+
+<div class="flex flex-col items-center gap-4">
+	<Toolbar.Root
+		aria-label="Messages"
+		class="flex items-center gap-0.5 border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
+	>
+		<Button.Root class={itemClass} onclick={() => (result = 'New message')}>New</Button.Root>
+		<Toolbar.Separator class="mx-1 h-5 w-px bg-neutral-200 dark:bg-neutral-700" />
+		<Toolbar.Group aria-label="Selected messages" disabled={!hasSelection} class="flex gap-0.5">
+			<Button.Root class={itemClass} onclick={() => (result = 'Archived')}>Archive</Button.Root>
+			<Button.Root class={itemClass} onclick={() => (result = 'Moved')}>Move</Button.Root>
+		</Toolbar.Group>
+	</Toolbar.Root>
+
+	<Switch.Root
+		bind:checked={hasSelection}
+		class="group inline-flex items-center gap-2 text-sm text-neutral-900 outline-none dark:text-white"
+	>
+		<span
+			class="flex h-5 w-9 items-center border border-neutral-400 p-0.5 group-data-[focus-visible=true]:outline-2 group-data-[focus-visible=true]:outline-offset-2 group-data-[focus-visible=true]:outline-neutral-900 group-data-[focus-visible=true]:outline-solid dark:group-data-[focus-visible=true]:outline-white"
+		>
+			<Switch.Thumb
+				class="size-3.5 bg-neutral-400 transition-transform group-data-[state=checked]:translate-x-4 group-data-[state=checked]:bg-neutral-900 dark:group-data-[state=checked]:bg-white"
+			/>
+		</span>
+		A message is selected
+	</Switch.Root>
+	<p class="text-sm text-neutral-500 dark:text-neutral-400" aria-live="polite">{result}</p>
+</div>
