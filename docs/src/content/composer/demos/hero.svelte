@@ -236,15 +236,15 @@
 					Images in the text
 				</label>
 				<span class="ml-auto tabular-nums">{editor.characterCount} / {editor.maxLength}</span>
-				<button
-					type="button"
+				<!-- Composer.Button, and not a plain button: a press on it keeps the focus in the editor, thus the keyboard of a phone stays up. -->
+				<Composer.Button
 					aria-label="Send"
 					disabled={editor.uploading}
-					class="inline-flex size-8 items-center justify-center bg-neutral-900 text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
-					onclick={() => editor.submit()}
+					class="inline-flex size-8 items-center justify-center bg-neutral-900 text-white aria-disabled:opacity-40 dark:bg-white dark:text-neutral-900"
+					onPress={() => editor.submit()}
 				>
 					<Send size={16} />
-				</button>
+				</Composer.Button>
 			</div>
 		{/snippet}
 	</Composer.Root>
