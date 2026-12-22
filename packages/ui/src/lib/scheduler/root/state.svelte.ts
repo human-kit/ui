@@ -97,8 +97,8 @@ export type Column = SchedulerColumn & { day: number; weekend: boolean };
 
 const CLASS_KEYS = [
 	'event',
-	'title',
-	'time',
+	'eventTitle',
+	'eventTime',
 	'resizeHandle',
 	'header',
 	'columnHeader',

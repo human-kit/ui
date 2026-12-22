@@ -123,9 +123,9 @@ export type SchedulerClasses = {
 	/** Each event, together with the class of `Scheduler.Event`. */
 	event?: string;
 	/** The title in an event without your own content. */
-	title?: string;
+	eventTitle?: string;
 	/** The time in an event without your own content. */
-	time?: string;
+	eventTime?: string;
 	/** The two edges that resize an event. */
 	resizeHandle?: string;
 	/** The box that stays at the top of the time grid. Give it a background. */

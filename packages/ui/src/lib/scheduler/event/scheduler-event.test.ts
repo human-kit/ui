@@ -32,7 +32,12 @@ describe('Scheduler.Event', () => {
 	});
 
 	it('takes the classes of the root, with its own class', async () => {
-		const classes = { event: 'my-event', title: 'my-title', time: 'my-time', resizeHandle: 'edge' };
+		const classes = {
+			event: 'my-event',
+			eventTitle: 'my-title',
+			eventTime: 'my-time',
+			resizeHandle: 'edge'
+		};
 		const screen = show({ events: [event], classes });
 		await expect.poll(node).not.toBeNull();
 		expect(node().className).toBe('my-event');

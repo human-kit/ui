@@ -46,8 +46,8 @@ It shows `data-scheduler-root`, `data-view`, `data-readonly` and `data-dragging`
 | Key              | Element                                                               |
 | ---------------- | --------------------------------------------------------------------- |
 | `event`          | Each event, together with the class of `Scheduler.Event`.             |
-| `title`          | The title in an event without your own content.                       |
-| `time`           | The time in an event without your own content.                        |
+| `eventTitle`     | The title in an event without your own content.                       |
+| `eventTime`      | The time in an event without your own content.                        |
 | `resizeHandle`   | The two edges that resize an event.                                   |
 | `header`         | The box that stays at the top of the time grid. Give it a background. |
 | `columnHeader`   | The header of a column of the time grid.                              |

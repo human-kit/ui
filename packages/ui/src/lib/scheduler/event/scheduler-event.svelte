@@ -63,8 +63,8 @@
 	{#if children}
 		{@render children()}
 	{:else}
-		<span class={classes.title} data-scheduler-event-title>{item.event.title}</span>
-		<span class={classes.time} data-scheduler-event-time>{item.timeText}</span>
+		<span class={classes.eventTitle} data-scheduler-event-title>{item.event.title}</span>
+		<span class={classes.eventTime} data-scheduler-event-time>{item.timeText}</span>
 	{/if}
 	{#if resizable}
 		{#if !item.continuesBefore}
