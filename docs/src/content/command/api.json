@@ -1,0 +1,526 @@
+{
+	"component": "command",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The state of the menu: the commands, the query and the open state. It makes no element.",
+			"props": [
+				{
+					"name": "items",
+					"type": "T[]",
+					"required": false,
+					"default": "[]",
+					"description": "The commands. An item with `items` or `load` opens a page of its own."
+				},
+				{
+					"name": "load",
+					"type": "CommandLoad<T>",
+					"required": false,
+					"default": null,
+					"description": "Results from a server. They come after the items that agree with the query."
+				},
+				{
+					"name": "loadDelay",
+					"type": "number",
+					"required": false,
+					"default": "150",
+					"description": "The milliseconds with no key press before `load` runs again."
+				},
+				{
+					"name": "loading",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Shows the loading state, for data that you get outside `load`."
+				},
+				{
+					"name": "query",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of the search field. Use `bind:query`."
+				},
+				{
+					"name": "filter",
+					"type": "CommandFilter<T> | null",
+					"required": false,
+					"default": null,
+					"description": "The filter and the order of `items`. `null` shows them as they are."
+				},
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state of `Command.Dialog`."
+				},
+				{
+					"name": "hotkey",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The shortcut that opens and closes the menu from all of the page, for example `Mod+K`."
+				},
+				{
+					"name": "registerShortcuts",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes the shortcuts of the items operate while the menu is closed."
+				},
+				{
+					"name": "escape",
+					"type": "'close' | 'clear'",
+					"required": false,
+					"default": "'close'",
+					"description": "What Escape does. `close` closes the menu with one press. `clear` first clears the query, then\ngoes back a page, and then closes."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "At the last row, the arrow key goes to the first one, and at the first row, to the last one."
+				},
+				{
+					"name": "onQueryChange",
+					"type": "(query: string) => void",
+					"required": false,
+					"default": null,
+					"description": "The query changed."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "The dialog opened or closed."
+				},
+				{
+					"name": "onAction",
+					"type": "(item: T) => void",
+					"required": false,
+					"default": null,
+					"description": "Called for each item, after its own `onAction`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[CommandContext<T>]>",
+					"required": false,
+					"default": null,
+					"description": "The parts. The snippet receives the state."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Input",
+			"description": "The search field. It keeps the focus.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLInputElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-input",
+					"description": "Always present."
+				},
+				{
+					"name": "data-loading",
+					"description": "Present while results are on their way."
+				}
+			]
+		},
+		{
+			"name": "List",
+			"description": "The rows that agree with the query, in their groups.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[T]>",
+					"required": true,
+					"default": null,
+					"description": "Draws one row. Put a `Command.Item` in it."
+				},
+				{
+					"name": "heading",
+					"type": "Snippet<[string]>",
+					"required": false,
+					"default": null,
+					"description": "Draws the heading of a group. The default is its name."
+				},
+				{
+					"name": "groupClass",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the box of a group."
+				},
+				{
+					"name": "headingClass",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of a heading."
+				},
+				{
+					"name": "virtualized",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Draws only the rows near the viewport. The rows can have different heights. The default is\n`true` for more than 100 rows. The list must be the element that scrolls."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-list",
+					"description": "Always present."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when there is no row."
+				},
+				{
+					"name": "data-loading",
+					"description": "Present while results are on their way."
+				},
+				{
+					"name": "data-virtualized",
+					"description": "Present when only the rows near the viewport are in the page."
+				},
+				{
+					"name": "data-command-group",
+					"description": "On the box of each group."
+				},
+				{
+					"name": "data-command-heading",
+					"description": "On the heading of each group."
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "One row. It is a link when the item has `href`.",
+			"props": [
+				{
+					"name": "item",
+					"type": "CommandItem",
+					"required": true,
+					"default": null,
+					"description": "The item that the snippet of `Command.List` gives."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the row. The default is the label."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-item",
+					"description": "Always present."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present on the active row."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present on the active row when a key moved to it."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the item is disabled."
+				},
+				{
+					"name": "data-page",
+					"description": "Present when the item opens a page."
+				}
+			]
+		},
+		{
+			"name": "Shortcut",
+			"description": "Shows a shortcut with the names of the keys on this device.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "Draws the keys."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "keys",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The shortcut, for example `Mod+K`."
+				},
+				{
+					"name": "keyClass",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of each key."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-shortcut",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Back",
+			"description": "Goes to the page before this one. It shows only in a page that an item opened.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "The content. It receives the item of the page."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-back",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Empty",
+			"description": "The text for no results.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "The text."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-empty",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Loading",
+			"description": "Shows while results are on their way.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "The text."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-loading",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Error",
+			"description": "Shows when `load` failed.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "The text, and a button that calls `retry`."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-command-error",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Dialog",
+			"description": "Puts the menu in a dialog. It makes no element.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The trigger and the portal."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Trigger",
+			"description": "The button that opens the dialog. It takes the props of `Dialog.Trigger`.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Content",
+			"description": "The panel of the dialog. It takes the props of `Dialog.Content`.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The search field, the list and the states."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": []
+		}
+	]
+}
