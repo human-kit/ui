@@ -45,6 +45,9 @@
 		children
 	}: DialogRootProps = $props();
 
+	const generatedId = $props.id();
+	const titleId = `${generatedId}-label`;
+
 	// Use function to capture initial value only (not reactive)
 	let isOpenInternal = $state((() => defaultOpen)());
 
@@ -181,6 +184,7 @@
 		get stackLevel() {
 			return stackLevel;
 		},
+		titleId,
 		get labelledBy() {
 			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
 		},
