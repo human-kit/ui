@@ -11,6 +11,7 @@ import {
 	panelOf,
 	point,
 	restCursor,
+	tabTo,
 	trigger,
 	viewport,
 	wait
@@ -272,11 +273,38 @@ describe('NavigationMenu keyboard', () => {
 		expect(focusedText()).toBe('Phones');
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
 		expect(focusedText()).toBe('Products');
-		await userEvent.keyboard('{Tab}{Tab}{Tab}');
+		await userEvent.keyboard('{Tab}');
+		await tabTo(link('Laptops'));
+		await userEvent.keyboard('{Tab}');
 		expect(document.activeElement?.getAttribute('aria-label')).toBe('Search');
 		await userEvent.keyboard('{Tab}');
 		expect(focusedText()).toBe('Company');
 		await expect.poll(openNames).toEqual([]);
+	});
+
+	it('goes on from the trigger that the user clicked, also when the browser does not focus it', async () => {
+		render(NavigationMenuTest);
+		// Safari does not focus a button on a click. This does the same in the other browsers.
+		trigger('Products').addEventListener('mousedown', (event) => event.preventDefault());
+		await userEvent.click(trigger('Products'));
+		await expect.poll(() => isShown(link('Phones'))).toBe(true);
+		expect(focusedText()).toBe('Products');
+		expect(trigger('Products').hasAttribute('data-focus-visible')).toBe(false);
+		await userEvent.keyboard('{Tab}');
+		expect(focusedText()).toBe('Phones');
+	});
+
+	it('reads the panel with Option and Tab, the keys for the links in Safari', async () => {
+		render(NavigationMenuTest);
+		trigger('Products').focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => isShown(link('Phones'))).toBe(true);
+		const press = (target: Element) =>
+			target.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Tab', altKey: true, bubbles: true, cancelable: true })
+			);
+		expect(press(trigger('Products'))).toBe(false);
+		expect(focusedText()).toBe('Phones');
 	});
 
 	it('closes when the focus leaves the menu', async () => {
@@ -330,7 +358,7 @@ describe('NavigationMenu in a panel of a NavigationMenu', () => {
 		expect(document.querySelectorAll('nav').length).toBe(1);
 		await userEvent.click(trigger('Places'));
 		await expect.poll(() => isShown(link('Offices'))).toBe(true);
-		expect(isShown(link('Team'))).toBe(false);
+		await expect.poll(() => isShown(link('Team'))).toBe(false);
 		expect(openNames()).toEqual(['Company', 'Places']);
 		expect(await axeViolations()).toBe('');
 	});

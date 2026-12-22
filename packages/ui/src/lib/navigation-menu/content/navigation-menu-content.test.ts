@@ -7,6 +7,7 @@ import {
 	link,
 	panelOf,
 	restCursor,
+	tabTo,
 	trigger,
 	viewport
 } from '../../test-utils/navigation-menu.js';
@@ -15,6 +16,8 @@ import NavigationMenuTest from '../root/navigation-menu-test.svelte';
 restCursor();
 
 const box = (element: Element) => element.getBoundingClientRect();
+/** A position is on a full pixel of the screen, thus a distance can be half a pixel off. */
+const PIXEL = 0.6;
 const contents = () => document.querySelectorAll('[data-navigation-menu-content]');
 
 it('stays in the page while it is closed, out of view and out of the tab order', async () => {
@@ -92,12 +95,12 @@ it('mounts only when it opens with forceMount={false}', async () => {
 it('goes under its trigger without a viewport', async () => {
 	render(NavigationMenuTest, { viewport: false, defaultValue: 'company' });
 	const under = () => box(panelOf('Company')!).top - box(trigger('Company')).bottom;
-	await expect.poll(under).toBeCloseTo(8, 0);
+	await expect.poll(() => Math.abs(under() - 8)).toBeLessThan(PIXEL);
 	const panel = panelOf('Company')!;
 	expect(panel.getAttribute('data-placement')).toBe('bottom');
 	expect(panel.closest('li')).toBe(trigger('Company').closest('li'));
 	trigger('Company').focus();
-	await userEvent.keyboard('{Tab}');
+	await tabTo(link('About'));
 	expect(focusedText()).toBe('About');
 });
 
@@ -108,8 +111,8 @@ it('goes at the side of its trigger in a vertical menu, on the correct side', as
 		defaultValue: 'products'
 	});
 	await expect
-		.poll(() => box(panelOf('Products')!).left - box(trigger('Products')).right)
-		.toBeCloseTo(8, 0);
+		.poll(() => Math.abs(box(panelOf('Products')!).left - box(trigger('Products')).right - 8))
+		.toBeLessThan(PIXEL);
 	screen.unmount();
 	render(NavigationMenuTest, {
 		viewport: false,
@@ -118,8 +121,8 @@ it('goes at the side of its trigger in a vertical menu, on the correct side', as
 		dir: 'rtl'
 	});
 	await expect
-		.poll(() => box(trigger('Products')).left - box(panelOf('Products')!).right)
-		.toBeCloseTo(8, 0);
+		.poll(() => Math.abs(box(trigger('Products')).left - box(panelOf('Products')!).right - 8))
+		.toBeLessThan(PIXEL);
 });
 
 it('renders in place with positioning={false}, also with a viewport', async () => {

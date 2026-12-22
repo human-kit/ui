@@ -15,6 +15,8 @@ import NavigationMenuTest from '../root/navigation-menu-test.svelte';
 restCursor();
 
 const box = (element: Element) => element.getBoundingClientRect();
+/** A position is on a full pixel of the screen, thus a distance can be half a pixel off. */
+const PIXEL = 0.6;
 const inner = () => [viewport().clientWidth, viewport().clientHeight];
 
 let styles: HTMLStyleElement | undefined;
@@ -43,7 +45,9 @@ it('has the size of the open panel, and goes from one to the next', async () => 
 it('goes under the trigger, in the page', async () => {
 	render(NavigationMenuTest);
 	await userEvent.click(trigger('Products'));
-	await expect.poll(() => box(viewport()).top - box(trigger('Products')).bottom).toBeCloseTo(8, 0);
+	await expect
+		.poll(() => Math.abs(box(viewport()).top - box(trigger('Products')).bottom - 8))
+		.toBeLessThan(PIXEL);
 	expect(viewport().getAttribute('data-placement')).toBe('bottom');
 	expect(box(viewport()).left).toBeGreaterThanOrEqual(0);
 	expect(box(viewport()).right).toBeLessThanOrEqual(window.innerWidth);
@@ -79,7 +83,9 @@ it('counts its padding for its position', async () => {
 	addStyles('[data-navigation-menu-viewport] { padding: 0 50px; }');
 	render(NavigationMenuTest, { props: { orientation: 'vertical', dir: 'rtl' } });
 	await userEvent.click(trigger('Products'));
-	await expect.poll(() => box(trigger('Products')).left - box(viewport()).right).toBeCloseTo(8, 0);
+	await expect
+		.poll(() => Math.abs(box(trigger('Products')).left - box(viewport()).right - 8))
+		.toBeLessThan(PIXEL);
 });
 
 it('gives the panels back when it goes away', async () => {

@@ -293,11 +293,12 @@ export class NavigationMenuContext {
 
 	handleKeydown(event: KeyboardEvent) {
 		this.handleEscape(event);
-		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+		if (event.defaultPrevented || event.ctrlKey || event.metaKey) return;
 		const target = event.target as HTMLElement;
+		// Also with `Option`: these are the keys that go to the links in Safari.
 		if (event.key === 'Tab') return this.#tab(event, target);
 		// Any other element, such as a field in a panel, keeps its keys.
-		if (event.shiftKey || !target.matches('a, button')) return;
+		if (event.altKey || event.shiftKey || !target.matches('a, button')) return;
 
 		const root = this.#options.getElement();
 		if (target.closest('[data-navigation-menu-root]') !== root) return;

@@ -53,4 +53,5 @@
 - `Escape` closes the panel. The focus goes back to the trigger when it was in the panel.
 - The panel closes when the focus leaves the menu.
 - In a right-to-left page, `ArrowRight` and `ArrowLeft` change places.
+- In Safari, a click on a button does not give it the focus. The trigger takes the focus itself, thus the keys go on from it.
 - A closed panel is `hidden`: it is not in the tab order. While it goes out, it is also `inert`.

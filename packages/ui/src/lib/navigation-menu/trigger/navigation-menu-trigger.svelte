@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
+	import { focusPressed } from '../../primitives/focus-pressed.js';
 	import { useNavigationMenuItem } from '../root/context.svelte.js';
 
 	/**
@@ -55,6 +56,7 @@
 	data-navigation-menu-trigger="true"
 	data-state={item.isOpen ? 'open' : 'closed'}
 	onclick={(event) => {
+		focusPressed(event);
 		onClickExternal?.(event);
 		menu.press(item, event);
 	}}
