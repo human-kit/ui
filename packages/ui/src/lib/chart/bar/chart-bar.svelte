@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
@@ -113,8 +113,10 @@
 	const rounded = $derived(ends && radius > 0);
 
 	/** The text of the label of a point, or an empty string for no label. */
-	function labelText(p: ChartPoint<T>) {
+	function labelText(p: ChartPoint<T>, box: Box) {
 		if (!ends || !labels) return '';
+		// On a server, a bar can have no place yet: see `env/series.svelte`.
+		if (!browser && isNaN(box.x + box.y)) return '';
 		if (typeof labels === 'function') return labels(p);
 		return horizontal ? ctx.formatX(value(p)) : ctx.formatY(value(p));
 	}
@@ -274,7 +276,7 @@
 		>
 			{#each drawn as s, si (s.name)}
 				{#each s.points as p, i (i)}
-					{@const text = labelText(p)}
+					{@const text = labelText(p, bars[si][i].box)}
 					{#if text}
 						<text {...labelPlace(si, i)} data-key="{si}-{i}" data-bar-label="">{text}</text>
 					{/if}

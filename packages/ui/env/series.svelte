@@ -19,13 +19,28 @@
 		return `<${tag}${text.join('')}></${tag}>`;
 	}
 
+	/**
+	 * Takes the path, the place and the size from a shape without a place. On a server, a part before
+	 * the mark can read a scale before the scale knows the rows of the mark: then it has no category.
+	 * The browser draws these shapes at hydration.
+	 * @param {Record<string, unknown>} attributes
+	 */
+	function placed(attributes) {
+		const names = Object.keys(attributes).filter(
+			(name) => name === 'd' || (typeof attributes[name] === 'number' && name !== 'tabindex')
+		);
+		// The outline of an area without places starts with a line, not with a move.
+		if (!names.some((name) => /NaN|^L/.test(`${attributes[name]}`))) return attributes;
+		return { ...attributes, ...Object.fromEntries(names.map((name) => [name, undefined])) };
+	}
+
 	function markup() {
 		// In a hydration, Svelte goes past the elements of the server when the text is not empty.
 		if (browser) return ' ';
 		const { paths, points: list, tag, attributes } = points.read(index);
 		return [
-			...paths.map((path) => element('path', path)),
-			...list.map((_, i) => element(tag, attributes(i)))
+			...paths.map((path) => element('path', placed(path))),
+			...list.map((_, i) => element(tag, placed(attributes(i))))
 		].join('');
 	}
 </script>
