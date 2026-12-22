@@ -91,10 +91,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: cd packages/ui && pnpm exec playwright install-deps chromium
 
-      # Two halves, each in a new browser. All the files run in one tab, and past some 325 files
-      # Chromium closed that tab in the middle of the run ("Browser connection was closed").
-      - run: pnpm --filter @human-kit/ui exec vitest run --shard=1/2
-      - run: pnpm --filter @human-kit/ui exec vitest run --shard=2/2
+      - run: pnpm run test -- --run
 
       # The MCP server has its own tests on `node:test`. They need no browser.
       - run: pnpm --filter @human-kit/mcp test
