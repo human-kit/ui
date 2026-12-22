@@ -12,6 +12,7 @@
 		dir,
 		locale = 'en',
 		native = false,
+		tagClass,
 		onsubmit,
 		onkeydown,
 		oninput
@@ -24,6 +25,7 @@
 		locale?: string;
 		/** Lets the form use the validation of the browser and submit. */
 		native?: boolean;
+		tagClass?: string;
 		onsubmit?: (entries: [string, string][]) => void;
 		onkeydown?: (event: KeyboardEvent) => void;
 		oninput?: (event: Event) => void;
@@ -46,7 +48,7 @@
 	<TagsInput.Control data-testid="control" style="padding:12px;border:1px solid">
 		<TagsInput.Tags>
 			{#snippet children({ item })}
-				<TagsInput.Tag data-testid="tag-{item.value}">
+				<TagsInput.Tag data-testid="tag-{item.value}" class={tagClass}>
 					{item.label}
 					<TagsInput.TagRemove />
 				</TagsInput.Tag>
@@ -84,3 +86,17 @@
 	<output data-testid="value">{JSON.stringify(value ?? null)}</output>
 	<button type="button">After</button>
 </div>
+
+<style>
+	:global(.moving-tag:is([data-entering], [data-exiting])) {
+		animation: moving-tag 150ms;
+	}
+	:global(.moving-tag[data-duplicate]) {
+		animation: moving-tag 10s;
+	}
+	@keyframes -global-moving-tag {
+		from {
+			opacity: 0.5;
+		}
+	}
+</style>

@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { getContext, type Snippet } from 'svelte';
+	import { getContext, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { TAG_CONTEXT_KEY, type TagContext } from '../../combobox/tag/combobox-tag.svelte';
 	import { TAGS_INPUT_EDIT, localize } from '../../internal/localized-strings.js';
+	import { trackMotionEnd } from '../../primitives/motion.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { useTagsInputContext } from '../root/context.svelte.js';
 
@@ -39,7 +40,19 @@
 	const id = $derived(String(tag.id));
 	const active = $derived(ctx.active?.id === id);
 	const editing = $derived(ctx.editing === id);
+	const exiting = $derived(ctx.isExiting(id));
+	let entering = $state(ctx.isMounted);
 	let editRef = $state<HTMLInputElement | null>(null);
+
+	$effect(() => ctx.registerTag(id));
+
+	$effect(() => {
+		if (!element || !(exiting || untrack(() => entering))) return;
+		return trackMotionEnd(element, () => {
+			if (exiting) ctx.endExit(id);
+			else entering = false;
+		}).cancel;
+	});
 
 	$effect(() => {
 		editRef?.focus();
@@ -97,6 +110,10 @@
 	data-focused={active || undefined}
 	data-focus-visible={(active && ctx.fieldFocusVisible) || undefined}
 	data-editing={editing || undefined}
+	data-duplicate={ctx.duplicate === id || undefined}
+	data-entering={(entering && !exiting) || undefined}
+	data-exiting={exiting || undefined}
+	inert={exiting}
 	onmousedown={composeEventHandlers(handleMouseDown, onmousedown ?? undefined)}
 	onclick={composeEventHandlers(handleClick, onclick ?? undefined)}
 	ondblclick={composeEventHandlers(handleDoubleClick, ondblclick ?? undefined)}

@@ -351,8 +351,20 @@
 					"description": "Present when the field is disabled."
 				},
 				{
+					"name": "data-duplicate",
+					"description": "Present when the field did not accept a second tag with the same text, until the text changes."
+				},
+				{
 					"name": "data-editing",
 					"description": "Present when the tag shows its edit field."
+				},
+				{
+					"name": "data-entering",
+					"description": "Present while the tag comes in. It is not there in the first render."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the tag goes out. The tag stays on the page until its motion ends."
 				},
 				{
 					"name": "data-focus-visible",

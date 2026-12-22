@@ -18,6 +18,7 @@
 
 	/**
 	 * TagsInput.Tags — the list of the tags. It is not in the page while there is no tag.
+	 * A tag that the user removed stays until its exit motion ends.
 	 */
 	let {
 		children: renderTag,
@@ -30,7 +31,7 @@
 	const ctx = useTagsInputContext('TagsInput.Tags');
 </script>
 
-{#if ctx.items.length > 0}
+{#if ctx.shown.length > 0}
 	<div
 		{...restProps}
 		bind:this={element}
@@ -39,7 +40,7 @@
 		class={className}
 		data-tags-input-tags="true"
 	>
-		{#each ctx.items as item, index (item.id)}
+		{#each ctx.shown as item, index (item.id)}
 			<TagContextProvider
 				id={item.id}
 				label={item.value}

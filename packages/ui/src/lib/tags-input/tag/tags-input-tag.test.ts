@@ -10,6 +10,49 @@ function setup(initial = ['a', 'b', 'c'], props = {}) {
 	return renderTagsInput({ initial, root: { editable: true, ...props } });
 }
 
+describe('TagsInput.Tag', () => {
+	it('is the same element after an edit', async () => {
+		const { container, field, getByTestId } = setup(['a', 'b'], { allowDuplicates: true });
+		const tag = getByTestId('tag-b').element();
+		const { id } = tag;
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowLeft}{Enter}');
+		await expect.poll(() => editField(container)).toBeTruthy();
+		await userEvent.keyboard('a{Enter}');
+		expect(tagsOf(container)).toEqual(['a', 'a']);
+		expect(container.querySelectorAll('[data-tags-input-tag]')[1]).toBe(tag);
+		expect(tag.id).toBe(id);
+		expect(container.querySelector('[data-entering], [data-exiting]')).toBeNull();
+	});
+
+	it('removes the tag of the button when a different one has the same text', async () => {
+		const { container } = setup(['a', 'b', 'a'], { allowDuplicates: true });
+		const [first, , last] = container.querySelectorAll('[data-tags-input-tag]');
+		first.querySelector('button')!.click();
+		await expect.poll(() => first.isConnected).toBe(false);
+		expect(tagsOf(container)).toEqual(['b', 'a']);
+		expect(last.isConnected).toBe(true);
+	});
+
+	it('marks the tag that is already in the list until the text changes', async () => {
+		const { container, field, getByTestId } = renderTagsInput({
+			initial: ['a', 'b'],
+			tagClass: 'moving-tag'
+		});
+		const tag = getByTestId('tag-b').element();
+		const marked = () => [...container.querySelectorAll('[data-duplicate]')];
+		await userEvent.type(field, 'b{Enter}');
+		expect(marked()).toEqual([tag]);
+		const [first] = tag.getAnimations();
+		await userEvent.keyboard('{Enter}');
+		expect(marked()).toEqual([tag]);
+		// The second one starts the animation again.
+		expect(tag.getAnimations()[0]).not.toBe(first);
+		await userEvent.keyboard('c');
+		expect(marked()).toEqual([]);
+	});
+});
+
 describe('TagsInput.Tag: edit', () => {
 	it('does not start an edit without `editable`', async () => {
 		const { container, field } = setup(['a'], { editable: false });

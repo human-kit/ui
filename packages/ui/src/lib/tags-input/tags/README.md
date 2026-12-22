@@ -5,7 +5,7 @@
 ### TagsInput.Tags
 
 Name: `TagsInput.Tags`
-Description: The list of the tags. It is not in the page while there is no tag.
+Description: The list of the tags. It is not in the page while there is no tag. A tag that goes out stays until its motion ends.
 
 | Prop           | Type                                           | Default     | Description                                                                     |
 | -------------- | ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------- |

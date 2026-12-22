@@ -100,22 +100,60 @@ export class TagsInputContext {
 	hasField = $state(false);
 	root: HTMLElement | null = null;
 	#active = $state<number | null>(null);
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing on the page reads it.
-	#ids = new Map<string, number>();
 	#writing = false;
 
-	/** The tags with an id that does not depend on their position in the list. */
+	/** The items of the last list, and the ones that this component made for the next list. */
+	#last: TagsInputItem[] = [];
+	#next: TagsInputItem[] | null = null;
+	#nextId = 0;
+
+	/**
+	 * The tags with an id each. A tag keeps its id when its text changes in an edit, and when a
+	 * different tag with the same text goes away.
+	 */
 	readonly items: TagsInputItem[] = $derived.by(() => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to one run.
-		const seen = new Map<string, number>();
-		return this.options.tags.map((value) => {
-			const count = seen.get(value) ?? 0;
-			seen.set(value, count + 1);
-			const key = `${count}:${value}`;
-			let id = this.#ids.get(key);
-			if (id === undefined) this.#ids.set(key, (id = this.#ids.size));
-			return { id: `${this.options.inputId}-tag-${id}`, value };
-		});
+		const { tags } = this.options;
+		const next = this.#next;
+		this.#next = null;
+		return (this.#last =
+			next?.length === tags.length && next.every((item, index) => item.value === tags[index])
+				? next
+				: this.#reconcile(tags));
+	});
+
+	/** True after the first render: a tag that comes later has an enter motion. */
+	isMounted = false;
+	/** The tags that have an element, thus an exit motion to wait for. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `#exits` tells when it changes.
+	readonly #elements = new Set<string>();
+	#exits = $state(0);
+	#shown: TagsInputItem[] = [];
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- each change makes a new one.
+	readonly #ids = $derived(new Set(this.items.map((item) => item.id)));
+
+	/** The tags on the page: `items`, and the ones that go out, each in its old place. */
+	readonly shown: TagsInputItem[] = $derived.by(() => {
+		void this.#exits;
+		const { items } = this;
+		const leaves = (item: TagsInputItem) => this.isExiting(item.id) && this.#elements.has(item.id);
+		if (!this.#shown.some(leaves)) return (this.#shown = items);
+		const shown = [...items];
+		let place = 0;
+		for (const item of this.#shown) {
+			if (leaves(item)) shown.splice(place++, 0, item);
+			else {
+				const index = shown.findIndex((other) => other.id === item.id);
+				if (index >= 0) place = index + 1;
+			}
+		}
+		return (this.#shown = shown);
+	});
+
+	/** The tag that is already in the list, after the field did not accept a second one. */
+	readonly duplicate: string | null = $derived.by(() => {
+		const { rejection } = this;
+		if (rejection?.reason !== 'duplicate') return null;
+		return this.items.find((item) => item.value === rejection.tag)?.id ?? null;
 	});
 
 	constructor(options: TagsInputOptions) {
@@ -146,6 +184,52 @@ export class TagsInputContext {
 	focusField() {
 		const field = this.field;
 		if (field && !this.options.disabled) focusWithModality(field, getInteractionModality());
+	}
+
+	#create(value: string): TagsInputItem {
+		return { id: `${this.options.inputId}-tag-${this.#nextId++}`, value };
+	}
+
+	/** Gives the ids of the last list to a list from the outside. */
+	#reconcile(tags: string[]): TagsInputItem[] {
+		const last = [...this.#last];
+		const items: TagsInputItem[] = new Array(tags.length);
+		// The start and the end that did not change tell which one of two equal tags went away.
+		let start = 0;
+		while (last.length > 0 && start < tags.length && last[0].value === tags[start]) {
+			items[start++] = last.shift()!;
+		}
+		let end = tags.length;
+		while (last.length > 0 && end > start && last.at(-1)!.value === tags[end - 1]) {
+			items[--end] = last.pop()!;
+		}
+		for (let index = start; index < end; index++) {
+			const known = last.findIndex((item) => item.value === tags[index]);
+			items[index] = known < 0 ? this.#create(tags[index]) : last.splice(known, 1)[0];
+		}
+		return items;
+	}
+
+	#write(items: TagsInputItem[]) {
+		this.#next = items;
+		this.options.setTags(items.map((item) => item.value));
+	}
+
+	isExiting(id: string): boolean {
+		return !this.#ids.has(id);
+	}
+
+	registerTag(id: string) {
+		this.#elements.add(id);
+		return () => {
+			this.#elements.delete(id);
+		};
+	}
+
+	/** The exit motion of a tag ended. */
+	endExit(id: string) {
+		this.#elements.delete(id);
+		this.#exits++;
 	}
 
 	#indexOf(id: string | null): number {
@@ -182,7 +266,9 @@ export class TagsInputContext {
 	#insert(parts: string[], at = this.options.tags.length, removed = 0): TagsInputRejection[] {
 		const { max = Infinity, allowDuplicates, normalize, validate, locale } = this.options;
 		const next = [...this.options.tags];
-		const [old] = next.splice(at, removed);
+		const items = [...this.items];
+		const [edited] = items.splice(at, removed);
+		next.splice(at, removed);
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to one call.
 		const known = new Set(next);
 		const added: string[] = [];
@@ -215,7 +301,11 @@ export class TagsInputContext {
 				rejections.push(rejection);
 				this.options.onReject(rejection);
 			} else {
-				next.splice(at + added.length, 0, tag);
+				const place = at + added.length;
+				next.splice(place, 0, tag);
+				// A tag stays the same one after an edit.
+				const isEdit = edited && added.length === 0;
+				items.splice(place, 0, isEdit ? { id: edited.id, value: tag } : this.#create(tag));
 				known.add(tag);
 				added.push(tag);
 			}
@@ -223,19 +313,30 @@ export class TagsInputContext {
 
 		const messages: string[] = [];
 		if (added.length > 0 && !(removed > 0 && rejections.length > 0)) {
-			this.options.setTags(next);
+			this.#write(items);
 			messages.push(
 				added.length > 1
 					? localize(locale, TAGS_INPUT_ADDED_MANY, { count: added.length })
 					: removed > 0
-						? localize(locale, TAGS_INPUT_CHANGED, { from: old, tag: added[0] })
+						? localize(locale, TAGS_INPUT_CHANGED, { from: edited.value, tag: added[0] })
 						: localize(locale, TAGS_INPUT_ADDED, { tag: added[0] })
 			);
 		}
+		const marked = this.duplicate;
 		this.rejection = rejections.at(-1) ?? null;
+		if (marked !== null && marked === this.duplicate) this.#restartMark(marked);
 		if (this.rejection) messages.push(this.rejection.message);
 		if (messages.length > 0) this.#announce(messages.join('. '));
 		return rejections;
+	}
+
+	/** The same tag is a duplicate again: CSS starts its animation only for a new attribute. */
+	#restartMark(id: string) {
+		const node = this.root?.ownerDocument.getElementById(id);
+		if (!node) return;
+		node.removeAttribute('data-duplicate');
+		void node.offsetWidth;
+		node.setAttribute('data-duplicate', 'true');
 	}
 
 	/** The parts of `text` between the delimiters. */
@@ -267,7 +368,7 @@ export class TagsInputContext {
 		const { tags, locale } = this.options;
 		const hadFocus = this.root?.contains(this.root.ownerDocument.activeElement);
 
-		this.options.setTags(tags.filter((_, other) => other !== index));
+		this.#write(this.items.filter((item) => item.id !== id));
 		this.#active = stay && tags.length > 1 ? Math.min(index, tags.length - 2) : null;
 		this.rejection = null;
 		this.#announce(localize(locale, TAGS_INPUT_REMOVED, { tag: tags[index] }));
@@ -283,7 +384,7 @@ export class TagsInputContext {
 	clear = () => {
 		if (!this.canEdit || this.isEmpty) return;
 		if (this.options.tags.length > 0) {
-			this.options.setTags([]);
+			this.#write([]);
 			this.#announce(localize(this.options.locale, TAGS_INPUT_CLEARED));
 		}
 		this.rejection = null;

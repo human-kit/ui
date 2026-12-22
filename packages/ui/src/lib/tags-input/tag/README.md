@@ -21,6 +21,8 @@ Data attributes:
 - `data-focused`: the arrow keys are on the tag.
 - `data-focus-visible`: the arrow keys are on the tag, and the user works with the keyboard.
 - `data-editing`: the tag shows its edit field.
+- `data-duplicate`: the field did not accept a second tag with the same text. It goes away when the text changes.
+- `data-entering`, `data-exiting`: the tag comes in or goes out. It stays on the page until its CSS motion ends.
 - `data-disabled`, `data-readonly`: the state from the props of the root.
 
 The edit field has `data-tags-input-edit`.

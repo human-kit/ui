@@ -19,9 +19,9 @@ export function renderTagsInput(props: FixtureProps = {}) {
 	};
 }
 
-/** The tags on the page, in order. */
+/** The tags on the page, in order, without the ones that go out. */
 export function tagsOf(container: Element): string[] {
-	return [...container.querySelectorAll('[data-tags-input-tag]')].map(
+	return [...container.querySelectorAll('[data-tags-input-tag]:not([data-exiting])')].map(
 		(tag) => tag.querySelector('input')?.value ?? tag.textContent!.trim()
 	);
 }

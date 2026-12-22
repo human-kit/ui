@@ -176,6 +176,10 @@
 		if (field) onFormReset(field, ctx.reset);
 	});
 
+	$effect(() => {
+		ctx.isMounted = true;
+	});
+
 	// A text that is not a tag yet fills the field, but it does not go with the form.
 	$effect(() => {
 		if (!ctx.hasField) return;

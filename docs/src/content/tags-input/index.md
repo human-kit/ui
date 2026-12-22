@@ -87,6 +87,8 @@ When the user can choose only from a list, use a [ComboBox](/docs/combobox) with
 ## Styles
 
 - `TagsInput.Tag` shows `data-focused` while the arrow keys are on it, and `data-editing` during an edit. `editClass` styles the edit field.
+- `TagsInput.Tag` shows `data-duplicate` when the field did not accept a second tag with the same text. The mark goes away when the text changes. If the user tries again, an animation on the mark starts again.
+- `TagsInput.Tag` shows `data-entering` while it comes in and `data-exiting` while it goes out. A tag stays on the page until its CSS transition or animation ends. The value does not have the tag any more in that time, and the user cannot use it. The tags of the first render do not have `data-entering`.
 - `TagsInput.Root` and `TagsInput.Control` show `data-focus-within`, `data-focus-visible`, `data-invalid`, `data-disabled`, `data-readonly` and `data-empty`.
 - `TagsInput.Root` shows `data-rejected` with the reason: `duplicate`, `max` or `invalid`.
 - To put the tags and the text field on the same lines, set `display: contents` on `TagsInput.Tags` and `flex-wrap` on `TagsInput.Control`.

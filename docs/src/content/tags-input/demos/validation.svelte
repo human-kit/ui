@@ -29,7 +29,7 @@
 			<TagsInput.Tags class="contents">
 				{#snippet children({ item })}
 					<TagsInput.Tag
-						class="inline-flex max-w-full cursor-default items-center gap-1 bg-neutral-100 py-0.5 ps-2 pe-1 text-xs text-neutral-700 data-[editing=true]:pe-2 data-[editing=true]:outline-1 data-[editing=true]:outline-neutral-900 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white dark:bg-neutral-800 dark:text-neutral-200 dark:data-[editing=true]:outline-white dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900"
+						class="inline-flex max-w-full cursor-default items-center gap-1 bg-neutral-100 py-0.5 ps-2 pe-1 text-xs text-neutral-700 data-[editing=true]:pe-2 data-[editing=true]:outline-1 data-[editing=true]:outline-neutral-900 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white data-[duplicate=true]:outline-1 data-[duplicate=true]:outline-red-600 dark:bg-neutral-800 dark:text-neutral-200 dark:data-[editing=true]:outline-white dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900 dark:data-[duplicate=true]:outline-red-400"
 						editClass="field-sizing-content min-w-8 max-w-full border-0 bg-transparent p-0 text-xs outline-none"
 					>
 						<span class="truncate">{item.label}</span>
