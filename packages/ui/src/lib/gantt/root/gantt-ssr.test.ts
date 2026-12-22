@@ -29,6 +29,13 @@ describe('Gantt on the server', () => {
 		expect(body).not.toContain('data-task-id="2"');
 	});
 
+	it('writes the sizes in CSS, thus your styles set them before the script runs', () => {
+		const body = html({ chart: { style: '' } });
+		expect(body).toContain('top:calc(var(--gantt-row-height,2.5rem) * 2)');
+		expect(body).toContain('--gantt-header-height:calc(var(--gantt-unit-height,1.75rem) * 2)');
+		expect(body).not.toMatch(/(?:top|height):[1-9]\d*px/);
+	});
+
 	it('writes no line for the current time', () => {
 		expect(html({})).not.toContain('data-gantt-now');
 	});

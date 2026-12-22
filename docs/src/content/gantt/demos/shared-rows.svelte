@@ -52,21 +52,19 @@
 	scale="hour"
 	unitWidth={64}
 	timeZone="UTC"
-	rowHeight={34}
-	barHeight={28}
-	class="w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
+	classes={{
+		header: `border-b text-xs text-neutral-500 ${surface} ${line}`,
+		labelHeader: `flex items-end border-e px-3 pb-1.5 ${surface} ${line}`,
+		columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,
+		columnHeader: `border-s px-1.5 pt-1 ${line}`,
+		row: `border-b ${line}`,
+		label: `border-e px-1.5 outline-none data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
+		column: 'border-s border-neutral-100 dark:border-neutral-900',
+		now: 'w-px bg-red-600'
+	}}
+	class="[--gantt-row-height:2.125rem] [--gantt-bar-height:1.75rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
 >
-	<Gantt.Chart
-		class="[--gantt-label-width:7.5rem] sm:[--gantt-label-width:10rem]"
-		headerClass="border-b text-xs text-neutral-500 {surface} {line}"
-		labelHeaderClass="flex items-end border-e px-3 pb-1.5 {surface} {line}"
-		groupClass="border-s px-2 pt-1.5 font-medium {line}"
-		unitClass="border-s px-1.5 pt-1 {line}"
-		rowClass="border-b {line}"
-		labelClass="border-e px-1.5 outline-none data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset {surface} {line}"
-		columnClass="border-s border-neutral-100 dark:border-neutral-900"
-		nowClass="w-px bg-red-600"
-	>
+	<Gantt.Chart class="[--gantt-label-width:7.5rem] sm:[--gantt-label-width:10rem]">
 		{#snippet labelHeader()}Room{/snippet}
 		{#snippet bar(item)}
 			<Gantt.Bar

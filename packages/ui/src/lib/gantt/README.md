@@ -2,7 +2,7 @@
 
 ## Description
 
-`Gantt` shows tasks as bars on a time scale, with groups, milestones, progress and dependencies. The user moves and resizes the bars with a mouse, a finger or the keyboard. With `rows`, it is a timeline with many tasks in one row.
+`Gantt` shows tasks as bars on a time scale, with groups, milestones, progress and dependencies. The user moves and resizes the bars with a mouse, a finger or the keyboard. With `rows`, many tasks share one row, such as the bookings of a room.
 
 ## Anatomy
 
@@ -42,6 +42,9 @@
 - The dates of the chart come from the tasks. The chart grows with a bar that goes past its side.
 - The middle of the screen stays in place when the zoom changes.
 - `onTaskChange` can return `false` or a promise. The bar goes back when the change is refused.
+- `classes` of the root has one key for each element that the chart makes. A change of one key changes only its elements.
+- `--gantt-row-height` and `--gantt-bar-height` set the heights in CSS. The chart follows a media query, and the row at the top stays in place.
+- A bar that the user drops at a new place shows `data-dropped` until its animations end.
 - The component does not move the tasks that depend on a task. `data-broken` marks the line.
 
 ## Accessibility
@@ -55,8 +58,8 @@
 
 - `Gantt.Root` data: `tasks` (bindable), `controlledTasks`, `rows`, `dependencies`, `expandedKeys` (bindable), `readonly`, `element` (bindable)
 - `Gantt.Root` time: `scale` (bindable), `scales`, `unitWidth`, `timeZone`, `firstDayOfWeek`, `start`, `end`, `defaultDate`, `snapMinutes`
-- `Gantt.Root` size: `rowHeight`, `barHeight`
+- `Gantt.Root` look: `classes`
 - `Gantt.Root` callbacks: `canChange`, `onTaskChange`, `onTaskPress`, `onScaleChange`, `onExpandedKeysChange`
-- `Gantt.Chart`: `bar`, `label`, `labelHeader`, `element` (bindable), and a class for each element
+- `Gantt.Chart`: `bar`, `label`, `labelHeader`, `nowLabel`, `element` (bindable)
 - `Gantt.Bar`: `item`
 - `Gantt.Toggle`: `row`

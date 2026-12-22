@@ -24,7 +24,7 @@
 					"type": "R[]",
 					"required": false,
 					"default": null,
-					"description": "The rows, for a timeline with many tasks in one row, such as the bookings of a room. The\n`rowId` of a task gives its row. Without this prop, each task has its own row."
+					"description": "The rows, for many tasks in one row, such as the bookings of a room. The `rowId` of a task\ngives its row. Without this prop, each task has its own row."
 				},
 				{
 					"name": "dependencies",
@@ -118,20 +118,6 @@
 					"description": "The minutes of one step of a task with a time. The default is 15 with the `hour` scale, and one\nday with the others. A task of full days always goes by days."
 				},
 				{
-					"name": "rowHeight",
-					"type": "number",
-					"required": false,
-					"default": "40",
-					"description": "The height of a row, in pixels. A row with tasks at the same time takes more of them."
-				},
-				{
-					"name": "barHeight",
-					"type": "number",
-					"required": false,
-					"default": "24",
-					"description": "The height of a bar, in pixels."
-				},
-				{
 					"name": "canChange",
 					"type": "(change: GanttTaskChange<T>) => boolean",
 					"required": false,
@@ -158,6 +144,13 @@
 					"required": false,
 					"default": "false",
 					"description": "The user cannot change the tasks."
+				},
+				{
+					"name": "classes",
+					"type": "GanttClasses",
+					"required": false,
+					"default": null,
+					"description": "The class names of the elements in the chart, one key for each. A change of one key changes only\nits elements."
 				},
 				{
 					"name": "children",
@@ -293,67 +286,11 @@
 					"description": "The header of the names. The default is the word for a task."
 				},
 				{
-					"name": "headerClass",
-					"type": "string",
+					"name": "nowLabel",
+					"type": "boolean | Snippet<[string]>",
 					"required": false,
-					"default": null,
-					"description": "The class names of the box that stays at the top."
-				},
-				{
-					"name": "groupClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of a unit of the row at the top, such as a month."
-				},
-				{
-					"name": "unitClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of a unit of the scale, such as a day."
-				},
-				{
-					"name": "labelHeaderClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of the header of the names."
-				},
-				{
-					"name": "rowClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of a row."
-				},
-				{
-					"name": "labelClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of the name of a row."
-				},
-				{
-					"name": "columnClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of a column behind the bars."
-				},
-				{
-					"name": "linkClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of a line between two tasks."
-				},
-				{
-					"name": "nowClass",
-					"type": "string",
-					"required": false,
-					"default": null,
-					"description": "The class names of the line of the current time."
+					"default": "false",
+					"description": "Shows the current time on the time scale: the time with the `hour` scale, and the date with the\nothers. Give a snippet for your own content."
 				},
 				{
 					"name": "class",
@@ -428,6 +365,10 @@
 					"description": "Identifies the line of the current time."
 				},
 				{
+					"name": "data-gantt-now-label",
+					"description": "Identifies the label of the current time, with `nowLabel`."
+				},
+				{
 					"name": "data-gantt-row",
 					"description": "A row, with its id."
 				},
@@ -491,6 +432,10 @@
 				{
 					"name": "data-dragging",
 					"description": "Present on the bar that the user moves or resizes."
+				},
+				{
+					"name": "data-dropped",
+					"description": "Present after a drop at a new place, until the animations of the bar end."
 				},
 				{
 					"name": "data-editable",

@@ -11,6 +11,7 @@ export { default as GanttToggle } from './toggle/gantt-toggle.svelte';
 export type {
 	GanttBarProps,
 	GanttChartProps,
+	GanttClasses,
 	GanttDependency,
 	GanttDependencyType,
 	GanttItem,

@@ -11,13 +11,23 @@ export const TASK = {
 	it: 'Attività'
 } satisfies LocalizedTable;
 
-export const TIMELINE = {
-	en: 'Timeline',
-	es: 'Línea de tiempo',
-	pt: 'Linha do tempo',
-	fr: 'Chronologie',
-	de: 'Zeitachse',
-	it: 'Linea temporale'
+export const CHART = {
+	en: 'Gantt chart',
+	es: 'Diagrama de Gantt',
+	pt: 'Gráfico de Gantt',
+	fr: 'Diagramme de Gantt',
+	de: 'Gantt-Diagramm',
+	it: 'Diagramma di Gantt'
+} satisfies LocalizedTable;
+
+/** The name of the column with the bars. */
+export const DATES = {
+	en: 'Dates',
+	es: 'Fechas',
+	pt: 'Datas',
+	fr: 'Dates',
+	de: 'Termine',
+	it: 'Date'
 } satisfies LocalizedTable;
 
 export const ZOOM_IN = {

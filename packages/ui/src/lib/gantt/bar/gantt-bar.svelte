@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '../../utils/cn.js';
 	import { useGanttContext } from '../root/context.js';
 	import type { GanttBarProps } from '../types.js';
 
@@ -9,6 +10,7 @@
 	let { item, children, class: className = '', style = '', ...restProps }: GanttBarProps = $props();
 
 	const gantt = useGanttContext('Gantt.Bar');
+	const { classes } = gantt;
 
 	const id = $derived(item.task.id);
 	const pending = $derived(gantt.pending.has(id));
@@ -35,7 +37,7 @@
 	aria-label={item.preview ? undefined : item.label}
 	aria-hidden={item.preview ? 'true' : undefined}
 	aria-describedby={editable && !item.preview ? gantt.instructionsId : undefined}
-	class={className}
+	class={cn(classes.bar, className)}
 	style="box-sizing:border-box;{placement}{style}"
 	data-gantt-bar="true"
 	data-task-id={id}
@@ -45,6 +47,7 @@
 	data-preview={item.preview ? 'true' : undefined}
 	data-invalid={item.preview && gantt.draft?.valid === false ? 'true' : undefined}
 	data-dragging={dragging ? 'true' : undefined}
+	data-dropped={!item.preview && gantt.dropped.has(id) ? 'true' : undefined}
 	data-pending={pending ? 'true' : undefined}
 	data-disabled={item.task.disabled ? 'true' : undefined}
 	data-editable={editable ? 'true' : undefined}
@@ -52,10 +55,15 @@
 	{#if children}
 		{@render children()}
 	{:else if !item.milestone}
-		<span data-gantt-bar-title>{item.task.title}</span>
+		<span class={classes.title} data-gantt-bar-title>{item.task.title}</span>
 	{/if}
 	{#if editable && !item.preview && !item.milestone}
-		<span data-gantt-resize="start" style="{handle}inset-inline-start:0;"></span>
-		<span data-gantt-resize="end" style="{handle}inset-inline-end:0;"></span>
+		<span
+			class={classes.resizeHandle}
+			data-gantt-resize="start"
+			style="{handle}inset-inline-start:0;"
+		></span>
+		<span class={classes.resizeHandle} data-gantt-resize="end" style="{handle}inset-inline-end:0;"
+		></span>
 	{/if}
 </div>

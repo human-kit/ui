@@ -99,6 +99,40 @@ export type GanttPressDetails = {
 	nativeEvent: Event;
 };
 
+/** The class names of the elements that the chart makes, one key for each. */
+export type GanttClasses = {
+	/** Each bar, together with the class of `Gantt.Bar`. */
+	bar?: string;
+	/** The title in a bar without your own content. */
+	title?: string;
+	/** The two edges that resize a bar. */
+	resizeHandle?: string;
+	/** The box that stays at the top of the chart. Give it a background. */
+	header?: string;
+	/** The header of the names. Give it a background. */
+	labelHeader?: string;
+	/** The time scale, with all of its units. */
+	axis?: string;
+	/** A unit of the row at the top, such as a month. */
+	columnGroup?: string;
+	/** A unit of the scale, such as a day. */
+	columnHeader?: string;
+	/** A row. */
+	row?: string;
+	/** The name of a row. It stays at the side. Give it a background. */
+	label?: string;
+	/** The icon of each group, together with the class of `Gantt.Toggle`. */
+	toggle?: string;
+	/** A column behind the bars. */
+	column?: string;
+	/** A line between two tasks. */
+	link?: string;
+	/** The line of the current time. */
+	now?: string;
+	/** The label of the current time, with `nowLabel` of the chart. */
+	nowLabel?: string;
+};
+
 export type GanttRootProps<T extends GanttTask = GanttTask, R extends GanttRow = GanttRow> = Omit<
 	HTMLAttributes<HTMLDivElement>,
 	'children'
@@ -111,8 +145,8 @@ export type GanttRootProps<T extends GanttTask = GanttTask, R extends GanttRow =
 	 */
 	controlledTasks?: boolean;
 	/**
-	 * The rows, for a timeline with many tasks in one row, such as the bookings of a room. The
-	 * `rowId` of a task gives its row. Without this prop, each task has its own row.
+	 * The rows, for many tasks in one row, such as the bookings of a room. The `rowId` of a task
+	 * gives its row. Without this prop, each task has its own row.
 	 */
 	rows?: R[];
 	/** The lines between the tasks. */
@@ -152,16 +186,6 @@ export type GanttRootProps<T extends GanttTask = GanttTask, R extends GanttRow =
 	 * day with the others. A task of full days always goes by days.
 	 */
 	snapMinutes?: number;
-	/**
-	 * The height of a row, in pixels. A row with tasks at the same time takes more of them.
-	 * @default 40
-	 */
-	rowHeight?: number;
-	/**
-	 * The height of a bar, in pixels.
-	 * @default 24
-	 */
-	barHeight?: number;
 	/** Says whether a place is good, for each step of a drag. Return `false` for a bad place. */
 	canChange?: (change: GanttTaskChange<T>) => boolean;
 	/** Called for a move or a resize. Return `false`, or a promise of it, to refuse the change. */
@@ -173,6 +197,11 @@ export type GanttRootProps<T extends GanttTask = GanttTask, R extends GanttRow =
 	 * @default false
 	 */
 	readonly?: boolean;
+	/**
+	 * The class names of the elements in the chart, one key for each. A change of one key changes only
+	 * its elements.
+	 */
+	classes?: GanttClasses;
 	/** The buttons and the chart, with your own markup around them. */
 	children?: Snippet;
 	/** The CSS class names of the root. */
@@ -191,24 +220,12 @@ export type GanttChartProps<T extends GanttTask = GanttTask, R extends GanttRow 
 	label?: Snippet<[GanttRowItem<T, R>]>;
 	/** The header of the names. The default is the word for a task. */
 	labelHeader?: Snippet;
-	/** The class names of the box that stays at the top. */
-	headerClass?: string;
-	/** The class names of a unit of the row at the top, such as a month. */
-	groupClass?: string;
-	/** The class names of a unit of the scale, such as a day. */
-	unitClass?: string;
-	/** The class names of the header of the names. */
-	labelHeaderClass?: string;
-	/** The class names of a row. */
-	rowClass?: string;
-	/** The class names of the name of a row. */
-	labelClass?: string;
-	/** The class names of a column behind the bars. */
-	columnClass?: string;
-	/** The class names of a line between two tasks. */
-	linkClass?: string;
-	/** The class names of the line of the current time. */
-	nowClass?: string;
+	/**
+	 * Shows the current time on the time scale: the time with the `hour` scale, and the date with the
+	 * others. Give a snippet for your own content.
+	 * @default false
+	 */
+	nowLabel?: boolean | Snippet<[string]>;
 	/** The CSS class names of the chart. */
 	class?: string;
 	/** The element of the chart. It scrolls. You can bind it. */

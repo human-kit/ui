@@ -7,6 +7,8 @@ import {
 	SORTABLE_PICKED_UP,
 	localize
 } from '../../internal/localized-strings.js';
+import { classNames } from '../../internal/timeline/class-names.svelte.js';
+import { Dropped } from '../../internal/timeline/dropped.svelte.js';
 import { isSamePlace, placementOf, type Entry } from '../../internal/timeline/entries.js';
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
@@ -24,6 +26,7 @@ import {
 } from '../../internal/timeline/zoned-time.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
 import type {
+	GanttClasses,
 	GanttItem,
 	GanttKey,
 	GanttReason,
@@ -49,7 +52,29 @@ import {
 } from './model.js';
 import { DEPENDS_ON, MILESTONE } from './strings.js';
 
-type Props = Required<Pick<GanttRootProps, 'scale' | 'rowHeight' | 'barHeight' | 'readonly'>> &
+const CLASS_KEYS = [
+	'bar',
+	'title',
+	'resizeHandle',
+	'header',
+	'labelHeader',
+	'axis',
+	'columnGroup',
+	'columnHeader',
+	'row',
+	'label',
+	'toggle',
+	'column',
+	'link',
+	'now',
+	'nowLabel'
+] as const satisfies (keyof GanttClasses)[];
+
+/** The sizes are in CSS, thus a server and a media query can use them. */
+export const ROW_HEIGHT = 'var(--gantt-row-height,2.5rem)';
+export const BAR_HEIGHT = 'var(--gantt-bar-height,1.5rem)';
+
+type Props = Required<Pick<GanttRootProps, 'scale' | 'readonly'>> &
 	GanttRootProps & { locale: string };
 
 type Setters = {
@@ -93,10 +118,15 @@ export class GanttState {
 	now: number | undefined = $state.raw();
 	draft: Draft | null = $state.raw(null);
 	readonly pending = new PendingChanges<Entry<GanttTask>>();
+	readonly dropped = new Dropped();
+	readonly classes = classNames(CLASS_KEYS, () => this.props.classes);
 	active: Active | null = $state.raw(null);
 	surface: Surface | null = null;
 	rootElement: HTMLElement | null = null;
 	instructionsId = '';
+	/** The pixels of the two sizes. The chart reads them from the page when they change. */
+	rowHeight = $state.raw(40);
+	barHeight = $state.raw(24);
 	/** The width of the time on the screen. A server does not know it. */
 	viewportWidth = $state.raw(1000);
 	/**
@@ -238,13 +268,12 @@ export class GanttState {
 				const bar = barOf(task, timeZone);
 				return entry ? { ...bar, entry, ...sidesOf(entry, timeZone) } : bar;
 			},
-			milestoneLength: this.props.rows ? this.props.barHeight * this.msPerPixel : 0,
+			milestoneLength: this.props.rows ? this.barHeight * this.msPerPixel : 0,
 			timeZone
 		});
 	});
 
 	readonly rows = $derived.by(() => this.layout.rows);
-	readonly height = $derived.by(() => this.layout.lines * this.props.rowHeight);
 
 	readonly #tasksById = $derived.by(
 		() => new Map((this.props.tasks ?? []).map((task) => [task.id, task]))
@@ -322,6 +351,15 @@ export class GanttState {
 		return this.#hourFormat.format(instant);
 	}
 
+	/** The current time on the time scale. A date is enough when a unit is a day or more. */
+	readonly nowText = $derived.by(() => {
+		const options: Intl.DateTimeFormatOptions =
+			this.props.scale === 'hour' ? { timeStyle: 'short' } : { month: 'short', day: 'numeric' };
+		return getDateTimeFormat(this.props.locale, { ...options, timeZone: this.timeZone }).format(
+			this.now
+		);
+	});
+
 	timeText({ allDay, startDay, endDay, from, to }: Entry<unknown>, milestone = false) {
 		if (allDay) {
 			return this.#dayFormat.formatRange(
@@ -345,7 +383,6 @@ export class GanttState {
 
 	itemOf(bar: Bar, lane: number, preview = false): GanttItem {
 		const { entry, milestone, summary, progress } = bar;
-		const { rowHeight, barHeight } = this.props;
 		const task = this.taskOf(entry.event!.id);
 		const before = this.#dependenciesOf.get(task.id)?.flatMap((id) => {
 			const known = this.#tasksById.get(id);
@@ -353,6 +390,9 @@ export class GanttState {
 		});
 		const timeText = this.timeText(entry, milestone);
 		const { left, right } = this.boxOf(bar);
+		const sides = milestone
+			? `inset-inline-start:calc(${(left + right) / 2}px - ${BAR_HEIGHT} / 2);width:${BAR_HEIGHT};`
+			: `inset-inline-start:${left}px;width:${right - left}px;`;
 		return {
 			task,
 			timeText,
@@ -370,8 +410,8 @@ export class GanttState {
 			progress,
 			preview,
 			style:
-				`position:absolute;inset-inline-start:${left}px;width:${right - left}px;` +
-				`top:${lane * rowHeight + (rowHeight - barHeight) / 2}px;height:${barHeight}px;`
+				`position:absolute;${sides}height:${BAR_HEIGHT};` +
+				`top:calc(${ROW_HEIGHT} * ${lane + 0.5} - ${BAR_HEIGHT} / 2);`
 		};
 	}
 
@@ -380,7 +420,7 @@ export class GanttState {
 		const left = this.x(start);
 		const right = this.x(end);
 		if (!milestone) return { left, right: Math.max(right, left + 4) };
-		const half = this.props.barHeight / 2;
+		const half = this.barHeight / 2;
 		return { left: (left + right) / 2 - half, right: (left + right) / 2 + half };
 	}
 
@@ -452,6 +492,7 @@ export class GanttState {
 		const stop = this.#stopDrag;
 		this.#stopDrag = undefined;
 		stop?.();
+		this.dropped.clear();
 		if (this.draft) this.#kept = this.range;
 		this.draft = null;
 	}
@@ -477,8 +518,12 @@ export class GanttState {
 		if (!isSamePlace(source.entry, entry)) {
 			const change = this.#changeOf(draft);
 			const answer = this.pending.settle(id, entry, this.props.onTaskChange?.(change));
+			if (answer) void this.dropped.mark(id, this.rootElement);
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
-			if (!accepted) return this.announce(this.text(REFUSED, { item }));
+			if (!accepted) {
+				this.dropped.clear();
+				return this.announce(this.text(REFUSED, { item }));
+			}
 			if (!this.props.controlledTasks) this.#write(id, change);
 			if (this.active?.task === id && entry.resourceId !== undefined) {
 				this.active = { row: entry.resourceId, task: id };
@@ -526,6 +571,7 @@ export class GanttState {
 	pickUp(bar: Bar, isRtl: boolean) {
 		const { entry } = bar;
 		const item = this.titleOf(entry.event!);
+		this.dropped.clear();
 		this.#aim({ kind: 'move', reason: 'keyboard', source: bar, entry });
 		this.announce(this.text(SORTABLE_PICKED_UP, { item }));
 		const focusBack = () => tick().then(() => this.surface?.focus());
@@ -590,7 +636,7 @@ export class GanttState {
 	}
 
 	rowAt(y: number) {
-		return this.rows.length ? rowAtLine(this.rows, y / this.props.rowHeight) : -1;
+		return this.rows.length ? rowAtLine(this.rows, y / this.rowHeight) : -1;
 	}
 
 	/** The dates of an instant, for the name of a column. */

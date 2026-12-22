@@ -1,7 +1,7 @@
 import { tick } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { GanttTask, GanttTaskChange } from '../types.js';
 import GanttTest from './gantt-test.svelte';
 
@@ -29,7 +29,6 @@ const rows = () =>
 	);
 const live = () =>
 	Array.from(document.querySelectorAll('[aria-live]'), (node) => node.textContent).join('|');
-const px = (value: string) => Number.parseFloat(value);
 
 const task = (id: number | string, start: string, end = start, more: Partial<GanttTask> = {}) => ({
 	id,
@@ -477,7 +476,8 @@ describe('Gantt with rows', () => {
 		await ready();
 		expect(rows()).toEqual(['r1', 'r2']);
 		expect(row('r1').offsetHeight).toBe(80);
-		expect(px(bar(2).style.top) - px(bar(1).style.top)).toBe(40);
+		const [first, second] = [bar(1), bar(2)].map((node) => node.getBoundingClientRect().top);
+		expect(second - first).toBeCloseTo(40, 0);
 	});
 
 	it('moves a task to a different row with the pointer', async () => {
@@ -680,5 +680,187 @@ describe('Gantt life', () => {
 		window.dispatchEvent(pointer('pointerup', 0, 0));
 		expect(onTaskChange).not.toHaveBeenCalled();
 		expect(document.querySelector('[data-gantt-root]')).toBeNull();
+	});
+});
+
+describe('Gantt sizes in CSS', () => {
+	const sizes = (row: string, height: string) => ({
+		style:
+			'height:400px;--gantt-label-width:200px;' +
+			`--gantt-row-height:${row};--gantt-bar-height:${height}`
+	});
+	const many = Array.from({ length: 5000 }, (_, id) => task(id, '2026-03-02', '2026-03-04'));
+	/** The row at the top of the screen, under the header. */
+	const topRow = () => {
+		const box = get('chart').getBoundingClientRect();
+		const header = document.querySelector<HTMLElement>('[data-gantt-header]')!.offsetHeight;
+		return document
+			.elementFromPoint(box.left + 10, box.top + header + 2)
+			?.closest('[data-gantt-row]')
+			?.getAttribute('data-gantt-row');
+	};
+	const frames = () => new Promise((resolve) => setTimeout(resolve, 80));
+
+	it('puts the bars and the rows by your sizes', async () => {
+		show({ tasks: TASKS, chart: sizes('2rem', '10px') });
+		await ready();
+		expect(row(2).offsetHeight).toBe(32);
+		const box = row(2).getBoundingClientRect();
+		expect(box.top - row('a').getBoundingClientRect().top).toBeCloseTo(64, 0);
+		const inner = bar(2).getBoundingClientRect();
+		expect(inner.height).toBeCloseTo(10, 0);
+		expect(inner.top - box.top).toBeCloseTo(11, 0);
+		const [point, unit] = [bar(3), '[data-gantt-unit="2026-03-09"]'].map((node) =>
+			(typeof node === 'string' ? document.querySelector(node)! : node).getBoundingClientRect()
+		);
+		expect(point.width).toBeCloseTo(10, 0);
+		expect(point.left + 5).toBeCloseTo(unit.left + unit.width / 2, 0);
+	});
+
+	it('takes a size for one bar', async () => {
+		show({ tasks: TASKS, custom: true });
+		await ready();
+		const before = bar(1).getBoundingClientRect();
+		bar(1).style.setProperty('--gantt-bar-height', '10px');
+		const after = bar(1).getBoundingClientRect();
+		expect(after.height).toBe(10);
+		expect(after.top + after.height / 2).toBeCloseTo(before.top + before.height / 2, 0);
+	});
+
+	it.each([
+		['before the page tells the new scroll', false],
+		['after it', true]
+	])('keeps the row at the top when the density changes, %s', async (_, first) => {
+		show({ tasks: many });
+		await ready();
+		const chart = get('chart');
+		chart.scrollTop = 40 * 3000;
+		await expect.poll(topRow).toBe('3000');
+		for (const height of [20, 64, 33.5]) {
+			chart.style.setProperty('--gantt-row-height', `${height}px`);
+			if (first) {
+				// A script that reads the layout: the page cuts the scroll at its new end.
+				void chart.scrollHeight;
+				chart.dispatchEvent(new Event('scroll'));
+			}
+			await frames();
+			expect(topRow()).toBe('3000');
+			expect(row(3000).getBoundingClientRect().height).toBeCloseTo(height, 0);
+			// The rows go to the end of the screen.
+			expect(row(3000 + Math.floor(330 / height))).toBeTruthy();
+		}
+	});
+
+	it('follows a media query', async () => {
+		const sheet = document.createElement('style');
+		sheet.textContent =
+			':root{--gantt-row-height:30px}@media (min-width:900px){:root{--gantt-row-height:50px}}';
+		document.head.append(sheet);
+		await page.viewport(600, 700);
+		try {
+			show({ tasks: many });
+			await ready();
+			get('chart').scrollTop = 30 * 1000;
+			await expect.poll(topRow).toBe('1000');
+			await page.viewport(1000, 700);
+			await expect.poll(() => row(1000)?.offsetHeight).toBe(50);
+			await expect.poll(topRow).toBe('1000');
+		} finally {
+			sheet.remove();
+			await page.viewport(414, 896);
+		}
+	});
+
+	it('reads no layout during a scroll', async () => {
+		show({ tasks: many });
+		await ready();
+		await frames();
+		const spies = [
+			vi.spyOn(window, 'getComputedStyle'),
+			vi.spyOn(Element.prototype, 'getBoundingClientRect'),
+			vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get'),
+			vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get'),
+			vi.spyOn(Element.prototype, 'clientHeight', 'get')
+		];
+		get('chart').scrollTop = 4000;
+		await frames();
+		const calls = spies.map((spy) => spy.mock.calls.length);
+		spies.forEach((spy) => spy.mockRestore());
+		expect(calls).toEqual([0, 0, 0, 0, 0]);
+		expect(topRow()).toBe('100');
+	});
+
+	it('draws a line from the middle of a bar to the middle of the other', async () => {
+		show({
+			tasks: TASKS,
+			dependencies: [{ from: 1, to: 2 }],
+			chart: sizes('56px', '14px')
+		});
+		await ready();
+		await frames();
+		const path = document.querySelector<SVGPathElement>('[data-gantt-link]')!;
+		const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM()!);
+		const box = bar(1).getBoundingClientRect();
+		expect(start.y).toBeCloseTo(box.top + box.height / 2, 0);
+		expect(start.x).toBeCloseTo(box.right, 0);
+	});
+
+	it('finds the row under the pointer', async () => {
+		const onTaskChange = vi.fn();
+		show({
+			tasks: [task(1, '2026-03-02', '2026-03-03', { rowId: 'x' })],
+			rows: [{ id: 'x' }, { id: 'y' }, { id: 'z' }],
+			chart: sizes('24px', '16px'),
+			onTaskChange
+		});
+		await ready();
+		await frames();
+		drag(bar(1), 0, 48);
+		expect(onTaskChange.mock.calls[0][0]).toMatchObject({ rowId: 'z' });
+	});
+});
+
+describe('Gantt: the mark of a drop', () => {
+	const styles = document.createElement('style');
+	styles.textContent =
+		'@keyframes land{from{opacity:0}}[data-dropped]{animation:land 300ms linear paused}';
+	const dropped = () => document.querySelectorAll('[data-dropped]').length;
+	const finish = () => document.getAnimations().forEach((animation) => animation.finish());
+
+	beforeEach(() => document.head.append(styles));
+	afterEach(() => styles.remove());
+
+	it('stays on the bar until its animation ends', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		drag(bar(1), 85);
+		await expect.poll(() => bar(1).dataset.dropped).toBe('true');
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		expect(dropped()).toBe(1);
+		finish();
+		await expect.poll(dropped).toBe(0);
+	});
+
+	it('is for a drop with the keyboard too, and goes at the next pick up', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard(' {ArrowRight} ');
+		await expect.poll(dropped).toBe(1);
+		await userEvent.keyboard(' ');
+		await expect.poll(dropped).toBe(0);
+		await userEvent.keyboard('{Escape}');
+	});
+
+	it.each([
+		['refused', { onTaskChange: () => false }, 85],
+		['on a bad place', { canChange: () => false }, 85],
+		['at the same place', {}, 6]
+	])('does not come for a drop that is %s', async (_, props, x) => {
+		show({ tasks: TASKS, ...props });
+		await ready();
+		drag(bar(1), x);
+		await tick();
+		expect(dropped()).toBe(0);
 	});
 });

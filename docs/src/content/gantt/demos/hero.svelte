@@ -70,9 +70,19 @@
 	unitWidth={scale === 'day' ? 28 : undefined}
 	{dependencies}
 	timeZone="UTC"
-	rowHeight={36}
-	barHeight={22}
-	class="w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
+	classes={{
+		header: `border-b text-xs text-neutral-500 ${surface} ${line}`,
+		labelHeader: `flex items-end border-e px-3 pb-1.5 ${surface} ${line}`,
+		columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,
+		columnHeader: `border-s pt-1 text-center data-today:font-semibold data-today:text-blue-600 ${line}`,
+		row: 'border-b border-neutral-100 dark:border-neutral-900',
+		label: `border-e px-1.5 outline-none data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
+		column:
+			'border-s border-neutral-100 data-weekend:bg-neutral-50 dark:border-neutral-900 dark:data-weekend:bg-neutral-900/50',
+		link: 'text-neutral-400 data-broken:text-red-600 dark:text-neutral-500',
+		now: 'w-px bg-red-600'
+	}}
+	class="[--gantt-row-height:2.25rem] [--gantt-bar-height:1.375rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
 >
 	<div class="flex items-center gap-1 border-b p-2 {line}">
 		<Gantt.TriggerZoomOut class={button} />
@@ -80,18 +90,7 @@
 		<span class="ms-auto px-2 text-neutral-500 capitalize">{scale}</span>
 	</div>
 
-	<Gantt.Chart
-		class="h-96 [--gantt-label-width:8rem] sm:[--gantt-label-width:11rem]"
-		headerClass="border-b text-xs text-neutral-500 {surface} {line}"
-		labelHeaderClass="flex items-end border-e px-3 pb-1.5 {surface} {line}"
-		groupClass="border-s px-2 pt-1.5 font-medium {line}"
-		unitClass="border-s pt-1 text-center data-today:font-semibold data-today:text-blue-600 {line}"
-		rowClass="border-b border-neutral-100 dark:border-neutral-900"
-		labelClass="border-e px-1.5 outline-none data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset {surface} {line}"
-		columnClass="border-s border-neutral-100 data-weekend:bg-neutral-50 dark:border-neutral-900 dark:data-weekend:bg-neutral-900/50"
-		linkClass="text-neutral-400 data-broken:text-red-600 dark:text-neutral-500"
-		nowClass="w-px bg-red-600"
-	>
+	<Gantt.Chart class="h-96 [--gantt-label-width:8rem] sm:[--gantt-label-width:11rem]">
 		{#snippet bar(item)}
 			<Gantt.Bar
 				{item}

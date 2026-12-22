@@ -19,8 +19,8 @@
 		type Row,
 		type Tick
 	} from '../root/model.js';
-	import type { Active } from '../root/state.svelte.js';
-	import { QUARTER, TASK, TIMELINE } from '../root/strings.js';
+	import { ROW_HEIGHT, BAR_HEIGHT, type Active } from '../root/state.svelte.js';
+	import { CHART, DATES, QUARTER, TASK } from '../root/strings.js';
 	import GanttToggle from '../toggle/gantt-toggle.svelte';
 	import type {
 		GanttChartProps,
@@ -42,15 +42,7 @@
 		bar: barSnippet,
 		label,
 		labelHeader,
-		headerClass,
-		groupClass,
-		unitClass,
-		labelHeaderClass,
-		rowClass,
-		labelClass,
-		columnClass,
-		linkClass,
-		nowClass,
+		nowLabel = false,
 		class: className = '',
 		style = '',
 		element = $bindable<HTMLDivElement | null>(null),
@@ -58,6 +50,7 @@
 	}: GanttChartProps<T, R> = $props();
 
 	const gantt = useGanttContext('Gantt.Chart');
+	const { classes } = gantt;
 
 	const OVERSCAN = 4;
 	const LABEL = 'var(--gantt-label-width,14rem)';
@@ -67,16 +60,19 @@
 	let headerRef: HTMLElement | null = $state(null);
 	let cornerRef: HTMLElement | null = $state(null);
 	let bodyRef: HTMLElement | null = $state(null);
+	let sizeRef: HTMLElement | null = $state(null);
 
 	let scrollLeft = $state.raw(0);
 	let scrollTop = $state.raw(0);
 	let viewportHeight = $state.raw(600);
 	let labelWidth = $state.raw(0);
+	let headerHeight = $state.raw(0);
 	let rtl = $state.raw(false);
 
 	// --- The window ---------------------------------------------------------------------------
 
-	const rowHeight = $derived(gantt.props.rowHeight);
+	const rowHeight = $derived(gantt.rowHeight);
+	const linesOf = (lines: number) => `calc(${ROW_HEIGHT} * ${lines})`;
 
 	// The window of the time goes in steps, thus most scrolls draw nothing again.
 	const step = $derived(Math.max(200, Math.ceil(gantt.viewportWidth / 2)));
@@ -127,6 +123,8 @@
 
 	// --- The time scale -----------------------------------------------------------------------
 
+	const scaleHeight = $derived(`calc(${TIER} * ${gantt.level.group ? 2 : 1})`);
+
 	const ticksOf = (unit: GanttScale) =>
 		ticksBetween(gantt.instantAt(left), gantt.instantAt(right), unit, gantt.calendar);
 	const units = $derived(ticksOf(gantt.props.scale));
@@ -136,6 +134,11 @@
 		`position:absolute;inset-inline-start:${gantt.x(start)}px;` +
 		`width:${gantt.x(end) - gantt.x(start)}px;box-sizing:border-box;`;
 
+	const nowX = $derived(
+		gantt.now !== undefined && gantt.now >= gantt.range.start && gantt.now <= gantt.range.end
+			? gantt.x(gantt.now)
+			: undefined
+	);
 	const hasNow = (unit: Tick) =>
 		gantt.now !== undefined && gantt.now >= unit.start && gantt.now < unit.end;
 	const isWeekend = (unit: Tick) =>
@@ -186,9 +189,9 @@
 		return !gantt.props.rows && row.bars[0] ? endAt(row, row.bars[0], 0, row.id) : null;
 	}
 
-	const top = $derived((gantt.rows[first]?.top ?? 0) * rowHeight);
-	const bottom = $derived(
-		gantt.rows.length ? (gantt.rows[last].top + gantt.rows[last].lines) * rowHeight : 0
+	const topLine = $derived(gantt.rows[first]?.top ?? 0);
+	const lineCount = $derived(
+		gantt.rows.length ? gantt.rows[last].top + gantt.rows[last].lines - topLine : 0
 	);
 
 	const links = $derived.by(() => {
@@ -206,7 +209,7 @@
 			const move = ({ left: x1, right: x2, y }: typeof start) => ({
 				left: x1 - left,
 				right: x2 - left,
-				y: y - top
+				y: y - topLine * rowHeight
 			});
 			shown.push({
 				key: `${typeof from}:${from}|${typeof to}:${to}|${type}`,
@@ -223,11 +226,14 @@
 
 	/** The instant in the middle of the screen. It stays there when the zoom or the dates change. */
 	let middle: number | undefined;
+	/** The scroll before the last one. */
+	let topBefore = 0;
 
 	function readScroll() {
 		if (!scroller) return;
 		// The scroll of a page from right to left is negative.
 		scrollLeft = Math.abs(scroller.scrollLeft);
+		if (scroller.scrollTop !== scrollTop) topBefore = scrollTop;
 		scrollTop = scroller.scrollTop;
 		if (middle !== undefined) middle = gantt.instantAt(scrollLeft + gantt.viewportWidth / 2);
 	}
@@ -240,18 +246,35 @@
 
 	$effect(() => {
 		element = scroller;
-		if (!scroller || !cornerRef || !headerRef) return;
-		const [box, corner, header] = [scroller, cornerRef, headerRef];
+		if (!scroller || !cornerRef || !headerRef || !sizeRef) return;
+		const [box, corner, header, size] = [scroller, cornerRef, headerRef, sizeRef];
 		const measure = () => {
 			rtl = isRtl(box);
 			labelWidth = corner.offsetWidth;
 			gantt.viewportWidth = Math.max(1, box.clientWidth - labelWidth);
-			viewportHeight = Math.max(1, box.clientHeight - header.offsetHeight);
+			headerHeight = header.offsetHeight;
+			viewportHeight = Math.max(1, box.clientHeight - headerHeight);
+			// The style, and not the box: a transform on the page does not change it.
+			const { width, height } = getComputedStyle(size);
+			gantt.barHeight = Number.parseFloat(width) || gantt.barHeight;
+			const next = Number.parseFloat(height) || gantt.rowHeight;
+			if (next === gantt.rowHeight) return;
+			// The row at the top stays there. The observer runs before the page shows the new height.
+			// With lower rows, the page can end above it, and the scroll of that can come first.
+			const cut =
+				topBefore > scrollTop &&
+				box.scrollTop === scrollTop &&
+				scrollTop + box.clientHeight >= box.scrollHeight - 1;
+			const line = (cut ? topBefore : scrollTop) / gantt.rowHeight;
+			gantt.rowHeight = next;
+			if (line) scrollTop = box.scrollTop = line * next;
 		};
 		untrack(measure);
 		const observer = new ResizeObserver(measure);
 		observer.observe(box);
 		observer.observe(corner);
+		observer.observe(header);
+		observer.observe(size);
 		return () => observer.disconnect();
 	});
 
@@ -461,7 +484,7 @@
 </script>
 
 <div
-	aria-label={gantt.text(TIMELINE)}
+	aria-label={gantt.text(CHART)}
 	{...restProps}
 	bind:this={scroller}
 	role="treegrid"
@@ -469,7 +492,9 @@
 	aria-rowcount={gantt.rows.length + 1}
 	aria-colcount={2}
 	class={className}
-	style="position:relative;overflow:auto;isolation:isolate;{style}"
+	style="position:relative;overflow:auto;isolation:isolate;--gantt-header-height:{headerHeight
+		? `${headerHeight}px`
+		: scaleHeight};{style}"
 	data-gantt-chart="true"
 	onscroll={(event) => {
 		restProps.onscroll?.(event);
@@ -500,14 +525,14 @@
 		bind:this={headerRef}
 		role="row"
 		aria-rowindex={1}
-		class={headerClass}
+		class={classes.header}
 		style="position:sticky;top:0;z-index:3;display:flex;width:calc({LABEL} + {gantt.width}px);"
 		data-gantt-header
 	>
 		<div
 			bind:this={cornerRef}
 			role="columnheader"
-			class={labelHeaderClass}
+			class={classes.labelHeader}
 			style="position:sticky;inset-inline-start:0;z-index:1;flex:none;width:{LABEL};box-sizing:border-box;"
 			data-gantt-label-header
 		>
@@ -515,14 +540,16 @@
 		</div>
 		<div
 			role="columnheader"
-			aria-label={gantt.text(TIMELINE)}
-			style="position:relative;flex:none;width:{gantt.width}px;height:calc({TIER} * {gantt.level
-				.group
-				? 2
-				: 1});"
+			aria-label={gantt.text(DATES)}
+			class={classes.axis}
+			style="position:relative;flex:none;width:{gantt.width}px;height:{scaleHeight};"
 		>
 			{#each groups as group (group.start)}
-				<div class={groupClass} style="{place(group)}top:0;height:{TIER};" data-gantt-group>
+				<div
+					class={classes.columnGroup}
+					style="{place(group)}top:0;height:{TIER};"
+					data-gantt-group
+				>
 					<!-- The name of a long unit stays on the screen. -->
 					<span style="position:sticky;inset-inline-start:calc({LABEL} + 0.5rem);"
 						>{groupText(group)}</span
@@ -531,7 +558,7 @@
 			{/each}
 			{#each units as unit (unit.start)}
 				<div
-					class={unitClass}
+					class={classes.columnHeader}
 					style="{place(unit)}bottom:0;height:{TIER};overflow:hidden;white-space:nowrap;"
 					data-gantt-unit={gantt.dateOf(unit.start)}
 					data-today={hasNow(unit) ? 'true' : undefined}
@@ -540,22 +567,41 @@
 					{unitText(unit)}
 				</div>
 			{/each}
+			{#if nowLabel && nowX !== undefined}
+				<div
+					aria-hidden="true"
+					class={classes.nowLabel}
+					style="position:absolute;bottom:0;inset-inline-start:{nowX}px;transform:translateX({rtl
+						? '50%'
+						: '-50%'});white-space:nowrap;"
+					data-gantt-now-label
+				>
+					{#if nowLabel === true}{gantt.nowText}{:else}{@render nowLabel(gantt.nowText)}{/if}
+				</div>
+			{/if}
 		</div>
 	</div>
 
 	<div
 		bind:this={bodyRef}
 		role="rowgroup"
-		style="position:relative;width:calc({LABEL} + {gantt.width}px);height:{gantt.height}px;"
+		style="position:relative;width:calc({LABEL} + {gantt.width}px);height:{linesOf(
+			gantt.layout.lines
+		)};"
 		data-gantt-body
 	>
 		<div
 			role="presentation"
 			style="position:absolute;inset-block:0;inset-inline-start:{LABEL};width:{gantt.width}px;pointer-events:none;"
 		>
+			<!-- The page turns the two CSS sizes into pixels here, and the chart reads them. -->
+			<div
+				bind:this={sizeRef}
+				style="position:absolute;visibility:hidden;width:{BAR_HEIGHT};height:{ROW_HEIGHT};"
+			></div>
 			{#each units as unit (unit.start)}
 				<div
-					class={columnClass}
+					class={classes.column}
 					style="{place(unit)}inset-block:0;"
 					data-gantt-column
 					data-today={hasNow(unit) ? 'true' : undefined}
@@ -572,9 +618,10 @@
 				aria-posinset={row.position}
 				aria-setsize={row.siblings}
 				aria-expanded={row.expandable ? row.expanded : undefined}
-				class={rowClass}
-				style="position:absolute;inset-inline:0;top:{row.top * rowHeight}px;height:{row.lines *
-					rowHeight}px;box-sizing:border-box;--gantt-level:{row.level - 1};"
+				class={classes.row}
+				style="position:absolute;inset-inline:0;top:{linesOf(row.top)};height:{linesOf(
+					row.lines
+				)};box-sizing:border-box;--gantt-level:{row.level - 1};"
 				data-gantt-row={row.id}
 				data-index={index}
 				data-expanded={row.expanded ? 'true' : undefined}
@@ -583,7 +630,7 @@
 				<div
 					role="rowheader"
 					tabindex={gantt.stop?.row === row.id && gantt.stop.task === null ? 0 : -1}
-					class={labelClass}
+					class={classes.label}
 					style="position:sticky;inset-inline-start:0;z-index:2;width:{LABEL};height:100%;box-sizing:border-box;"
 					data-gantt-label
 				>
@@ -591,7 +638,7 @@
 						{@render label(rowItem(row))}
 					{:else}
 						<span
-							style="display:flex;align-items:center;height:{rowHeight}px;padding-inline-start:calc(var(--gantt-level) * var(--gantt-indent,1rem));"
+							style="display:flex;align-items:center;height:{ROW_HEIGHT};padding-inline-start:calc(var(--gantt-level) * var(--gantt-indent,1rem));"
 						>
 							<GanttToggle row={rowItem(row)} />
 							<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
@@ -619,8 +666,11 @@
 			<svg
 				aria-hidden="true"
 				width={right - left}
-				height={bottom - top}
-				style="position:absolute;top:{top}px;inset-inline-start:calc({LABEL} + {left}px);pointer-events:none;overflow:hidden;{rtl
+				viewBox="0 0 {right - left} {lineCount * rowHeight}"
+				preserveAspectRatio="none"
+				style="position:absolute;top:{linesOf(topLine)};height:{linesOf(
+					lineCount
+				)};inset-inline-start:calc({LABEL} + {left}px);pointer-events:none;overflow:hidden;{rtl
 					? 'transform:scaleX(-1);'
 					: ''}"
 				data-gantt-links
@@ -630,7 +680,7 @@
 						d={link.path}
 						fill="none"
 						stroke="currentColor"
-						class={linkClass}
+						class={classes.link}
 						data-gantt-link
 						data-from={link.from}
 						data-to={link.to}
@@ -640,13 +690,11 @@
 			</svg>
 		{/if}
 
-		{#if gantt.now !== undefined && gantt.now >= gantt.range.start && gantt.now <= gantt.range.end}
+		{#if nowX !== undefined}
 			<div
 				aria-hidden="true"
-				class={nowClass}
-				style="position:absolute;inset-block:0;inset-inline-start:calc({LABEL} + {gantt.x(
-					gantt.now
-				)}px);z-index:1;pointer-events:none;"
+				class={classes.now}
+				style="position:absolute;inset-block:0;inset-inline-start:calc({LABEL} + {nowX}px);z-index:1;pointer-events:none;"
 				data-gantt-now
 			></div>
 		{/if}

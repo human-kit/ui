@@ -28,12 +28,11 @@
 		expandedKeys = $bindable(),
 		onExpandedKeysChange,
 		snapMinutes,
-		rowHeight = 40,
-		barHeight = 24,
 		canChange,
 		onTaskChange,
 		onTaskPress,
 		readonly = false,
+		classes,
 		children,
 		class: className = '',
 		element = $bindable<HTMLDivElement | null>(null),
@@ -88,12 +87,6 @@
 		get snapMinutes() {
 			return snapMinutes;
 		},
-		get rowHeight() {
-			return rowHeight;
-		},
-		get barHeight() {
-			return barHeight;
-		},
 		get canChange() {
 			return canChange;
 		},
@@ -105,6 +98,9 @@
 		},
 		get readonly() {
 			return readonly;
+		},
+		get classes() {
+			return classes;
 		},
 		get locale() {
 			return locale;

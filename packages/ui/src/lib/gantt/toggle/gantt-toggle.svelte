@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { cn } from '../../utils/cn.js';
+	import { useGanttContext } from '../root/context.js';
 	import type { GanttToggleProps } from '../types.js';
 
 	/**
@@ -12,12 +14,14 @@
 		style = '',
 		...restProps
 	}: GanttToggleProps = $props();
+
+	const { classes } = useGanttContext('Gantt.Toggle');
 </script>
 
 <span
 	{...restProps}
 	aria-hidden="true"
-	class={className}
+	class={cn(classes.toggle, className)}
 	style="flex:none;{row.expandable ? 'cursor:pointer;' : 'visibility:hidden;'}{style}"
 	data-gantt-toggle={row.expandable ? 'true' : undefined}
 	data-expanded={row.expanded ? 'true' : undefined}

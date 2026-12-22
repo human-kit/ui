@@ -7,8 +7,8 @@ description: An accessible Gantt chart and timeline for Svelte. Groups, mileston
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
 	import Hero from './demos/hero.svelte';
 	import heroSource from './demos/hero.svelte?highlight';
-	import Timeline from './demos/timeline.svelte';
-	import timelineSource from './demos/timeline.svelte?highlight';
+	import SharedRows from './demos/shared-rows.svelte';
+	import sharedRowsSource from './demos/shared-rows.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -89,13 +89,13 @@ A line to a task in a closed group goes to the bar of the group.
 - `start` and `end` set the dates of the chart. Without them, the dates come from the tasks, and the chart grows with a task that goes past them.
 - `defaultDate` sets the date at the side when the chart opens. The default is today when the tasks are around it.
 
-## Timeline
+## Shared rows
 
 Give `rows` to put many tasks in one row, such as the bookings of a room. `rowId` gives the row of a task. The user can also move a task to a different row.
 
 A row gets higher when its tasks are at the same time.
 
-<Demo source={timelineSource}><Timeline /></Demo>
+<Demo source={sharedRowsSource}><SharedRows /></Demo>
 
 ## Changes
 
@@ -120,18 +120,71 @@ The scale shows the real length of a day. A day with a clock change has 23 or 25
 
 ## Styling
 
-Each part is plain. The chart takes a class for each element in it, and you can also use the data attributes. `rowHeight` and `barHeight` are props in pixels, because the chart draws only the rows on the screen.
+Each part is plain. The root takes `classes`, an object with one key for each element that the chart makes. You can also use the data attributes.
 
-Give a background to `headerClass`, `labelHeaderClass` and `labelClass`. The bars go behind these elements.
+```svelte
+<Gantt.Root classes={{ header: 'bg-white', label: 'bg-white', now: 'w-px bg-red-500' }}>
+```
+
+| Key | Element |
+| --- | --- |
+| `bar` | Each bar, together with the class of `Gantt.Bar`. |
+| `title` | The title in a bar without your own content. |
+| `resizeHandle` | The two edges that resize a bar. |
+| `header` | The box that stays at the top of the chart. Give it a background. |
+| `labelHeader` | The header of the names. Give it a background. |
+| `axis` | The time scale, with all of its units. |
+| `columnGroup` | A unit of the row at the top, such as a month. |
+| `columnHeader` | A unit of the scale, such as a day. |
+| `row` | A row. |
+| `label` | The name of a row. It stays at the side. Give it a background. |
+| `toggle` | The icon of each group, together with the class of `Gantt.Toggle`. |
+| `column` | A column behind the bars. |
+| `link` | A line between two tasks. |
+| `now` | The line of the current time. |
+| `nowLabel` | The label of the current time, with `nowLabel` of the chart. |
+
+A change of one key changes only its elements. `bar` joins the class of `Gantt.Bar`, and `toggle` joins the class of `Gantt.Toggle`.
+
+These CSS variables set the sizes:
 
 | Variable              | Default   | Size                                              |
 | --------------------- | --------- | ------------------------------------------------- |
+| `--gantt-row-height` | `2.5rem` | The height of a row. A row with tasks at the same time takes more of them. |
+| `--gantt-bar-height` | `1.5rem` | The height of a bar. You can also set it on one bar. |
 | `--gantt-label-width` | `14rem`   | The width of the column of names.                 |
 | `--gantt-unit-height` | `1.75rem` | The height of one row of the time scale.          |
 | `--gantt-indent`      | `1rem`    | The space before a name for each level.           |
 | `--gantt-resize-size` | `0.5rem`  | The width of the edge that resizes a bar.         |
 
-The chart sets `--gantt-level` on each row, and `--gantt-progress` on each bar with progress.
+Set the two heights on the chart or around it, in a length such as `rem` or `px`. A media query or a density class can change them at any time. The row at the top of the screen stays in place, and the page of a server already has the correct sizes.
+
+```css
+.compact {
+	--gantt-row-height: 1.75rem;
+	--gantt-bar-height: 1.25rem;
+}
+```
+
+The chart sets these variables for your styles:
+
+- `--gantt-level` on each row.
+- `--gantt-progress` on each bar with progress.
+- `--gantt-header-height` on the chart: the height of the box that stays at the top. Use it for a line or a shadow below that box.
+
+### The current time
+
+Give `nowLabel` to the chart to show the current time on the time scale. It is a time with the `hour` scale, and a date with the others. Give a snippet for your own content.
+
+### The animation of a drop
+
+A bar that the user drops at a new place gets `data-dropped`. It keeps the attribute until its CSS animations end, thus you need no timer.
+
+```css
+[data-gantt-bar][data-dropped] {
+	animation: land 200ms ease-out;
+}
+```
 
 ## Usage guidelines
 
