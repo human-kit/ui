@@ -245,6 +245,25 @@ const PAGES = {
 			dataAttributes: []
 		}
 	],
+	'chart-violin': [
+		{
+			name: 'Violin',
+			type: 'ChartViolinProps',
+			file: 'violin/chart-violin.svelte',
+			description: 'A mark for violin plots. It makes one `<path>` per category.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `violin`.'],
+				['data-orientation', 'On the group of the mark: `vertical` or `horizontal`.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartViolinLabels',
+			type: 'ChartViolinLabels',
+			description: 'The names of the numbers in the name of a violin.',
+			dataAttributes: []
+		}
+	],
 	'chart-candlestick': [
 		{
 			name: 'Candlestick',
