@@ -1,4 +1,4 @@
-import type { ChartSeries, ChartValue } from '../root/context.js';
+import type { ChartMissing, ChartSeries, ChartSeriesList, ChartValue } from '../root/context.js';
 import { read, type Channel } from './channel.js';
 import { dev } from '../../internal/environment.js';
 
@@ -15,8 +15,8 @@ export function isValue(value: unknown): value is ChartValue {
 
 /**
  * The rows as series of points, in the order of their first appearance. A row without a valid x
- * or y value has no point: it is a gap in a line, and it takes no focus. Without a series channel,
- * all of the rows are one series with the name `fallback`.
+ * or y value has no point: it is a gap in a line, and it takes no focus. It goes in `missing`, for
+ * the data table. Without a series channel, all of the rows are one series with the name `fallback`.
  *
  * The `key` channel identifies a point across updates. Without it, the key is the row index. When
  * two points of a series have the same key, the points of that series use their row index as the
@@ -29,7 +29,8 @@ export function groupRows<T>(
 	series: Channel<T, string> | undefined,
 	fallback = '',
 	key?: Channel<T, ChartValue>
-): ChartSeries<T>[] {
+): ChartSeriesList<T> {
+	const missing: ChartMissing[] = [];
 	const out = new Map<string, ChartSeries<T>>();
 	// The series that have a row without a value after their last point.
 	const open = new Set<string>();
@@ -38,18 +39,19 @@ export function groupRows<T>(
 		const name = series ? String(read(series, datum, index) ?? '') : fallback;
 		const [xv, yv] = [read(x, datum, index), read(y, datum, index)];
 		let group = out.get(name);
-		if (!isValue(xv) || !isValue(yv)) {
-			if (group?.points.length) open.add(name);
-			return;
-		}
 		const point = {
 			datum,
 			index,
 			key: key ? (read(key, datum, index)?.valueOf() as string | number) : index,
 			series: name,
-			x: xv,
-			y: yv
+			x: xv as ChartValue,
+			y: yv as ChartValue
 		};
+		if (!isValue(xv) || !isValue(yv)) {
+			if (group) open.add(name);
+			missing.push(point);
+			return;
+		}
 		if (!group) out.set(name, (group = { name, points: [], breaks: [] }));
 		if (open.delete(name)) group.breaks.push(group.points.length);
 		group.points.push(point);
@@ -64,14 +66,14 @@ export function groupRows<T>(
 			for (const p of group.points) p.key = p.index;
 		}
 	}
-	return [...out.values()];
+	return Object.assign([...out.values()], { missing });
 }
 
 /**
  * The points of all of the series in the order of the data. A band scale has its categories in the
  * order of their first appearance, and that order must not change with the series.
  */
-export const inDataOrder = <T>(groups: ChartSeries<T>[]) =>
+export const inDataOrder = <P extends { index: number }>(groups: { points: P[] }[]) =>
 	groups.flatMap((s) => s.points).sort((a, b) => a.index - b.index);
 
 /** A key of a value for a stack: the same category, date or number gives the same key. */

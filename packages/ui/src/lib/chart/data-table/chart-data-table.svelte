@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { channelName } from '../internal/channel.js';
-	import { useChartContext, type ChartPoint } from '../root/context.js';
+	import { inDataOrder, isValue } from '../internal/series.js';
+	import { useChartContext, type ChartContext, type ChartPoint } from '../root/context.js';
 	import type { ChartDataTableProps } from '../types.js';
 
 	let {
@@ -13,82 +14,112 @@
 
 	const ctx = useChartContext('Chart.DataTable');
 
-	// The rows follow the axis of the categories: x, or y for a mark with horizontal bars.
-	const horizontal = $derived(ctx.marks[0]?.horizontal?.() ?? false);
-
-	type Cell = { text: string; point?: ChartPoint };
-	type Row = { header?: string; cells: Cell[]; point?: ChartPoint };
-
-	const formatX = (p: ChartPoint) => ctx.formatX(ctx.toX(p.x));
-	const formatY = (p: ChartPoint) => ctx.formatY(ctx.toY(p.y));
+	/** A point, or a row of the data without one. */
+	type Item = Pick<ChartPoint, 'index' | 'series'> & { x: unknown; y: unknown };
+	type Cell = { text?: string; point?: Item };
+	type Row = { header?: string; cells: Cell[]; point?: Item };
+	/** An axis: the header of its column, the field of a point, and the functions of its values. */
+	type Axis = [string, 'x' | 'y', ChartContext['toX'], ChartContext['formatX']];
 
 	const table = $derived.by(() => {
-		const xName = ctx.xLabel ?? channelName(ctx.x, 'x');
-		const yName = ctx.yLabel ?? channelName(ctx.y, 'y');
+		const { marks } = ctx;
+		const first = marks[0];
+		const axes: Axis[] = [
+			[ctx.xLabel ?? channelName(ctx.x, 'x'), 'x', ctx.toX, ctx.formatX],
+			[ctx.yLabel ?? channelName(ctx.y, 'y'), 'y', ctx.toY, ctx.formatY]
+		];
+		// The rows follow the axis of the categories: x, or y for a mark with horizontal bars.
+		if (first?.horizontal?.()) axes.reverse();
+		const [keys, values] = axes;
+		/** The key of a value and its text: a number, or the name of a category that no point has. */
+		const read = ([, field, toNumber, format]: Axis, item: Item): [(string | number)?, string?] => {
+			const value = item[field];
+			if (!isValue(value)) return [];
+			const n = toNumber(value);
+			const key = isNaN(n) ? (value as string) : n;
+			return [key, format(key)];
+		};
 
 		// A mark of single points, as the dot mark, makes one row per point, in the order of the
-		// keyboard. No column identifies a row, thus the rows have no header cell.
-		if (ctx.marks[0]?.list) {
-			const points = ctx.entries.flatMap((entry) => entry.points);
-			const series = points.some((p) => p.series);
+		// keyboard. No column identifies a row, thus the rows have no header cell. The keyboard does
+		// not go to a row without a point, thus these come last.
+		if (first?.list) {
+			const items: Item[] = [
+				...ctx.entries.flatMap((entry) => entry.points),
+				...marks.flatMap((mark) => mark.read().missing ?? [])
+			];
+			// Without series, the first column goes.
+			const from = +!items.some((item) => item.series);
 			return {
-				head: [...(series ? [rowHeader ?? channelName(ctx.series, 'series')] : []), xName, yName],
-				rows: points.map((p): Row => ({
-					point: p,
-					cells: [...(series ? [p.series] : []), formatX(p), formatY(p)].map((text) => ({ text }))
+				head: [rowHeader ?? channelName(ctx.series, 'series'), keys[0], values[0]].slice(from),
+				rows: items.map((item): Row => ({
+					point: item,
+					cells: [item.series, read(keys, item)[1], read(values, item)[1]]
+						.slice(from)
+						.map((text) => ({ text }))
 				}))
 			};
 		}
 
-		// A row per key value and a column per series. Two marks with one series name make one column.
-		const keyOf = (p: ChartPoint) => (horizontal ? ctx.toY(p.y) : ctx.toX(p.x));
+		// A row per key value and a column per series. Two marks with one series name make one column,
+		// with the points of the first one. The names have the order of the legend.
+		type Line = { at: number; header?: string; cells: Map<string, Cell> };
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
-		const columns = new Map<string, Map<number, ChartPoint>>();
+		const lines = new Map<unknown, Line>();
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch set for one pass.
-		const keys = new Set<number>();
-		for (const mark of ctx.marks) {
-			for (const s of mark.read()) {
-				if (columns.has(s.name)) continue;
-				const cells = new Map(s.points.map((p) => [keyOf(p), p]));
-				columns.set(s.name, cells);
-				for (const key of cells.keys()) keys.add(key);
+		const names = new Set<string>();
+		for (const mark of marks) {
+			const series = mark.read();
+			const known = [...names];
+			for (const { name } of series) names.add(name);
+			// The place of a row is its value. A category that no point has, and a row without a key,
+			// have none: they stay after the row before them in the data.
+			let at = -Infinity;
+			for (const item of inDataOrder<Item>([...series, { points: series.missing ?? [] }])) {
+				if (known.includes(item.series)) continue;
+				names.add(item.series);
+				const [key, header] = read(keys, item);
+				if (typeof key === 'number') at = key;
+				const id = key ?? item;
+				if (!lines.has(id)) lines.set(id, { at, header, cells: new Map() });
+				const [value, cell] = read(values, item);
+				if (value !== undefined) lines.get(id)!.cells.set(item.series, { text: cell, point: item });
 			}
 		}
-		// One series without a name has the name of the value channel as its column header.
-		const valueName = horizontal ? xName : yName;
 		// A mark of parts of a whole has one series, and a column with the share of each part. Its
 		// row holds the selection, as a row of one point does.
-		const share = ctx.marks[0]?.share;
+		const share = first?.share;
 		return {
 			head: [
-				rowHeader ?? (horizontal ? yName : xName),
-				...[...columns.keys()].map((name) => name || valueName),
+				rowHeader ?? keys[0],
+				// One series without a name has the name of the value channel as its column header.
+				...[...names].map((name) => name || values[0]),
 				...(share ? ['%'] : [])
 			],
-			rows: [...keys]
-				.sort((a, b) => a - b)
-				.map((key): Row => {
-					const points = [...columns.values()].map((cells) => cells.get(key));
-					const cells = points.map((point): Cell => ({
-						text: point ? (horizontal ? formatX(point) : formatY(point)) : '',
-						point
-					}));
-					const header = horizontal ? ctx.formatY(key) : ctx.formatX(key);
-					if (!share) return { header, cells };
+			rows: [...lines.values()]
+				.sort((a, b) => a.at - b.at)
+				.map(({ header, cells }): Row => {
+					const own: Cell[] = [...names].map((name) => cells.get(name) ?? {});
+					const { point } = own[0];
 					return {
 						header,
-						point: points[0],
-						cells: [...cells, { text: points[0] ? share(points[0]) : '' }]
+						point: share && point,
+						cells: [
+							// A header cell must have a text, thus a row without a key starts with an empty cell.
+							...(header === undefined ? [{}] : []),
+							...own,
+							...(share ? [{ text: point && share(point as ChartPoint) }] : [])
+						]
 					};
 				})
 		};
 	});
 
-	const current = (point: ChartPoint | undefined) =>
-		point && ctx.isSelected(point) ? 'true' : undefined;
+	const current = (point: Item | undefined) =>
+		(point && ctx.isSelected(point as ChartPoint)) || undefined;
 
 	// Without a caption, the title of the chart names the table.
-	const labelledBy = $derived(caption ? undefined : (ctx.titleId ?? undefined));
+	const labelledBy = $derived((!caption && ctx.titleId) || undefined);
 
 	// The styles remove the table from the screen, but not from the accessibility tree. They are on
 	// a box around the table, not on the table: a table is never narrower than its widest cell, so
@@ -120,7 +151,7 @@
 				<tr aria-current={current(row.point)} data-selected={current(row.point)}>
 					{#if row.header !== undefined}<th scope="row">{row.header}</th>{/if}
 					{#each row.cells as cell, i (i)}
-						{@const picked = row.point ? undefined : current(cell.point)}
+						{@const picked = current(row.point ? undefined : cell.point)}
 						<td aria-current={picked} data-selected={picked}>{cell.text}</td>
 					{/each}
 				</tr>

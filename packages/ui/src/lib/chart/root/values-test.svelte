@@ -8,6 +8,8 @@
 		mark?: 'Line' | 'Area' | 'Bar' | 'Dot' | 'Arc';
 		/** The mark has the rows, not the root. */
 		own?: boolean;
+		/** The rows of a second line, with the series name of the first mark. */
+		second?: Row[];
 		horizontal?: boolean;
 		series?: boolean;
 		xScale?: ScaleOptions;
@@ -19,6 +21,7 @@
 		data,
 		mark = 'Line',
 		own = false,
+		second,
 		horizontal = false,
 		series = false,
 		xScale,
@@ -53,6 +56,7 @@
 		<Chart.Axis position="bottom" label="" />
 		<Chart.Axis position="left" label="" />
 		{#if own}<Mark {...channels} />{:else}<Mark />{/if}
+		{#if second}<Chart.Line data={second} />{/if}
 	</Chart.Plot>
 	<Chart.DataTable />
 </Chart.Root>

@@ -40,13 +40,14 @@
 	const groups = $derived.by(() => {
 		// The numbers of the values are read once for each dot, not once for each comparison.
 		const { toX, toY } = ctx;
-		return rows.map((s) => {
+		const sorted = rows.map((s) => {
 			const { points } = s;
 			const xs = points.map((p) => toX(p.x));
 			const ys = points.map((p) => toY(p.y));
 			const order = [...xs.keys()].sort((a, b) => xs[a] - xs[b] || ys[a] - ys[b]);
 			return { ...s, points: order.map((i) => points[i]) };
 		});
+		return Object.assign(sorted, { missing: rows.missing });
 	});
 
 	// The position of each dot in the plot, made in one pass for each series.

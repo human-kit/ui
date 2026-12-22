@@ -55,7 +55,9 @@ export function scaleBand(
 	const step = (r1 - r0) / Math.max(1, n);
 	const bandwidth = Math.abs(step) * (1 - padding);
 	const scale = (index: number) => r0 + step * (index + 0.5);
-	const name = (index: number) => categories[index] ?? '';
+	// The data table also asks for a category without a point, by its name: it is not on the scale.
+	const name = (index: number | string) =>
+		typeof index === 'string' ? index : (categories[index] ?? '');
 	const domain: [number, number] = [0, Math.max(0, n - 1)];
 	const indexes = categories.map((_, i) => i);
 	return Object.assign(scale, {

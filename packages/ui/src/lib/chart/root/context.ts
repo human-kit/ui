@@ -53,10 +53,19 @@ export type ChartSeries<T = unknown> = {
 	breaks: number[];
 };
 
+/**
+ * A row without a valid x or y value. It has no point: only the data table shows it. `x` and `y`
+ * are the values as the row has them.
+ */
+export type ChartMissing = { index: number; series: string; x: unknown; y: unknown };
+
+/** The series of a mark, with the rows that have no point. */
+export type ChartSeriesList<T = unknown> = ChartSeries<T>[] & { missing?: ChartMissing[] };
+
 /** A mark, as it registers with the root. */
 export type ChartMark = {
 	/** The series of the mark. */
-	read: () => ChartSeries[];
+	read: () => ChartSeriesList;
 	/**
 	 * The values that the domains must include in addition to the data of the root: the data of a
 	 * mark with data or channels of its own, or the tops of a stack.
@@ -218,10 +227,13 @@ export type ChartContext = {
 	anchor(mark: string, series: number, index: number): [number, number] | null;
 	/** The id of the point nearest to a position on the screen, within 40 pixels, or `null`. */
 	nearest(clientX: number, clientY: number): string | null;
-	/** An x value (as a number for the x scale) as text, in the format of the chart. */
-	formatX(value: number): string;
-	/** A y value (as a number for the y scale) as text, in the format of the chart. */
-	formatY(value: number): string;
+	/**
+	 * An x value (as a number for the x scale) as text, in the format of the chart. A category that
+	 * no point has is not on the scale: give its name.
+	 */
+	formatX(value: number | string): string;
+	/** The same for a y value. */
+	formatY(value: number | string): string;
 	/** The point that has the focus, and whether it shows the focus ring. */
 	readonly focus: { id: string | null; visible: boolean };
 	/** Whether the point is the selected point. */

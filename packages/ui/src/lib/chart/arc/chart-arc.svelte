@@ -38,9 +38,11 @@
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		).slice(0, 1);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out;
+		);
+		const [first] = out;
+		if (!first) return out;
+		first.points = first.points.filter((p) => +p.y >= 0);
+		return Object.assign([first], { missing: out.missing?.filter((p) => p.series === first.name) });
 	});
 
 	// The warning is for development: a build for production has no effect for it.

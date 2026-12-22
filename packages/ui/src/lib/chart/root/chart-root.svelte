@@ -225,8 +225,8 @@
 		readonly ticks: ChartTick[];
 		/** A value as a number: a date is its time, and a category is its index. */
 		toNumber: (value: ChartValue) => number;
-		/** A number of the scale as text. */
-		format: (value: number) => string;
+		/** A number of the scale as text. A category that is not on the scale is its own text. */
+		format: (value: number | string) => string;
 	};
 
 	/**
@@ -310,11 +310,15 @@
 			const format = getFormat();
 			const { names } = categories;
 			if (typeof format !== 'function') {
-				return made.valueFormat(values(), locale, format);
+				return made.valueFormat(values(), locale, format) as AxisState['format'];
 			}
 			return (value) =>
 				format(
-					made.kind === 'time' ? new Date(value) : made.kind === 'band' ? names[value] : value
+					made.kind === 'time'
+						? new Date(value)
+						: typeof value === 'string'
+							? value
+							: (names[value] ?? value)
 				);
 		});
 
