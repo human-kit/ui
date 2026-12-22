@@ -23,12 +23,11 @@
 	const offset = $derived(
 		sign > 0 ? (horizontal ? ctx.height : ctx.width) - ctx.margin[position] : ctx.margin[position]
 	);
-	const reach = $derived(tickSize + tickPadding);
+	const reach = () => tickSize + tickPadding;
 	/** A place along the axis and across it, as x and y. */
 	const place = (along: number, across: number) => (horizontal ? [along, across] : [across, along]);
-	// The ends of a tick, and the start of its text. They are the same for all of the ticks.
-	const tickEnd = $derived(place(0, sign * tickSize));
-	const textStart = $derived(place(0, sign * reach));
+	// The end of a tick, and the start of its text, as x and y. They are the same for all of the ticks.
+	const ends = $derived([...place(0, sign * tickSize), ...place(0, sign * reach())]);
 
 	// The space for the labels before the first measure: on the server, and at the first frame.
 	// The measure replaces it, thus the first values of the props are enough.
@@ -50,11 +49,9 @@
 	// for each font, also for one that the labels start to load. `document.fonts.ready` says the
 	// same, but to read it makes the browser do a layout.
 	let measures = $state(0);
-	const remeasure = () => {
-		measures++;
-	};
 	$effect(() => {
 		const set = document.fonts;
+		const remeasure = () => measures++;
 		set?.addEventListener('loadingdone', remeasure);
 		return () => set?.removeEventListener('loadingdone', remeasure);
 	});
@@ -62,22 +59,27 @@
 	$effect(() => {
 		// Measure again after each change of the ticks, the label, the position and the fonts.
 		void [ticks, label, offset, range, measures];
-		const texts = ticksGroup.querySelectorAll('text');
 		if (
 			horizontal &&
 			ctx.xScale.isStale?.(
 				ticks,
 				widths,
 				// Without a width from before, the result is not a number, and `isStale` finds the missing width.
-				Math.abs((widths?.get(ticks[0]?.label) as number) - texts[0]?.getComputedTextLength()) > 0.5
+				Math.abs(
+					(widths?.get(ticks[0]?.label) as number) -
+						(ticksGroup.querySelector('text')?.getComputedTextLength() as number)
+				) > 0.5
 			)
 		) {
 			const shown = ticks;
 			ctx.labelWidths = widths = new Map(
-				[...texts].map((text) => [text.textContent!, text.getComputedTextLength()])
+				[...ticksGroup.querySelectorAll('text')].map((text) => [
+					text.textContent!,
+					text.getComputedTextLength()
+				])
 			);
 			// The labels that show are other ones: measure their boxes after they are on the page.
-			if (ticks !== shown) return remeasure();
+			if (ticks !== shown) return void measures++;
 		}
 		const tickBox = ticksGroup.getBBox();
 		depth = horizontal ? tickBox.height : tickBox.width;
@@ -134,10 +136,10 @@
 				data-tick=""
 				transform={horizontal ? `translate(${tick.position},0)` : `translate(0,${tick.position})`}
 			>
-				<line stroke="currentColor" x2={tickEnd[0]} y2={tickEnd[1]} />
+				<line stroke="currentColor" x2={ends[0]} y2={ends[1]} />
 				<text
-					x={textStart[0]}
-					y={textStart[1]}
+					x={ends[2]}
+					y={ends[3]}
 					dy={position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em'}
 					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}>{tick.label}</text
 				>
@@ -146,7 +148,7 @@
 	</g>
 	{#if label}
 		{@const middle = (range[0] + range[1]) / 2}
-		{@const distance = sign * (reach + depth + labelGap)}
+		{@const distance = sign * (reach() + depth + labelGap)}
 		<text
 			data-axis-label=""
 			text-anchor="middle"

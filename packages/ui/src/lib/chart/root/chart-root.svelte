@@ -287,13 +287,14 @@
 	const yRange = $derived<[number, number]>(
 		yCategorical ? [margin.top, height - margin.bottom] : [height - margin.bottom, margin.top]
 	);
-	const xCount = $derived(tickCount(xRange, 80));
-	const yCount = $derived(tickCount(yRange, 40));
+	// Functions, not signals: the values that read them read the range too, thus a signal saves no work.
+	const xCount = () => tickCount(xRange, 80);
+	const yCount = () => tickCount(yRange, 40);
 	const xScale = $derived(
-		makeScale(xScaleOptions, xValues(), xRange, xCount, xCategories.names, yCategorical)
+		makeScale(xScaleOptions, xValues(), xRange, xCount(), xCategories.names, yCategorical)
 	);
 	const yScale = $derived(
-		makeScale(yScaleOptions, yValues(), yRange, yCount, yCategories.names, !yCategorical)
+		makeScale(yScaleOptions, yValues(), yRange, yCount(), yCategories.names, !yCategorical)
 	);
 
 	// The warnings are for development: a build for production has no effect for them.
@@ -361,12 +362,13 @@
 			.map((value) => ({ value, position: scale(value), label: label(value) }));
 	}
 
-	const allXTicks = $derived(makeTicks(xScale, xCount, 32, xFormat, xValueFormat));
+	// A value of its own: new widths that hide no label then change nothing.
+	const allXTicks = $derived(makeTicks(xScale, xCount(), 32, xFormat, xValueFormat));
 	// The widths of the labels along x, from the axis. A band scale leaves out the labels that would
 	// touch. The ticks go out here, not in the axis, thus the grid has the same ones.
 	let labelWidths: ReadonlyMap<string, number> | undefined = $state.raw();
 	const xTicks = $derived(xScale.thin?.(allXTicks, labelWidths) ?? allXTicks);
-	const yTicks = $derived(makeTicks(yScale, yCount, 16, yFormat, yValueFormat));
+	const yTicks = $derived(makeTicks(yScale, yCount(), 16, yFormat, yValueFormat));
 
 	/** A value as text, after the label of its channel when there is one. */
 	const labelled = (label: string | undefined, text: string) => (label ? `${label} ${text}` : text);
