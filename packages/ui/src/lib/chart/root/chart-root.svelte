@@ -445,7 +445,9 @@
 		const [px, py] = [clientX - box.left, clientY - box.top];
 		let best: string | null = null;
 		let distance = 40 * 40;
-		const to = ([x, y]: readonly [number, number, ...unknown[]]) => (x - px) ** 2 + (y - py) ** 2;
+		// By index: to take an array apart runs an iterator, and this is for each point at each move.
+		const to = (at: readonly [number, number, ...unknown[]]) =>
+			(at[0] - px) ** 2 + (at[1] - py) ** 2;
 		for (const entry of entries) {
 			const mark = marks.all.get(entry.mark);
 			if (!mark) continue;
