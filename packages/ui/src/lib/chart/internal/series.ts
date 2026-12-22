@@ -65,6 +65,13 @@ export function groupRows<T>(
 	return [...out.values()];
 }
 
+/**
+ * The points of all of the series in the order of the data. A band scale has its categories in the
+ * order of their first appearance, and that order must not change with the series.
+ */
+export const inDataOrder = <T>(groups: ChartSeries<T>[]) =>
+	groups.flatMap((s) => s.points).sort((a, b) => a.index - b.index);
+
 /** A key of a value for a stack: the same category, date or number gives the same key. */
 export function stackKey(value: ChartValue): string | number {
 	return typeof value === 'string' ? value : +value;

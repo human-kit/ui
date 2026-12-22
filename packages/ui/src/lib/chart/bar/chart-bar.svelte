@@ -5,7 +5,7 @@
 	import { dev } from '../../internal/environment.js';
 	import { round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
-	import { groupRows, stackKey } from '../internal/series.js';
+	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
 	import { stack } from '../internal/stack.js';
 	import {
 		useChartContext,
@@ -67,7 +67,7 @@
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent() {
-			const categories = own ? groups.flatMap((s) => s.points.map((p) => category(p))) : undefined;
+			const categories = own ? inDataOrder(groups).map((p) => category(p)) : undefined;
 			const values = layout === 'stacked' || own ? spans.flat(2) : undefined;
 			return horizontal ? { x: values, y: categories } : { x: categories, y: values };
 		},

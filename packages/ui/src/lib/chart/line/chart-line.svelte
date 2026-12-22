@@ -4,7 +4,7 @@
 	import type { Channel } from '../internal/channel.js';
 	import { layout, layoutPath, round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, inDataOrder } from '../internal/series.js';
 	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartLineProps } from '../types.js';
 
@@ -41,10 +41,10 @@
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent: own
-			? () => ({
-					x: groups.flatMap((s) => s.points.map((p) => p.x)),
-					y: groups.flatMap((s) => s.points.map((p) => p.y))
-				})
+			? () => {
+					const all = inDataOrder(groups);
+					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
+				}
 			: undefined,
 		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]]
 	});

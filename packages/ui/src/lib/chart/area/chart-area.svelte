@@ -3,7 +3,7 @@
 	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
-	import { groupRows, stackKey } from '../internal/series.js';
+	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
 	import { layout, layoutAreaPath, layoutPath, round } from '../internal/path.js';
 	import { stack } from '../internal/stack.js';
 	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
@@ -68,7 +68,7 @@
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent: () => ({
-			x: own ? groups.flatMap((s) => s.points.map((p) => p.x)) : undefined,
+			x: own ? inDataOrder(groups).map((p) => p.x) : undefined,
 			y: stacked || own ? spans.flat(2) : undefined
 		}),
 		anchor: (si, i) => [tops[si].x[i], tops[si].y[i]]

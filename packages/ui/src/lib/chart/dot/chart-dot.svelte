@@ -4,7 +4,7 @@
 	import type { Channel } from '../internal/channel.js';
 	import { layout, round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, inDataOrder } from '../internal/series.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
 	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartDotProps } from '../types.js';
@@ -23,27 +23,30 @@
 
 	const ctx = useChartContext('Chart.Dot');
 
-	// The dots of a series in the order of x, then of y. The keyboard, the DOM and the data table
-	// all use this order, thus a user can predict the next dot.
-	const groups = $derived.by(() => {
-		const out = groupRows(
+	const rows = $derived(
+		groupRows(
 			(data ?? ctx.data) as readonly T[],
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			(y ?? ctx.y) as Channel<T, ChartValue> | undefined,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		);
+		)
+	);
+
+	// The dots of a series in the order of x, then of y. The keyboard, the DOM and the data table
+	// all use this order, thus a user can predict the next dot. The order needs the categories of
+	// the scales, thus the extent below reads the rows and not this order.
+	const groups = $derived.by(() => {
 		// The numbers of the values are read once for each dot, not once for each comparison.
 		const { toX, toY } = ctx;
-		for (const s of out) {
+		return rows.map((s) => {
 			const { points } = s;
 			const xs = points.map((p) => toX(p.x));
 			const ys = points.map((p) => toY(p.y));
 			const order = [...xs.keys()].sort((a, b) => xs[a] - xs[b] || ys[a] - ys[b]);
-			s.points = order.map((i) => points[i]);
-		}
-		return out;
+			return { ...s, points: order.map((i) => points[i]) };
+		});
 	});
 
 	// The position of each dot in the plot, made in one pass for each series.
@@ -65,10 +68,10 @@
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent: own
-			? () => ({
-					x: groups.flatMap((s) => s.points.map((p) => p.x)),
-					y: groups.flatMap((s) => s.points.map((p) => p.y))
-				})
+			? () => {
+					const all = inDataOrder(rows);
+					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
+				}
 			: undefined,
 		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]],
 		list: true,
