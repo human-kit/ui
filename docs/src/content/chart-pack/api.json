@@ -1,0 +1,116 @@
+{
+	"component": "chart-pack",
+	"parts": [
+		{
+			"name": "Pack",
+			"description": "A mark for a hierarchy, as circles in circles. It makes one `<path>` per node.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows, one for each node. Their order is not important."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": true,
+					"default": null,
+					"description": "The key channel. The `parent` of a row is the key of a different row."
+				},
+				{
+					"name": "parent",
+					"type": "Channel<T, ChartValue>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the key of the parent. A row whose parent is empty or not in the data is on the\ntop level."
+				},
+				{
+					"name": "value",
+					"type": "Channel<T, number>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the value of a node without children. The value of a parent is the sum of its\nchildren, and its own value is not used."
+				},
+				{
+					"name": "label",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The channel of the name of a node, for a user. Without it, the name is the key."
+				},
+				{
+					"name": "valueLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the value for a user, for example \"Sales\"."
+				},
+				{
+					"name": "valueFormat",
+					"type": "NumberFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the value: the options of `Intl.NumberFormat`, or a function."
+				},
+				{
+					"name": "labels",
+					"type": "boolean | ((point: ChartPoint<T>) => string)",
+					"required": false,
+					"default": "true",
+					"description": "The text on the nodes: `true` shows their names, and a function writes the text of each node.\nA label shows only when it fits. The default is `true`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				},
+				{
+					"name": "padding",
+					"type": "number",
+					"required": false,
+					"default": "4",
+					"description": "The space between two circles, in pixels. The default is 4."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `pack`."
+				},
+				{
+					"name": "data-category",
+					"description": "On the circle. The value is the name of its top level node."
+				},
+				{
+					"name": "data-depth",
+					"description": "On the circle. The value is its level, from 0."
+				},
+				{
+					"name": "data-pack-labels",
+					"description": "On the group of the labels. `labels` is not `false`."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}
