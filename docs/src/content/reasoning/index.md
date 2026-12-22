@@ -90,7 +90,7 @@ The content stays in the DOM when it is closed (`forceMount` is on by default). 
 
 The step shows `data-kind` and `data-status`. Use them for the icons and the colors. `Reasoning.StepLabel` shows the label, and it sweeps while the step runs. The children of a step get its state, with `duration` in milliseconds.
 
-A step with a detail has a `Reasoning.StepTrigger` and a `Reasoning.StepContent`. They open and close the detail of the step.
+A step with a detail has a `Reasoning.StepTrigger` and a `Reasoning.StepContent`. They open and close the detail of the step. A `Reasoning.StepTrigger` without a `Reasoning.StepContent` shows no `aria-expanded`, because it controls nothing.
 
 ## Tool calls
 
