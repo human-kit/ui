@@ -15,6 +15,7 @@ export async function connect(host) {
 	let map = null;
 	let film = null;
 	let landscape = false;
+	let short = 0;
 	const move = ([x, y], duration = 0) => ({ type: 'pointerMove', duration, x: Math.round(x), y: Math.round(y) });
 	const down = { type: 'pointerDown', button: 0 };
 	const up = { type: 'pointerUp', button: 0 };
@@ -25,7 +26,11 @@ export async function connect(host) {
 			const g = (n) => a.match(new RegExp(`\\b${n}="([^"]*)"`))?.[1] ?? '';
 			return { type, name: g('name').replace(/&amp;/g, '&'), label: g('label').replace(/&amp;/g, '&'), value: g('value'), visible: g('visible') === 'true', x: +g('x'), y: +g('y'), w: +g('width'), h: +g('height') };
 		});
-	const mid = (n) => [n.x + n.w / 2, n.y + n.h / 2];
+	// The tree has the places of the upright screen, and a touch in landscape needs the turned ones.
+	const mid = (n) => {
+		const x = n.x + n.w / 2, y = n.y + n.h / 2;
+		return landscape ? [y, short - x] : [x, y];
+	};
 	const save = (name, list) => writeFileSync(`out/${name}.json`, JSON.stringify(list.slice(-110), null, 0));
 	const dump = async (name) => {
 		const all = await nodes();
@@ -208,6 +213,8 @@ export async function connect(host) {
 			await s.call('POST', '/orientation', { orientation });
 			landscape = orientation === 'LANDSCAPE';
 			await wait(2500);
+			const size = await s.call('GET', '/window/rect');
+			short = Math.min(size.width, size.height);
 			map = null;
 		},
 		async hideKeyboard() { await tapNode((n) => n.type === 'Button' && /^(done|hide keyboard)$/i.test(n.label || n.name), 'Done'); await wait(1200); map = null; },
