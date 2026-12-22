@@ -13,7 +13,7 @@
 		class?: string;
 		/** A bindable reference to the list element. */
 		element?: HTMLUListElement | null;
-	} & Omit<HTMLAttributes<HTMLUListElement>, 'class' | 'children'>;
+	} & Omit<HTMLAttributes<HTMLUListElement>, 'class' | 'children' | 'role'>;
 
 	let {
 		children,
@@ -25,9 +25,11 @@
 	const menu = useNavigationMenuContext('NavigationMenu.List');
 </script>
 
+<!-- The role: Safari removes the one of a list with `list-style: none` outside of a `<nav>`. -->
 <ul
 	{...restProps}
 	bind:this={element}
+	role="list"
 	class={className}
 	data-navigation-menu-list="true"
 	data-orientation={menu.orientation}

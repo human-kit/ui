@@ -129,6 +129,8 @@
 	});
 </script>
 
+<!-- The inline `display`: a class such as `grid` is stronger than `hidden`. A closed panel is not
+     inert, because `display: none` is sufficient, and CSS can then show it with no JavaScript. -->
 {#if forceMount || isVisible}
 	<div
 		{...restProps}
@@ -136,17 +138,19 @@
 		id={item.panelId}
 		class={className}
 		hidden={!isVisible || undefined}
-		inert={!item.isOpen}
+		inert={isVisible && !item.isOpen}
 		data-navigation-menu-content="true"
 		data-orientation={menu.orientation}
 		data-state={item.isOpen ? 'open' : 'closed'}
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
+		data-switching={((item.isOpen || presence.isExiting) && menu.activationDirection !== null) ||
+			undefined}
 		data-activation-direction={menu.activationDirection ?? undefined}
 		data-placement={floats ? side : undefined}
 		{style}
 		style:display={isVisible ? undefined : 'none'}
-		style:position={viewport ? 'absolute' : floats ? 'fixed' : undefined}
+		style:position={viewport ? 'absolute' : floats && isVisible ? 'fixed' : undefined}
 		style:top={viewport ? '0' : undefined}
 		style:left={viewport ? '0' : undefined}
 		onpointerenter={(event) => {

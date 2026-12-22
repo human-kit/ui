@@ -18,7 +18,9 @@ describe('NavigationMenu SSR', () => {
 		for (const tag of panels(body)) {
 			expect(tag).toMatch(/\shidden/);
 			expect(tag).toContain('display: none');
-			expect(tag).toMatch(/\sinert/);
+			// CSS can show a panel when there is no JavaScript, but it cannot remove `inert`.
+			expect(tag).not.toMatch(/\sinert/);
+			expect(tag).not.toContain('position');
 		}
 	});
 

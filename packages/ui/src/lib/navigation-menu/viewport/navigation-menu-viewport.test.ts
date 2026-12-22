@@ -5,6 +5,7 @@ import {
 	isShown,
 	link,
 	middleOf,
+	panelOf,
 	restCursor,
 	trigger,
 	viewport
@@ -58,6 +59,27 @@ it('stays in one place with anchor="list"', async () => {
 	await userEvent.click(trigger('Company'));
 	await expect.poll(inner).toEqual([260, 100]);
 	expect(box(viewport()).top).toBeCloseTo(top, 0);
+});
+
+it('puts its padding and its border around the panel', async () => {
+	addStyles(
+		'[data-navigation-menu-viewport] { padding: 10px 20px 30px 40px; border-width: 1px 2px 3px 4px !important; }'
+	);
+	render(NavigationMenuTest, { props: { anchor: 'list', orientation: 'vertical' } });
+	await userEvent.click(trigger('Products'));
+	const size = () => [box(viewport()).width, box(viewport()).height];
+	await expect.poll(size).toEqual([200 + 60 + 6, 160 + 40 + 4]);
+	const panel = box(panelOf('Products')!);
+	expect(panel.width).toBe(200);
+	expect(panel.left - box(viewport()).left).toBeCloseTo(44, 0);
+	expect(panel.top - box(viewport()).top).toBeCloseTo(11, 0);
+});
+
+it('counts its padding for its position', async () => {
+	addStyles('[data-navigation-menu-viewport] { padding: 0 50px; }');
+	render(NavigationMenuTest, { props: { orientation: 'vertical', dir: 'rtl' } });
+	await userEvent.click(trigger('Products'));
+	await expect.poll(() => box(trigger('Products')).left - box(viewport()).right).toBeCloseTo(8, 0);
 });
 
 it('gives the panels back when it goes away', async () => {

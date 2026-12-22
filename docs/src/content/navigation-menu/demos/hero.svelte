@@ -14,7 +14,7 @@
 	];
 
 	const focusClass =
-		'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
+		'no-underline outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
 		'focus-visible:outline-neutral-900 dark:focus-visible:outline-white ';
 	const entryClass =
 		focusClass +
@@ -35,8 +35,8 @@
 {/snippet}
 
 <NavigationMenu.Root aria-label="Demo">
-	<NavigationMenu.List class="flex gap-1">
-		<NavigationMenu.Item>
+	<NavigationMenu.List class="m-0 list-none p-0 flex gap-1">
+		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Trigger class={entryClass}>
 				Components
 				<ChevronDown
@@ -49,7 +49,7 @@
 				{@render links(components)}
 			</NavigationMenu.Content>
 		</NavigationMenu.Item>
-		<NavigationMenu.Item>
+		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Trigger class={entryClass}>
 				Guides
 				<ChevronDown
@@ -60,7 +60,7 @@
 				{@render links(guides)}
 			</NavigationMenu.Content>
 		</NavigationMenu.Item>
-		<NavigationMenu.Item>
+		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Link href="/docs/releases" class={entryClass}>Releases</NavigationMenu.Link>
 		</NavigationMenu.Item>
 	</NavigationMenu.List>

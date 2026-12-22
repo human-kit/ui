@@ -67,6 +67,8 @@
 	let host: HTMLDivElement | null = $state(null);
 	let ruler: HTMLDivElement | null = $state(null);
 	let size = $state.raw<{ width: number; height: number } | null>(null);
+	/** What the padding and the border of the box add to the size of the panel. */
+	let extra = $state.raw({ left: 0, top: 0, width: 0, height: 0 });
 	let position = $state.raw<{ left: number; top: number } | null>(null);
 	let side = $state<string>();
 
@@ -111,7 +113,17 @@
 		}
 		if (!panel) return;
 		const measure = () => {
-			if (!panel.offsetWidth) return;
+			if (!panel.offsetWidth || !element) return;
+			const css = getComputedStyle(element);
+			const left = parseFloat(css.paddingLeft);
+			const top = parseFloat(css.paddingTop);
+			const { offsetWidth, offsetHeight, clientWidth, clientHeight } = element;
+			extra = {
+				left,
+				top,
+				width: left + parseFloat(css.paddingRight) + offsetWidth - clientWidth,
+				height: top + parseFloat(css.paddingBottom) + offsetHeight - clientHeight
+			};
 			size = { width: panel.offsetWidth, height: panel.offsetHeight };
 		};
 		measure();
@@ -133,7 +145,6 @@
 	}
 
 	const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
-	const border = $derived(size && element ? element.offsetWidth - element.clientWidth : 0);
 </script>
 
 {#if size}
@@ -141,8 +152,8 @@
 		bind:this={ruler}
 		aria-hidden="true"
 		style="position:fixed;visibility:hidden;pointer-events:none;"
-		style:width={px(size.width + border)}
-		style:height={px(size.height + border)}
+		style:width={px(size.width + extra.width)}
+		style:height={px(size.height + extra.height)}
 		use:floating={{
 			anchor: target,
 			placement: placement ?? defaultPlacement,
@@ -183,5 +194,10 @@
 	}}
 >
 	<!-- As wide as the page: a panel takes its own width, not the one of the box in motion. -->
-	<div bind:this={host} style="position:absolute;top:0;left:0;width:calc(100vw - 16px);"></div>
+	<div
+		bind:this={host}
+		style="position:absolute;width:calc(100vw - 16px);"
+		style:left={px(extra.left)}
+		style:top={px(extra.top)}
+	></div>
 </div>

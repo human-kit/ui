@@ -21,7 +21,7 @@
 	];
 
 	const focusClass =
-		'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
+		'no-underline outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
 		'focus-visible:outline-neutral-900 dark:focus-visible:outline-white ';
 	const entryClass =
 		focusClass +
@@ -31,9 +31,9 @@
 </script>
 
 <NavigationMenu.Root aria-label="Vertical demo" orientation="vertical" class="w-36">
-	<NavigationMenu.List class="border border-neutral-200 p-1 dark:border-neutral-800">
+	<NavigationMenu.List class="m-0 list-none border border-neutral-200 p-1 dark:border-neutral-800">
 		{#each sections as { title, links } (title)}
-			<NavigationMenu.Item>
+			<NavigationMenu.Item class="mt-0">
 				<NavigationMenu.Trigger class={entryClass}>
 					{title}
 					<ChevronRight class="size-4 rtl:-scale-x-100" />
@@ -47,7 +47,7 @@
 				</NavigationMenu.Content>
 			</NavigationMenu.Item>
 		{/each}
-		<NavigationMenu.Item>
+		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Link href="/docs/about" class={entryClass}>About</NavigationMenu.Link>
 		</NavigationMenu.Item>
 	</NavigationMenu.List>

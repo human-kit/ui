@@ -21,7 +21,7 @@
 	];
 
 	const focusClass =
-		'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
+		'no-underline outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
 		'focus-visible:outline-neutral-900 dark:focus-visible:outline-white ';
 	const entryClass =
 		focusClass +
@@ -37,14 +37,14 @@
 	aria-label="Demo with panels"
 	class="relative border-b border-neutral-200 dark:border-neutral-800"
 >
-	<NavigationMenu.List class="flex">
-		<NavigationMenu.Item>
+	<NavigationMenu.List class="m-0 list-none p-0 flex">
+		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Link href="/docs/navigation-menu" active class={entryClass}>
 				Overview
 			</NavigationMenu.Link>
 		</NavigationMenu.Item>
 		{#each groups as { title, links } (title)}
-			<NavigationMenu.Item>
+			<NavigationMenu.Item class="mt-0">
 				<NavigationMenu.Trigger class={entryClass}>{title}</NavigationMenu.Trigger>
 				<NavigationMenu.Content
 					class="z-10 w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"

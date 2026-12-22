@@ -68,7 +68,7 @@ With a `NavigationMenu.Viewport`, the open panel is in one box. The box takes th
 }
 ```
 
-The box has no transition when the menu opens, because it starts with no size. The panels have `data-activation-direction` for a slide in the direction of the move.
+The box has no transition when the menu opens, because it starts with no size. The panels have `data-activation-direction` for a slide in the direction of the move. They also have `data-switching` after the user goes from one open panel to a different one.
 
 Set `anchor="list"` to keep the box in one place. Put the root in an element with `position: relative` when the page scrolls below a sticky header.
 
@@ -92,7 +92,20 @@ Put a `NavigationMenu.Root` in a panel for a second level. It is a `<div>` there
 
 ## Links in the server HTML
 
-The closed panels stay in the page. They are `hidden` and `inert`, thus no reader and no key finds them. But a search engine finds the links in the HTML of the server, and the first open is fast.
+The closed panels stay in the page. They are `hidden`, thus no reader and no key finds them. But a search engine finds the links in the HTML of the server, and the first open is fast.
+
+When there is no JavaScript, a trigger opens nothing. CSS can then show the panels:
+
+```css
+@media (scripting: none) {
+	[data-navigation-menu-item]:is(:hover, :focus-within) > [data-navigation-menu-content] {
+		display: block !important;
+		position: absolute;
+	}
+}
+```
+
+With Tailwind CSS, put this rule in `@layer base`, because the reset for `hidden` is there.
 
 Set `forceMount={false}` on a panel with much content, such as images. That panel is in the page only while it is open.
 

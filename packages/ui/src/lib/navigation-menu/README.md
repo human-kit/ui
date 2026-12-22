@@ -46,10 +46,11 @@
 ## Accessibility
 
 - The root is a `<nav>`, the list is a `<ul>`, and the active link has `aria-current="page"`.
+- The list has `role="list"`, because Safari can remove the role of a list with no markers.
 - The trigger has `aria-expanded`, and `aria-controls` while its panel is open.
 - `Tab` goes from a trigger to its open panel, and then to the next entry of the list. The focus order is the same with a viewport and without one.
 - `ArrowRight`, `ArrowLeft`, `Home` and `End` move the focus in the list. `ArrowDown` opens a panel, with the focus on its first link.
 - `Escape` closes the panel. The focus goes back to the trigger when it was in the panel.
 - The panel closes when the focus leaves the menu.
 - In a right-to-left page, `ArrowRight` and `ArrowLeft` change places.
-- A closed panel is `hidden` and `inert`: it is not in the tab order.
+- A closed panel is `hidden`: it is not in the tab order. While it goes out, it is also `inert`.

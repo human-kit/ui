@@ -27,5 +27,6 @@ Data attributes:
 - `data-state`: `open` or `closed`.
 - `data-entering`: present during the enter animation.
 - `data-exiting`: present during the exit animation.
+- `data-switching`: present after the user goes from one open panel to a different one. The new panel has it until it closes, and the old panel while it goes out.
 - `data-activation-direction`: `left`, `right`, `up` or `down`, the direction of the move from the panel that was open before. It is absent when the menu opens from the closed state.
 - `data-placement`: the side of the trigger that the panel is on, without a viewport.

@@ -25,7 +25,7 @@
 	};
 
 	const focusClass =
-		'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
+		'no-underline outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
 		'focus-visible:outline-neutral-900 dark:focus-visible:outline-white ';
 	const entryClass =
 		focusClass +
@@ -35,8 +35,8 @@
 </script>
 
 <NavigationMenu.Root aria-label="Demo with two levels">
-	<NavigationMenu.List class="flex gap-1">
-		<NavigationMenu.Item>
+	<NavigationMenu.List class="m-0 list-none p-0 flex gap-1">
+		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Trigger class={entryClass}>Pickers</NavigationMenu.Trigger>
 			<NavigationMenu.Content
 				class="z-10 h-36 w-80 border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
@@ -47,9 +47,9 @@
 					onChange={keepOpen}
 					class="relative h-full"
 				>
-					<NavigationMenu.List class="w-28">
+					<NavigationMenu.List class="m-0 list-none p-0 w-28">
 						{#each levels as { title, links } (title)}
-							<NavigationMenu.Item value={title}>
+							<NavigationMenu.Item value={title} class="mt-0">
 								<NavigationMenu.Trigger class="{entryClass} w-full">{title}</NavigationMenu.Trigger>
 								<NavigationMenu.Content
 									positioning={false}
@@ -67,7 +67,7 @@
 				</NavigationMenu.Root>
 			</NavigationMenu.Content>
 		</NavigationMenu.Item>
-		<NavigationMenu.Item>
+		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Link href="/docs/about" class={entryClass}>About</NavigationMenu.Link>
 		</NavigationMenu.Item>
 	</NavigationMenu.List>

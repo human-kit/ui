@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
 import {
 	focusedText,
 	isShown,
@@ -22,11 +22,61 @@ it('stays in the page while it is closed, out of view and out of the tab order',
 	expect(contents().length).toBe(2);
 	const panel = contents()[0] as HTMLElement;
 	expect(isShown(panel)).toBe(false);
-	expect(panel.inert).toBe(true);
+	link('Phones').focus();
+	expect(document.activeElement).toBe(document.body);
 	await userEvent.click(trigger('Products'));
 	await expect.poll(() => isShown(panel)).toBe(true);
 	expect(panel.inert).toBe(false);
 	expect(panel.hidden).toBe(false);
+});
+
+it('can show its links with CSS when there is no JavaScript', async () => {
+	const page = document.createElement('div');
+	page.innerHTML = await commands.renderOnServer(
+		'src/lib/navigation-menu/root/navigation-menu-test.svelte',
+		{}
+	);
+	const styles = document.createElement('style');
+	styles.textContent =
+		'[data-navigation-menu-item]:hover [data-navigation-menu-content] { display: block !important }';
+	page.append(styles);
+	document.body.append(page);
+	try {
+		await userEvent.hover(trigger('Products'));
+		expect(isShown(link('Phones'))).toBe(true);
+		link('Phones').focus();
+		expect(focusedText()).toBe('Phones');
+	} finally {
+		page.remove();
+	}
+});
+
+it('is inert, and tells about the switch, while it goes out', async () => {
+	const styles = document.createElement('style');
+	styles.textContent =
+		'@keyframes nm-fade { to { opacity: 0 } } ' +
+		'[data-navigation-menu-content][data-exiting] { animation: nm-fade 300ms; }';
+	document.head.append(styles);
+	try {
+		render(NavigationMenuTest);
+		const [products, company] = contents() as NodeListOf<HTMLElement>;
+		await userEvent.click(trigger('Products'));
+		await expect.poll(() => isShown(products)).toBe(true);
+		// Not from the closed state.
+		expect(products.hasAttribute('data-switching')).toBe(false);
+		trigger('Company').click();
+		await expect.poll(() => products.getAttribute('data-exiting')).toBe('true');
+		expect(products.inert).toBe(true);
+		expect(products.getAttribute('data-switching')).toBe('true');
+		await expect.poll(() => products.hasAttribute('data-switching')).toBe(false);
+		expect(isShown(products)).toBe(false);
+		expect(company.getAttribute('data-switching')).toBe('true');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => company.getAttribute('data-exiting')).toBe('true');
+		expect(company.hasAttribute('data-switching')).toBe(false);
+	} finally {
+		styles.remove();
+	}
 });
 
 it('mounts only when it opens with forceMount={false}', async () => {

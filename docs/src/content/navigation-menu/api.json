@@ -312,6 +312,10 @@
 				{
 					"name": "data-state",
 					"description": "\"open\" while the panel is open, and \"closed\" if not."
+				},
+				{
+					"name": "data-switching",
+					"description": "Present after the user goes from one open panel to a different one. The new panel has it until it closes, and the old panel while it goes out."
 				}
 			]
 		},
