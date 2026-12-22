@@ -1,6 +1,7 @@
 <script lang="ts" generics="R extends SchedulerResource = SchedulerResource">
 	import type { Entry } from '../../internal/timeline/entries.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import type { ColumnSlot } from '../../internal/timeline/lanes.js';
 	import type { DragPoint } from '../../internal/timeline/pointer-drag.js';
 	import {
 		DAY_MINUTES,
@@ -145,11 +146,23 @@
 		);
 	}
 
+	// A class of the event can set the last two. The first three are the data for it: a style of the
+	// element has more weight than a class.
+	const across = ({ column, columns, span }: ColumnSlot, inset: string, width: string) =>
+		`--scheduler-event-column:${column};--scheduler-event-columns:${columns};` +
+		`--scheduler-event-span:${span};inset-inline:var(--scheduler-event-inset,${inset}) 0;` +
+		`width:var(--scheduler-event-width,${width});`;
+	/** The place of a drag and of a selection: all of the column. */
+	const FULL: ColumnSlot = { column: 0, columns: 1, span: 1 };
+
 	function blockItem(block: PlacedBlock<SchedulerEvent>, column: Column, preview = false) {
-		const gap = 'var(--scheduler-event-gap,1px)';
 		const place =
-			`${box(block.start, block.end)}inset-inline-start:${block.left * 100}%;` +
-			`width:calc(${block.width * 100}% - ${gap});`;
+			box(block.start, block.end) +
+			across(
+				block,
+				`${(block.column / block.columns) * 100}%`,
+				`calc(${(block.span / block.columns) * 100}% - var(--scheduler-event-gap,1px))`
+			);
 		return scheduler.itemOf(block.entry, column.index, place, column.day, {
 			continuesBefore: block.continuesBefore,
 			continuesAfter: block.continuesAfter,
@@ -494,7 +507,7 @@
 						? `${scheduler.fullDay(column.day)}, ${column.resource.title ?? column.resource.id}`
 						: scheduler.fullDay(column.day)}
 					class={classes.column}
-					style="position:relative;grid-row:1;grid-column:{column.index + 2};"
+					style="position:relative;isolation:isolate;grid-row:1;grid-column:{column.index + 2};"
 					data-scheduler-column={column.index}
 					data-date={column.date}
 					data-today={column.today ? 'true' : undefined}
@@ -524,11 +537,11 @@
 					{/each}
 					{#if part}
 						{#if draft?.source}
-							<RenderItem item={blockItem({ ...part, left: 0, width: 1 }, column, true)} />
+							<RenderItem item={blockItem({ ...part, ...FULL }, column, true)} />
 						{:else}
 							<div
 								class={classes.selection}
-								style="{box(part.start, part.end)}inset-inline:0;pointer-events:none;"
+								style="{box(part.start, part.end)}{across(FULL, '0', 'auto')}pointer-events:none;"
 								data-scheduler-selection="true"
 								data-invalid={draft?.valid === false ? 'true' : undefined}
 							>
@@ -570,9 +583,11 @@
 							Math.max(cursorAims.start, cursorAims.end) + options.slotMinutes,
 							scheduler.dayEnd
 						)
-					)}grid-row:1;{columnPlace(
-						cursorAims.column
-					)}inset-inline:0;width:100%;pointer-events:none;{cursorFocused ? '' : 'opacity:0;'}"
+					)}grid-row:1;{columnPlace(cursorAims.column)}{across(
+						FULL,
+						'0',
+						'100%'
+					)}pointer-events:none;{cursorFocused ? '' : 'opacity:0;'}"
 					aria-label={cursorLabel}
 					aria-describedby="{id}-create"
 					data-scheduler-cursor="true"

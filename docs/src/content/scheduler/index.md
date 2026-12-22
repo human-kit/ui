@@ -7,6 +7,8 @@ description: An accessible event calendar for Svelte with day, week, month and a
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
 	import Hero from './demos/hero.svelte';
 	import heroSource from './demos/hero.svelte?highlight';
+	import Overlap from './demos/overlap.svelte';
+	import overlapSource from './demos/overlap.svelte?highlight';
 	import Resources from './demos/resources.svelte';
 	import resourcesSource from './demos/resources.svelte?highlight';
 	import api from './api.json';
@@ -191,6 +193,48 @@ The browser measures this height, thus the page of a server does not have it. Gi
 	top: var(--scheduler-header-height, 3.5rem);
 }
 ```
+
+### Events at the same time
+
+The time grid puts events at the same time side by side, with equal widths. Each event has three CSS variables that tell its place:
+
+| Variable | Value |
+| --- | --- |
+| `--scheduler-event-column` | The number of the column of the event. The first one is `0`. |
+| `--scheduler-event-columns` | The number of columns at that time. |
+| `--scheduler-event-span` | The number of columns that the event takes. |
+
+Set two variables in the class of the event to put it at a different place:
+
+| Variable | Default |
+| --- | --- |
+| `--scheduler-event-inset` | The space before the event: `column / columns`. |
+| `--scheduler-event-width` | The width: `span / columns`, less the gap. Use `auto` to go to the end of the day. |
+
+On a phone, equal columns are too narrow for a title. This style puts each event partly over the one before it:
+
+```css
+.event {
+	--scheduler-event-inset: calc(
+		55% * var(--scheduler-event-column) / max(var(--scheduler-event-columns) - 1, 1)
+	);
+	--scheduler-event-width: auto;
+	z-index: var(--scheduler-event-column);
+	box-shadow: 0 0 0 1px white;
+}
+
+.event:is(:active, :focus-visible, [data-dragging], [data-preview]) {
+	z-index: 20;
+}
+```
+
+<Demo source={overlapSource}><Overlap /></Demo>
+
+- Set the two variables on the event, and not on an element around it. They read the place of the event.
+- Use `z-index` with the column. An event can start later and have a column before the others.
+- A high `z-index` does not put an event over the header or over the hours. The line of the current time is in the same column as the events, thus give it a `z-index` too.
+- The event of a drag and the empty time that the user selects have one column. Thus they take the full width with the same class.
+- The month view, the all-day row and the agenda do not use these variables.
 
 ### The empty time under the pointer
 
