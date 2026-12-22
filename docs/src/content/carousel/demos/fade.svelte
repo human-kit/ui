@@ -13,7 +13,7 @@
 	];
 
 	const button =
-		'grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-800 outline-none ' +
+		'grid size-9 pointer-coarse:size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-800 outline-none ' +
 		'transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
 		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 ' +

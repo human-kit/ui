@@ -13,7 +13,7 @@
 	];
 
 	const button =
-		'grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-800 outline-none ' +
+		'grid size-9 pointer-coarse:size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-800 outline-none ' +
 		'transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
 		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 ' +
@@ -22,7 +22,7 @@
 	const dot =
 		'relative h-1.5 w-1.5 rounded-full bg-neutral-300 outline-none transition-[width,background-color] duration-200 ' +
 		// The target is larger than the dot.
-		'before:absolute before:-inset-x-1 before:-inset-y-3 data-current:w-5 data-current:bg-neutral-900 ' +
+		'before:absolute before:-inset-x-1 before:-inset-y-3 pointer-coarse:before:-inset-x-2.5 pointer-coarse:before:-inset-y-[17px] data-current:w-5 data-current:bg-neutral-900 ' +
 		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:bg-neutral-700 dark:data-current:bg-white dark:data-focus-visible:outline-white';
 </script>
@@ -48,7 +48,7 @@
 	</Carousel.Viewport>
 
 	<div class="flex items-center justify-between">
-		<Carousel.SlideTriggers class="flex items-center gap-2">
+		<Carousel.SlideTriggers class="flex items-center gap-2 pointer-coarse:gap-5">
 			{#snippet children({ index })}
 				<Carousel.SlideTrigger {index} class={dot} />
 			{/snippet}
