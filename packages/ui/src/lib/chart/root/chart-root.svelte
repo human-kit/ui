@@ -248,21 +248,24 @@
 		typeof value === 'string' ? (xCategories.index.get(value) ?? NaN) : +value;
 	const toY = (value: ChartValue) =>
 		typeof value === 'string' ? (yCategories.index.get(value) ?? NaN) : +value;
-	const xValues = $derived(rawX.map(toX));
-	const yValues = $derived(rawY.map(toY));
+	// Functions, not signals: only the scale and the format read these, when the chart makes them.
+	// To keep a second copy of the values is much of the memory of a long line.
+	const xValues = () => rawX.map(toX);
+	const yValues = () => rawY.map(toY);
 
 	/** About one tick for each 80 pixels of a horizontal axis, and each 40 of a vertical one. */
 	function tickCount(range: readonly [number, number], spacing: number) {
 		return Math.max(2, Math.round(Math.abs(range[1] - range[0]) / spacing));
 	}
 
+	/** `fromZero` is for the axis of the values: it starts at zero and ends at a round value. */
 	function makeScale(
 		options: ScaleOptions | undefined,
 		values: number[],
 		range: [number, number],
 		count: number,
 		categories: readonly string[],
-		defaults: { nice: boolean; zero: boolean }
+		fromZero: boolean
 	): Scale {
 		const type = options?.type ?? scaleLinear;
 		const given = options?.domain;
@@ -271,12 +274,12 @@
 			: values.length
 				? [Math.min(...values), Math.max(...values)]
 				: [0, 1];
-		if (!given && (options?.zero ?? defaults.zero)) {
+		if (!given && (options?.zero ?? fromZero)) {
 			domain = [Math.min(domain[0], 0), Math.max(domain[1], 0)];
 		}
 		const settings = { categories, padding: options?.padding };
 		const scale = type(domain, range, settings);
-		return (options?.nice ?? defaults.nice) ? type(scale.nice(count), range, settings) : scale;
+		return (options?.nice ?? fromZero) ? type(scale.nice(count), range, settings) : scale;
 	}
 
 	// Categories on one axis make a bar chart likely, thus the other axis starts at zero. A vertical
@@ -289,16 +292,10 @@
 	const xCount = $derived(tickCount(xRange, 80));
 	const yCount = $derived(tickCount(yRange, 40));
 	const xScale = $derived(
-		makeScale(xScaleOptions, xValues, xRange, xCount, xCategories.names, {
-			nice: yCategorical,
-			zero: yCategorical
-		})
+		makeScale(xScaleOptions, xValues(), xRange, xCount, xCategories.names, yCategorical)
 	);
 	const yScale = $derived(
-		makeScale(yScaleOptions, yValues, yRange, yCount, yCategories.names, {
-			nice: !yCategorical,
-			zero: !yCategorical
-		})
+		makeScale(yScaleOptions, yValues(), yRange, yCount, yCategories.names, !yCategorical)
 	);
 
 	// The warnings are for development: a build for production has no effect for them.
@@ -343,10 +340,10 @@
 			);
 	}
 	const xValueFormat = $derived(
-		valueFormat(xDomain, xScaleOptions?.type, () => xScale, xValues, xCategories.names, xFormat)
+		valueFormat(xDomain, xScaleOptions?.type, () => xScale, xValues(), xCategories.names, xFormat)
 	);
 	const yValueFormat = $derived(
-		valueFormat(yDomain, yScaleOptions?.type, () => yScale, yValues, yCategories.names, yFormat)
+		valueFormat(yDomain, yScaleOptions?.type, () => yScale, yValues(), yCategories.names, yFormat)
 	);
 
 	function makeTicks(
