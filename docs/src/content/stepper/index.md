@@ -1,0 +1,114 @@
+---
+title: Stepper
+description: A wizard with a list of steps and one panel for each step, with sync and async validation, linear or free navigation, optional steps, progress, and support for forms.
+---
+
+<script>
+	import { Demo, ApiReference } from '$lib/docs/components/index.js';
+	import Hero from './demos/hero.svelte';
+	import heroSource from './demos/hero.svelte?highlight';
+	import Validation from './demos/validation.svelte';
+	import validationSource from './demos/validation.svelte?highlight';
+	import Vertical from './demos/vertical.svelte';
+	import verticalSource from './demos/vertical.svelte?highlight';
+	import api from './api.json';
+</script>
+
+# Stepper
+
+`Stepper` divides a long task into steps, such as a registration or an order. It shows one step at a time, and where the user is.
+
+<Demo source={heroSource}><Hero /></Demo>
+
+## Anatomy
+
+`Stepper.List` has one `Stepper.Item` for each step. A `Stepper.Content` with the same `value` is the panel of that step.
+
+```svelte
+<script>
+	import { Stepper } from '@human-kit/ui';
+</script>
+
+<Stepper.Root>
+	<Stepper.List>
+		<Stepper.Item value="account">
+			<Stepper.Trigger>
+				<Stepper.Indicator />
+				<Stepper.Title>Account</Stepper.Title>
+				<Stepper.Description>Your email</Stepper.Description>
+			</Stepper.Trigger>
+			<Stepper.Separator />
+		</Stepper.Item>
+	</Stepper.List>
+	<Stepper.Content value="account">…</Stepper.Content>
+	<Stepper.Previous />
+	<Stepper.Next />
+</Stepper.Root>
+```
+
+`Stepper.Next` and `Stepper.Previous` have a text in the language of the page. In the last step, the text of `Stepper.Next` is `Finish`.
+
+## Checks
+
+`Stepper.Next` first uses the native checks of the fields in the panel, such as `required` and `type="email"`. Then it calls `validate` of the item. Return `false` or a message to keep the user in the step.
+
+`validate` can be async. While it has no answer, the stepper is pending and `Stepper.Next` does not react. If the user goes back, the `signal` stops the check.
+
+<Demo source={validationSource}><Validation /></Demo>
+
+The snippet of `Stepper.Root` gets the message in `error`. For an error that comes later, for example from the server, set `invalid` on the item.
+
+## Navigation
+
+By default, the user must complete each step before the next one. The triggers go only to the steps that the user can open. With `linear={false}`, the triggers go to each step at once, and only `Stepper.Next` checks a step.
+
+- `optional`: the user can go past the step. `skip` of the snippet does that with no check.
+- `disabled`: the user cannot open the step, and `Stepper.Next` goes past it.
+
+A step can come, go or move at any time. If the current step goes away, the step that takes its place opens.
+
+## Vertical
+
+In a vertical list, put each `Stepper.Content` in its item.
+
+<Demo source={verticalSource}><Vertical /></Demo>
+
+## Forms
+
+Put the stepper in one `<form>`. Each panel that the user opened stays in the page, thus the form sends the fields of all the steps.
+
+- `Enter` in a text field goes to the next step.
+- `Stepper.Next` in the last step submits the form.
+- A form reset goes back to the first step.
+
+When a field in a different step is not correct, the stepper opens that step.
+
+## Control from outside
+
+Use `bind:value` for the current step and `bind:completed` for the completed steps. `onChange` runs before each change, and `details.cancel()` stops it. The snippet of `Stepper.Root` has `next`, `previous`, `skip`, `goTo` and `reset`, and the state of the stepper.
+
+## Styles
+
+- `Stepper.Item`, `Stepper.Trigger` and `Stepper.Indicator` show `data-state`: `upcoming`, `current` or `completed`. They also show `data-error`.
+- `Stepper.Item` shows `data-completed`, `data-optional`, `data-disabled` and `data-pending`.
+- `Stepper.Separator` shows `data-state="completed"` when the user is after its step.
+- `Stepper.Content` shows `data-direction`, `next` or `previous`, for an animation.
+- `--stepper-progress` on the root is the part of the steps that is complete, as a percentage.
+
+## Keyboard
+
+- `Tab`: goes to the next trigger, field or button.
+- `Left Arrow` and `Right Arrow`: go to a different trigger. In a vertical list, they are `Up Arrow` and `Down Arrow`.
+- `Home` and `End`: go to the first and the last trigger.
+- `Enter` or `Space` on a trigger: opens its step.
+
+## Accessibility
+
+- The steps are an ordered list with a name. The trigger of the current step has `aria-current="step"`.
+- The description of a trigger tells if its step is completed, optional or has an error. The color is not the only sign.
+- After `Stepper.Next` or `Stepper.Previous`, the focus goes to the new panel. Set `focusTarget="field"` for its first field.
+- The component announces the new step, for example `Step 2 of 3`, and the message of `validate`.
+
+## API reference
+
+<ApiReference api={api} />
