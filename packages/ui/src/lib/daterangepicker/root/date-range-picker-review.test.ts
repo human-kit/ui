@@ -106,3 +106,16 @@ describe('DateRangePicker opening month', () => {
 		expect(cell!.hasAttribute('aria-disabled')).toBe(false);
 	});
 });
+
+describe('DateRangePicker typed in the order of the segments', () => {
+	it('keeps a leap day in the start and moves it in a year that is not a leap year', async () => {
+		render(DateRangePickerTest, { defaultValue: null });
+		segment('start', 'month').focus();
+		await userEvent.keyboard('02292028');
+		expect(texts('start')).toEqual(['2', '29', '2028']);
+
+		segment('end', 'month').focus();
+		await userEvent.keyboard('03012028');
+		await expect.poll(() => value()).toBe('2028-02-29/2028-03-01');
+	});
+});

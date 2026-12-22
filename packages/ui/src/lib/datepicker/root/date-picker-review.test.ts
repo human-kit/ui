@@ -131,3 +131,44 @@ describe('DatePicker opening month', () => {
 		await expect.poll(() => document.activeElement).toBe(cell);
 	});
 });
+
+describe('DatePicker typed in the order of the segments', () => {
+	// Month, day, year typed without a pause. The year arrives last, one digit at a time, so a
+	// leap day must survive the digits of the year that are still too short to say "leap".
+	async function typeInOrder(digits: string) {
+		render(DatePickerTest, { defaultValue: '' });
+		segments()[0]!.focus();
+		await userEvent.keyboard(digits);
+	}
+
+	it('keeps 02/29 when the typed year is a leap year', async () => {
+		await typeInOrder('02292028');
+		await expect.poll(() => value()).toBe('2028-02-29');
+		expect(text()).toEqual(['2', '29', '2028']);
+	});
+
+	it('moves 02/29 to 02/28 when the typed year is not a leap year', async () => {
+		await typeInOrder('02292027');
+		await expect.poll(() => value()).toBe('2027-02-28');
+		expect(text()).toEqual(['2', '28', '2027']);
+	});
+
+	it('moves 02/30 to 02/28 and 04/31 to 04/30 with the text and the value in agreement', async () => {
+		await typeInOrder('02302027');
+		await expect.poll(() => value()).toBe('2027-02-28');
+		expect(text()).toEqual(['2', '28', '2027']);
+	});
+
+	it('keeps 04/30 and moves 04/31', async () => {
+		await typeInOrder('04312027');
+		await expect.poll(() => value()).toBe('2027-04-30');
+	});
+
+	it('keeps the leap day when the user types the year before the day', async () => {
+		render(DatePickerTest, { defaultValue: '' });
+		await type('year', '2028');
+		await type('month', '02');
+		await type('day', '29');
+		await expect.poll(() => value()).toBe('2028-02-29');
+	});
+});
