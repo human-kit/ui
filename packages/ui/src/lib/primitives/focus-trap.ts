@@ -13,15 +13,15 @@ const FOCUS_WITHOUT_SCROLL: FocusOptions = { preventScroll: true };
 const FOCUSABLE_SELECTOR = [
 	'a[href]',
 	'area[href]',
-	'button:not([disabled])',
-	'input:not([disabled])',
-	'select:not([disabled])',
-	'textarea:not([disabled])',
+	'button',
+	'input',
+	'select',
+	'textarea',
 	'audio[controls]',
 	'video[controls]',
 	'iframe',
 	'summary',
-	'[tabindex]:not([tabindex="-1"])',
+	'[tabindex]',
 	'[contenteditable]:not([contenteditable="false"])'
 ].join(', ');
 
@@ -68,16 +68,32 @@ function resolveInitialFocus(
 	return initialFocus;
 }
 
+/** `Tab` stops one time in a group of radios: on the one with the focus, or on the checked one. */
+function isRadioStop(element: HTMLElement, _: number, elements: HTMLElement[]): boolean {
+	const { type, name, form } = element as HTMLInputElement;
+	if (type !== 'radio' || !name) return true;
+	const group = (elements as HTMLInputElement[]).filter(
+		(other) => other.type === type && other.name === name && other.form === form
+	);
+	const active = group.find((radio) => radio === document.activeElement);
+	return element === (active ?? group.find((radio) => radio.checked) ?? group[0]);
+}
+
 /** The elements in `container` that a `Tab` can reach, in DOM order. */
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
-	return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+	const elements = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
 		(element) =>
+			// A link or a button with a negative `tabindex` takes the focus, but not from `Tab`.
+			!(Number(element.getAttribute('tabindex')) < 0) &&
+			// Also for a control in a `<fieldset disabled>`.
+			!element.matches(':disabled') &&
 			// getClientRects covers display:none and detached nodes while still
 			// accepting position:fixed descendants (whose offsetParent is null).
 			element.getClientRects().length > 0 &&
 			element.closest('[inert]') === null &&
 			getComputedStyle(element).visibility !== 'hidden'
 	);
+	return elements.filter(isRadioStop);
 }
 
 /** Whether the focus is on nothing, or still in `container` that is closing. */
@@ -130,17 +146,16 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			return;
 		}
 
-		if (event.shiftKey) {
-			if (document.activeElement === firstElement || document.activeElement === node) {
-				event.preventDefault();
-				lastElement.focus();
-			}
-			return;
-		}
-
-		if (document.activeElement === lastElement || document.activeElement === node) {
+		// By place and not by identity: a press can put the focus on an element that `Tab` does not
+		// reach, and after the last stop (or before the first one) the browser leaves the trap.
+		const active = document.activeElement!;
+		const target = event.shiftKey ? firstElement : lastElement;
+		const direction = event.shiftKey
+			? Node.DOCUMENT_POSITION_PRECEDING
+			: Node.DOCUMENT_POSITION_FOLLOWING;
+		if (active === node || !(active.compareDocumentPosition(target) & direction)) {
 			event.preventDefault();
-			firstElement.focus();
+			(event.shiftKey ? lastElement : firstElement).focus();
 		}
 	}
 
