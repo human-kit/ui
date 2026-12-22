@@ -1,10 +1,9 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte';
 	import { serverDiv } from '../../primitives/server-element.svelte';
 	import { syncedContent } from '../../primitives/synced-content.svelte.js';
 	import { overflowAttributes, ownProps, ScrollAreaPart, type PartProps } from './part.js';
 	import { DRAGGING, HOVERED, SCROLLING, ScrollAreaState } from './state.svelte.js';
-	import { writeNoScriptStyles } from './styles.js';
+	import { withNoScriptStyles } from './styles.js';
 
 	const OWN_PROPS = ownProps('orientation', 'visibility', 'hideDelay', 'viewport', 'context');
 
@@ -39,12 +38,6 @@
 		readonly leave = (event: PointerEvent) => {
 			if (event.pointerType !== 'touch') this.area.hover(false);
 		};
-	}
-
-	/** On the server: the root, and in the head the native scrollbar for a page with no script. */
-	function serverRoot(renderer: unknown, part: RootPart) {
-		writeNoScriptStyles(renderer);
-		(serverDiv as unknown as (renderer: unknown, part: RootPart) => void)(renderer, part);
 	}
 </script>
 
@@ -90,7 +83,7 @@
 		}
 	}
 
-	const render = browser ? clientRoot : (serverRoot as unknown as Snippet<[RootPart]>);
+	const render = browser ? clientRoot : withNoScriptStyles<RootPart>(serverDiv);
 </script>
 
 {#snippet clientRoot(part: RootPart)}

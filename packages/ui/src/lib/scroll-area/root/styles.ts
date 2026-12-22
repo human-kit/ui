@@ -1,3 +1,5 @@
+import type { Snippet } from 'svelte';
+
 // The rules that an inline style cannot give: the scrollbar of WebKit before `scrollbar-width`,
 // a viewport of another component, which writes its own `style`, and the forced colors, which
 // take the background of the thumb away. While the user drags the thumb, the scroll snap of the
@@ -36,12 +38,18 @@ type ServerHead = { push: (html: string) => void };
 const written = new WeakSet<object>();
 
 /**
- * Writes the rules in the head of the page, one time for each render. It calls the renderer that a
- * server snippet gets: a `<svelte:head>` would also be work for each area in the browser.
+ * The server snippet of the root, which also writes the rules in the head of the page, one time
+ * for each render. It calls the renderer that a server snippet gets: a `<svelte:head>` would also
+ * be work for each area in the browser.
  */
-export function writeNoScriptStyles(renderer: unknown) {
-	const { global } = renderer as ServerRenderer;
-	if (!global || written.has(global)) return;
-	written.add(global);
-	(renderer as ServerRenderer).head?.((head) => head.push(NO_SCRIPT));
+export function withNoScriptStyles<Part>(snippet: Snippet<[Part]>): Snippet<[Part]> {
+	const render = snippet as unknown as (renderer: ServerRenderer, part: Part) => void;
+	return ((renderer: ServerRenderer, part: Part) => {
+		const { global } = renderer;
+		if (global && !written.has(global)) {
+			written.add(global);
+			renderer.head?.((head) => head.push(NO_SCRIPT));
+		}
+		render(renderer, part);
+	}) as unknown as Snippet<[Part]>;
 }
