@@ -111,7 +111,7 @@ const commands: Record<string, (args: any) => unknown> = {
 				engine, name, value, submitOn,
 				onContext: (next: unknown) => { context = next; push(); },
 				onChange: push,
-				onSubmit: (detail: { value: unknown }) => { sent.push(content()?.innerText ?? ''); push(); }
+				onSubmit: (detail: { text: string }) => { sent.push(detail.text); push(); }
 			}
 		});
 		scrollTo(0, 0);
