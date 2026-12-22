@@ -533,6 +533,21 @@
 		border-color: var(--border);
 	}
 
+	/* A table scrolls inside its own box (the wrapper comes from markdown/rehype-table-scroll.js).
+	   The fade is drawn with the backgrounds: the two light ones are fixed to the content
+	   (`local`), so they cover the dark ones at the ends, and each dark one shows only where the
+	   box has more content past that edge. It needs no script. */
+	.hd-prose .table-scroll {
+		--edge: color-mix(in oklab, var(--foreground) 16%, transparent);
+		margin-block: 1rem;
+		overflow-x: auto;
+		background:
+			linear-gradient(to right, var(--surface), transparent) 0 0 / 2rem 100% no-repeat local,
+			linear-gradient(to left, var(--surface), transparent) 100% 0 / 2rem 100% no-repeat local,
+			linear-gradient(to right, var(--edge), transparent) 0 0 / 1rem 100% no-repeat scroll,
+			linear-gradient(to left, var(--edge), transparent) 100% 0 / 1rem 100% no-repeat scroll;
+	}
+
 	.hd-prose table {
 		width: 100%;
 		border-collapse: collapse;
