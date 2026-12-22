@@ -21,7 +21,7 @@ jobs:
       - run: cd packages/ui && pnpm exec playwright install webkit --with-deps
       - run: |
           cd packages/ui
-          run() { TEST_BROWSER=webkit pnpm exec vitest run src/lib/composer/mention/real-clipboard.test.ts 2>&1 | sed -n '/^.*Error: *$/,/❯/p' || true; }
+          run() { TEST_BROWSER=webkit pnpm exec vitest run src/lib/composer/mention/real-clipboard.test.ts 2>&1 || true; }
           echo "== NEW"; run
           cp src/lib/composer/mention/real-clipboard.test.ts /tmp/t.ts
           git checkout -q origin/main -- . ':!/.github' && cp /tmp/t.ts src/lib/composer/mention/real-clipboard.test.ts
