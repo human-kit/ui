@@ -27,7 +27,7 @@ jobs:
         run: |
           node -e '
           const run = JSON.parse(require("fs").readFileSync("device/run.json", "utf8"));
-          const os = { "ios-18": "macos-15-intel", "ios-26": "macos-26-intel", "ios-18-arm": "macos-15", "ios-26-arm": "macos-26", "android-36": "ubuntu-24.04", "android-34": "ubuntu-24.04", "macos-15": "macos-15", "macos-26": "macos-26" };
+          const os = { "ios-18": "macos-15-intel", "ios-26": "macos-26-intel", "ios-18-arm": "macos-15", "ios-26-arm": "macos-26", "android-36": "ubuntu-24.04", "android-34": "ubuntu-24.04", "macos-15": "macos-15-intel", "macos-26": "macos-26" };
           const include = run.platforms.map((name) => ({ name, os: os[name], kind: name.split("-")[0], version: name.split("-")[1] }));
           console.log(`matrix=${JSON.stringify({ include })}\nsite=${run.site}\nscenarios=${run.scenarios}\nonly=${run.only ?? ""}\nvariants=${run.variants ?? ""}`);
           ' >> "$GITHUB_OUTPUT"
