@@ -39,6 +39,8 @@
 		messages = [...messages, { ...make(messages[messages.length - 1].id + 1), author: 'Marc' }];
 	}
 
+	const topMessage = $derived(messages.find(({ id }) => id === list?.firstVisibleKey));
+
 	const day = (value: number) =>
 		new Date(Date.UTC(2026, 0, value - 820)).toLocaleDateString('en', {
 			month: 'long',
@@ -76,8 +78,15 @@
 						{day(message.day)}
 					</div>
 				{/if}
+				{#if message.id === list?.firstUnreadKey}
+					<div
+						class="flex items-center gap-3 py-3 text-xs text-red-700 before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current dark:text-red-400"
+					>
+						New messages
+					</div>
+				{/if}
 				<MessageList.Item
-					class="flex flex-col items-start pt-1 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
+					class="flex flex-col items-start pt-1 outline-none motion-safe:data-entering:animate-[message-in_200ms_ease-out] data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
 				>
 					{#if isNewDay || previous?.author !== message.author}
 						<span class="mt-2 mb-1 text-xs text-neutral-500 dark:text-neutral-400"
@@ -92,8 +101,20 @@
 				</MessageList.Item>
 			{/snippet}
 		</MessageList.Viewport>
+		{#if topMessage}
+			<div
+				class="pointer-events-none absolute inset-x-0 top-2 flex justify-center"
+				aria-hidden="true"
+			>
+				<span
+					class="border border-neutral-200 bg-white px-2 py-0.5 text-xs text-neutral-500 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-400"
+				>
+					{day(topMessage.day)}
+				</span>
+			</div>
+		{/if}
 		<MessageList.ScrollToLatest
-			class="absolute right-4 bottom-3 border border-neutral-300 bg-white px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+			class="absolute right-4 bottom-3 border transition-opacity duration-150 data-exiting:opacity-0 motion-reduce:transition-none starting:opacity-0 border-neutral-300 bg-white px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
 		>
 			{#snippet children({ unread })}
 				{unread ? `${unread} new` : 'Latest'}
@@ -111,3 +132,12 @@
 		</button>
 	</div>
 </div>
+
+<style>
+	@keyframes -global-message-in {
+		from {
+			opacity: 0;
+			translate: 0 8px;
+		}
+	}
+</style>

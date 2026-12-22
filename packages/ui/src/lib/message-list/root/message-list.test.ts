@@ -52,6 +52,72 @@ describe('MessageList.Root', () => {
 		expect(byId('latest')).toBeNull();
 	});
 
+	it('tells the message at the top edge', async () => {
+		const { rerender, context } = await setup({ items: makeMessages(200) });
+		const atTop = () => {
+			const top = viewport().getBoundingClientRect().top;
+			return items().find((item) => item.getBoundingClientRect().bottom > top + 0.5)!.dataset
+				.testid;
+		};
+		expect(context.firstVisibleKey).toBe(atTop());
+		for (const distance of [130, 1000, 5000]) {
+			await scrollTo(distance);
+			expect(context.firstVisibleKey).toBe(atTop());
+		}
+		// Older messages do not change it.
+		const before = context.firstVisibleKey;
+		const older = makeMessages(20).map((message) => ({ ...message, id: `old-${message.id}` }));
+		await rerender({ items: [...older, ...makeMessages(200)] });
+		await frames();
+		expect(context.firstVisibleKey).toBe(before);
+		await rerender({ items: [] });
+		await frames();
+		expect(context.firstVisibleKey).toBeUndefined();
+	});
+
+	it('tells the first unread message, and keeps it until the user sends a message', async () => {
+		const all = makeMessages(80).map((message) => ({ ...message, from: 'agent' as const }));
+		const { rerender, context } = await setup({ items: all.slice(0, 50) });
+		await rerender({ items: all.slice(0, 51) });
+		await frames();
+		// The user saw this one.
+		expect(context.firstUnreadKey).toBeUndefined();
+		await scrollTo(500);
+		await rerender({ items: all.slice(0, 53) });
+		await rerender({ items: all.slice(0, 54) });
+		await frames();
+		expect(context.unread).toBe(3);
+		expect(context.firstUnreadKey).toBe('m51');
+		// The divider stays while the user reads, and with a new message at the end.
+		context.scrollToLatest({ behavior: 'instant' });
+		await rerender({ items: all.slice(0, 55) });
+		await frames();
+		expect(context.unread).toBe(0);
+		expect(context.firstUnreadKey).toBe('m51');
+		// The next messages that the user does not see.
+		await scrollTo(500);
+		await rerender({ items: all.slice(0, 56) });
+		await frames();
+		expect(context.firstUnreadKey).toBe('m55');
+		await rerender({ items: [...all.slice(0, 56), { id: 'me', from: 'user', text: 'Hi' }] });
+		await frames();
+		expect(context.firstUnreadKey).toBeUndefined();
+	});
+
+	it('forgets the first unread message in another conversation', async () => {
+		const { rerender, context } = await setup({ items: makeMessages(50), isOwn: undefined });
+		await scrollTo(500);
+		const { length } = makeMessages(50);
+		await rerender({
+			items: [...makeMessages(length), { id: 'new', from: 'agent', text: 'New' }]
+		});
+		await frames();
+		expect(context.firstUnreadKey).toBe('new');
+		await rerender({ items: [{ id: 'other', from: 'agent', text: 'Other' }] });
+		await frames();
+		expect(context.firstUnreadKey).toBeUndefined();
+	});
+
 	it('puts a short transcript at the top', async () => {
 		await setup({ items: [{ id: 'a', from: 'user', text: 'Hello' }] });
 		expect(topOf('a')).toBeCloseTo(0, 0);

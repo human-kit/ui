@@ -19,5 +19,6 @@ Data attributes:
 
 - `data-message-list-scroll-to-latest`: always present.
 - `data-unread`: the number of new messages that the user did not see. It is not present for 0.
+- `data-entering`, `data-exiting`: present while the enter or the exit animation plays.
 
-When it goes and it has the focus, the focus goes to the viewport. An `onclick` that calls `preventDefault()` stops the scroll.
+The button stays in the page until its exit animation ends. It is `inert` while it leaves, thus it takes no focus and no clicks. When it goes and it has the focus, the focus goes to the viewport. An `onclick` that calls `preventDefault()` stops the scroll.

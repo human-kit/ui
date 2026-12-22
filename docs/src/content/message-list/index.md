@@ -59,6 +59,28 @@ The list follows again when the user comes back to the end. `data-at-bottom` is 
 
 `MessageList.ScrollToLatest` gives the number of unread messages to its children, and as `data-unread`. The number goes down as the user scrolls to the new messages.
 
+## New messages
+
+When messages come while the user is away from the end, `firstUnreadKey` of the context is the key of the first one. Use it for a divider before that message.
+
+```svelte
+<MessageList.Root bind:context={list}>
+	<MessageList.Viewport items={messages}>
+		{#snippet children(message)}
+			{#if message.id === list?.firstUnreadKey}
+				<div>New messages</div>
+			{/if}
+			<MessageList.Item>{message.text}</MessageList.Item>
+		{/snippet}
+	</MessageList.Viewport>
+</MessageList.Root>
+```
+
+The key does not go away when the user gets to the end: the user still reads the messages then. It changes in these cases:
+
+- The user sends a message, or another conversation comes. There is no key then.
+- The user read all the messages and goes away from the end again. The next new message then gives its key.
+
 ## The messages of the user
 
 `isOwn` tells which messages are the ones of the user. A new message of the user always comes into view, from any scroll position.
@@ -88,6 +110,29 @@ The snippet can render more than the message. Put a date or the name of the auth
 {/snippet}
 ```
 
+For a date that stays at the top, read `firstVisibleKey` of the context. It is the key of the message at the top edge of the viewport. Put the date in the root, over the viewport. The key changes only when another message gets to the edge, thus a scroll in a long message does no work. The example above uses the two keys.
+
+## Animations
+
+A message that comes live has `data-entering` until its animation ends. The first messages, the older messages and a message that comes back into the page with a scroll do not get it. Without an animation in your CSS, the attribute goes in the next frame.
+
+```css
+[data-message-list-item][data-entering] {
+	animation: message-in 200ms ease-out;
+}
+
+@keyframes message-in {
+	from {
+		opacity: 0;
+		translate: 0 8px;
+	}
+}
+```
+
+Move the message with `translate`, and do not animate its height: the list measures it.
+
+`MessageList.ScrollToLatest` has `data-entering` and `data-exiting`, and it stays in the page until its exit ends. While it leaves, it takes no focus and no clicks.
+
 ## Scroll to a message
 
 `bind:context` on the root gives the state and the actions. In a component in the list, `getMessageListContext()` returns the same object.
@@ -104,7 +149,7 @@ The snippet can render more than the message. Put a date or the name of the auth
 <MessageList.Root bind:context={list}>...</MessageList.Root>
 ```
 
-`scrollToMessage(key, options)` also finds a message that is not in the page. It returns `false` when no message has the key. `scrollToLatest()` goes to the end and follows it. `atBottom` and `unread` are reactive.
+`scrollToMessage(key, options)` also finds a message that is not in the page. It returns `false` when no message has the key. `scrollToLatest()` goes to the end and follows it. `atBottom`, `unread`, `firstUnreadKey` and `firstVisibleKey` are reactive.
 
 ## Heights
 

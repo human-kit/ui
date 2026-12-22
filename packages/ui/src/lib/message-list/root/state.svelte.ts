@@ -1,5 +1,6 @@
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { announcePolite } from '../../primitives/live-announcer.js';
+import { trackMotionEnd } from '../../primitives/motion.js';
 import type {
 	MessageAlign,
 	MessageKey,
@@ -11,8 +12,8 @@ import type { MessageListContext } from './context.js';
 /** The messages to render: their indexes, and the empty space before each one, in pixels. */
 export type MessageListView = { indexes: number[]; spaces: number[] };
 
-/** The state of a row that the observer needs. */
-type Row = { readonly index: number };
+/** The state of a row that the list needs. */
+type Row = { readonly index: number; entering: boolean };
 
 /** The props of the viewport that the state reads, on each use. */
 export type MessageListOptions = Pick<
@@ -67,6 +68,9 @@ export class MessageListState implements MessageListContext {
 	/** The list follows the latest message. */
 	atBottom = $state(true);
 	unread = $state(0);
+	firstUnreadKey = $state.raw<MessageKey>();
+	/** Written only when another message gets to the top edge. */
+	firstVisibleKey = $state.raw<MessageKey>();
 	/** Changes when `view` must run again for another reason than new messages. */
 	#version = $state(0);
 
@@ -107,6 +111,9 @@ export class MessageListState implements MessageListContext {
 	#topEdge = 0;
 
 	#appended: number[] = [];
+	/** The messages that came live, until their rows are in the page. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	readonly #arriving = new Set<MessageKey>();
 	/** Another conversation came: it starts at its end. */
 	#isOther = false;
 	#settled: 'no' | 'empty' | 'yes' = 'no';
@@ -330,10 +337,20 @@ export class MessageListState implements MessageListContext {
 	connectRow(element: Element, row: Row) {
 		this.#rows.set(element, row);
 		this.#observer?.observe(element);
+		if (this.#arriving.size) untrack(() => this.#enter(element, row));
 		return () => {
 			this.#rows.delete(element);
 			this.#observer?.unobserve(element);
 		};
+	}
+
+	/** Marks the item of a new message, until its enter animation ends. */
+	#enter(element: Element, row: Row) {
+		if (!this.#arriving.delete(this.#keys[row.index])) return;
+		const item = element.querySelector<HTMLElement>('[data-message-list-item]');
+		if (!item) return;
+		row.entering = true;
+		trackMotionEnd(item, () => (row.entering = false));
 	}
 
 	/** New sizes. The observer runs after the layout and before the paint. */
@@ -444,6 +461,7 @@ export class MessageListState implements MessageListContext {
 		while (index > 0 && edge < end) edge += this.#heights[--index];
 		this.#top = index;
 		this.#topEdge = edge;
+		this.firstVisibleKey = this.#keys[index];
 	}
 
 	#follow(on: boolean) {
@@ -499,7 +517,7 @@ export class MessageListState implements MessageListContext {
 		} else if (this.#settled !== 'yes') {
 			this.#appended = [];
 		}
-		if (this.#settled !== 'yes') this.#settled = count ? 'yes' : 'empty';
+		this.#settled = count ? 'yes' : 'empty';
 		const appended = this.#appended;
 		this.#appended = [];
 
@@ -508,13 +526,24 @@ export class MessageListState implements MessageListContext {
 		if (this.#isOther) {
 			this.#isOther = false;
 			this.#anchor = this.#target = null;
+			this.firstUnreadKey = undefined;
 			this.#follow(true);
 			this.#jump(0);
 		}
 		this.#layout();
 		this.#correct();
-		if (own !== undefined) this.scrollToLatest();
-		else if (!this.atBottom) this.unread += appended.length;
+		if (own !== undefined) {
+			this.firstUnreadKey = undefined;
+			this.scrollToLatest();
+		} else if (!this.atBottom && appended.length) {
+			if (!this.unread) this.firstUnreadKey = this.#keys[appended[0]];
+			this.unread += appended.length;
+		}
+		for (const index of appended) this.#arriving.add(this.#keys[index]);
+		if (appended.length) for (const [element, row] of this.#rows) this.#enter(element, row);
+		// The rows at the end come with the next render. A message that is far from the view does not
+		// enter later, when the user scrolls to it.
+		if (!appended.length || !this.atBottom) this.#arriving.clear();
 
 		const finished = streaming ? [] : appended;
 		// The message that grew until now is complete.

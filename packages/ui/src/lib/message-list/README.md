@@ -35,6 +35,8 @@
 - Replace the message that streams, or change it in place. The list keeps its scroll position in the two cases.
 - Give the viewport an accessible name with `aria-label` or `aria-labelledby`.
 - Render one `MessageList.Item` for each message. A date separator or the name of a group goes before it, in the same snippet.
+- Use `firstUnreadKey` of the context for a "New messages" divider, and `firstVisibleKey` for a date that stays at the top.
+- Animate a new message with `[data-entering]`. Move it with `translate`, and do not animate its height.
 - Use `anchor="start"` for a chat with an agent. A new question then goes to the top, and the answer grows below it.
 - Do not use `mask-image` or `transform` on the content element to move it: the list measures the messages in it.
 

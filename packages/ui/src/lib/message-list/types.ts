@@ -39,7 +39,7 @@ export type MessageListRootProps = Omit<
 		children?: Snippet;
 		/**
 		 * The state and the actions of the list. Use `bind:context` to call `scrollToMessage` and
-		 * `scrollToLatest`, and to read `atBottom` and `unread`.
+		 * `scrollToLatest`, and to read `atBottom`, `unread`, `firstUnreadKey` and `firstVisibleKey`.
 		 */
 		context?: MessageListContext;
 		/** The element. Use `bind:element` to read it. */

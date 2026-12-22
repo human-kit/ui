@@ -31,7 +31,7 @@
 					"type": "MessageListContext",
 					"required": false,
 					"default": null,
-					"description": "The state and the actions of the list. Use `bind:context` to call `scrollToMessage` and\n`scrollToLatest`, and to read `atBottom` and `unread`."
+					"description": "The state and the actions of the list. Use `bind:context` to call `scrollToMessage` and\n`scrollToLatest`, and to read `atBottom`, `unread`, `firstUnreadKey` and `firstVisibleKey`."
 				},
 				{
 					"name": "element",
@@ -237,6 +237,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-entering",
+					"description": "Present on a message that came live, until its enter animation ends."
+				},
+				{
 					"name": "data-focus-visible",
 					"description": "Present while the message has the focus of the keyboard."
 				},
@@ -292,6 +296,14 @@
 				}
 			],
 			"dataAttributes": [
+				{
+					"name": "data-entering",
+					"description": "Present while the enter animation plays."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the exit animation plays. The button is `inert` then."
+				},
 				{
 					"name": "data-message-list-scroll-to-latest",
 					"description": "Always present."

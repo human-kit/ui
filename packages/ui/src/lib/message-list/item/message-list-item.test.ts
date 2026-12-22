@@ -3,6 +3,13 @@ import { describe, expect, it } from 'vitest';
 import MessageListTest, { makeMessages } from '../root/message-list-test.svelte';
 import MessageListItem from './message-list-item.svelte';
 
+const frames = async (count = 4) => {
+	for (let i = 0; i < count; i++) await new Promise((r) => requestAnimationFrame(r));
+};
+const entering = () =>
+	[...document.querySelectorAll<HTMLElement>('article[data-entering]')].map(
+		(item) => item.dataset.testid
+	);
 const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 
 describe('MessageList.Item', () => {
@@ -31,6 +38,73 @@ describe('MessageList.Item', () => {
 		await expect.poll(() => byId('m1').dataset.focused).toBe('true');
 		byId('m1').blur();
 		await expect.poll(() => byId('m1').dataset.focused).toBeUndefined();
+	});
+
+	it('has data-entering only for a message that came live, until its animation ends', async () => {
+		const style = document.createElement('style');
+		style.textContent =
+			'@keyframes enter { from { opacity: 0 } } article[data-entering] { animation: enter 300ms }';
+		document.head.append(style);
+		const seen = new Set<string | undefined>();
+		const observer = new MutationObserver(() => entering().forEach((id) => seen.add(id)));
+		observer.observe(document.body, { attributes: true, childList: true, subtree: true });
+		try {
+			const all = makeMessages(120);
+			const { rerender } = render(MessageListTest, {
+				items: all.slice(40, 100),
+				isOwn: () => false
+			});
+			await frames();
+			// Older messages.
+			await rerender({ items: all.slice(20, 100) });
+			await frames();
+			expect(seen).toEqual(new Set());
+
+			await rerender({ items: all.slice(20, 102) });
+			expect(entering()).toEqual(['m100', 'm101']);
+			expect(byId('m101').getAnimations().length).toBe(1);
+			await expect.poll(entering).toEqual([]);
+
+			// The rows leave the page and come back.
+			byId('viewport').scrollTop = -3000;
+			await expect.poll(() => byId('m101')).toBeNull();
+			seen.clear();
+			// This one comes far from the view: it does not enter when the user scrolls to it.
+			await rerender({ items: all.slice(20, 103) });
+			await frames();
+			byId('viewport').scrollTop = 0;
+			await expect.poll(() => byId('m102')).not.toBeNull();
+			await frames();
+			expect(seen).toEqual(new Set());
+		} finally {
+			observer.disconnect();
+			style.remove();
+		}
+	});
+
+	it('enters when the user sends it from an older place, and in an empty chat', async () => {
+		const seen = new Set<string | undefined>();
+		const observer = new MutationObserver(() => entering().forEach((id) => seen.add(id)));
+		observer.observe(document.body, { attributes: true, childList: true, subtree: true });
+		const { rerender } = render(MessageListTest, { items: makeMessages(60), isOwn: () => true });
+		await frames();
+		byId('viewport').scrollTop = -2000;
+		await expect.poll(() => byId('m59')).toBeNull();
+		await rerender({ items: makeMessages(61) });
+		await expect.poll(() => [...seen]).toEqual(['m60']);
+		// With no animation, it ends in the next frame.
+		await expect.poll(entering).toEqual([]);
+
+		// Another conversation, then an empty one.
+		seen.clear();
+		const other = makeMessages(3).map((message) => ({ ...message, id: `x${message.id}` }));
+		await rerender({ items: other });
+		await rerender({ items: [] });
+		await frames();
+		expect(seen).toEqual(new Set());
+		await rerender({ items: makeMessages(1) });
+		await expect.poll(() => [...seen]).toEqual(['m0']);
+		observer.disconnect();
 	});
 
 	it('must be in a viewport', () => {

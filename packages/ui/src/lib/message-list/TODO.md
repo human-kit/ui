@@ -12,4 +12,5 @@ Track MessageList work with a single mandatory TODO format.
 - [x] [S][P1][Area: Interaction][Owner: Unassigned][Target: Done] Put a new question at the top, scroll to a message by its key, and count the unread messages.
 - [x] [M][P0][Area: Accessibility][Owner: Unassigned][Target: Done] Use the feed pattern, and announce each complete answer one time.
 - [x] [M][P0][Area: Testing][Owner: Unassigned][Target: Done] Add coverage for the scroll, the keyboard, the announcements, the selection, SSR and hydration.
-- [ ] [C][P2][Area: Interaction][Owner: Unassigned][Target: Backlog] Add a sticky date of the first visible message.
+- [x] [S][P2][Area: Interaction][Owner: Unassigned][Target: Done] Tell the first visible message for a sticky date, and the first unread one for a divider.
+- [x] [S][P2][Area: Interaction][Owner: Unassigned][Target: Done] Give an enter state to the messages that come live, and an enter and an exit to the button.

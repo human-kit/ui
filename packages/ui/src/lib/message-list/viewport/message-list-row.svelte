@@ -21,6 +21,7 @@
 
 	let element: HTMLElement;
 	const own = $derived(list.isOwn(item));
+	let entering = $state(false);
 	const row = {
 		get index() {
 			return index;
@@ -33,6 +34,12 @@
 		},
 		get streaming() {
 			return streaming && index === count - 1;
+		},
+		get entering() {
+			return entering;
+		},
+		set entering(next) {
+			entering = next;
 		}
 	};
 	setMessageListRow(row);

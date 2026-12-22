@@ -22,7 +22,7 @@ describe('MessageList.ScrollToLatest', () => {
 		expect(byId('latest').getAttribute('type')).toBe('button');
 		await page.getByTestId('latest').click();
 		await expect.poll(() => Math.abs(Math.round(byId('viewport').scrollTop))).toBe(0);
-		expect(byId('latest')).toBeNull();
+		await expect.poll(() => byId('latest')).toBeNull();
 	});
 
 	it('counts the new messages, and less while the user scrolls to them', async () => {
@@ -46,6 +46,61 @@ describe('MessageList.ScrollToLatest', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => byId('latest')).toBeNull();
 		expect(document.activeElement).toBe(byId('viewport'));
+	});
+
+	it('plays its enter and its exit, and takes no focus and no click while it leaves', async () => {
+		const style = document.createElement('style');
+		style.textContent =
+			'@keyframes show { from { opacity: 0 } } @keyframes hide { to { opacity: 0 } }' +
+			'[data-testid=latest][data-entering] { animation: show 100ms }' +
+			'[data-testid=latest][data-exiting] { animation: hide 300ms forwards }';
+		document.head.append(style);
+		try {
+			const props = { items: makeMessages(60), isOwn: () => false };
+			const { rerender } = render(MessageListTest, props);
+			await frames();
+			byId('viewport').scrollTop = -400;
+			await expect.poll(() => byId('latest')?.dataset.entering).toBe('true');
+			await expect.poll(() => byId('latest').dataset.entering).toBeUndefined();
+			await rerender({ items: makeMessages(62) });
+			await frames();
+			byId('latest').focus();
+			byId('viewport').scrollTop = 0;
+			await expect.poll(() => byId('latest').dataset.exiting).toBe('true');
+			const button = byId('latest');
+			expect(document.activeElement).toBe(byId('viewport'));
+			expect(button.inert).toBe(true);
+			button.focus();
+			expect(document.activeElement).toBe(byId('viewport'));
+			const { left, top } = button.getBoundingClientRect();
+			expect(document.elementFromPoint(left + 5, top + 5)).not.toBe(button);
+			// The text does not change while the button leaves.
+			expect(button.textContent).toContain('2 new messages');
+			await expect.poll(() => byId('latest')).toBeNull();
+		} finally {
+			style.remove();
+		}
+	});
+
+	it('comes back when the user scrolls up during the exit', async () => {
+		const style = document.createElement('style');
+		style.textContent =
+			'@keyframes hide { to { opacity: 0 } } [data-testid=latest][data-exiting] { animation: hide 2s }';
+		document.head.append(style);
+		try {
+			render(MessageListTest, { items: makeMessages(60) });
+			await frames();
+			await scrollTo(400);
+			const button = byId('latest');
+			await scrollTo(0);
+			expect(button.dataset.exiting).toBe('true');
+			await scrollTo(400);
+			expect(byId('latest')).toBe(button);
+			expect(button.dataset.exiting).toBeUndefined();
+			expect(button.inert).toBe(false);
+		} finally {
+			style.remove();
+		}
 	});
 
 	it('must be in a root', () => {

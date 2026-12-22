@@ -10,6 +10,14 @@ export type MessageListContext = {
 	readonly atBottom: boolean;
 	/** The number of new messages that the user did not see. */
 	readonly unread: number;
+	/**
+	 * The first message that came while the list did not follow, for a "New messages" divider. It
+	 * stays when the user reads the messages. It goes away when the user sends a message, or when
+	 * another conversation comes. It moves when new messages come after the user read all of them.
+	 */
+	readonly firstUnreadKey: MessageKey | undefined;
+	/** The message at the top edge of the viewport, for a date that stays in view. */
+	readonly firstVisibleKey: MessageKey | undefined;
 	/** Scrolls to a message. It returns `false` when no message has the key. */
 	scrollToMessage: (key: MessageKey, options?: ScrollToMessageOptions) => boolean;
 	/** Scrolls to the latest message, and follows it. */
@@ -22,6 +30,8 @@ export type MessageListRow = {
 	readonly count: number;
 	readonly own: boolean;
 	readonly streaming: boolean;
+	/** The message came live, and its enter animation did not end. */
+	readonly entering: boolean;
 };
 
 export function setMessageListContext(context: MessageListState) {
