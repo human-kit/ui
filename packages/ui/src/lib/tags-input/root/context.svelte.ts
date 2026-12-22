@@ -88,11 +88,13 @@ export class TagsInputContext {
 	hasField = $state(false);
 	root: HTMLElement | null = null;
 	#active = $state<number | null>(null);
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing on the page reads it.
 	#ids = new Map<string, number>();
 	#writing = false;
 
 	/** The tags with an id that does not depend on their position in the list. */
 	readonly items: TagsInputItem[] = $derived.by(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to one run.
 		const seen = new Map<string, number>();
 		return this.options.tags.map((value) => {
 			const count = seen.get(value) ?? 0;
@@ -169,6 +171,7 @@ export class TagsInputContext {
 		const { max = Infinity, allowDuplicates, normalize, validate, locale } = this.options;
 		const next = [...this.options.tags];
 		const [old] = next.splice(at, removed);
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to one call.
 		const known = new Set(next);
 		const added: string[] = [];
 		const rejections: TagsInputRejection[] = [];

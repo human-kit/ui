@@ -85,8 +85,6 @@
 </script>
 
 <!-- The keys for the tag are on the text field, which has the focus. -->
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <span
 	{...restProps}
 	bind:this={element}

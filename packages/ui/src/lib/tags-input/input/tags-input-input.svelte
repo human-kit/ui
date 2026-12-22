@@ -44,7 +44,7 @@
 	const isInvalid = $derived(options.invalid || ctx.rejection !== null);
 	const focused = $derived(ctx.fieldFocused && !ctx.active && !options.disabled);
 
-	const props = $derived<HTMLInputAttributes>({
+	const fieldProps = $derived<HTMLInputAttributes>({
 		type: 'text',
 		autocomplete: 'off',
 		enterkeyhint: 'enter',
@@ -69,10 +69,10 @@
 </script>
 
 {#if children}
-	{@render children({ props })}
+	{@render children({ props: fieldProps })}
 {:else}
 	<input
-		{...props}
+		{...fieldProps}
 		bind:this={() => inputRef, (node) => (inputRef = element = node)}
 		bind:value={() => typed.read(ctx.text), typed.adopt}
 		aria-required={options.required || undefined}
