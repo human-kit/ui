@@ -439,13 +439,13 @@
 		const [px, py] = [clientX - box.left, clientY - box.top];
 		let best: string | null = null;
 		let distance = 40 * 40;
-		const to = (x: number, y: number) => (x - px) ** 2 + (y - py) ** 2;
+		const to = ([x, y]: readonly [number, number, ...unknown[]]) => (x - px) ** 2 + (y - py) ** 2;
 		for (const entry of entries) {
 			const mark = marks.all.get(entry.mark);
 			if (!mark) continue;
 			for (let index = 0; index < entry.points.length; index++) {
 				const d =
-					mark.distance?.(entry.series, index, px, py) ?? to(...mark.anchor(entry.series, index));
+					mark.distance?.(entry.series, index, px, py) ?? to(mark.anchor(entry.series, index));
 				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			}
 		}
