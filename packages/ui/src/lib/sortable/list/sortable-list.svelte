@@ -1,15 +1,16 @@
 <script lang="ts" generics="T">
 	import { tick, untrack } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import {
 		setSortableListContext,
 		useSortableRootContext,
 		type SortableItemInfo,
+		type SortableItemPart,
 		type SortableItemRegistration,
 		type SortableKey,
 		type SortableListContext,
-		type SortableListRegistration
+		type SortableListPart,
+		type SortableRootPart
 	} from '../root/context.js';
 	import { compareDocumentOrder, defaultGetItemKey } from '../root/sortable-utils.js';
 	import type { SortableListProps } from '../types.js';
@@ -38,11 +39,17 @@
 		...restProps
 	}: SortableListProps<T> = $props();
 
-	const root = useSortableRootContext('Sortable.List');
+	const root = useSortableRootContext('Sortable.List') as SortableRootPart;
 
 	let listRef: HTMLDivElement | null = $state(null);
-	const registered = new SvelteMap<SortableKey, SortableItemRegistration>();
-	let activeItemId: SortableKey | null = $state(null);
+	// Not reactive: the list writes the tab stop on the two items that change, and `count` is
+	// the reactive part. A reactive map made each item read a state that all the items share.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- see above.
+	const registered = new Map<SortableKey, SortableItemPart>();
+	let count = $state(0);
+	/** The item the user was on. */
+	let activeItemId: SortableKey | null = null;
+	let tabStop: SortableItemPart | null = null;
 
 	$effect(() => {
 		element = listRef;
@@ -92,9 +99,22 @@
 
 	function setActiveItem(itemId: SortableKey) {
 		activeItemId = itemId;
+		syncTabStop();
 	}
 
-	const registration: SortableListRegistration = {
+	/** The tab stop: the item the user was on, or the first item. */
+	function syncTabStop() {
+		const item =
+			(activeItemId !== null && registered.get(activeItemId)) ||
+			registered.values().next().value ||
+			null;
+		if (item === tabStop) return;
+		tabStop?.setTabStop(false);
+		item?.setTabStop(true);
+		tabStop = item;
+	}
+
+	const registration: SortableListPart = {
 		get id() {
 			return id;
 		},
@@ -112,6 +132,7 @@
 		label: listLabel,
 		getItems,
 		getItem: (itemId) => registered.get(itemId),
+		parts: () => registered.values(),
 		get hasItems() {
 			return Array.isArray(items);
 		},
@@ -147,13 +168,6 @@
 		void tick().then(root.restoreFocus);
 	});
 
-	/** The tab stop: the item the user was on, or the first item. */
-	const tabStopId = $derived.by(() => {
-		if (activeItemId !== null && registered.has(activeItemId)) return activeItemId;
-		for (const key of registered.keys()) return key;
-		return null;
-	});
-
 	const listContext: SortableListContext = {
 		get id() {
 			return id;
@@ -164,15 +178,19 @@
 		get isDisabled() {
 			return disabled;
 		},
-		get activeItemId() {
-			return tabStopId;
-		},
 		registerItem(item) {
 			registered.set(item.id, item);
+			count = registered.size;
+			syncTabStop();
+			root.syncItem(item);
 			return () => {
-				if (registered.get(item.id) === item) registered.delete(item.id);
+				if (registered.get(item.id) !== item) return;
+				registered.delete(item.id);
+				count = registered.size;
+				syncTabStop();
 			};
 		},
+		guessSource: true,
 		setActiveItem
 	};
 
@@ -200,8 +218,8 @@
 	data-dragging={drag !== null || undefined}
 	data-over={isOver || undefined}
 	data-drop-target={isDropTarget || undefined}
-	data-empty={registered.size === 0 || undefined}
-	data-full={(maxItems !== undefined && registered.size >= maxItems) || undefined}
+	data-empty={count === 0 || undefined}
+	data-full={(maxItems !== undefined && count >= maxItems) || undefined}
 	style:--sortable-list-shift="{shift}px"
 >
 	{@render children?.()}
