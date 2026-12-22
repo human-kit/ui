@@ -641,6 +641,8 @@ const suite = {
 		} }
 	]
 };
+// The one that checks a fix goes first: the first page of a run on a cold browser can be slow.
+suite.scenarios.sort((a, b) => Number(b.name.startsWith('scheduler week: tap')) - Number(a.name.startsWith('scheduler week: tap')));
 // Another query for each scenario, so that the browser loads the page again.
 suite.scenarios.forEach((scenario, index) => { scenario.url += `?s=${index}`; });
 export default suite;
