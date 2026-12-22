@@ -162,9 +162,10 @@
 	$effect(() => () => reservation?.unregister());
 
 	$effect(() => {
-		// Measure again after each change of the bars and of the scales.
-		void [groups, spans, ctx.xScale, ctx.yScale];
-		if (!labelsGroup || !reservation) return;
+		// Measure again after each change of the bars and of the scales. Before the bars are drawn,
+		// there is no label to measure.
+		void [spans, ctx.xScale, ctx.yScale];
+		if (!labelsGroup || !reservation || !drawn.length) return;
 		const widths: Record<string, number> = {};
 		for (const text of labelsGroup.querySelectorAll<SVGTextElement>('text')) {
 			widths[text.dataset.key ?? ''] = text.getComputedTextLength();
