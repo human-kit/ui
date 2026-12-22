@@ -47,7 +47,7 @@
 - The root is a `role="toolbar"` with `aria-orientation`. A group is a `role="group"`.
 - The left and right keys move the focus in a horizontal toolbar, and they flip on a right-to-left page. The up and down keys move it in a vertical toolbar. `Home` and `End` go to the ends.
 - In a vertical toolbar, open a menu or a select with `Enter`, `Space` or `Alt` with the down key.
-- A disabled toolbar or group gives `aria-disabled` to each of its items.
+- A disabled toolbar or group gives `aria-disabled` and `data-disabled` to each of its items. When it is enabled again, it takes them back. An item that is disabled by itself keeps its own.
 
 ## API reference
 

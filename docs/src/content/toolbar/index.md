@@ -71,7 +71,7 @@ A browser does not tell the position of the caret in an email, number or date in
 
 The arrow keys do not stop on a control with the native `disabled` attribute. Give `focusableWhenDisabled` to a `Button.Root` that the user must find while it does nothing, such as an undo button.
 
-Give `disabled` to a `Toolbar.Group`, or to the toolbar, to stop all of its controls. They stay focusable, and each one gets `aria-disabled="true"`. Use this attribute for the styles of the disabled state.
+Give `disabled` to a `Toolbar.Group`, or to the toolbar, to stop all of its controls. They stay focusable, and each one gets `aria-disabled="true"` and `data-disabled="true"`. Thus the styles that your buttons have for the disabled state apply here too. A control that is disabled by itself stays disabled when you enable the toolbar.
 
 <Demo source={disabledSource}><Disabled /></Demo>
 

@@ -340,6 +340,49 @@ describe('Toolbar: disabled items', () => {
 		expect(pressed).toEqual(['undo']);
 	});
 
+	const attributes = (id: string) =>
+		['aria-disabled', 'data-disabled'].map((name) => get(id).getAttribute(name));
+
+	it('gives the two disabled attributes to its items, and takes them back', async () => {
+		const screen = render(ToolbarTest, { disabled: true });
+		const items = ['undo', 'redo', 'bold', 'code', 'menu', 'select', 'popover', 'input', 'link'];
+		for (const id of items) await expect.poll(() => attributes(id)).toEqual(['true', 'true']);
+		await screen.rerender({ disabled: false });
+		for (const id of items) await expect.poll(() => attributes(id)).toEqual([null, null]);
+	});
+
+	it('leaves the attributes to an item that is disabled by itself', async () => {
+		const undo = { undoDisabled: true, undoFocusable: true };
+		const screen = render(ToolbarTest, { ...undo, disabled: true });
+		await expect.poll(() => attributes('redo')).toEqual(['true', 'true']);
+		await screen.rerender({ disabled: false });
+		await expect.poll(() => attributes('redo')).toEqual([null, null]);
+		expect(attributes('undo')).toEqual(['true', 'true']);
+	});
+
+	it('follows an item that changes by itself while the toolbar is disabled', async () => {
+		const screen = render(ToolbarTest, { disabled: true, undoFocusable: true });
+		await expect.poll(() => attributes('undo')).toEqual(['true', 'true']);
+		await screen.rerender({ undoDisabled: true });
+		await screen.rerender({ disabled: false });
+		await expect.poll(() => attributes('redo')).toEqual([null, null]);
+		expect(attributes('undo')).toEqual(['true', 'true']);
+
+		await screen.rerender({ disabled: true });
+		await screen.rerender({ undoDisabled: false });
+		await expect.poll(() => attributes('undo')).toEqual(['true', 'true']);
+		await screen.rerender({ disabled: false });
+		await expect.poll(() => attributes('undo')).toEqual([null, null]);
+	});
+
+	it('follows an item that changes in the same step as the toolbar', async () => {
+		const screen = render(ToolbarTest, { disabled: true, undoFocusable: true });
+		await expect.poll(() => attributes('undo')).toEqual(['true', 'true']);
+		await screen.rerender({ disabled: false, undoDisabled: true });
+		await expect.poll(() => attributes('redo')).toEqual([null, null]);
+		expect(attributes('undo')).toEqual(['true', 'true']);
+	});
+
 	it('blocks every item of a disabled toolbar', async () => {
 		render(ToolbarTest, { disabled: true });
 		expect(get('toolbar').getAttribute('aria-disabled')).toBe('true');

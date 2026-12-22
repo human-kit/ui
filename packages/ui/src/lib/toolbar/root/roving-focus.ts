@@ -11,6 +11,8 @@ const ROVING_ITEM = '[data-toggle-root],[role="radio"],[role="tab"]';
 const SCOPE =
 	'[role="toolbar"],[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="grid"],[role="tree"]';
 const DISABLED_SCOPE = '[data-toolbar-root][data-disabled],[data-toolbar-group][data-disabled]';
+// A screen reader reads the first one, and the styles of most controls use the second one.
+const DISABLED_ATTRIBUTES = ['aria-disabled', 'data-disabled'];
 const INPUT_WITHOUT_TEXT = /^(button|checkbox|color|file|image|radio|range|reset|submit)$/;
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
@@ -67,15 +69,26 @@ export type RovingFocus = {
 export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions): RovingFocus {
 	/** The controls whose `tabindex` the toolbar holds. */
 	const managed = new WeakSet<Element>();
-	/** The items that the toolbar made `aria-disabled`, because a group or the toolbar is. */
-	const held = new WeakSet<Element>();
+	/** For each attribute, the items that have it from the toolbar, and not from themselves. */
+	const held = DISABLED_ATTRIBUTES.map((name) => ({ name, items: new WeakSet<Element>() }));
 	let items: HTMLElement[] = [];
 	let current: HTMLElement | null = null;
 	// No layout is read before the first one (see the resize observer).
 	let laidOut = false;
 	const canStop = (element: HTMLElement) => !laidOut || isShown(element);
 
+	/** A control that writes one of the attributes owns it from then on. */
+	function release(records: MutationRecord[]) {
+		for (const { attributeName, target } of records) {
+			for (const { name, items } of held) {
+				if (name === attributeName) items.delete(target as Element);
+			}
+		}
+	}
+
 	function sync() {
+		// A control and its toolbar can change in the same step.
+		release(observer.takeRecords());
 		const found = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
 			(element) =>
 				element.closest(SCOPE) === root &&
@@ -102,11 +115,13 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 			const tabIndex = element === current ? '0' : '-1';
 			if (element.getAttribute('tabindex') !== tabIndex) element.setAttribute('tabindex', tabIndex);
 			const disabled = element.closest(DISABLED_SCOPE) !== null;
-			if (disabled && element.ariaDisabled !== 'true') {
-				held.add(element);
-				element.ariaDisabled = 'true';
-			} else if (!disabled && held.delete(element)) {
-				element.ariaDisabled = null;
+			for (const { name, items } of held) {
+				if (disabled && (element.getAttribute(name) ?? 'false') === 'false') {
+					items.add(element);
+					element.setAttribute(name, 'true');
+				} else if (!disabled && items.delete(element)) {
+					element.removeAttribute(name);
+				}
 			}
 		}
 		// The changes of the toolbar itself.
@@ -114,6 +129,7 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 	}
 
 	const observer = new MutationObserver((records) => {
+		release(records);
 		// The text of a button changes more often than the controls do.
 		const isElement = (node: Node) => node.nodeType === 1;
 		if (
@@ -191,7 +207,7 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 	observer.observe(root, {
 		childList: true,
 		subtree: true,
-		attributeFilter: ['tabindex', 'disabled', 'hidden']
+		attributeFilter: ['tabindex', 'disabled', 'hidden', ...DISABLED_ATTRIBUTES]
 	});
 	// Styles can hide the tab stop without a change of the document. The first call comes after the
 	// first layout, thus the toolbar does not force one while the page mounts.
