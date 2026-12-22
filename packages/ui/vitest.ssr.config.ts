@@ -16,6 +16,8 @@ export default defineConfig({
 				'src/lib/**/*-test.svelte',
 				'src/lib/**/*.d.ts',
 				'src/lib/test-utils/**',
+				// The helpers of the parity tests of the positioning code.
+				'src/lib/internal/floating/parity/**',
 				'src/lib/test-mocks/**'
 			],
 			reporter: ['text-summary', 'json-summary'],
