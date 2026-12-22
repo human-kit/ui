@@ -95,6 +95,82 @@ describe('startPointerDrag', () => {
 	});
 });
 
+describe('startPointerDrag at an edge', () => {
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+	// The zone of the left edge is the first 40 pixels of the box.
+	function near(from: number, scrollLimits?: () => { min: number; max: number }) {
+		const box = document.body.appendChild(document.createElement('div'));
+		box.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:100px;overflow:auto';
+		box.appendChild(document.createElement('div')).style.cssText = 'width:3000px;height:10px';
+		box.scrollLeft = 1000;
+		const source = box.appendChild(document.createElement('div'));
+		startPointerDrag({
+			event: pointer('pointerdown', from, 50),
+			source,
+			scroller: () => box,
+			scrollLimits,
+			onMove: vi.fn(),
+			onDrop: vi.fn()
+		});
+		return box;
+	}
+
+	const go = (x: number) => window.dispatchEvent(pointer('pointermove', x, 50));
+
+	it('scrolls when the pointer goes to the edge, and keeps on while it stays', async () => {
+		const box = near(200);
+		go(30);
+		go(20);
+		await expect.poll(() => box.scrollLeft).toBeLessThan(1000);
+		const first = box.scrollLeft;
+		await expect.poll(() => box.scrollLeft).toBeLessThan(first);
+	});
+
+	it('does not scroll for a press in the zone, until the pointer goes toward the edge', async () => {
+		const box = near(20);
+		go(18);
+		await wait(100);
+		expect(box.scrollLeft).toBe(1000);
+		go(10);
+		await wait(100);
+		expect(box.scrollLeft).toBeLessThan(1000);
+	});
+
+	it('does not scroll for a pointer that goes away from the edge', async () => {
+		const box = near(20);
+		go(25);
+		go(30);
+		await wait(100);
+		expect(box.scrollLeft).toBe(1000);
+	});
+
+	it('stops at the limit, also when the pointer stays', async () => {
+		const box = near(200, () => ({ min: 900, max: 2000 }));
+		go(30);
+		go(5);
+		await expect.poll(() => box.scrollLeft).toBeLessThan(901);
+		await wait(300);
+		expect(box.scrollLeft).toBeGreaterThan(899);
+		expect(box.scrollLeft).toBeLessThan(901);
+	});
+
+	it('starts again when the pointer leaves the zone and comes back', async () => {
+		const box = near(200);
+		go(30);
+		go(20);
+		await wait(50);
+		go(200);
+		const at = box.scrollLeft;
+		go(30);
+		await wait(100);
+		expect(box.scrollLeft).toBe(at);
+		go(20);
+		await wait(100);
+		expect(box.scrollLeft).toBeLessThan(at);
+	});
+});
+
 describe('edgeSpeed', () => {
 	it('is faster nearer to the edge, and zero in the middle', () => {
 		expect(edgeSpeed(200, 0, 400)).toBe(0);

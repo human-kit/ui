@@ -21,6 +21,12 @@ export type PointerDragOptions = {
 	scroller?: () => HTMLElement | null;
 	/** The headers that stay at the top and at the start of the scroller. They scroll nothing. */
 	insets?: () => { top: number; left: number; right: number };
+	/**
+	 * The scroll that the pointer at an edge can reach, in `scrollLeft`. The scroll stops there, also
+	 * when the pointer stays. Use it when the drag adds room at the edge, so the scroll does not run
+	 * away behind the pointer.
+	 */
+	scrollLimits?: () => { min: number; max: number };
 	onStart?: (point: DragPoint) => void;
 	/** Called for each move, and for each scroll under a pointer that stays. */
 	onMove: (point: DragPoint) => void;
@@ -34,6 +40,8 @@ export type PointerDragOptions = {
 
 const TOUCH_TOLERANCE_PX = 8;
 const EDGE_PX = 40;
+/** The pixels that the pointer goes toward an edge before the scroll of that edge starts. */
+const AIM_PX = 4;
 const MAX_SPEED_PX = 14;
 
 /** The scroll of one frame along one axis: faster nearer to the edge. */
@@ -81,28 +89,67 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		options.onStart?.(start);
 	}
 
+	// For each axis: where the pointer came into the zone of an edge, and if it then went toward it.
+	type Aim = { from: number; sure: boolean };
+	const inside: { x: Aim | null; y: Aim | null } = { x: null, y: null };
+
+	/**
+	 * The scroll of one frame for each axis. It starts only after the pointer went toward the edge in
+	 * this drag: a press in the zone does not scroll.
+	 */
+	function speeds(box: HTMLElement) {
+		const rect = box.getBoundingClientRect();
+		const { top = 0, left = 0, right = 0 } = options.insets?.() ?? {};
+		const aim = (axis: 'x' | 'y', speed: number) => {
+			if (speed === 0) return ((inside[axis] = null), 0);
+			const place = last[axis];
+			const state = (inside[axis] ??= { from: place, sure: false });
+			state.sure ||= (place - state.from) * Math.sign(speed) >= AIM_PX;
+			return state.sure ? speed : 0;
+		};
+		return {
+			y: aim(
+				'y',
+				edgeSpeed(
+					last.y,
+					Math.max(rect.top + top, 0),
+					Math.min(rect.bottom, view.innerHeight),
+					top > 0
+				)
+			),
+			x: aim(
+				'x',
+				edgeSpeed(
+					last.x,
+					Math.max(rect.left + left, 0),
+					Math.min(rect.right - right, view.innerWidth)
+				)
+			)
+		};
+	}
+
 	function scrollFrame() {
 		frame = 0;
 		const box = scroller?.();
 		if (!box) return;
-		const rect = box.getBoundingClientRect();
-		const { top = 0, left = 0, right = 0 } = options.insets?.() ?? {};
+		const speed = speeds(box);
 		const { scrollTop, scrollLeft } = box;
-		box.scrollTop += edgeSpeed(
-			last.y,
-			Math.max(rect.top + top, 0),
-			Math.min(rect.bottom, view.innerHeight),
-			top > 0
-		);
-		box.scrollLeft += edgeSpeed(
-			last.x,
-			Math.max(rect.left + left, 0),
-			Math.min(rect.right - right, view.innerWidth)
-		);
+		box.scrollTop += speed.y;
+		if (speed.x) {
+			const limits = options.scrollLimits?.() ?? { min: -Infinity, max: Infinity };
+			// A scroll that is already out of the limits does not go farther, and it is not pulled back.
+			const next = scrollLeft + speed.x;
+			box.scrollLeft =
+				speed.x < 0
+					? Math.max(next, Math.min(limits.min, scrollLeft))
+					: Math.min(next, Math.max(limits.max, scrollLeft));
+		}
 		if (box.scrollTop === scrollTop && box.scrollLeft === scrollLeft) return;
 		options.onMove(last);
 		frame = view.requestAnimationFrame(scrollFrame);
 	}
+	const first = scroller?.();
+	if (first) speeds(first);
 
 	const isOther = (event: PointerEvent) => event.pointerId !== press.pointerId;
 	const prevent = (event: Event) => event.preventDefault();
@@ -127,6 +174,9 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 			if (waits && Math.hypot(last.x - start.x, last.y - start.y) > TOUCH_TOLERANCE_PX)
 				moved = true;
 			options.onMove(last);
+			// Each move counts for the aim at an edge, also when the frame comes after more than one.
+			const box = scroller?.();
+			if (box) speeds(box);
 			frame ||= view.requestAnimationFrame(scrollFrame);
 		},
 		capture

@@ -344,6 +344,11 @@
 				return { instant: gantt.instantAt(from - labelWidth), row: gantt.rowAt(y - box.top) };
 			},
 			scroller: () => scroller,
+			limitsOf: (range) => {
+				const min = gantt.x(range.start);
+				const max = Math.max(min, gantt.x(range.end) - gantt.viewportWidth);
+				return rtl ? { min: -max, max: -min } : { min, max };
+			},
 			insets: () => ({
 				top: headerRef!.offsetHeight,
 				left: rtl ? 0 : labelWidth,

@@ -316,6 +316,179 @@ describe('Gantt pointer', () => {
 		await expect.poll(() => read().tasks[1].start).toBe('2026-03-03');
 	});
 
+	// A drag with many small moves, as a hand makes it. The edge of the bar is near the labels, thus
+	// the chart grows under the pointer while the preview passes its start.
+	async function pull(edge: HTMLElement, pixels: number, steps = 20, hold = 0) {
+		const box = edge.getBoundingClientRect();
+		const x = edge.dataset.ganttResize === 'end' ? box.right - 2 : box.left + 2;
+		await sweep(edge, x, box.top + box.height / 2, pixels, steps, hold);
+	}
+
+	// A pointer id of its own: the browser sends a move of the real mouse after a change of layout.
+	const own = { pointerId: 7 };
+
+	async function sweep(
+		source: HTMLElement,
+		x: number,
+		y: number,
+		pixels: number,
+		steps = 20,
+		hold = 0
+	) {
+		source.dispatchEvent(pointer('pointerdown', x, y, own));
+		for (let step = 1; step <= steps; step++) {
+			window.dispatchEvent(pointer('pointermove', x + (pixels * step) / steps, y, own));
+			await new Promise((resolve) => setTimeout(resolve, 16));
+		}
+		// A pointer that stays still: it must not change the date.
+		await new Promise((resolve) => setTimeout(resolve, hold));
+		window.dispatchEvent(pointer('pointerup', x + pixels, y, own));
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	}
+
+	const handle = (id: number, side: 'start' | 'end') =>
+		bar(id).querySelector<HTMLElement>(`[data-gantt-resize="${side}"]`)!;
+	const dayWidth = () =>
+		document.querySelector<HTMLElement>('[data-gantt-unit]')!.getBoundingClientRect().width;
+
+	it('moves the start by the way of the pointer when the preview passes the start of the chart', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		await pull(handle(1, 'start'), -dayWidth());
+		expect(read().tasks[1].start).toBe('2026-03-01');
+	});
+
+	it('does the same for two days, and when the start goes later', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		await pull(handle(1, 'start'), -2 * dayWidth());
+		expect(read().tasks[1].start).toBe('2026-02-28');
+		await pull(handle(1, 'start'), 2 * dayWidth());
+		expect(read().tasks[1].start).toBe('2026-03-02');
+	});
+
+	it('moves the end by the way of the pointer near the end of the chart', async () => {
+		const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-30')];
+		const { read } = show({ tasks });
+		await ready();
+		const chart = get('chart');
+		const edge = handle(2, 'end');
+		const gap = chart.getBoundingClientRect().right - 100 - edge.getBoundingClientRect().right;
+		chart.scrollLeft -= gap;
+		await tick();
+		await pull(edge, dayWidth());
+		expect(read().tasks[1].end).toBe('2026-03-31');
+		await pull(handle(2, 'end'), -2 * dayWidth());
+		expect(read().tasks[1].end).toBe('2026-03-29');
+	});
+
+	it('does the same with the week scale', async () => {
+		const { read } = show({ tasks: TASKS, scale: 'week' });
+		await ready();
+		await pull(handle(1, 'start'), -dayWidth() / 7);
+		expect(read().tasks[1].start).toBe('2026-03-01');
+	});
+
+	it('moves a bar by the way of the pointer near the start of the chart', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		const box = bar(1).getBoundingClientRect();
+		await sweep(bar(1), box.left + 30, box.top + box.height / 2, -2 * dayWidth());
+		expect(read().tasks[1].start).toBe('2026-02-28');
+		expect(read().tasks[1].end).toBe('2026-03-02');
+	});
+
+	it('scrolls through the dates of the chart at the edge, and stops at the end of them', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const chart = get('chart');
+		chart.scrollLeft = 80;
+		await tick();
+		const edge = handle(2, 'start');
+		const box = edge.getBoundingClientRect();
+		const y = box.top + 5;
+		edge.dispatchEvent(pointer('pointerdown', box.left + 2, y, own));
+		window.dispatchEvent(pointer('pointermove', box.left - 20, y, own));
+		window.dispatchEvent(pointer('pointermove', box.left - 60, y, own));
+		window.dispatchEvent(pointer('pointermove', box.left - 70, y, own));
+		await expect.poll(() => chart.scrollLeft).toBeLessThan(80);
+		// The scroll stops at the first date that the chart had, and then the pointer that stays moves no more.
+		let stop = -1;
+		await expect
+			.poll(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 400));
+				const same = chart.scrollLeft === stop;
+				stop = chart.scrollLeft;
+				return same;
+			})
+			.toBe(true);
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(chart.scrollLeft).toBe(stop);
+		window.dispatchEvent(pointer('pointerup', box.left - 70, y, own));
+	});
+
+	it('does not scroll for a press in the zone of the edge', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const chart = get('chart');
+		chart.scrollLeft = 80;
+		await tick();
+		const edge = handle(2, 'start');
+		const box = edge.getBoundingClientRect();
+		const y = box.top + 5;
+		edge.dispatchEvent(pointer('pointerdown', box.left - 20, y, own));
+		window.dispatchEvent(pointer('pointermove', box.left - 22, y, own));
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(chart.scrollLeft).toBeCloseTo(80, 0);
+		window.dispatchEvent(pointer('pointerup', box.left - 22, y, own));
+	});
+
+	// The pixels of some days, for a scale in which a day is a few pixels.
+	const daysOf = (scale: string) => (scale === 'month' ? 3 : 1);
+	const pixelsOf = (scale: string) => {
+		const unit = dayWidth();
+		return daysOf(scale) * (scale === 'day' ? unit : unit / (scale === 'week' ? 7 : 30));
+	};
+	const shifted = (date: string, days: number) =>
+		new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+
+	it.each(['day', 'week', 'month'])(
+		'keeps the date of a pointer that stays at the start of the chart, with the %s scale',
+		async (scale) => {
+			const { read } = show({ tasks: TASKS, scale });
+			await ready();
+			const days = daysOf(scale);
+			const pixels = pixelsOf(scale);
+			await pull(handle(1, 'start'), -pixels, 20, 1200);
+			expect(read().tasks[1].start).toBe(shifted('2026-03-02', -days));
+			const box = bar(1).getBoundingClientRect();
+			await sweep(bar(1), box.left + box.width / 2, box.top + 5, -pixels, 20, 1200);
+			expect(read().tasks[1].start).toBe(shifted('2026-03-02', -2 * days));
+		}
+	);
+
+	it.each(['day', 'week', 'month'])(
+		'scrolls no farther than the end of the chart, with the %s scale',
+		async (scale) => {
+			const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-30')];
+			const { read } = show({ tasks, scale });
+			await ready();
+			const chart = get('chart');
+			const edge = handle(2, 'end');
+			chart.scrollLeft -=
+				chart.getBoundingClientRect().right - 20 - edge.getBoundingClientRect().right;
+			await tick();
+			const last = chart.scrollWidth - chart.clientWidth;
+			const pixels = pixelsOf(scale);
+			await pull(edge, pixels, 20, 1500);
+			const end = read().tasks[1].end!;
+			expect(chart.scrollLeft).toBeLessThanOrEqual(last + 1);
+			// The scroll went through the room of the chart, and no farther: some days at the most.
+			expect(Date.parse(end)).toBeLessThan(Date.parse('2026-03-30') + 12 * 86_400_000);
+			expect(end >= shifted('2026-03-30', daysOf(scale))).toBe(true);
+		}
+	);
+
 	it('goes by a quarter of an hour with the hour scale', async () => {
 		const { read } = show({
 			tasks: [task(1, '2026-03-02T10:00:00Z', '2026-03-02T12:00:00Z')],
@@ -787,6 +960,28 @@ describe('Gantt from right to left', () => {
 		bar(1).focus();
 		await userEvent.keyboard(' {ArrowLeft} ');
 		await expect.poll(() => read().tasks[1].start).toBe('2026-03-04');
+	});
+});
+
+describe('Gantt from right to left, at the edge of the chart', () => {
+	it('moves the start by the way of the pointer when the preview passes the start', async () => {
+		const { read } = show({ tasks: TASKS, dir: 'rtl' });
+		await ready();
+		const edge = bar(1).querySelector<HTMLElement>('[data-gantt-resize="start"]')!;
+		const box = edge.getBoundingClientRect();
+		const x = box.right - 2;
+		const y = box.top + box.height / 2;
+		const day = document
+			.querySelector<HTMLElement>('[data-gantt-unit]')!
+			.getBoundingClientRect().width;
+		const own = { pointerId: 7 };
+		edge.dispatchEvent(pointer('pointerdown', x, y, own));
+		for (let step = 1; step <= 20; step++) {
+			window.dispatchEvent(pointer('pointermove', x + (day * step) / 20, y, own));
+			await new Promise((resolve) => setTimeout(resolve, 16));
+		}
+		window.dispatchEvent(pointer('pointerup', x + day, y, own));
+		await expect.poll(() => read().tasks[1].start).toBe('2026-03-01');
 	});
 });
 

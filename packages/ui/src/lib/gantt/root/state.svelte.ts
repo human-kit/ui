@@ -103,6 +103,8 @@ export type Surface = {
 	locate: (point: DragPoint) => Point;
 	scroller: () => HTMLElement | null;
 	insets: () => { top: number; left: number; right: number };
+	/** The `scrollLeft` that shows the first and the last instant of a range, with no room left. */
+	limitsOf: (range: Range) => { min: number; max: number };
 	/** Brings a row, and a part of the time, into view. */
 	reveal: (row: number, sides?: { start: number; end: number }, center?: boolean) => void;
 	/** Gives the focus to the element with the tab stop. */
@@ -553,6 +555,7 @@ export class GanttState {
 		const kind = edge ? 'resize' : 'move';
 		const { entry } = bar;
 		this.#end();
+		const base = this.range;
 		this.#stopDrag = startPointerDrag({
 			event,
 			source: element,
@@ -561,6 +564,9 @@ export class GanttState {
 			touchDelay: edge ? 0 : undefined,
 			scroller: surface.scroller,
 			insets: surface.insets,
+			// The scroll of the edge goes only through the dates that the chart had at the press. The
+			// preview adds room past them, and the scroll would run behind the pointer.
+			scrollLimits: () => surface.limitsOf(base),
 			// A hold that starts a drag also selects the bar: its handles become active.
 			onStart: () => event.pointerType === 'touch' && this.showHandles(entry.event!.id),
 			onMove: (point) => {
