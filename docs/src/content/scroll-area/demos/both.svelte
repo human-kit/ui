@@ -8,7 +8,7 @@
 <ScrollArea.Root
 	orientation="both"
 	visibility="always"
-	class="w-80 border border-neutral-200 dark:border-neutral-800"
+	class="w-80 max-w-full border border-neutral-200 dark:border-neutral-800"
 >
 	<ScrollArea.Viewport
 		aria-label="Multiplication table"

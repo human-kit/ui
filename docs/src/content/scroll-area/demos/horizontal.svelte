@@ -4,7 +4,7 @@
 	const cities = ['Bogotá', 'Buenos Aires', 'Lima', 'Madrid', 'México', 'Montevideo', 'Santiago'];
 </script>
 
-<ScrollArea.Root orientation="horizontal" visibility="auto" class="w-72">
+<ScrollArea.Root orientation="horizontal" visibility="auto" class="w-72 max-w-full">
 	<ScrollArea.Viewport
 		aria-label="Cities"
 		class="outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-white"

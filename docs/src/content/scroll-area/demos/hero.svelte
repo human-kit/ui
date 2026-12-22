@@ -4,7 +4,7 @@
 	const releases = Array.from({ length: 24 }, (_, index) => `Release 2.${24 - index}`);
 </script>
 
-<ScrollArea.Root class="w-64 border border-neutral-200 dark:border-neutral-800">
+<ScrollArea.Root class="w-64 max-w-full border border-neutral-200 dark:border-neutral-800">
 	<ScrollArea.Viewport
 		aria-label="Releases"
 		class="area-fade max-h-64 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-inset dark:focus-visible:ring-white"

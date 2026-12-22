@@ -9,7 +9,10 @@
 	let list = $state<HTMLElement>();
 </script>
 
-<ScrollArea.Root viewport={list} class="w-64 border border-neutral-200 dark:border-neutral-800">
+<ScrollArea.Root
+	viewport={list}
+	class="w-64 max-w-full border border-neutral-200 dark:border-neutral-800"
+>
 	<ListBox.Root
 		bind:element={list}
 		{items}
