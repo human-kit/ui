@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
 import type { FormEnhance, FormRootProps, StandardSchema } from '../index.js';
 import { axeViolations } from '../../test-utils/axe.js';
+import FormRowsTest from './form-rows-test.svelte';
 import FormTest from './form-test.svelte';
 
 type Issue = { message: string; path?: (string | number)[] };
@@ -364,6 +365,27 @@ describe('Form, reset', () => {
 		expect(element('plan-trigger').textContent).toContain('Choose');
 		expect(document.querySelectorAll('[data-dirty],[data-touched],[data-invalid]')).toHaveLength(0);
 		expect(new FormData(form()).get('terms')).toBeNull();
+	});
+});
+
+describe('Form, rows', () => {
+	it.each(['button', 'input'])('removes a row that has the focus on its %s', async (part) => {
+		const errors: string[] = [];
+		const onError = (event: ErrorEvent) => {
+			event.preventDefault();
+			errors.push(event.message);
+		};
+		window.addEventListener('error', onError);
+		render(FormRowsTest);
+		const row = page.getByTestId('row').first().element();
+		const button = page.getByRole('button', { name: 'Remove 0' }).element() as HTMLElement;
+		row.querySelector<HTMLElement>(part)!.focus();
+		button.click();
+		await expect.poll(() => page.getByTestId('row').elements().length).toBe(1);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		window.removeEventListener('error', onError);
+		expect(errors).toEqual([]);
+		expect(page.getByTestId('row').element().hasAttribute('data-touched')).toBe(false);
 	});
 });
 

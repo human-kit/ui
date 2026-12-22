@@ -58,7 +58,7 @@ describe.each(NAMES)('%s in a field', (control) => {
 		const field = byId('field');
 		// The label does not move the focus to a disabled control.
 		byId('label').click();
-		if (control !== 'TransferList') expect(field.contains(document.activeElement)).toBe(false);
+		expect(field.contains(document.activeElement)).toBe(false);
 		const form = document.createElement('form');
 		field.replaceWith(form);
 		form.append(field);
@@ -73,7 +73,7 @@ describe.each(NAMES)('%s in a field', (control) => {
 	});
 
 	// The first render on the server compiles all of the controls.
-	it('hydrates with the attributes of the server', { timeout: 30_000 }, async () => {
+	it('hydrates with the attributes of the server', { timeout: 60_000 }, async () => {
 		target = document.createElement('div');
 		const props = { control, error: 'Not good', required: true };
 		target.innerHTML = await commands.renderOnServer(FIXTURE, props);
@@ -104,6 +104,34 @@ describe.each(NAMES)('%s in a field', (control) => {
 		await tick();
 		expect(controlOf(control)).not.toBeNull();
 	});
+});
+
+it('disables each part of a TransferList with the field', async () => {
+	const screen = render(FieldControlsTest, { control: 'TransferList', inForm: true });
+	const form = byId('form') as HTMLFormElement;
+	const list = () => page.getByRole('listbox', { name: 'Available' }).element();
+	const values = () => new FormData(form).getAll('value');
+	await userEvent.dblClick(page.getByRole('option', { name: 'Apple' }));
+	await expect.poll(values).toEqual(['apple']);
+
+	await screen.rerender({ disabled: true });
+	expect(values()).toEqual([]);
+	const root = controlOf('TransferList');
+	expect(root.getAttribute('aria-disabled')).toBe('true');
+	expect(root.querySelectorAll('button:not(:disabled), [tabindex="0"]')).toHaveLength(0);
+	for (const option of root.querySelectorAll('[role=option]')) {
+		expect(option.getAttribute('aria-disabled')).toBe('true');
+	}
+	await userEvent.dblClick(page.getByRole('option', { name: 'Pear' }), { force: true });
+	page.getByRole('button', { name: 'Move all' }).element().dispatchEvent(new MouseEvent('click'));
+	await tick();
+	expect(list().textContent).toContain('Pear');
+	expect(await axeViolations(root)).toBe('');
+
+	await screen.rerender({ disabled: false });
+	expect(values()).toEqual(['apple']);
+	await userEvent.click(page.getByRole('button', { name: 'Move all' }));
+	await expect.poll(values).toEqual(['apple', 'pear']);
 });
 
 /** Gives the control a value as a user does. */

@@ -38,6 +38,8 @@
 	import { ComboBox } from '../combobox/index.js';
 	import { DatePicker } from '../datepicker/index.js';
 	import { DateRangePicker } from '../daterangepicker/index.js';
+	import { Field } from '../field/index.js';
+	import { Form } from '../form/index.js';
 	import Input from '../input/index.js';
 	import { Mention } from '../mention/index.js';
 	import { NumberField } from '../numberfield/index.js';
@@ -64,9 +66,22 @@
 		more?: Record<string, unknown>;
 		/** Puts the control after the form, for the ones that take a `form` prop. */
 		outside?: boolean;
+		/** Puts the control in a `Field` of a `Form`, and it takes its name from there. */
+		inField?: boolean;
+		errors?: Record<string, string>;
 		onreset?: (event: Event, set: (value: any) => void) => void;
 	};
-	let { control, style, first, disabled = false, more, outside, onreset }: Props = $props();
+	let {
+		control,
+		style,
+		first,
+		disabled = false,
+		more,
+		outside,
+		inField = false,
+		errors,
+		onreset
+	}: Props = $props();
 
 	const fruits: Fruit[] = [
 		{ id: 'apple', name: 'Apple' },
@@ -77,6 +92,8 @@
 	let value = $state<any>(first);
 	// svelte-ignore state_referenced_locally
 	const bound = style === 'bind';
+	const name = $derived(inField ? undefined : 'value');
+	const reset = (event: Event) => onreset?.(event, (next) => (value = next));
 	const box = 'width:20px;height:20px;display:inline-block';
 	const uncontrolled = $derived({ defaultValue: first, disabled, ...more });
 </script>
@@ -87,12 +104,12 @@
 
 {#snippet dates(Part: any)}
 	{#snippet part(segment: any)}<Part.Segment {segment} />{/snippet}
-	<Part.Input name="value" children={part} />
+	<Part.Input {name} children={part} />
 {/snippet}
 
 {#snippet range()}
 	{#each ['start', 'end'] as const as part (part)}
-		<DateRangePicker.Input {part} name={part} aria-label={part}>
+		<DateRangePicker.Input {part} name={inField ? undefined : part} aria-label={part}>
 			{#snippet children(segment)}<DateRangePicker.Segment {part} {segment} />{/snippet}
 		</DateRangePicker.Input>
 	{/each}
@@ -105,7 +122,7 @@
 	<Select.Popover><Select.List>{@render items(Select.Item)}</Select.List></Select.Popover>
 {/snippet}
 {#snippet combobox()}
-	<ComboBox.Input name="value" aria-label="Fruit" />
+	<ComboBox.Input {name} aria-label="Fruit" />
 	<ComboBox.Tags>
 		{#snippet children({ item })}<ComboBox.Tag>{item.label}</ComboBox.Tag>{/snippet}
 	</ComboBox.Tags>
@@ -148,22 +165,22 @@
 {#snippet field()}
 	<div data-testid="control">
 		{#if control === 'Input'}
-			{#if bound}<Input name="value" aria-label="Text" bind:value {disabled} />
-			{:else}<Input name="value" aria-label="Text" {...uncontrolled} />{/if}
+			{#if bound}<Input {name} aria-label="Text" bind:value {disabled} />
+			{:else}<Input {name} aria-label="Text" {...uncontrolled} />{/if}
 		{:else if control === 'TextArea'}
-			{#if bound}<TextArea name="value" aria-label="Text" bind:value {disabled} />
-			{:else}<TextArea name="value" aria-label="Text" {...uncontrolled} />{/if}
+			{#if bound}<TextArea {name} aria-label="Text" bind:value {disabled} />
+			{:else}<TextArea {name} aria-label="Text" {...uncontrolled} />{/if}
 		{:else if control === 'NumberField'}
-			{#if bound}<NumberField.Root name="value" bind:value {disabled} children={number} />
-			{:else}<NumberField.Root name="value" {...uncontrolled} children={number} />{/if}
+			{#if bound}<NumberField.Root {name} bind:value {disabled} children={number} />
+			{:else}<NumberField.Root {name} {...uncontrolled} children={number} />{/if}
 		{:else if control === 'SearchField'}
-			{#if bound}<SearchField.Root name="value" bind:value {disabled} children={search} />
-			{:else}<SearchField.Root name="value" {...uncontrolled} children={search} />{/if}
+			{#if bound}<SearchField.Root {name} bind:value {disabled} children={search} />
+			{:else}<SearchField.Root {name} {...uncontrolled} children={search} />{/if}
 		{:else if control === 'Select' || control === 'SelectMultiple'}
 			{@const selectionMode = control === 'Select' ? 'single' : 'multiple'}
 			{#if bound}
 				<Select.Root
-					name="value"
+					{name}
 					items={fruits}
 					{selectionMode}
 					bind:value
@@ -171,13 +188,7 @@
 					children={select}
 				/>
 			{:else}
-				<Select.Root
-					name="value"
-					items={fruits}
-					{selectionMode}
-					{...uncontrolled}
-					children={select}
-				/>
+				<Select.Root {name} items={fruits} {selectionMode} {...uncontrolled} children={select} />
 			{/if}
 		{:else if control === 'ComboBox' || control === 'ComboBoxMultiple'}
 			{@const selectionMode = control === 'ComboBox' ? 'single' : 'multiple'}
@@ -189,7 +200,7 @@
 		{:else if control === 'Autocomplete'}
 			{#if bound}
 				<Autocomplete.Root bind:inputValue={value.text} {disabled}>
-					<Autocomplete.Input name="value" aria-label="Fruit" />
+					<Autocomplete.Input {name} aria-label="Fruit" />
 					<Autocomplete.List
 						selectionMode="single"
 						value={value.keys}
@@ -200,7 +211,7 @@
 				</Autocomplete.Root>
 			{:else}
 				<Autocomplete.Root defaultInputValue={first?.text} {disabled}>
-					<Autocomplete.Input name="value" aria-label="Fruit" />
+					<Autocomplete.Input {name} aria-label="Fruit" />
 					<Autocomplete.List selectionMode="single" defaultValue={first?.keys}>
 						{@render items(Autocomplete.Item)}
 					</Autocomplete.List>
@@ -208,40 +219,34 @@
 			{/if}
 		{:else if control === 'Checkbox'}
 			{#if bound}
-				<Checkbox.Root name="value" aria-label="Yes" style={box} bind:checked={value} {disabled} />
+				<Checkbox.Root {name} aria-label="Yes" style={box} bind:checked={value} {disabled} />
 			{:else}
-				<Checkbox.Root
-					name="value"
-					aria-label="Yes"
-					style={box}
-					defaultChecked={first}
-					{disabled}
-				/>
+				<Checkbox.Root {name} aria-label="Yes" style={box} defaultChecked={first} {disabled} />
 			{/if}
 		{:else if control === 'Switch'}
 			{#if bound}
-				<Switch.Root name="value" aria-label="Yes" style={box} bind:checked={value} {disabled} />
+				<Switch.Root {name} aria-label="Yes" style={box} bind:checked={value} {disabled} />
 			{:else}
-				<Switch.Root name="value" aria-label="Yes" style={box} defaultChecked={first} {disabled} />
+				<Switch.Root {name} aria-label="Yes" style={box} defaultChecked={first} {disabled} />
 			{/if}
 		{:else if control === 'CheckboxGroup'}
-			{#if bound}<CheckboxGroup.Root name="value" bind:value {disabled} children={checkboxes} />
-			{:else}<CheckboxGroup.Root name="value" {...uncontrolled} children={checkboxes} />{/if}
+			{#if bound}<CheckboxGroup.Root {name} bind:value {disabled} children={checkboxes} />
+			{:else}<CheckboxGroup.Root {name} {...uncontrolled} children={checkboxes} />{/if}
 		{:else if control === 'RadioGroup'}
-			{#if bound}<RadioGroup.Root name="value" bind:value {disabled} children={radios} />
-			{:else}<RadioGroup.Root name="value" {...uncontrolled} children={radios} />{/if}
+			{#if bound}<RadioGroup.Root {name} bind:value {disabled} children={radios} />
+			{:else}<RadioGroup.Root {name} {...uncontrolled} children={radios} />{/if}
 		{:else if control === 'Slider' || control === 'SliderRange'}
-			{#if bound}<Slider.Root name="value" bind:value {disabled} children={slider} />
-			{:else}<Slider.Root name="value" {...uncontrolled} children={slider} />{/if}
+			{#if bound}<Slider.Root {name} bind:value {disabled} children={slider} />
+			{:else}<Slider.Root {name} {...uncontrolled} children={slider} />{/if}
 		{:else if control === 'PinInput'}
-			{#if bound}<PinInput.Root length={4} name="value" bind:value {disabled} children={cells} />
-			{:else}<PinInput.Root length={4} name="value" {...uncontrolled} children={cells} />{/if}
+			{#if bound}<PinInput.Root length={4} {name} bind:value {disabled} children={cells} />
+			{:else}<PinInput.Root length={4} {name} {...uncontrolled} children={cells} />{/if}
 		{:else if control === 'Rating'}
-			{#if bound}<Rating.Root count={3} name="value" bind:value {disabled} children={stars} />
-			{:else}<Rating.Root count={3} name="value" {...uncontrolled} children={stars} />{/if}
+			{#if bound}<Rating.Root count={3} {name} bind:value {disabled} children={stars} />
+			{:else}<Rating.Root count={3} {name} {...uncontrolled} children={stars} />{/if}
 		{:else if control === 'ColorPicker'}
-			{#if bound}<ColorPicker.Root name="value" bind:value {disabled} children={hex} />
-			{:else}<ColorPicker.Root name="value" {...uncontrolled} children={hex} />{/if}
+			{#if bound}<ColorPicker.Root {name} bind:value {disabled} children={hex} />
+			{:else}<ColorPicker.Root {name} {...uncontrolled} children={hex} />{/if}
 		{:else if control === 'DatePicker'}
 			{#if bound}
 				<DatePicker.Root bind:value {disabled}>{@render dates(DatePicker)}</DatePicker.Root>
@@ -258,9 +263,9 @@
 				<TimePicker.Root {...uncontrolled}>{@render dates(TimePicker)}</TimePicker.Root>
 			{/if}
 		{:else if control === 'TransferList'}
-			{#if bound}<TransferList.Root items={fruits} name="value" bind:value children={lists} />
+			{#if bound}<TransferList.Root items={fruits} {name} bind:value children={lists} />
 			{:else}
-				<TransferList.Root items={fruits} name="value" defaultValue={first} children={lists} />
+				<TransferList.Root items={fruits} {name} defaultValue={first} children={lists} />
 			{/if}
 		{:else if control === 'Mention'}
 			<Mention.Root>
@@ -271,9 +276,20 @@
 	</div>
 {/snippet}
 
-<form id="form" data-testid="form" onreset={(event) => onreset?.(event, (next) => (value = next))}>
-	{#if !outside}{@render field()}{/if}
-	<button type="reset">Reset</button>
-</form>
+{#if inField}
+	<Form.Root data-testid="form" {errors} onreset={reset} onSubmit={() => {}}>
+		<Field.Root name="value" data-testid="field">
+			<Field.Label>Label</Field.Label>
+			{@render field()}
+			<Field.Error data-testid="error" />
+		</Field.Root>
+		<button type="reset">Reset</button>
+	</Form.Root>
+{:else}
+	<form id="form" data-testid="form" onreset={reset}>
+		{#if !outside}{@render field()}{/if}
+		<button type="reset">Reset</button>
+	</form>
+{/if}
 {#if outside}{@render field()}{/if}
 <output data-testid="bound">{JSON.stringify(value) ?? 'undefined'}</output>
