@@ -76,8 +76,8 @@
 		data-sync={host.sync}
 		type="button"
 		disabled={collapsible.isDisabled}
-		aria-expanded={collapsible.isOpen ? 'true' : 'false'}
-		aria-controls={collapsible.panelId}
+		aria-expanded={collapsible.panels?.missing ? undefined : collapsible.isOpen ? 'true' : 'false'}
+		aria-controls={collapsible.panels?.missing ? undefined : collapsible.panelId}
 		data-button-root="true"
 		data-collapsible-trigger="true"
 		data-open={collapsible.isOpen || undefined}
@@ -107,8 +107,8 @@
 		id={collapsible.triggerId}
 		type="button"
 		disabled={collapsible.isDisabled}
-		aria-expanded={collapsible.isOpen}
-		aria-controls={collapsible.panelId}
+		aria-expanded={collapsible.panels?.missing ? undefined : collapsible.isOpen}
+		aria-controls={collapsible.panels?.missing ? undefined : collapsible.panelId}
 		data-button-root="true"
 		data-collapsible-trigger="true"
 		data-open={collapsible.isOpen || undefined}

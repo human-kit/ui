@@ -511,7 +511,7 @@
 		},
 		{
 			"name": "StepTrigger",
-			"description": "The button that opens the detail of a step, or a block of `StepInput` or `StepOutput`. It is a `Collapsible.Trigger` of the closest step or block.",
+			"description": "The button that opens the detail of a step, or a block of `StepInput` or `StepOutput`. It is a `Collapsible.Trigger` of the closest step or block. It sets no `aria-expanded` and no `aria-controls` while the step or block has no `StepContent`.",
 			"props": [
 				{
 					"name": "children",
