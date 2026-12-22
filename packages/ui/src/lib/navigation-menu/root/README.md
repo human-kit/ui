@@ -21,7 +21,7 @@ Description: The navigation (`<nav>`), or a `<div>` in the panel of a different 
 | `element`      | `HTMLElement \| null`                                                                | `null`         | The element. Use `bind:element` to read it.                                                                   |
 | `...restProps` | `HTMLAttributes<HTMLElement>`                                                        | `-`            | Other attributes go to the element.                                                                           |
 
-The values of `details.reason` are `trigger-press`, `hover`, `hover-out`, `link-press`, `outside-press`, `escape-key` and `focus-out`.
+The values of `details.reason` are `trigger-press`, `hover`, `hover-out`, `link-press`, `outside-press`, `escape-key`, `focus-out` and `history`. The last one is for a user who goes back or forward in the browser.
 
 Data attributes:
 

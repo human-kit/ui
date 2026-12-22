@@ -54,6 +54,17 @@ it('goes under the trigger, in the page', async () => {
 	expect(viewport().style.getPropertyValue('--transform-origin')).not.toBe('');
 });
 
+it.each(['ltr', 'rtl'] as const)('stays in a box that clips it, in %s', async (dir) => {
+	render(NavigationMenuTest, { dir });
+	const clip = trigger('Products').closest<HTMLElement>('div[dir]')!;
+	clip.style.cssText += 'overflow:hidden;width:320px;height:300px;margin:0 140px;padding:40px 0';
+	await userEvent.click(trigger('Products'));
+	await expect.poll(inner).toEqual([200, 160]);
+	await expect.poll(() => box(viewport()).left).toBeGreaterThanOrEqual(box(clip).left);
+	expect(box(viewport()).right).toBeLessThanOrEqual(box(clip).right);
+	expect(parseFloat(viewport().style.getPropertyValue('--available-width'))).toBeLessThan(320);
+});
+
 it('stays in one place with anchor="list"', async () => {
 	render(NavigationMenuTest, { props: { anchor: 'list', orientation: 'vertical' } });
 	await userEvent.click(trigger('Products'));

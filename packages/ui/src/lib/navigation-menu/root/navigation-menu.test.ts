@@ -17,6 +17,7 @@ import {
 	wait
 } from '../../test-utils/navigation-menu.js';
 import type { NavigationMenuChangeDetails } from './context.svelte.js';
+import NavigationMenuBindTest from './navigation-menu-bind-test.svelte';
 import NavigationMenuTest from './navigation-menu-test.svelte';
 
 const rest = restCursor();
@@ -375,5 +376,116 @@ describe('NavigationMenu in a panel of a NavigationMenu', () => {
 		await expect.poll(() => isShown(link('Team'))).toBe(true);
 		await userEvent.click(link('Team'));
 		await expect.poll(openNames).toEqual(['People']);
+	});
+});
+
+describe('NavigationMenu in an application', () => {
+	const bound = () => JSON.parse(document.querySelector('output')!.textContent!);
+	const button = (name: string) =>
+		Array.from(document.querySelectorAll('button')).find(
+			(element) => element.textContent === name
+		)!;
+
+	it.each([undefined, null])('writes to a bound value that starts as %s', async (value) => {
+		render(NavigationMenuBindTest, { value });
+		await userEvent.hover(trigger('Products'));
+		await expect.poll(bound).toBe('Products');
+		await userEvent.hover(link('All Products'));
+		await userEvent.click(link('All Products'));
+		await expect.poll(bound).toBeNull();
+		await userEvent.hover(rest());
+		await userEvent.click(trigger('Company'));
+		await expect.poll(bound).toBe('Company');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(bound).toBeNull();
+	});
+
+	it('follows the application, also from a press outside the open menu', async () => {
+		render(NavigationMenuBindTest, { value: 'Products' });
+		await expect.poll(() => isShown(link('All Products'))).toBe(true);
+		await userEvent.click(button('Open company'));
+		await expect.poll(openNames).toEqual(['Company']);
+		await expect.poll(() => isShown(link('All Company'))).toBe(true);
+		// The pointer did not open this panel, thus it does not close it.
+		await userEvent.hover(trigger('Company'));
+		await userEvent.hover(rest());
+		await wait(400);
+		expect(openNames()).toEqual(['Company']);
+		await userEvent.click(button('Close all'));
+		await expect.poll(openNames).toEqual([]);
+		expect(bound()).toBeNull();
+	});
+
+	it('waits for the delay only for the first panel, and follows a new delay', async () => {
+		const screen = render(NavigationMenuBindTest, { delay: 5000 });
+		await userEvent.hover(trigger('Products'));
+		await wait(300);
+		expect(openNames()).toEqual([]);
+		await userEvent.hover(rest());
+		await screen.rerender({ delay: 0 });
+		await userEvent.hover(trigger('Products'));
+		await expect.poll(openNames).toEqual(['Products']);
+		await screen.rerender({ delay: 5000 });
+		await userEvent.hover(trigger('Company'));
+		await expect.poll(openNames).toEqual(['Company']);
+		// A press does not wait.
+		await userEvent.keyboard('{Escape}');
+		await userEvent.hover(rest());
+		await userEvent.click(trigger('Products'));
+		await expect.poll(openNames, { timeout: 900 }).toEqual(['Products']);
+	});
+
+	it('makes each panel only while it is open with forceMount={false}', async () => {
+		const names = () =>
+			Array.from(document.querySelectorAll('[data-navigation-menu-content]')).map((panel) =>
+				panel.textContent?.trim()
+			);
+		render(NavigationMenuBindTest, { forceMount: false });
+		expect(names()).toEqual([]);
+		trigger('Products').focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(focusedText).toBe('All Products');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(names).toEqual([]);
+		expect(focusedText()).toBe('Products');
+		await userEvent.hover(trigger('Products'));
+		await expect.poll(names).toEqual(['All Products']);
+		await userEvent.hover(trigger('Company'));
+		await expect.poll(names).toEqual(['All Company']);
+		await expect.poll(() => viewport().contains(link('All Company'))).toBe(true);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(names).toEqual([]);
+	});
+
+	it('closes when the user goes back with a panel open, in a menu that stays in the page', async () => {
+		const onChange = vi.fn();
+		history.pushState({}, '', '#next');
+		try {
+			render(NavigationMenuTest, { onChange });
+			await userEvent.click(trigger('Products'));
+			await expect.poll(openNames).toEqual(['Products']);
+			history.back();
+			await expect.poll(() => location.hash).toBe('');
+			await expect.poll(openNames).toEqual([]);
+			expect(reasons(onChange)).toEqual(['trigger-press', 'history']);
+		} finally {
+			if (location.hash) history.back();
+		}
+	});
+
+	it('stays open for a link to a place in the page with closeOnClick={false}', async () => {
+		render(NavigationMenuTest, { closeOnClick: false, follow: true });
+		await userEvent.click(trigger('Products'));
+		await expect.poll(() => isShown(link('Phones'))).toBe(true);
+		try {
+			await userEvent.click(link('Phones'));
+			await expect.poll(() => location.hash).toBe('#phones');
+			await wait(100);
+			expect(openNames()).toEqual(['Products']);
+		} finally {
+			history.back();
+			await expect.poll(() => location.hash).toBe('');
+		}
+		await expect.poll(openNames).toEqual([]);
 	});
 });

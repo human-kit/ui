@@ -51,7 +51,7 @@
 - `Tab` goes from a trigger to its open panel, and then to the next entry of the list. The focus order is the same with a viewport and without one.
 - `ArrowRight`, `ArrowLeft`, `Home` and `End` move the focus in the list. `ArrowDown` opens a panel, with the focus on its first link.
 - `Escape` closes the panel. The focus goes back to the trigger when it was in the panel.
-- The panel closes when the focus leaves the menu.
+- The panel closes when the focus leaves the menu, and when the user goes back or forward in the browser.
 - In a right-to-left page, `ArrowRight` and `ArrowLeft` change places.
 - In Safari, a click on a button does not give it the focus. The trigger takes the focus itself, thus the keys go on from it.
 - A closed panel is `hidden`: it is not in the tab order. While it goes out, it is also `inert`.

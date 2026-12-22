@@ -113,7 +113,7 @@ Set `forceMount={false}` on a panel with much content, such as images. That pane
 
 The component holds the open state. To read it or to set it, give each item a `value`, and use `bind:value` on the root. The value is `null` when all of the panels are closed.
 
-`onChange` runs before each change. `details.reason` is the cause: `trigger-press`, `hover`, `hover-out`, `link-press`, `outside-press`, `escape-key` or `focus-out`. Call `details.cancel()` to stop the change.
+`onChange` runs before each change. `details.reason` is the cause: `trigger-press`, `hover`, `hover-out`, `link-press`, `outside-press`, `escape-key`, `focus-out` or `history`. The last one is for a user who goes back or forward in the browser. Call `details.cancel()` to stop the change.
 
 ## Pointer and touch
 

@@ -105,9 +105,18 @@
 		};
 		document.addEventListener('keydown', handleKeydown);
 		document.addEventListener('focusin', handleFocusIn);
+		// The menu of a layout stays in the page when the user goes back, and its panel would cover
+		// the page before. `popstate` also comes from a link to a place in this page, so it cannot tell.
+		const { navigation } = window as Window & { navigation?: EventTarget };
+		const handleNavigate = (event: Event & { navigationType?: string }) => {
+			if (event.navigationType === 'traverse') menu.set(null, 'history', event);
+		};
+		// A menu in a panel goes away with it.
+		if (!parent) navigation?.addEventListener('navigate', handleNavigate);
 		return () => {
 			document.removeEventListener('keydown', handleKeydown);
 			document.removeEventListener('focusin', handleFocusIn);
+			navigation?.removeEventListener('navigate', handleNavigate);
 		};
 	});
 

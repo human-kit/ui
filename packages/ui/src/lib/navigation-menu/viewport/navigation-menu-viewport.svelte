@@ -136,7 +136,8 @@
 	});
 
 	// `floating` measures the element that it moves. The box that the user sees can be in the middle
-	// of a transition, thus a hidden ruler with the final size takes its place.
+	// of a transition, thus a hidden ruler with the final size takes its place. It is `absolute` as
+	// the box is: an element around the menu that clips the box must also limit the ruler.
 	function place(finalPlacement: string) {
 		if (!element || !ruler || !size) return;
 		side = finalPlacement.split('-')[0];
@@ -154,7 +155,7 @@
 	<div
 		bind:this={ruler}
 		aria-hidden="true"
-		style="position:fixed;visibility:hidden;pointer-events:none;"
+		style="position:absolute;visibility:hidden;pointer-events:none;"
 		style:width={px(size.width + extra.width)}
 		style:height={px(size.height + extra.height)}
 		use:floating={{

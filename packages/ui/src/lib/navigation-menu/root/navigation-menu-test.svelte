@@ -17,6 +17,8 @@
 		showCompany?: boolean;
 		active?: string;
 		onLink?: (event: MouseEvent) => void;
+		/** Lets the links change the address. */
+		follow?: boolean;
 	};
 
 	let {
@@ -33,6 +35,7 @@
 		showCompany = true,
 		active = '',
 		onLink,
+		follow = false,
 		...rootProps
 	}: Props = $props();
 
@@ -45,7 +48,7 @@
 		{closeOnClick}
 		active={active === href}
 		onclick={(event) => {
-			event.preventDefault();
+			if (!follow) event.preventDefault();
 			onLink?.(event);
 		}}
 		style="display:block;color:#111"

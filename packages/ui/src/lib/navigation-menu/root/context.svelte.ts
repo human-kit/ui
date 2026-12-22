@@ -24,7 +24,8 @@ export type NavigationMenuChangeReason =
 	| 'link-press'
 	| 'outside-press'
 	| 'escape-key'
-	| 'focus-out';
+	| 'focus-out'
+	| 'history';
 
 export type NavigationMenuChangeDetails = {
 	/** What caused the change. */
