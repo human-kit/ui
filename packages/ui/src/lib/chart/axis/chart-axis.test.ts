@@ -59,6 +59,23 @@ describe('Chart.Axis', () => {
 		}
 	});
 
+	it('has its labels in the same places in a page from right to left', async () => {
+		const places = async (dir: string) => {
+			document.documentElement.dir = dir;
+			const screen = render(AxisTest);
+			await settle();
+			const { left } = document.querySelector('[data-plot]')!.getBoundingClientRect();
+			const out = [...document.querySelectorAll('[data-axis] text')].map((text) => [
+				text.textContent,
+				Math.round(text.getBoundingClientRect().left - left)
+			]);
+			screen.unmount();
+			document.documentElement.dir = '';
+			return out;
+		};
+		expect(await places('rtl')).toEqual(await places('ltr'));
+	});
+
 	it('measures its labels again after a font loads', async () => {
 		render(AxisTest);
 		await settle();

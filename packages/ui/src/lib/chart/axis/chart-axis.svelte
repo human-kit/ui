@@ -21,13 +21,7 @@
 	const label = $derived(labelProp ?? (horizontal ? ctx.xLabel : ctx.yLabel));
 	const range = $derived(horizontal ? ctx.xScale.range : ctx.yScale.range);
 	const offset = $derived(
-		position === 'bottom'
-			? ctx.height - ctx.margin.bottom
-			: position === 'top'
-				? ctx.margin.top
-				: position === 'left'
-					? ctx.margin.left
-					: ctx.width - ctx.margin.right
+		sign > 0 ? (horizontal ? ctx.height : ctx.width) - ctx.margin[position] : ctx.margin[position]
 	);
 	const reach = $derived(tickSize + tickPadding);
 	/** A place along the axis and across it, as x and y. */
@@ -76,9 +70,9 @@
 		depth = horizontal ? tickBox.height : tickBox.width;
 		const box = group.getBBox();
 		// A linear y range runs up and a band y range runs down: use the lower end as the start.
-		const [start, end] = [Math.min(range[0], range[1]), Math.max(range[0], range[1])];
-		const before = horizontal ? start - box.x : start - box.y;
-		const after = horizontal ? box.x + box.width - end : box.y + box.height - end;
+		const [start, end] = [Math.min(...range), Math.max(...range)];
+		const before = start - (horizontal ? box.x : box.y);
+		const after = (horizontal ? box.x + box.width : box.y + box.height) - end;
 		const across =
 			sign > 0
 				? horizontal
@@ -95,11 +89,16 @@
 	const labelGap = 6;
 </script>
 
+<!--
+	The anchor of a text is at its start or its end, and the direction of the page moves these. The
+	place of a label depends on its axis only, thus the direction is fixed.
+-->
 <g
 	bind:this={group}
 	class={className}
 	aria-hidden="true"
 	data-axis={position}
+	direction="ltr"
 	transform="translate({place(0, offset)})"
 	fill="currentColor"
 >

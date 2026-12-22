@@ -58,7 +58,7 @@
 	A rule is a reference for the values, not a value: it takes no focus, and it is hidden from
 	assistive technology. The plot gives its description, and the data table gives its row.
 -->
-<g class={className} data-rule="" data-axis={axis} aria-hidden="true">
+<g class={className} data-rule="" data-axis={axis} direction="ltr" aria-hidden="true">
 	{#if text}
 		<line
 			x1={vertical ? position : across[0]}

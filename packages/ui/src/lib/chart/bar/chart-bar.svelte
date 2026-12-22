@@ -264,7 +264,13 @@
 	{/each}
 	{#if ends && labels}
 		<!-- The names of the bars already say their values: the labels are for the eye only. -->
-		<g bind:this={labelsGroup} aria-hidden="true" data-bar-labels="" fill="currentColor">
+		<g
+			bind:this={labelsGroup}
+			aria-hidden="true"
+			data-bar-labels=""
+			direction="ltr"
+			fill="currentColor"
+		>
 			{#each drawn as s, si (s.name)}
 				{#each s.points as p, i (i)}
 					{@const text = labelText(p)}
