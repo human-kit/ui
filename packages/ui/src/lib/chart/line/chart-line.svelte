@@ -46,8 +46,7 @@
 					y: groups.flatMap((s) => s.points.map((p) => p.y))
 				})
 			: undefined,
-		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]],
-		places: (si) => layouts[si]
+		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]]
 	});
 	$effect(() => registration.unregister);
 	// In a chart that starts in the browser, the series wait for the margins to settle.

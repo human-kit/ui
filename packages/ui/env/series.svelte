@@ -4,11 +4,14 @@
 	// This one also works in a browser: a bundler without the `browser` condition uses it.
 	import { browser } from '#env';
 
+	/** @type {import('svelte').ComponentProps<typeof import('./series.js').default>} */
 	let { name, symbol, index, points } = $props();
 
+	/** @param {unknown} value */
 	const escape = (value) =>
 		`${value}`.replace(/[&"<]/g, (c) => (c === '&' ? '&amp;' : c === '"' ? '&quot;' : '&lt;'));
 
+	/** @type {(tag: string, attributes: Record<string, unknown>) => string} */
 	function element(tag, attributes) {
 		const text = Object.entries(attributes).map(([name, value]) =>
 			value == null ? '' : ` ${name}="${escape(value)}"`

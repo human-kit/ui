@@ -104,7 +104,7 @@
 			const slices = groups[si].points;
 			return {
 				tag: 'path',
-				shape: (i) => ({ d: paths[i], 'data-category': String(slices[i].x) })
+				shape: (i) => ({ d: paths[i], 'data-category': slices[i].x })
 			};
 		}
 	);

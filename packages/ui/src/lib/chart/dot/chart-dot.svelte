@@ -72,7 +72,6 @@
 				})
 			: undefined,
 		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]],
-		places: (si) => layouts[si],
 		list: true,
 		symbol: (si) => ({ name: shapeOf(si), d: `M${symbolPath(shapeOf(si), 40)}` })
 	});

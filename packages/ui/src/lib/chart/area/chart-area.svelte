@@ -71,8 +71,7 @@
 			x: own ? groups.flatMap((s) => s.points.map((p) => p.x)) : undefined,
 			y: stacked || own ? spans.flat(2) : undefined
 		}),
-		anchor: (si, i) => [tops[si].x[i], tops[si].y[i]],
-		places: (si) => tops[si]
+		anchor: (si, i) => [tops[si].x[i], tops[si].y[i]]
 	});
 	$effect(() => registration.unregister);
 	// In a chart that starts in the browser, the series wait for the margins to settle.

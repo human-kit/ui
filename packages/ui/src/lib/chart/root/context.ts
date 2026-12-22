@@ -65,11 +65,6 @@ export type ChartMark = {
 	/** The position in pixels where the tooltip of a point points. */
 	anchor: (series: number, index: number) => [number, number];
 	/**
-	 * The anchors of all of the points of a series, for a mark that keeps them in arrays: the
-	 * search for the nearest point then makes no call for each one.
-	 */
-	places?: (series: number) => { x: ArrayLike<number>; y: ArrayLike<number> };
-	/**
 	 * The squared distance in pixels from a position on the plot to the shape of a point, for a
 	 * mark with points that have an area. Without it, the distance goes to the anchor.
 	 */

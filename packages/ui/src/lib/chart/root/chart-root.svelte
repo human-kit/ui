@@ -94,7 +94,8 @@
 				version++;
 			},
 			delete(key: K) {
-				if (map.delete(key)) version++;
+				map.delete(key);
+				version++;
 			}
 		};
 	}
@@ -181,17 +182,18 @@
 	);
 
 	/**
-	 * The place in `entries` of the point with the id, or `undefined`. The id holds the place, thus
-	 * the chart keeps no table of the ids of its points.
+	 * The entry of the point with the id, its place in `entries` and the index of the point, or
+	 * `null`. The id holds the place, thus the chart keeps no table of the ids of its points.
 	 */
-	function positionOf(id: string | null | undefined) {
+	function locate(id: string | null | undefined) {
 		// The instance id can have a hyphen, thus the place is read from the end.
 		const [index, s, mark] = (id ?? '').split('-').reverse();
 		const series = entries.findIndex((e) => e.mark === mark && e.series === +s);
+		const entry = entries[series];
 		// The id made from the place again must be the id: "01" is not the index of a point.
-		if (entries[series]?.points[+index] && id === pointId(mark, +s, +index)) {
-			return { series, index: +index };
-		}
+		return entry?.points[+index] && id === pointId(mark, +s, +index)
+			? { entry, series, index: +index }
+			: null;
 	}
 
 	// The values of the domains. On a server, a `$derived` keeps the value of its first read, and
@@ -246,11 +248,8 @@
 		typeof value === 'string' ? (xCategories.index.get(value) ?? NaN) : +value;
 	const toY = (value: ChartValue) =>
 		typeof value === 'string' ? (yCategories.index.get(value) ?? NaN) : +value;
-	// An array of numbers is its own values: a copy of a long one is memory for nothing.
-	const numbers = (values: ChartValue[], to: (value: ChartValue) => number) =>
-		values.some((value) => typeof value !== 'number') ? values.map(to) : (values as number[]);
-	const xValues = $derived(numbers(rawX, toX));
-	const yValues = $derived(numbers(rawY, toY));
+	const xValues = $derived(rawX.map(toX));
+	const yValues = $derived(rawY.map(toY));
 
 	/** About one tick for each 80 pixels of a horizontal axis, and each 40 of a vertical one. */
 	function tickCount(range: readonly [number, number], spacing: number) {
@@ -394,18 +393,13 @@
 	// The point that has the tab stop. Without a valid one, the first point has it.
 	let activeId: string | null = $state(null);
 	const tabStopId = $derived.by(() => {
-		if (positionOf(activeId)) return activeId;
+		if (locate(activeId)) return activeId;
 		const first = entries[0];
 		return first ? pointId(first.mark, first.series, 0) : null;
 	});
 	let focusedId: string | null = $state(null);
 	let focusVisible = $state(false);
 	let plotElement: SVGSVGElement | null = $state(null);
-
-	function locate(id: string | null) {
-		const position = positionOf(id);
-		return position ? { entry: entries[position.series], index: position.index } : null;
-	}
 
 	function pointAt(id: string | null): ChartPoint | null {
 		const found = locate(id);
@@ -436,7 +430,7 @@
 
 	function targetId(event: Event) {
 		const id = (event.target as Element | null)?.id;
-		return positionOf(id) ? id! : null;
+		return locate(id) ? id! : null;
 	}
 
 	/**
@@ -454,14 +448,9 @@
 		for (const entry of entries) {
 			const mark = marks.all.get(entry.mark);
 			if (!mark) continue;
-			// A mark with many points gives all of their places at once: a move of the pointer
-			// reads each point, and a call and an array for each one is the cost of the move.
-			const at = mark.places?.(entry.series);
 			for (let index = 0; index < entry.points.length; index++) {
-				const d = at
-					? to(at.x[index], at.y[index])
-					: (mark.distance?.(entry.series, index, px, py) ??
-						to(...mark.anchor(entry.series, index)));
+				const d =
+					mark.distance?.(entry.series, index, px, py) ?? to(...mark.anchor(entry.series, index));
 				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			}
 		}
@@ -528,8 +517,8 @@
 				select(id);
 				return;
 			}
-			const position = positionOf(id)!;
-			const { horizontal, share } = entries[position.series];
+			const position = locate(id)!;
+			const { horizontal, share } = position.entry;
 			const key = event.key;
 			const vertical = key === 'ArrowDown' || key === 'ArrowUp';
 			const next = move(
@@ -555,7 +544,7 @@
 		onfocusout(event) {
 			// A move to another point keeps the state, and focusin changes it. A move to another
 			// element, in the plot or out of it, clears the state.
-			if (positionOf((event.relatedTarget as Element | null)?.id)) return;
+			if (locate((event.relatedTarget as Element | null)?.id)) return;
 			focusedId = null;
 			focusVisible = false;
 			keptFocused.value = null;
@@ -725,8 +714,8 @@
 				}
 			};
 			// Getters: an object that a component keeps stays up to date.
-			for (const name of Object.keys(stateAttributes(0)) as (keyof StateAttributes)[]) {
-				const get = () => stateAttributes(state)[name];
+			for (const name in stateAttributes(0)) {
+				const get = () => stateAttributes(state)[name as keyof StateAttributes];
 				Object.defineProperty(out, name, { enumerable: true, get });
 			}
 			return out as typeof out & StateAttributes;
@@ -743,15 +732,15 @@
 
 	context = ctx;
 
-	let rootRef: HTMLElement | null = $state(null);
-	$effect(() => {
-		const root = (element = rootRef);
-		if (root) return onResize(root, () => (measuredWidth = root.clientWidth));
-	});
+	/** The attachment of the figure: its width is the width of the chart. */
+	function measured(node: HTMLElement) {
+		element = node;
+		return onResize(node, () => (measuredWidth = node.clientWidth));
+	}
 </script>
 
 <figure
-	bind:this={rootRef}
+	{@attach measured}
 	id="chart-{instanceId}"
 	class={className}
 	data-chart=""

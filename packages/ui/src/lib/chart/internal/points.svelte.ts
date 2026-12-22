@@ -48,8 +48,9 @@ export function pointRenderer(
 		const list = lists[series];
 		const id = (i: number) => ctx.pointId(mark, series, i);
 		const states = list.points.map((point, i) => chart.state(id(i), point));
+		const shape = (i: number) => list.shape(i, !!(states[i] & 2));
 		const attributes = (i: number): Attributes => ({
-			...list.shape(i, !!(states[i] & 2)),
+			...shape(i),
 			fill: 'currentColor',
 			'data-point': '',
 			id: id(i),
@@ -57,18 +58,17 @@ export function pointRenderer(
 			...stateAttributes(states[i]),
 			'aria-label': list.names[i]
 		});
-		return { ...list, list, states, attributes };
+		return { ...list, list, series, id, states, shape, attributes };
 	}
 
-	/** Writes the attributes that differ from `before`, and gives the new ones. */
+	/** Writes the attributes that differ from `before`. */
 	function write(element: Element, now: Attributes, before: Attributes = {}) {
 		for (const name in now) {
 			const value = now[name];
 			if (value === before[name]) continue;
 			if (value == null) element.removeAttribute(name);
-			else element.setAttribute(name, `${value}`);
+			else element.setAttribute(name, value as string);
 		}
-		return now;
 	}
 
 	const create = (tag: string) => document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -81,7 +81,7 @@ export function pointRenderer(
 			let last: ReturnType<typeof read> | undefined;
 			return (group: Element) => {
 				const next = read(index());
-				const { list, paths, points, tag, states, attributes } = next;
+				const { list, series, paths, points, tag, names, id, states, shape, attributes } = next;
 				const before = last;
 				last = next;
 
@@ -91,23 +91,14 @@ export function pointRenderer(
 					write(element, path, before?.paths[i]);
 					if (!element.parentNode) group.append(element);
 				});
+				// Another tag makes all of the points again, as when bars get round corners.
+				if (before && before.tag !== tag) group.replaceChildren();
 				const old = [...group.children].slice(paths.length);
-				if (before?.list === list) {
-					// Only a state changed, as when the focus moves: that is one or two points.
-					states.forEach((state, i) => {
-						if (state !== before.states[i]) write(old[i], attributes(i), before.attributes(i));
-					});
-					return;
-				}
-
 				// The keys of a series are unique, and the elements of the server are in the order of its
-				// points. An element with another tag is its own key: no point finds it.
+				// points.
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
 				const places = new Map(
-					old.map((e, j) => {
-						const point = (before ?? next).points[j];
-						return [point && e.tagName === tag ? point.key : e, j] as const;
-					})
+					old.map((_, j) => [(before ?? next).points[j]?.key ?? Symbol(), j] as const)
 				);
 				const from = points.map(({ key }) => {
 					const j = places.get(key) ?? -1;
@@ -118,18 +109,31 @@ export function pointRenderer(
 				places.forEach((j) => old[j].remove());
 
 				let at: Element | null | undefined = group.children[paths.length];
-				// A new element is a copy of the first new one: most of its attributes are right already.
 				let first: Element | undefined;
-				let copied: Attributes = {};
+				let copied = 0;
 				from.forEach((j, i) => {
 					let element = old[j];
+					// The pass and the index that the attributes of the element come from.
+					let was = before;
 					if (!element) {
-						if (!first) copied = write((first = create(tag)), attributes(i));
+						// A new element is a copy of the first new one: most of it is right already.
+						if (!first) write((first = create(tag)), attributes((copied = i)));
 						element = first.cloneNode() as Element;
+						was = next;
+						j = copied;
 					}
-					write(element, attributes(i), j < 0 ? copied : before?.attributes(j));
+					if (was) {
+						// Only what can differ: an update then makes few objects for a point.
+						const state = was.states[j];
+						const moved = states[i] !== state;
+						if (moved) write(element, stateAttributes(states[i]), stateAttributes(state));
+						if (moved || i !== j || was.list !== list) write(element, shape(i), was.shape(j));
+						if (names[i] !== was.names[j]) element.setAttribute('aria-label', names[i]);
+						// The id holds the place of the series too: it moves when a series before it goes away.
+						if (i !== j || was.series !== series) element.id = id(i);
+					} else write(element, attributes(i));
 					if (element === at) at = at.nextElementSibling;
-					else group.insertBefore(element, at ?? null);
+					else group.insertBefore(element, at as Element);
 				});
 			};
 		}

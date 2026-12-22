@@ -3,6 +3,7 @@
 	// Svelte: `points.attach` makes the elements, or takes those of the server as they are. Svelte
 	// does not look at the children of an element without content, thus a hydration costs nothing
 	// for each point, and a browser bundle has no code for the markup.
+	/** @type {import('svelte').ComponentProps<typeof import('./series.js').default>} */
 	let { name, symbol, index, points } = $props();
 </script>
 
