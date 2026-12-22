@@ -45,7 +45,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 150
+    timeout-minutes: 350
     env:
       VERSION: ${{ matrix.version }}
       ONLY: ${{ needs.build.outputs.only }}

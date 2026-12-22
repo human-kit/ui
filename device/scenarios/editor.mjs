@@ -16,6 +16,9 @@ const scenarios = [
 	{ name: 'suggestion', skip: ['macos'], value: doc(p()), async run(k, snap) {
 		await k.focusEnd(); await k.type('tomor', 90); await snap('part of a word'); await k.suggestion('tomorrow'); await snap('took the suggestion'); await k.type('ok'); await snap('typed on');
 	} },
+	{ name: 'inline prediction', only: ['ios'], value: doc(p()), async run(k, snap) {
+		await k.focusEnd(); await k.type('tomor', 90); await k.wait(1500); await snap('part of a word'); await k.press('space'); await snap('space'); await k.type('ok'); await snap('typed on'); await k.press('delete'); await snap('one delete');
+	} },
 	{ name: 'accents by long press', value: doc(p()), async run(k, snap) {
 		await k.focusEnd(); await k.type('caf'); await k.accent('e', 'é'); await snap('long press'); await k.type(' ok'); await snap('typed on'); await k.press('delete'); await snap('one delete');
 	} },

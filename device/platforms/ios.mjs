@@ -122,20 +122,13 @@ export async function connect(host) {
 			const shift = await need('shift');
 			await s.touches([[...shift, 40, 120], [...(await need('Return', 'return')), 40, 60]]);
 		},
-		async accent(base, accent) {
-			const from = (await need(base)).map(Math.round);
-			// The popup shows only while the finger is down: read its place during a first long press.
-			const held = s.touches([[...from, 4000, 50]]).catch((e) => console.log('held', String(e).slice(0, 200)));
-			await wait(1300);
-			await d.shot('out/accent-popup.png');
-			await held;
+		/** The accents show only while the finger is down, and `é` is on the left of `e`. */
+		async accent(base) {
+			const from = await need(base);
+			const film = wait(1300).then(() => d.shot('out/accent-popup.png'));
+			await fingers([move(from), down, pause(1000), move([from[0] - 36, from[1] - 52], 300), pause(1200), up]);
+			await film;
 			await wait(300);
-			await d.press('delete');
-			const target = [from[0] + 36, from[1] - 52];
-			await s.call('POST', '/actions', { actions: [{ type: 'pointer', id: 'f', parameters: { pointerType: 'touch' }, actions: [
-				{ type: 'pointerMove', duration: 0, x: from[0], y: from[1] }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 1000 },
-				{ type: 'pointerMove', duration: 300, x: Math.round(target[0]), y: Math.round(target[1]) }, { type: 'pause', duration: 200 }, { type: 'pointerUp', button: 0 }
-			] }] });
 		},
 		// A word in the bar over the keyboard.
 		async suggestion(word) {
@@ -167,8 +160,12 @@ export async function connect(host) {
 			await d.ime('en');
 		},
 		async ime(language) {
-			const label = { ja: /空白/, zh: /空格/, en: /^space$/ }[language];
-			await d.next((m) => m.keys.a && m.all.some((n) => label.test(n.name) || label.test(n.label)), language);
+			// The names of the other keys tell the language: the name of the space key can be empty.
+			const of = (m) => {
+				const names = m.all.filter((n) => ['Key', 'Button'].includes(n.type)).map((n) => n.label).join(' ');
+				return /絵文字|空白|改行/.test(names) ? 'ja' : /表情符号|空格|换行/.test(names) ? 'zh' : 'en';
+			};
+			await d.next((m) => m.keys.a && of(m) === language, language);
 		},
 		async candidate() {
 			const all = await nodes();
@@ -226,7 +223,7 @@ export async function connect(host) {
 		async reset() {
 			if (landscape) await d.rotate('PORTRAIT');
 			await read();
-			if (map.all.some((n) => n.type === 'Keyboard') && !map.all.some((n) => n.name === 'space' || n.label === 'space')) await d.ime('en');
+			if (map.all.some((n) => n.type === 'Keyboard')) await d.ime('en');
 			map = null;
 		}
 	};
