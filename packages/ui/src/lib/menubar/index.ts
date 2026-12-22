@@ -18,7 +18,12 @@ export type MenubarMenuProps = ComponentProps<typeof MenubarMenuComponent>;
 export type MenubarTriggerProps = ComponentProps<typeof MenubarTriggerComponent>;
 export type MenubarContentProps = ComponentProps<typeof MenubarContentComponent>;
 
-export type { MenubarOrientation, MenubarValue } from './root/context.svelte.js';
+export type {
+	MenubarChangeDetails,
+	MenubarChangeReason,
+	MenubarOrientation,
+	MenubarValue
+} from './root/context.svelte.js';
 
 // Default export as namespace object
 import * as MenubarParts from './index.parts.js';

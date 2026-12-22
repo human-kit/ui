@@ -40,7 +40,8 @@ describe('Menubar.Menu', () => {
 		await userEvent.hover(trigger('Edit'));
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		expect(openNames()).toEqual(['File']);
-		expect(onChange.mock.calls).toEqual([['file']]);
+		// The bar asked for `edit`, and then tells that `file` stays open.
+		expect(onChange.mock.calls.map(([value]) => value)).toEqual(['file', 'edit', 'file']);
 	});
 
 	it('names the part that is outside a Menubar.Root', () => {

@@ -71,6 +71,7 @@
 	function handleOpenChange(open: boolean, details: MenuOpenChangeDetails) {
 		if (!open && bar.redirectPress(details)) return;
 		onOpenChange?.(open, details);
+		if (!details.isCanceled) bar.report(open ? menuValue : null, details);
 	}
 </script>
 

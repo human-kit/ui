@@ -127,7 +127,11 @@ describe('Menubar.Trigger pointer', () => {
 		await expect.poll(() => panels()[0]?.contains(document.activeElement)).toBe(true);
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(openNames()).toEqual(['Edit']);
-		expect(onChange.mock.calls).toEqual([['file'], ['edit']]);
+		expect(onChange.mock.calls.map(([value, { reason }]) => [value, reason])).toEqual([
+			['file', 'trigger-press'],
+			['edit', 'hover']
+		]);
+		expect(onChange.mock.calls[1][1].event.type).toBe('pointerenter');
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.poll(openNames).toEqual(['View']);
 	});

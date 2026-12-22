@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { Menubar, type MenubarOrientation, type MenubarValue } from '../index.js';
+	import {
+		Menubar,
+		type MenubarChangeDetails,
+		type MenubarOrientation,
+		type MenubarValue
+	} from '../index.js';
 	import type { MenuOpenChangeDetails } from '../../menu/index.js';
 
 	type Props = {
@@ -12,7 +17,7 @@
 		/** Shows the menu in the first position, after the others mounted. */
 		withLogo?: boolean;
 		dir?: 'ltr' | 'rtl';
-		onChange?: (value: MenubarValue | null) => void;
+		onChange?: (value: MenubarValue | null, details: MenubarChangeDetails) => void;
 		onFileOpenChange?: (open: boolean, details: MenuOpenChangeDetails) => void;
 		onAction?: (value: string) => void;
 		onTriggerEvent?: (type: string) => void;

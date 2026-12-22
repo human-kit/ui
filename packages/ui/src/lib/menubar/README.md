@@ -46,7 +46,7 @@ These parts are the parts of `Menu` with the same name. Refer to the README of `
 - Give the bar a name with `aria-label` or `aria-labelledby`.
 - Use `Menubar.Content` for the panel of a menu and for the panel of a submenu. A `Menu.Content` in a submenu does not have the arrow keys between the menus of the bar.
 - The component holds the open state. Give each `Menubar.Menu` a `value`, and use `bind:value` on the root to read or set the open menu.
-- Call `details.cancel()` in the `onOpenChange` of a `Menubar.Menu` to stop a change. When a menu refuses to close, no other menu opens.
+- Call `details.cancel()` in the `onChange` of the root, or in the `onOpenChange` of a `Menubar.Menu`, to stop a change. When a menu refuses to close, no other menu opens.
 - Use a menubar for the commands of an application, not for the links of a website.
 
 ## Accessibility

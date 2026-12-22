@@ -10,6 +10,7 @@ import {
 	tabStops,
 	trigger
 } from '../../test-utils/menubar.js';
+import type { MenubarChangeDetails, MenubarValue } from '../index.js';
 import MenubarTest from '../root/menubar-test.svelte';
 
 restCursor();
@@ -33,6 +34,77 @@ describe('Menubar.Content keyboard', () => {
 		expect(onChange.mock.calls.map(([value]) => value)).toEqual(['file', 'edit', 'file', 'view']);
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(focusedText()).toBe('Wrap');
+	});
+
+	it('gives the cause of each change, and the consumer can stop it', async () => {
+		const seen: [MenubarValue | null, string][] = [];
+		let refuse: MenubarValue | null | undefined;
+		render(MenubarTest, {
+			onChange: (value: MenubarValue | null, details: MenubarChangeDetails) => {
+				seen.push([value, details.reason]);
+				if (value === refuse) details.cancel();
+			}
+		});
+		trigger('File').focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(focusedText).toBe('New');
+		refuse = 'edit';
+		await userEvent.keyboard('{ArrowRight}');
+		expect(openNames()).toEqual(['File']);
+		expect(focusedText()).toBe('New');
+		refuse = null;
+		await userEvent.keyboard('{Escape}');
+		expect(openNames()).toEqual(['File']);
+		refuse = undefined;
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(openNames).toEqual([]);
+		refuse = 'file';
+		await userEvent.keyboard('{Enter}');
+		expect(openNames()).toEqual([]);
+		expect(seen.map(([value]) => value)).toEqual(['file', 'edit', null, null, 'file']);
+		expect(seen.slice(1, 4).map(([, reason]) => reason)).toEqual([
+			'keyboard',
+			'escape-key',
+			'escape-key'
+		]);
+	});
+
+	it('marks the two panels of a move between open menus', async () => {
+		const styles = document.createElement('style');
+		styles.textContent =
+			'@keyframes mb-fade { to { opacity: 0 } } ' +
+			'[data-menubar-content][data-exiting] { animation: mb-fade 300ms; }';
+		document.head.append(styles);
+		const all = () => [...document.querySelectorAll<HTMLElement>('[data-menubar-content]')];
+		const marks = () =>
+			all().map((panel) => [panel.dataset.state, panel.hasAttribute('data-switching')]);
+		try {
+			render(MenubarTest);
+			trigger('Edit').focus();
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(focusedText).toBe('Undo');
+			expect(marks()).toEqual([['open', false]]);
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(focusedText).toBe('New');
+			expect(marks().sort()).toEqual([
+				['closed', true],
+				['open', true]
+			]);
+			await expect.poll(marks).toEqual([['open', true]]);
+			// A submenu is not a part of the move.
+			await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+			await expect.poll(focusedText).toBe('Email');
+			expect(marks().sort()).toEqual([
+				['open', false],
+				['open', true]
+			]);
+			// The close of the bar is not a move.
+			await userEvent.keyboard('{Escape}{Escape}');
+			await expect.poll(openNames).toEqual([]);
+			expect(marks().every(([, mark]) => !mark)).toBe(true);
+		} finally {
+			styles.remove();
+		}
 	});
 
 	it('keeps the menu open at the ends without loop', async () => {

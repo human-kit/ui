@@ -102,7 +102,7 @@
 	data-state={menu.isOpen ? 'open' : 'closed'}
 	data-text-value={textValue}
 	onclick={(event) => {
-		if (bar.value !== null && !menu.isOpen) bar.switchTo(entry, null, event);
+		if (bar.value !== null && !menu.isOpen) bar.switchTo(entry, 'trigger-press', null, event);
 		else menu.toggle('trigger-press', event);
 		onClickExternal?.(event);
 	}}
@@ -117,7 +117,7 @@
 	onpointerenter={(event) => {
 		// Once a menu is open, a pointer that goes over a different name opens that menu.
 		if (event.pointerType !== 'touch' && bar.value !== null && !item.disabled) {
-			bar.switchTo(entry, null, event);
+			bar.switchTo(entry, 'hover', null, event);
 		}
 		onPointerEnterExternal?.(event);
 	}}

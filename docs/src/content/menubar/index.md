@@ -75,8 +75,10 @@ The component holds the open state. To read it or to set it, give each `Menubar.
 </Menubar.Root>
 ```
 
-- `onChange` on the root gives the value of the open menu. A move from one menu to a different one is one call.
-- `onOpenChange` on a `Menubar.Menu` gives the cause of the change in `details.reason`. Call `details.cancel()` to stop the change.
+- `onChange` on the root runs before the open menu changes, with the value of the next one. A move from one menu to a different one is one call.
+- `onOpenChange` on a `Menubar.Menu` runs before that menu opens or closes.
+
+The two give the cause in `details.reason`, and `details.cancel()` stops the change. For a move between two open menus, the reason on the root is `hover`, `keyboard` or `trigger-press`.
 
 ## Vertical bar
 
@@ -91,8 +93,19 @@ Use a menubar for the commands of an application, such as an editor. Do not use 
 ## Styles
 
 - `Menubar.Trigger` shows `data-state` (`open` or `closed`), `data-hovered`, `data-pressed`, `data-focus-visible` and `data-disabled`.
-- `Menubar.Content` shows `data-state`, `data-placement`, `data-entering` and `data-exiting`, as `Menu.Content` does. It has the variables `--trigger-width`, `--available-height` and `--transform-origin`.
+- `Menubar.Content` shows `data-state`, `data-placement`, `data-entering` and `data-exiting`, as `Menu.Content` does. It also shows `data-switching` after the user goes from one open menu to a different one. It has the variables `--trigger-width`, `--available-height` and `--transform-origin`.
 - `Menubar.Root` shows `data-orientation`, and `data-state="open"` while a menu is open.
+
+The panels of a menubar change quickly. Use `data-switching` to animate only the first open and the last close:
+
+```css
+.panel[data-entering]:not([data-switching]) {
+	animation: fade-in 0.15s;
+}
+.panel[data-exiting]:not([data-switching]) {
+	animation: fade-out 0.1s;
+}
+```
 
 ## Keyboard
 

@@ -35,6 +35,7 @@
 	{...restProps}
 	placement={placement ?? (atSide ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')}
 	data-menubar-content="true"
+	data-switching={bar.isSwitching(item.value, menu.parent !== null) || undefined}
 	onkeydowncapture={(event) => {
 		bar.handleContentKeydown(event, menu);
 		onKeydownCaptureExternal?.(event);

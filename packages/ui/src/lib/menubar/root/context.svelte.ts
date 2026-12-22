@@ -1,11 +1,30 @@
 import { getContext, setContext } from 'svelte';
 import { isRtl } from '../../internal/rtl.js';
 import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
-import type { MenuContext, MenuOpenChangeDetails, MenuOpenFocusIntent } from '../../menu/index.js';
+import type {
+	MenuChangeReason,
+	MenuContext,
+	MenuOpenChangeDetails,
+	MenuOpenFocusIntent
+} from '../../menu/index.js';
 
 export type MenubarValue = string | number;
 
 export type MenubarOrientation = 'horizontal' | 'vertical';
+
+/** `hover` and `keyboard` are moves from an open menu to a different one. */
+export type MenubarChangeReason = MenuChangeReason | 'hover' | 'keyboard';
+
+export type MenubarChangeDetails = {
+	/** What caused the change. */
+	reason: MenubarChangeReason;
+	/** The event that caused the change. */
+	event?: Event;
+	/** Stops the change: the open menu stays as it is. */
+	cancel: () => void;
+	/** Whether `cancel` ran. */
+	readonly isCanceled: boolean;
+};
 
 /** One menu of the bar, as its trigger registers it. */
 export type MenubarEntry = {
@@ -18,7 +37,7 @@ export type MenubarEntry = {
 type MenubarOptions = {
 	getValue: () => MenubarValue | null;
 	setValue: (value: MenubarValue | null) => void;
-	onChange: (value: MenubarValue | null) => void;
+	onChange: (value: MenubarValue | null, details: MenubarChangeDetails) => void;
 	getOrientation: () => MenubarOrientation;
 	getLoop: () => boolean;
 	getDisabled: () => boolean;
@@ -48,6 +67,8 @@ export class MenubarContext {
 	/** The trigger that had the focus last. */
 	#current = $state<MenubarValue | null>(null);
 	#switching = false;
+	/** The last move between two open menus. */
+	#move = $state.raw<{ from: MenubarValue; to: MenubarValue } | null>(null);
 	#search = '';
 	#searchTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -88,19 +109,52 @@ export class MenubarContext {
 		this.#current = value;
 	}
 
-	/** Takes the open state of one menu. A move between two menus reports one change. */
+	/** Takes the open state of one menu. */
 	setOpen(value: MenubarValue, open: boolean) {
 		if (open) this.#current = value;
 		else if (this.value !== value) return;
+		if (!this.#switching) this.#move = null;
 		this.#options.setValue(open ? value : null);
-		if (!this.#switching) this.#options.onChange(this.value);
+	}
+
+	/** Tells the consumer that a menu opens or closes. A move between two menus is one change. */
+	report(value: MenubarValue | null, details: MenubarChangeDetails) {
+		if (!this.#switching) this.#options.onChange(value, details);
+	}
+
+	/**
+	 * Whether a menu opened, or goes out, because of a move between two open menus. A submenu of the
+	 * new menu opens later, thus it is not a part of the move.
+	 */
+	isSwitching(value: MenubarValue, isSubmenu: boolean) {
+		const move = this.#move;
+		if (!move || move.to !== this.value) return false;
+		return value === move.from || (value === move.to && !isSubmenu);
 	}
 
 	/** Opens the menu of `next`, and closes the one that is open. */
-	switchTo(next: MenubarEntry, intent: MenuOpenFocusIntent | null, event?: Event) {
+	switchTo(
+		next: MenubarEntry,
+		reason: MenubarChangeReason,
+		intent: MenuOpenFocusIntent | null,
+		event?: Event
+	) {
 		const before = this.value;
-		if (before === next.value) return;
-		const open = before === null ? undefined : this.#entries.get(before);
+		if (before === null || before === next.value) return;
+		let isCanceled = false;
+		const details: MenubarChangeDetails = {
+			reason,
+			event,
+			cancel: () => {
+				isCanceled = true;
+			},
+			get isCanceled() {
+				return isCanceled;
+			}
+		};
+		this.#options.onChange(next.value, details);
+		if (isCanceled) return;
+		const open = this.#entries.get(before);
 		this.#switching = true;
 		try {
 			if (open) closeQuietly(open.menu);
@@ -113,9 +167,11 @@ export class MenubarContext {
 				next.menu.requestOpenFocus(intent);
 			}
 			next.menu.open('trigger-press', event);
+			if (this.value === next.value) this.#move = { from: before, to: next.value };
 		} finally {
 			this.#switching = false;
-			if (this.value !== before) this.#options.onChange(this.value);
+			// One of the two menus refused: the consumer must know which one is open.
+			if (this.value !== next.value) this.#options.onChange(this.value, details);
 		}
 	}
 
@@ -133,7 +189,7 @@ export class MenubarContext {
 		details.cancel();
 		// The press would move the focus to the trigger after the panel takes it.
 		details.event.preventDefault();
-		this.switchTo(next, null, details.event);
+		this.switchTo(next, 'trigger-press', null, details.event);
 		return true;
 	}
 
@@ -150,7 +206,7 @@ export class MenubarContext {
 	#go(entry: MenubarEntry | undefined, event: Event) {
 		if (!entry) return;
 		if (this.value === null) entry.element?.focus();
-		else this.switchTo(entry, 'first', event);
+		else this.switchTo(entry, 'keyboard', 'first', event);
 	}
 
 	/** Goes to the next menu, or to the previous one. */

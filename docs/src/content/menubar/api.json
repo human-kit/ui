@@ -21,10 +21,10 @@
 				},
 				{
 					"name": "onChange",
-					"type": "(value: MenubarValue | null) => void",
+					"type": "(value: MenubarValue | null, details: MenubarChangeDetails) => void",
 					"required": false,
 					"default": null,
-					"description": "The component calls it with the value of the open menu, or with `null`, when the open menu\nchanges. A move from one menu to a different one is one call."
+					"description": "The component calls it before the open menu changes, with the value of the next one or with\n`null`. A move from one menu to a different one is one call. `details.reason` is the cause,\nand `details.cancel()` stops the change."
 				},
 				{
 					"name": "orientation",
@@ -264,6 +264,10 @@
 				{
 					"name": "data-menubar-content",
 					"description": "Identifies the panel of a menu of the bar."
+				},
+				{
+					"name": "data-switching",
+					"description": "Present after the user goes from one open menu to a different one. The new panel has it until it closes, and the old panel while it goes out."
 				}
 			]
 		},

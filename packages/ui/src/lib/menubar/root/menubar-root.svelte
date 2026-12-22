@@ -5,6 +5,7 @@
 	import {
 		MenubarContext,
 		setMenubarContext,
+		type MenubarChangeDetails,
 		type MenubarOrientation,
 		type MenubarValue
 	} from './context.svelte.js';
@@ -18,10 +19,11 @@
 		/** The value of the menu that is open at the start, for when the component holds the state. */
 		defaultValue?: MenubarValue | null;
 		/**
-		 * The component calls it with the value of the open menu, or with `null`, when the open menu
-		 * changes. A move from one menu to a different one is one call.
+		 * The component calls it before the open menu changes, with the value of the next one or with
+		 * `null`. A move from one menu to a different one is one call. `details.reason` is the cause,
+		 * and `details.cancel()` stops the change.
 		 */
-		onChange?: (value: MenubarValue | null) => void;
+		onChange?: (value: MenubarValue | null, details: MenubarChangeDetails) => void;
 		/**
 		 * The axis of the bar. In a vertical bar, the panels open at the side.
 		 * @default 'horizontal'
@@ -65,7 +67,7 @@
 		new MenubarContext({
 			getValue: () => (value === undefined ? ownValue : value),
 			setValue: (next) => (ownValue = value = next),
-			onChange: (next) => onChange?.(next),
+			onChange: (next, details) => onChange?.(next, details),
 			getOrientation: () => orientation,
 			getLoop: () => loop,
 			getDisabled: () => disabled,
