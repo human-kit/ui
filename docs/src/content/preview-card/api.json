@@ -1,0 +1,226 @@
+{
+	"component": "preview-card",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The state of one card and of the links that open it. It renders no element.",
+			"props": [
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Whether the card is open. Use `bind:open`."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Whether the card is open at the start, for when the component holds the state."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean, details: PreviewCardOpenChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it before the card opens or closes, with the cause in `details.reason`\nand the link in `details.trigger`. Call `details.cancel()` to stop the change."
+				},
+				{
+					"name": "delay",
+					"type": "number",
+					"required": false,
+					"default": "600",
+					"description": "The milliseconds that the pointer or the focus must stay on a link before the card opens.\nThe next card opens at once."
+				},
+				{
+					"name": "closeDelay",
+					"type": "number",
+					"required": false,
+					"default": "300",
+					"description": "The milliseconds between the moment that the pointer leaves the link and the card, and the\nclose."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the card closed. The links work."
+				},
+				{
+					"name": "triggerRef",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The link that the card is open for, or the last one. Use `bind:triggerRef`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The page content with the PreviewCard.Trigger parts, and the PreviewCard.Content."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Trigger",
+			"description": "The link that the card describes (<a>). A press and a tap follow it. The pointer and the keyboard focus open the card.",
+			"props": [
+				{
+					"name": "payload",
+					"type": "unknown",
+					"required": false,
+					"default": null,
+					"description": "The data of this link. PreviewCard.Content gets it in its `children` snippet."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the link."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the link."
+				},
+				{
+					"name": "element",
+					"type": "HTMLAnchorElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the link element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-preview-card-trigger",
+					"description": "Identifies a link of the card."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the card is open for this link, and \"closed\" if not."
+				}
+			]
+		},
+		{
+			"name": "Content",
+			"description": "The card, with role=\"group\". It is in a portal, and it is in the page only while it is open.",
+			"props": [
+				{
+					"name": "placement",
+					"type": "ExtendedPlacement",
+					"required": false,
+					"default": "'bottom'",
+					"description": "The position against the link."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"default": "8",
+					"description": "The distance from the link, on the main axis."
+				},
+				{
+					"name": "shouldFlip",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Moves the card to the opposite side when the space is not sufficient."
+				},
+				{
+					"name": "boundaryElement",
+					"type": "Element | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that gives the limits of the position."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[{ payload: Payload }]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the card. The snippet gets the `payload` of the link that opened it."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the card."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the card element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-entering",
+					"description": "Present during the enter animation."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present during the exit animation."
+				},
+				{
+					"name": "data-placement",
+					"description": "The side of the link that the card is on."
+				},
+				{
+					"name": "data-preview-card-content",
+					"description": "Identifies the card."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the card is open, and \"closed\" during its exit animation."
+				},
+				{
+					"name": "data-top-layer",
+					"description": "Tells the overlays under the card that a press on it is not a press outside of them."
+				}
+			]
+		},
+		{
+			"name": "Arrow",
+			"description": "The mark of the card toward the link. The card moves it along the edge that faces the link.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The shape, such as an SVG. Without it, use the CSS of the element."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the arrow."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the arrow element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-preview-card-arrow",
+					"description": "Identifies the arrow."
+				}
+			]
+		}
+	]
+}

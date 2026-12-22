@@ -1,0 +1,91 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import {
+		getPreviewCardContext,
+		PreviewCardContext,
+		setPreviewCardContext,
+		type PreviewCardOpenChangeDetails
+	} from './context.svelte.js';
+
+	/**
+	 * PreviewCard.Root - The state of one card and of the links that open it. It renders no element.
+	 */
+	type PreviewCardRootProps = {
+		/** Whether the card is open. Use `bind:open`. */
+		open?: boolean;
+		/**
+		 * Whether the card is open at the start, for when the component holds the state.
+		 * @default false
+		 */
+		defaultOpen?: boolean;
+		/**
+		 * The component calls it before the card opens or closes, with the cause in `details.reason`
+		 * and the link in `details.trigger`. Call `details.cancel()` to stop the change.
+		 */
+		onOpenChange?: (open: boolean, details: PreviewCardOpenChangeDetails) => void;
+		/**
+		 * The milliseconds that the pointer or the focus must stay on a link before the card opens.
+		 * The next card opens at once.
+		 * @default 600
+		 */
+		delay?: number;
+		/**
+		 * The milliseconds between the moment that the pointer leaves the link and the card, and the
+		 * close.
+		 * @default 300
+		 */
+		closeDelay?: number;
+		/**
+		 * Keeps the card closed. The links work.
+		 * @default false
+		 */
+		disabled?: boolean;
+		/** The link that the card is open for, or the last one. Use `bind:triggerRef`. */
+		triggerRef?: HTMLElement | null;
+		/** The page content with the PreviewCard.Trigger parts, and the PreviewCard.Content. */
+		children?: Snippet;
+	};
+
+	const id = $props.id();
+
+	let {
+		open = $bindable(),
+		defaultOpen = false,
+		onOpenChange,
+		delay = 600,
+		closeDelay = 300,
+		disabled = false,
+		triggerRef = $bindable<HTMLElement | null>(null),
+		children
+	}: PreviewCardRootProps = $props();
+
+	let ownOpen = $state(untrack(() => defaultOpen));
+
+	const card = setPreviewCardContext(
+		new PreviewCardContext(
+			`preview-card-${id}`,
+			{
+				getOpen: () => open ?? ownOpen,
+				setOpen: (next) => (ownOpen = open = next),
+				getTrigger: () => triggerRef,
+				setTrigger: (trigger) => (triggerRef = trigger),
+				onOpenChange: (next, details) => onOpenChange?.(next, details),
+				getDelay: () => delay,
+				getCloseDelay: () => closeDelay,
+				getDisabled: () => disabled
+			},
+			getPreviewCardContext() ?? null
+		)
+	);
+
+	$effect(() => {
+		if (!card.isOpen) return;
+		if (disabled) return untrack(() => card.close('disabled'));
+		return untrack(() => card.listen());
+	});
+
+	onDestroy(() => card.destroy());
+</script>
+
+{@render children?.()}

@@ -204,6 +204,11 @@
 			"svelte": "./dist/popover/index.js",
 			"default": "./dist/popover/index.js"
 		},
+		"./preview-card": {
+			"types": "./dist/preview-card/index.d.ts",
+			"svelte": "./dist/preview-card/index.js",
+			"default": "./dist/preview-card/index.js"
+		},
 		"./progress": {
 			"types": "./dist/progress/index.d.ts",
 			"svelte": "./dist/progress/index.js",

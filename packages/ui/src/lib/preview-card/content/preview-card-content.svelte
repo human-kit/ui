@@ -1,0 +1,123 @@
+<script lang="ts" generics="Payload = unknown">
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import { Portal } from '../../portal/index.js';
+	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
+	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { usePreviewCardContext } from '../root/context.svelte.js';
+
+	/**
+	 * PreviewCard.Content - The card. It is in the page only while it is open, and it goes against
+	 * the link that opened it.
+	 */
+	type PreviewCardContentProps = {
+		/**
+		 * The position against the link.
+		 * @default 'bottom'
+		 */
+		placement?: ExtendedPlacement;
+		/**
+		 * The distance from the link, on the main axis.
+		 * @default 8
+		 */
+		offset?: number;
+		/**
+		 * Moves the card to the opposite side when the space is not sufficient.
+		 * @default true
+		 */
+		shouldFlip?: boolean;
+		/** The element that gives the limits of the position. */
+		boundaryElement?: Element | null;
+		/** The content of the card. The snippet gets the `payload` of the link that opened it. */
+		children?: Snippet<[{ payload: Payload }]>;
+		/** The CSS class names of the card. */
+		class?: string;
+		/** A bindable reference to the card element. */
+		element?: HTMLDivElement | null;
+	} & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'id'>;
+
+	let {
+		placement = 'bottom',
+		offset = 8,
+		shouldFlip = true,
+		boundaryElement = null,
+		children,
+		class: className,
+		style,
+		element = $bindable<HTMLDivElement | null>(null),
+		onpointerenter: onPointerEnterExternal,
+		onpointerleave: onPointerLeaveExternal,
+		onfocusin: onFocusInExternal,
+		onfocusout: onFocusOutExternal,
+		...restProps
+	}: PreviewCardContentProps = $props();
+
+	const card = usePreviewCardContext('PreviewCard.Content');
+
+	let side = $state('bottom');
+	// Read when the card opens, thus it is above the dialog that is open at that moment.
+	let zIndex = $state(0);
+
+	const presence = createPresence(
+		() => card.isOpen && card.trigger !== null,
+		() => element,
+		{ onOpen: () => (zIndex = getFloatingLayerZIndex()) }
+	);
+
+	$effect(() => {
+		card.content = element;
+		return () => (card.content = null);
+	});
+</script>
+
+{#if presence.isMounted}
+	<Portal>
+		<!-- `data-top-layer`: a press on the card does not close the dialog that its link is in. -->
+		<div
+			role="group"
+			aria-labelledby={card.item?.id}
+			{...restProps}
+			bind:this={element}
+			id={card.contentId}
+			class={className}
+			inert={!card.isOpen}
+			data-top-layer="true"
+			data-preview-card-content="true"
+			data-state={card.isOpen ? 'open' : 'closed'}
+			data-entering={presence.isEntering || undefined}
+			data-exiting={presence.isExiting || undefined}
+			data-placement={side}
+			{style}
+			style:position="fixed"
+			style:z-index={zIndex}
+			use:floating={{
+				anchor: card.anchor,
+				placement,
+				offset,
+				shouldFlip,
+				boundaryElement,
+				arrow: card.arrow,
+				onPositionUpdate: (_x, _y, finalPlacement) => (side = finalPlacement.split('-')[0])
+			}}
+			onpointerenter={(event) => {
+				onPointerEnterExternal?.(event);
+				card.enterContent(event);
+			}}
+			onpointerleave={(event) => {
+				onPointerLeaveExternal?.(event);
+				card.leaveContent(event);
+			}}
+			onfocusin={(event) => {
+				onFocusInExternal?.(event);
+				card.focusContent();
+			}}
+			onfocusout={(event) => {
+				onFocusOutExternal?.(event);
+				card.blur(event);
+			}}
+		>
+			{@render children?.({ payload: card.item?.payload as Payload })}
+		</div>
+	</Portal>
+{/if}
