@@ -33,8 +33,12 @@ export async function connect(host) {
 		async dead(accent, base) { keys('key', CODES[accent], 'alt', 30, 'wait', 100, 'key', CODES[base] ?? NAMED[base], '-', 30); await wait(150); },
 		async deadOnly(accent) { keys('key', CODES[accent], 'alt', 30); await wait(150); },
 		async emoji() {
-			keys('key', CODES.e, 'fn', 40);
-			await wait(3000);
+			// The Edit menu of Safari, then the letters choose its command.
+			await d.touch([166, 12]); await wait(1000);
+			await d.shot('out/emoji-menu.png');
+			await d.type('emoji', 40); await wait(400);
+			keys('key', NAMED.enter, '-', 30);
+			await wait(4000);
 			await d.shot('out/emoji-panel.png');
 			await d.type('grin', 60);
 			await wait(1500);
