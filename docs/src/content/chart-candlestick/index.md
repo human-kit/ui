@@ -58,7 +58,9 @@ On a band scale, each candle has one band, and a day without a row has no space.
 
 ## Accessibility
 
-The name of a candle has the period and the four values: "Mar 2, Open 102, High 108, Low 100, Close 106". The data table has one column for each value. `valueLabels` changes the names of the values, for a different language.
+The name of a candle has the period and the four values: "Mar 2, Open 102, High 108, Low 100, Close 106". The data table has one column for each value.
+
+The words of the numbers follow the `locale` of the chart. Without it, they follow the locale of `LocaleProvider`. There are words for English, Spanish, Portuguese, French, German and Italian. `valueLabels` changes them.
 
 Color alone does not show the direction. In these demos, a candle that goes down has a fill, and a candle that goes up has only a border.
 

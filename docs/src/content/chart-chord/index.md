@@ -56,7 +56,9 @@ From a node that only receives, `ArrowDown` moves to its first link that comes i
 
 ## Accessibility
 
-The name of a link has its two nodes and its amount: "North → Coast, Thousands 26". The name of a node has its two amounts: "North, Out 68, In 18". `valueLabels` changes "Out" and "In", for a different language. The data table has one row for each link.
+The name of a link has its two nodes and its amount: "North → Coast, Thousands 26". The name of a node has its two amounts: "North, Out 68, In 18". The data table has one row for each link.
+
+The words of the numbers follow the `locale` of the chart. Without it, they follow the locale of `LocaleProvider`. There are words for English, Spanish, Portuguese, French, German and Italian. `valueLabels` changes them.
 
 ## Styles
 

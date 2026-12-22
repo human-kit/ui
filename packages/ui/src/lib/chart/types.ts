@@ -11,6 +11,7 @@ import type {
 	ChartValue
 } from './root/context.js';
 import type { ChartSymbol } from './internal/symbol.js';
+import type { Projection } from './projections/types.js';
 import type { NumberFormat } from './internal/texts.js';
 import type { FormatOptions, Scale, ScaleType } from './scales/types.js';
 
@@ -24,6 +25,7 @@ export type {
 	ChartTick,
 	FormatOptions,
 	NumberFormat,
+	Projection,
 	Scale,
 	ScaleType,
 	ChartTooltipState,
@@ -366,7 +368,7 @@ export type ChartBoxProps<T extends ChartBoxSummary> = {
 	size?: number;
 	/** The radius of the circle of an outlier, in pixels. The default is 3. */
 	r?: number;
-	/** The names of the values, for a different language. */
+	/** The names of the values. The default is the built-in words, in the language of the chart. */
 	valueLabels?: ChartBoxLabels;
 	/** The CSS class names of the group of the mark. */
 	class?: string;
@@ -395,21 +397,29 @@ export type ChartViolinProps<T> = (
 	  }
 	| { data?: undefined; x?: undefined; y?: undefined }
 ) & {
-	/** The largest width of a violin, as a fraction of a band. The default is 0.8. */
+	/**
+	 * The largest width of a violin, as a fraction of a band. With one `side`, a value above 1 puts
+	 * a curve over the one before. The default is 0.8.
+	 */
 	size?: number;
+	/**
+	 * The sides of a violin that have the curve. `start` is the left side, or the top of a
+	 * horizontal violin. `end` is the other side. The default is `both`.
+	 */
+	side?: 'both' | 'start' | 'end';
 	/**
 	 * How smooth the curve is, in the unit of the values. Without it, each category gets one from its
 	 * number of values and their spread.
 	 */
 	bandwidth?: number;
-	/** The names of the values, for a different language. */
+	/** The names of the values. The default is the built-in words, in the language of the chart. */
 	valueLabels?: ChartViolinLabels;
 	/** The CSS class names of the group of the mark. */
 	class?: string;
 };
 
 /** The channels and the texts of the marks of a hierarchy. */
-export type ChartTreeProps<T> = {
+export type ChartHierarchyProps<T> = {
 	/** The rows, one for each node. Their order is not important. */
 	data: readonly T[];
 	/** The key channel. The `parent` of a row is the key of a different row. */
@@ -439,7 +449,7 @@ export type ChartTreeProps<T> = {
 	class?: string;
 };
 
-export type ChartTreemapProps<T> = ChartTreeProps<T> & {
+export type ChartTreemapProps<T> = ChartHierarchyProps<T> & {
 	/** The space between two tiles, in pixels. The default is 2. */
 	padding?: number;
 	/** The height of the space for the name of a parent, above its children. The default is 20. */
@@ -448,7 +458,7 @@ export type ChartTreemapProps<T> = ChartTreeProps<T> & {
 	radius?: number;
 };
 
-export type ChartSunburstProps<T> = ChartTreeProps<T> & {
+export type ChartSunburstProps<T> = ChartHierarchyProps<T> & {
 	/** The radius of the hole, as a fraction of the radius of the chart. The default is 0.2. */
 	inner?: number;
 };
@@ -592,10 +602,10 @@ export type ChartChordProps<T> = {
 	/** The format of the amount: the options of `Intl.NumberFormat`, or a function. */
 	valueFormat?: NumberFormat;
 	/**
-	 * The names of the two amounts of a node for a user. The default is `Out` and `In`. Set it for a
-	 * different language.
+	 * The names of the two amounts of a node, for a user. The default is "Out" and "In", in the
+	 * language of the chart.
 	 */
-	valueLabels?: { out: string; in: string };
+	valueLabels?: { out?: string; in?: string };
 	/** The thickness of the ring of the nodes, in pixels. The default is 12. */
 	nodeWidth?: number;
 	/** The space between two nodes on the ring, in pixels. The default is 6. */
@@ -605,6 +615,275 @@ export type ChartChordProps<T> = {
 	 * node. The default is `true`.
 	 */
 	labels?: boolean | ((node: ChartChordNode) => string);
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartLollipopProps<T> = ChartMarkData<T> & {
+	/**
+	 * The name of the series of this mark, when it has no series channel. The legend, the names of
+	 * the points and the data table show it.
+	 */
+	name?: string;
+	/**
+	 * Where the stems are. `zero` draws a stem from zero to each value, and puts the series of a
+	 * category side by side. `range` draws one stem from the lowest to the highest value of each
+	 * category, for a dumbbell chart. The default is `zero`.
+	 */
+	stem?: 'zero' | 'range';
+	/**
+	 * The radius of a circle, in pixels. The other shapes have the same area as that circle. The
+	 * default is 5.
+	 */
+	r?: number;
+	/**
+	 * The shape of the points. `auto` gives each series the next shape, thus color does not identify
+	 * a series alone. A shape name gives all of the series that shape. The default is `auto`.
+	 */
+	symbol?: 'auto' | ChartSymbol;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartHexbinProps<T> = {
+	/** The rows, one for each position. */
+	data: readonly T[];
+	/** The x channel of this mark. Without it, the mark uses the channel of the root. */
+	x?: Channel<T, ChartValue>;
+	/** The y channel of this mark. Without it, the mark uses the channel of the root. */
+	y?: Channel<T, ChartValue>;
+	/** The distance from the center of a hexagon to a corner, in pixels. The default is 12. */
+	r?: number;
+	/**
+	 * The name of the number of rows in a hexagon, for a user. The default is "Values", in the
+	 * language of the chart.
+	 */
+	valueLabel?: string;
+	/** The format of the number of rows: the options of `Intl.NumberFormat`, or a function. */
+	valueFormat?: NumberFormat;
+	/** The two ends of the color scale. The default is 0 and the largest number of rows. */
+	domain?: readonly [number, number];
+	/** The number of steps of the color scale, or the limits between the steps. The default is 5. */
+	steps?: number | readonly number[];
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartContourProps<T> = {
+	/** The rows, one for each position. */
+	data: readonly T[];
+	/** The x channel of this mark. Without it, the mark uses the channel of the root. */
+	x?: Channel<T, ChartValue>;
+	/** The y channel of this mark. Without it, the mark uses the channel of the root. */
+	y?: Channel<T, ChartValue>;
+	/** The series channel. Each series has its own regions. */
+	series?: Channel<T, string>;
+	/** The name of the series of this mark, when it has no series channel. */
+	name?: string;
+	/**
+	 * The shares of the rows that the regions have, from 0 to 1. Each share makes the smallest region
+	 * with that share of the rows in it. The default is `[0.25, 0.5, 0.75, 0.95]`.
+	 */
+	levels?: readonly number[];
+	/**
+	 * How smooth the regions are, in pixels. A small value shows each group of rows. Without it, the
+	 * mark gets one for each axis from the number of rows and their spread.
+	 */
+	bandwidth?: number;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartPolarAreaProps<T> = ChartMarkData<T> & {
+	/**
+	 * The name of the series of this mark, when it has no series channel. The names of the points
+	 * and the data table show it.
+	 */
+	name?: string;
+	/** Draws a ring for each of some round values of y. The default is `true`. */
+	grid?: boolean;
+	/** Draws the names of the categories around the chart. The default is `true`. */
+	labels?: boolean;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartStreamProps<T> = ChartOwnData<T> & {
+	/** The series channel of this mark. Each series makes a layer. */
+	series?: Channel<T, string>;
+	/** The name of the series of this mark, when it has no series channel. */
+	name?: string;
+	/**
+	 * Where the layers are. `wiggle` moves them so that they have small slopes. `center` puts the
+	 * middle of all of the layers on one line. The default is `wiggle`.
+	 */
+	offset?: 'center' | 'wiggle';
+	/** The radius of a point, in pixels. The default is 3. */
+	r?: number;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartWaffleProps<T> = ChartMarkData<T> & {
+	/**
+	 * The name of the series of this mark, when it has no series channel. The names of the points
+	 * and the data table show it. The mark draws only the first series.
+	 */
+	name?: string;
+	/** The number of cells in a row. The default is 10. */
+	columns?: number;
+	/** The number of rows of cells. The default is 10. */
+	rows?: number;
+	/** The space between two cells, in pixels. The default is 2. */
+	gap?: number;
+	/** The radius of the corners of a cell, in pixels. The default is 0. */
+	radius?: number;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartMosaicProps<T> = ChartOwnData<T> & {
+	/** The series channel. The series are one on the other in each column. */
+	series?: Channel<T, string>;
+	/** The name of the series of this mark, when it has no series channel. */
+	name?: string;
+	/** The name of the value for a user, for example "Sales". */
+	valueLabel?: string;
+	/** The format of the value: the options of `Intl.NumberFormat`, or a function. */
+	valueFormat?: NumberFormat;
+	/** The space between two parts, in pixels. The default is 2. */
+	gap?: number;
+	/**
+	 * Draws the name of each category below its column. A name without room is hidden. The default is
+	 * `true`.
+	 */
+	labels?: boolean;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+/** One axis of parallel coordinates. */
+export type ChartParallelDimension<T> = {
+	/** The channel of the value of a row. A row without a value has a gap at the axis. */
+	value: Channel<T, number>;
+	/** The name of the dimension for a user, for example "Power". */
+	label: string;
+	/**
+	 * The bottom and the top value of the axis. The default is a round domain around the values. A
+	 * domain in the reverse order has its smallest value at the top.
+	 */
+	domain?: readonly [number, number];
+	/** The format of the values: the options of `Intl.NumberFormat`, or a function. */
+	format?: NumberFormat;
+};
+
+export type ChartParallelProps<T> = {
+	/** The rows, one for each line. */
+	data: readonly T[];
+	/** The axes, from the left to the right. */
+	dimensions: readonly ChartParallelDimension<T>[];
+	/** The series channel. Without it, the mark uses the channel of the root. */
+	series?: Channel<T, string>;
+	/** The key channel. Without it, the mark uses the channel of the root. */
+	key?: Channel<T, ChartValue>;
+	/** The name of the series of this mark, when it has no series channel. */
+	name?: string;
+	/** The name of a row for a user. Without it, the name of a line starts with its number. */
+	label?: (datum: T) => string;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+/** The parts of a GeoJSON geometry that a map reads. The types of GeoJSON packages fit it. */
+export type ChartGeoGeometry = {
+	type: string;
+	coordinates?: unknown;
+	geometries?: readonly ChartGeoGeometry[];
+};
+
+/** A GeoJSON feature: a region of a map. */
+export type ChartGeoFeature = {
+	type?: string;
+	id?: string | number;
+	properties?: object | null;
+	geometry: ChartGeoGeometry | null;
+};
+
+export type ChartGeoProps<F extends ChartGeoFeature> = {
+	/** The regions: a GeoJSON feature collection, or its features. */
+	features: { type?: string; features: readonly F[] } | readonly F[];
+	/** The projection of the map, for example `projectionEqualEarth` from its own subpath. */
+	projection: Projection;
+	/** The function that reads the value of a region. A region without a value has no color. */
+	value: (feature: F) => number | null | undefined;
+	/** The name of a region. Without it, the name is the `name` property or the `id`. */
+	label?: (feature: F) => string;
+	/** The key of a region across updates. Without it, the key is the `id` or the index. */
+	key?: (feature: F) => string | number;
+	/** The name of the value for a user, for example "People per km²". */
+	valueLabel?: string;
+	/** The format of the value: the options of `Intl.NumberFormat`, or a function. */
+	valueFormat?: NumberFormat;
+	/**
+	 * The text of a region without a value. The default is "No data", in the language of the chart.
+	 */
+	emptyLabel?: string;
+	/** The two ends of the color scale. The default is the smallest and the largest value. */
+	domain?: readonly [number, number];
+	/** The number of steps of the color scale, or the limits between the steps. The default is 5. */
+	steps?: number | readonly number[];
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartIcicleProps<T> = ChartHierarchyProps<T> & {
+	/**
+	 * The direction of the levels: `vertical` goes from the top down, and `horizontal` from the left
+	 * to the right. The default is `vertical`.
+	 */
+	orientation?: 'horizontal' | 'vertical';
+	/** The space between two tiles, in pixels. The default is 1. */
+	padding?: number;
+	/** The radius of the corners of a tile, in pixels. The default is 0. */
+	radius?: number;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartPackProps<T> = ChartHierarchyProps<T> & {
+	/** The space between two circles, in pixels. The default is 4. */
+	padding?: number;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartTreeProps<T> = Omit<ChartHierarchyProps<T>, 'value'> & {
+	/**
+	 * The channel of the value of a node without children. The value of a parent is the sum of its
+	 * children. Without it, the nodes have only names, and they are in the order of the data.
+	 */
+	value?: Channel<T, number>;
+	/**
+	 * The direction of the levels: `horizontal` goes from the left to the right, and `vertical` from
+	 * the top down. The default is `horizontal`.
+	 */
+	orientation?: 'horizontal' | 'vertical';
+	/** The radius of a node, in pixels. The default is 4. */
+	r?: number;
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
+export type ChartBeeswarmProps<T> = ChartMarkData<T> & {
+	/** The name of the series of this mark, when it has no series channel. */
+	name?: string;
+	/** The radius of a point, in pixels. The default is 4. */
+	r?: number;
+	/**
+	 * The shape of the points. `auto` gives a different shape to each series, thus the color is not
+	 * the only difference. The default is `auto`.
+	 */
+	symbol?: ChartSymbol | 'auto';
 	/** The CSS class names of the group of the mark. */
 	class?: string;
 };

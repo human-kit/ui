@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { dev } from '../../internal/environment.js';
 	import { channelName, read, type Channel } from '../internal/channel.js';
-	import { round } from '../internal/path.js';
+	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { clampTo, rectDistance, rectPath, type Rect } from '../internal/rect.js';
 	import { groupRows, inDataOrder } from '../internal/series.js';
@@ -176,7 +176,7 @@
 	fill="currentColor"
 >
 	{#if connectors}
-		<path d={line} stroke="currentColor" aria-hidden="true" data-connectors="" />
+		<path d={placed(line)} stroke="currentColor" aria-hidden="true" data-connectors="" />
 	{/if}
 	{#each groups as s, si (s.name)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>

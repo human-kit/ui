@@ -3,7 +3,7 @@
 	import { polar } from '../internal/arc.js';
 	import type { Channel } from '../internal/channel.js';
 	import { circlePath, fraction, plotCircle } from '../internal/circle.js';
-	import { round } from '../internal/path.js';
+	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { groupRows, inDataOrder } from '../internal/series.js';
 	import {
@@ -123,7 +123,7 @@
 	{#each groups as s, si (s.name)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
 			<path
-				d={lines[si].d}
+				d={placed(lines[si].d)}
 				fill={lines[si].whole ? 'currentColor' : 'none'}
 				stroke="currentColor"
 				aria-hidden="true"

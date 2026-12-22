@@ -249,6 +249,127 @@
 .demo-chart [data-mark='chord'] [data-node-labels] text[data-category] {
 	color: var(--foreground);
 }
+/* A dumbbell has one stem for the two series, thus it has the color of neither. */
+.demo-chart [data-stem='range'] [data-stems] {
+	color: var(--muted-foreground);
+	opacity: 0.6;
+}
+.demo-chart [data-stems] {
+	stroke-width: 2;
+}
+.demo-chart :is([data-mark='hexbin'], [data-mark='contour']) [data-point] {
+	color: color-mix(in oklab, var(--chart-1) calc(8% + var(--value) * 62%), var(--background));
+}
+.demo-chart [data-mark='hexbin'] [data-point]:not([data-focus-visible], [data-selected]) {
+	stroke: var(--background);
+}
+.demo-chart [data-mark='contour'] [data-point]:not([data-focus-visible], [data-selected]) {
+	stroke: var(--background);
+}
+.demo-chart [data-mark='polar-area'] [data-point]:not([data-focus-visible], [data-selected]) {
+	stroke: var(--background);
+}
+.demo-chart [data-stream-layer] {
+	opacity: 0.75;
+	stroke: var(--background);
+}
+.demo-chart [data-mark='stream'] [data-point]:not([data-focused], [data-selected]) {
+	opacity: 0;
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 1) {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 2) {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 3) {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='waffle'] [data-point]:nth-child(4n + 4) {
+	color: var(--chart-4);
+}
+.demo-chart [data-mark='parallel'] [data-point] {
+	stroke-width: 1.5;
+	opacity: 0.7;
+}
+.demo-chart [data-mark='parallel'] :is([data-focused], [data-selected]) {
+	stroke-width: 3;
+	opacity: 1;
+}
+.demo-chart [data-parallel-label] {
+	fill: var(--foreground);
+	font-weight: 500;
+}
+.demo-chart [data-mark='geo'] [data-point] {
+	color: color-mix(in oklab, var(--chart-1) calc(8% + var(--value, 0) * 62%), var(--background));
+	stroke: var(--background);
+}
+.demo-chart [data-mark='geo'] [data-empty] {
+	color: var(--muted);
+	stroke: var(--muted-foreground);
+	stroke-dasharray: 3 3;
+}
+.demo-chart [data-mark='icicle'] [data-category='Heating'] {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='icicle'] [data-category='Kitchen'] {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='icicle'] [data-category='Living room'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='icicle'] [data-point] {
+	fill: color-mix(in oklab, currentColor 16%, var(--background));
+}
+.demo-chart [data-mark='icicle'] [data-point]:not([data-depth='0']) {
+	fill: color-mix(in oklab, currentColor 34%, var(--background));
+}
+.demo-chart [data-icicle-labels] [data-category] {
+	font-size: 0.75rem;
+	color: var(--foreground);
+	fill: currentColor;
+}
+.demo-chart [data-mark='pack'] [data-category='Heating'] {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='pack'] [data-category='Kitchen'] {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='pack'] [data-category='Living room'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='pack'] [data-point] {
+	fill: color-mix(in oklab, currentColor 16%, var(--background));
+}
+.demo-chart [data-mark='pack'] [data-point]:not([data-depth='0']) {
+	fill: color-mix(in oklab, currentColor 34%, var(--background));
+}
+.demo-chart [data-pack-labels] [data-category] {
+	font-size: 0.75rem;
+	color: var(--foreground);
+	fill: currentColor;
+}
+/* The groups of a mark that are not a series: the lines and the texts around the data. */
+.demo-chart [data-mark] > :is([data-polar-labels], [data-mosaic-labels], [data-parallel-axes]) {
+	color: var(--muted-foreground);
+}
+.demo-chart [data-mark] > [data-polar-grid] {
+	color: var(--border);
+}
+.demo-chart [data-mark] > [data-tree-links] {
+	color: var(--border);
+	stroke-width: 1.5;
+}
+.demo-chart [data-mark='tree'] {
+	color: var(--chart-1);
+}
+/* The edge of the text hides the links behind it. */
+.demo-chart [data-mark] > [data-tree-labels] {
+	color: var(--foreground);
+	stroke: var(--background);
+	stroke-width: 4;
+	paint-order: stroke;
+}
 .demo-chart [data-links] [data-point] {
 	opacity: 0.28;
 }

@@ -1,13 +1,26 @@
 import { dev } from '../../internal/environment.js';
 import type { ChartContext, ChartPoint, ChartTable, ChartTexts } from '../root/context.js';
-import type { ChartTreeProps } from '../types.js';
+import type { ChartHierarchyProps } from '../types.js';
 import { channelName } from './channel.js';
 import { hierarchy, hierarchyMove, hierarchyPoints } from './hierarchy.js';
 import { numberFormatter, pointName } from './texts.js';
 
-/** The nodes, the texts and the keyboard of a mark of a hierarchy: a treemap or a sunburst. */
-export function createTree<T>(ctx: ChartContext, part: string, props: () => ChartTreeProps<T>) {
-	const built = $derived(hierarchy(props().data, props()));
+type TreeProps<T> = Omit<ChartHierarchyProps<T>, 'value'> &
+	Partial<Pick<ChartHierarchyProps<T>, 'value'>>;
+
+/**
+ * The nodes, the texts and the keyboard of a mark of a hierarchy: a treemap, a sunburst, an icicle,
+ * circles or a tree. Without a value channel, the nodes have only their names.
+ */
+export function createTree<T>(ctx: ChartContext, part: string, props: () => TreeProps<T>) {
+	const built = $derived(
+		hierarchy(
+			props().data,
+			{ ...props(), value: props().value ?? (() => 1) } as ChartHierarchyProps<T>,
+			// Without values, the order of the rows is the only order.
+			!!props().value
+		)
+	);
 	const nodes = $derived(built.nodes);
 	const points = $derived(hierarchyPoints(nodes));
 	const total = $derived(
@@ -39,6 +52,7 @@ export function createTree<T>(ctx: ChartContext, part: string, props: () => Char
 	});
 	const share = (i: number) => (total ? percent.format(nodes[i].weight / total) : '');
 	function texts(i: number): ChartTexts {
+		if (!props().value) return { key: paths[i], values: [] };
 		const values: ChartTexts['values'] = [[props().valueLabel ?? '', format(nodes[i].value)]];
 		if (total) values.push(['', share(i)]);
 		return { key: paths[i], values };
@@ -73,13 +87,12 @@ export function createTree<T>(ctx: ChartContext, part: string, props: () => Char
 			table: (rowHeader?: string): ChartTable => ({
 				head: [
 					rowHeader ?? channelName(props().label ?? props().key, 'name'),
-					props().valueLabel ?? channelName(props().value, 'value'),
-					'%'
+					...(props().value ? [props().valueLabel ?? channelName(props().value, 'value'), '%'] : [])
 				],
 				rows: points.map((point, i) => ({
 					point: point as ChartPoint,
 					header: paths[i],
-					cells: [[format(nodes[i].value)], [share(i)]]
+					cells: props().value ? [[format(nodes[i].value)], [share(i)]] : []
 				}))
 			})
 		},

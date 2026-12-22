@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import { read, type Channel } from '../internal/channel.js';
-	import { layout, layoutAreaPath, round } from '../internal/path.js';
+	import { layout, layoutAreaPath, round, placed } from '../internal/path.js';
 	import { clampTo } from '../internal/rect.js';
 	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
 	import { toNumber } from '../internal/texts.js';
@@ -145,7 +145,7 @@
 	{#each groups as group, i (group.name)}
 		<g data-series={group.name || undefined}>
 			<path
-				d={paths[i]}
+				d={placed(paths[i])}
 				fill={shape === 'area' ? 'currentColor' : 'none'}
 				stroke={shape === 'area' ? 'none' : 'currentColor'}
 				data-interval=""

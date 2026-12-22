@@ -36,11 +36,13 @@ const isAmount = (v: unknown): v is number => typeof v === 'number' && Number.is
 /**
  * Makes a hierarchy from rows with a key and the key of their parent. A row whose parent is not in
  * the data is on the top level. A row without children and without a value of zero or more is not
- * in the hierarchy. `lost` is the number of rows in a loop, which no top level row holds.
+ * in the hierarchy. `lost` is the number of rows in a loop, which no top level row holds. The
+ * children go from the largest to the smallest one, or in the order of the data without `sorted`.
  */
 export function hierarchy<T>(
 	data: readonly T[],
-	channels: HierarchyChannels<T>
+	channels: HierarchyChannels<T>,
+	sorted = true
 ): { nodes: HierarchyNode<T>[]; lost: number } {
 	const drafts = data.map((datum, index) => {
 		const id = read(channels.key, datum, index)?.valueOf() as string | number;
@@ -69,7 +71,7 @@ export function hierarchy<T>(
 		const { own, children } = drafts[i];
 		if (!children.length && isAmount(own)) largest = Math.max(largest, own);
 	}
-	const byWeight = (a: number, b: number) => drafts[b].weight - drafts[a].weight;
+	const byWeight = (a: number, b: number) => (sorted ? drafts[b].weight - drafts[a].weight : a - b);
 	for (let i = order.length - 1; i >= 0; i--) {
 		const draft = drafts[order[i]];
 		draft.children = draft.children.filter((child) => drafts[child].keep);

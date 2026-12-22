@@ -23,12 +23,16 @@ Many types of chart are a composition of a small number of parts. This page show
 
 | To show                       | Chart                                 | Part                                                                                     |
 | ----------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
-| A change over time            | Line, area, slope, bump               | [Line](/docs/chart-line), [Area](/docs/chart-area)                                       |
-| A comparison                  | Bar, grouped bar, radar               | [Bar](/docs/chart-bar), [Radar](/docs/chart-radar)                                       |
-| The parts of a whole          | Pie, donut, stacked bar, treemap      | [Arc](/docs/chart-arc), [Bar](/docs/chart-bar), [Treemap](/docs/chart-treemap)           |
-| Levels of parts               | Treemap, sunburst                     | [Treemap](/docs/chart-treemap), [Sunburst](/docs/chart-sunburst)                         |
-| How values spread             | Histogram, density, box, violin       | [Bar](/docs/chart-bar), [Area](/docs/chart-area), [Box](/docs/chart-box), [Violin](/docs/chart-violin)                 |
+| A change over time | Line, area, stream, slope, bump | [Line](/docs/chart-line), [Area](/docs/chart-area), [Stream](/docs/chart-stream) |
+| A comparison                  | Bar, grouped bar, lollipop, radar, polar area| [Bar](/docs/chart-bar), [Lollipop](/docs/chart-lollipop), [Radar](/docs/chart-radar), [PolarArea](/docs/chart-polar-area)     |
+| Two values of one category | Dumbbell | [Lollipop](/docs/chart-lollipop) |
+| The parts of a whole          | Pie, donut, stacked bar, waffle, treemap, marimekko| [Arc](/docs/chart-arc), [Bar](/docs/chart-bar), [Waffle](/docs/chart-waffle), [Treemap](/docs/chart-treemap), [Mosaic](/docs/chart-mosaic)|
+| Levels of parts | Treemap, sunburst, icicle, circles, tree | [Treemap](/docs/chart-treemap), [Sunburst](/docs/chart-sunburst), [Icicle](/docs/chart-icicle), [Pack](/docs/chart-pack), [Tree](/docs/chart-tree) |
+| How values spread             | Histogram, density, box, violin, ridgeline, beeswarm | [Bar](/docs/chart-bar), [Area](/docs/chart-area), [Box](/docs/chart-box), [Violin](/docs/chart-violin), [Beeswarm](/docs/chart-beeswarm)                 |
 | A relation between two values | Scatter, bubble                       | [Dot](/docs/chart-dot), [Bubble](/docs/chart-bubble)                                     |
+| Rows with more than three values | Parallel coordinates | [Parallel](/docs/chart-parallel) |
+| Many rows with two values | Hexbin, contour | [Hexbin](/docs/chart-hexbin), [Contour](/docs/chart-contour) |
+| Values of regions | Choropleth map | [Geo](/docs/chart-geo) |
 | Values on two categories      | Heatmap, calendar                     | [Cell](/docs/chart-cell)                                                                 |
 | A start and an end            | Waterfall, range bar, timeline        | [Span](/docs/chart-span)                                                                 |
 | An uncertain value            | Error bar, confidence band            | [Interval](/docs/chart-interval)                                                         |

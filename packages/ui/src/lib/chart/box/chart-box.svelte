@@ -5,6 +5,7 @@
 	import { clampTo, rectDistance, type Rect } from '../internal/rect.js';
 	import { groupRows, inDataOrder } from '../internal/series.js';
 	import { pointName, pointTable, type PointRow } from '../internal/texts.js';
+	import { OUTLIERS_WORD, SUMMARY_WORDS, useWords } from '../internal/words.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -110,13 +111,8 @@
 		return d;
 	}
 
-	const labels = $derived({
-		median: 'Median',
-		quartiles: 'Quartiles',
-		range: 'Range',
-		outliers: 'Outliers',
-		...valueLabels
-	});
+	const words = useWords(ctx, { ...SUMMARY_WORDS, outliers: OUTLIERS_WORD }, () => valueLabels);
+	const labels = $derived(words());
 	const format = (value: number) => (horizontal ? ctx.formatX(value) : ctx.formatY(value));
 	const placeLabel = $derived(horizontal ? ctx.yLabel : ctx.xLabel);
 	const placeText = (p: ChartPoint<T>) =>
