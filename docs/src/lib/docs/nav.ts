@@ -85,6 +85,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'sortable', title: 'Sortable' },
 			{ slug: 'table', title: 'Table' },
 			{ slug: 'tabs', title: 'Tabs' },
+			{ slug: 'toolbar', title: 'Toolbar' },
 			{ slug: 'tree', title: 'Tree' }
 		]
 	},
