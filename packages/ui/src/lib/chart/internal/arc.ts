@@ -19,7 +19,7 @@ export function arcPath(r0: number, r1: number, a0: number, a1: number): string 
 		// The inner circle goes the other way, thus it makes a hole.
 		return ring(round(r1), 1) + (r0 > 0 ? ring(round(r0), 0) : '');
 	}
-	const large = a1 - a0 > Math.PI ? 1 : 0;
+	const large = +(a1 - a0 > Math.PI);
 	const side = (r: number, to: number, sweep: number) =>
 		`A${round(r)},${round(r)} 0 ${large} ${sweep} ${polar(r, to)}`;
 	return (

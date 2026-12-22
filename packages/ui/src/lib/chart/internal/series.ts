@@ -7,8 +7,10 @@ import { dev } from '../../internal/environment.js';
  * `undefined` and other types have no position: they are not zero.
  */
 export function isValue(value: unknown): value is ChartValue {
-	if (typeof value === 'string') return true;
-	return (typeof value === 'number' || value instanceof Date) && Number.isFinite(+value);
+	return (
+		typeof value === 'string' ||
+		((typeof value === 'number' || value instanceof Date) && Number.isFinite(+value))
+	);
 }
 
 /**

@@ -161,7 +161,7 @@
 		}
 		// The keyboard goes through the series in the order of the legend: the series of the same
 		// name in two marks come one after the other. The sort is stable, thus the marks keep their order.
-		const order = [...new Set(out.map((entry) => entry.points[0].series))];
+		const order = out.map((entry) => entry.points[0].series);
 		return out.sort(
 			(a, b) => order.indexOf(a.points[0].series) - order.indexOf(b.points[0].series)
 		);
@@ -201,174 +201,174 @@
 	// are complete before the first part starts. Only a mark with data or channels of its own, or a
 	// stack, adds values through its registration.
 	const rootValues = $derived.by(() => {
-		const xs: ChartValue[] = [];
-		const ys: ChartValue[] = [];
+		const out: { x: ChartValue[]; y: ChartValue[] } = { x: [], y: [] };
 		if (x && y) {
 			data.forEach((row, index) => {
 				const xv = read(x, row, index);
 				const yv = read(y, row, index);
 				if (!isValue(xv) || !isValue(yv)) return;
-				xs.push(xv);
-				ys.push(yv);
+				out.x.push(xv);
+				out.y.push(yv);
 			});
 		}
-		return { xs, ys };
+		return out;
 	});
 	const extents = $derived(
 		[...marks.all.values(), ...rules.all.keys()].flatMap((m) => (m.extent ? [m.extent()] : []))
 	);
-	// Without values from the marks, the values are the array of the root itself: a mark that
-	// starts after the axes, and adds no value, must not make the scales and the ticks again.
-	const all = (values: ChartValue[], more: ChartValue[]) =>
-		more.length ? [...values, ...more] : values;
-	const rawX = $derived(
-		all(
-			rootValues.xs,
-			extents.flatMap((e) => e.x ?? [])
-		)
-	);
-	const rawY = $derived(
-		all(
-			rootValues.ys,
-			extents.flatMap((e) => e.y ?? [])
-		)
-	);
 
-	/** The categories of a channel, in the order of their first appearance, with their indexes. */
-	function categoriesOf(values: ChartValue[]) {
-		const names = [...new Set(values.filter((v): v is string => typeof v === 'string'))];
-		return { names, index: new Map(names.map((name, i) => [name, i])) };
-	}
-	const xCategories = $derived(categoriesOf(rawX));
-	const yCategories = $derived(categoriesOf(rawY));
+	/** What the chart makes from the values of one channel. */
+	type AxisState = {
+		/** Whether some value is a category. */
+		readonly categorical: boolean;
+		readonly scale: Scale;
+		readonly ticks: ChartTick[];
+		/** A value as a number: a date is its time, and a category is its index. */
+		toNumber: (value: ChartValue) => number;
+		/** A number of the scale as text. */
+		format: (value: number) => string;
+	};
 
-	// A value as a number: a date is its time, and a category is its index. Only a category reads
-	// the categories: a mark calls these for each point, and a number must cost no signal read.
-	const toX = (value: ChartValue) =>
-		typeof value === 'string' ? (xCategories.index.get(value) ?? NaN) : +value;
-	const toY = (value: ChartValue) =>
-		typeof value === 'string' ? (yCategories.index.get(value) ?? NaN) : +value;
-	// Functions, not signals: only the scale and the format read these, when the chart makes them.
-	// To keep a second copy of the values is much of the memory of a long line.
-	const xValues = () => rawX.map(toX);
-	const yValues = () => rawY.map(toY);
+	/**
+	 * `spacing` is the space in pixels for one tick. The axis of the values starts at zero and ends
+	 * at a round value.
+	 */
+	function makeAxis(
+		field: 'x' | 'y',
+		getOptions: () => ScaleOptions | undefined,
+		getFormat: () => ValueFormat | undefined,
+		getRange: () => [number, number],
+		spacing: number
+	): AxisState {
+		// Without values from the marks, the values are the array of the root itself: a mark that
+		// starts after the axes, and adds no value, must not make the scales and the ticks again.
+		const raw = $derived.by(() => {
+			const own = rootValues[field];
+			const more = extents.flatMap((e) => e[field] ?? []);
+			return more.length ? [...own, ...more] : own;
+		});
+		// The categories, in the order of their first appearance, and their indexes.
+		const categories = $derived.by(() => {
+			const names = [...new Set(raw.filter((v): v is string => typeof v === 'string'))];
+			return { names, index: new Map(names.map((name, i) => [name, i])) };
+		});
+		// Only a category reads the categories: a mark calls this for each point, and a number must
+		// cost no signal read.
+		const toNumber = (value: ChartValue) =>
+			typeof value === 'string' ? (categories.index.get(value) ?? NaN) : +value;
+		// A function, not a signal: only the scale and the format read these, when the chart makes
+		// them. To keep a second copy of the values is much of the memory of a long line.
+		const values = () => raw.map(toNumber);
+		const countOf = ([from, to]: readonly [number, number], space: number) =>
+			Math.max(2, Math.round(Math.abs(to - from) / space));
 
-	/** About one tick for each 80 pixels of a horizontal axis, and each 40 of a vertical one. */
-	function tickCount(range: readonly [number, number], spacing: number) {
-		return Math.max(2, Math.round(Math.abs(range[1] - range[0]) / spacing));
-	}
+		const scale = $derived.by(() => {
+			// Categories on y put the values on x.
+			const ofValues = (field === 'x') === yAxis.categorical;
+			const range = getRange();
+			const {
+				type = scaleLinear,
+				domain: given,
+				padding,
+				zero = ofValues,
+				nice = ofValues
+			} = getOptions() ?? {};
+			const all = raw.length ? values() : [0, 1];
+			if (zero) all.push(0);
+			const domain: [number, number] = given
+				? [+given[0], +given[1]]
+				: [all.reduce((a, b) => Math.min(a, b)), all.reduce((a, b) => Math.max(a, b))];
+			const settings = { categories: categories.names, padding };
+			const made = type(domain, range, settings);
+			return nice ? type(made.nice(countOf(range, spacing)), range, settings) : made;
+		});
 
-	/** `fromZero` is for the axis of the values: it starts at zero and ends at a round value. */
-	function makeScale(
-		options: ScaleOptions | undefined,
-		values: number[],
-		range: [number, number],
-		count: number,
-		categories: readonly string[],
-		fromZero: boolean
-	): Scale {
-		const type = options?.type ?? scaleLinear;
-		const given = options?.domain;
-		// Not `Math.min(...values)`: a function cannot take the values of a very long line.
-		const all = values.length ? values : [0, 1];
-		const start = (options?.zero ?? fromZero) ? 0 : all[0];
-		const domain: [number, number] = given
-			? [+given[0], +given[1]]
-			: [all.reduce((a, b) => Math.min(a, b), start), all.reduce((a, b) => Math.max(a, b), start)];
-		const settings = { categories, padding: options?.padding };
-		const scale = type(domain, range, settings);
-		return (options?.nice ?? fromZero) ? type(scale.nice(count), range, settings) : scale;
+		// The warnings are for development: a build for production has no effect for them.
+		if (dev) {
+			$effect(() => {
+				if (raw[0] instanceof Date && scale.kind !== 'time') {
+					console.warn(
+						`Chart.Root: the ${field} values are dates, but the ${field} scale is not a time scale. Import \`scaleTime\` from "@human-kit/ui/chart/scales/time" and give \`${field}Scale={{ type: scaleTime }}\`.`
+					);
+				}
+				if (typeof raw[0] === 'string' && scale.kind !== 'band') {
+					console.warn(
+						`Chart.Root: the ${field} values are categories, but the ${field} scale is not a band scale. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${field}Scale={{ type: scaleBand }}\`.`
+					);
+				}
+			});
+		}
+
+		// The range of a scale has no part in the format of its values: a change of the margins or of
+		// the width keeps the domain as text, thus the names of the points are not written again.
+		const domain = $derived(scale.domain.join());
+		const full = $derived.by((): AxisState['format'] => {
+			// The format depends on the domain and the type, not on the scale.
+			void [domain, getOptions()?.type];
+			const made = untrack(() => scale);
+			const format = getFormat();
+			const { names } = categories;
+			if (typeof format !== 'function') {
+				return made.valueFormat(values(), locale, format);
+			}
+			return (value) =>
+				format(
+					made.kind === 'time' ? new Date(value) : made.kind === 'band' ? names[value] : value
+				);
+		});
+
+		const ticks = $derived.by(() => {
+			const count = countOf(scale.range, spacing);
+			// A format from the consumer is also the format of the ticks.
+			const label = getFormat() ? full : scale.tickFormat(count, locale);
+			// A category is a name, not a step on a line: show each one while it has room. Across a
+			// vertical axis a name needs one line of text; along a horizontal one it needs its width.
+			return scale
+				.ticks(scale.kind === 'band' ? countOf(scale.range, spacing * 0.4) : count)
+				.map((value) => ({ value, position: scale(value), label: label(value) }));
+		});
+
+		return {
+			get categorical() {
+				return categories.names.length > 0;
+			},
+			get scale() {
+				return scale;
+			},
+			get ticks() {
+				return ticks;
+			},
+			toNumber,
+			format: (value) => full(value)
+		};
 	}
 
 	// Categories on one axis make a bar chart likely, thus the other axis starts at zero. A vertical
-	// axis of categories goes from the top down, in the order of reading.
-	const yCategorical = $derived(yCategories.names.length > 0);
-	const xRange = $derived<[number, number]>([margin.left, width - margin.right]);
-	const yRange = $derived<[number, number]>(
-		yCategorical ? [margin.top, height - margin.bottom] : [height - margin.bottom, margin.top]
+	// axis of categories goes from the top down, in the order of reading. About one tick for each 80
+	// pixels of a horizontal axis, and each 40 of a vertical one.
+	const xAxis: AxisState = makeAxis(
+		'x',
+		() => xScaleOptions,
+		() => xFormat,
+		() => [margin.left, width - margin.right],
+		80
 	);
-	// Functions, not signals: the values that read them read the range too, thus a signal saves no work.
-	const xCount = () => tickCount(xRange, 80);
-	const yCount = () => tickCount(yRange, 40);
-	const xScale = $derived(
-		makeScale(xScaleOptions, xValues(), xRange, xCount(), xCategories.names, yCategorical)
+	const yAxis: AxisState = makeAxis(
+		'y',
+		() => yScaleOptions,
+		() => yFormat,
+		() =>
+			yAxis.categorical
+				? [margin.top, height - margin.bottom]
+				: [height - margin.bottom, margin.top],
+		40
 	);
-	const yScale = $derived(
-		makeScale(yScaleOptions, yValues(), yRange, yCount(), yCategories.names, !yCategorical)
-	);
-
-	// The warnings are for development: a build for production has no effect for them.
-	if (dev) {
-		$effect(() => {
-			for (const [axis, raw, scale] of [
-				['x', rawX[0], xScale],
-				['y', rawY[0], yScale]
-			] as const) {
-				if (raw instanceof Date && scale.kind !== 'time') {
-					console.warn(
-						`Chart.Root: the ${axis} values are dates, but the ${axis} scale is not a time scale. Import \`scaleTime\` from "@human-kit/ui/chart/scales/time" and give \`${axis}Scale={{ type: scaleTime }}\`.`
-					);
-				}
-				if (typeof raw === 'string' && scale.kind !== 'band') {
-					console.warn(
-						`Chart.Root: the ${axis} values are categories, but the ${axis} scale is not a band scale. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${axis}Scale={{ type: scaleBand }}\`.`
-					);
-				}
-			}
-		});
-	}
-
-	// The range of a scale has no part in the format of its values: a change of the margins or of
-	// the width keeps the domain as text, thus the names of the points are not written again.
-	const xDomain = $derived(xScale.domain.join());
-	const yDomain = $derived(yScale.domain.join());
-	/** The format of the values of a scale. It depends on the domain and the type, not on the scale. */
-	function valueFormat(
-		_domain: string,
-		_type: ScaleOptions['type'],
-		getScale: () => Scale,
-		values: number[],
-		categories: readonly string[],
-		format: ValueFormat | undefined
-	): (value: number) => string {
-		const scale = untrack(getScale);
-		if (typeof format !== 'function') return scale.valueFormat(values, locale, format);
-		return (value) =>
-			format(
-				scale.kind === 'time' ? new Date(value) : scale.kind === 'band' ? categories[value] : value
-			);
-	}
-	const xValueFormat = $derived(
-		valueFormat(xDomain, xScaleOptions?.type, () => xScale, xValues(), xCategories.names, xFormat)
-	);
-	const yValueFormat = $derived(
-		valueFormat(yDomain, yScaleOptions?.type, () => yScale, yValues(), yCategories.names, yFormat)
-	);
-
-	function makeTicks(
-		scale: Scale,
-		count: number,
-		bandSpacing: number,
-		format: ValueFormat | undefined,
-		full: (value: number) => string
-	): ChartTick[] {
-		// A format from the consumer is also the format of the ticks.
-		const label = format ? full : scale.tickFormat(count, locale);
-		// A category is a name, not a step on a line: show each one while it has room. Across a
-		// vertical axis a name needs one line of text; along a horizontal one it needs its width.
-		if (scale.kind === 'band') count = tickCount(scale.range, bandSpacing);
-		return scale
-			.ticks(count)
-			.map((value) => ({ value, position: scale(value), label: label(value) }));
-	}
-
-	// A value of its own: new widths that hide no label then change nothing.
-	const allXTicks = $derived(makeTicks(xScale, xCount(), 32, xFormat, xValueFormat));
+	const toX = xAxis.toNumber;
+	const toY = yAxis.toNumber;
 	// The widths of the labels along x, from the axis. A band scale leaves out the labels that would
 	// touch. The ticks go out here, not in the axis, thus the grid has the same ones.
 	let labelWidths: ReadonlyMap<string, number> | undefined = $state.raw();
-	const xTicks = $derived(xScale.thin?.(allXTicks, labelWidths) ?? allXTicks);
-	const yTicks = $derived(makeTicks(yScale, yCount(), 16, yFormat, yValueFormat));
+	const xTicks = $derived(xAxis.scale.thin?.(xAxis.ticks, labelWidths) ?? xAxis.ticks);
 
 	/** A value as text, after the label of its channel when there is one. */
 	const labelled = (label: string | undefined, text: string) => (label ? `${label} ${text}` : text);
@@ -380,8 +380,8 @@
 	function pointLabel(id: string, point: ChartPoint) {
 		const mark = marks.all.get(id);
 		const texts = [
-			labelled(xLabel, xValueFormat(toX(point.x))),
-			labelled(yLabel, yValueFormat(toY(point.y)))
+			labelled(xLabel, xAxis.format(toX(point.x))),
+			labelled(yLabel, yAxis.format(toY(point.y)))
 		];
 		if (mark?.horizontal?.()) texts.reverse();
 		texts.splice(mark?.list ? 0 : 1, 0, point.series);
@@ -394,9 +394,8 @@
 	// The point that has the tab stop. Without a valid one, the first point has it.
 	let activeId: string | null = $state(null);
 	const tabStopId = $derived.by(() => {
-		if (locate(activeId)) return activeId;
-		const first = entries[0];
-		return first ? pointId(first.mark, first.series, 0) : null;
+		const [first] = entries;
+		return locate(activeId) ? activeId : first ? pointId(first.mark, first.series, 0) : null;
 	});
 	let focusedId: string | null = $state(null);
 	let focusVisible = $state(false);
@@ -599,10 +598,10 @@
 			return margin;
 		},
 		get xScale() {
-			return xScale;
+			return xAxis.scale;
 		},
 		get yScale() {
-			return yScale;
+			return yAxis.scale;
 		},
 		get xTicks() {
 			return xTicks;
@@ -611,7 +610,7 @@
 			labelWidths = value;
 		},
 		get yTicks() {
-			return yTicks;
+			return yAxis.ticks;
 		},
 		reserve(needs) {
 			const id = `a${reserveCount++}`;
@@ -691,8 +690,8 @@
 		locate,
 		anchor: (mark, s, index) => marks.all.get(mark)?.anchor(s, index) ?? null,
 		nearest,
-		formatX: (value) => xValueFormat(value),
-		formatY: (value) => yValueFormat(value),
+		formatX: xAxis.format,
+		formatY: yAxis.format,
 		get focus() {
 			return { id: focusedId, visible: focusVisible };
 		},

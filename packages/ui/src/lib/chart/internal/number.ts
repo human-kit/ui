@@ -57,8 +57,5 @@ export function numberFormat(
 
 /** The same for a percentage: 0.5 is "50%". Only the charts with parts of a whole have this code. */
 export const percentFormat = (locale: string | undefined, max: number) =>
-	// A percentage moves the point in the digits: a product has an error in its last digit.
-	numberFormat(locale, 0, max, 'percent', (digits) => {
-		const [whole, fraction = ''] = digits.split('.');
-		return `${+`${whole}${(fraction + '00').slice(0, 2)}.${fraction.slice(2)}`}`;
-	});
+	// A product has an error in its last digit, and 15 digits leave it out.
+	numberFormat(locale, 0, max, 'percent', (digits) => `${+(+digits * 100).toPrecision(15)}`);

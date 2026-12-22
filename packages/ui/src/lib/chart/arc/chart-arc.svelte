@@ -55,13 +55,14 @@
 	}
 
 	const percent = $derived(percentFormat(ctx.locale, 1));
-	const total = $derived(groups[0]?.points.reduce((sum, p) => sum + +p.y, 0) ?? 0);
+	const slices = $derived(groups[0]?.points ?? []);
+	const total = $derived(slices.reduce((sum, p) => sum + +p.y, 0));
 
 	// The start and the end angle of each slice. The first slice starts at the top, and the slices
 	// go clockwise. When the total is 0, all of the slices have no angle.
 	const angles = $derived.by(() => {
 		let end = 0;
-		return (groups[0]?.points ?? []).map((p): [number, number] => [
+		return slices.map((p): [number, number] => [
 			end,
 			(end += total && (+p.y / total) * 2 * Math.PI)
 		]);
@@ -71,9 +72,7 @@
 	const m = $derived(ctx.margin);
 	const cx = $derived((m.left + ctx.width - m.right) / 2);
 	const cy = $derived((m.top + ctx.height - m.bottom) / 2);
-	const r1 = $derived(
-		Math.max(0, Math.min(ctx.width - m.left - m.right, ctx.height - m.top - m.bottom) / 2)
-	);
+	const r1 = $derived(Math.max(0, Math.min(cx - m.left, cy - m.top)));
 	const r0 = $derived(r1 * Math.min(Math.max(inner, 0), 1));
 	// The radius of the middle of a slice: the tooltip points there, and a label goes there.
 	const mid = $derived(r0 ? (r0 + r1) / 2 : r1 * 0.6);
@@ -97,9 +96,8 @@
 		ctx,
 		registration.id,
 		() => groups as ChartSeries[],
-		(si) => {
+		() => {
 			const paths = angles.map((angle) => arcPath(r0, r1, ...angle));
-			const slices = groups[si].points;
 			return {
 				tag: 'path',
 				shape: (i) => ({ d: paths[i], 'data-category': slices[i].x })
@@ -155,7 +153,7 @@
 			data-arc-labels=""
 			text-anchor="middle"
 		>
-			{#each groups[0]?.points ?? [] as p, i (i)}
+			{#each slices as p, i (i)}
 				{@const [lx, ly] = middle(i)}
 				<text
 					x={lx}
