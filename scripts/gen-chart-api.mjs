@@ -193,6 +193,21 @@ const PAGES = {
 			dataAttributes: []
 		}
 	],
+	'chart-interval': [
+		{
+			name: 'Interval',
+			type: 'ChartIntervalProps',
+			file: 'interval/chart-interval.svelte',
+			description:
+				'A mark for error bars and confidence bands. It makes one `<path>` per series, for the points of a different mark.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `interval`.'],
+				['data-shape', 'On the group of the mark: `bar` or `area`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-interval', 'On the path of each series.']
+			]
+		}
+	],
 	'chart-span': [
 		{
 			name: 'Span',

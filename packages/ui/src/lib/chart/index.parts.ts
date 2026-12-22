@@ -14,4 +14,5 @@ export { default as Grid } from './grid/chart-grid.svelte';
 export { default as Rule } from './rule/chart-rule.svelte';
 export { default as Cell } from './cell/chart-cell.svelte';
 export { default as ColorLegend } from './color-legend/chart-color-legend.svelte';
+export { default as Interval } from './interval/chart-interval.svelte';
 export { default as Span } from './span/chart-span.svelte';

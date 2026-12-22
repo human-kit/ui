@@ -15,6 +15,7 @@ export { default as ChartAxis } from './axis/chart-axis.svelte';
 export { default as ChartGrid } from './grid/chart-grid.svelte';
 export { default as ChartRule } from './rule/chart-rule.svelte';
 export { default as ChartCell } from './cell/chart-cell.svelte';
+export { default as ChartInterval } from './interval/chart-interval.svelte';
 export { default as ChartSpan } from './span/chart-span.svelte';
 export { default as ChartColorLegend } from './color-legend/chart-color-legend.svelte';
 
@@ -22,6 +23,7 @@ export type {
 	Channel,
 	ChartCellProps,
 	ChartColorLegendProps,
+	ChartIntervalProps,
 	ChartSpanProps,
 	ChartColorStep,
 	ChartContext,
