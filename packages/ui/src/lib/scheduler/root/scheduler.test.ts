@@ -487,6 +487,212 @@ describe('Scheduler pointer', () => {
 		fire(window, 'pointercancel', from, touch);
 	});
 
+	it('gives a press for a finger that holds an event and lifts without a move', async () => {
+		const onEventPress = vi.fn();
+		const onEventChange = vi.fn();
+		show({ events: [meeting], onEventPress, onEventChange });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const touch = { pointerType: 'touch' };
+		const from = at('2026-03-09', 550);
+		fire(eventOf(1), 'pointerdown', from, touch);
+		await expect.poll(preview).not.toBeNull();
+		fire(window, 'pointerup', from, touch);
+		expect(preview()).toBeNull();
+		eventOf(1).click();
+		expect(onEventPress).toHaveBeenCalledOnce();
+		expect(onEventChange).not.toHaveBeenCalled();
+	});
+
+	describe('the handles for a finger', () => {
+		const touch = { pointerType: 'touch' };
+		const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+		const edgeOf = (name: string) =>
+			eventOf(1).querySelector<HTMLElement>(`[data-scheduler-resize="${name}"]`)!;
+		const middle = (node: HTMLElement) => {
+			const { left, top, width, height } = node.getBoundingClientRect();
+			return { x: left + width / 2, y: top + height / 2 };
+		};
+		/** A tap: the finger goes down, lifts at once, and the click comes. */
+		function tap(target: HTMLElement, point = middle(target)) {
+			fire(target, 'pointerdown', point, touch);
+			fire(window, 'pointerup', point, touch);
+			target.click();
+		}
+
+		it('does not take an edge before a tap, and a swipe on it scrolls', async () => {
+			show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			const handle = edgeOf('end');
+			expect(handle.style.touchAction).not.toBe('none');
+			expect(eventOf(1).dataset.handlesActive).toBeUndefined();
+			const from = middle(handle);
+			fire(handle, 'pointerdown', from, touch);
+			fire(window, 'pointermove', { x: from.x, y: from.y + 40 }, touch);
+			await wait(300);
+			expect(preview()).toBeNull();
+			expect(get('root').dataset.dragging).toBeUndefined();
+		});
+
+		it('moves the event when a finger holds an edge that is not active', async () => {
+			show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			const from = middle(edgeOf('end'));
+			fire(edgeOf('end'), 'pointerdown', from, touch);
+			await expect.poll(preview).not.toBeNull();
+			expect(get('root').dataset.dragging).toBe('move');
+			fire(window, 'pointercancel', from, touch);
+		});
+
+		it('activates the handles of an event that a finger taps', async () => {
+			show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			tap(eventOf(1));
+			flushSync();
+			expect(eventOf(1).dataset.handlesActive).toBe('true');
+			const height = edgeOf('end').getBoundingClientRect().height;
+			expect(height).toBeGreaterThan(eventOf(1).getBoundingClientRect().height / 4);
+			expect(height).toBeLessThanOrEqual(24);
+			expect(edgeOf('end').style.touchAction).toBe('none');
+		});
+
+		it('activates the handles when a hold starts a drag', async () => {
+			show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			const from = middle(eventOf(1));
+			fire(eventOf(1), 'pointerdown', from, touch);
+			await expect.poll(preview).not.toBeNull();
+			expect(eventOf(1).dataset.handlesActive).toBe('true');
+			fire(window, 'pointercancel', from, touch);
+		});
+
+		it('resizes at once with an active handle, and with no wait', async () => {
+			const { harness } = show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			tap(eventOf(1));
+			flushSync();
+			const from = middle(edgeOf('end'));
+			fire(edgeOf('end'), 'pointerdown', from, touch);
+			fire(window, 'pointermove', { x: from.x, y: from.y + 10 }, touch);
+			fire(window, 'pointermove', { x: from.x, y: from.y + 48 }, touch);
+			expect(get('root').dataset.dragging).toBe('resize');
+			fire(window, 'pointerup', { x: from.x, y: from.y + 48 }, touch);
+			await tick();
+			expect(harness.read().events[0].end).toBe('2026-03-09T11:00:00+00:00');
+			// The click of a drop is not a click on the event, for one task.
+			await wait(10);
+		});
+
+		it('hides the handles with a press somewhere else, and with Escape', async () => {
+			show({
+				events: [
+					meeting,
+					{ ...meeting, id: 3, start: '2026-03-10T09:00:00Z', end: '2026-03-10T10:00:00Z' }
+				]
+			});
+			await expect.poll(() => eventOf(3)).toBeTruthy();
+			tap(eventOf(1));
+			flushSync();
+			expect(eventOf(1).dataset.handlesActive).toBe('true');
+			fire(get('before'), 'pointerdown', { x: 1, y: 1 }, touch);
+			fire(window, 'pointerup', { x: 1, y: 1 }, touch);
+			expect(eventOf(1).dataset.handlesActive).toBeUndefined();
+			tap(eventOf(1));
+			tap(eventOf(3));
+			flushSync();
+			expect(eventOf(1).dataset.handlesActive).toBeUndefined();
+			expect(eventOf(3).dataset.handlesActive).toBe('true');
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			flushSync();
+			expect(eventOf(3).dataset.handlesActive).toBeUndefined();
+		});
+
+		it('does not make a handle for a mouse wait, and does not select with a click', async () => {
+			const { harness } = show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			await drag(edgeOf('end'), at('2026-03-09', 600), at('2026-03-09', 690)).drop();
+			expect(harness.read().events[0].end).toBe('2026-03-09T11:30:00+00:00');
+			await wait(10);
+			eventOf(1).click();
+			flushSync();
+			expect(eventOf(1).dataset.handlesActive).toBeUndefined();
+		});
+
+		it('puts the handles of the active event over an event that covers it', async () => {
+			const style = document.head.appendChild(document.createElement('style'));
+			style.textContent = '.custom{--scheduler-event-inset:0%;--scheduler-event-width:auto;}';
+			show({
+				custom: true,
+				events: [
+					{ ...meeting, start: '2026-03-09T01:00:00Z', end: '2026-03-09T02:00:00Z' },
+					{ ...meeting, id: 3, start: '2026-03-09T01:30:00Z', end: '2026-03-09T02:30:00Z' }
+				]
+			});
+			await expect.poll(() => eventOf(3)).toBeTruthy();
+			const top = eventOf(1).getBoundingClientRect();
+			tap(eventOf(1), { x: top.left + top.width / 2, y: top.top + 6 });
+			flushSync();
+			const end = middle(edgeOf('end'));
+			expect(document.elementFromPoint(end.x, end.y)).toBe(edgeOf('end'));
+			tap(eventOf(3));
+			flushSync();
+			expect(eventOf(1).style.zIndex).toBe('');
+			style.remove();
+		});
+
+		// WebKit has only the prefixed name.
+		const selectOf = (node: HTMLElement) => {
+			const style = getComputedStyle(node);
+			return style.userSelect ?? style.webkitUserSelect;
+		};
+
+		it('stops a double tap from zooming, and a long press from selecting text', async () => {
+			show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			expect(getComputedStyle(get('time-grid')).touchAction).toBe('manipulation');
+			expect(selectOf(eventOf(1))).toBe('none');
+			fire(eventOf(1), 'pointerover', middle(eventOf(1)), { pointerType: 'mouse' });
+			flushSync();
+			expect(selectOf(eventOf(1))).not.toBe('none');
+			fire(eventOf(1), 'pointerover', middle(eventOf(1)), touch);
+			flushSync();
+			expect(selectOf(eventOf(1))).toBe('none');
+		});
+
+		it('gives the month view and the agenda the same, and leaves a read-only event alone', async () => {
+			show({ view: 'month', events: [meeting], readonly: true });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			expect(getComputedStyle(get('month-grid')).touchAction).toBe('manipulation');
+			expect(selectOf(eventOf(1))).not.toBe('none');
+		});
+
+		it('gives the number of a day a place of 24 px that a finger can tap', async () => {
+			show({ view: 'month', events: [] });
+			await expect.poll(() => day('2026-03-11')).toBeTruthy();
+			const label = day('2026-03-11').querySelector<HTMLElement>('[data-scheduler-day-label]')!;
+			const { width, height } = label.getBoundingClientRect();
+			expect(width).toBeGreaterThanOrEqual(24);
+			expect(height).toBeGreaterThanOrEqual(24);
+		});
+
+		it('gives the agenda the same', async () => {
+			show({ view: 'agenda', events: [meeting] });
+			await expect.poll(() => get('agenda')).toBeTruthy();
+			expect(getComputedStyle(get('agenda')).touchAction).toBe('manipulation');
+		});
+
+		it('keeps a part of a short event free to move it', async () => {
+			show({ events: [{ ...meeting, end: '2026-03-09T09:15:00Z' }], snapMinutes: 15 });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			tap(eventOf(1));
+			flushSync();
+			const total = eventOf(1).getBoundingClientRect().height;
+			const [start, end] = [edgeOf('start'), edgeOf('end')].map((node) =>
+				node.getBoundingClientRect()
+			);
+			expect(start.height + end.height).toBeLessThan(total * 0.7);
+		});
+	});
+
 	it('gives a press to onEventPress, and leaves the controls in an event alone', async () => {
 		const onEventPress = vi.fn();
 		show({ events: [meeting], onEventPress, custom: true });

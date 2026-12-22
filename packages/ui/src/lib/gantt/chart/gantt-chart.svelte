@@ -370,13 +370,40 @@
 		return { row, bar: row.bars.find(({ entry }) => String(entry.event!.id) === id) };
 	}
 
+	// The handles of a bar stay active until the user presses somewhere else.
+	$effect(() => {
+		const id = gantt.handlesId;
+		const view = scroller?.ownerDocument.defaultView;
+		if (id === null || !view) return;
+		const stop = new AbortController();
+		const { signal } = stop;
+		view.addEventListener(
+			'pointerdown',
+			(event) => {
+				const inside = (event.target as Element).closest?.('[data-gantt-bar]:not([data-preview])');
+				if (!inside || inside.getAttribute('data-task-id') !== String(id)) gantt.hideHandles();
+			},
+			{ capture: true, signal }
+		);
+		view.addEventListener('keydown', (event) => event.key === 'Escape' && gantt.hideHandles(), {
+			capture: true,
+			signal
+		});
+		return () => stop.abort();
+	});
+
 	function handlePointerDown(event: PointerEvent) {
 		trackInteractionModality(event, scroller);
+		gantt.pointer = event.pointerType;
 		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
 		const target = closest(event, '[data-gantt-bar]:not([data-preview])');
 		const bar = target && find(target)?.bar;
 		if (!bar || !gantt.canEdit(bar)) return;
-		const edge = closest(event, '[data-gantt-resize]')?.dataset.ganttResize;
+		let edge = closest(event, '[data-gantt-resize]')?.dataset.ganttResize;
+		// Before a tap or a hold selects the bar, a finger on an edge is a finger on the body.
+		if (edge && event.pointerType === 'touch' && gantt.handlesId !== bar.entry.event!.id) {
+			edge = undefined;
+		}
 		gantt.press(event, target, bar, edge as 'start' | 'end' | undefined);
 	}
 
@@ -385,6 +412,15 @@
 		if (!found) return;
 		const id = found.bar?.entry.event!.id ?? (gantt.props.rows ? undefined : found.row.id);
 		if (id === undefined) return;
+		// A tap selects the bar: a finger can then pull its handles.
+		if (
+			reason === 'pointer' &&
+			gantt.pointer === 'touch' &&
+			found.bar &&
+			gantt.canEdit(found.bar)
+		) {
+			gantt.showHandles(id);
+		}
 		gantt.props.onTaskPress?.(gantt.taskOf(id), { element: target, reason, nativeEvent });
 	}
 
@@ -492,7 +528,7 @@
 	aria-rowcount={gantt.rows.length + 1}
 	aria-colcount={2}
 	class={className}
-	style="position:relative;overflow:auto;isolation:isolate;--gantt-header-height:{headerHeight
+	style="position:relative;overflow:auto;isolation:isolate;touch-action:manipulation;--gantt-header-height:{headerHeight
 		? `${headerHeight}px`
 		: scaleHeight};{style}"
 	data-gantt-chart="true"
@@ -503,6 +539,11 @@
 	onpointerdown={(event) => {
 		restProps.onpointerdown?.(event);
 		handlePointerDown(event);
+	}}
+	onpointerover={(event) => {
+		restProps.onpointerover?.(event);
+		// A pen comes over the edge of a bar before it presses, and it needs the edge to stop a scroll.
+		if (gantt.pointer !== event.pointerType) gantt.pointer = event.pointerType;
 	}}
 	onclick={(event) => {
 		restProps.onclick?.(event);

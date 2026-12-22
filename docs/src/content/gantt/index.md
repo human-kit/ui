@@ -175,6 +175,20 @@ The chart sets these variables for your styles:
 
 The page of a server has a first value for `--gantt-header-height`: the height of the time scale, without your borders and padding. The browser then measures the real height. Inside the chart, you do not need a fallback in `var()`.
 
+### The handles for a finger
+
+A swipe that starts on the edge of a bar scrolls the chart, as it does anywhere else. A tap on the bar, or a press that starts a drag, sets `data-handles-active` on it. The edges of the bar then resize it at once, and they stop a scroll.
+
+An active edge is 1.5rem, and no more than a third of the bar. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
+
+```css
+[data-gantt-bar][data-handles-active] [data-gantt-resize] {
+	background: rgb(37 99 235 / 0.4);
+}
+```
+
+The mouse and the keyboard do not use the attribute.
+
 ### A milestone
 
 A milestone is a square with the height of a bar. To show a diamond, turn its `::before`. Your content in the bar then stays straight.
@@ -220,6 +234,10 @@ A bar that the user drops at a new place gets `data-dropped`. It keeps the attri
 - `Page Up` and `Page Down` move a picked up task by a longer step. `Space` drops the task, and `Escape` cancels.
 - A screen reader hears the dates for each move, each drop and each refused change. The name of a task tells its dependencies.
 - A finger drags a bar after a short press. A swipe before that scrolls the chart.
+- A finger that stays on a bar and lifts with no move is a tap. It gives `onTaskPress` and drags nothing.
+- A tap, or a press that starts a drag, selects the bar, and its edges then resize it at once. Before that, a swipe on an edge scrolls.
+- The chart sets `touch-action: manipulation`: a double tap does not zoom the page, and a swipe still scrolls. A finger cannot select the text of a bar that the user can change. A long press does not open the menu of the system.
+- The icon of a group is a target of 24 px for a finger.
 
 ## API reference
 

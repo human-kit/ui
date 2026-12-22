@@ -22,4 +22,6 @@ Description: The day view and the week view. It draws nothing in the other views
 
 A column shows `data-today` and `data-weekend`. A line shows `data-hour`. A range shows `data-blocked`. The hour of a clock change shows `data-scheduler-clock-change` (`gap` or `repeat`).
 
+An event in a column of hours has these CSS variables: `--scheduler-event-column` (from `0`), `--scheduler-event-columns` and `--scheduler-event-span`. Its class can set `--scheduler-event-inset` and `--scheduler-event-width`. A `z-index` of an event applies only in its day: the header and the hours stay over it.
+
 The grid sets `--scheduler-header-height`: the height of the box that stays at the top. The page of a server does not have it, thus give a fallback in your `var()`. With `onCreate`, the empty slot under a mouse or a pen shows `data-scheduler-hover`.

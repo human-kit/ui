@@ -77,7 +77,8 @@
 			'bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgb(115_115_115/0.18)_4px_5px)] data-blocked:cursor-not-allowed',
 		hover: 'bg-neutral-500/10',
 		selection:
-			'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600'
+			'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600',
+		resizeHandle: 'group-data-handles-active:bg-emerald-600/40'
 	}}
 	class="w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
 >
@@ -88,7 +89,7 @@
 	{#snippet event(item)}
 		<Scheduler.Event
 			{item}
-			class="overflow-hidden border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+			class="group overflow-hidden border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 		>
 			<div class="truncate font-medium">{item.event.title}</div>
 			<div class="truncate opacity-75">{item.timeText}</div>

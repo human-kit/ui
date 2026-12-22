@@ -7,6 +7,8 @@ description: An accessible event calendar for Svelte with day, week, month and a
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
 	import Hero from './demos/hero.svelte';
 	import heroSource from './demos/hero.svelte?highlight';
+	import Overlap from './demos/overlap.svelte';
+	import overlapSource from './demos/overlap.svelte?highlight';
 	import Resources from './demos/resources.svelte';
 	import resourcesSource from './demos/resources.svelte?highlight';
 	import api from './api.json';
@@ -192,6 +194,68 @@ The browser measures this height, thus the page of a server does not have it. Gi
 }
 ```
 
+### Events at the same time
+
+The time grid puts events at the same time side by side, with equal widths. Each event has three CSS variables that tell its place:
+
+| Variable | Value |
+| --- | --- |
+| `--scheduler-event-column` | The number of the column of the event. The first one is `0`. |
+| `--scheduler-event-columns` | The number of columns at that time. |
+| `--scheduler-event-span` | The number of columns that the event takes. |
+
+Set two variables in the class of the event to put it at a different place:
+
+| Variable | Default |
+| --- | --- |
+| `--scheduler-event-inset` | The space before the event: `column / columns`. |
+| `--scheduler-event-width` | The width: `span / columns`, less the gap. Use `auto` to go to the end of the day. |
+
+On a phone, equal columns are too narrow for a title. This style puts each event partly over the one before it:
+
+```css
+.event {
+	--scheduler-event-inset: calc(
+		55% * var(--scheduler-event-column) / max(var(--scheduler-event-columns) - 1, 1)
+	);
+	--scheduler-event-width: auto;
+	z-index: var(--scheduler-event-column);
+	box-shadow: 0 0 0 1px white;
+}
+
+.event:is(:active, :focus-visible, [data-dragging], [data-preview]) {
+	z-index: 20;
+}
+```
+
+<Demo source={overlapSource}><Overlap /></Demo>
+
+- Set the two variables on the event, and not on an element around it. They read the place of the event.
+- Use `z-index` with the column. An event can start later and have a column before the others.
+- A high `z-index` does not put an event over the header or over the hours. The line of the current time is in the same column as the events, thus give it a `z-index` too.
+- The event of a drag and the empty time that the user selects have one column. Thus they take the full width with the same class.
+- The month view, the all-day row and the agenda do not use these variables.
+
+### The handles for a finger
+
+A swipe that starts on the edge of an event scrolls the grid, as it does anywhere else. A tap on the event, or a press that starts a drag, sets `data-handles-active` on it. The edges of the event then resize it at once, and they stop a scroll.
+
+An active edge is 1.5rem, and no more than a third of the event. A short event keeps a part in the middle that a finger can move. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
+
+```css
+[data-scheduler-event][data-handles-active] [data-scheduler-resize] {
+	background: rgb(37 99 235 / 0.4);
+}
+```
+
+An event with active handles has `z-index: 1000` in the day and week views. Thus its edges stay over the events near it, also when your CSS puts events over one another.
+
+The mouse and the keyboard do not use the attribute.
+
+### The number of a day
+
+The number of a day in the month view is at least 1.5rem wide and high, thus a finger can tap it. On a screen with a finger, make it larger in your class, and give `--scheduler-day-label-height` a larger value for the room above the events. The first demo uses 2.5rem for a finger.
+
 ### The empty time under the pointer
 
 With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is the slot that a click creates. In the month view and in the all-day row, use the `:hover` style of `day` and `allDayCell`.
@@ -231,6 +295,9 @@ An event that the user drops at a new place gets `data-dropped`. It keeps the at
 - The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first.
 - A screen reader hears each move, each drop and each refused change.
 - A finger drags an event after a short press. A swipe before that scrolls the page.
+- A finger that stays on an event and lifts with no move is a tap. It gives `onEventPress` and drags nothing.
+- The views set `touch-action: manipulation`: a double tap does not zoom the page, and a swipe still scrolls. A finger cannot select the text of an event that the user can change. A long press does not open the menu of the system.
+- A tap, or a press that starts a drag, selects the event, and its edges then resize it at once. Before that, a swipe on an edge scrolls.
 
 ## API reference
 

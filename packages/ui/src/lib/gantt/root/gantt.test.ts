@@ -437,6 +437,126 @@ describe('Gantt pointer', () => {
 		await expect.poll(() => read().tasks[1].start).toBe('2026-03-03');
 	});
 
+	it('gives a press for a finger that holds a bar and lifts without a move', async () => {
+		const onTaskPress = vi.fn();
+		const onTaskChange = vi.fn();
+		show({ tasks: TASKS, onTaskPress, onTaskChange });
+		await ready();
+		const box = bar(1).getBoundingClientRect();
+		const touch = { pointerType: 'touch' };
+		const x = box.left + box.width / 2;
+		bar(1).dispatchEvent(pointer('pointerdown', x, box.top + 9, touch));
+		await expect.poll(() => bar(1).dataset.dragging).toBe('true');
+		window.dispatchEvent(pointer('pointerup', x, box.top + 9, touch));
+		await expect.poll(() => bar(1).dataset.dragging).toBeUndefined();
+		bar(1).click();
+		expect(onTaskPress).toHaveBeenCalledOnce();
+		expect(onTaskChange).not.toHaveBeenCalled();
+	});
+
+	describe('the handles for a finger', () => {
+		const touch = { pointerType: 'touch' };
+		const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+		const edgeOf = (name: 'start' | 'end') =>
+			bar(1).querySelector<HTMLElement>(`[data-gantt-resize="${name}"]`)!;
+		const middle = (node: HTMLElement) => {
+			const { left, top, width, height } = node.getBoundingClientRect();
+			return { x: left + width / 2, y: top + height / 2 };
+		};
+		function tap(target: HTMLElement) {
+			const { x, y } = middle(target);
+			target.dispatchEvent(pointer('pointerdown', x, y, touch));
+			window.dispatchEvent(pointer('pointerup', x, y, touch));
+			target.click();
+		}
+
+		it('does not take an edge before a tap, and a swipe on it scrolls', async () => {
+			show({ tasks: TASKS });
+			await ready();
+			expect(edgeOf('end').style.touchAction).not.toBe('none');
+			expect(bar(1).dataset.handlesActive).toBeUndefined();
+			const { x, y } = middle(edgeOf('end'));
+			edgeOf('end').dispatchEvent(pointer('pointerdown', x, y, touch));
+			window.dispatchEvent(pointer('pointermove', x, y + 40, touch));
+			await wait(300);
+			expect(preview()).toBeNull();
+			expect(get('root').dataset.dragging).toBeUndefined();
+		});
+
+		it('moves the bar when a finger holds an edge that is not active', async () => {
+			show({ tasks: TASKS });
+			await ready();
+			const { x, y } = middle(edgeOf('end'));
+			edgeOf('end').dispatchEvent(pointer('pointerdown', x, y, touch));
+			await expect.poll(preview).not.toBeNull();
+			expect(get('root').dataset.dragging).toBe('move');
+			window.dispatchEvent(pointer('pointercancel', x, y, touch));
+		});
+
+		it('activates the handles of a bar that a finger taps, or holds', async () => {
+			show({ tasks: TASKS });
+			await ready();
+			tap(bar(1));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
+			const height = edgeOf('end').getBoundingClientRect().width;
+			expect(height).toBeGreaterThan(0);
+			expect(height).toBeLessThanOrEqual(24);
+			expect(edgeOf('end').style.touchAction).toBe('none');
+			tap(bar(2));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
+			expect(bar(2).dataset.handlesActive).toBe('true');
+			await wait(10);
+			const { x, y } = middle(bar(1));
+			bar(1).dispatchEvent(pointer('pointerdown', x, y, touch));
+			await expect.poll(preview).not.toBeNull();
+			expect(bar(1).dataset.handlesActive).toBe('true');
+			expect(bar(2).dataset.handlesActive).toBeUndefined();
+			window.dispatchEvent(pointer('pointercancel', x, y, touch));
+		});
+
+		it('resizes at once with an active handle, and hides it on Escape', async () => {
+			const { read } = show({ tasks: TASKS });
+			await ready();
+			tap(bar(1));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
+			const { x, y } = middle(edgeOf('end'));
+			edgeOf('end').dispatchEvent(pointer('pointerdown', x, y, touch));
+			window.dispatchEvent(pointer('pointermove', x + 10, y, touch));
+			window.dispatchEvent(pointer('pointermove', x + 40, y, touch));
+			await expect.poll(() => get('root').dataset.dragging).toBe('resize');
+			window.dispatchEvent(pointer('pointerup', x + 40, y, touch));
+			await expect.poll(() => read().tasks[1].end).toBe('2026-03-05');
+			await wait(10);
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
+		});
+
+		it('hides the handles with a press somewhere else', async () => {
+			show({ tasks: TASKS });
+			await ready();
+			tap(bar(1));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
+			get('root').dispatchEvent(pointer('pointerdown', 1, 1, touch));
+			window.dispatchEvent(pointer('pointerup', 1, 1, touch));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
+		});
+
+		it('keeps the mouse as it was, and stops zoom and the menu of a long press', async () => {
+			const { read } = show({ tasks: TASKS });
+			await ready();
+			expect(getComputedStyle(document.querySelector('[data-gantt-chart]')!).touchAction).toBe(
+				'manipulation'
+			);
+			const style = getComputedStyle(bar(1));
+			expect(style.userSelect ?? style.webkitUserSelect).toBe('none');
+			drag(edgeOf('end'), 80);
+			await expect.poll(() => read().tasks[1].end).toBe('2026-03-06');
+			await wait(10);
+			bar(1).click();
+			expect(bar(1).dataset.handlesActive).toBeUndefined();
+		});
+	});
+
 	it('presses a bar and a name, but not after a drag', async () => {
 		const onTaskPress = vi.fn();
 		show({ tasks: TASKS, onTaskPress });

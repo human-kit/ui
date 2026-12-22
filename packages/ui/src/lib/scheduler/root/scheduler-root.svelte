@@ -188,14 +188,41 @@
 		return (event.target as Element).closest<HTMLElement>(selector);
 	}
 
+	// The handles of an event stay active until the user presses somewhere else.
+	$effect(() => {
+		const id = scheduler.handlesId;
+		const view = rootRef?.ownerDocument.defaultView;
+		if (id === null || !view) return;
+		const stop = new AbortController();
+		const { signal } = stop;
+		view.addEventListener(
+			'pointerdown',
+			(event) => {
+				const inside = (event.target as Element).closest?.(EVENT);
+				if (!inside || scheduler.entryOf(inside)?.event?.id !== id) scheduler.hideHandles();
+			},
+			{ capture: true, signal }
+		);
+		view.addEventListener('keydown', (event) => event.key === 'Escape' && scheduler.hideHandles(), {
+			capture: true,
+			signal
+		});
+		return () => stop.abort();
+	});
+
 	function handlePointerDown(event: PointerEvent) {
 		trackInteractionModality(event, rootRef);
+		scheduler.pointer = event.pointerType;
 		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
 		const target = closest(event, EVENT);
 		if (target) {
 			const entry = scheduler.entryOf(target);
 			if (!entry || !scheduler.canEdit(entry)) return;
-			const edge = closest(event, '[data-scheduler-resize]')?.dataset.schedulerResize;
+			let edge = closest(event, '[data-scheduler-resize]')?.dataset.schedulerResize;
+			// Before a tap or a hold selects the event, a finger on an edge is a finger on the body.
+			if (edge && event.pointerType === 'touch' && scheduler.handlesId !== entry.event?.id) {
+				edge = undefined;
+			}
 			scheduler.pressEntry(event, target, entry, edge as 'start' | 'end' | undefined);
 			return;
 		}
@@ -204,7 +231,17 @@
 	}
 
 	function press(target: HTMLElement, nativeEvent: Event, reason: 'pointer' | 'keyboard') {
-		const event = scheduler.entryOf(target)?.event;
+		const entry = scheduler.entryOf(target);
+		const event = entry?.event;
+		// A tap selects the event: a finger can then pull its handles.
+		if (
+			reason === 'pointer' &&
+			scheduler.pointer === 'touch' &&
+			event &&
+			scheduler.canEdit(entry)
+		) {
+			scheduler.showHandles(event.id);
+		}
 		if (event) onEventPress?.(event as unknown as T, { element: target, reason, nativeEvent });
 	}
 
@@ -319,6 +356,11 @@
 	onpointerdown={(event) => {
 		restProps.onpointerdown?.(event);
 		handlePointerDown(event);
+	}}
+	onpointerover={(event) => {
+		restProps.onpointerover?.(event);
+		// A pen comes over the edge of an event before it presses, and it needs the edge to stop a scroll.
+		if (scheduler.pointer !== event.pointerType) scheduler.pointer = event.pointerType;
 	}}
 	onclick={(event) => {
 		restProps.onclick?.(event);

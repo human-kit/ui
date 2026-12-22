@@ -122,6 +122,10 @@ export class GanttState {
 	readonly dropped = new Dropped();
 	readonly classes = classNames(CLASS_KEYS, () => this.props.classes);
 	active: Active | null = $state.raw(null);
+	/** The kind of the last pointer over the chart: it tells what a finger or a pen needs. */
+	pointer = $state('');
+	/** The id of the task whose handles are active: a finger tapped its bar, or held it. */
+	handlesId: GanttKey | null = $state.raw(null);
 	surface: Surface | null = null;
 	rootElement: HTMLElement | null = null;
 	instructionsId = '';
@@ -552,10 +556,13 @@ export class GanttState {
 		this.#stopDrag = startPointerDrag({
 			event,
 			source: element,
-			// An edge is small: a finger that takes it wants it, and not the scroll.
+			// A finger takes an edge only when the handles are active: it wants to resize, so it waits
+			// for nothing.
 			touchDelay: edge ? 0 : undefined,
 			scroller: surface.scroller,
 			insets: surface.insets,
+			// A hold that starts a drag also selects the bar: its handles become active.
+			onStart: () => event.pointerType === 'touch' && this.showHandles(entry.event!.id),
 			onMove: (point) => {
 				const { instant, row } = surface.locate(point);
 				const shift = this.#stepsIn(instant - grab.instant, entry.allDay);
@@ -568,6 +575,15 @@ export class GanttState {
 			onDrop: () => void this.drop(),
 			onCancel: () => this.cancel()
 		});
+	}
+
+	/** Makes the handles of one bar active: a finger resizes with them at once. */
+	showHandles(id: GanttKey) {
+		this.handlesId = id;
+	}
+
+	hideHandles() {
+		this.handlesId = null;
 	}
 
 	pickUp(bar: Bar, isRtl: boolean) {

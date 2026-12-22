@@ -25,7 +25,10 @@ export type PointerDragOptions = {
 	/** Called for each move, and for each scroll under a pointer that stays. */
 	onMove: (point: DragPoint) => void;
 	onDrop: (point: DragPoint, event: PointerEvent) => void;
-	/** The drag stopped, or the press ended before it became a drag (`started` is false). */
+	/**
+	 * The drag stopped, or the press ended before it became a drag (`started` is false). A finger
+	 * that waits and lifts without a move ends here too: it is a press, and its click goes on.
+	 */
 	onCancel?: (started: boolean) => void;
 };
 
@@ -53,6 +56,8 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	const start: DragPoint = { x: press.clientX, y: press.clientY };
 	let last = start;
 	let started = false;
+	// A finger that waited for the drag to start is a drag only when it moves after that.
+	let moved = false;
 	let frame = 0;
 	let timer = 0;
 
@@ -119,6 +124,8 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 				if (distance < threshold) return;
 				begin();
 			}
+			if (waits && Math.hypot(last.x - start.x, last.y - start.y) > TOUCH_TOLERANCE_PX)
+				moved = true;
 			options.onMove(last);
 			frame ||= view.requestAnimationFrame(scrollFrame);
 		},
@@ -128,7 +135,8 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		'pointerup',
 		(event) => {
 			if (isOther(event)) return;
-			if (!started) return cancel();
+			// A long tap is a press, as a short one is: a finger drops only after it moves.
+			if (!started || (waits && !moved)) return cancel();
 			stop();
 			// The click of the release is not a click on the bar.
 			const swallow = (click: Event) => {

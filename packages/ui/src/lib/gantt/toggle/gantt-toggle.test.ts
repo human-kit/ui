@@ -20,4 +20,11 @@ describe('Gantt.Toggle', () => {
 		expect(getComputedStyle(toggle(2)).visibility).toBe('hidden');
 		expect(toggle(2).hasAttribute('data-gantt-toggle')).toBe(false);
 	});
+
+	it('is a target of 24 px for a finger', () => {
+		show();
+		const { width, height } = toggle('a').getBoundingClientRect();
+		expect(width).toBeGreaterThanOrEqual(24);
+		expect(height).toBeGreaterThanOrEqual(24);
+	});
 });

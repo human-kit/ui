@@ -26,8 +26,17 @@
 			(progress === undefined ? '' : `--gantt-progress:${progress}%;`) +
 			(item.preview ? 'pointer-events:none;' : '')
 	);
-	const handle =
-		'position:absolute;inset-block:0;width:var(--gantt-resize-size,0.5rem);touch-action:none;cursor:ew-resize;';
+	// A finger taps or holds a bar to select it. Until then its edges are part of its body, and a
+	// swipe on them scrolls. A mouse and a pen do not wait.
+	const active = $derived(editable && !item.preview && !item.milestone && gantt.handlesId === id);
+	// An active handle is 1.5rem, but no more than a third of the bar: the body stays free to move it.
+	const handle = $derived(
+		`position:absolute;inset-block:0;cursor:ew-resize;${active || gantt.pointer === 'pen' ? 'touch-action:none;' : ''}` +
+			`width:${active ? 'min(1.5rem,33.34%)' : 'var(--gantt-resize-size,0.5rem)'};`
+	);
+	// A long press must not select the text of a bar, or open the menu of the system. The mouse keeps
+	// the text that it can select.
+	const held = $derived(gantt.pointer !== 'mouse' && editable && !item.preview);
 </script>
 
 <div
@@ -38,7 +47,9 @@
 	aria-hidden={item.preview ? 'true' : undefined}
 	aria-describedby={editable && !item.preview ? gantt.instructionsId : undefined}
 	class={cn(classes.bar, className)}
-	style="box-sizing:border-box;{placement}{style}"
+	style="box-sizing:border-box;{placement}{held
+		? '-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;'
+		: ''}{style}"
 	data-gantt-bar="true"
 	data-task-id={id}
 	data-milestone={item.milestone ? 'true' : undefined}
@@ -51,6 +62,7 @@
 	data-pending={pending ? 'true' : undefined}
 	data-disabled={item.task.disabled ? 'true' : undefined}
 	data-editable={editable ? 'true' : undefined}
+	data-handles-active={active ? 'true' : undefined}
 >
 	{#if children}
 		{@render children()}
