@@ -104,7 +104,7 @@ export type GanttClasses = {
 	/** Each bar, together with the class of `Gantt.Bar`. */
 	bar?: string;
 	/** The title in a bar without your own content. */
-	title?: string;
+	barTitle?: string;
 	/** The two edges that resize a bar. */
 	resizeHandle?: string;
 	/** The box that stays at the top of the chart. Give it a background. */

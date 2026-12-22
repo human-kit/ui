@@ -37,7 +37,7 @@ describe('Gantt.Chart', () => {
 
 	it('gives your classes to its elements', () => {
 		const keys = ['header', 'labelHeader', 'axis', 'row', 'label', 'toggle', 'link'];
-		keys.push('bar', 'title', 'resizeHandle');
+		keys.push('bar', 'barTitle', 'resizeHandle');
 		show({
 			classes: Object.fromEntries(keys.map((key) => [key, `my-${key}`])),
 			dependencies: [{ from: 1, to: 2 }]

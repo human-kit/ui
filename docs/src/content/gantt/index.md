@@ -129,7 +129,7 @@ Each part is plain. The root takes `classes`, an object with one key for each el
 | Key | Element |
 | --- | --- |
 | `bar` | Each bar, together with the class of `Gantt.Bar`. |
-| `title` | The title in a bar without your own content. |
+| `barTitle` | The title in a bar without your own content. |
 | `resizeHandle` | The two edges that resize a bar. |
 | `header` | The box that stays at the top of the chart. Give it a background. |
 | `labelHeader` | The header of the names. Give it a background. |
@@ -152,6 +152,7 @@ These CSS variables set the sizes:
 | --------------------- | --------- | ------------------------------------------------- |
 | `--gantt-row-height` | `2.5rem` | The height of a row. A row with tasks at the same time takes more of them. |
 | `--gantt-bar-height` | `1.5rem` | The height of a bar. You can also set it on one bar. |
+| `--gantt-summary-height` | `--gantt-bar-height` | The height of the bar of a group. |
 | `--gantt-label-width` | `14rem`   | The width of the column of names.                 |
 | `--gantt-unit-height` | `1.75rem` | The height of one row of the time scale.          |
 | `--gantt-indent`      | `1rem`    | The space before a name for each level.           |
@@ -171,6 +172,20 @@ The chart sets these variables for your styles:
 - `--gantt-level` on each row.
 - `--gantt-progress` on each bar with progress.
 - `--gantt-header-height` on the chart: the height of the box that stays at the top. Use it for a line or a shadow below that box.
+
+### A milestone
+
+A milestone is a square with the height of a bar. To show a diamond, turn its `::before`. Your content in the bar then stays straight.
+
+```css
+[data-gantt-bar][data-milestone]::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	rotate: 45deg;
+	background: orange;
+}
+```
 
 ### The current time
 

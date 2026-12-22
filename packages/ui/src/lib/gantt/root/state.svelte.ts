@@ -54,7 +54,7 @@ import { DEPENDS_ON, MILESTONE } from './strings.js';
 
 const CLASS_KEYS = [
 	'bar',
-	'title',
+	'barTitle',
 	'resizeHandle',
 	'header',
 	'labelHeader',
@@ -73,6 +73,7 @@ const CLASS_KEYS = [
 /** The sizes are in CSS, thus a server and a media query can use them. */
 export const ROW_HEIGHT = 'var(--gantt-row-height,2.5rem)';
 export const BAR_HEIGHT = 'var(--gantt-bar-height,1.5rem)';
+const SUMMARY_HEIGHT = `var(--gantt-summary-height,${BAR_HEIGHT})`;
 
 type Props = Required<Pick<GanttRootProps, 'scale' | 'readonly'>> &
 	GanttRootProps & { locale: string };
@@ -390,6 +391,7 @@ export class GanttState {
 		});
 		const timeText = this.timeText(entry, milestone);
 		const { left, right } = this.boxOf(bar);
+		const height = summary ? SUMMARY_HEIGHT : BAR_HEIGHT;
 		const sides = milestone
 			? `inset-inline-start:calc(${(left + right) / 2}px - ${BAR_HEIGHT} / 2);width:${BAR_HEIGHT};`
 			: `inset-inline-start:${left}px;width:${right - left}px;`;
@@ -410,8 +412,8 @@ export class GanttState {
 			progress,
 			preview,
 			style:
-				`position:absolute;${sides}height:${BAR_HEIGHT};` +
-				`top:calc(${ROW_HEIGHT} * ${lane + 0.5} - ${BAR_HEIGHT} / 2);`
+				`position:absolute;${sides}height:${height};` +
+				`top:calc(${ROW_HEIGHT} * ${lane + 0.5} - ${height} / 2);`
 		};
 	}
 

@@ -717,6 +717,15 @@ describe('Gantt sizes in CSS', () => {
 		expect(point.left + 5).toBeCloseTo(unit.left + unit.width / 2, 0);
 	});
 
+	it('takes a different height for the bar of a group', async () => {
+		show({ tasks: TASKS, chart: { style: 'height:400px;--gantt-summary-height:6px' } });
+		await ready();
+		expect(bar('a').offsetHeight).toBe(6);
+		expect(bar(1).offsetHeight).toBe(24);
+		const [group, line] = [bar('a'), row('a')].map((node) => node.getBoundingClientRect());
+		expect(group.top + 3).toBeCloseTo(line.top + line.height / 2, 0);
+	});
+
 	it('takes a size for one bar', async () => {
 		show({ tasks: TASKS, custom: true });
 		await ready();

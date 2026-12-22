@@ -82,7 +82,7 @@
 		link: 'text-neutral-400 data-broken:text-red-600 dark:text-neutral-500',
 		now: 'w-px bg-red-600'
 	}}
-	class="[--gantt-row-height:2.25rem] [--gantt-bar-height:1.375rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
+	class="[--gantt-row-height:2.25rem] [--gantt-bar-height:1.375rem] [--gantt-summary-height:0.375rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
 >
 	<div class="flex items-center gap-1 border-b p-2 {line}">
 		<Gantt.TriggerZoomOut class={button} />
@@ -95,14 +95,12 @@
 			<Gantt.Bar
 				{item}
 				class="group flex items-center outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-offset-1 data-pending:animate-pulse data-preview:shadow-lg dark:data-focus-visible:ring-offset-neutral-950 {item.milestone
-					? 'scale-75 rotate-45 bg-amber-500 data-invalid:bg-red-600'
+					? 'before:absolute before:inset-0 before:scale-75 before:rotate-45 before:bg-amber-500 data-invalid:before:bg-red-600'
 					: item.summary
-						? ''
+						? 'bg-neutral-800 dark:bg-neutral-300'
 						: 'overflow-hidden bg-blue-200 text-xs text-blue-950 data-invalid:bg-red-200 dark:bg-blue-900 dark:text-blue-50'}"
 			>
-				{#if item.summary}
-					<span class="absolute inset-x-0 h-1.5 bg-neutral-800 dark:bg-neutral-300"></span>
-				{:else if !item.milestone}
+				{#if !item.summary && !item.milestone}
 					<span class="absolute inset-y-0 start-0 w-(--gantt-progress) bg-blue-400 dark:bg-blue-700"
 					></span>
 					<span class="relative truncate px-2">{item.task.title}</span>

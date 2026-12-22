@@ -34,4 +34,9 @@ describe('Gantt.Bar', () => {
 		expect(bar('a').dataset.summary).toBe('true');
 		expect(bar('a').dataset.editable).toBeUndefined();
 	});
+
+	it('takes the class of the root and its own', () => {
+		show({ classes: { bar: 'from-root' }, custom: true });
+		expect(bar(1).className).toBe('from-root custom');
+	});
 });

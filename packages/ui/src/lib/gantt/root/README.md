@@ -41,7 +41,7 @@ It shows `data-gantt-root`, `data-scale`, `data-readonly` and `data-dragging` (`
 | Key            | Element                                                            |
 | -------------- | ------------------------------------------------------------------ |
 | `bar`          | Each bar, together with the class of `Gantt.Bar`.                  |
-| `title`        | The title in a bar without your own content.                       |
+| `barTitle`     | The title in a bar without your own content.                       |
 | `resizeHandle` | The two edges that resize a bar.                                   |
 | `header`       | The box that stays at the top of the chart. Give it a background.  |
 | `labelHeader`  | The header of the names. Give it a background.                     |

@@ -55,7 +55,7 @@
 	{#if children}
 		{@render children()}
 	{:else if !item.milestone}
-		<span class={classes.title} data-gantt-bar-title>{item.task.title}</span>
+		<span class={classes.barTitle} data-gantt-bar-title>{item.task.title}</span>
 	{/if}
 	{#if editable && !item.preview && !item.milestone}
 		<span
