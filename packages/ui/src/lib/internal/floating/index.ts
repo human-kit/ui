@@ -1,3 +1,5 @@
+// The positioning code of the floating components. Parts of it are adapted from the MIT licensed
+// `@floating-ui` packages: see THIRD-PARTY-NOTICES.txt.
 export { arrow } from './arrow.js';
 export { autoUpdate } from './auto-update.js';
 export { computePosition } from './compute.js';

@@ -1,4 +1,4 @@
-import { getOverflowAncestors } from './measure.js';
+import { getOverflowAncestors, isElement } from './measure.js';
 import type { ReferenceElement } from './types.js';
 
 /**
@@ -81,10 +81,10 @@ export function autoUpdate(
 	floating: HTMLElement,
 	update: () => void
 ): () => void {
-	const anchor = reference instanceof Element ? reference : reference.contextElement;
+	const anchor = isElement(reference) ? reference : reference.contextElement;
 	const targets = new Set([
-		...(anchor ? getOverflowAncestors(anchor) : []),
-		...getOverflowAncestors(floating)
+		...(anchor ? getOverflowAncestors(anchor, true) : []),
+		...getOverflowAncestors(floating, true)
 	]);
 	for (const target of targets) {
 		target.addEventListener('scroll', update, { passive: true });

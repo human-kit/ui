@@ -53,6 +53,19 @@ describe('floating position parity', { timeout: 120_000 }, () => {
 		});
 	}
 
+	// The two scenes with the most combinations get more cases than the others.
+	it.each(['random ancestors', 'iframe'])(
+		'gives the same result for many cases: %s',
+		async (scene) => {
+			const rng = random(4242 + scene.length);
+			const list: Case[] = [];
+			for (let repeat = 0; repeat < 1500; repeat++) {
+				list.push(sampled(scene, rng, PLACEMENTS[repeat % PLACEMENTS.length]));
+			}
+			await expectParity(list);
+		}
+	);
+
 	// A panel that is larger than the viewport gets the available space as its maximum size.
 	it('gives the same result for a panel larger than the viewport', async () => {
 		const rng = random(77);

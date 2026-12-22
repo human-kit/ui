@@ -201,6 +201,150 @@ describe('floating automatic updates parity', () => {
 		expect(where(panels.legacy)).toBe(third);
 	});
 
+	/** A same-origin iframe in a scroll container, with an anchor in a scroll container in it. */
+	function framedScene() {
+		host = el('div', '', document.body);
+		const outer = el(
+			'div',
+			'position:absolute;left:40px;top:50px;width:560px;height:380px;overflow:auto;',
+			host
+		);
+		const tall = el('div', 'position:relative;width:1200px;height:1200px;', outer);
+		const iframe = el(
+			'iframe',
+			'position:absolute;left:30px;top:20px;width:460px;height:330px;border:3px solid;',
+			tall
+		);
+		const inner = iframe.contentDocument!;
+		el('div', 'width:10px;height:1500px;', inner.body);
+		const scroller = el(
+			'div',
+			'position:absolute;left:20px;top:30px;width:380px;height:240px;overflow:auto;',
+			inner.body
+		);
+		const content = el('div', 'position:relative;width:900px;height:900px;', scroller);
+		const anchor = el(
+			'button',
+			'position:absolute;left:90px;top:120px;width:80px;height:24px;padding:0;border:0;',
+			content
+		);
+		return { outer, iframe, inner, scroller, content, anchor };
+	}
+
+	it('follows an anchor in an iframe, from a panel in the page', async () => {
+		const { outer, inner, scroller, anchor } = framedScene();
+		const panels = pair({ anchor, placement: 'bottom' });
+		let place = await moved(panels);
+		scroller.scrollTop = 40;
+		place = await moved(panels, place);
+		inner.defaultView!.scrollTo(0, 35);
+		place = await moved(panels, place);
+		outer.scrollTop = 25;
+		place = await moved(panels, place);
+		anchor.style.width = '150px';
+		await moved(panels, place);
+	});
+
+	it('follows an anchor in an iframe, from a panel in the same iframe', async () => {
+		const { inner, scroller, anchor } = framedScene();
+		const panels = pair({ anchor, placement: 'right' }, inner.body);
+		let place = await moved(panels);
+		scroller.scrollTop = 40;
+		place = await moved(panels, place);
+		anchor.style.height = '90px';
+		place = await moved(panels, place);
+		scroller.style.top = '64px';
+		await moved(panels, place);
+	});
+
+	it('listens to the frames that contain the anchor, and removes the listeners', async () => {
+		const { outer, inner, anchor } = framedScene();
+		const added = new Map<EventTarget, number>();
+		const targets: EventTarget[] = [outer, inner.defaultView!, inner.defaultView!.visualViewport!];
+		for (const target of targets) {
+			const add = target.addEventListener.bind(target);
+			const remove = target.removeEventListener.bind(target);
+			added.set(target, 0);
+			target.addEventListener = ((type: string, ...rest: [never]) => {
+				if (type === 'scroll' || type === 'resize') added.set(target, added.get(target)! + 1);
+				add(type, ...rest);
+			}) as typeof target.addEventListener;
+			target.removeEventListener = ((type: string, ...rest: [never]) => {
+				if (type === 'scroll' || type === 'resize') added.set(target, added.get(target)! - 1);
+				remove(type, ...rest);
+			}) as typeof target.removeEventListener;
+		}
+		const panel = el('div', PANEL, inner.body);
+		const handle = (floating as Action)(panel, { anchor, placement: 'top' });
+		expect([...added.values()]).toEqual([2, 2, 2]);
+		handle.destroy();
+		expect([...added.values()]).toEqual([0, 0, 0]);
+	});
+
+	it('calls `onPositionUpdate` one time for all the requests of one flush', async () => {
+		const { anchor } = mount();
+		const panel = el('div', PANEL, host);
+		const calls: string[] = [];
+		const options = (placement: Options['placement']): Options => ({
+			anchor,
+			placement,
+			onPositionUpdate: (_x, _y, final) => calls.push(final)
+		});
+		const handle = (floating as Action)(panel, options('top'));
+		handle.update(options('right'));
+		handle.update(options('bottom'));
+		handle.update(options('bottom-start'));
+		expect(calls).toEqual([]);
+		await Promise.resolve();
+		expect(calls).toEqual(['bottom-start']);
+		// The observers report the first sizes one time after the layout. Nothing changed since.
+		await new Promise((resolve) => setTimeout(resolve, 120));
+		const settled = calls.length;
+		window.dispatchEvent(new Event('resize'));
+		window.dispatchEvent(new Event('scroll'));
+		handle.update(options('top'));
+		await Promise.resolve();
+		expect(calls.length).toBe(settled + 1);
+		expect(calls.at(-1)).toBe('top');
+		handle.destroy();
+	});
+
+	it('accepts an update and a destroy from inside `onPositionUpdate`', async () => {
+		const { anchor } = mount();
+		const panel = el('div', PANEL, host);
+		const calls: string[] = [];
+		const handle: Handle = (floating as Action)(panel, {
+			anchor,
+			placement: 'top',
+			onPositionUpdate: (_x, _y, final) => {
+				calls.push(final);
+				handle.update({
+					anchor,
+					placement: 'left',
+					onPositionUpdate: (_a, _b, next) => {
+						calls.push(next);
+						handle.destroy();
+					}
+				});
+			}
+		});
+		await new Promise((resolve) => setTimeout(resolve, 120));
+		expect(calls).toEqual(['top', 'left']);
+	});
+
+	it('does not throw for a panel in a fragment that is not in the document yet', async () => {
+		const { anchor } = mount();
+		const fragment = document.createDocumentFragment();
+		const legacy = el('div', PANEL, fragment);
+		const current = el('div', PANEL, fragment);
+		handles.push(
+			(legacyFloating as Action)(legacy, { anchor, placement: 'bottom' }),
+			(floating as Action)(current, { anchor, placement: 'bottom' })
+		);
+		host.append(fragment);
+		await moved({ legacy, current });
+	});
+
 	/** Counts the scroll and resize listeners and the observers that are active. */
 	function instrument() {
 		const listeners = new Map<string, EventTarget>();

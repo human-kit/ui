@@ -9,10 +9,15 @@ const CONTAIN = /paint|layout|strict|content/;
 // A scrollbar leaves 15px to 18px. A larger number comes from unusual styles, not from a scrollbar.
 const SCROLLBAR_MAX = 25;
 
-const styleOf = (element: Element) => getComputedStyle(element);
+/** The window of the document of the node. A panel or an anchor can be in an iframe. */
+export const windowOf = (node?: Node | null): Window => node?.ownerDocument?.defaultView || window;
+const styleOf = (element: Element) => windowOf(element).getComputedStyle(element);
 const nameOf = (node: Node) => node.nodeName.toLowerCase();
 const isRoot = (node: Node) => ROOT_NODE.test(nameOf(node));
-const isHTML = (value: unknown): value is HTMLElement => value instanceof HTMLElement;
+// `instanceof` is false for an element of a different document, for example of an iframe.
+export const isElement = (value: unknown): value is Element =>
+	(value as Node | null)?.nodeType === 1;
+const isHTML = (value: unknown): value is HTMLElement => isElement(value) && 'offsetWidth' in value;
 const isSet = (value: string | undefined) => !!value && value !== 'none';
 const isStatic = (element: Element) => styleOf(element).position === 'static';
 
@@ -28,7 +33,10 @@ function parentOf(node: Node): Node {
 	if (nameOf(node) === 'html') return node;
 	const parent =
 		(node as Element).assignedSlot || node.parentNode || node.ownerDocument!.documentElement;
-	return parent.nodeType === 11 ? (parent as ShadowRoot).host : parent;
+	// A fragment that is not a shadow root has no host.
+	return (parent as ShadowRoot).host && parent.nodeType === 11
+		? (parent as ShadowRoot).host
+		: parent;
 }
 
 function clipsOverflow(element: Element): boolean {
@@ -131,12 +139,17 @@ function scrollbarX(html: Element): number {
 	return html.getBoundingClientRect().left + html.scrollLeft;
 }
 
+/** The iframe that shows the window, or null for the top window and for a different origin. */
+function frameElementOf(view: Window): Element | null {
+	return view.parent && Object.getPrototypeOf(view.parent) ? view.frameElement : null;
+}
+
 /** Reads the geometry of the offset parent of the panel. */
 function readFrame(floating: HTMLElement): Frame {
 	const parent = offsetParentOf(floating);
 	const html = floating.ownerDocument.documentElement;
 	if (!parent) {
-		const viewport = isWebKit() ? window.visualViewport : null;
+		const viewport = isWebKit() ? windowOf(floating).visualViewport : null;
 		return {
 			sx: 1,
 			sy: 1,
@@ -173,17 +186,34 @@ export function frameOf(state: State): Frame {
 /** Measures the anchor in the coordinates of the panel, and the size of the panel. */
 export function measure(state: Pick<State, 'reference' | 'floating' | 'frame'>): State['rects'] {
 	const frame = (state.frame ??= readFrame(state.floating));
-	const rect = (state.reference as ReferenceElement).getBoundingClientRect();
+	const reference = state.reference as ReferenceElement;
+	const rect = reference.getBoundingClientRect();
 	const { width, height } = sizeOf(state.floating);
-	return {
-		reference: {
-			x: (rect.left + frame.vx) / frame.sx + frame.sl - frame.ox,
-			y: (rect.top + frame.vy) / frame.sy + frame.st - frame.oy,
-			width: rect.width / frame.sx,
-			height: rect.height / frame.sy
-		},
-		floating: { x: 0, y: 0, width, height }
+	const own = windowOf(state.floating);
+	let view = windowOf(isElement(reference) ? reference : reference.contextElement);
+	const sameView = view === own;
+	const anchor = {
+		x: (rect.left + (sameView ? frame.vx : 0)) / frame.sx,
+		y: (rect.top + (sameView ? frame.vy : 0)) / frame.sy,
+		width: rect.width / frame.sx,
+		height: rect.height / frame.sy
 	};
+	// The rect of an anchor in an iframe is in the coordinates of the iframe: add the place of
+	// each iframe between the anchor and the panel.
+	for (let iframe; view !== own && (iframe = frameElementOf(view)); view = windowOf(iframe)) {
+		const scale = scaleOf(iframe);
+		const box = iframe.getBoundingClientRect();
+		const css = styleOf(iframe);
+		anchor.x =
+			anchor.x * scale.x + box.left + (iframe.clientLeft + parseFloat(css.paddingLeft)) * scale.x;
+		anchor.y =
+			anchor.y * scale.y + box.top + (iframe.clientTop + parseFloat(css.paddingTop)) * scale.y;
+		anchor.width *= scale.x;
+		anchor.height *= scale.y;
+	}
+	anchor.x += frame.sl - frame.ox;
+	anchor.y += frame.st - frame.oy;
+	return { reference: anchor, floating: { x: 0, y: 0, width, height } };
 }
 
 /** Converts a rect in the coordinates of the panel to viewport coordinates. */
@@ -197,8 +227,14 @@ export function toViewport(frame: Frame, rect: Rect): Rect {
 	};
 }
 
-/** The ancestors that scroll or clip, then the window and its visual viewport. */
-export function getOverflowAncestors(node: Node): Array<Element | Window | VisualViewport> {
+/**
+ * The ancestors that scroll or clip, then the window and its visual viewport. With
+ * `outerFrames`, also those of each iframe that contains the node.
+ */
+export function getOverflowAncestors(
+	node: Node,
+	outerFrames = false
+): Array<Element | Window | VisualViewport> {
 	const list: Array<Element | Window | VisualViewport> = [];
 	let current = parentOf(node);
 	while (!isRoot(current)) {
@@ -206,15 +242,17 @@ export function getOverflowAncestors(node: Node): Array<Element | Window | Visua
 		current = parentOf(current);
 	}
 	const body = node.ownerDocument!.body;
-	list.push(window);
-	if (window.visualViewport) list.push(window.visualViewport);
+	const view = windowOf(node);
+	list.push(view);
+	if (view.visualViewport) list.push(view.visualViewport);
 	if (clipsOverflow(body)) list.push(body);
-	return list;
+	const iframe = outerFrames && frameElementOf(view);
+	return iframe ? list.concat(getOverflowAncestors(iframe, true)) : list;
 }
 
 function hasFixedAncestor(element: Element, stop: Node): boolean {
 	let node = parentOf(element);
-	while (node !== stop && node instanceof Element && !isRoot(node)) {
+	while (node !== stop && isElement(node) && !isRoot(node)) {
 		if (styleOf(node).position === 'fixed') return true;
 		node = parentOf(node);
 	}
@@ -227,13 +265,13 @@ function hasFixedAncestor(element: Element, stop: Node): boolean {
  */
 function clippingAncestorsOf(element: Element): Element[] {
 	let result = getOverflowAncestors(element).filter(
-		(ancestor): ancestor is Element => ancestor instanceof Element && nameOf(ancestor) !== 'body'
+		(ancestor): ancestor is Element => isElement(ancestor) && nameOf(ancestor) !== 'body'
 	);
 	const fixed = styleOf(element).position === 'fixed';
 	let containingStyle: CSSStyleDeclaration | null = null;
 	let node = fixed ? parentOf(element) : element;
 
-	while (node instanceof Element && !isRoot(node)) {
+	while (isElement(node) && !isRoot(node)) {
 		const current = node;
 		const css = styleOf(current);
 		const containing = isContainingBlock(css);
@@ -256,7 +294,7 @@ function clippingAncestorsOf(element: Element): Element[] {
 function viewportRect(element: Element): Rect {
 	const html = element.ownerDocument.documentElement;
 	const body = element.ownerDocument.body;
-	const viewport = window.visualViewport;
+	const viewport = windowOf(element).visualViewport;
 	let width = html.clientWidth;
 	let height = html.clientHeight;
 	let x = 0;

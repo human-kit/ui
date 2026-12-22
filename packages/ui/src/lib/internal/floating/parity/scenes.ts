@@ -347,6 +347,187 @@ export const scenes: Record<string, SceneBuilder> = {
 		);
 		const anchor = reference(rng, box, { width: 300, height: 200 });
 		return { anchor, parent: rng.chance(0.5) ? box : host };
+	},
+
+	// The panel, the anchor or a virtual anchor in an iframe, with a frame that has a border, a
+	// padding and a transform, and with a frame in a frame.
+	iframe: (host, rng) => {
+		const frame = (parent: Node, width: number, height: number) => {
+			const iframe = el(
+				'iframe',
+				`position:absolute;left:${rng.between(0, 200)}px;top:${rng.between(0, 150)}px;width:${width}px;height:${height}px;border:${rng.pick([0, 2, 7])}px solid;padding:${rng.pick([0, 5])}px;${rng.pick(['', '', 'transform:scale(0.8);', 'transform:scale(1.2, 0.9);'])}`,
+				parent
+			);
+			const inner = iframe.contentDocument!;
+			inner.body.style.margin = `${rng.pick([0, 8])}px`;
+			return inner;
+		};
+		let inner = frame(host, 640, 460);
+		if (rng.chance(0.3)) inner = frame(inner.body, 480, 360);
+		const area = { width: 420, height: 300 };
+		const box = el(
+			'div',
+			`position:relative;width:1500px;height:1500px;${rng.pick(['', '', 'transform:translate(4px, 3px);', 'transform:scale(1.25);overflow:hidden;'])}`,
+			inner.body
+		);
+		const scroller = el(
+			'div',
+			`position:absolute;left:20px;top:30px;width:${area.width}px;height:${area.height}px;overflow:auto;`,
+			box
+		);
+		const content = el('div', 'position:relative;width:900px;height:900px;', scroller);
+		scroller.scrollTop = rng.between(0, 150);
+		inner.defaultView!.scrollTo(rng.between(0, 60), rng.between(0, 60));
+		const element = reference(rng, content, area);
+		const [w, h] = rng.pick(REFERENCE_SIZES);
+		const { left, top } = spot(rng, area.width, area.height, w, h);
+		const anchor = rng.chance(0.7)
+			? element
+			: { contextElement: content, getBoundingClientRect: () => new DOMRect(left, top, w, h) };
+		return {
+			anchor,
+			parent: rng.pick([inner.body, content, box, host]),
+			panelStyle: rng.pick(['', '', '', 'position:absolute;'])
+		};
+	},
+
+	// Ancestors with a random mix of the properties that the measurements read.
+	'random ancestors': (host, rng) => {
+		const maybe = (probability: number, values: readonly string[]) =>
+			rng.chance(probability) ? rng.pick(values) : '';
+		const nodes: HTMLElement[] = [];
+		let parent: Node = host;
+		const depth = 2 + Math.floor(rng.next() * 5);
+		for (let level = 0; level < depth; level++) {
+			const box = el(
+				'div',
+				`width:${rng.between(200, 640)}px;height:${rng.between(150, 520)}px;` +
+					maybe(0.6, [
+						`position:absolute;left:${rng.between(-60, 200)}px;top:${rng.between(-60, 160)}px;`,
+						'position:relative;left:7.3px;',
+						'position:sticky;top:0;',
+						`position:fixed;left:${rng.between(0, 200)}px;top:${rng.between(0, 200)}px;`
+					]) +
+					maybe(0.5, [
+						'overflow:auto;',
+						'overflow:hidden;',
+						'overflow:clip;',
+						'overflow-x:scroll;'
+					]) +
+					maybe(0.3, [
+						'transform:scale(0.7);',
+						'transform:translate(11.4px, -6.7px);',
+						'transform:rotate(12deg);',
+						'transform:skewX(8deg) scale(1.1);',
+						'scale:1.3 0.9;',
+						'perspective:400px;'
+					]) +
+					maybe(0.2, [
+						'contain:strict;',
+						'contain:content;',
+						'contain:size;',
+						'container-type:inline-size;',
+						'content-visibility:auto;',
+						'will-change:opacity, transform;',
+						'will-change:scroll-position;',
+						'filter:contrast(1);'
+					]) +
+					maybe(0.3, [
+						`border:${rng.between(0, 6)}px solid;`,
+						'border-width:1px 9px 3px 0;border-style:solid;'
+					]) +
+					maybe(0.3, [`padding:${rng.between(0, 20)}px;`]) +
+					maybe(0.2, ['direction:rtl;', 'writing-mode:vertical-rl;']) +
+					maybe(0.12, [
+						'display:contents;',
+						'display:inline;',
+						'display:flex;',
+						'display:inline-block;'
+					]) +
+					maybe(0.2, ['box-sizing:border-box;', `margin:${rng.between(-20, 30)}px;`]),
+				parent
+			);
+			if (rng.chance(0.5)) el('div', 'width:1100px;height:1100px;flex:none;', box);
+			nodes.push(box);
+			parent = box;
+		}
+		const anchor = reference(
+			rng,
+			rng.pick(nodes),
+			{ width: 500, height: 400 },
+			rng.pick(['absolute', 'relative', 'static', 'fixed'])
+		);
+		for (const node of nodes) {
+			node.scrollLeft = rng.between(-150, 200);
+			node.scrollTop = rng.between(0, 200);
+		}
+		return {
+			anchor,
+			parent: rng.pick([...nodes, host]),
+			boundary: rng.chance(0.25) ? rng.pick(nodes) : undefined,
+			panelStyle: rng.pick(['', '', '', 'position:absolute;', 'position:relative;'])
+		};
+	},
+
+	// Styles on <html> and <body> that change the containing block or the scroll container.
+	'root styles': (host, rng) => {
+		const { body, documentElement: html } = document;
+		const bodyCss = body.style.cssText;
+		const htmlCss = html.style.cssText;
+		el('div', 'width:1700px;height:2600px;', host);
+		html.style.cssText += rng.pick([
+			'',
+			'position:relative;',
+			'overflow:auto;height:100%;',
+			'transform:translateX(9px);',
+			'margin:12px;',
+			'overflow:hidden;',
+			'width:900px;'
+		]);
+		body.style.cssText += rng.pick([
+			'position:relative;margin:13px;',
+			'transform:translate(6px, 5px);',
+			'overflow:auto;height:100%;',
+			'filter:blur(0);',
+			'border:4px solid;position:absolute;',
+			'transform:scale(0.9);overflow:hidden;'
+		]);
+		window.scrollTo(rng.between(0, 200), rng.between(0, 400));
+		body.scrollTop = rng.between(0, 100);
+		const anchor = reference(rng, host, VIEWPORT, rng.pick(['fixed', 'absolute']));
+		return {
+			anchor,
+			parent: host,
+			panelStyle: rng.pick(['', '', 'position:absolute;']),
+			cleanup: () => {
+				body.style.cssText = bodyCss;
+				html.style.cssText = htmlCss;
+				body.scrollTop = 0;
+				window.scrollTo(0, 0);
+			}
+		};
+	},
+
+	// An anchor that is an SVG shape, in a scroll container.
+	'svg anchor': (host, rng) => {
+		const scroller = el(
+			'div',
+			`position:absolute;left:90px;top:70px;width:420px;height:320px;overflow:auto;${rng.chance(0.4) ? 'transform:scale(1.2);' : ''}`,
+			host
+		);
+		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		svg.setAttribute('width', '800');
+		svg.setAttribute('height', '800');
+		const shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+		const { left, top } = spot(rng, 420, 320, 60, 24);
+		for (const [name, value] of Object.entries({ x: left, y: top, width: 60, height: 24 }))
+			shape.setAttribute(name, String(value));
+		svg.append(shape);
+		scroller.append(svg);
+		return {
+			anchor: shape as unknown as HTMLElement,
+			parent: rng.pick([scroller, host])
+		};
 	}
 };
 
@@ -363,6 +544,21 @@ export type Case = {
 	panel: readonly [number, number];
 	legacyFirst: boolean;
 };
+
+/**
+ * The two actions add the same numbers in a different order, so the last bits of a
+ * float can differ. Numbers can differ by this many pixels. All other text is exact.
+ */
+const TOLERANCE = 1e-9;
+const NUMBER = /-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/g;
+
+function isSame(before: string, after: string): boolean {
+	if (before === after) return true;
+	if (before.replace(NUMBER, '#') !== after.replace(NUMBER, '#')) return false;
+	const expected = before.match(NUMBER) ?? [];
+	const received = after.match(NUMBER) ?? [];
+	return expected.every((value, i) => Math.abs(Number(value) - Number(received[i])) <= TOLERANCE);
+}
 
 /** How many cases the two actions gave a result for. */
 export const counter = { cases: 0 };
@@ -405,7 +601,7 @@ async function check(testCase: Case): Promise<string | null> {
 		counter.cases++;
 		const before = JSON.stringify(legacy);
 		const after = JSON.stringify(current);
-		return before === after
+		return isSame(before, after)
 			? null
 			: `${JSON.stringify(testCase)}\n  legacy  ${before}\n  current ${after}`;
 	} finally {

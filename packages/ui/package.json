@@ -362,6 +362,7 @@
 		}
 	},
 	"files": [
+		"THIRD-PARTY-NOTICES.txt",
 		"dist",
 		"env",
 		"docs",
