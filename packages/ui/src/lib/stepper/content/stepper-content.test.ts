@@ -1,0 +1,77 @@
+import { flushSync } from 'svelte';
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
+import { panelOf } from '../../test-utils/stepper.js';
+import Fixture from '../root/stepper-test.svelte';
+
+describe('Stepper.Content', () => {
+	it('keeps the text of its fields when the user comes back', async () => {
+		const { container } = render(Fixture, {
+			props: { steps: [{ value: 'a', field: true }, { value: 'b' }] }
+		});
+		const field = container.querySelector('input')!;
+		await page.getByRole('textbox').fill('kept');
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect
+			.element(field.closest<HTMLElement>('[data-stepper-content]'))
+			.toHaveAttribute('hidden');
+		await page.getByRole('button', { name: 'Back' }).click();
+		expect(container.querySelector('input')).toBe(field);
+		expect(field.value).toBe('kept');
+	});
+
+	it('gives the direction of the change', async () => {
+		const { container } = render(Fixture, { props: {} });
+		const direction = () =>
+			container
+				.querySelector('[data-stepper-content]:not([hidden], [data-exiting])')!
+				.getAttribute('data-direction');
+		expect(direction()).toBeNull();
+		await page.getByRole('button', { name: 'Next' }).click();
+		expect(direction()).toBe('next');
+		await page.getByRole('button', { name: 'Back' }).click();
+		expect(direction()).toBe('previous');
+	});
+
+	it('keeps the panel that goes out until its motion ends', async () => {
+		const { container } = render(Fixture, {
+			props: {
+				panelClass: 'moving-panel',
+				inForm: true,
+				steps: [{ value: 'a', field: true }, { value: 'b' }]
+			}
+		});
+		const first = container.querySelector<HTMLElement>('[data-stepper-content]')!;
+		// Nothing moves in the first render.
+		expect(first.hasAttribute('data-entering')).toBe(false);
+		await page.getByRole('textbox').fill('kept');
+		container.querySelector<HTMLElement>('[data-stepper-next]')!.click();
+		flushSync();
+		const second = container.querySelectorAll<HTMLElement>('[data-stepper-content]')[1];
+		expect(first.getAttribute('data-exiting')).toBe('true');
+		expect(first.getAttribute('data-direction')).toBe('next');
+		expect(first.inert).toBe(true);
+		expect(first.hidden).toBe(false);
+		expect(second.getAttribute('data-entering')).toBe('true');
+		expect(new FormData(container.querySelector('form')!).get('a')).toBe('kept');
+		await expect.poll(() => first.hidden).toBe(true);
+		expect(first.inert).toBe(false);
+		await expect.poll(() => second.hasAttribute('data-entering')).toBe(false);
+		expect(panelOf(container)).toBe('b');
+		expect(new FormData(container.querySelector('form')!).get('a')).toBe('kept');
+	});
+
+	it('gives the direction of a change from the outside', async () => {
+		const screen = render(Fixture, { props: { value: 'review' } });
+		await screen.rerender({ value: 'account' });
+		const panel = screen.container.querySelector('[data-stepper-content][data-state="current"]')!;
+		expect(panel.getAttribute('data-direction')).toBe('previous');
+	});
+
+	it('renders all of the panels from the start with `forceMount`', () => {
+		const { container } = render(Fixture, { props: { forceMount: true } });
+		expect(container.querySelectorAll('[data-stepper-content]')).toHaveLength(3);
+		expect(container.querySelectorAll('[data-stepper-content][hidden]')).toHaveLength(2);
+	});
+});
