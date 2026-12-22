@@ -1,0 +1,480 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { cdp, server, userEvent } from 'vitest/browser';
+import CarouselNestedTest from '../root/carousel-nested-test.svelte';
+import CarouselTest from '../root/carousel-test.svelte';
+import {
+	atRest,
+	byTestId,
+	current,
+	dragBy,
+	expectAt,
+	flick,
+	newLog,
+	nextFrame,
+	pointer,
+	release,
+	slide,
+	startOf,
+	viewport
+} from '../../test-utils/carousel.js';
+
+beforeEach(async () => {
+	await userEvent.hover(document.body, { position: { x: 1, y: 1 } }).catch(() => {});
+});
+
+describe('Carousel.Viewport, dragged with a mouse', () => {
+	it('moves the slides with the pointer, and stops at the closest one', async () => {
+		const log = newLog();
+		render(CarouselTest, { log });
+		await atRest();
+		let at = await dragBy(-100);
+		expect(viewport().scrollLeft).toBeCloseTo(100, -0.5);
+		expect(byTestId('root').dataset.dragging).toBe('true');
+		await release(at);
+		await expectAt('s0');
+		expect(log.changes).toEqual([]);
+
+		at = await dragBy(-200);
+		// The change comes on the way, and the end of it at rest.
+		expect(log.changes).toEqual([[1, 'drag']]);
+		expect(log.ends).toEqual([]);
+		await release(at);
+		await expectAt('s1');
+		await atRest();
+		expect(log.ends).toEqual([1]);
+		expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+	});
+
+	it('ends the drag when the button went up out of the window', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		// Before the drag starts, then in it.
+		pointer('pointerdown', { x: 150 });
+		pointer('pointermove', { x: 50, buttons: 0 });
+		pointer('pointermove', { x: 20 });
+		expect(viewport().scrollLeft).toBe(0);
+		await dragBy(-200);
+		await new Promise((resolve) => setTimeout(resolve, 130));
+		pointer('pointermove', { x: 150, buttons: 0 });
+		await expect.poll(() => byTestId('root').dataset.dragging).toBeUndefined();
+		await expectAt('s1');
+	});
+
+	it('keeps the slides on the pointer when the browser scrolls during a drag', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		const at = await dragBy(-120);
+		// Firefox does this when the mouse is past the edge.
+		viewport().scrollLeft = 20;
+		await expect.poll(() => Math.abs(viewport().scrollLeft - 120)).toBeLessThan(1);
+		await release(at);
+		await expectAt('s0');
+	});
+
+	it('selects no text during a drag, and gives no new style to the slides', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		const selection = () =>
+			slide('s0').dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true }));
+		expect(selection()).toBe(true);
+		const at = await dragBy(-120);
+		expect(selection()).toBe(false);
+		expect(getComputedStyle(slide('s0')).userSelect).not.toBe('none');
+		await release(at);
+		expect(selection()).toBe(true);
+	});
+
+	it('goes to the next slide after a short flick', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		// 60px, which is far from the half of a slide.
+		flick(-60);
+		await expectAt('s1');
+		await atRest();
+		flick(60);
+		await expectAt('s0');
+	});
+
+	it('goes over more than one slide after a fast flick', async () => {
+		render(CarouselTest, { slides: 12, slidesPerView: 3 });
+		await atRest();
+		flick(-140);
+		await atRest();
+		expect(Number(slide(current()!).dataset.index)).toBeGreaterThan(2);
+	});
+
+	it('stays where the movement ends without snap', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, snap: false });
+		await atRest();
+		await release(await dragBy(-130));
+		await nextFrame();
+		await expect.poll(() => viewport().scrollLeft).toBeCloseTo(130, -0.5);
+		flick(-60);
+		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(230);
+	});
+
+	it('takes the slides in a movement, from where they are', async () => {
+		const log = newLog();
+		render(CarouselTest, { log });
+		await atRest();
+		byTestId('next').click();
+		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(60);
+		const box = viewport().getBoundingClientRect();
+		const at = { x: box.left + 150, y: box.top + 50, target: viewport() };
+		pointer('pointerdown', at);
+		const held = viewport().scrollLeft;
+		await nextFrame();
+		await nextFrame();
+		expect(viewport().scrollLeft).toBe(held);
+		pointer('pointermove', { ...at, x: at.x + 5 });
+		pointer('pointermove', { ...at, x: at.x + 25 });
+		expect(viewport().scrollLeft).toBeCloseTo(Math.max(0, held - 20), -0.5);
+		await release({ ...at, x: at.x + 25 });
+		await atRest();
+		expect([0, 300]).toContain(viewport().scrollLeft);
+	});
+
+	it('goes on to the slide after a press without a drag', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		byTestId('next').click();
+		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(160);
+		const box = viewport().getBoundingClientRect();
+		const at = { x: box.left + 150, y: box.top + 50, target: viewport() };
+		pointer('pointerdown', at);
+		pointer('pointerup', at);
+		await expectAt('s1');
+	});
+
+	it('leaves a vertical drag, and a drag past the end, to the page', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		await release(await dragBy(0, { y: 80 }));
+		expect(viewport().scrollLeft).toBe(0);
+		const box = viewport().getBoundingClientRect();
+		pointer('pointerdown', { x: box.left + 100, y: box.top + 50 });
+		// The first slide has nothing before it: an app can use this move, such as to go back.
+		const move = pointer('pointermove', { x: box.left + 160, y: box.top + 50 });
+		expect(move.defaultPrevented).toBe(false);
+		pointer('pointerup', { x: box.left + 160, y: box.top + 50 });
+		expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+	});
+
+	it('drags on the vertical axis, and the other way in a right-to-left page', async () => {
+		const screen = render(CarouselTest, { orientation: 'vertical' });
+		await atRest();
+		await release(await dragBy(0, { y: -120 }));
+		await expectAt('s1');
+		screen.unmount();
+
+		render(CarouselTest, { dir: 'rtl' });
+		await atRest();
+		await release(await dragBy(200));
+		await expectAt('s1');
+	});
+
+	it('goes over the end of a loop, with no limit', async () => {
+		render(CarouselTest, { slides: 3, loop: true });
+		await atRest();
+		await release(await dragBy(200));
+		await expectAt('s2');
+		await atRest();
+		await release(await dragBy(-1100, { steps: 12 }));
+		await expectAt('s0');
+	});
+
+	it('does not click a link at the end of a drag, and clicks it after a press', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, controls: true });
+		await atRest();
+		const link = byTestId('link-s0');
+		await release(await dragBy(-100, { target: link }));
+		link.click();
+		expect(log.clicks).toBe(0);
+		await atRest();
+		await userEvent.click(link);
+		expect(log.clicks).toBe(1);
+	});
+
+	it('lets the browser select in a field, and an element opt out', async () => {
+		render(CarouselTest, { controls: true });
+		await atRest();
+		await release(await dragBy(-150, { target: byTestId('input-s0') }));
+		expect(viewport().scrollLeft).toBe(0);
+		byTestId('link-s0').setAttribute('data-hk-swipe-ignore', '');
+		await release(await dragBy(-150, { target: byTestId('link-s0') }));
+		expect(viewport().scrollLeft).toBe(0);
+	});
+
+	it('ignores a finger, a pen, and each drag when it is off', async () => {
+		const screen = render(CarouselTest, {});
+		await atRest();
+		const x = viewport().getBoundingClientRect().left + 200;
+		// The browser scrolls for these two.
+		for (const pointerType of ['touch', 'pen']) {
+			pointer('pointerdown', { x, pointerType });
+			pointer('pointermove', { x: x - 100, pointerType });
+			pointer('pointerup', { x: x - 100, pointerType });
+		}
+		expect(viewport().scrollLeft).toBe(0);
+		await screen.rerender({ mouseDrag: false });
+		await release(await dragBy(-150));
+		expect(viewport().scrollLeft).toBe(0);
+		await screen.rerender({ mouseDrag: true, disabled: true });
+		await release(await dragBy(-150));
+		expect(viewport().scrollLeft).toBe(0);
+	});
+});
+
+describe('Carousel.Viewport, scrolled by the browser', () => {
+	it('reports the slides that pass, and the slide at the end', async () => {
+		const log = newLog();
+		render(CarouselTest, { log });
+		await atRest();
+		viewport().scrollTo({ left: 600, behavior: 'smooth' });
+		await expectAt('s2');
+		await expect.poll(() => log.ends, { timeout: 8000 }).toEqual([2]);
+		expect(log.changes.at(-1)).toEqual([2, 'scroll']);
+	});
+
+	it('follows the wheel, and gives a wheel on the other axis to the page', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		// This axis first: Firefox gives a series of wheel events to the target of the first one.
+		await userEvent.wheel(viewport(), { delta: { x: 300 } });
+		await expect.poll(() => current(), { timeout: 8000 }).not.toBe('s0');
+		await atRest();
+		expect(startOf(current()!)).toBe(0);
+		const at = viewport().scrollLeft;
+		await userEvent.wheel(viewport(), { delta: { y: 200 } });
+		await atRest();
+		expect(viewport().scrollLeft).toBe(at);
+	});
+
+	it('gives a movement of a button to the wheel', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		byTestId('next').click();
+		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(20);
+		const wheel = new WheelEvent('wheel', { deltaX: -10, bubbles: true, cancelable: true });
+		viewport().dispatchEvent(wheel);
+		const at = viewport().scrollLeft;
+		await nextFrame();
+		expect(viewport().scrollLeft).toBe(at);
+		// Nothing comes after it: the slides do not stay between two stops.
+		await atRest();
+		expect(viewport().scrollLeft % 300).toBe(0);
+	});
+
+	it('does not finish a scroll of the browser while a busy page makes no frames', async () => {
+		const log = newLog();
+		render(CarouselTest, { log });
+		await atRest();
+		const port = viewport();
+		let offset = 120;
+		const writes: number[] = [];
+		Object.defineProperty(port, 'scrollLeft', {
+			configurable: true,
+			get: () => offset,
+			set: (value: number) => writes.push(value)
+		});
+		const waiting: FrameRequestCallback[] = [];
+		const frames = vi
+			.spyOn(window, 'requestAnimationFrame')
+			.mockImplementation((callback) => waiting.push(callback));
+		const makeFrame = () => waiting.splice(0).forEach((callback) => callback(performance.now()));
+		// The scroll is on its way to the second slide, and the page stops here.
+		port.dispatchEvent(new Event('scroll'));
+		await expect.poll(() => waiting.length, { timeout: 8000 }).toBe(1);
+		makeFrame();
+		offset = 300;
+		makeFrame();
+		expect(writes).toEqual([]);
+		port.dispatchEvent(new Event('scroll'));
+		await expect.poll(() => (makeFrame(), log.ends), { timeout: 8000 }).toEqual([1]);
+		expect(writes).toEqual([]);
+		frames.mockRestore();
+		delete (port as Partial<HTMLElement>).scrollLeft;
+	});
+
+	it('stays in its range during a long scroll of a loop', async () => {
+		render(CarouselTest, { slides: 4, loop: true });
+		await atRest();
+		for (let step = 0; step < 9; step++) {
+			viewport().scrollBy({ left: 300, behavior: 'instant' });
+			await expectAt(`s${(step + 1) % 4}`);
+			await atRest();
+		}
+	});
+});
+
+// Only Chromium takes real touches from a test. The browser scrolls, with its own momentum.
+describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a finger', () => {
+	/** A swipe of `x` pixels in some frames. Fast ones have momentum after the finger is up. */
+	async function swipe(x: number, y = 0, steps = 6) {
+		const session = cdp();
+		const box = viewport().getBoundingClientRect();
+		// The test runs in a frame of the page.
+		const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0, width: 0 };
+		const scale = frame.width ? frame.width / window.innerWidth : 1;
+		const at = (part: number) => ({
+			x: frame.left + (box.left + box.width / 2 + x * (part - 0.5)) * scale,
+			y: frame.top + (box.top + box.height / 2 + y * (part - 0.5)) * scale
+		});
+		const send = (type: string, touchPoints: unknown[]) =>
+			session.send('Input.dispatchTouchEvent', { type, touchPoints } as never);
+		await send('touchStart', [at(0)]);
+		for (let step = 1; step <= steps; step++) {
+			await send('touchMove', [at(step / steps)]);
+			await nextFrame();
+		}
+		await send('touchEnd', []);
+	}
+
+	it.each([
+		['slides', {}],
+		['a loop', { loop: true }],
+		['a virtual list', { virtual: true, slides: 1000, indicators: 'none' }],
+		['a virtual loop', { virtual: true, slides: 1000, loop: true, indicators: 'none' }],
+		['stacked slides', { stacked: true }]
+	] as const)('scrolls %s, and stops at one', async (_, props) => {
+		const log = newLog();
+		render(CarouselTest, { ...props, log });
+		await atRest();
+		await swipe(-220);
+		await expect.poll(() => log.ends.length, { timeout: 8000 }).toBe(1);
+		await atRest();
+		const index = Number(slide(current()!).dataset.index);
+		expect(index).toBeGreaterThan(0);
+		expect(log.ends).toEqual([index]);
+		const { stacked } = props as { stacked?: boolean };
+		if (!stacked) expect(Math.abs(startOf(current()!))).toBeLessThan(2);
+		expect(log.changes.every(([, reason]) => reason === 'scroll')).toBe(true);
+		// A finger that comes back takes the slides again.
+		await swipe(220);
+		await expect.poll(() => log.ends.length, { timeout: 8000 }).toBe(2);
+		await atRest();
+		expect(log.ends[1]).toBeLessThan(index);
+	});
+
+	it('takes the slides from a movement of the controls', async () => {
+		render(CarouselTest, { slides: 8 });
+		await atRest();
+		byTestId('next').click();
+		await nextFrame();
+		await swipe(-220);
+		await atRest();
+		expect(Math.abs(startOf(current()!))).toBeLessThan(2);
+	});
+
+	it('gives a vertical swipe to the page', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		await swipe(10, -150);
+		await atRest();
+		expect(viewport().scrollLeft).toBe(0);
+	});
+});
+
+describe('Carousel.Viewport in a slide of another carousel', () => {
+	const inner = () => byTestId('inner');
+	const outer = () => byTestId('outer');
+
+	it('moves the inner slides first, and the outer ones at the end of them', async () => {
+		render(CarouselNestedTest, {});
+		await atRest(outer());
+		await atRest(inner());
+		await release(await dragBy(-150, { target: inner(), port: inner() }));
+		await atRest(inner());
+		expect(inner().scrollLeft).toBe(200);
+		expect(outer().scrollLeft).toBe(0);
+		// The inner carousel is at its end.
+		await release(await dragBy(-200, { target: inner(), port: inner() }));
+		await atRest(outer());
+		expect(inner().scrollLeft).toBe(200);
+		expect(outer().scrollLeft).toBe(300);
+	});
+
+	it('gives the arrow keys to the carousel with the focus', async () => {
+		render(CarouselNestedTest, {});
+		await atRest(outer());
+		await atRest(inner());
+		inner().focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await atRest(inner());
+		expect(inner().scrollLeft).toBe(200);
+		expect(outer().scrollLeft).toBe(0);
+	});
+
+	it('takes its own layout from the CSS of its root, and none from the outer carousel', async () => {
+		const outerStyle =
+			'--carousel-slides-per-view:3;--carousel-gap:30px;--carousel-slide-size:250px';
+		const screen = await render(CarouselNestedTest, { outerStyle });
+		await atRest(inner());
+		const [first, second] = inner().querySelectorAll<HTMLElement>('[data-carousel-item]');
+		const place = () => [first.offsetWidth, second.offsetLeft - first.offsetLeft];
+		expect(place()).toEqual([200, 200]);
+		await screen.rerender({
+			outerStyle,
+			innerStyle: '--carousel-slides-per-view:2;--carousel-gap:10px'
+		});
+		await expect.poll(place).toEqual([95, 105]);
+	});
+
+	it('does not take the layout of the outer carousel', async () => {
+		render(CarouselNestedTest, { slidesPerView: 1.5, gap: 20 });
+		await atRest(inner());
+		const slides = [...inner().querySelectorAll<HTMLElement>('[data-carousel-item]')];
+		expect(slides[0].offsetWidth).toBe(inner().clientWidth);
+		expect(slides[1].offsetLeft).toBe(inner().clientWidth);
+	});
+});
+
+describe('Carousel.Viewport, at its unmount', () => {
+	it('leaves no timer, no listener and no observer', async () => {
+		// The listeners that stay on the page, from the mount of the carousel on.
+		const left = new Set<unknown[]>();
+		const spies = [window, document].flatMap((target) => {
+			const add = target.addEventListener;
+			const remove = target.removeEventListener;
+			return [
+				vi.spyOn(target, 'addEventListener').mockImplementation(function (...args: unknown[]) {
+					left.add(args);
+					add.apply(target, args as never);
+				}),
+				vi.spyOn(target, 'removeEventListener').mockImplementation(function (...args: unknown[]) {
+					for (const other of left) {
+						if (other[0] === args[0] && other[1] === args[1]) left.delete(other);
+					}
+					remove.apply(target, args as never);
+				})
+			];
+		});
+		const disconnect = vi.spyOn(ResizeObserver.prototype, 'disconnect');
+		const errors: unknown[] = [];
+		const onError = (event: ErrorEvent) => errors.push(event.message);
+
+		const log = newLog();
+		const autoplay = { interval: 100, stopOnInteraction: false };
+		const screen = render(CarouselTest, { log, slides: 6, loop: true, autoplay });
+		await expect.poll(() => log.changes.length).toBeGreaterThan(0);
+		// In a drag, and with a movement on its way.
+		await dragBy(-100);
+		screen.unmount();
+		const { length } = log.changes;
+		for (const spy of spies) spy.mockRestore();
+		window.addEventListener('error', onError);
+		expect(disconnect).toHaveBeenCalled();
+		disconnect.mockRestore();
+		const gesture = ['pointermove', 'pointerup', 'pointercancel', 'click', 'visibilitychange'];
+		const names = [...left].map(([type]) => type as string);
+		expect(names.filter((name) => gesture.includes(name))).toEqual([]);
+		// Longer than each timer of the carousel.
+		await new Promise((resolve) => setTimeout(resolve, 250));
+		window.removeEventListener('error', onError);
+		expect(errors).toEqual([]);
+		expect(log.changes.length).toBe(length);
+	});
+});

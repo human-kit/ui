@@ -1,0 +1,207 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
+import CarouselTest from '../root/carousel-test.svelte';
+import {
+	atRest,
+	byTestId,
+	current,
+	dragBy,
+	expectAt,
+	newLog,
+	release,
+	viewport
+} from '../../test-utils/carousel.js';
+
+/** Long enough to see that nothing moves: more than five intervals. */
+const LONG = 500;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const rotates = () => byTestId('autoplay').hasAttribute('data-rotating');
+const autoplay = { interval: 80 };
+
+beforeEach(async () => {
+	await userEvent.hover(document.body, { position: { x: 1, y: 1 } }).catch(() => {});
+});
+
+describe('Carousel.Autoplay', () => {
+	it('changes the slide by itself, and goes back to the first one at the end', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, slides: 3, autoplay });
+		await expect
+			.poll(() => log.changes.slice(0, 4), { timeout: 8000 })
+			.toEqual([
+				[1, 'autoplay'],
+				[2, 'autoplay'],
+				[0, 'autoplay'],
+				[1, 'autoplay']
+			]);
+	});
+
+	it('goes on over the end of a loop', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, slides: 2, loop: true, autoplay });
+		const start = viewport().scrollLeft;
+		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(3);
+		expect(viewport().scrollLeft).toBeGreaterThan(start);
+	});
+
+	it('tells the other parts that it runs, and for how long', async () => {
+		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await atRest();
+		const root = byTestId('root');
+		const interval = () =>
+			getComputedStyle(byTestId('indicators')).getPropertyValue('--carousel-autoplay-interval');
+		expect(root.hasAttribute('data-rotating')).toBe(true);
+		expect(interval()).toBe('60000ms');
+		await userEvent.click(byTestId('autoplay'));
+		expect(root.hasAttribute('data-rotating')).toBe(false);
+		expect(interval()).toBe('60000ms');
+	});
+
+	it('makes the live region silent while it runs, and says what the button does', async () => {
+		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await atRest();
+		const button = byTestId('autoplay');
+		expect(button.getAttribute('aria-label')).toBe('Stop automatic slides');
+		expect(viewport().getAttribute('aria-live')).toBe('off');
+		await userEvent.click(button);
+		expect(button.getAttribute('aria-label')).toBe('Start automatic slides');
+		expect(viewport().getAttribute('aria-live')).toBe('polite');
+		expect(button.hasAttribute('aria-pressed')).toBe(false);
+		// It is the first control of the carousel.
+		const first = byTestId('root').querySelector('button, [tabindex="0"]');
+		expect(first).toBe(button);
+	});
+
+	it('waits while the mouse is over the carousel', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, autoplay });
+		await userEvent.hover(byTestId('status'));
+		await expect.poll(rotates).toBe(false);
+		expect(viewport().getAttribute('aria-live')).toBe('polite');
+		const { length } = log.changes;
+		await wait(LONG);
+		expect(log.changes.length).toBe(length);
+		await userEvent.hover(byTestId('outside'));
+		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(length);
+	});
+
+	it('does not wait for the mouse when the option is off', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, autoplay: { ...autoplay, pauseOnHover: false } });
+		await userEvent.hover(byTestId('status'));
+		const { length } = log.changes;
+		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(length + 1);
+	});
+
+	it('starts for a user who presses the button with the mouse over it', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, autoplay: { ...autoplay, defaultPlaying: false } });
+		await atRest();
+		expect(rotates()).toBe(false);
+		await userEvent.click(byTestId('autoplay'));
+		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(1);
+	});
+
+	it('stops when the keyboard focus comes to the slides', async () => {
+		const onPlayingChange = vi.fn();
+		render(CarouselTest, { autoplay: { interval: 60_000, onPlayingChange } });
+		await atRest();
+		byTestId('autoplay').focus();
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(viewport());
+		expect(onPlayingChange.mock.calls).toEqual([[false]]);
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(rotates()).toBe(false);
+	});
+
+	it('waits for the focus to leave when it does not stop', async () => {
+		render(CarouselTest, { autoplay: { interval: 60_000, stopOnInteraction: false } });
+		await atRest();
+		byTestId('autoplay').focus();
+		expect(rotates()).toBe(true);
+		await userEvent.keyboard('{Tab}');
+		await expect.poll(rotates).toBe(false);
+		expect(byTestId('autoplay').hasAttribute('data-playing')).toBe(true);
+		byTestId('outside').focus();
+		await expect.poll(rotates).toBe(true);
+	});
+
+	it.each(['a button', 'a drag', 'a scroll'])('stops after %s', async (way) => {
+		const onPlayingChange = vi.fn();
+		render(CarouselTest, { autoplay: { interval: 60_000, onPlayingChange } });
+		await atRest();
+		if (way === 'a button') byTestId('next').click();
+		else if (way === 'a drag') await release(await dragBy(-200));
+		else viewport().scrollTo({ left: 300, behavior: 'smooth' });
+		await expectAt('s1');
+		expect(onPlayingChange.mock.calls).toEqual([[false]]);
+	});
+
+	it('goes on after the user moves the slides, when the option is off', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, autoplay: { ...autoplay, stopOnInteraction: false } });
+		byTestId('next').click();
+		const { length } = log.changes;
+		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(length + 1);
+	});
+
+	it('waits in a hidden tab', async () => {
+		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await atRest();
+		const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+		document.dispatchEvent(new Event('visibilitychange'));
+		await expect.poll(rotates).toBe(false);
+		hidden.mockRestore();
+		document.dispatchEvent(new Event('visibilitychange'));
+		await expect.poll(rotates).toBe(true);
+	});
+
+	it('follows its prop, and leaves a refused change alone', async () => {
+		const onPlayingChange = vi.fn();
+		const screen = render(CarouselTest, {
+			autoplay: { interval: 60_000, playing: false, onPlayingChange }
+		});
+		await atRest();
+		expect(rotates()).toBe(false);
+		await screen.rerender({ autoplay: { interval: 60_000, playing: true, onPlayingChange } });
+		await expect.poll(rotates).toBe(true);
+		await screen.rerender({ disabled: true });
+		await expect.poll(rotates).toBe(false);
+		expect(current()).toBe('s0');
+	});
+
+	it('goes on when the parent does not accept a slide', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, index: 0, controlledIndex: true, refuse: true, autoplay });
+		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(2);
+		expect(current()).toBe('s0');
+	});
+
+	it('does nothing with one slide, and without a carousel to stop', async () => {
+		render(CarouselTest, { slides: 1, autoplay });
+		await atRest();
+		expect(rotates()).toBe(false);
+	});
+
+	it('does not start, and does not move the slides, for a user who asks for less motion', async () => {
+		const matches = vi.spyOn(window, 'matchMedia').mockImplementation(
+			(query) =>
+				({
+					matches: query.includes('reduce'),
+					addEventListener() {},
+					removeEventListener() {}
+				}) as unknown as MediaQueryList
+		);
+		const log = newLog();
+		render(CarouselTest, { log, autoplay });
+		await atRest();
+		expect(rotates()).toBe(false);
+		await wait(LONG);
+		expect(log.changes).toEqual([]);
+		byTestId('next').click();
+		// At its place in the same task: no movement.
+		expect(viewport().scrollLeft).toBe(300);
+		matches.mockRestore();
+	});
+});

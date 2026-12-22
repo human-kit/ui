@@ -84,6 +84,7 @@ export * from './collapsible/index.js';
 export * from './color-picker/index.js';
 export * from './combobox/index.js';
 export * from './calendar/index.js';
+export * from './carousel/index.js';
 export * from './clock/index.js';
 export * from './datepicker/index.js';
 export * from './daterangepicker/index.js';
