@@ -159,7 +159,11 @@ export async function connect(host) {
 			await wait(900); map = null;
 		},
 		async ime(language) {
-			if (language !== 'en' && !added) { await addKeyboards(); await d.focusEnd(); }
+			if (language !== 'en' && !added) {
+				await addKeyboards();
+				await wait(60000); // Gboard downloads the words of the languages
+				await d.focusEnd();
+			}
 			const seen = [];
 			for (let i = 0; i < 6; i++) {
 				read();
@@ -182,7 +186,7 @@ export async function connect(host) {
 			return { language: /スペース|空白/.test(space) ? 'ja' : /空格/.test(space) ? 'zh' : /space/i.test(space) ? 'en' : '', why };
 		},
 		async candidate() {
-			const other = /设置|剪贴板|翻译|主题|键盘|模式|编辑|菜单|语音|設定|翻訳|手書き/;
+			const other = /手写|设置|剪贴板|翻译|主题|键盘|模式|编辑|菜单|语音|設定|翻訳|手書き/;
 			for (let i = 0; i < 6; i++) {
 				const all = nodes().filter(ime);
 				save('candidates', all);
