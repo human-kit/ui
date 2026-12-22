@@ -64,7 +64,7 @@ The `minValue` and `maxValue` props set the limits for the calendar and for the 
 - The `isDateUnavailable` prop makes specified days unavailable in the input and in the calendar.
 - `DatePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom-start`), `offset`, and `shouldFlip`.
 - `DatePicker.Calendar` accepts the props of `Calendar.Root`. It does not accept the props that the root controls, for example `value`, `selectionMode`, and `disabled`.
-- Put the picker in a `LocaleProvider` to localize the sequence of the segments, the placeholders, and the names in the calendar.
+- Put the picker in a `LocaleProvider` to localize the sequence of the segments, the placeholders, and the names in the calendar. The placeholders of an empty segment have the letters of the language, for example `dd/mm/aaaa` for `es-CO`. A language that has no letters in the package shows `dd`, `mm`, and `yyyy`.
 
 ## Accessibility
 
