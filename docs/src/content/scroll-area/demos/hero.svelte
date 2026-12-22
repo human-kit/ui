@@ -19,7 +19,7 @@
 			{/each}
 		</ul>
 	</ScrollArea.Viewport>
-	<ScrollArea.Scrollbar class="w-2.5 p-0.5 transition-opacity duration-200">
+	<ScrollArea.Scrollbar class="w-2.5 p-0.5 transition-opacity duration-200 pointer-coarse:w-5">
 		<ScrollArea.Thumb
 			class="rounded-full bg-neutral-400 hover:bg-neutral-500 data-[dragging=true]:bg-neutral-600 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:data-[dragging=true]:bg-neutral-400"
 		/>
