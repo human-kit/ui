@@ -29,7 +29,7 @@ describe('symbolPath', () => {
 	});
 
 	it('makes a circle with the radius of the area', () => {
-		expect(symbolPath('circle', Math.PI * 16)).toBe('4,0a4,4 0 1 1 -8,0a4,4 0 1 1 8,0z');
+		expect(symbolPath('circle', Math.PI * 16)).toBe('M4,0a4,4 0 1 1 -8,0a4,4 0 1 1 8,0z');
 	});
 
 	it('puts the center of each shape at 0,0, with no drift from the steps between corners', () => {
@@ -49,16 +49,16 @@ describe('symbolPath', () => {
 		}
 	});
 
-	it('is a shape in the browser after either first command', () => {
+	it('is the same shape in the browser with its center in a different place', () => {
 		const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 		svg.append(path);
 		document.body.append(svg);
 		for (const symbol of SYMBOLS) {
 			const d = symbolPath(symbol, 100);
-			path.setAttribute('d', `M${d}`);
+			path.setAttribute('d', d);
 			const at0 = path.getBBox();
-			path.setAttribute('d', `M10,20m${d}`);
+			path.setAttribute('d', `M10,20m${d.slice(1)}`);
 			const moved = path.getBBox();
 			expect(moved.x - at0.x, symbol).toBeCloseTo(10, 3);
 			expect(moved.y - at0.y, symbol).toBeCloseTo(20, 3);

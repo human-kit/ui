@@ -30,9 +30,9 @@ const POLYGONS: Record<Exclude<ChartSymbol, 'circle'>, number[]> = {
 };
 
 /**
- * A shape as path data after its first command, which gives the place of its center: `M` for 0,0,
- * and `M${x},${y}m` for x,y. All of the shapes with the same `area` have the same area, thus no
- * series looks larger than the others.
+ * The `d` attribute of a shape with its center at 0,0. All of the shapes with the same `area`
+ * have the same area, thus no series looks larger than the others. The commands after the first
+ * `M` are relative: `M${x},${y}m` in place of it puts the center at x,y.
  *
  * A dot that takes its place from a `transform` gets a layer of its own in the browser, and each
  * change of the page then costs time for each dot. Thus the place is in the path.
@@ -41,10 +41,10 @@ export function symbolPath(symbol: ChartSymbol, area: number): string {
 	if (symbol === 'circle') {
 		const r = round(Math.sqrt(area / Math.PI));
 		const half = `a${r},${r} 0 1 1 `;
-		return `${r},0${half}${-2 * r},0${half}${2 * r},0z`;
+		return `M${r},0${half}${-2 * r},0${half}${2 * r},0z`;
 	}
 	const corners = POLYGONS[symbol].map((value) => round(value * Math.sqrt(area)));
 	// Each corner is relative to the one before it, two numbers back.
 	const steps = corners.map((value, i) => round(value - (corners[i - 2] ?? 0)));
-	return steps.map((value, i) => `${i % 2 ? ',' : i ? 'l' : ''}${value}`).join('') + 'z';
+	return steps.map((value, i) => `${i % 2 ? ',' : i ? 'l' : 'M'}${value}`).join('') + 'z';
 }

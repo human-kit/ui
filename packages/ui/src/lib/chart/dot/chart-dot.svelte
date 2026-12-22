@@ -75,7 +75,7 @@
 			: undefined,
 		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]],
 		list: true,
-		symbol: (si) => ({ name: shapeOf(si), d: `M${symbolPath(shapeOf(si), 40)}` })
+		symbol: (si) => ({ name: shapeOf(si), d: symbolPath(shapeOf(si), 40) })
 	});
 	$effect(() => registration.unregister);
 	// In a chart that starts in the browser, the series wait for the margins to settle.
@@ -86,7 +86,7 @@
 		() => groups as ChartSeries[],
 		(si) => {
 			const { x, y } = layouts[si];
-			const d = symbolPath(shapeOf(si), Math.PI * r * r);
+			const d = symbolPath(shapeOf(si), Math.PI * r * r).slice(1);
 			return { tag: 'path', shape: (i) => ({ d: `M${round(x[i])},${round(y[i])}m${d}` }) };
 		}
 	);
