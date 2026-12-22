@@ -13,7 +13,7 @@
 	 */
 	let {
 		index,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		style,
 		onclick,
 		...restProps

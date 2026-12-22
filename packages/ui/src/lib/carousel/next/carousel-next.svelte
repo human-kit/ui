@@ -10,11 +10,7 @@
 	 * It has no effect at the last slide without a loop. It keeps the focus there, thus a
 	 * keyboard user does not lose the place in the page.
 	 */
-	let {
-		element = $bindable<HTMLButtonElement | null>(null),
-		onclick,
-		...restProps
-	}: CarouselNextProps = $props();
+	let { element = $bindable(), onclick, ...restProps }: CarouselNextProps = $props();
 
 	const carousel = useCarouselState('Carousel.Next');
 

@@ -1236,6 +1236,20 @@ export class CarouselState implements CarouselContext {
 
 	#handleScroll = (event: Event) => {
 		if (!this.#track?.count || this.#motion) return;
+		// A new size of the viewport, such as a turn of the phone: the browser moved the offset to
+		// keep the slide that it snapped to, and its scroll event comes before the observer of the
+		// size. The old track cannot read that offset. The layout of the new size starts again at
+		// the current slide.
+		if (this.#resized()) {
+			this.#offset = NaN;
+			// A change that the observer does not report (a padding) still gets its layout.
+			requestAnimationFrame(() =>
+				requestAnimationFrame(() => {
+					if (this.#track && this.#resized()) this.#layout();
+				})
+			);
+			return;
+		}
 		const offset = this.#read();
 		if (this.dragging) {
 			// Firefox scrolls by itself, as for a selection, when the mouse is past the edge.
@@ -1256,6 +1270,15 @@ export class CarouselState implements CarouselContext {
 		this.#pass(event);
 		this.#wait();
 	};
+
+	/** Whether the viewport has a size that the last layout did not measure. */
+	#resized() {
+		const { viewport } = this;
+		const track = this.#track;
+		if (!viewport || !track) return false;
+		const size = this.vertical ? viewport.clientHeight : viewport.clientWidth;
+		return Math.abs(size - track.options.view) >= 1;
+	}
 
 	#handleScrollEnd = () => {
 		if (this.#moving) this.#settle();

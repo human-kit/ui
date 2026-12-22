@@ -21,7 +21,7 @@
 		pauseOnHover = true,
 		stopOnInteraction = true,
 		children,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onclick,
 		...restProps
 	}: CarouselAutoplayProps = $props();
@@ -80,9 +80,11 @@
 	onMount(() => {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false);
 
-		const root = element?.closest<HTMLElement>('[data-carousel-root]');
-		if (dev && element && carousel.viewport) {
-			const order = element.compareDocumentPosition(carousel.viewport);
+		// Read once: without a binding, the prop loses the element when the props change.
+		const button = element;
+		const root = button?.closest<HTMLElement>('[data-carousel-root]');
+		if (dev && button && carousel.viewport) {
+			const order = button.compareDocumentPosition(carousel.viewport);
 			if (order & Node.DOCUMENT_POSITION_PRECEDING) {
 				console.warn(
 					'[Carousel.Autoplay]: Put this button before Carousel.Viewport. ' +
@@ -104,7 +106,7 @@
 		const focus = (event: FocusEvent) => {
 			const target = event.type === 'focusin' ? event.target : event.relatedTarget;
 			const inside = target instanceof HTMLElement && !!root?.contains(target);
-			const keyboard = inside && target !== element && shouldShowFocusVisible(target);
+			const keyboard = inside && target !== button && shouldShowFocusVisible(target);
 			if (keyboard && !insisted && stopOnInteraction) setPlaying(false);
 			focusHeld = keyboard && !insisted;
 			if (!inside) insisted = false;

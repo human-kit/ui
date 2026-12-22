@@ -20,12 +20,15 @@
 		class: className,
 		style,
 		tabindex = 0,
-		element = $bindable<HTMLDivElement | null>(null),
+		element: elementProp = $bindable(),
 		onkeydown,
 		onfocusin,
 		onfocusout,
 		...restProps
 	}: CarouselViewportProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const carousel = useCarouselState('Carousel.Viewport');
 	const options = carousel.options.props;
@@ -41,7 +44,10 @@
 			carousel.viewportVariables +
 			`position:relative;display:flex;flex-direction:${vertical ? 'column' : 'row'};` +
 			`gap:var(--carousel-space);overflow:${overflow};scroll-snap-type:${carousel.snapType};` +
-			`overscroll-behavior-${vertical ? 'y' : 'x'}:contain;overflow-anchor:none;` +
+			// A swipe past the last slide must not go to the page behind the carousel on the same axis
+			// (the back gesture of a browser). A vertical carousel in a page does not keep it: the page
+			// scrolls when the finger starts on the carousel at its first or last slide.
+			`${vertical ? '' : 'overscroll-behavior-x:contain;'}overflow-anchor:none;` +
 			`scrollbar-width:none${options.autoHeight && !vertical ? ';align-items:flex-start' : ''}` +
 			// A loop puts the slides in a different order from the one of the page. Where the browser
 			// knows this property, the keyboard and a screen reader follow what the user sees.
@@ -136,7 +142,7 @@
 	role="group"
 	aria-label={carousel.slidesLabel}
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	tabindex={carousel.disabled ? -1 : tabindex}
 	aria-live={carousel.autoplaying ? 'off' : 'polite'}
 	class={className}
