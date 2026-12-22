@@ -9,8 +9,8 @@
 </script>
 
 <div class="flex w-72 flex-col gap-3 text-sm text-neutral-900 dark:text-white">
-	<Label.Root for="new-password">New password</Label.Root>
-	<Input.Root
+	<Label for="new-password">New password</Label>
+	<Input
 		id="new-password"
 		type="password"
 		autocomplete="new-password"
