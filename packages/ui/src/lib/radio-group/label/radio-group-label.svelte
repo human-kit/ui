@@ -26,12 +26,11 @@
 		) {
 			super(props, OWN_PROPS);
 			this.group = group;
-			untrack(() => {
-				// The first label takes the id that the server gave to the group (see
-				// `RadioGroup.Root`). It registers at setup: a second label then sees that.
-				this.generatedId = group.id && !group.labelledBy ? `${group.id}-label` : generatedId;
-				this.#register();
-			});
+			// The first label takes the id that the server gave to the group (see `RadioGroup.Root`).
+			// It registers at setup: a second label then sees that.
+			const isFirst = untrack(() => !!group.id && !group.labelledBy);
+			this.generatedId = isFirst ? `${group.id}-label` : generatedId;
+			untrack(() => this.#register());
 		}
 
 		get #id() {
