@@ -1,5 +1,5 @@
 import { isRtl } from '../../internal/rtl.js';
-import type { ScrollAreaOrientation, ScrollAreaVisibility } from '../types.js';
+import type { ScrollAreaContext, ScrollAreaOrientation, ScrollAreaVisibility } from '../types.js';
 import { adoptScrollAreaStyles } from './styles.js';
 
 /** An axis is an index: the horizontal one is 0, and the vertical one is 1. */
@@ -23,6 +23,9 @@ export const HOVERED = 1 << 14;
 export const NO_TAB_STOP = 1 << 15;
 
 const BOTH = 3;
+
+/** What can have the focus in a scroller: the keyboard then gets to the content without it. */
+const CONTROLS = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
 const AXES = [0, 1] as const;
 
 /**
@@ -89,7 +92,7 @@ function clamp(value: number, max: number) {
  * the browser runs together with the scroll, also while the main thread is busy. A browser
  * without it gets the same animation, paused, with its time set on each scroll event.
  */
-export class ScrollAreaState {
+export class ScrollAreaState implements ScrollAreaContext {
 	readonly props: RootProps;
 	flags = $state(0);
 	/** The length of the thumb of each axis, in pixels. */
@@ -99,6 +102,9 @@ export class ScrollAreaState {
 
 	viewport: HTMLElement | null = null;
 	#measured = false;
+	/** The scroller of another component: a `tabindex` of this class is on it, or none. */
+	#external = false;
+	#tabStop = false;
 	readonly #bars: [Bar | null, Bar | null] = [null, null];
 	readonly #thumbElements: [HTMLElement | null, HTMLElement | null] = [null, null];
 	readonly #animations: [Animation | null, Animation | null] = [null, null];
@@ -123,6 +129,31 @@ export class ScrollAreaState {
 
 	get orientation(): ScrollAreaOrientation {
 		return this.props.orientation ?? 'vertical';
+	}
+
+	#has(flag: number) {
+		return (this.flags & flag) !== 0;
+	}
+	get hasOverflowX() {
+		return this.#has(OVERFLOW);
+	}
+	get hasOverflowY() {
+		return this.#has(OVERFLOW << 1);
+	}
+	get overflowXStart() {
+		return this.#has(START);
+	}
+	get overflowXEnd() {
+		return this.#has(END);
+	}
+	get overflowYStart() {
+		return this.#has(START << 1);
+	}
+	get overflowYEnd() {
+		return this.#has(END << 1);
+	}
+	get scrolling() {
+		return this.#has(SCROLLING * BOTH);
 	}
 
 	/** The content scrolls along the axis. */
@@ -177,6 +208,7 @@ export class ScrollAreaState {
 		if (!viewport) return;
 
 		adoptScrollAreaStyles(viewport);
+		this.#external = !content;
 		const resize = new ResizeObserver(() => this.measure());
 		resize.observe(viewport);
 		let mutation: MutationObserver | undefined;
@@ -206,6 +238,7 @@ export class ScrollAreaState {
 			mutation?.disconnect();
 			viewport.removeEventListener('scroll', this.#onScroll);
 			if (!content) viewport.removeAttribute('data-scroll-area-viewport');
+			this.#setTabStop(viewport, false);
 			this.#stopPress?.();
 			for (const axis of AXES) this.#cancel(axis);
 			for (const flag in this.#timers) clearTimeout(this.#timers[flag]);
@@ -289,7 +322,25 @@ export class ScrollAreaState {
 		// A viewport that has the focus keeps its tab stop: without it, the focus goes to the body.
 		if (flags & BOTH || viewport === viewport.ownerDocument.activeElement) flags &= ~NO_TAB_STOP;
 		else flags |= NO_TAB_STOP;
+		if (this.#external) this.#setTabStop(viewport, !(flags & NO_TAB_STOP));
 		this.#update(flags);
+	}
+
+	/**
+	 * The tab stop of a scroller that the consumer gave. A component that manages its own focus has
+	 * a role, a `tabindex` or a control: it keeps its keyboard as it is.
+	 */
+	#setTabStop(viewport: HTMLElement, on: boolean) {
+		if (on === this.#tabStop) return;
+		if (on) {
+			const role = viewport.getAttribute('role');
+			if ((role && role !== 'region') || viewport.matches(CONTROLS)) return;
+			if (viewport.querySelector(CONTROLS)) return;
+			viewport.tabIndex = 0;
+		} else {
+			viewport.removeAttribute('tabindex');
+		}
+		this.#tabStop = on;
 	}
 
 	#animate(axis: Axis, travel: number) {

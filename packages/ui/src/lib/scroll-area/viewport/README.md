@@ -10,6 +10,7 @@ Description: The element that scrolls. It is a native scroller with its own scro
 | Prop           | Type                             | Default     | Description                                                                 |
 | -------------- | -------------------------------- | ----------- | --------------------------------------------------------------------------- |
 | `children`     | `Snippet`                        | `undefined` | The content that scrolls.                                                   |
+| `contentClass` | `string`                         | `undefined` | The CSS class names of the element that holds the content, for a layout.    |
 | `class`        | `string`                         | `undefined` | The CSS class names of the element.                                         |
 | `style`        | `string`                         | `undefined` | The inline style of the element.                                            |
 | `element`      | `HTMLDivElement \| null`         | `undefined` | The element. Use `bind:element` to read it.                                 |
@@ -20,10 +21,10 @@ Data attributes:
 - `data-scroll-area-viewport`: always present.
 - `data-has-overflow-x`, `data-has-overflow-y`, `data-overflow-x-start`, `data-overflow-x-end`, `data-overflow-y-start`, `data-overflow-y-end`: the same as on the root.
 
-The content is in a `<div data-scroll-area-content>`, which the component observes. Put a flex or a grid layout on an element of your own in the viewport.
+The content is in a `<div data-scroll-area-content>`, which the component observes. Give a flex or a grid layout to `contentClass`: on the viewport, it applies to that `<div>` and not to your content.
 
 ```svelte
-<ScrollArea.Viewport class="max-h-72" aria-label="Release notes">
-	<div class="grid gap-2 p-4">...</div>
+<ScrollArea.Viewport class="max-h-72" contentClass="grid gap-2 p-4" aria-label="Release notes">
+	...
 </ScrollArea.Viewport>
 ```

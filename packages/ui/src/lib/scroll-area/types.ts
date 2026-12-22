@@ -16,6 +16,24 @@ type DivProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'sty
 	element?: HTMLDivElement | null;
 };
 
+/** The state of the area, from `bind:context` or `getScrollAreaContext`. */
+export type ScrollAreaContext = {
+	/** The content is wider than the viewport. */
+	readonly hasOverflowX: boolean;
+	/** The content is higher than the viewport. */
+	readonly hasOverflowY: boolean;
+	/** There is hidden content before the start edge, in the horizontal direction. */
+	readonly overflowXStart: boolean;
+	/** There is hidden content after the end edge, in the horizontal direction. */
+	readonly overflowXEnd: boolean;
+	/** There is hidden content before the top edge. */
+	readonly overflowYStart: boolean;
+	/** There is hidden content after the bottom edge. */
+	readonly overflowYEnd: boolean;
+	/** The content scrolls now. */
+	readonly scrolling: boolean;
+};
+
 export type ScrollAreaRootProps = DivProps & {
 	/**
 	 * The directions in which the content scrolls. The content does not scroll in the other
@@ -38,9 +56,15 @@ export type ScrollAreaRootProps = DivProps & {
 	hideDelay?: number;
 	/**
 	 * The element that scrolls, in place of `ScrollArea.Viewport`. Give the element of a component
-	 * that scrolls its own content, such as a virtualized `ListBox.Root`.
+	 * that scrolls its own content, such as a virtualized `ListBox.Root`. The element gets a tab
+	 * stop only when it has no role, no `tabindex` and no control in it.
 	 */
 	viewport?: HTMLElement | null;
+	/**
+	 * The state of the area. Use `bind:context` to read which edges have hidden content, such as
+	 * `overflowYEnd`.
+	 */
+	context?: ScrollAreaContext;
 	/** The viewport, the scrollbars and the corner. */
 	children?: Snippet;
 };
@@ -48,6 +72,8 @@ export type ScrollAreaRootProps = DivProps & {
 export type ScrollAreaViewportProps = DivProps & {
 	/** The content that scrolls. */
 	children?: Snippet;
+	/** The CSS class names of the element that holds the content, for a layout or a padding. */
+	contentClass?: string;
 };
 
 export type ScrollAreaScrollbarProps = DivProps & {

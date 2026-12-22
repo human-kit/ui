@@ -21,6 +21,18 @@ describe('ScrollArea.Viewport', () => {
 		expect(viewport.offsetWidth - viewport.clientWidth).toBe(0);
 	});
 
+	it('gives the content element a class, for a layout of its children', async () => {
+		const content = html('<i style="height: 60px">a</i>');
+		const screen = render(ScrollAreaTest, { content, viewportProps: { contentClass: 'stack' } });
+		const wrapper = byTestId('viewport').firstElementChild!;
+		expect(wrapper.className).toBe('stack');
+		expect(byTestId('viewport').hasAttribute('contentclass')).toBe(false);
+		await screen.rerender({ viewportProps: { contentClass: 'other' } });
+		expect(wrapper.className).toBe('other');
+		await screen.rerender({ viewportProps: {} });
+		expect(wrapper.className).toBe('');
+	});
+
 	it('scrolls with the keyboard', async () => {
 		render(ScrollAreaTest, { height: 1000 });
 		await measured();

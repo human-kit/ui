@@ -27,6 +27,8 @@ describe('ScrollArea, hydrated', () => {
 		// The user can scroll before the page hydrates.
 		byTestId('viewport').scrollTop = 60;
 		await frames();
+		// A browser can round the position to a pixel of the screen.
+		const top = byTestId('viewport').scrollTop;
 		const rect = JSON.stringify(byTestId('content').getBoundingClientRect());
 
 		const warn = vi.spyOn(console, 'warn');
@@ -40,7 +42,7 @@ describe('ScrollArea, hydrated', () => {
 		await measured();
 		expect(parts.map((id) => byTestId(id))).toEqual(before);
 		expect(JSON.stringify(byTestId('content').getBoundingClientRect())).toBe(rect);
-		expect(byTestId('viewport').scrollTop).toBe(60);
+		expect(byTestId('viewport').scrollTop).toBe(top);
 		expect(byTestId('root').getAttribute('data-overflow-y-start')).toBe('true');
 		expect(byTestId('root').style.getPropertyValue('--scroll-area-overflow-y-start')).toBe('60px');
 	});

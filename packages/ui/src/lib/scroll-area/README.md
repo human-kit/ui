@@ -26,6 +26,7 @@
 ## Usage guidelines
 
 - Give `ScrollArea.Viewport` a height or a maximum height, as with any element that scrolls.
+- Give a flex or a grid layout to `contentClass` of the viewport: the component puts the content in a `<div>`.
 - Give the scrollbar a thickness: `width` for a vertical one, and `height` for a horizontal one.
 - Set `orientation="both"` and use two scrollbars, each with its own `orientation`, for a content that scrolls in the two directions.
 - Give `viewport` to the root, and no `ScrollArea.Viewport`, when another component scrolls its own content.
@@ -38,6 +39,9 @@
   - `visibility?: 'hover' | 'scroll' | 'auto' | 'always'` (hover)
   - `hideDelay?: number` (600)
   - `viewport?: HTMLElement | null`
+  - `context?: ScrollAreaContext`
+- `ScrollArea.Viewport`
+  - `contentClass?: string`
 - `ScrollArea.Scrollbar`
   - `orientation?: 'vertical' | 'horizontal'`
   - `minThumbSize?: number` (24)
@@ -46,6 +50,8 @@
 
 - The viewport is a native scroller. Assistive technology reads its scroll, and the scrollbars are `aria-hidden`.
 - The viewport is a tab stop while the content overflows, thus the arrow keys, `Page Up`, `Page Down`, `Home` and `End` scroll it. It has no tab stop while the content fits.
+- An element that you give to `viewport` gets the same tab stop, unless it has a role, a `tabindex` or a control in it.
+- With scripting off, the native scrollbar shows, and the other ones do not.
 - With an `aria-label` or an `aria-labelledby`, the viewport is a `role="region"` with that name.
 - A press on a scrollbar does not move the focus.
 - The focus of the viewport is the native focus. Use `:focus-visible` for the ring.

@@ -47,12 +47,13 @@ describe('ScrollArea.Scrollbar', () => {
 		await measured();
 		const viewport = byTestId('viewport');
 		await userEvent.click(byTestId('bar-y'), { position: { x: 5, y: 95 } });
-		await expect.poll(() => Math.round(viewport.scrollTop)).toBe(88);
+		// A page is 87.5px, which each browser rounds in its own way.
+		await expect.poll(() => Math.abs(viewport.scrollTop - 87.5)).toBeLessThan(1);
 
 		viewport.scrollTop = 400;
 		await frames();
 		await userEvent.click(byTestId('bar-y'), { position: { x: 5, y: 2 } });
-		await expect.poll(() => Math.round(viewport.scrollTop)).toBe(313);
+		await expect.poll(() => Math.abs(viewport.scrollTop - 312.5)).toBeLessThan(1);
 	});
 
 	it('repeats while the user holds the press, until the thumb is under the pointer', async () => {
@@ -73,6 +74,8 @@ describe('ScrollArea.Scrollbar', () => {
 		await wait(700);
 		expect(viewport.scrollTop).toBeGreaterThan(top);
 		pointer('pointerup', { x: 5, y: 95 });
+		// The last smooth scroll can still be on its way.
+		await wait(500);
 		const end = viewport.scrollTop;
 		await wait(200);
 		expect(viewport.scrollTop).toBe(end);
@@ -163,9 +166,9 @@ describe('ScrollArea.Scrollbar', () => {
 			return event.defaultPrevented;
 		};
 		expect(wheel({ deltaY: 50 })).toBe(true);
-		expect(byTestId('viewport').scrollTop).toBe(50);
+		expect(Math.abs(byTestId('viewport').scrollTop - 50)).toBeLessThan(1);
 		expect(wheel({ deltaY: 3, deltaMode: 1 })).toBe(true);
-		expect(byTestId('viewport').scrollTop).toBe(98);
+		expect(Math.abs(byTestId('viewport').scrollTop - 98)).toBeLessThan(1);
 		expect(wheel({ deltaY: 50, ctrlKey: true })).toBe(false);
 		expect(wheel({ deltaY: -500 })).toBe(true);
 		expect(wheel({ deltaY: -50 })).toBe(false);

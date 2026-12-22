@@ -1,10 +1,12 @@
 <script lang="ts" module>
+	import type { Snippet } from 'svelte';
 	import { serverDiv } from '../../primitives/server-element.svelte';
 	import { syncedContent } from '../../primitives/synced-content.svelte.js';
 	import { overflowAttributes, ownProps, ScrollAreaPart, type PartProps } from './part.js';
 	import { DRAGGING, HOVERED, SCROLLING, ScrollAreaState } from './state.svelte.js';
+	import { writeNoScriptStyles } from './styles.js';
 
-	const OWN_PROPS = ownProps('orientation', 'visibility', 'hideDelay', 'viewport');
+	const OWN_PROPS = ownProps('orientation', 'visibility', 'hideDelay', 'viewport', 'context');
 
 	class RootPart extends ScrollAreaPart {
 		get style() {
@@ -33,6 +35,12 @@
 			if (event.pointerType !== 'touch') this.area.hover(false);
 		};
 	}
+
+	/** On the server: the root, and in the head the native scrollbar for a page with no script. */
+	function serverRoot(renderer: unknown, part: RootPart) {
+		writeNoScriptStyles(renderer);
+		(serverDiv as unknown as (renderer: unknown, part: RootPart) => void)(renderer, part);
+	}
 </script>
 
 <script lang="ts">
@@ -49,9 +57,9 @@
 	 * the native ones. The root holds the state of the scroll for the parts, and it shows the edges
 	 * with hidden content as data attributes and as CSS variables, for a fade or a shadow.
 	 */
-	// `element` is named only to declare it bindable: `writeBindable` writes the binding, and
-	// Svelte makes no prop signal for it.
-	let { element = $bindable(), ...props }: ScrollAreaRootProps = $props();
+	// `element` and `context` are named only to declare them bindable: `writeBindable` writes the
+	// bindings, and Svelte makes no prop signal for them.
+	let { element = $bindable(), context = $bindable(), ...props }: ScrollAreaRootProps = $props();
 
 	// svelte-ignore state_referenced_locally
 	const own = props.valueOf() as PartProps;
@@ -60,6 +68,7 @@
 		writeBindable(own, 'element', node)
 	);
 	setScrollAreaContext(area);
+	writeBindable(own, 'context', area);
 
 	if (browser) {
 		$effect(() => {
@@ -76,7 +85,7 @@
 		}
 	}
 
-	const render = browser ? clientRoot : serverDiv;
+	const render = browser ? clientRoot : (serverRoot as unknown as Snippet<[RootPart]>);
 </script>
 
 {#snippet clientRoot(part: RootPart)}

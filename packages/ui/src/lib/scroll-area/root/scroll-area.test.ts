@@ -44,6 +44,8 @@ describe('ScrollArea.Root', () => {
 		render(ScrollAreaTest, { height: 5000, visibility: 'auto' });
 		await measured();
 		const viewport = byTestId('viewport');
+		// On a slow machine, the time between two frames can be the end of a scroll.
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		viewport.scrollTop = 1000;
 		await expect.poll(() => byTestId('root').hasAttribute('data-scrolling')).toBe(true);
 		const records: string[] = [];
@@ -56,6 +58,7 @@ describe('ScrollArea.Root', () => {
 			await frames(1);
 		}
 		observer.disconnect();
+		vi.useRealTimers();
 		expect(records).toEqual([]);
 	});
 

@@ -11,4 +11,5 @@ Track ScrollArea work with a single mandatory TODO format.
 - [x] [M][P0][Area: Accessibility][Owner: Unassigned][Target: Done] Make the viewport a tab stop while the content overflows, and hide the scrollbars from assistive technology.
 - [x] [M][P0][Area: Performance][Owner: Unassigned][Target: Done] Move the thumb with a scroll timeline, and write no state while the content scrolls away from its edges.
 - [x] [S][P1][Area: Interaction][Owner: Unassigned][Target: Done] Connect the scrollbars to the scroller of another component with `viewport`.
+- [x] [S][P1][Area: Styling][Owner: Unassigned][Target: Done] Style the content element with `contentClass`, read the edges with `bind:context`, and keep the native scrollbar in a page with no script.
 - [x] [M][P0][Area: Testing][Owner: Unassigned][Target: Done] Add coverage for the visibility, the pointer, the edges, RTL, nested areas, overlays, SSR and hydration.

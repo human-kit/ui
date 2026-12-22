@@ -23,3 +23,25 @@ export function adoptScrollAreaStyles(element: Element) {
 	sheet.replaceSync(RULES);
 	root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
 }
+
+// The server hides the native scrollbar with an inline style, thus hydration moves nothing. With
+// scripting off, nothing draws the other scrollbar: the native one comes back.
+const NO_SCRIPT =
+	'<noscript><style>[data-scroll-area-viewport]{scrollbar-width:auto!important}' +
+	'[data-scroll-area-scrollbar],[data-scroll-area-corner]{display:none!important}</style></noscript>';
+
+type ServerRenderer = { global?: object; head?: (write: (head: ServerHead) => void) => void };
+type ServerHead = { push: (html: string) => void };
+
+const written = new WeakSet<object>();
+
+/**
+ * Writes the rules in the head of the page, one time for each render. It calls the renderer that a
+ * server snippet gets: a `<svelte:head>` would also be work for each area in the browser.
+ */
+export function writeNoScriptStyles(renderer: unknown) {
+	const { global } = renderer as ServerRenderer;
+	if (!global || written.has(global)) return;
+	written.add(global);
+	(renderer as ServerRenderer).head?.((head) => head.push(NO_SCRIPT));
+}

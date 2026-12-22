@@ -5,7 +5,7 @@
 	import { overflowAttributes, ownProps, ScrollAreaPart } from '../root/part.js';
 	import { NO_TAB_STOP, type Axis } from '../root/state.svelte.js';
 
-	const OWN_PROPS = ownProps('tabindex', 'role');
+	const OWN_PROPS = ownProps('tabindex', 'role', 'contentClass');
 
 	class ViewportPart extends ScrollAreaPart {
 		get style() {
@@ -42,7 +42,11 @@
 		override get sync(): undefined {
 			void super.sync;
 			const content = this.element?.firstElementChild as HTMLElement | undefined;
-			if (content) content.style.cssText = this.contentStyle;
+			if (content) {
+				content.style.cssText = this.contentStyle;
+				const className = (this.props.contentClass as string | undefined) ?? '';
+				if (content.className !== className) content.className = className;
+			}
 			return undefined;
 		}
 	}
@@ -93,7 +97,11 @@
 
 {#snippet serverViewport(part: ViewportPart)}
 	<div {...serverAttributes(part)}>
-		<div data-scroll-area-content="true" style={part.contentStyle || undefined}>
+		<div
+			class={part.props.contentClass as string | undefined}
+			data-scroll-area-content="true"
+			style={part.contentStyle || undefined}
+		>
 			{@render (part.content as Snippet | undefined)?.()}
 		</div>
 	</div>

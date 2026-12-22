@@ -17,7 +17,8 @@ export type ScrollAreaViewportProps = ComponentProps<typeof ScrollAreaViewportCo
 export type ScrollAreaScrollbarProps = ComponentProps<typeof ScrollAreaScrollbarComponent>;
 export type ScrollAreaThumbProps = ComponentProps<typeof ScrollAreaThumbComponent>;
 export type ScrollAreaCornerProps = ComponentProps<typeof ScrollAreaCornerComponent>;
-export type { ScrollAreaOrientation, ScrollAreaVisibility } from './types.js';
+export { getScrollAreaContext } from './root/context.js';
+export type { ScrollAreaContext, ScrollAreaOrientation, ScrollAreaVisibility } from './types.js';
 
 import * as ScrollAreaParts from './index.parts.js';
 export default ScrollAreaParts;

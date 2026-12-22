@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
 import { byTestId, frames, measured, thumbOffset } from '../../test-utils/scroll-area.js';
+import ExternalTest from './scroll-area-external-test.svelte';
 import NestedTest from './scroll-area-nested-test.svelte';
 import ReversedTest from './scroll-area-reversed-test.svelte';
 import OverlaysTest from './scroll-area-overlays-test.svelte';
@@ -55,9 +56,52 @@ describe('ScrollArea with the scroller of another component', () => {
 		await measured();
 		await screen.rerender({ attached: false });
 		expect(byTestId('viewport').hasAttribute('data-scroll-area-viewport')).toBe(false);
-		expect(getComputedStyle(byTestId('viewport')).scrollbarWidth).toBe('auto');
+		// The Firefox of the tests has no native scrollbars: each element says `none`.
+		expect(getComputedStyle(byTestId('viewport')).scrollbarWidth).toBe(
+			getComputedStyle(document.body).scrollbarWidth
+		);
 		await screen.rerender({ attached: true });
 		await expect.poll(() => byTestId('thumb-y').getAnimations().length).toBe(1);
+	});
+});
+
+describe('ScrollArea with a plain scroller of the consumer', () => {
+	const tabindex = () => byTestId('viewport').getAttribute('tabindex');
+
+	it('makes it a tab stop while the content overflows, as ScrollArea.Viewport is', async () => {
+		const screen = render(ExternalTest);
+		await measured();
+		expect(tabindex()).toBe('0');
+		expect(await axeViolations()).toBe('');
+		await screen.rerender({ height: 50 });
+		await expect.poll(tabindex).toBe(null);
+		await screen.rerender({ height: 400 });
+		await expect.poll(tabindex).toBe('0');
+		await screen.rerender({ attached: false });
+		expect(tabindex()).toBe(null);
+	});
+
+	it.each([
+		{ role: 'listbox', expected: null },
+		{ tabindex: -1, expected: '-1' },
+		{ control: true, expected: null }
+	])('leaves the keyboard of a component as it is: %o', async ({ expected, ...props }) => {
+		const screen = render(ExternalTest, props);
+		await measured();
+		await frames();
+		expect(tabindex()).toBe(expected);
+		await screen.rerender({ attached: false });
+		expect(tabindex()).toBe(expected);
+	});
+
+	it('gives the edges with hidden content to bind:context', async () => {
+		render(ExternalTest);
+		const text = () => byTestId('context').textContent?.trim().replace(/\s+/g, ' ');
+		await expect.poll(text).toBe('true false true false');
+		byTestId('viewport').scrollTop = 50;
+		await expect.poll(text).toBe('true true true false');
+		byTestId('viewport').scrollTop = 300;
+		await expect.poll(text).toBe('true true false false');
 	});
 });
 
@@ -132,8 +176,10 @@ describe('ScrollArea in an overlay', () => {
 		render(OverlaysTest);
 		await measured();
 		expect(wheel(byTestId('viewport'), 20).defaultPrevented).toBe(false);
+		// WebKit also scrolls for the wheel event of a script.
+		const top = byTestId('viewport').scrollTop;
 		wheel(byTestId('bar-y'), 50);
-		expect(byTestId('viewport').scrollTop).toBe(50);
+		expect(Math.abs(byTestId('viewport').scrollTop - top - 50)).toBeLessThan(1);
 		await userEvent.hover(byTestId('viewport'));
 		await userEvent.click(byTestId('bar-y'), { position: { x: 5, y: 97 } });
 		await expect.poll(() => byTestId('viewport').scrollTop).toBeGreaterThan(130);

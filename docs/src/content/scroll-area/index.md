@@ -70,6 +70,25 @@ The root and the viewport show `data-overflow-y-start` and `data-overflow-y-end`
 
 The root also gives the distance to each edge in a CSS variable, such as `--scroll-area-overflow-y-start`. The first example uses the variables for a fade that grows with the scroll. The value goes from `0px` to `100px`. A longer distance does not change a fade, thus the browser does no work in the middle of a long content.
 
+To read the edges in a script, use `bind:context` on the root. It has `hasOverflowX`, `hasOverflowY`, `overflowXStart`, `overflowXEnd`, `overflowYStart`, `overflowYEnd` and `scrolling`, and each one is reactive. In a component in the area, `getScrollAreaContext()` returns the same object.
+
+```svelte
+<script>
+	let area = $state.raw();
+</script>
+
+<ScrollArea.Root bind:context={area}>...</ScrollArea.Root>
+<button disabled={area?.overflowYEnd}>Accept the terms</button>
+```
+
+## Layout of the content
+
+The component puts the content in a `<div>` that it observes. A `flex`, a `gap` or a `grid` on the viewport thus applies to that element, and not to your content. Give the class to `contentClass`:
+
+```svelte
+<ScrollArea.Viewport class="max-h-72" contentClass="flex flex-col gap-2 p-4">...</ScrollArea.Viewport>
+```
+
 ## The scroller of another component
 
 Some components scroll their own content, such as a virtualized `ListBox`. Give that element to `viewport`, and do not use `ScrollArea.Viewport`.
@@ -77,6 +96,12 @@ Some components scroll their own content, such as a virtualized `ListBox`. Give 
 <Demo source={listSource}><List /></Demo>
 
 The component hides the native scrollbar of that element after the page loads. When the server renders the element, set `scrollbar-width: none` in your CSS too. The native scrollbar then does not show before that.
+
+A plain element gets a tab stop while its content is longer than it is, as `ScrollArea.Viewport` does. An element with a role other than `region`, with a `tabindex` or with a control in it keeps its keyboard as it is.
+
+## A page with no script
+
+Without scripting, nothing draws the scrollbars. The server then writes a rule in a `<noscript>` in the head of the page: the native scrollbar shows, and the other ones do not. With scripting, the rule does nothing, and the page does not move when it hydrates.
 
 ## Pointer and touch
 
@@ -92,7 +117,7 @@ The viewport is a tab stop while the content is longer than the area. `ArrowUp`,
 
 ## Usage guidelines
 
-- Put a flex or a grid layout on an element of your own in the viewport. The component puts the content in a `<div>` that it observes.
+- Give a flex or a grid layout to `contentClass`, and not to `class`.
 - Use `minThumbSize` on the scrollbar for the shortest length of the thumb. The default is 24 pixels.
 - Style the thumb with `transform` if you need it. The component moves the thumb with the `translate` property.
 - Put a sticky header in the viewport, as in any scroller.

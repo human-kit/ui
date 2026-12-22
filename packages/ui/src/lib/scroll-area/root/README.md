@@ -13,11 +13,16 @@ Description: The area. It holds the state of the scroll for the parts, and it sh
 | `visibility`   | `'hover' \| 'scroll' \| 'auto' \| 'always'` | `'hover'`    | When the scrollbars show.                                                            |
 | `hideDelay`    | `number`                                    | `600`        | The time that a scrollbar stays after the last scroll or the hover, in milliseconds. |
 | `viewport`     | `HTMLElement \| null`                       | `undefined`  | The element that scrolls, in place of `ScrollArea.Viewport`.                         |
+| `context`      | `ScrollAreaContext`                         | `undefined`  | The edges with hidden content. Use `bind:context` to read them.                      |
 | `children`     | `Snippet`                                   | `undefined`  | The viewport, the scrollbars and the corner.                                         |
 | `class`        | `string`                                    | `undefined`  | The CSS class names of the element.                                                  |
 | `style`        | `string`                                    | `undefined`  | The inline style of the element.                                                     |
 | `element`      | `HTMLDivElement \| null`                    | `undefined`  | The element. Use `bind:element` to read it.                                          |
 | `...restProps` | `HTMLAttributes<HTMLDivElement>`            | `-`          | Other attributes go to the `<div>`.                                                  |
+
+`ScrollAreaContext` has `hasOverflowX`, `hasOverflowY`, `overflowXStart`, `overflowXEnd`, `overflowYStart`, `overflowYEnd` and `scrolling`. `getScrollAreaContext()` returns it in a component in the area.
+
+An element that you give to `viewport` gets a tab stop while its content overflows. An element with a role other than `region`, with a `tabindex` or with a control in it keeps its keyboard as it is.
 
 Data attributes:
 

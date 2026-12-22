@@ -52,7 +52,14 @@
 					"type": "HTMLElement | null",
 					"required": false,
 					"default": null,
-					"description": "The element that scrolls, in place of `ScrollArea.Viewport`. Give the element of a component\nthat scrolls its own content, such as a virtualized `ListBox.Root`."
+					"description": "The element that scrolls, in place of `ScrollArea.Viewport`. Give the element of a component\nthat scrolls its own content, such as a virtualized `ListBox.Root`. The element gets a tab\nstop only when it has no role, no `tabindex` and no control in it."
+				},
+				{
+					"name": "context",
+					"type": "ScrollAreaContext",
+					"required": false,
+					"default": null,
+					"description": "The state of the area. Use `bind:context` to read which edges have hidden content, such as\n`overflowYEnd`."
 				},
 				{
 					"name": "children",
@@ -140,6 +147,13 @@
 					"required": false,
 					"default": null,
 					"description": "The content that scrolls."
+				},
+				{
+					"name": "contentClass",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element that holds the content, for a layout or a padding."
 				}
 			],
 			"dataAttributes": [
