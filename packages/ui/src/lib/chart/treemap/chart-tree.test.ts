@@ -89,7 +89,135 @@ describe('Chart.Sunburst geometry', () => {
 	});
 });
 
-describe.each(['treemap', 'sunburst'] as const)('a %s', (shape) => {
+describe('Chart.Icicle geometry', () => {
+	it('has one row for each level, and the children below their parent', () => {
+		render(TreeTest, { shape: 'icicle', mark: { padding: 0 } });
+		expect(shapes()).toEqual([
+			'M0,0h200v100h-200Z',
+			'M0,100h120v100h-120Z',
+			'M120,100h80v100h-80Z',
+			'M200,0h200v100h-200Z',
+			'M200,100h200v100h-200Z'
+		]);
+	});
+
+	it('goes from left to right when it is horizontal, with a space between the tiles', () => {
+		render(TreeTest, { shape: 'icicle', mark: { padding: 4, orientation: 'horizontal' } });
+		expect(shapes().slice(0, 2)).toEqual(['M2,2h196v96h-196Z', 'M202,2h196v56h-196Z']);
+		expect(document.querySelector('[data-mark]')!.getAttribute('data-orientation')).toBe(
+			'horizontal'
+		);
+	});
+});
+
+describe('Chart.Pack geometry', () => {
+	/** The center and the radius of each circle. */
+	const circles = () =>
+		shapes().map((d) => {
+			const [, x, y, r] = d.match(/^M([-\d.]+),([-\d.]+)a([\d.]+)/)!.map(Number);
+			return { x: x + r, y, r };
+		});
+
+	it('has an area in proportion to the value, and the children in their parent', () => {
+		render(TreeTest, { shape: 'pack' });
+		const [europe, france, spain, , japan] = circles();
+		expect((france.r / spain.r) ** 2).toBeCloseTo(30 / 20, 1);
+		expect((japan.r / spain.r) ** 2).toBeCloseTo(50 / 20, 1);
+		for (const child of [france, spain]) {
+			const away = Math.hypot(child.x - europe.x, child.y - europe.y);
+			expect(away + child.r).toBeLessThan(europe.r);
+		}
+	});
+
+	it('writes the name of a node without children when it fits', async () => {
+		render(TreeTest, { shape: 'pack' });
+		await tick();
+		expect(visible()).toEqual(['France', 'Spain', 'Japan']);
+	});
+});
+
+describe('Chart.Tree geometry', () => {
+	/** The center of each node. */
+	const spots = () =>
+		points().map((p) => {
+			const [, x, y, r] = p
+				.getAttribute('d')!
+				.match(/^M([-\d.]+),([-\d.]+)a([\d.]+)/)!
+				.map(Number);
+			return [x + r, y];
+		});
+
+	it('puts the children side by side, and a parent in the middle of them', () => {
+		render(TreeTest, { shape: 'tree', mark: { labels: false, r: 3 } });
+		// Three nodes without children in 200 pixels. The two levels are at the edges of the plot.
+		expect(spots().map(([x]) => x)).toEqual([5, 395, 395, 5, 395]);
+		const third = 200 / 3;
+		[third, third / 2, third * 1.5, third * 2.5, third * 2.5].forEach((y, i) =>
+			expect(spots()[i][1]).toBeCloseTo(y, 1)
+		);
+		expect(document.querySelectorAll('[data-tree-links] path')).toHaveLength(2);
+	});
+
+	it('goes down when it is vertical', () => {
+		render(TreeTest, {
+			shape: 'tree',
+			mark: { labels: false, r: 3, orientation: 'vertical' }
+		});
+		expect(spots().map(([, y]) => y)).toEqual([5, 195, 195, 5, 195]);
+	});
+
+	it('needs no values: then it has only names, in the order of the data', () => {
+		render(TreeTest, { shape: 'tree', mark: { value: undefined } });
+		expect(names()).toEqual([
+			'Europe',
+			'Europe / France',
+			'Europe / Spain',
+			'Asia',
+			'Asia / Japan'
+		]);
+		expect(table()[1]).toEqual(['Europe']);
+		const data = [
+			{ id: 'boss' },
+			{ id: 'one', up: 'boss' },
+			{ id: 'two', up: 'boss' },
+			{ id: 'three', up: 'two' },
+			{ id: 'four', up: 'two' }
+		];
+		render(TreeTest, { shape: 'tree', data, mark: { value: undefined } });
+		expect(names().slice(5)).toEqual([
+			'boss',
+			'boss / one',
+			'boss / two',
+			'boss / two / three',
+			'boss / two / four'
+		]);
+	});
+
+	it.each(['horizontal', 'vertical'] as const)('keeps the %s labels in the plot', (orientation) => {
+		render(TreeTest, { shape: 'tree', mark: { orientation } });
+		const plot = document.querySelector('svg')!.getBoundingClientRect();
+		const shown = [...document.querySelectorAll('[data-tree-labels] text:not([visibility])')];
+		expect(shown).toHaveLength(5);
+		for (const label of shown) {
+			const box = label.getBoundingClientRect();
+			expect(box.left).toBeGreaterThanOrEqual(plot.left);
+			expect(box.right).toBeLessThanOrEqual(plot.right);
+			expect(box.top).toBeGreaterThanOrEqual(plot.top - 1);
+			expect(box.bottom).toBeLessThanOrEqual(plot.bottom + 1);
+		}
+	});
+});
+
+/** A position on the node of France. */
+const FRANCE = {
+	treemap: { x: 100, y: 60 },
+	sunburst: { x: 280, y: 90 },
+	icicle: { x: 60, y: 150 },
+	pack: undefined,
+	tree: undefined
+};
+
+describe.each(['treemap', 'sunburst', 'icicle', 'pack', 'tree'] as const)('a %s', (shape) => {
 	it('has the path, the value and the share in each name', () => {
 		render(TreeTest, { shape });
 		expect(names()).toEqual(NAMES);
@@ -127,14 +255,18 @@ describe.each(['treemap', 'sunburst'] as const)('a %s', (shape) => {
 		await userEvent.keyboard('{Enter}');
 		expect(points()[4].getAttribute('aria-current')).toBe('true');
 		await userEvent.keyboard('{Tab}');
-		expect(points().includes(document.activeElement as SVGPathElement)).toBe(false);
+		expect(document.activeElement!.textContent).toBe('After');
 	});
 
 	it('shows the deepest node under the pointer in the tooltip', async () => {
 		render(TreeTest, { shape });
-		// In the ring of the children at the right for the sunburst, and in France for the treemap.
-		const position = shape === 'treemap' ? { x: 100, y: 60 } : { x: 280, y: 90 };
-		await userEvent.hover(document.querySelector('svg')!, { position });
+		const svg = document.querySelector('svg')!;
+		const [box, plot] = [points()[1], svg].map((element) => element.getBoundingClientRect());
+		const position = FRANCE[shape] ?? {
+			x: box.left + box.width / 2 - plot.left,
+			y: box.top + box.height / 2 - plot.top
+		};
+		await userEvent.hover(svg, { position });
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['Europe / France']);
 		expect(texts('[data-tooltip-value]')).toEqual(['30', '30%']);
 	});

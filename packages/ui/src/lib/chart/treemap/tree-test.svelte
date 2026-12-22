@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Chart from '../index.parts.js';
-	import type { ChartSunburstProps, ChartTreemapProps } from '../types.js';
+	import type { Component } from 'svelte';
 
 	type Row = { id: string; up?: string | null; name?: string; sales?: number | null };
 
@@ -20,11 +20,21 @@
 		mark = {}
 	}: {
 		data?: Row[];
-		shape?: 'treemap' | 'sunburst';
+		shape?: 'treemap' | 'sunburst' | 'icicle' | 'pack' | 'tree';
 		width?: number;
 		height?: number;
-		mark?: Partial<ChartTreemapProps<Row> & ChartSunburstProps<Row>>;
+		mark?: Record<string, unknown>;
 	} = $props();
+
+	const MARKS = {
+		treemap: Chart.Treemap,
+		sunburst: Chart.Sunburst,
+		icicle: Chart.Icicle,
+		pack: Chart.Pack,
+		tree: Chart.Tree
+	};
+	// The props of these marks have no common type.
+	const Mark = $derived(MARKS[shape] as unknown as Component<Record<string, unknown>>);
 
 	const common = $derived({
 		data,
@@ -45,13 +55,11 @@
 	aria-label="Sales"
 >
 	<Chart.Plot>
-		{#if shape === 'treemap'}
-			<Chart.Treemap {...common} {...mark} />
-		{:else}
-			<Chart.Sunburst {...common} {...mark} />
-		{/if}
+		<Mark {...common} {...mark} />
 	</Chart.Plot>
 	<Chart.Legend />
 	<Chart.Tooltip />
 	<Chart.DataTable />
 </Chart.Root>
+<!-- With nothing after the chart, a browser can put the focus on the chart again. -->
+<button>After</button>

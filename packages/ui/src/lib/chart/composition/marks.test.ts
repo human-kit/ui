@@ -47,7 +47,9 @@ describe.each(MARKS)('the %s mark', (mark) => {
 		await expect.poll(() => chart(mark).querySelector('svg')!.getAttribute('width')).toBe('120');
 		await tick();
 		expect(markup()).not.toEqual(before);
-		expect(names()).toEqual(labels);
+		// The hexagons and the grid of the contours have a size in pixels, thus a different width gives
+		// different groups of rows.
+		if (mark !== 'hexbin' && mark !== 'contour') expect(names()).toEqual(labels);
 		expect(broken()).toEqual([]);
 		const box = bounds(chart(mark));
 		// The hit area of a point can go one pixel out of the plot, but not out of the margin.
@@ -62,26 +64,33 @@ describe.each(MARKS)('the %s mark', (mark) => {
 });
 
 describe('a reversed domain', () => {
-	it.each(['span', 'interval', 'candlestick', 'box', 'violin', 'bubble'] as const)(
-		'mirrors the geometry of the %s mark',
-		async (mark) => {
-			const first = render(MarksTest, { marks: [mark], width: 400 });
-			await frame();
-			const before = points().map((p) => p.getBoundingClientRect());
-			const top = chart(mark).querySelector('svg')!.getBoundingClientRect().top;
-			first.unmount();
-			render(MarksTest, { marks: [mark], width: 400, reversed: true });
-			await frame();
-			expect(broken()).toEqual([]);
-			const svg = chart(mark).querySelector('svg')!.getBoundingClientRect();
-			points().forEach((p, i) => {
-				const box = p.getBoundingClientRect();
-				// The plot has a margin of 10 at the top and the bottom of 200 pixels.
-				expect(box.top - svg.top).toBeCloseTo(200 - (before[i].bottom - top), 0);
-				expect(box.height).toBeCloseTo(before[i].height, 0);
-			});
-		}
-	);
+	it.each([
+		'span',
+		'interval',
+		'candlestick',
+		'box',
+		'violin',
+		'bubble',
+		'lollipop',
+		'stream',
+		'beeswarm'
+	] as const)('mirrors the geometry of the %s mark', async (mark) => {
+		const first = render(MarksTest, { marks: [mark], width: 400 });
+		await frame();
+		const before = points().map((p) => p.getBoundingClientRect());
+		const top = chart(mark).querySelector('svg')!.getBoundingClientRect().top;
+		first.unmount();
+		render(MarksTest, { marks: [mark], width: 400, reversed: true });
+		await frame();
+		expect(broken()).toEqual([]);
+		const svg = chart(mark).querySelector('svg')!.getBoundingClientRect();
+		points().forEach((p, i) => {
+			const box = p.getBoundingClientRect();
+			// The plot has a margin of 10 at the top and the bottom of 200 pixels.
+			expect(box.top - svg.top).toBeCloseTo(200 - (before[i].bottom - top), 0);
+			expect(box.height).toBeCloseTo(before[i].height, 0);
+		});
+	});
 });
 
 describe('all of the marks on one page', () => {
@@ -100,28 +109,37 @@ describe('all of the marks on one page', () => {
 			expect(chart(mark).contains(document.activeElement), mark).toBe(true);
 			await userEvent.keyboard('{ArrowRight}{ArrowDown}{End}{Home}');
 			expect(chart(mark).contains(document.activeElement), mark).toBe(true);
-			expect(texts('[data-tooltip-key]')).toHaveLength(1);
+			// The pointer can be on a different chart, and that chart then has its own tooltip.
+			expect(chart(mark).querySelectorAll('[data-tooltip-key]'), mark).toHaveLength(1);
 		}
 	});
 });
 
 describe('a series that the user hides', () => {
-	it.each(['span', 'interval', 'box', 'bubble', 'radar'] as const)(
-		'leaves the points, the legend and the table of the %s mark',
-		async (mark) => {
-			const screen = render(MarksTest, { marks: [mark], width: 400 });
-			const before = points().length;
-			expect(texts('[data-legend-item]')).toEqual(['one', 'two']);
-			await userEvent.keyboard('{Tab}{End}');
-			await screen.rerender({ hidden: ['two'] });
-			expect(points()).toHaveLength(before / 2);
-			expect(names().join()).not.toContain('two');
-			expect(table().flat()).not.toContain('two');
-			expect(points().filter((p) => p.getAttribute('tabindex') === '0')).toHaveLength(1);
-			await screen.rerender({ hidden: [] });
-			expect(points()).toHaveLength(before);
-			expect(texts('[data-legend-item]')).toEqual(['one', 'two']);
-			expect(broken()).toEqual([]);
-		}
-	);
+	it.each([
+		'span',
+		'interval',
+		'box',
+		'bubble',
+		'radar',
+		'lollipop',
+		'polar-area',
+		'stream',
+		'mosaic',
+		'beeswarm'
+	] as const)('leaves the points, the legend and the table of the %s mark', async (mark) => {
+		const screen = render(MarksTest, { marks: [mark], width: 400 });
+		const before = points().length;
+		expect(texts('[data-legend-item]')).toEqual(['one', 'two']);
+		await userEvent.keyboard('{Tab}{End}');
+		await screen.rerender({ hidden: ['two'] });
+		expect(points()).toHaveLength(before / 2);
+		expect(names().join()).not.toContain('two');
+		expect(table().flat()).not.toContain('two');
+		expect(points().filter((p) => p.getAttribute('tabindex') === '0')).toHaveLength(1);
+		await screen.rerender({ hidden: [] });
+		expect(points()).toHaveLength(before);
+		expect(texts('[data-legend-item]')).toEqual(['one', 'two']);
+		expect(broken()).toEqual([]);
+	});
 });

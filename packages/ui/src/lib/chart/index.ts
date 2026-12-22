@@ -27,6 +27,19 @@ export { default as ChartFunnel } from './funnel/chart-funnel.svelte';
 export { default as ChartBubble } from './bubble/chart-bubble.svelte';
 export { default as ChartSankey } from './sankey/chart-sankey.svelte';
 export { default as ChartChord } from './chord/chart-chord.svelte';
+export { default as ChartBeeswarm } from './beeswarm/chart-beeswarm.svelte';
+export { default as ChartTree } from './tree/chart-tree.svelte';
+export { default as ChartPack } from './pack/chart-pack.svelte';
+export { default as ChartIcicle } from './icicle/chart-icicle.svelte';
+export { default as ChartGeo } from './geo/chart-geo.svelte';
+export { default as ChartParallel } from './parallel/chart-parallel.svelte';
+export { default as ChartMosaic } from './mosaic/chart-mosaic.svelte';
+export { default as ChartWaffle } from './waffle/chart-waffle.svelte';
+export { default as ChartStream } from './stream/chart-stream.svelte';
+export { default as ChartPolarArea } from './polar-area/chart-polar-area.svelte';
+export { default as ChartContour } from './contour/chart-contour.svelte';
+export { default as ChartHexbin } from './hexbin/chart-hexbin.svelte';
+export { default as ChartLollipop } from './lollipop/chart-lollipop.svelte';
 export { default as ChartViolin } from './violin/chart-violin.svelte';
 export { default as ChartColorLegend } from './color-legend/chart-color-legend.svelte';
 
@@ -48,9 +61,26 @@ export type {
 	ChartSankeyProps,
 	ChartChordNode,
 	ChartChordProps,
+	ChartBeeswarmProps,
+	ChartTreeProps,
+	ChartPackProps,
+	ChartIcicleProps,
+	ChartGeoFeature,
+	ChartGeoGeometry,
+	Projection,
+	ChartGeoProps,
+	ChartParallelDimension,
+	ChartParallelProps,
+	ChartMosaicProps,
+	ChartWaffleProps,
+	ChartStreamProps,
+	ChartPolarAreaProps,
+	ChartContourProps,
+	ChartHexbinProps,
+	ChartLollipopProps,
 	ChartSunburstProps,
 	ChartTreemapProps,
-	ChartTreeProps,
+	ChartHierarchyProps,
 	ChartViolinLabels,
 	ChartViolinProps,
 	ChartSpanProps,

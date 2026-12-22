@@ -13,13 +13,27 @@
 		'treemap',
 		'sunburst',
 		'sankey',
-		'chord'
+		'chord',
+		'lollipop',
+		'hexbin',
+		'contour',
+		'polar-area',
+		'stream',
+		'waffle',
+		'mosaic',
+		'parallel',
+		'geo',
+		'icicle',
+		'pack',
+		'tree',
+		'beeswarm'
 	] as const;
 	export type MarkName = (typeof MARKS)[number];
 </script>
 
 <script lang="ts">
 	import * as Chart from '../index.parts.js';
+	import { projectionMercator } from '../projections/mercator.js';
 	import { scaleBand } from '../scales/band.js';
 	import { scaleLinear } from '../scales/linear.js';
 
@@ -57,6 +71,21 @@
 		{ id: 'a2', up: 'a', v: 2 },
 		{ id: 'b', up: '', v: 4 }
 	];
+	const regions = [0, 1, 2].map((i) => ({
+		id: `r${i}`,
+		properties: { v: i * 10 },
+		geometry: {
+			type: 'Polygon',
+			coordinates: [
+				[
+					[i, 0],
+					[i + 1, 0],
+					[i, 1],
+					[i, 0]
+				]
+			]
+		}
+	}));
 	const links = [
 		{ a: 'x', b: 'y', v: 3 },
 		{ a: 'x', b: 'z', v: 2 }
@@ -65,11 +94,21 @@
 	const yScale = (mark: MarkName) =>
 		mark === 'cell'
 			? { type: scaleBand }
-			: { type: scaleLinear, domain: (reversed ? [40, 0] : [0, 40]) as [number, number] };
+			: {
+					type: scaleLinear,
+					// The layers of a stream are around zero.
+					domain: (mark === 'stream'
+						? [reversed ? 60 : -60, reversed ? -60 : 60]
+						: reversed
+							? [40, 0]
+							: [0, 40]) as [number, number]
+				};
 	const xScale = (mark: MarkName) =>
-		mark === 'bubble'
-			? { domain: (reversed ? [4, -1] : [-1, 4]) as [number, number] }
-			: { type: scaleBand };
+		mark === 'hexbin' || mark === 'contour'
+			? { domain: [0, 40] as [number, number] }
+			: mark === 'bubble'
+				? { domain: (reversed ? [4, -1] : [-1, 4]) as [number, number] }
+				: { type: scaleBand };
 </script>
 
 <div style="width: {width}px" {dir}>
@@ -116,6 +155,43 @@
 					<Chart.Sunburst data={nodes} key="id" parent="up" value="v" {labels} />
 				{:else if mark === 'chord'}
 					<Chart.Chord data={links} source="a" target="b" value="v" {labels} />
+				{:else if mark === 'lollipop'}
+					<Chart.Lollipop />
+				{:else if mark === 'hexbin'}
+					<Chart.Hexbin data={rows} x="v" y="low" r={8} />
+				{:else if mark === 'contour'}
+					<Chart.Contour data={rows} x="v" y="low" />
+				{:else if mark === 'polar-area'}
+					<Chart.PolarArea data={rows} {labels} />
+				{:else if mark === 'stream'}
+					<Chart.Stream data={rows} />
+				{:else if mark === 'waffle'}
+					<Chart.Waffle data={single} />
+				{:else if mark === 'mosaic'}
+					<Chart.Mosaic data={rows} {labels} />
+				{:else if mark === 'parallel'}
+					<Chart.Parallel
+						data={rows}
+						dimensions={[
+							{ value: 'v', label: 'Value' },
+							{ value: 'low', label: 'Low' },
+							{ value: 'high', label: 'High' }
+						]}
+					/>
+				{:else if mark === 'geo'}
+					<Chart.Geo
+						features={regions}
+						projection={projectionMercator}
+						value={(region) => region.properties.v}
+					/>
+				{:else if mark === 'icicle'}
+					<Chart.Icicle data={nodes} key="id" parent="up" value="v" {labels} />
+				{:else if mark === 'pack'}
+					<Chart.Pack data={nodes} key="id" parent="up" value="v" {labels} />
+				{:else if mark === 'tree'}
+					<Chart.Tree data={nodes} key="id" parent="up" value="v" {labels} />
+				{:else if mark === 'beeswarm'}
+					<Chart.Beeswarm data={rows} />
 				{:else}
 					<Chart.Sankey data={links} source="a" target="b" value="v" {labels} />
 				{/if}

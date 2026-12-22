@@ -17,6 +17,20 @@ import type {
 	ChartRadarProps,
 	ChartSankeyProps,
 	ChartChordProps,
+	ChartBeeswarmProps,
+	ChartTreeProps,
+	ChartPackProps,
+	ChartIcicleProps,
+	ChartGeoFeature,
+	ChartGeoProps,
+	ChartParallelProps,
+	ChartMosaicProps,
+	ChartWaffleProps,
+	ChartStreamProps,
+	ChartPolarAreaProps,
+	ChartContourProps,
+	ChartHexbinProps,
+	ChartLollipopProps,
 	ChartSpanProps,
 	ChartTreemapProps
 } from './types.js';
@@ -149,5 +163,167 @@ describe('transforms', () => {
 		expect([cost, month, step.end]).toEqual([3, 1, 3]);
 		expect([wrong, wrongStep]).toEqual([[], []]);
 		expect(typeof calendarDays).toBe('function');
+	});
+});
+
+describe('lollipop', () => {
+	it('checks its channels', () => {
+		const range: ChartLollipopProps<Sale> = { stem: 'range', symbol: 'square' };
+		// @ts-expect-error a field name needs the rows
+		const wrong: ChartLollipopProps<Sale> = { y: 'cost' };
+		expect([range.stem, wrong.y]).toEqual(['range', 'cost']);
+	});
+});
+
+describe('hexbin', () => {
+	it('checks its channels', () => {
+		const hexbin: ChartHexbinProps<Sale> = { data: sales, x: 'cost', y: 'revenue' };
+		// @ts-expect-error the field is not in the rows
+		const wrong: ChartHexbinProps<Sale> = { data: sales, x: 'typo' };
+		expect([hexbin.x, wrong.x]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('contour', () => {
+	it('checks its channels', () => {
+		const contour: ChartContourProps<Sale> = { data: sales, x: 'cost', levels: [0.5] };
+		// @ts-expect-error the field is not in the rows
+		const wrong: ChartContourProps<Sale> = { data: sales, x: 'typo' };
+		expect([contour.x, wrong.x]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('polar-area', () => {
+	it('checks its channels', () => {
+		const mark: ChartPolarAreaProps<Sale> = { data: sales, y: 'cost' };
+		// @ts-expect-error the field is not in the rows
+		const wrong: ChartPolarAreaProps<Sale> = { data: sales, y: 'typo' };
+		expect([mark.y, wrong.y]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('stream', () => {
+	it('checks its channels', () => {
+		const mark: ChartStreamProps<Sale> = { data: sales, y: 'cost' };
+		// @ts-expect-error the field is not in the rows
+		const wrong: ChartStreamProps<Sale> = { data: sales, y: 'typo' };
+		expect([mark.y, wrong.y]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('waffle', () => {
+	it('checks its channels', () => {
+		const mark: ChartWaffleProps<Sale> = { data: sales, y: 'cost' };
+		// @ts-expect-error the field is not in the rows
+		const wrong: ChartWaffleProps<Sale> = { data: sales, y: 'typo' };
+		expect([mark.y, wrong.y]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('mosaic', () => {
+	it('checks its channels', () => {
+		const mark: ChartMosaicProps<Sale> = { data: sales, y: 'cost' };
+		// @ts-expect-error the field is not in the rows
+		const wrong: ChartMosaicProps<Sale> = { data: sales, y: 'typo' };
+		expect([mark.y, wrong.y]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('parallel coordinates', () => {
+	it('check the channels of the dimensions', () => {
+		const parallel: ChartParallelProps<Sale> = {
+			data: sales,
+			dimensions: [{ value: 'cost', label: 'Cost', format: { style: 'percent' } }]
+		};
+		const wrong: ChartParallelProps<Sale> = {
+			data: sales,
+			// @ts-expect-error the field is not in the rows
+			dimensions: [{ value: 'typo', label: 'Cost' }]
+		};
+		expect([parallel.dimensions.length, wrong.dimensions.length]).toEqual([1, 1]);
+	});
+});
+
+describe('geo', () => {
+	it('knows the type of the features', () => {
+		type Zone = ChartGeoFeature & { properties: { rate: number } };
+		const map: ChartGeoProps<Zone> = {
+			features: [],
+			projection: (x, y) => [x, y],
+			value: (zone) => zone.properties.rate
+		};
+		const wrong: ChartGeoProps<Zone> = {
+			features: { features: [] },
+			projection: (x, y) => [x, y],
+			// @ts-expect-error the property is not in the features
+			value: (zone) => zone.properties.typo
+		};
+		expect([map.features, wrong.features]).toEqual([[], { features: [] }]);
+	});
+});
+
+describe('icicle', () => {
+	it('checks its channels', () => {
+		const mark: ChartIcicleProps<Sale> = {
+			data: sales,
+			key: 'month',
+			parent: () => null,
+			value: 'cost'
+		};
+		const wrong: ChartIcicleProps<Sale> = {
+			data: sales,
+			key: 'month',
+			parent: () => null,
+			// @ts-expect-error the field is not in the rows
+			value: 'typo'
+		};
+		expect([mark.value, wrong.value]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('pack', () => {
+	it('checks its channels', () => {
+		const mark: ChartPackProps<Sale> = {
+			data: sales,
+			key: 'month',
+			parent: () => null,
+			value: 'cost'
+		};
+		const wrong: ChartPackProps<Sale> = {
+			data: sales,
+			key: 'month',
+			parent: () => null,
+			// @ts-expect-error the field is not in the rows
+			value: 'typo'
+		};
+		expect([mark.value, wrong.value]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('tree', () => {
+	it('checks its channels', () => {
+		const mark: ChartTreeProps<Sale> = {
+			data: sales,
+			key: 'month',
+			parent: () => null,
+			value: 'cost'
+		};
+		const wrong: ChartTreeProps<Sale> = {
+			data: sales,
+			key: 'month',
+			parent: () => null,
+			// @ts-expect-error the field is not in the rows
+			value: 'typo'
+		};
+		expect([mark.value, wrong.value]).toEqual(['cost', 'typo']);
+	});
+});
+
+describe('beeswarm', () => {
+	it('checks its channels', () => {
+		const mark: ChartBeeswarmProps<Sale> = { data: sales, y: 'cost' };
+		// @ts-expect-error the field is not in the rows
+		const wrong: ChartBeeswarmProps<Sale> = { data: sales, y: 'typo' };
+		expect([mark.y, wrong.y]).toEqual(['cost', 'typo']);
 	});
 });
