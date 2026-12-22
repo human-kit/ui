@@ -347,6 +347,18 @@
 			"types": "./dist/chart/scales/band.d.ts",
 			"default": "./dist/chart/scales/band.js"
 		},
+		"./chart/scales/log": {
+			"types": "./dist/chart/scales/log.d.ts",
+			"default": "./dist/chart/scales/log.js"
+		},
+		"./chart/scales/power": {
+			"types": "./dist/chart/scales/power.d.ts",
+			"default": "./dist/chart/scales/power.js"
+		},
+		"./chart/scales/point": {
+			"types": "./dist/chart/scales/point.d.ts",
+			"default": "./dist/chart/scales/point.js"
+		},
 		"./chart/scales/week": {
 			"types": "./dist/chart/scales/week.d.ts",
 			"default": "./dist/chart/scales/week.js"
@@ -358,6 +370,14 @@
 		"./chart/transforms/calendar": {
 			"types": "./dist/chart/transforms/calendar.d.ts",
 			"default": "./dist/chart/transforms/calendar.js"
+		},
+		"./chart/transforms/bin": {
+			"types": "./dist/chart/transforms/bin.d.ts",
+			"default": "./dist/chart/transforms/bin.js"
+		},
+		"./chart/transforms/density": {
+			"types": "./dist/chart/transforms/density.d.ts",
+			"default": "./dist/chart/transforms/density.js"
 		},
 		"./chart/transforms/quartiles": {
 			"types": "./dist/chart/transforms/quartiles.d.ts",

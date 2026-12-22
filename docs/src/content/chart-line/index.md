@@ -9,6 +9,8 @@ description: Chart.Line draws one line per series with a focusable point per row
 	import heroSource from './demos/hero.svelte?highlight';
 	import OwnData from './demos/own-data.svelte';
 	import ownDataSource from './demos/own-data.svelte?highlight';
+	import Bump from './demos/bump.svelte';
+	import bumpSource from './demos/bump.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -60,6 +62,14 @@ Only a mark with its own `data` can have its own `x`, `y` and `series`. The type
 	</Chart.Plot>
 </Chart.Root>
 ```
+
+## Slope and bump charts
+
+A slope chart has two categories and one line for each series. A bump chart shows the rank of each series in more than two categories. Both are a line mark on a [point scale](/docs/chart-scales#point), thus the lines go from one edge of the plot to the other.
+
+<Demo source={bumpSource}><Bump /></Demo>
+
+For ranks, give the domain from the last place to the first one. Then the first place is at the top.
 
 ## The name of a mark
 
