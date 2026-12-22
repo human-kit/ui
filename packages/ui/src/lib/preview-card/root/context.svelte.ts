@@ -298,6 +298,7 @@ export class PreviewCardContext {
 	 */
 	listen() {
 		if (openCard && openCard !== this && !this.#isInside(openCard)) openCard.close('other-card');
+		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the one card that is open on the page
 		openCard = this;
 		document.addEventListener('keydown', this.#handleKeydown, true);
 		return () => {
