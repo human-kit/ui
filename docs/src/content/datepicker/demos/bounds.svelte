@@ -11,7 +11,7 @@
 </script>
 
 <div class="w-full max-w-xs">
-	<LocaleProvider locale="es-AR">
+	<LocaleProvider locale="en-US">
 		<DatePicker.Root bind:value {minValue} {maxValue} class="group space-y-2">
 			<div
 				class="flex h-8 items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
