@@ -101,7 +101,7 @@ The previous trigger and the next trigger follow the view. In the month view, th
 `minValue` and `maxValue` set the first year and the last year. A year that the bounds exclude is disabled. When a bound is missing, the list takes a default for that end:
 
 - With no bounds, the list goes from 100 years before today to 20 years after today.
-- With `maxValue` only, the list has 120 years, and the last year is the year of `maxValue`.
+- With `maxValue` only, the list starts 120 years before the year of `maxValue`. The last year is the year of `maxValue`.
 - With `minValue` only, the list goes from the year of `minValue` to 20 years after today.
 
 The list always includes the visible year and the year of the selected date. It opens with the current year in the middle, in the first frame. A year at an end of the list stays at that end, as in the birth date demo. The list is not virtual: each year is one cell, and the open is fast.
