@@ -5,9 +5,11 @@
 </script>
 
 <ScrollArea.Root {viewport} data-testid="root" style="width: 200px">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		bind:this={viewport}
 		role="region"
+		tabindex="0"
 		aria-label="Chat"
 		data-testid="viewport"
 		style="display: flex; flex-direction: column-reverse; height: 200px; overflow: auto"
