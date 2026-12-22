@@ -1,9 +1,10 @@
 #!/bin/bash
 mkdir -p out
+[ "$(sw_vers -productVersion | cut -d. -f1)" = 15 ] && export IOS=18
 xcodebuild -version | tee out/versions.txt
 UDID=$(xcrun simctl list devices available -j | node -e '
-const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS-26/.test(k)&&d[k].length).sort((a,b)=>parseInt(a.split("-").pop())-parseInt(b.split("-").pop())).pop();
-const p=d[k].find(x=>x.name=="iPhone 17")??d[k][0];console.error(k,p.name);console.log(p.udid)' 2>> out/versions.txt)
+const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS-/.test(k)&&d[k].length&&(process.env.IOS?k.includes("iOS-"+process.env.IOS):true)).sort((a,b)=>parseFloat(a.split("iOS-")[1].replace("-","."))-parseFloat(b.split("iOS-")[1].replace("-","."))).pop();
+const p=d[k].find(x=>/^iPhone 1[67]$/.test(x.name))??d[k][0];console.error(k,p.name);console.log(p.udid)' 2>> out/versions.txt)
 cat out/versions.txt
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -2

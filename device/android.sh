@@ -1,15 +1,16 @@
 #!/bin/bash
 mkdir -p out
+export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 IMAGE="system-images;android-36;google_apis;x86_64"
 yes | sdkmanager --install emulator platform-tools "$IMAGE" > out/sdk.log 2>&1
 echo no | avdmanager create avd -f -n phone -k "$IMAGE" -d pixel_7
-INI="$HOME/.android/avd/phone.avd/config.ini"; [ -f "$INI" ] || INI=$(find "$HOME" -name config.ini -path '*phone.avd*' | head -1)
+INI="$ANDROID_AVD_HOME/phone.avd/config.ini"
 printf 'hw.keyboard=no\nhw.ramSize=4096\nhw.mainKeys=no\n' >> "$INI"
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -port 5554 > out/emulator.log 2>&1 &
-adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { cat out/emulator.log; exit 1; }
 adb shell getprop ro.build.version.release; adb shell getprop ro.build.fingerprint
 adb shell dumpsys package com.android.chrome | grep versionName | head -1 | tee out/versions.txt
 adb shell dumpsys package com.google.android.inputmethod.latin | grep versionName | head -1 | tee -a out/versions.txt

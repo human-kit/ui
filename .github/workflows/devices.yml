@@ -9,7 +9,7 @@ concurrency:
   group: devices
   cancel-in-progress: true
 env:
-  OLD_REF: 91f61780
+  OLD_REF: 85dc9ba9
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -45,7 +45,11 @@ jobs:
         with: { name: android, path: out, retention-days: 7 }
   ios:
     needs: build
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +60,7 @@ jobs:
       - run: bash device/ios.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: ios, path: out, retention-days: 7 }
+        with: { name: "ios-${{ matrix.os }}", path: out, retention-days: 7 }
   macos:
     needs: build
     runs-on: macos-26
