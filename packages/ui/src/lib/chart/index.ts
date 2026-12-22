@@ -19,6 +19,9 @@ export { default as ChartInterval } from './interval/chart-interval.svelte';
 export { default as ChartSpan } from './span/chart-span.svelte';
 export { default as ChartCandlestick } from './candlestick/chart-candlestick.svelte';
 export { default as ChartBox } from './box/chart-box.svelte';
+export { default as ChartRadar } from './radar/chart-radar.svelte';
+export { default as ChartRadialBar } from './radial-bar/chart-radial-bar.svelte';
+export { default as ChartFunnel } from './funnel/chart-funnel.svelte';
 export { default as ChartBubble } from './bubble/chart-bubble.svelte';
 export { default as ChartViolin } from './violin/chart-violin.svelte';
 export { default as ChartColorLegend } from './color-legend/chart-color-legend.svelte';
@@ -33,7 +36,10 @@ export type {
 	ChartCandlestickLabels,
 	ChartCandlestickProps,
 	ChartBubbleProps,
+	ChartFunnelProps,
 	ChartIntervalProps,
+	ChartRadarProps,
+	ChartRadialBarProps,
 	ChartViolinLabels,
 	ChartViolinProps,
 	ChartSpanProps,

@@ -293,6 +293,58 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-radar': [
+		{
+			name: 'Radar',
+			type: 'ChartRadarProps',
+			file: 'radar/chart-radar.svelte',
+			description:
+				'A mark for categories around a center. It makes one line per series and one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `radar`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-radar-line', 'On the shape of each series.'],
+				['data-radar-grid', 'On the group of the grid.'],
+				['data-ring', 'On each ring of the grid.'],
+				['data-spokes', 'On the path of the lines from the center.'],
+				['data-radar-labels', 'On the group of the names of the categories.'],
+				...POINT
+			]
+		}
+	],
+	'chart-radial-bar': [
+		{
+			name: 'RadialBar',
+			type: 'ChartRadialBarProps',
+			file: 'radial-bar/chart-radial-bar.svelte',
+			description:
+				'A mark for bars around a center, and for gauges. It makes one `<path>` per row, and one for the tracks.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `radial-bar`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-category', 'On each bar and each name. The value is the category.'],
+				['data-track', 'On the path behind the bars.'],
+				['data-radial-labels', 'On the group of the names of the categories.'],
+				...POINT
+			]
+		}
+	],
+	'chart-funnel': [
+		{
+			name: 'Funnel',
+			type: 'ChartFunnelProps',
+			file: 'funnel/chart-funnel.svelte',
+			description: 'A mark for the stages of a process. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `funnel`.'],
+				['data-shape', 'On the group of the mark: `taper` or `bar`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-category', 'On each stage and each label. The value is the category.'],
+				['data-funnel-labels', 'On the group of the labels.'],
+				...POINT
+			]
+		}
+	],
 	'chart-rule': [
 		{
 			name: 'Rule',
