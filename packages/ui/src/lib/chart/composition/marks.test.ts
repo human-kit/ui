@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
-import { broken, names, points, shapes, table, texts } from '../../test-utils/chart.js';
+import { broken, names, points, shapes, table, texts, hydration } from '../../test-utils/chart.js';
 import MarksTest, { MARKS } from './marks-test.svelte';
 
 const chart = (mark: string) => document.querySelector<HTMLElement>(`[data-chart="${mark}"]`)!;
@@ -90,6 +90,20 @@ describe('a reversed domain', () => {
 			expect(box.top - svg.top).toBeCloseTo(200 - (before[i].bottom - top), 0);
 			expect(box.height).toBeCloseTo(before[i].height, 0);
 		});
+	});
+});
+
+describe('a mark that has the rows, after an axis', () => {
+	// The scale of the server does not have the categories of the mark, thus some shapes wait.
+	it.each(MARKS)('draws all of the shapes of the %s mark at hydration', async (mark) => {
+		const result = await hydration('/src/lib/chart/composition/marks-test.svelte', MarksTest, {
+			marks: [mark],
+			width: 400,
+			own: true
+		});
+		expect(result.server).not.toMatch(/="[^"]*NaN/);
+		expect(result.warnings.filter((text) => /hydrat/i.test(text))).toEqual([]);
+		expect(result.difference).toBe('');
 	});
 });
 

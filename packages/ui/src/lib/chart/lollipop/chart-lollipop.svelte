@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import { read, type Channel } from '../internal/channel.js';
-	import { round } from '../internal/path.js';
+	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { clampTo, rectDistance } from '../internal/rect.js';
 	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
@@ -161,7 +161,7 @@
 			data-symbol={shape}
 		>
 			{#if stems[si]}
-				<path d={stems[si]} stroke="currentColor" aria-hidden="true" data-stems="" />
+				<path d={placed(stems[si])} stroke="currentColor" aria-hidden="true" data-stems="" />
 			{/if}
 			{#each s.points as p, i (p.key)}
 				{@render point(

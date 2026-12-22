@@ -2,7 +2,7 @@
 	import { dev } from '../../internal/environment.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { circlePath } from '../internal/circle.js';
-	import { layout, layoutAreaPath } from '../internal/path.js';
+	import { layout, layoutAreaPath, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
 	import { streamLayout } from '../internal/stream.js';
@@ -126,7 +126,7 @@
 <g class={className} data-mark="stream" data-offset={offset} fill="currentColor">
 	{#each groups as s, si (s.name)}
 		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			<path d={areas[si]} aria-hidden="true" data-stream-layer="" />
+			<path d={placed(areas[si])} aria-hidden="true" data-stream-layer="" />
 			{#each s.points as p, i (p.key)}
 				{@render point(
 					pointState,

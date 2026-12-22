@@ -43,6 +43,7 @@
 		dir,
 		reversed = false,
 		hidden = [],
+		own = false,
 		labels = true
 	}: {
 		marks?: readonly MarkName[];
@@ -51,6 +52,8 @@
 		dir?: 'rtl';
 		reversed?: boolean;
 		hidden?: string[];
+		/** Only the marks have the rows, and an axis is before each mark. The ids are the same on a server. */
+		own?: boolean;
 		labels?: boolean;
 	} = $props();
 
@@ -111,10 +114,11 @@
 				: { type: scaleBand };
 </script>
 
-<div style="width: {width}px" {dir}>
+<div style="width: {width}px" dir={dir ?? 'ltr'}>
 	{#each marks as mark (mark)}
 		<Chart.Root
-			data={rows}
+			id={own ? mark : undefined}
+			data={own ? [] : rows}
 			x={mark === 'bubble' ? 'i' : 'k'}
 			y={mark === 'cell' ? 's' : 'v'}
 			series={mark === 'cell' ? undefined : 's'}
@@ -128,12 +132,16 @@
 			aria-label={mark}
 		>
 			<Chart.Plot>
+				{#if own}
+					<Chart.Axis position="bottom" />
+					<Chart.Axis position="left" />
+				{/if}
 				{#if mark === 'cell'}
 					<Chart.Cell data={rows} value="v" {labels} />
 				{:else if mark === 'span'}
 					<Chart.Span data={rows} start="low" end="high" />
 				{:else if mark === 'interval'}
-					<Chart.Line />
+					{#if !own}<Chart.Line />{/if}
 					<Chart.Interval data={rows} low="low" high="high" label="CI" />
 				{:else if mark === 'candlestick'}
 					<Chart.Candlestick data={single} open="open" high="high" low="low" />
@@ -144,7 +152,7 @@
 				{:else if mark === 'bubble'}
 					<Chart.Bubble data={rows} size="size" r={12} />
 				{:else if mark === 'radar'}
-					<Chart.Radar {labels} />
+					<Chart.Radar data={own ? rows : undefined} {labels} />
 				{:else if mark === 'radial-bar'}
 					<Chart.RadialBar data={single} {labels} />
 				{:else if mark === 'funnel'}
@@ -156,7 +164,7 @@
 				{:else if mark === 'chord'}
 					<Chart.Chord data={links} source="a" target="b" value="v" {labels} />
 				{:else if mark === 'lollipop'}
-					<Chart.Lollipop />
+					<Chart.Lollipop data={own ? rows : undefined} />
 				{:else if mark === 'hexbin'}
 					<Chart.Hexbin data={rows} x="v" y="low" r={8} />
 				{:else if mark === 'contour'}

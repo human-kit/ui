@@ -5,6 +5,7 @@
 -->
 <script module lang="ts">
 	import type { ChartPoint, ChartPointState } from '../root/context.js';
+	import { placed } from './path.js';
 
 	/** The attributes that only some marks set. */
 	export type PointExtras = {
@@ -38,8 +39,8 @@
 	<!-- The points are a roving tab stop: one has 0, the rest -1. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<path
-		{d}
-		transform={extras?.transform}
+		d={placed(d, extras?.transform)}
+		transform={placed(extras?.transform)}
 		data-point=""
 		data-category={extras?.category}
 		data-step={extras?.step}

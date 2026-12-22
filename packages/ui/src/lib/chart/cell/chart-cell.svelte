@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { dev } from '../../internal/environment.js';
 	import { channelName, read, type Channel } from '../internal/channel.js';
-	import { round } from '../internal/path.js';
+	import { placed, round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance, rectPath } from '../internal/rect.js';
 	import { isValue, uniqueKeys } from '../internal/series.js';
@@ -241,8 +241,9 @@
 			>{#each rows as group, r (r)}{#each group as cell, i (i)}{@const place = box(
 						cell.point as ChartPoint
 					)}<text
-						x={round(place.x + place.width / 2)}
-						y={round(place.y + place.height / 2)}
+						x={placed(round(place.x + place.width / 2))}
+						y={placed(round(place.y + place.height / 2))}
+						visibility={placed(place.x + place.y) === undefined ? 'hidden' : undefined}
 						dy="0.32em"
 						data-step={extras[r][i].step}
 						data-cell-label="">{labelTexts[r][i]}</text
