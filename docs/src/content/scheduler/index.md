@@ -138,8 +138,8 @@ Each part is plain. The root takes `classes`, an object with one key for each el
 | Key | Element |
 | --- | --- |
 | `event` | Each event, together with the class of `Scheduler.Event`. |
-| `title` | The title in an event without your own content. |
-| `time` | The time in an event without your own content. |
+| `eventTitle` | The title in an event without your own content. |
+| `eventTime` | The time in an event without your own content. |
 | `resizeHandle` | The two edges that resize an event. |
 | `header` | The box that stays at the top of the time grid. Give it a background. |
 | `columnHeader` | The header of a column of the time grid. |
@@ -166,7 +166,9 @@ Each part is plain. The root takes `classes`, an object with one key for each el
 | `agendaDay` | A day of the agenda. |
 | `agendaHeader` | The header of a day of the agenda. |
 
-A change of one key changes only its elements. `event` joins the class of `Scheduler.Event`.
+A change of one key changes only its elements. `event` joins the class of `Scheduler.Event`, and the two apply.
+
+A `slot` goes across all of the columns. For the cell under the pointer, use `hover`.
 
 These CSS variables set the sizes:
 
