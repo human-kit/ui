@@ -46,6 +46,8 @@ describe('TagsInput.Tags', () => {
 			tagClass: 'moving-tag',
 			onsubmit
 		});
+		// The test ends the motion: a slow browser must not end it before the checks.
+		container.style.setProperty('--moving-time', '60s');
 		// The first render has no motion.
 		expect(container.querySelector('[data-entering]')).toBeNull();
 		const tag = getByTestId('tag-b').element() as HTMLElement;
@@ -66,6 +68,8 @@ describe('TagsInput.Tags', () => {
 			['tag', 'c'],
 			['tag', 'd']
 		]);
+		expect(tag.isConnected).toBe(true);
+		for (const animation of container.getAnimations({ subtree: true })) animation.finish();
 		await expect.poll(() => tag.isConnected).toBe(false);
 		await expect.poll(() => container.querySelector('[data-entering]')).toBeNull();
 	});
