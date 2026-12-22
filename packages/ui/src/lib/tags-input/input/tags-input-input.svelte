@@ -33,7 +33,7 @@
 	let {
 		class: className,
 		children,
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: TagsInputInputProps = $props();
 

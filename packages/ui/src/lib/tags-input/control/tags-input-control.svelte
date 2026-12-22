@@ -20,7 +20,7 @@
 	let {
 		children,
 		class: className,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		onmousedown,
 		...restProps
 	}: TagsInputControlProps = $props();

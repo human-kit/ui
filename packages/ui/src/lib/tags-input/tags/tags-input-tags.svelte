@@ -24,7 +24,7 @@
 		children: renderTag,
 		class: className,
 		'aria-label': ariaLabel,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: TagsInputTagsProps = $props();
 

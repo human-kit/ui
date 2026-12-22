@@ -91,7 +91,7 @@
 		invalid = false,
 		'aria-invalid': ariaInvalid,
 		name,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		onfocusin,
 		onfocusout,
 		...restProps
@@ -204,7 +204,7 @@
 
 <div
 	{...restProps}
-	bind:this={() => element, (node) => (ctx.root = element = node)}
+	bind:this={() => ctx.root, (node) => (ctx.root = element = node)}
 	id={rootId}
 	class={className}
 	data-tags-input-root="true"
