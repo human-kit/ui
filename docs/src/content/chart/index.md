@@ -53,6 +53,8 @@ A value of a channel is a number, a `Date`, or a string. A string is a category 
 
 A row has no point when its x value or its y value is not a number, a date or a string. For example, `undefined` and `NaN` give no point. Such a row takes no focus, and its cell in the data table is empty.
 
+A chart without values has no domain, thus its axes have no ticks. Give a `domain` in `xScale` or `yScale` to show ticks before the values come.
+
 ## Series
 
 The `series` channel divides the rows into series. Each series has a name, a group in the SVG and a column in the data table. The order of the series is the order of their first row in the data. Without `series`, the chart has one series without a name.

@@ -11,7 +11,7 @@ export type Scale = {
 	(value: number): number;
 	/** The name of the type of scale. */
 	readonly kind: string;
-	/** The values at the two ends of the scale. */
+	/** The values at the two ends of the scale. They are `NaN` for a chart without values. */
 	readonly domain: readonly [number, number];
 	/** The positions, in pixels, of the two ends of the scale. */
 	readonly range: readonly [number, number];

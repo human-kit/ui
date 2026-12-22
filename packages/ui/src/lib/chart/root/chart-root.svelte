@@ -273,7 +273,8 @@
 				zero = ofValues,
 				nice = ofValues
 			} = getOptions() ?? {};
-			const all = raw.length ? values() : [0, 1];
+			// Without values there is no domain, thus the axis has no ticks: a scale has none from NaN.
+			const all = raw.length ? values() : [NaN];
 			if (zero) all.push(0);
 			const domain: [number, number] = given
 				? [+given[0], +given[1]]

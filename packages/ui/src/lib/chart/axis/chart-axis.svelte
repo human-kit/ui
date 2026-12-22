@@ -59,6 +59,8 @@
 	$effect(() => {
 		// Measure again after each change of the ticks, the label, the position and the fonts.
 		void [ticks, label, offset, range, measures];
+		// Without values there is nothing to measure. The axis keeps its space for the next ones.
+		if (!ticks[0]) return;
 		if (
 			horizontal &&
 			ctx.xScale.isStale?.(
