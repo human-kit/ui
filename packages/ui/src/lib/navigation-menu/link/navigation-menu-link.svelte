@@ -30,7 +30,7 @@
 		closeOnClick = true,
 		children,
 		class: className,
-		element = $bindable<HTMLAnchorElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		...restProps
 	}: NavigationMenuLinkProps = $props();

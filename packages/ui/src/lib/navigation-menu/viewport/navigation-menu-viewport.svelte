@@ -48,11 +48,14 @@
 		boundaryElement = null,
 		class: className,
 		style,
-		element = $bindable<HTMLDivElement | null>(null),
+		element: elementProp = $bindable(),
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		...restProps
 	}: NavigationMenuViewportProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	// The custom properties that `floating` writes, for the box that the user sees.
 	const VARIABLES = [
@@ -166,7 +169,7 @@
 {/if}
 <div
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	class={className}
 	hidden={!isVisible || undefined}
 	data-navigation-menu-viewport="true"

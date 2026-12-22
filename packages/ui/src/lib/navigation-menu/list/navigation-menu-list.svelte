@@ -18,7 +18,7 @@
 	let {
 		children,
 		class: className,
-		element = $bindable<HTMLUListElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: NavigationMenuListProps = $props();
 

@@ -21,9 +21,12 @@
 	let {
 		children,
 		class: className,
-		element = $bindable<HTMLSpanElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: NavigationMenuIndicatorProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLSpanElement | null>(null);
 
 	const menu = useNavigationMenuContext('NavigationMenu.Indicator');
 	let box = $state.raw<Box | null>(null);
@@ -56,7 +59,7 @@
 {#if presence.isMounted}
 	<span
 		{...restProps}
-		bind:this={element}
+		bind:this={() => element, (node) => (elementProp = element = node)}
 		class={className}
 		aria-hidden="true"
 		data-navigation-menu-indicator="true"

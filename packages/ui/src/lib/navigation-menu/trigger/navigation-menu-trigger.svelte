@@ -29,12 +29,15 @@
 		disabled = false,
 		children,
 		class: className,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element: elementProp = $bindable(),
 		onclick: onClickExternal,
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		...restProps
 	}: NavigationMenuTriggerProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLButtonElement | null>(null);
 
 	const item = useNavigationMenuItem('NavigationMenu.Trigger');
 	const menu = item.root;
@@ -47,7 +50,7 @@
 
 <ButtonRoot
 	{...restProps}
-	bind:element
+	bind:element={() => element, (node) => (elementProp = element = node ?? null)}
 	class={className}
 	type="button"
 	{disabled}

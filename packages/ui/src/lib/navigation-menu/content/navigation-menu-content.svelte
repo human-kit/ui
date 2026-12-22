@@ -58,11 +58,14 @@
 		children,
 		class: className,
 		style,
-		element = $bindable<HTMLDivElement | null>(null),
+		element: elementProp = $bindable(),
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		...restProps
 	}: NavigationMenuContentProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const item = useNavigationMenuItem('NavigationMenu.Content');
 	const menu = item.root;
@@ -134,7 +137,7 @@
 {#if forceMount || isVisible}
 	<div
 		{...restProps}
-		bind:this={element}
+		bind:this={() => element, (node) => (elementProp = element = node)}
 		id={item.panelId}
 		class={className}
 		hidden={!isVisible || undefined}
