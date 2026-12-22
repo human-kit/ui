@@ -13,7 +13,9 @@ describe('Stepper.Content', () => {
 		const field = container.querySelector('input')!;
 		await page.getByRole('textbox').fill('kept');
 		await page.getByRole('button', { name: 'Next' }).click();
-		await expect.element(field.closest<HTMLElement>('[data-stepper-content]')).toHaveAttribute('hidden');
+		await expect
+			.element(field.closest<HTMLElement>('[data-stepper-content]'))
+			.toHaveAttribute('hidden');
 		await page.getByRole('button', { name: 'Back' }).click();
 		expect(container.querySelector('input')).toBe(field);
 		expect(field.value).toBe('kept');
