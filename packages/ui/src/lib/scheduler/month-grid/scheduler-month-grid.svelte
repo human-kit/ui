@@ -99,7 +99,7 @@
 		aria-label={restProps['aria-label'] ??
 			scheduler.formatDay(month, { month: 'long', year: 'numeric' })}
 		class={className}
-		style="display:grid;grid-template-rows:auto repeat({weeks.length},minmax(min-content,1fr));{style}"
+		style="display:grid;touch-action:manipulation;grid-template-rows:auto repeat({weeks.length},minmax(min-content,1fr));{style}"
 		data-scheduler-month-grid="true"
 	>
 		<div role="row" class={classes.weekdays} style={tracks} data-scheduler-weekdays="true">
@@ -141,7 +141,11 @@
 						data-weekend={(day + 4) % 7 === 0 || (day + 4) % 7 === 6 ? 'true' : undefined}
 						data-outside-month={monthStart(day) === month ? undefined : 'true'}
 					>
-						<span class={classes.dayLabel} data-scheduler-day-label={date}>
+						<span
+							class={classes.dayLabel}
+							style="display:inline-block;box-sizing:border-box;min-inline-size:1.5rem;min-block-size:1.5rem;"
+							data-scheduler-day-label={date}
+						>
 							{#if dayLabel}{@render dayLabel({ date, label, today })}{:else}{label}{/if}
 						</span>
 						{#each covering.filter((bar) => bar.start === index && bar.lane < maxEvents) as bar (`${typeof bar.entry.event!.id}:${bar.entry.event!.id}`)}

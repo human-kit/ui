@@ -236,6 +236,26 @@ On a phone, equal columns are too narrow for a title. This style puts each event
 - The event of a drag and the empty time that the user selects have one column. Thus they take the full width with the same class.
 - The month view, the all-day row and the agenda do not use these variables.
 
+### The handles for a finger
+
+A swipe that starts on the edge of an event scrolls the grid, as it does anywhere else. A tap on the event, or a press that starts a drag, sets `data-handles-active` on it. The edges of the event then resize it at once, and they stop a scroll.
+
+An active edge is 1.5rem, and no more than a third of the event. A short event keeps a part in the middle that a finger can move. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
+
+```css
+[data-scheduler-event][data-handles-active] [data-scheduler-resize] {
+	background: rgb(37 99 235 / 0.4);
+}
+```
+
+An event with active handles has `z-index: 1000` in the day and week views. Thus its edges stay over the events near it, also when your CSS puts events over one another.
+
+The mouse and the keyboard do not use the attribute.
+
+### The number of a day
+
+The number of a day in the month view is at least 1.5rem wide and high, thus a finger can tap it. On a screen with a finger, make it larger in your class, and give `--scheduler-day-label-height` a larger value for the room above the events. The first demo uses 2.5rem for a finger.
+
 ### The empty time under the pointer
 
 With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is the slot that a click creates. In the month view and in the all-day row, use the `:hover` style of `day` and `allDayCell`.
@@ -275,6 +295,9 @@ An event that the user drops at a new place gets `data-dropped`. It keeps the at
 - The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first.
 - A screen reader hears each move, each drop and each refused change.
 - A finger drags an event after a short press. A swipe before that scrolls the page.
+- A finger that stays on an event and lifts with no move is a tap. It gives `onEventPress` and drags nothing.
+- The views set `touch-action: manipulation`: a double tap does not zoom the page, and a swipe still scrolls. A finger cannot select the text of an event that the user can change. A long press does not open the menu of the system.
+- A tap, or a press that starts a drag, selects the event, and its edges then resize it at once. Before that, a swipe on an edge scrolls.
 
 ## API reference
 

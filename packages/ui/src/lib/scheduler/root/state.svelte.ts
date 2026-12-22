@@ -141,6 +141,10 @@ export class SchedulerState {
 	/** The current instant, after the page starts. The server does not know it. */
 	now: number | undefined = $state.raw();
 	draft: Draft | null = $state.raw(null);
+	/** The kind of the last pointer over the scheduler: it tells what a finger or a pen needs. */
+	pointer = $state('');
+	/** The id of the event that has active handles: a finger tapped it, or held it. */
+	handlesId: SchedulerKey | null = $state.raw(null);
 	/** The changes that wait for the promise of `onEventChange`. */
 	readonly pending = new PendingChanges<Entry<SchedulerEvent>>();
 	readonly dropped = new Dropped();
@@ -517,16 +521,33 @@ export class SchedulerState {
 		const grab = this.surface?.locate({ x: event.clientX, y: event.clientY });
 		if (!grab) return;
 		const kind = edge ? 'resize' : 'move';
-		this.#follow(event, element, (aim) =>
-			this.#aim({
-				kind,
-				reason: 'pointer',
-				source,
-				entry: edge
-					? resizeEntry(source, edge, aim, this.#options)
-					: moveEntry(source, grab, aim, this.#options)
-			})
+		const id = source.event?.id;
+		this.#follow(
+			event,
+			element,
+			(aim) =>
+				this.#aim({
+					kind,
+					reason: 'pointer',
+					source,
+					entry: edge
+						? resizeEntry(source, edge, aim, this.#options)
+						: moveEntry(source, grab, aim, this.#options)
+				}),
+			// A finger takes an edge only when its handles are active: it wants to resize, so it waits for nothing.
+			edge ? 0 : undefined,
+			// A hold that starts a drag also selects the event: its handles become active.
+			() => event.pointerType === 'touch' && id !== undefined && this.showHandles(id)
 		);
+	}
+
+	/** Makes the handles of one event active: a finger resizes with them at once. */
+	showHandles(id: SchedulerKey) {
+		this.handlesId = id;
+	}
+
+	hideHandles() {
+		this.handlesId = null;
 	}
 
 	pressEmpty(event: PointerEvent, element: HTMLElement) {
@@ -537,7 +558,13 @@ export class SchedulerState {
 		);
 	}
 
-	#follow(event: PointerEvent, source: HTMLElement, onAim: (aim: Aim) => void) {
+	#follow(
+		event: PointerEvent,
+		source: HTMLElement,
+		onAim: (aim: Aim) => void,
+		touchDelay?: number,
+		onBegin?: () => void
+	) {
 		this.cancel();
 		const aimAt = (point: DragPoint) => {
 			const aim = this.surface?.locate(point);
@@ -547,9 +574,13 @@ export class SchedulerState {
 		this.#stopDrag = startPointerDrag({
 			event,
 			source,
+			touchDelay,
 			scroller: () => this.surface?.scroller?.() ?? null,
 			insets: () => this.surface?.insets?.() ?? { top: 0, left: 0, right: 0 },
-			onStart: aimAt,
+			onStart: (point) => {
+				onBegin?.();
+				aimAt(point);
+			},
 			onMove: aimAt,
 			onDrop: () => {
 				this.#stopDrag = undefined;

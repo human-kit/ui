@@ -397,6 +397,10 @@
 					"description": "Present on the line of a full hour."
 				},
 				{
+					"name": "data-handles-active",
+					"description": "Present when a finger tapped the event or held it. A finger then pulls the edges at once."
+				},
+				{
 					"name": "data-invalid",
 					"description": "Present when the place of the drag is bad."
 				},

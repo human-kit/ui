@@ -13,6 +13,7 @@
 		empty,
 		dayHeader,
 		class: className = '',
+		style = '',
 		element = $bindable<HTMLDivElement | null>(null),
 		...restProps
 	}: SchedulerAgendaProps = $props();
@@ -51,6 +52,7 @@
 				year: 'numeric'
 			})}
 		class={className}
+		style="touch-action:manipulation;{style}"
 		data-scheduler-agenda="true"
 	>
 		{#each groups as { day, items } (day)}
