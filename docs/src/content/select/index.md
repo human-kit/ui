@@ -69,6 +69,7 @@ On the closed trigger:
 - `ArrowUp` opens the list. The focus goes to the selected option, or to the last option.
 - `Home` and `End` open the list on the first option and on the last option.
 - A letter or a digit opens the list on the first option that starts with it.
+- A press with a mouse, a finger or a pen opens the list. The focus goes to the selected option. When no option is selected, the focus goes to the list, and no option is highlighted. Then the `ArrowDown` key goes to the first option, and the `ArrowUp` key goes to the last option.
 
 In the open list:
 
