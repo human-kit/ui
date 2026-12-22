@@ -41,7 +41,7 @@
 		shouldFlip = true,
 		boundaryElement = null,
 		children,
-		element = $bindable(null),
+		element = $bindable(),
 		onmousedown,
 		...restProps
 	}: MentionPopupProps = $props();

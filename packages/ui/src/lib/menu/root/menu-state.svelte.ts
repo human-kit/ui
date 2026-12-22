@@ -1,4 +1,8 @@
 import { SvelteMap } from 'svelte/reactivity';
+import {
+	focusWithModality,
+	resolveCloseInteractionModality
+} from '../../primitives/input-modality.js';
 import { createKeyboardNavigation } from '../../primitives/keyboard-navigation.js';
 import { createSubmenuIntent } from './submenu-intent.js';
 import {
@@ -188,6 +192,20 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		// is already closing.
 		const outsidePressOnRoot = reason === 'outside-press' && options.parent === null;
 		if (!TRIGGER_REFOCUS_REASONS.includes(reason) && !outsidePressOnRoot) return;
+		// A selection can open an overlay in the same update, such as a dialog. That overlay
+		// reads the focused element when it opens, to give the focus back when it closes, and
+		// the focused item is about to leave the page. The focus goes to the trigger now, and
+		// not in the next frame, only while it is still in the menu: an item that moved the
+		// focus on its own keeps it.
+		if (
+			reason === 'item-select' &&
+			options.parent === null &&
+			document.activeElement?.closest('[data-menu-content]')
+		) {
+			focusWithModality(triggerRef, resolveCloseInteractionModality(reason, event), {
+				preventScroll: true
+			});
+		}
 		// The INTERNAL reason drives the trigger focus visuals ('submenu-back' styles like an
 		// Escape); only the reason reported to consumers is canonicalized.
 		scheduleTriggerCloseFocus(triggerRef, reason, event);

@@ -92,6 +92,8 @@ The Markdown helper reads and writes the subset that the schema can hold. Other 
 
 The Enter that ends an input method composition never sends. `onSubmit` gets the value, the text, the attachments and the upload state. It does not clear the editor. Call `clear()` on the context after a send.
 
+The composer does not send while an attachment uploads or has failed, because the file would be lost. `submit()` returns `false`, and `composer.uploading` and `composer.failed` tell why: use them to disable a send button and to show the reason. A retry or a remove lets the message go. Use `isEmpty` to disable the send button for a message with no text, no chip, no image and no attachment.
+
 On a phone, the Enter key of the virtual keyboard also sends with `'enter'`. Use `'mod+enter'` or `'none'` on touch devices when a new line is more useful.
 
 ## Toolbar
@@ -120,6 +122,7 @@ The composer has no link dialog. `composer.link` gives the link at the selection
 - On a selection over blocks, such as `Mod+A` on the whole document, `setLink` links the text in each block. Images, chips and code do not get the link.
 - In a link, `setLink` changes the URL of the link. Give `{ text }` to change its text too.
 - Elsewhere, `setLink` inserts the text, or the URL, as a link.
+- A text that clearly is a domain, such as `example.com/docs`, gets `https://`. A relative path, an anchor, `mailto:`, `tel:` and a URL with a protocol stay as they are.
 - An unsafe URL, such as `javascript:`, does nothing, and `setLink` returns `false`.
 
 ## Attachments
@@ -137,6 +140,7 @@ async function upload(file: File, { onProgress, signal }: ComposerUploadOptions)
 - With `attachmentMode="attachments"` (the default), an image stays in the list of attachments. `onSubmit` gets it.
 - With `attachmentMode="inline"`, the image goes into the text, where the user pasted or dropped it. A placeholder with `data-composer-upload-placeholder` marks the place during the upload.
 - Each attachment has its `status`, `progress`, `url`, `previewUrl` and `error`. Its snippet gets `remove` and `retry`.
+- A file that falls on the composer, outside the editor, is taken too. The browser does not open it.
 - A remove aborts the upload. The composer revokes each `blob:` preview URL when the upload ends, on remove and on destroy.
 - `accept` sets the files that the composer takes. The default is `'image/*'`.
 

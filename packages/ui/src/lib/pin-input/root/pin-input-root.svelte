@@ -79,7 +79,7 @@
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: PinInputRootProps = $props();
@@ -430,11 +430,12 @@
 {/snippet}
 
 {#snippet rootServer()}
+	<!-- The label comes after the root: the root gives the id that the label takes. -->
 	<div
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={view.labelledBy}
+		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
 		aria-label={view.label}
 		aria-describedby={ariaDescribedBy}
 		aria-disabled={disabled || undefined}

@@ -85,7 +85,7 @@
 		onValueChange,
 		disabled = false,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onkeydown: onKeyDownExternal,
 		onpointerdown: onPointerDownExternal,
