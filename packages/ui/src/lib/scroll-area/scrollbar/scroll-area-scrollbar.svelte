@@ -36,6 +36,9 @@
 			if (!area.visible(axis)) {
 				style += ' opacity: 0; pointer-events: none;';
 				if (!(area.flags & (OVERFLOW << axis))) style += ' visibility: hidden;';
+			} else if (area.touch) {
+				// A finger on the track scrolls the content as on any page. The thumb takes the touch.
+				style += ' pointer-events: none;';
 			}
 			return `position: absolute; touch-action: none; user-select: none; ${style}`;
 		}

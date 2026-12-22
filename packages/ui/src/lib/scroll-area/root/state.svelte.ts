@@ -21,6 +21,8 @@ export const LINGERING = 1 << 12;
 export const HOVERED = 1 << 14;
 /** The viewport takes no tab stop: it was measured, and nothing overflows. */
 export const NO_TAB_STOP = 1 << 15;
+/** The last pointer was a finger: only the thumb takes a touch, and the track lets it through. */
+export const TOUCH = 1 << 16;
 
 const BOTH = 3;
 
@@ -194,6 +196,15 @@ export class ScrollAreaState implements ScrollAreaContext {
 		this.#setFor(LINGERING << axis, this.props.hideDelay ?? 600);
 	}
 
+	/** Tells which kind of pointer is on the area now: a finger scrolls the content, never a track. */
+	pointerKind(type: string) {
+		this.set(TOUCH, type === 'touch');
+	}
+
+	get touch() {
+		return this.#has(TOUCH);
+	}
+
 	hover(on: boolean) {
 		if (!on && (this.props.visibility ?? 'hover') === 'hover') AXES.forEach((a) => this.linger(a));
 		this.set(HOVERED, on);
@@ -210,6 +221,8 @@ export class ScrollAreaState implements ScrollAreaContext {
 		if (!viewport) return;
 
 		adoptScrollAreaStyles(viewport);
+		// Before the first touch, a phone is a touch screen, and a laptop is not.
+		this.set(TOUCH, matchMedia('(hover: none) and (pointer: coarse)').matches);
 		this.#external = !content;
 		const resize = (this.#resize = new ResizeObserver(() => this.measure()));
 		resize.observe(viewport);

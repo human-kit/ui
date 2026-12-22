@@ -33,8 +33,11 @@
 
 		// A finger has no hover: a touch shows the scrollbars only while the content scrolls.
 		readonly enter = (event: PointerEvent) => {
+			this.area.pointerKind(event.pointerType);
 			if (event.pointerType !== 'touch') this.area.hover(true);
 		};
+		// A finger and a mouse can use the same screen: the last one decides.
+		readonly kind = (event: PointerEvent) => this.area.pointerKind(event.pointerType);
 		readonly leave = (event: PointerEvent) => {
 			if (event.pointerType !== 'touch') this.area.hover(false);
 		};
@@ -89,7 +92,13 @@
 {#snippet clientRoot(part: RootPart)}
 	<!-- The pointer only shows and hides the scrollbars. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div data-scroll-area-root="true" onpointerenter={part.enter} onpointerleave={part.leave}>
+	<div
+		data-scroll-area-root="true"
+		onpointerenter={part.enter}
+		onpointerleave={part.leave}
+		onpointerdown={part.kind}
+		onpointermove={part.kind}
+	>
 		{@render syncedContent(part)}
 	</div>
 {/snippet}

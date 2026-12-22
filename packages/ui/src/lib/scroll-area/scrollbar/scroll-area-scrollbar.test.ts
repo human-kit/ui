@@ -133,6 +133,32 @@ describe('ScrollArea.Scrollbar', () => {
 		expect(byTestId('viewport').scrollTop).toBe(400);
 	});
 
+	it('lets a finger scroll through the track, and keeps the thumb for the finger', async () => {
+		render(ScrollAreaTest, { visibility: 'always' });
+		await measured();
+		const bar = byTestId('bar-y');
+		const rect = bar.getBoundingClientRect();
+		// A point on the track, below the 24px thumb.
+		const at = { x: rect.left + 5, y: rect.top + 80 };
+		expect(document.elementFromPoint(at.x, at.y)).toBe(bar);
+
+		byTestId('viewport').dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 2 })
+		);
+		await expect.poll(() => getComputedStyle(bar).pointerEvents).toBe('none');
+		expect(document.elementFromPoint(at.x, at.y)).not.toBe(bar);
+		expect(getComputedStyle(byTestId('thumb-y')).pointerEvents).toBe('auto');
+		const thumb = byTestId('thumb-y').getBoundingClientRect();
+		expect(document.elementFromPoint(thumb.left + 2, thumb.top + 10)).toBe(byTestId('thumb-y'));
+
+		// The mouse takes the track back.
+		byTestId('viewport').dispatchEvent(
+			new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', pointerId: 1 })
+		);
+		await expect.poll(() => getComputedStyle(bar).pointerEvents).toBe('auto');
+		expect(document.elementFromPoint(at.x, at.y)).toBe(bar);
+	});
+
 	it('ignores another button, and a content that fits', async () => {
 		const screen = render(ScrollAreaTest, { visibility: 'always' });
 		await measured();
