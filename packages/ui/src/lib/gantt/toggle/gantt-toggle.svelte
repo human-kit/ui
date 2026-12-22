@@ -16,13 +16,16 @@
 	}: GanttToggleProps = $props();
 
 	const { classes } = useGanttContext('Gantt.Toggle');
+
+	// The icon is 16 px. The padding gives a finger 24 px to hit, and the margin keeps its place.
+	const TARGET = 'cursor:pointer;box-sizing:content-box;padding:0.25rem;margin:-0.25rem;';
 </script>
 
 <span
 	{...restProps}
 	aria-hidden="true"
 	class={cn(classes.toggle, className)}
-	style="flex:none;{row.expandable ? 'cursor:pointer;' : 'visibility:hidden;'}{style}"
+	style="flex:none;{row.expandable ? TARGET : 'visibility:hidden;'}{style}"
 	data-gantt-toggle={row.expandable ? 'true' : undefined}
 	data-expanded={row.expanded ? 'true' : undefined}
 >
