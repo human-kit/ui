@@ -1,12 +1,13 @@
 <script lang="ts" generics="T">
+	import Series from '#series';
 	import { arcPath, inArc, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { dev } from '../../internal/environment.js';
-	import { numberFormat } from '../internal/number.js';
+	import { percentFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
+	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows } from '../internal/series.js';
 	import {
-		getChartPointState,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -27,7 +28,6 @@
 	}: ChartArcProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Arc');
-	const pointState = getChartPointState();
 
 	// One series, in the order of the data. A negative value has no angle, thus it is not a slice.
 	const groups = $derived.by(() => {
@@ -43,15 +43,18 @@
 		return out;
 	});
 
-	$effect(() => {
-		const rows = (data ?? ctx.data) as readonly T[];
-		const channel = (y ?? ctx.y) as Channel<T, ChartValue> | undefined;
-		if (dev && channel && rows.some((row, i) => Number(read(channel, row, i)) < 0)) {
-			console.warn('Chart.Arc: a negative value has no slice.');
-		}
-	});
+	// The warning is for development: a build for production has no effect for it.
+	if (dev) {
+		$effect(() => {
+			const rows = (data ?? ctx.data) as readonly T[];
+			const channel = (y ?? ctx.y) as Channel<T, ChartValue> | undefined;
+			if (channel && rows.some((row, i) => Number(read(channel, row, i)) < 0)) {
+				console.warn('Chart.Arc: a negative value has no slice.');
+			}
+		});
+	}
 
-	const percent = $derived(numberFormat(ctx.locale, 0, 1, true));
+	const percent = $derived(percentFormat(ctx.locale, 1));
 	const total = $derived(groups[0]?.points.reduce((sum, p) => sum + +p.y, 0) ?? 0);
 
 	// The start and the end angle of each slice. The first slice starts at the top, and the slices
@@ -77,23 +80,34 @@
 	// The radius of the middle of a slice: the tooltip points there, and a label goes there.
 	const mid = $derived(r0 ? (r0 + r1) / 2 : r1 * 0.6);
 
-	function middle(i: number): [number, number] {
-		const [a0, a1] = angles[i];
-		const [px, py] = polar(mid, (a0 + a1) / 2);
-		return [cx + px, cy + py];
-	}
+	/** The middle of a slice, from the center of the circle. */
+	const middle = (i: number) => polar(mid, (angles[i][0] + angles[i][1]) / 2);
 
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		anchor: (_, i) => middle(i),
+		anchor(_, i) {
+			const [px, py] = middle(i);
+			return [cx + px, cy + py];
+		},
 		// A position in the slice has the distance 0. The hole and the space out of the circle
 		// are far from each slice, thus they open no tooltip.
-		distance: (_, i, px, py) =>
-			inArc(r0, r1, angles[i][0], angles[i][1], px - cx, py - cy) ? 0 : Infinity,
+		distance: (_, i, px, py) => (inArc(r0, r1, ...angles[i], px - cx, py - cy) ? 0 : Infinity),
 		share: (p) => (total ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
-	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	const points = pointRenderer(
+		ctx,
+		registration.id,
+		() => groups as ChartSeries[],
+		(si) => {
+			const paths = angles.map((angle) => arcPath(r0, r1, ...angle));
+			const slices = groups[si].points;
+			return {
+				tag: 'path',
+				shape: (i) => ({ d: paths[i], 'data-category': String(slices[i].x) })
+			};
+		}
+	);
 
 	/** The text of the label of a point. */
 	function labelText(p: ChartPoint<T>) {
@@ -131,37 +145,13 @@
 
 <g class={className} data-mark="arc" transform="translate({round(cx)},{round(cy)})">
 	{#each groups as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			{#each s.points as p, i (p.key)}
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<path
-					d={arcPath(r0, r1, angles[i][0], angles[i][1])}
-					fill="currentColor"
-					data-point=""
-					data-category={String(p.x)}
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={pointState.label(registration.id, p as ChartPoint)}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-				/>
-			{/each}
-		</g>
+		<Series name={s.name} index={si} {points} />
 	{/each}
 	{#if labels}
 		<!-- The names of the slices already say their values: the labels are for the eye only. -->
 		<g bind:this={labelsGroup} aria-hidden="true" data-arc-labels="" text-anchor="middle">
 			{#each groups[0]?.points ?? [] as p, i (i)}
-				{@const [lx, ly] = polar(mid, (angles[i][0] + angles[i][1]) / 2)}
+				{@const [lx, ly] = middle(i)}
 				<text
 					x={lx}
 					y={ly}

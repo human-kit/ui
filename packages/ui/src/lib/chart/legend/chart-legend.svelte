@@ -10,24 +10,27 @@
 	// gives the series one. One series without a name has nothing to show. A mark of parts of a
 	// whole gives its categories, in the order of its parts.
 	const items = $derived.by(() => {
+		type Item = { name: string; shape?: { name: ChartSymbol; d: string }; category?: boolean };
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
-		const out = new Map<string, { name: ChartSymbol; d: string } | undefined>();
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch set for one pass.
-		const categories = new Set<string>();
+		const out = new Map<string, Item>();
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
+		const categories = new Map<string, Item>();
 		for (const mark of ctx.marks) {
 			mark.read().forEach((s, i) => {
-				if (mark.share) for (const p of s.points) categories.add(String(p.x));
-				else if (s.name) out.set(s.name, out.get(s.name) ?? mark.symbol?.(i));
+				const { name } = s;
+				if (mark.share) {
+					for (const { x } of s.points) categories.set(`${x}`, { name: `${x}`, category: true });
+				} else if (name) out.set(name, { name, shape: out.get(name)?.shape ?? mark.symbol?.(i) });
 			});
 		}
-		return [...out, ...[...categories].map((name) => [name, undefined, true] as const)];
+		return [...out.values(), ...categories.values()];
 	});
 </script>
 
 <!-- The names of the points also give the series, thus the legend is decoration. -->
 {#if items.length}
 	<ul class={className} aria-hidden="true" data-legend="" {...restProps}>
-		{#each items as [name, shape, category], index (name)}
+		{#each items as { name, shape, category }, index (name)}
 			<li
 				data-series={category ? undefined : name}
 				data-category={category ? name : undefined}

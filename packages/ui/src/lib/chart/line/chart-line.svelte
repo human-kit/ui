@@ -1,21 +1,16 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
-	import { layout, layoutPath } from '../internal/path.js';
+	import { layout, layoutPath, round } from '../internal/path.js';
+	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows } from '../internal/series.js';
-	import {
-		getChartPointState,
-		useChartContext,
-		type ChartPoint,
-		type ChartSeries,
-		type ChartValue
-	} from '../root/context.js';
+	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartLineProps } from '../types.js';
 
 	let { data, x, y, series, key, name, r = 3, class: className = '' }: ChartLineProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Line');
-	const pointState = getChartPointState();
 
 	const groups = $derived(
 		groupRows(
@@ -51,51 +46,32 @@
 					y: groups.flatMap((s) => s.points.map((p) => p.y))
 				})
 			: undefined,
+		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]],
 		places: (si) => layouts[si]
 	});
 	$effect(() => registration.unregister);
-	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 	// In a chart that starts in the browser, the series wait for the margins to settle.
 	const drawn = $derived(ctx.settled ? groups : []);
-	// The names of the points, made in one pass: a call in the markup makes a signal for each point.
-	const names = $derived(
-		groups.map((s) => s.points.map((p) => pointState.label(registration.id, p as ChartPoint)))
+	const points = pointRenderer(
+		ctx,
+		registration.id,
+		() => groups as ChartSeries[],
+		(si) => {
+			const [{ x, y }, size] = [layouts[si], r];
+			const d = layoutPath(layouts[si], groups[si].breaks);
+			return {
+				paths: [
+					{ d, fill: 'none', stroke: 'currentColor', 'aria-hidden': 'true', 'data-line': '' }
+				],
+				tag: 'circle',
+				shape: (i) => ({ cx: round(x[i]), cy: round(y[i]), r: size })
+			};
+		}
 	);
 </script>
 
 <g class={className} data-mark="line">
 	{#each drawn as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			<path
-				d={layoutPath(layouts[si], s.breaks)}
-				fill="none"
-				stroke="currentColor"
-				aria-hidden="true"
-				data-line=""
-			/>
-			{#each s.points as p, i (p.key)}
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<circle
-					cx={layouts[si].rx[i]}
-					cy={layouts[si].ry[i]}
-					{r}
-					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={names[si][i]}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === s.name
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key && pointState.selected.series === s.name
-						? 'true'
-						: undefined}
-				/>
-			{/each}
-		</g>
+		<Series name={s.name} index={si} {points} />
 	{/each}
 </g>

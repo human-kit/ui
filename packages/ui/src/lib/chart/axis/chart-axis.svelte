@@ -30,6 +30,11 @@
 					: ctx.width - ctx.margin.right
 	);
 	const reach = $derived(tickSize + tickPadding);
+	/** A place along the axis and across it, as x and y. */
+	const place = (along: number, across: number) => (horizontal ? [along, across] : [across, along]);
+	// The ends of a tick, and the start of its text. They are the same for all of the ticks.
+	const tickEnd = $derived(place(0, sign * tickSize));
+	const textStart = $derived(place(0, sign * reach));
 
 	// The space for the labels before the first measure: on the server, and at the first frame.
 	// The measure replaces it, thus the first values of the props are enough.
@@ -95,7 +100,7 @@
 	class={className}
 	aria-hidden="true"
 	data-axis={position}
-	transform={horizontal ? `translate(0,${offset})` : `translate(${offset},0)`}
+	transform="translate({place(0, offset)})"
 	fill="currentColor"
 >
 	<line
@@ -112,14 +117,10 @@
 				data-tick=""
 				transform={horizontal ? `translate(${tick.position},0)` : `translate(0,${tick.position})`}
 			>
-				<line
-					stroke="currentColor"
-					x2={horizontal ? 0 : sign * tickSize}
-					y2={horizontal ? sign * tickSize : 0}
-				/>
+				<line stroke="currentColor" x2={tickEnd[0]} y2={tickEnd[1]} />
 				<text
-					x={horizontal ? 0 : sign * reach}
-					y={horizontal ? sign * reach : 0}
+					x={textStart[0]}
+					y={textStart[1]}
 					dy={position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em'}
 					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}>{tick.label}</text
 				>
@@ -133,9 +134,8 @@
 			data-axis-label=""
 			text-anchor="middle"
 			dy={sign > 0 ? '0.71em' : '0'}
-			transform={horizontal
-				? `translate(${middle},${distance})`
-				: `translate(${distance},${middle}) rotate(-90)`}>{label}</text
+			transform="translate({place(middle, distance)}){horizontal ? '' : ' rotate(-90)'}"
+			>{label}</text
 		>
 	{/if}
 </g>

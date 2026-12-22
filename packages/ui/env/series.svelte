@@ -1,0 +1,41 @@
+<script>
+	// The group of a series of a chart mark. The `#series` subpath import (see `imports` in
+	// package.json) gives this file to a server, and `series-browser.svelte` to a browser build.
+	// This one also works in a browser: a bundler without the `browser` condition uses it.
+	import { browser } from '#env';
+
+	let { name, symbol, index, points } = $props();
+
+	const escape = (value) =>
+		`${value}`.replace(/[&"<]/g, (c) => (c === '&' ? '&amp;' : c === '"' ? '&quot;' : '&lt;'));
+
+	function element(tag, attributes) {
+		const text = Object.entries(attributes).map(([name, value]) =>
+			value == null ? '' : ` ${name}="${escape(value)}"`
+		);
+		return `<${tag}${text.join('')}></${tag}>`;
+	}
+
+	function markup() {
+		// In a hydration, Svelte goes past the elements of the server when the text is not empty.
+		if (browser) return ' ';
+		const { paths, points: list, tag, attributes } = points.read(index);
+		return [
+			...paths.map((path) => element('path', path)),
+			...list.map((_, i) => element(tag, attributes(i)))
+		].join('');
+	}
+</script>
+
+<g
+	role="group"
+	aria-label={name || undefined}
+	data-series={name || undefined}
+	data-symbol={symbol}
+	{@attach points.attach(() => index)}
+>
+	<!-- eslint-disable-next-line svelte/no-unused-svelte-ignore -- Svelte reads it at run time -->
+	<!-- svelte-ignore hydration_html_changed -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- the markup of the chart, with its values escaped -->
+	{@html markup()}
+</g>

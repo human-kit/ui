@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numberFormat } from './number.js';
+import { numberFormat, percentFormat } from './number.js';
 
 /** A small generator of numbers that repeats, thus a failure repeats too. */
 function random(seed: number) {
@@ -39,7 +39,7 @@ describe('numberFormat', () => {
 					minimumFractionDigits: min,
 					maximumFractionDigits: max
 				});
-				const format = numberFormat(locale, min, max, percent);
+				const format = percent ? percentFormat(locale, max) : numberFormat(locale, min, max);
 				const wrong = values.filter((value) => format(value) !== intl.format(value));
 				expect(
 					wrong.slice(0, 5).map((value) => [value, format(value), intl.format(value)])

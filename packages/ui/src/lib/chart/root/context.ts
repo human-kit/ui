@@ -62,16 +62,16 @@ export type ChartMark = {
 	 * mark with data or channels of its own, or the tops of a stack.
 	 */
 	extent?: () => ChartExtent;
-	/** The position in pixels where the tooltip of a point points, with `distance`. */
-	anchor?: (series: number, index: number) => [number, number];
+	/** The position in pixels where the tooltip of a point points. */
+	anchor: (series: number, index: number) => [number, number];
 	/**
-	 * The anchors of all of the points of a series, for a mark that keeps them in arrays. The
-	 * pointer finds the nearest anchor. A mark gives these, or `anchor` and `distance`.
+	 * The anchors of all of the points of a series, for a mark that keeps them in arrays: the
+	 * search for the nearest point then makes no call for each one.
 	 */
 	places?: (series: number) => { x: ArrayLike<number>; y: ArrayLike<number> };
 	/**
 	 * The squared distance in pixels from a position on the plot to the shape of a point, for a
-	 * mark with points that have an area.
+	 * mark with points that have an area. Without it, the distance goes to the anchor.
 	 */
 	distance?: (series: number, index: number, x: number, y: number) => number;
 	/**
@@ -265,29 +265,42 @@ export function useChartContext(part: string): ChartContext {
 }
 
 /**
- * The state that the built-in marks read to write the attributes of their points. It is not part
- * of the public context: a mark reads plain values here instead of making reactive objects per
- * point, thus a chart with many points stays light.
+ * What the built-in marks need to write the attributes of their points. It is not part of the
+ * public context: `point` there makes an object for each point, and a chart with many points must
+ * keep nothing for each one.
  */
-export type ChartPointState = {
-	/** The id of the point that has the tab stop. */
-	readonly tabStop: string | null;
-	/** The id of the point that has the focus. */
-	readonly focusedId: string | null;
-	/** The id of the focused point when it shows the focus ring. */
-	readonly visibleId: string | null;
-	/** The key and the series of the selected point; without one, neither matches a point. */
-	readonly selected: Partial<Pick<ChartPoint, 'key' | 'series'>>;
+export type ChartPoints = {
 	/** The accessible name of a point of a mark. */
 	label(mark: string, point: ChartPoint): string;
+	/** The state of the point with the id, for `stateAttributes`. */
+	state(id: string, point: ChartPoint): number;
 };
 
-const STATE_KEY = Symbol('human-kit-chart-points');
-
-export function setChartPointState(state: ChartPointState) {
-	setContext(STATE_KEY, state);
+/**
+ * The attributes of a point for its state: the sum of 1 for the tab stop, 2 for the focus, 4 for
+ * the focus ring and 8 for the selection. One number is equal to itself, thus a point whose state
+ * does not change has nothing to update.
+ */
+export function stateAttributes(state: number) {
+	const has = (part: number) => (state & part ? ('true' as const) : undefined);
+	return {
+		// The points are a roving tab stop: one has 0, the rest -1.
+		tabindex: state & 1 ? (0 as const) : (-1 as const),
+		'aria-current': has(8),
+		'data-focused': has(2),
+		'data-focus-visible': has(4),
+		'data-selected': has(8)
+	};
 }
 
-export function getChartPointState(): ChartPointState {
-	return getContext<ChartPointState>(STATE_KEY);
+export type StateAttributes = ReturnType<typeof stateAttributes>;
+
+const POINTS = Symbol('human-kit-chart-points');
+
+export function setChartPoints(points: ChartPoints) {
+	setContext(POINTS, points);
+}
+
+export function getChartPoints(): ChartPoints {
+	return getContext<ChartPoints>(POINTS);
 }

@@ -1,16 +1,12 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
+	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows, stackKey } from '../internal/series.js';
-	import { layout, layoutAreaPath, layoutPath } from '../internal/path.js';
+	import { layout, layoutAreaPath, layoutPath, round } from '../internal/path.js';
 	import { stack } from '../internal/stack.js';
-	import {
-		getChartPointState,
-		useChartContext,
-		type ChartPoint,
-		type ChartSeries,
-		type ChartValue
-	} from '../root/context.js';
+	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartAreaProps } from '../types.js';
 
 	let {
@@ -27,7 +23,6 @@
 	}: ChartAreaProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Area');
-	const pointState = getChartPointState();
 
 	const groups = $derived(
 		groupRows(
@@ -76,58 +71,41 @@
 			x: own ? groups.flatMap((s) => s.points.map((p) => p.x)) : undefined,
 			y: stacked || own ? spans.flat(2) : undefined
 		}),
+		anchor: (si, i) => [tops[si].x[i], tops[si].y[i]],
 		places: (si) => tops[si]
 	});
 	$effect(() => registration.unregister);
-	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 	// In a chart that starts in the browser, the series wait for the margins to settle.
 	const drawn = $derived(ctx.settled ? groups : []);
-	// The names of the points, made in one pass: a call in the markup makes a signal for each point.
-	const names = $derived(
-		groups.map((s) => s.points.map((p) => pointState.label(registration.id, p as ChartPoint)))
+	const points = pointRenderer(
+		ctx,
+		registration.id,
+		() => groups as ChartSeries[],
+		(si) => {
+			const [top, size, focusSize] = [tops[si], r, focusR];
+			const { breaks } = groups[si];
+			const area = layoutAreaPath(top, bottoms[si], breaks);
+			const line = layoutPath(top, breaks);
+			return {
+				paths: [
+					{ d: area, fill: 'currentColor', 'aria-hidden': 'true', 'data-area': '' },
+					// prettier-ignore
+					{ d: line, fill: 'none', stroke: 'currentColor', 'aria-hidden': 'true', 'data-line': '' }
+				],
+				tag: 'circle',
+				// A point is hidden by default, and it grows when it has the focus.
+				shape: (i, focused) => ({
+					cx: round(top.x[i]),
+					cy: round(top.y[i]),
+					r: focused ? focusSize : size
+				})
+			};
+		}
 	);
 </script>
 
 <g class={className} data-mark="area" data-stacked={stacked ? 'true' : undefined}>
 	{#each drawn as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			<path
-				d={layoutAreaPath(tops[si], bottoms[si], s.breaks)}
-				fill="currentColor"
-				aria-hidden="true"
-				data-area=""
-			/>
-			<path
-				d={layoutPath(tops[si], s.breaks)}
-				fill="none"
-				stroke="currentColor"
-				aria-hidden="true"
-				data-line=""
-			/>
-			{#each s.points as p, i (p.key)}
-				<!-- A point is hidden by default, and it grows when it has the focus. -->
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<circle
-					cx={tops[si].rx[i]}
-					cy={tops[si].ry[i]}
-					r={pointState.focusedId === `${prefix}-${si}-${i}` ? focusR : r}
-					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={names[si][i]}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === s.name
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key && pointState.selected.series === s.name
-						? 'true'
-						: undefined}
-				/>
-			{/each}
-		</g>
+		<Series name={s.name} index={si} {points} />
 	{/each}
 </g>

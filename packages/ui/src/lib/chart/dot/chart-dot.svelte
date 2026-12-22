@@ -1,16 +1,12 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
-	import { layout } from '../internal/path.js';
+	import { layout, round } from '../internal/path.js';
+	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows } from '../internal/series.js';
-	import { SYMBOLS, symbolAt, symbolPath } from '../internal/symbol.js';
-	import {
-		getChartPointState,
-		useChartContext,
-		type ChartPoint,
-		type ChartSeries,
-		type ChartValue
-	} from '../root/context.js';
+	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
+	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartDotProps } from '../types.js';
 
 	let {
@@ -26,7 +22,6 @@
 	}: ChartDotProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Dot');
-	const pointState = getChartPointState();
 
 	// The dots of a series in the order of x, then of y. The keyboard, the DOM and the data table
 	// all use this order, thus a user can predict the next dot.
@@ -76,52 +71,28 @@
 					y: groups.flatMap((s) => s.points.map((p) => p.y))
 				})
 			: undefined,
+		anchor: (si, i) => [layouts[si].x[i], layouts[si].y[i]],
 		places: (si) => layouts[si],
 		list: true,
-		symbol: (si) => ({ name: shapeOf(si), d: symbolPath(shapeOf(si), 40) })
+		symbol: (si) => ({ name: shapeOf(si), d: `M${symbolPath(shapeOf(si), 40)}` })
 	});
 	$effect(() => registration.unregister);
-	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 	// In a chart that starts in the browser, the series wait for the margins to settle.
 	const drawn = $derived(ctx.settled ? groups : []);
-	// The names of the points, made in one pass: a call in the markup makes a signal for each point.
-	const names = $derived(
-		groups.map((s) => s.points.map((p) => pointState.label(registration.id, p as ChartPoint)))
+	const points = pointRenderer(
+		ctx,
+		registration.id,
+		() => groups as ChartSeries[],
+		(si) => {
+			const { x, y } = layouts[si];
+			const d = symbolPath(shapeOf(si), Math.PI * r * r);
+			return { tag: 'path', shape: (i) => ({ d: `M${round(x[i])},${round(y[i])}m${d}` }) };
+		}
 	);
 </script>
 
 <g class={className} data-mark="dot">
 	{#each drawn as s, si (s.name)}
-		{@const shape = shapeOf(si)}
-		{@const d = symbolAt(shape, Math.PI * r * r)}
-		<g
-			role="group"
-			aria-label={s.name || undefined}
-			data-series={s.name || undefined}
-			data-symbol={shape}
-		>
-			{#each s.points as p, i (p.key)}
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<path
-					d="M{layouts[si].rx[i]},{layouts[si].ry[i]}{d}"
-					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={names[si][i]}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-				/>
-			{/each}
-		</g>
+		<Series name={s.name} symbol={shapeOf(si)} index={si} {points} />
 	{/each}
 </g>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { onResize } from '../internal/resize.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartTooltipProps } from '../types.js';
 
@@ -172,12 +173,12 @@
 	<div
 		class={className}
 		{@attach entering}
+		{@attach (node) => onResize(node, () => (width = node.offsetWidth))}
 		out:exiting
 		aria-hidden="true"
 		data-tooltip=""
 		data-series={tip.point.series || undefined}
 		style:position="absolute"
-		bind:offsetWidth={width}
 		style:left="{left}px"
 		style:top="{placement.offset[1] + tip.y - offset}px"
 		style:translate="-50% -100%"

@@ -15,6 +15,13 @@ describe('Chart: the points of a mark, SSR', () => {
 		expect(body).toContain(`id="chart-t-m0-1-59" role="img" tabindex="-1" aria-label="${name}"`);
 	});
 
+	it('makes an element for each bar and each slice', () => {
+		const bars = render(PointsTest, { props: { mark: 'bar' } }).body;
+		expect(bars.match(/<rect [^>]*data-point=""[^>]*><\/rect>/g)).toHaveLength(8);
+		const slices = render(PointsTest, { props: { mark: 'arc', data: rows(1, 4, ['A']) } }).body;
+		expect(slices.match(/<path [^>]*data-category="c\d"[^>]*><\/path>/g)).toHaveLength(3);
+	});
+
 	it('writes the name of a series as text, not as markup', () => {
 		const { body } = render(PointsTest, { props: { data: rows(0, 1, ['<a b="c">&']) } });
 

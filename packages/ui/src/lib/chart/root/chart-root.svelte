@@ -4,13 +4,15 @@
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
 	import { dev } from '../../internal/environment.js';
+	import { onResize } from '../internal/resize.js';
 	import { isValue } from '../internal/series.js';
 	import { scaleLinear } from '../scales/linear.js';
 	import type { Scale } from '../scales/types.js';
 	import type { ChartRootProps, ScaleOptions, ValueFormat } from '../types.js';
 	import {
 		setChartContext,
-		setChartPointState,
+		setChartPoints,
+		stateAttributes,
 		type ChartContext,
 		type ChartEntry,
 		type ChartMargin,
@@ -18,7 +20,8 @@
 		type ChartPoint,
 		type ChartRule,
 		type ChartTick,
-		type ChartValue
+		type ChartValue,
+		type StateAttributes
 	} from './context.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
@@ -70,6 +73,8 @@
 	);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
+	// Svelte makes the ids "c1", "c2" in the browser. An id from a server has an "s".
+	const client = /^c\d+$/.test(generatedId);
 
 	/**
 	 * A map that the parts of the chart add to. A read of `all` depends on each entry: the parts
@@ -108,32 +113,28 @@
 	// A chart that starts in the browser first shows its axes with a guess of their size, measures
 	// them, and then moves each part, sometimes more than once. The marks wait for the pass of
 	// effects that moves no margin: they are made once, at their final place, and the measures read
-	// a plot without their points. A chart from the markup of a server has its marks already. The
-	// id that Svelte makes in the browser starts with "c".
-	let settled = $state(true);
+	// a plot without their points. A chart from the markup of a server has its marks already.
+	// `pass` is 0 when the margins are settled.
 	let pass = $state(0);
-	let seen: ChartMargin | undefined;
+	let seen: string | undefined;
 	$effect(() => {
-		void pass;
-		if (settled) return;
 		// The effects of the axes run before this one. Look again after their next pass.
-		if (seen === (seen = margin)) settled = true;
-		else pass = untrack(() => pass) + 1;
+		if (pass) pass = seen === (seen = sizes) ? 0 : pass + 1;
 	});
 	const sameNeeds = (a: Partial<ChartMargin>, b: Partial<ChartMargin>) =>
 		SIDES.every((side) => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1);
-	let lastMargin: ChartMargin | undefined;
-	const margin = $derived.by(() => {
-		const out: ChartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
-		for (const side of SIDES) {
+	// The sizes are a text: a measure that moves no margin, as the second measure of an axis does,
+	// must not make the scales and the marks again.
+	const sizes = $derived(
+		SIDES.map((side) => {
 			let size = MIN_MARGIN;
 			for (const needs of reserved.all.values()) size = Math.max(size, Math.ceil(needs[side] ?? 0));
-			out[side] = marginProp?.[side] ?? size;
-		}
-		// The same sizes are the same object: a measure that moves no margin, as the second measure
-		// of an axis does, must not make the scales and the marks again.
-		const last = lastMargin;
-		return (lastMargin = last && SIDES.every((side) => last[side] === out[side]) ? last : out);
+			return marginProp?.[side] ?? size;
+		}).join()
+	);
+	const margin = $derived.by((): ChartMargin => {
+		const [top, right, bottom, left] = sizes.split(',').map(Number);
+		return { top, right, bottom, left };
 	});
 
 	// The marks, in mount order. The series names in the order of their first appearance in the
@@ -322,45 +323,31 @@
 		});
 	}
 
-	/**
-	 * Makes the function that gives the format of the values of a scale, and keeps it while its
-	 * inputs are the same. The range of a scale has no part in the format: a change of the margins
-	 * or of the width keeps the format, thus the names of the points are not written again.
-	 */
-	function valueFormatter() {
-		let last: unknown[] = [];
-		let kept: (value: number) => string;
-		return (
-			scale: Scale,
-			type: ScaleOptions['type'],
-			values: number[],
-			categories: readonly string[],
-			format: ValueFormat | undefined
-		) => {
-			const inputs = [...scale.domain, type, values, categories, format, locale];
-			if (inputs.some((input, i) => input !== last[i])) {
-				last = inputs;
-				kept =
-					typeof format === 'function'
-						? (value) =>
-								format(
-									scale.kind === 'time'
-										? new Date(value)
-										: scale.kind === 'band'
-											? categories[value]
-											: value
-								)
-						: scale.valueFormat(values, locale, format);
-			}
-			return kept;
-		};
+	// The range of a scale has no part in the format of its values: a change of the margins or of
+	// the width keeps the domain as text, thus the names of the points are not written again.
+	const xDomain = $derived(xScale.domain.join());
+	const yDomain = $derived(yScale.domain.join());
+	/** The format of the values of a scale. It depends on the domain and the type, not on the scale. */
+	function valueFormat(
+		_domain: string,
+		_type: ScaleOptions['type'],
+		getScale: () => Scale,
+		values: number[],
+		categories: readonly string[],
+		format: ValueFormat | undefined
+	): (value: number) => string {
+		const scale = untrack(getScale);
+		if (typeof format !== 'function') return scale.valueFormat(values, locale, format);
+		return (value) =>
+			format(
+				scale.kind === 'time' ? new Date(value) : scale.kind === 'band' ? categories[value] : value
+			);
 	}
-	const [formatOfX, formatOfY] = [valueFormatter(), valueFormatter()];
 	const xValueFormat = $derived(
-		formatOfX(xScale, xScaleOptions?.type, xValues, xCategories.names, xFormat)
+		valueFormat(xDomain, xScaleOptions?.type, () => xScale, xValues, xCategories.names, xFormat)
 	);
 	const yValueFormat = $derived(
-		formatOfY(yScale, yScaleOptions?.type, yValues, yCategories.names, yFormat)
+		valueFormat(yDomain, yScaleOptions?.type, () => yScale, yValues, yCategories.names, yFormat)
 	);
 
 	function makeTicks(
@@ -390,20 +377,18 @@
 	 * The accessible name of a point: the category or the x value first, then the series and the
 	 * value. On a mark of single points, the series comes first, and then the two values.
 	 */
-	function pointLabel(point: ChartPoint, mark: ChartMark | undefined) {
-		const xText = labelled(xLabel, xValueFormat(toX(point.x)));
-		const yText = labelled(yLabel, yValueFormat(toY(point.y)));
-		const horizontal = mark?.horizontal?.() ?? false;
-		const parts = [horizontal ? yText : xText, horizontal ? xText : yText];
-		parts.splice(mark?.list ? 0 : 1, 0, point.series);
+	function pointLabel(id: string, point: ChartPoint) {
+		const mark = marks.all.get(id);
+		const texts = [
+			labelled(xLabel, xValueFormat(toX(point.x))),
+			labelled(yLabel, yValueFormat(toY(point.y)))
+		];
+		if (mark?.horizontal?.()) texts.reverse();
+		texts.splice(mark?.list ? 0 : 1, 0, point.series);
 		// The share of a slice and the texts of the rules come last. An empty text adds nothing.
-		return [
-			...parts,
-			mark?.share?.(point),
-			...[...rules.all.keys()].map((rule) => rule.note(point))
-		]
-			.filter(Boolean)
-			.join(', ');
+		if (mark?.share) texts.push(mark.share(point));
+		for (const rule of rules.all.keys()) texts.push(rule.note(point));
+		return texts.filter(Boolean).join(', ');
 	}
 
 	// The point that has the tab stop. Without a valid one, the first point has it.
@@ -440,6 +425,15 @@
 		);
 	}
 
+	/** The state of a point, for `stateAttributes`. */
+	function pointState(id: string, point: ChartPoint) {
+		return (
+			(id === tabStopId ? 1 : 0) +
+			(id === focusedId ? (focusVisible ? 6 : 2) : 0) +
+			(isSelected(point) ? 8 : 0)
+		);
+	}
+
 	function targetId(event: Event) {
 		const id = (event.target as Element | null)?.id;
 		return positionOf(id) ? id! : null;
@@ -456,6 +450,7 @@
 		const [px, py] = [clientX - box.left, clientY - box.top];
 		let best: string | null = null;
 		let distance = 40 * 40;
+		const to = (x: number, y: number) => (x - px) ** 2 + (y - py) ** 2;
 		for (const entry of entries) {
 			const mark = marks.all.get(entry.mark);
 			if (!mark) continue;
@@ -464,8 +459,9 @@
 			const at = mark.places?.(entry.series);
 			for (let index = 0; index < entry.points.length; index++) {
 				const d = at
-					? (at.x[index] - px) ** 2 + (at.y[index] - py) ** 2
-					: mark.distance!(entry.series, index, px, py);
+					? to(at.x[index], at.y[index])
+					: (mark.distance?.(entry.series, index, px, py) ??
+						to(...mark.anchor(entry.series, index)));
 				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			}
 		}
@@ -604,7 +600,7 @@
 			return fluid;
 		},
 		get settled() {
-			return settled;
+			return !pass;
 		},
 		get height() {
 			return height;
@@ -628,7 +624,7 @@
 			const id = `a${reserveCount++}`;
 			reserved.set(id, needs);
 			// A mark that is already made does not wait: to remove it would cost more.
-			if (!markCount && generatedId[0] === 'c') settled = false;
+			if (!markCount && client) pass = 1;
 			// The needs seen in the current pass of updates, and whether they went in a circle. A
 			// pass is all of the updates before the next microtask: a flush of effects.
 			let seen: Partial<ChartMargin>[] | null = null;
@@ -701,11 +697,7 @@
 		pointId,
 		pointAt,
 		locate,
-		anchor(id, s, index) {
-			const mark = marks.all.get(id);
-			const at = mark?.places?.(s);
-			return at ? [at.x[index], at.y[index]] : (mark?.anchor?.(s, index) ?? null);
-		},
+		anchor: (mark, s, index) => marks.all.get(mark)?.anchor(s, index) ?? null,
 		nearest,
 		formatX: (value) => xValueFormat(value),
 		formatY: (value) => yValueFormat(value),
@@ -721,35 +713,23 @@
 		},
 		point(mark, s, index, point) {
 			const id = pointId(mark, s, index);
-			// Each value is a derived of its own. A move of the focus changes the state of the root,
-			// and each point compares it again, but only the two points whose values change update
-			// their element. The name, with its number formats, is not made again.
-			const label = $derived(pointLabel(point, marks.all.get(mark)));
-			const tabindex = $derived(id === tabStopId ? 0 : -1);
-			const focus = $derived(id === focusedId ? (focusVisible ? 2 : 1) : 0);
-			const current = $derived(isSelected(point) ? 'true' : undefined);
-			return {
+			// A move of the focus compares each point again, but only the two points whose state
+			// changes update their element. The name, with its number formats, is not made again.
+			const label = $derived(pointLabel(mark, point));
+			const state = $derived(pointState(id, point));
+			const out = {
 				id,
-				role: 'img',
-				get tabindex() {
-					return tabindex;
-				},
+				role: 'img' as const,
 				get 'aria-label'() {
 					return label;
-				},
-				get 'aria-current'() {
-					return current;
-				},
-				get 'data-focused'() {
-					return focus ? 'true' : undefined;
-				},
-				get 'data-focus-visible'() {
-					return focus > 1 ? 'true' : undefined;
-				},
-				get 'data-selected'() {
-					return current;
 				}
 			};
+			// Getters: an object that a component keeps stays up to date.
+			for (const name of Object.keys(stateAttributes(0)) as (keyof StateAttributes)[]) {
+				const get = () => stateAttributes(state)[name];
+				Object.defineProperty(out, name, { enumerable: true, get });
+			}
+			return out as typeof out & StateAttributes;
 		},
 		get labels() {
 			return labels;
@@ -759,35 +739,19 @@
 
 	setChartContext(ctx);
 
-	// Without a selected point, a key and a series that no point has.
-	const none = {};
-	setChartPointState({
-		get tabStop() {
-			return tabStopId;
-		},
-		get focusedId() {
-			return focusedId;
-		},
-		get visibleId() {
-			return focusVisible ? focusedId : null;
-		},
-		get selected() {
-			return keptSelected.value ?? none;
-		},
-		label: (mark, point) => pointLabel(point, marks.all.get(mark))
-	});
+	setChartPoints({ label: pointLabel, state: pointState });
 
 	context = ctx;
 
-	$effect(() => {
-		element = rootRef;
-	});
 	let rootRef: HTMLElement | null = $state(null);
+	$effect(() => {
+		const root = (element = rootRef);
+		if (root) return onResize(root, () => (measuredWidth = root.clientWidth));
+	});
 </script>
 
 <figure
 	bind:this={rootRef}
-	bind:clientWidth={measuredWidth}
 	id="chart-{instanceId}"
 	class={className}
 	data-chart=""

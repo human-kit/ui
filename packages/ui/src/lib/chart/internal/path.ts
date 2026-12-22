@@ -73,27 +73,13 @@ export function areaPath(
 	return d;
 }
 
-/**
- * The positions of the points of a series, in pixels, and the same positions rounded. The marks
- * read the rounded ones in their markup: a call in the markup makes a signal for each point.
- */
-export type Layout = { x: Float64Array; y: Float64Array; rx: Float64Array; ry: Float64Array };
+/** The positions of the points of a series, in pixels. */
+export type Layout = { x: Float64Array; y: Float64Array };
 
 /** Lays out `n` points: `at(i)` gives the position of the point `i`. */
 export function layout(n: number, at: (i: number) => readonly [number, number]): Layout {
-	const out = {
-		x: new Float64Array(n),
-		y: new Float64Array(n),
-		rx: new Float64Array(n),
-		ry: new Float64Array(n)
-	};
-	for (let i = 0; i < n; i++) {
-		const [px, py] = at(i);
-		out.x[i] = px;
-		out.y[i] = py;
-		out.rx[i] = round(px);
-		out.ry[i] = round(py);
-	}
+	const out = { x: new Float64Array(n), y: new Float64Array(n) };
+	for (let i = 0; i < n; i++) [out.x[i], out.y[i]] = at(i);
 	return out;
 }
 

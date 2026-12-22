@@ -16,7 +16,7 @@
 	// The rows follow the axis of the categories: x, or y for a mark with horizontal bars.
 	const horizontal = $derived(ctx.marks[0]?.horizontal?.() ?? false);
 
-	type Cell = [text: string, point?: ChartPoint];
+	type Cell = { text: string; point?: ChartPoint };
 	type Row = { header?: string; cells: Cell[]; point?: ChartPoint };
 
 	const formatX = (p: ChartPoint) => ctx.formatX(ctx.toX(p.x));
@@ -35,7 +35,7 @@
 				head: [...(series ? [rowHeader ?? channelName(ctx.series, 'series')] : []), xName, yName],
 				rows: points.map((p): Row => ({
 					point: p,
-					cells: [...(series ? [[p.series] as Cell] : []), [formatX(p)], [formatY(p)]]
+					cells: [...(series ? [p.series] : []), formatX(p), formatY(p)].map((text) => ({ text }))
 				}))
 			};
 		}
@@ -69,16 +69,16 @@
 				.sort((a, b) => a - b)
 				.map((key): Row => {
 					const points = [...columns.values()].map((cells) => cells.get(key));
-					const cells = points.map((p): Cell => [
-						p ? (horizontal ? formatX(p) : formatY(p)) : '',
-						p
-					]);
+					const cells = points.map((point): Cell => ({
+						text: point ? (horizontal ? formatX(point) : formatY(point)) : '',
+						point
+					}));
 					const header = horizontal ? ctx.formatY(key) : ctx.formatX(key);
 					if (!share) return { header, cells };
 					return {
 						header,
 						point: points[0],
-						cells: [...cells, [points[0] ? share(points[0]) : '']]
+						cells: [...cells, { text: points[0] ? share(points[0]) : '' }]
 					};
 				})
 		};
@@ -119,7 +119,7 @@
 			{#each table.rows as row, r (r)}
 				<tr aria-current={current(row.point)} data-selected={current(row.point)}>
 					{#if row.header !== undefined}<th scope="row">{row.header}</th>{/if}
-					{#each row.cells as [text, point], i (i)}
+					{#each row.cells as { text, point }, i (i)}
 						{@const cell = row.point ? undefined : current(point)}
 						<td aria-current={cell} data-selected={cell}>{text}</td>
 					{/each}

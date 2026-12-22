@@ -8,20 +8,23 @@ let home: string | undefined;
 
 /**
  * A function that writes a number as `Intl.NumberFormat` does with `min` to `max` fraction
- * digits, and as a percentage when `percent` is true. The first `Intl` formatter of a page costs
- * tens of milliseconds, thus an English locale gets its text without `Intl`. The other locales,
- * and the numbers that need an exponent or a special text, use `Intl`.
+ * digits. The first `Intl` formatter of a page costs tens of milliseconds, thus an English locale
+ * gets its text without `Intl`. The other locales, and the numbers that need an exponent or a
+ * special text, use `Intl`.
+ *
+ * `scaled` gives the digits to write, for a style that does not write the value itself.
  */
 export function numberFormat(
 	locale: string | undefined,
 	min = 0,
 	max = 3,
-	percent = false
+	style?: 'percent',
+	scaled: (digits: string) => string = (digits) => digits
 ): (value: number) => string {
 	let intl: Intl.NumberFormat | undefined;
 	const slow = (value: number) =>
 		(intl ??= new Intl.NumberFormat(locale, {
-			style: percent ? 'percent' : 'decimal',
+			style,
 			minimumFractionDigits: min,
 			maximumFractionDigits: max
 		})).format(value);
@@ -29,28 +32,31 @@ export function numberFormat(
 		return slow;
 	}
 	return (value) => {
-		let n = Math.abs(value);
 		// The shortest digits that give the number back, as `Intl` uses them.
-		let [whole, fraction = ''] = String(n).split('.');
-		if (percent) {
-			// A percentage moves the point in the digits: a product has an error in its last digit.
-			n = +`${whole}${(fraction + '00').slice(0, 2)}.${fraction.slice(2)}`;
-			[whole, fraction = ''] = String(n).split('.');
-		}
+		const digits = scaled(`${Math.abs(value)}`);
+		let [whole, fraction = ''] = digits.split('.');
 		// Not for an exponent or a number that is not finite. And not for a 5 as the last digit, in
 		// the first place to drop: only there `toFixed` and `Intl` can differ.
-		if (/\D/.test(whole + fraction) || fraction.slice(max) === '5') return slow(value);
-		// A number with a fraction is small enough: `toFixed` writes its whole part as it is.
-		if (fraction.length > max) [whole, fraction = ''] = n.toFixed(max).split('.');
+		if (/[^\d.]/.test(digits) || fraction.slice(max) === '5') return slow(value);
+		if (fraction.length > max) {
+			// A number has no zeros at the end, and one with a fraction is too small for an exponent.
+			[whole, fraction = ''] = `${+(+digits).toFixed(max)}`.split('.');
+		}
+		fraction = fraction.padEnd(min, '0');
 		return (
 			// Also for -0, as `Intl` writes it.
 			(1 / value < 0 ? '-' : '') +
-			whole.replace(/\B(?=(\d{3})+$)/g, ',') +
-			fraction
-				.replace(/0+$/, '')
-				.padEnd(min, '0')
-				.replace(/^(?=.)/, '.') +
-			(percent ? '%' : '')
+			(whole.length > 3 ? whole.replace(/\B(?=(\d{3})+$)/g, ',') : whole) +
+			(fraction && `.${fraction}`) +
+			(style ? '%' : '')
 		);
 	};
 }
+
+/** The same for a percentage: 0.5 is "50%". Only the charts with parts of a whole have this code. */
+export const percentFormat = (locale: string | undefined, max: number) =>
+	// A percentage moves the point in the digits: a product has an error in its last digit.
+	numberFormat(locale, 0, max, 'percent', (digits) => {
+		const [whole, fraction = ''] = digits.split('.');
+		return `${+`${whole}${(fraction + '00').slice(0, 2)}.${fraction.slice(2)}`}`;
+	});

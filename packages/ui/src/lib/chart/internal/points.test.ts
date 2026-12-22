@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import CustomMark from './custom-mark-test.svelte';
 import PointsTest, { rows } from './points-test.svelte';
 
 const points = () => [...document.querySelectorAll<SVGElement>('[data-point]')];
@@ -166,5 +167,107 @@ describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (ma
 		const after = points().map((p) => p.getAttribute(shape.at(-1)!));
 		expect(new Set(mark === 'dot' ? [] : after)).toEqual(new Set(mark === 'dot' ? [] : ['5']));
 		after.forEach((value, i) => expect(value).not.toBe(before[i]));
+	});
+});
+
+describe('Chart: the points of bars and slices', () => {
+	const box = (p: Element) => ['x', 'y', 'width', 'height'].map((name) => p.getAttribute(name));
+
+	it('keeps the element of a bar when the data change, and moves it', async () => {
+		const { rerender } = render(PointsTest, { mark: 'bar' });
+		const old = points();
+		const places = old.map(box);
+		expect(old.map((p) => p.tagName)).toEqual(Array(8).fill('rect'));
+		expect(attributes(old[1])).toEqual(
+			// prettier-ignore
+			['aria-label', 'data-bar', 'data-point', 'fill', 'height', 'id', 'role', 'tabindex', 'width', 'x', 'y']
+		);
+		await rerender({ mark: 'bar', data: rows(1, 5) });
+		expect(points()).toHaveLength(8);
+		expect(points().slice(0, 3)).toEqual(old.slice(1, 4));
+		expect(points().slice(0, 3).map(box)).not.toEqual(places.slice(1, 4));
+		expect(names()[3]).toBe('c4, A, 2');
+	});
+
+	it('changes the element of a bar with its shape, and keeps the focus in the chart', async () => {
+		const { rerender } = render(PointsTest, { mark: 'bar' });
+		await rerender({ mark: 'bar', radius: 4 });
+		expect(points().map((p) => p.tagName)).toEqual(Array(8).fill('path'));
+		expect(points()[1].getAttribute('d')).toMatch(/^M.*a4,4/);
+		expect(points()[1].hasAttribute('width')).toBe(false);
+		expect(points().filter((p) => p.getAttribute('tabindex') === '0')).toHaveLength(1);
+		await rerender({ mark: 'bar', radius: 0 });
+		expect(points().map((p) => p.tagName)).toEqual(Array(8).fill('rect'));
+		expect(new Set(ids()).size).toBe(8);
+	});
+
+	it('marks a negative bar, and takes the mark away with a new value', async () => {
+		const down = rows(0, 2, ['A']).map((row) => ({ ...row, y: -5 }));
+		const { rerender } = render(PointsTest, { mark: 'bar', data: down });
+		const [first] = points();
+		expect(first.dataset.negative).toBe('true');
+		await rerender({ mark: 'bar', data: down.map((row) => ({ ...row, y: 5 })) });
+		expect(points()[0]).toBe(first);
+		expect(first.hasAttribute('data-negative')).toBe(false);
+	});
+
+	it('keeps the element of a slice when the data change', async () => {
+		const { rerender } = render(PointsTest, { mark: 'arc', data: rows(1, 4, ['A']) });
+		const old = points();
+		expect(old.map((p) => p.dataset.category)).toEqual(['c1', 'c2', 'c3']);
+		await rerender({ mark: 'arc', data: rows(2, 5, ['A']) });
+		expect(points().slice(0, 2)).toEqual(old.slice(1));
+		expect(points().map((p) => p.dataset.category)).toEqual(['c2', 'c3', 'c4']);
+		expect(names()[0]).toMatch(/^c2, A, 1, /);
+	});
+});
+
+describe('Chart: a mark of the consumer', () => {
+	it('updates the points that it makes with the context', async () => {
+		render(CustomMark);
+		const [first, second] = points();
+		expect(names().slice(0, 2)).toEqual(['0, 1', '1, 3']);
+		expect(first.getAttribute('tabindex')).toBe('0');
+		first.focus();
+		await userEvent.keyboard('{ArrowRight}{Enter}');
+		await tick();
+		expect(active()).toBe(second);
+		expect(first.getAttribute('tabindex')).toBe('-1');
+		expect(first.hasAttribute('data-focused')).toBe(false);
+		expect(second.getAttribute('tabindex')).toBe('0');
+		expect(second.dataset.focused).toBe('true');
+		expect(second.dataset.focusVisible).toBe('true');
+		expect(second.dataset.selected).toBe('true');
+		expect(second.getAttribute('aria-current')).toBe('true');
+	});
+
+	it('finds its nearest point with only an anchor for each one', async () => {
+		render(CustomMark);
+		const box = points()[2].getBoundingClientRect();
+		const plot = document.querySelector('svg')!;
+		// Ten pixels from the centre: outside the circle, and the point is the nearest one.
+		const at = { clientX: box.x + box.width / 2 + 10, clientY: box.y + box.height / 2 };
+		plot.dispatchEvent(new MouseEvent('click', { bubbles: true, ...at }));
+		await tick();
+		expect(points().map((p) => p.dataset.selected)).toEqual([
+			undefined,
+			undefined,
+			'true',
+			undefined
+		]);
+	});
+
+	it('updates only the points whose state changes', async () => {
+		render(CustomMark);
+		points()[0].focus();
+		await tick();
+		const changed = new Set<Node>();
+		const observer = new MutationObserver((list) => list.forEach((m) => changed.add(m.target)));
+		for (const point of points()) observer.observe(point, { attributes: true });
+		await userEvent.keyboard('{ArrowRight}');
+		await tick();
+		await new Promise(requestAnimationFrame);
+		observer.disconnect();
+		expect(changed).toEqual(new Set(points().slice(0, 2)));
 	});
 });
