@@ -124,7 +124,7 @@
 	// The labels go after the end of the bar, out of the bar: the text keeps the color of the
 	// text, and a short bar does not cut it.
 	const LABEL_GAP = 4;
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement;
 	// The width of each label, from the last measure. Until then, a label goes out of its bar.
 	let labelWidths = $state<Record<string, number>>({});
 
@@ -167,22 +167,23 @@
 		// Measure again after each change of the bars and of the scales. Before the bars are drawn,
 		// there is no label to measure.
 		void [spans, ctx.xScale, ctx.yScale];
-		if (!labelsGroup || !reservation || !drawn.length) return;
+		if (!reservation || !drawn.length) return;
 		const widths: Record<string, number> = {};
 		for (const text of labelsGroup.querySelectorAll<SVGTextElement>('text')) {
 			widths[text.dataset.key ?? ''] = text.getComputedTextLength();
 		}
-		if (Object.entries(widths).some(([key, w]) => Math.abs((labelWidths[key] ?? -1) - w) >= 1)) {
+		// A label without a width from before has no difference: the comparison is then `false`.
+		if (Object.keys(widths).some((key) => !(Math.abs(labelWidths[key] - widths[key]) < 1))) {
 			labelWidths = widths;
 		}
 		const box = labelsGroup.getBBox();
 		const [x0, x1] = [Math.min(...ctx.xScale.range), Math.max(...ctx.xScale.range)];
 		const [y0, y1] = [Math.min(...ctx.yScale.range), Math.max(...ctx.yScale.range)];
 		reservation.update({
-			left: Math.max(0, x0 - box.x),
-			right: Math.max(0, box.x + box.width - x1),
-			top: Math.max(0, y0 - box.y),
-			bottom: Math.max(0, box.y + box.height - y1)
+			left: x0 - box.x,
+			right: box.x + box.width - x1,
+			top: y0 - box.y,
+			bottom: box.y + box.height - y1
 		});
 	});
 
@@ -268,7 +269,9 @@
 	{#if ends && labels}
 		<!-- The names of the bars already say their values: the labels are for the eye only. -->
 		<g
-			bind:this={labelsGroup}
+			{@attach (node: SVGGElement) => {
+				labelsGroup = node;
+			}}
 			aria-hidden="true"
 			data-bar-labels=""
 			direction="ltr"

@@ -119,9 +119,9 @@
 			{#each table.rows as row, r (r)}
 				<tr aria-current={current(row.point)} data-selected={current(row.point)}>
 					{#if row.header !== undefined}<th scope="row">{row.header}</th>{/if}
-					{#each row.cells as { text, point }, i (i)}
-						{@const cell = row.point ? undefined : current(point)}
-						<td aria-current={cell} data-selected={cell}>{text}</td>
+					{#each row.cells as cell, i (i)}
+						{@const picked = row.point ? undefined : current(cell.point)}
+						<td aria-current={picked} data-selected={picked}>{cell.text}</td>
 					{/each}
 				</tr>
 			{/each}

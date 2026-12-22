@@ -38,8 +38,8 @@
 	});
 	$effect(() => registration.unregister);
 
-	let group: SVGGElement | null = $state(null);
-	let ticksGroup: SVGGElement | null = $state(null);
+	let group: SVGGElement;
+	let ticksGroup: SVGGElement;
 	// The size of the tick labels across the axis. The axis label goes after it.
 	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
 
@@ -56,16 +56,7 @@
 
 	$effect(() => {
 		// Measure again after each change of the ticks, the label, the position and the fonts.
-		void [ticks, label, offset, range, measures];
-		if (!group || !ticksGroup) return;
-		// Another part can change the width or a margin in this pass of effects. The page then still
-		// shows the last range, and its labels say nothing about this one: measure again after the
-		// page has it.
-		const c = horizontal ? 'x' : 'y';
-		if (!group.querySelector(`[${c}1="${range[0]}"][${c}2="${range[1]}"]`)) {
-			measures++;
-			return;
-		}
+		void [ticks, label, offset, range, fonts];
 		const tickBox = ticksGroup.getBBox();
 		depth = horizontal ? tickBox.height : tickBox.width;
 		const box = group.getBBox();
@@ -94,7 +85,9 @@
 	place of a label depends on its axis only, thus the direction is fixed.
 -->
 <g
-	bind:this={group}
+	{@attach (node: SVGGElement) => {
+		group = node;
+	}}
 	class={className}
 	aria-hidden="true"
 	data-axis={position}
@@ -110,7 +103,11 @@
 		y1={horizontal ? 0 : range[0]}
 		y2={horizontal ? 0 : range[1]}
 	/>
-	<g bind:this={ticksGroup}>
+	<g
+		{@attach (node: SVGGElement) => {
+			ticksGroup = node;
+		}}
+	>
 		{#each ticks as tick (tick.value)}
 			<g
 				data-tick=""

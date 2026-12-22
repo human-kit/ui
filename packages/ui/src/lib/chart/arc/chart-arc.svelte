@@ -60,13 +60,11 @@
 	// The start and the end angle of each slice. The first slice starts at the top, and the slices
 	// go clockwise. When the total is 0, all of the slices have no angle.
 	const angles = $derived.by(() => {
-		let start = 0;
-		return (groups[0]?.points ?? []).map((p): [number, number] => {
-			const end = total ? start + (+p.y / total) * 2 * Math.PI : 0;
-			const out: [number, number] = [start, end];
-			start = end;
-			return out;
-		});
+		let end = 0;
+		return (groups[0]?.points ?? []).map((p): [number, number] => [
+			end,
+			(end += total && (+p.y / total) * 2 * Math.PI)
+		]);
 	});
 
 	// The circle is in the middle of the plot, and it fills its smaller side.
@@ -114,19 +112,19 @@
 		return typeof labels === 'function' ? labels(p) : ctx.formatY(ctx.toY(p.y));
 	}
 
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement;
 	// The size of each label, from the last measure. Until then, all of the labels show.
-	let sizes = $state<[number, number][]>([]);
+	let sizes = $state.raw<[number, number][]>([]);
 	$effect(() => {
-		void [groups, labels];
-		if (!labelsGroup) return;
+		void groups;
+		if (!labels) return;
 		const next = [...labelsGroup.querySelectorAll<SVGTextElement>('text')].map(
 			(text): [number, number] => {
 				const box = text.getBBox();
 				return [box.width, box.height];
 			}
 		);
-		if (next.some((size, i) => size[0] !== sizes[i]?.[0] || size[1] !== sizes[i]?.[1])) {
+		if (`${next}` !== `${sizes}`) {
 			sizes = next;
 		}
 	});
@@ -149,7 +147,14 @@
 	{/each}
 	{#if labels}
 		<!-- The names of the slices already say their values: the labels are for the eye only. -->
-		<g bind:this={labelsGroup} aria-hidden="true" data-arc-labels="" text-anchor="middle">
+		<g
+			{@attach (node: SVGGElement) => {
+				labelsGroup = node;
+			}}
+			aria-hidden="true"
+			data-arc-labels=""
+			text-anchor="middle"
+		>
 			{#each groups[0]?.points ?? [] as p, i (i)}
 				{@const [lx, ly] = middle(i)}
 				<text

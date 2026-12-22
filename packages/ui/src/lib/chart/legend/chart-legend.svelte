@@ -30,22 +30,22 @@
 <!-- The names of the points also give the series, thus the legend is decoration. -->
 {#if items.length}
 	<ul class={className} aria-hidden="true" data-legend="" {...restProps}>
-		{#each items as { name, shape, category }, index (name)}
+		{#each items as item, index (item.name)}
 			<li
-				data-series={category ? undefined : name}
-				data-category={category ? name : undefined}
-				data-symbol={shape?.name}
+				data-series={item.category ? undefined : item.name}
+				data-category={item.category ? item.name : undefined}
+				data-symbol={item.shape?.name}
 				data-legend-item=""
 			>
 				{#if children}
-					{@render children({ name, index, symbol: shape?.name })}
+					{@render children({ name: item.name, index, symbol: item.shape?.name })}
 				{:else}
 					<span data-swatch="">
-						{#if shape}<svg width="12" height="12" viewBox="-6 -6 12 12"
-								><path d={shape.d} fill="currentColor" /></svg
+						{#if item.shape}<svg width="12" height="12" viewBox="-6 -6 12 12"
+								><path d={item.shape.d} fill="currentColor" /></svg
 							>{/if}
 					</span>
-					{name}
+					{item.name}
 				{/if}
 			</li>
 		{/each}
