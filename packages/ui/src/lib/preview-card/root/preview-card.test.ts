@@ -14,6 +14,7 @@ import {
 	wait
 } from '../../test-utils/preview-card.js';
 import type { PreviewCardOpenChangeDetails } from './context.svelte.js';
+import PreviewCardOverlayTest from './preview-card-overlay-test.svelte';
 import PreviewCardTest from './preview-card-test.svelte';
 
 const rest = restCursor();
@@ -150,10 +151,40 @@ describe('PreviewCard keyboard', () => {
 		expect(reasons(onOpenChange)).toEqual(['focus', 'escape-key']);
 	});
 
-	it('does not open for a focus that a script or a press gives', async () => {
+	it('does not open for a focus that comes after a press', async () => {
 		render(PreviewCardTest, { delay: 0 });
 		await userEvent.click(button('Before'));
 		trigger('ada').focus();
+		await wait(100);
+		expect(card()).toBeNull();
+	});
+
+	// The user goes to the link with the keyboard, and closes the overlay with the mouse.
+	it.each([
+		['dialog', 'its close button', 'Close'],
+		['dialog', 'a button of the application', 'Save'],
+		['dialog', 'a press outside', null],
+		['menu', 'an item', 'Save'],
+		['menu', 'a press outside', null],
+		['native', 'a button of the application', 'Save']
+	] as const)('stays closed when a %s gives the focus back after %s', async (overlay, _, name) => {
+		render(PreviewCardOverlayTest, { overlay });
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(button('Before'));
+		await tabTo(trigger('ada'));
+		await expect.poll(shownName).toBe('Ada');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(card).toBeNull();
+		const inside = () =>
+			Array.from(document.querySelectorAll<HTMLElement>('[role=menuitem], button')).find(
+				(element) => element.textContent?.trim() === 'Save'
+			);
+		await expect.poll(() => inside()?.getClientRects().length).toBeGreaterThan(0);
+		await expect.poll(() => document.activeElement).not.toBe(trigger('ada'));
+		if (name === 'Save') await userEvent.click(inside()!);
+		else if (name) await userEvent.click(button(name));
+		else await userEvent.click(rest(), { force: true });
+		await expect.poll(() => document.activeElement).toBe(trigger('ada'));
 		await wait(100);
 		expect(card()).toBeNull();
 	});

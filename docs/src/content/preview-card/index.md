@@ -102,7 +102,8 @@ The attribute stays for the next moves. To animate the content at each move, put
 ## Accessibility
 
 - The card is a `role="group"` with the name of the link. The link points at it with `aria-details` while the card is open.
-- The card opens only for a focus from the keyboard. A focus that a press or a script gives does not open it.
+- A focus from the keyboard or from a screen reader opens the card. A focus that comes after a press does not open it, for example when a dialog closes and gives the focus back to the link.
+- A focus from a script can open the card, because the page cannot tell it from the focus of a screen reader.
 - The closed card is not in the page.
 
 ## API reference

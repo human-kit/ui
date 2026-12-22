@@ -268,7 +268,8 @@ export class PreviewCardContext {
 	// --- Focus --------------------------------------------------------------------------------
 
 	focusTrigger(trigger: HTMLElement, event: FocusEvent) {
-		// A press also gives the focus, and a script can give it: only the keyboard opens the card.
+		// A focus that comes after a press opens nothing. A focus from a script looks the same as the
+		// one from a screen reader, thus the two open the card.
 		if (this.#isRestoringFocus || !shouldShowFocusVisible(trigger)) return;
 		this.#hasFocus = true;
 		if (!this.isOpen || this.trigger !== trigger) this.#scheduleOpen(trigger, 'focus', event);
