@@ -23,7 +23,7 @@
 	let undone = $state(0);
 
 	const itemClass =
-		'inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 px-2 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900 dark:data-[focus-visible=true]:outline-white';
+		'inline-flex h-8 min-w-8 pointer-coarse:h-10 pointer-coarse:min-w-10 shrink-0 items-center justify-center gap-1 px-2 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900 dark:data-[focus-visible=true]:outline-white';
 	const panelClass =
 		'min-w-36 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900';
 	const optionClass =
@@ -102,7 +102,7 @@
 		type="text"
 		aria-label="Find in the text"
 		placeholder="Find"
-		class="h-8 w-28 border border-transparent bg-neutral-100 px-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 focus-visible:border-neutral-900 dark:bg-neutral-800 dark:text-white dark:placeholder:text-neutral-400 dark:focus-visible:border-white"
+		class="h-8 w-28 pointer-coarse:h-10 border border-transparent bg-neutral-100 px-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 focus-visible:border-neutral-900 dark:bg-neutral-800 dark:text-white dark:placeholder:text-neutral-400 dark:focus-visible:border-white"
 	/>
 
 	<Tooltip.Root>

@@ -5,7 +5,7 @@
 	let result = $state('No action');
 
 	const itemClass =
-		'h-8 px-3 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-[focus-visible=true]:outline-white';
+		'h-8 pointer-coarse:h-10 px-3 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-[focus-visible=true]:outline-white';
 </script>
 
 <div class="flex flex-col items-center gap-4">
