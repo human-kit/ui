@@ -235,6 +235,10 @@
 	// A press on two or more thumbs at the same value does not say which one the user wants.
 	// The first move says it: up takes the highest of them, down takes the lowest.
 	let dragStack: number[] | null = null;
+	// How far the thumb sits from the pointer, in value units, at the press. A finger takes the
+	// thumb at its edge as often as at its center. Without this the thumb jumps to center itself
+	// under the finger at the first move.
+	let dragOffset = 0;
 
 	function valueFromPointer(event: PointerEvent): number | null {
 		if (!trackRef) return null;
@@ -268,6 +272,7 @@
 
 		let targetIndex = index;
 		let changed = false;
+		dragOffset = 0;
 		if (targetIndex === undefined) {
 			const rawValue = valueFromPointer(event);
 			if (rawValue === null) return;
@@ -276,6 +281,8 @@
 		} else {
 			const stack = getStackAt(targetIndex);
 			dragStack = stack.length > 1 ? stack : null;
+			const pressed = valueFromPointer(event);
+			if (pressed !== null) dragOffset = (currentValues[targetIndex] ?? pressed) - pressed;
 		}
 
 		const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : trackRef;
@@ -305,8 +312,9 @@
 
 	function handleDragMove(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId || draggingIndex === null) return;
-		const rawValue = valueFromPointer(event);
-		if (rawValue === null) return;
+		const pointerValue = valueFromPointer(event);
+		if (pointerValue === null) return;
+		const rawValue = pointerValue + dragOffset;
 
 		if (dragStack) {
 			const stackValue = currentValues[draggingIndex];
@@ -356,6 +364,7 @@
 		dragChanged = false;
 		dragRect = null;
 		dragStack = null;
+		dragOffset = 0;
 		draggingIndex = null;
 	}
 
