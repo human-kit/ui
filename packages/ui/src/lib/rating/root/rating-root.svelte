@@ -252,6 +252,8 @@
 	// The value of the position of the press. The moves of a tap stay on it: the drag starts at
 	// the first move to another value.
 	let dragStartValue = 0;
+	// The value before the press. A cancelled touch goes back to it.
+	let valueBeforePress = 0;
 	let dragMoved = false;
 	// A press on the current value is a tap or a drag, and only the release tells which. A tap
 	// clears the value at the release; a drag never passes through 0 on its way.
@@ -319,6 +321,7 @@
 		trackInteractionModality(event, target);
 		rtl = isRtl(rootRef);
 
+		valueBeforePress = currentValue;
 		const next = valueFromPointer(itemValue, event, target);
 		const clearOnRelease = allowClear && next === currentValue;
 		const changed = clearOnRelease ? false : setValue(next, { reason: 'pointer', event });
@@ -391,8 +394,17 @@
 
 	function handleDragEnd(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
-		// Only a release completes a tap: a cancel, or a capture lost without a release, keeps
-		// the value.
+		// A cancel, as when the browser takes the touch, aborts the press: the value goes back to
+		// what it was, and nothing is reported as done.
+		if (event.type === 'pointercancel') {
+			const changed = dragChanged;
+			stopDrag();
+			hoverValue = null;
+			if (changed) setValue(valueBeforePress, { reason: 'pointer', event });
+			if (isRadioGroup) focusValue(currentValue, 'pointer');
+			return;
+		}
+		// Only a release completes a tap: a capture lost without a release keeps the value.
 		const clear = pendingClear && event.type === 'pointerup';
 		const changed = clear ? setValue(0, { reason: 'clear', event }) : dragChanged;
 		const reason = clear ? 'clear' : dragReason;

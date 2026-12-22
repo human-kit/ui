@@ -347,9 +347,9 @@ describe('Rating', () => {
 
 			await drag(first, 'pointercancel', item(4), 0.5, 'mouse');
 
-			expect(boundValue()).toBe(5);
+			expect(boundValue()).toBe(0);
 			expect(byTestId('root').hasAttribute('data-hovering')).toBe(false);
-			expect(outputText()).toBe('5 of 5');
+			expect(outputText()).toBe('No rating');
 		});
 
 		it('ignores a drag while disabled or read only', async () => {
@@ -459,6 +459,27 @@ describe('Rating', () => {
 			expect(onChange).not.toHaveBeenCalled();
 			expect(onChangeEnd).not.toHaveBeenCalled();
 			expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+		});
+
+		it('goes back to the value before the press at a pointercancel of a drag', async () => {
+			const changes: number[] = [];
+			const onChangeEnd = vi.fn();
+			render(RatingTest, {
+				defaultValue: 2,
+				onChange: (value: number) => changes.push(value),
+				onChangeEnd
+			});
+
+			const pressed = item(3);
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointermove', item(4));
+			expect(boundValue()).toBe(5);
+			await drag(pressed, 'pointercancel', item(4));
+
+			expect(boundValue()).toBe(2);
+			expect(outputText()).toBe('2 of 5');
+			expect(changes).toEqual([4, 5, 2]);
+			expect(onChangeEnd).not.toHaveBeenCalled();
 		});
 
 		it('clears at the release of a tap of a mouse on the value', async () => {
