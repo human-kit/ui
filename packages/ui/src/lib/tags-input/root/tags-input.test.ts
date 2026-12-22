@@ -1,0 +1,456 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
+import { axeViolations } from '../../test-utils/axe.js';
+import {
+	activeTag,
+	announcement,
+	paste,
+	renderTagsInput,
+	tagsOf
+} from '../../test-utils/tags-input.js';
+import Orphan from './tags-input-orphan-test.svelte';
+
+describe('TagsInput: add', () => {
+	it('adds a tag with Enter, and does not submit the form', async () => {
+		const onsubmit = vi.fn();
+		const onChange = vi.fn();
+		const { container, field } = renderTagsInput({ onsubmit, root: { onChange } });
+		await userEvent.click(field);
+		await userEvent.keyboard('  svelte {Enter}');
+		expect(tagsOf(container)).toEqual(['svelte']);
+		expect(field.value).toBe('');
+		expect(onChange.mock.calls).toEqual([[['svelte']]]);
+		expect(onsubmit).not.toHaveBeenCalled();
+		await expect.poll(announcement).toBe('svelte added');
+	});
+
+	it('submits the form with Enter when there is no text', async () => {
+		const onsubmit = vi.fn();
+		const { field } = renderTagsInput({
+			initial: ['a', 'b'],
+			root: { name: 'tags' },
+			onsubmit
+		});
+		await userEvent.click(field);
+		await userEvent.keyboard('{Enter}');
+		expect(onsubmit).toHaveBeenCalledWith([
+			['tags', 'a'],
+			['tags', 'b']
+		]);
+	});
+
+	it('adds a tag when the user types the delimiter', async () => {
+		const { container, field } = renderTagsInput();
+		await userEvent.click(field);
+		await userEvent.keyboard('one,two,th');
+		expect(tagsOf(container)).toEqual(['one', 'two']);
+		expect(field.value).toBe('th');
+	});
+
+	it('keeps the text after a delimiter in the middle', async () => {
+		const { container, field } = renderTagsInput();
+		await userEvent.click(field);
+		await userEvent.keyboard('onetwo{ArrowLeft}{ArrowLeft}{ArrowLeft},');
+		expect(tagsOf(container)).toEqual(['one']);
+		expect(field.value).toBe('two');
+	});
+
+	it('takes other delimiters, also more than one character', async () => {
+		const { container, field } = renderTagsInput({ root: { delimiters: [' ', '--'] } });
+		await userEvent.click(field);
+		await userEvent.keyboard('a b--c,d ');
+		expect(tagsOf(container)).toEqual(['a', 'b', 'c,d']);
+	});
+
+	it('takes only Enter with an empty list of delimiters', async () => {
+		const { container, field } = renderTagsInput({ root: { delimiters: [] } });
+		await userEvent.click(field);
+		await userEvent.keyboard('a,b{Enter}');
+		expect(tagsOf(container)).toEqual(['a,b']);
+	});
+
+	it('ignores a delimiter with no text', async () => {
+		const { container, field } = renderTagsInput();
+		await userEvent.click(field);
+		await userEvent.keyboard(', ,');
+		expect(tagsOf(container)).toEqual([]);
+		expect(field.value).toBe('');
+	});
+
+	it('adds on blur only when it is asked', async () => {
+		const first = renderTagsInput();
+		await userEvent.click(first.field);
+		await userEvent.keyboard('draft{Tab}');
+		expect(tagsOf(first.container)).toEqual([]);
+		expect(first.field.value).toBe('draft');
+		first.unmount();
+
+		const second = renderTagsInput({ root: { addOnBlur: true } });
+		await userEvent.click(second.field);
+		await userEvent.keyboard('draft{Tab}');
+		expect(tagsOf(second.container)).toEqual(['draft']);
+		expect(second.field.value).toBe('');
+	});
+
+	it('pastes a list, with the text that is already there', async () => {
+		const { container, field } = renderTagsInput({ initial: ['b'] });
+		await userEvent.click(field);
+		await userEvent.keyboard('x');
+		expect(paste(field, 'a, b\nc\r\nd\te')).toBe(false);
+		await expect.poll(() => tagsOf(container)).toEqual(['b', 'xa', 'c', 'd', 'e']);
+		expect(field.value).toBe('');
+		await expect.poll(announcement).toBe('4 tags added. b is already in the list');
+	});
+
+	it('leaves the paste of one word to the browser', async () => {
+		const { field } = renderTagsInput();
+		await userEvent.click(field);
+		expect(paste(field, 'one word')).toBe(true);
+	});
+
+	it('changes the text with `normalize`', async () => {
+		const { container, field } = renderTagsInput({
+			root: { normalize: (tag) => tag.trim().toLowerCase().replace(/^#/, '') }
+		});
+		await userEvent.click(field);
+		await userEvent.keyboard('#News,#{Enter}');
+		expect(tagsOf(container)).toEqual(['news']);
+	});
+
+	it('does not use a key of an IME composition', async () => {
+		const { container, field } = renderTagsInput();
+		await userEvent.click(field);
+		const key = (init: KeyboardEventInit) =>
+			field.dispatchEvent(
+				new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+			);
+		const type = (value: string, isComposing: boolean) => {
+			field.value = value;
+			field.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing }));
+		};
+
+		field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		type('にほん,', true);
+		expect(key({ key: 'Enter', isComposing: true })).toBe(true);
+		expect(key({ key: 'Enter', keyCode: 229 })).toBe(true);
+		await expect.poll(() => tagsOf(container)).toEqual([]);
+		field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'x' }));
+		await expect.poll(() => tagsOf(container)).toEqual(['にほん']);
+		expect(field.value).toBe('');
+	});
+});
+
+describe('TagsInput: rejection', () => {
+	it('keeps the text of a duplicate and says why', async () => {
+		const onReject = vi.fn();
+		const { container, field, root, getByTestId } = renderTagsInput({
+			initial: ['a'],
+			root: { onReject }
+		});
+		await userEvent.click(field);
+		await userEvent.keyboard('a{Enter}');
+		expect(onReject).toHaveBeenCalledWith({
+			tag: 'a',
+			reason: 'duplicate',
+			message: 'a is already in the list'
+		});
+		expect(tagsOf(container)).toEqual(['a']);
+		expect(field.value).toBe('a');
+		expect(root.dataset.rejected).toBe('duplicate');
+		expect(field.getAttribute('aria-invalid')).toBe('true');
+		await expect.element(getByTestId('message')).toHaveTextContent('a is already in the list');
+		await expect.poll(announcement).toBe('a is already in the list');
+
+		await userEvent.keyboard('b');
+		await expect.poll(() => root.dataset.rejected).toBeUndefined();
+		expect(field.hasAttribute('aria-invalid')).toBe(false);
+	});
+
+	it('removes the delimiter of a text that is not correct', async () => {
+		const { field } = renderTagsInput({ initial: ['a'] });
+		await userEvent.click(field);
+		await userEvent.keyboard('a,');
+		expect(field.value).toBe('a');
+	});
+
+	it('accepts duplicates when it is asked, and removes only the correct one', async () => {
+		const { container, field } = renderTagsInput({
+			initial: ['a', 'b'],
+			root: { allowDuplicates: true }
+		});
+		await userEvent.click(field);
+		await userEvent.keyboard('a{Enter}');
+		expect(tagsOf(container)).toEqual(['a', 'b', 'a']);
+		expect(new Set([...container.querySelectorAll('[role=listitem]')].map((t) => t.id)).size).toBe(
+			3
+		);
+		await userEvent.keyboard('{ArrowLeft}{Home}{Delete}');
+		expect(tagsOf(container)).toEqual(['b', 'a']);
+	});
+
+	it('stops at `max`', async () => {
+		const onReject = vi.fn();
+		const { container, field } = renderTagsInput({ root: { max: 2, onReject } });
+		await userEvent.click(field);
+		paste(field, 'a,b,c,d');
+		await expect.poll(() => tagsOf(container)).toEqual(['a', 'b']);
+		expect(onReject.mock.calls.map(([rejection]) => rejection)).toEqual([
+			{ tag: 'c', reason: 'max', message: 'The limit is 2 tags' },
+			{ tag: 'd', reason: 'max', message: 'The limit is 2 tags' }
+		]);
+	});
+
+	it('checks a tag with a regular expression, also with the `g` flag', async () => {
+		const { container, field } = renderTagsInput({ root: { validate: /^[a-z]+$/g } });
+		await userEvent.click(field);
+		await userEvent.keyboard('ab,cd,e1,');
+		expect(tagsOf(container)).toEqual(['ab', 'cd']);
+		expect(field.value).toBe('e1');
+	});
+
+	it('checks a tag with a function that gives the message', async () => {
+		const validate = vi.fn((tag: string, tags: string[]) =>
+			tag.includes('@') ? tags.length < 1 || 'Only one' : false
+		);
+		const { container, field, getByTestId } = renderTagsInput({ root: { validate } });
+		await userEvent.click(field);
+		await userEvent.keyboard('ada{Enter}');
+		await expect.element(getByTestId('message')).toHaveTextContent('ada is not valid');
+		await userEvent.keyboard('@x{Enter}');
+		expect(tagsOf(container)).toEqual(['ada@x']);
+		await userEvent.keyboard('b@x{Enter}');
+		await expect.element(getByTestId('message')).toHaveTextContent('Only one');
+		expect(validate).toHaveBeenLastCalledWith('b@x', ['ada@x']);
+	});
+});
+
+describe('TagsInput: keys', () => {
+	it('moves through the tags with the arrow keys, and the focus stays in the field', async () => {
+		const { container, field } = renderTagsInput({ initial: ['a', 'b', 'c'] });
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(activeTag(container)).toBe('c');
+		expect(field.hasAttribute('data-focused')).toBe(false);
+		await userEvent.keyboard('{Home}');
+		expect(activeTag(container)).toBe('a');
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(activeTag(container)).toBe('a');
+		await userEvent.keyboard('{End}');
+		expect(activeTag(container)).toBe('c');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(activeTag(container)).toBe(null);
+		expect(document.activeElement).toBe(field);
+		expect(field.dataset.focused).toBe('true');
+	});
+
+	it('goes to the tags only from the start of the text', async () => {
+		const { container, field } = renderTagsInput({ initial: ['a'] });
+		await userEvent.click(field);
+		await userEvent.keyboard('x{ArrowLeft}');
+		expect(activeTag(container)).toBe(null);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(activeTag(container)).toBe('a');
+		await userEvent.keyboard('y');
+		expect(activeTag(container)).toBe(null);
+		expect(field.value).toBe('yx');
+	});
+
+	it('uses the other arrow keys in a right-to-left page', async () => {
+		const { container, field } = renderTagsInput({ initial: ['a', 'b'], dir: 'rtl' });
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(activeTag(container)).toBe(null);
+		await userEvent.keyboard('{ArrowRight}');
+		expect(activeTag(container)).toBe('b');
+		await userEvent.keyboard('{ArrowRight}');
+		expect(activeTag(container)).toBe('a');
+		await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+		expect(activeTag(container)).toBe(null);
+	});
+
+	it('removes the last tag with Backspace in an empty field', async () => {
+		const { container, field } = renderTagsInput({ initial: ['a', 'b'] });
+		await userEvent.click(field);
+		await userEvent.keyboard('x{Backspace}');
+		expect(tagsOf(container)).toEqual(['a', 'b']);
+		await userEvent.keyboard('{Backspace}');
+		expect(tagsOf(container)).toEqual(['a']);
+		expect(activeTag(container)).toBe(null);
+		await expect.poll(announcement).toBe('b removed');
+	});
+
+	it('does not remove a tag while the user holds Backspace', async () => {
+		const { container, field } = renderTagsInput({ initial: ['a'] });
+		await userEvent.click(field);
+		field.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Backspace', repeat: true, bubbles: true })
+		);
+		expect(tagsOf(container)).toEqual(['a']);
+	});
+
+	it.each(['Backspace', 'Delete'])('removes the tag under the arrow keys with %s', async (key) => {
+		const { container, field } = renderTagsInput({ initial: ['a', 'b', 'c'] });
+		await userEvent.click(field);
+		await userEvent.keyboard(`{ArrowLeft}{ArrowLeft}{${key}}`);
+		expect(tagsOf(container)).toEqual(['a', 'c']);
+		expect(activeTag(container)).toBe('c');
+		await userEvent.keyboard(`{${key}}`);
+		expect(activeTag(container)).toBe('a');
+		await userEvent.keyboard(`{${key}}`);
+		expect(tagsOf(container)).toEqual([]);
+		expect(activeTag(container)).toBe(null);
+		expect(document.activeElement).toBe(field);
+	});
+
+	it('goes back to the field with Escape, and the key stops there', async () => {
+		const { container, field } = renderTagsInput({ initial: ['a'] });
+		const outside = vi.fn();
+		document.addEventListener('keydown', outside);
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowLeft}');
+		outside.mockClear();
+		await userEvent.keyboard('{Escape}');
+		expect(activeTag(container)).toBe(null);
+		expect(outside).not.toHaveBeenCalled();
+		await userEvent.keyboard('{Escape}');
+		expect(outside).toHaveBeenCalledTimes(1);
+		document.removeEventListener('keydown', outside);
+	});
+
+	it('leaves the tags when the focus leaves the field', async () => {
+		const { container, field, root } = renderTagsInput({ initial: ['a'] });
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(root.dataset.focusWithin).toBe('true');
+		await userEvent.keyboard('{Tab}');
+		expect(activeTag(container)).toBe(null);
+		expect(root.hasAttribute('data-focus-within')).toBe(false);
+		expect(document.activeElement?.textContent).toBe('Save');
+	});
+});
+
+describe('TagsInput: pointer', () => {
+	it('puts the arrow keys on the tag that the user presses', async () => {
+		const { container, field, getByTestId } = renderTagsInput({ initial: ['a', 'b'] });
+		await userEvent.click(getByTestId('tag-a'), { position: { x: 2, y: 5 } });
+		expect(document.activeElement).toBe(field);
+		await expect.poll(() => activeTag(container)).toBe('a');
+	});
+});
+
+describe('TagsInput: state', () => {
+	it('follows the value of the parent', async () => {
+		const { container, field, fixture } = renderTagsInput({ initial: ['a'] });
+		await userEvent.click(field);
+		await userEvent.keyboard('b{Enter}');
+		expect(fixture.getValue()).toEqual(['a', 'b']);
+		fixture.setValue(['z']);
+		await expect.poll(() => tagsOf(container)).toEqual(['z']);
+		await userEvent.keyboard('{Backspace}');
+		expect(fixture.getValue()).toEqual([]);
+	});
+
+	it('does not change the array of the parent', async () => {
+		const defaultValue = Object.freeze(['a']) as string[];
+		const { container, field } = renderTagsInput({ root: { defaultValue } });
+		await userEvent.click(field);
+		await userEvent.keyboard('b{Enter}{ArrowLeft}{ArrowLeft}{Delete}');
+		expect(tagsOf(container)).toEqual(['b']);
+		expect(defaultValue).toEqual(['a']);
+	});
+
+	it('goes back to the tags of the start on a form reset', async () => {
+		const { container, field, getByRole } = renderTagsInput({ root: { defaultValue: ['a'] } });
+		await userEvent.click(field);
+		await userEvent.keyboard('b{Enter}draft');
+		await userEvent.click(getByRole('button', { name: 'Reset' }));
+		await expect.poll(() => tagsOf(container)).toEqual(['a']);
+		expect(field.value).toBe('');
+	});
+
+	it('asks for a tag in a required field, also when there is only text', async () => {
+		const onsubmit = vi.fn();
+		const { field, getByRole } = renderTagsInput({
+			root: { required: true, name: 'tags' },
+			native: true,
+			onsubmit
+		});
+		expect(field.validity.valueMissing).toBe(true);
+		await userEvent.click(field);
+		await userEvent.keyboard('a');
+		await expect.poll(() => field.validationMessage).toBe('Press Enter to add the tag');
+		await userEvent.click(getByRole('button', { name: 'Save' }));
+		expect(onsubmit).not.toHaveBeenCalled();
+		await userEvent.click(field);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => field.checkValidity()).toBe(true);
+		await userEvent.click(getByRole('button', { name: 'Save' }));
+		expect(onsubmit).toHaveBeenCalledWith([['tags', 'a']]);
+	});
+
+	it('does not change anything while it is read-only', async () => {
+		const { container, field, root } = renderTagsInput({
+			initial: ['a', 'b'],
+			root: { readonly: true, editable: true, name: 'tags' }
+		});
+		expect(container.querySelector('[data-tags-input-tag-remove]')).toBeNull();
+		expect(root.dataset.readonly).toBe('true');
+		await userEvent.click(field);
+		await userEvent.keyboard('{Backspace}{ArrowLeft}');
+		expect(activeTag(container)).toBe('b');
+		await userEvent.keyboard('{Delete}{Enter}');
+		expect(paste(field, 'x,y')).toBe(true);
+		expect(tagsOf(container)).toEqual(['a', 'b']);
+		expect(container.querySelectorAll('input[type=hidden]')).toHaveLength(2);
+	});
+
+	it('is out of the form and has no controls while it is disabled', async () => {
+		const { container, field, root } = renderTagsInput({
+			initial: ['a'],
+			root: { disabled: true, name: 'tags' }
+		});
+		expect(field.disabled).toBe(true);
+		expect(root.dataset.disabled).toBe('true');
+		expect(container.querySelector('[data-tags-input-tag-remove]')).toBeNull();
+		expect(container.querySelectorAll('input[type=hidden]')).toHaveLength(0);
+	});
+
+	it('uses the language of the page', async () => {
+		const { field, getByRole } = renderTagsInput({ initial: ['a'], locale: 'es-CO' });
+		await expect.element(getByRole('button', { name: 'Quitar a' })).toBeInTheDocument();
+		await userEvent.click(field);
+		await userEvent.keyboard('b{Enter}');
+		await expect.poll(announcement).toBe('b agregada');
+	});
+
+	it('has no axe violation, with a tag under the arrow keys too', async () => {
+		const { container, field } = renderTagsInput({ initial: ['a', 'b'] });
+		expect(await axeViolations(container)).toBe('');
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(await axeViolations(container)).toBe('');
+	});
+
+	it('leaves nothing after the unmount', async () => {
+		const { field, unmount } = renderTagsInput({ initial: ['a'], root: { addOnBlur: true } });
+		await userEvent.click(field);
+		await userEvent.keyboard('b');
+		await unmount();
+		expect(document.querySelector('[data-tags-input-root]')).toBeNull();
+	});
+
+	it.each([
+		['Label', 'TagsInput.Root'],
+		['Control', 'TagsInput.Root'],
+		['Tags', 'TagsInput.Root'],
+		['TagRemove', 'TagsInput.Root'],
+		['Input', 'TagsInput.Root'],
+		['Clear', 'TagsInput.Root'],
+		['Tag', 'TagsInput.Tags']
+	] as const)('says where %s must be', (part, parent) => {
+		expect(() => render(Orphan, { props: { part } })).toThrow(
+			`TagsInput.${part} must be used inside a ${parent}`
+		);
+	});
+});

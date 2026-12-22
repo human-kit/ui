@@ -1,0 +1,56 @@
+<script lang="ts">
+	import { TagsInput } from '@human-kit/ui';
+	import X from '@lucide/svelte/icons/x';
+
+	let emails = $state(['ada@example.com']);
+
+	function validate(email: string) {
+		return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || `${email} is not an email address`;
+	}
+</script>
+
+<TagsInput.Root
+	bind:value={emails}
+	{validate}
+	max={4}
+	delimiters={[',', ';', ' ']}
+	normalize={(email) => email.trim().toLowerCase()}
+	addOnBlur
+	editable
+	class="w-full max-w-sm"
+>
+	{#snippet children({ rejection })}
+		<TagsInput.Label class="mb-1.5 block text-sm font-medium text-neutral-900 dark:text-white">
+			Invite people
+		</TagsInput.Label>
+		<TagsInput.Control
+			class="flex min-h-8 cursor-text flex-wrap items-center gap-1 border border-neutral-300 bg-white px-1 py-[3px] transition-colors data-[focus-within=true]:border-neutral-900 data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:data-[focus-within=true]:border-white dark:data-[invalid=true]:border-red-400"
+		>
+			<TagsInput.Tags class="contents">
+				{#snippet children({ item })}
+					<TagsInput.Tag
+						class="inline-flex max-w-full cursor-default items-center gap-1 bg-neutral-100 py-0.5 ps-2 pe-1 text-xs text-neutral-700 data-[editing=true]:pe-2 data-[editing=true]:outline-1 data-[editing=true]:outline-neutral-900 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white dark:bg-neutral-800 dark:text-neutral-200 dark:data-[editing=true]:outline-white dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900"
+						editClass="field-sizing-content min-w-8 max-w-full border-0 bg-transparent p-0 text-xs outline-none"
+					>
+						<span class="truncate">{item.label}</span>
+						<TagsInput.TagRemove class="shrink-0 opacity-60 hover:opacity-100">
+							<X class="size-3.5" />
+						</TagsInput.TagRemove>
+					</TagsInput.Tag>
+				{/snippet}
+			</TagsInput.Tags>
+			<TagsInput.Input
+				inputmode="email"
+				aria-describedby="invite-help"
+				class="min-w-24 flex-1 border-0 bg-transparent px-1 text-sm text-neutral-900 outline-none dark:text-white"
+			/>
+		</TagsInput.Control>
+		<p
+			id="invite-help"
+			class="mt-1.5 text-xs text-neutral-500 data-[error=true]:text-red-600 dark:text-neutral-400 dark:data-[error=true]:text-red-400"
+			data-error={rejection !== null}
+		>
+			{rejection?.message ?? `${emails.length} of 4 people. Paste a list to add many.`}
+		</p>
+	{/snippet}
+</TagsInput.Root>

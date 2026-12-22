@@ -1,0 +1,113 @@
+---
+title: TagsInput
+description: A text field that makes tags from free text, with delimiters, paste, validation, edit in place, keyboard navigation, forms, and suggestions from a ComboBox.
+---
+
+<script>
+	import { Demo, ApiReference } from '$lib/docs/components/index.js';
+	import Hero from './demos/hero.svelte';
+	import heroSource from './demos/hero.svelte?highlight';
+	import Validation from './demos/validation.svelte';
+	import validationSource from './demos/validation.svelte?highlight';
+	import Suggestions from './demos/suggestions.svelte';
+	import suggestionsSource from './demos/suggestions.svelte?highlight';
+	import api from './api.json';
+</script>
+
+# TagsInput
+
+`TagsInput` is a text field that makes tags from the text of the user, such as labels, email addresses or keywords. The tags do not come from a list.
+
+<Demo source={heroSource}><Hero /></Demo>
+
+## Anatomy
+
+`TagsInput.Root` holds the tags. `TagsInput.Control` is the box that looks like the field, and a press on its empty space goes to the text field. `TagsInput.Tags` gives each tag to its snippet.
+
+```svelte
+<script>
+	import { TagsInput } from '@human-kit/ui';
+</script>
+
+<TagsInput.Root>
+	<TagsInput.Label>Labels</TagsInput.Label>
+	<TagsInput.Control>
+		<TagsInput.Tags>
+			{#snippet children({ item })}
+				<TagsInput.Tag>
+					{item.label}
+					<TagsInput.TagRemove />
+				</TagsInput.Tag>
+			{/snippet}
+		</TagsInput.Tags>
+		<TagsInput.Input />
+		<TagsInput.Clear />
+	</TagsInput.Control>
+</TagsInput.Root>
+```
+
+## Add tags
+
+- `Enter` makes a tag. With an empty text field, `Enter` submits the form.
+- A comma makes a tag too. Use `delimiters` for other characters, for example `[',', ' ']`.
+- A paste with delimiters or line breaks makes many tags. A list from a spreadsheet works.
+- Set `addOnBlur` to make a tag from the typed text when the focus leaves the field.
+- `normalize` changes each text before the checks, for example to lower case.
+
+The component does not use the keys of an input method editor (IME), such as the one for Japanese.
+
+## Checks
+
+A tag that is already in the list is not accepted, unless you set `allowDuplicates`. `max` is the largest number of tags. `validate` is a regular expression, or a function that returns `true`, `false` or a message.
+
+When the field does not accept a text, the text stays there and the user can correct it. The snippet of `TagsInput.Root` gets the `rejection`, with a `message` in the language of the page. `onReject` gives you the same for each tag of a paste.
+
+In this demo, the user can also change a tag: a double click on it, or `Enter` when the arrow keys are on it.
+
+<Demo source={validationSource}><Validation /></Demo>
+
+## Suggestions
+
+Put a `ComboBox` around `TagsInput.Input`, and give `add` to its `onChange`. The snippet of `TagsInput.Input` has the `props` for `ComboBox.Input`. The user can choose an option, or type a text that is not in the list.
+
+<Demo source={suggestionsSource}><Suggestions /></Demo>
+
+An [Autocomplete](/docs/autocomplete) works in the same way: give `add` to the `onChange` of `Autocomplete.List`.
+
+## When to use it
+
+When the user can choose only from a list, use a [ComboBox](/docs/combobox) with `selectionMode="multiple"`. It has the same tags, and it keeps the ids of the options.
+
+## Forms
+
+- With `name`, the form submits one entry for each tag.
+- With `required`, the browser asks for a tag. A text that is not a tag yet is not sufficient.
+- A form reset puts back `defaultValue`.
+
+## Styles
+
+- `TagsInput.Tag` shows `data-focused` while the arrow keys are on it, and `data-editing` during an edit. `editClass` styles the edit field.
+- `TagsInput.Root` and `TagsInput.Control` show `data-focus-within`, `data-focus-visible`, `data-invalid`, `data-disabled`, `data-readonly` and `data-empty`.
+- `TagsInput.Root` shows `data-rejected` with the reason: `duplicate`, `max` or `invalid`.
+- To put the tags and the text field on the same lines, set `display: contents` on `TagsInput.Tags` and `flex-wrap` on `TagsInput.Control`.
+
+## Keyboard
+
+- `Enter` or a delimiter: makes a tag.
+- `Backspace` in an empty text field: removes the last tag. If you hold the key to empty the text field, the tags stay.
+- `Left Arrow` at the start of the text: goes to the last tag. In a right-to-left page, it is `Right Arrow`.
+- `Left Arrow`, `Right Arrow`, `Home` and `End` on a tag: go to a different tag.
+- `Backspace` or `Delete` on a tag: removes it.
+- `Enter` or `F2` on a tag: starts the edit, with `editable`. `Enter` ends it, and `Escape` cancels it.
+- `Escape` on a tag: goes back to the text field.
+
+## Accessibility
+
+- The tags are a list with a name. The focus stays in the text field, and `aria-activedescendant` points at the tag that the arrow keys are on.
+- The component announces each tag that it adds, changes, removes or does not accept.
+- The text field has `aria-invalid` while its text is not correct.
+- The names and the messages are in the language of the [LocaleProvider](/docs/locale-provider).
+
+## API reference
+
+<ApiReference api={api} />
