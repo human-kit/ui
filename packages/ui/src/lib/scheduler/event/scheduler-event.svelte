@@ -40,6 +40,9 @@
 				: `inset-inline:0;height:${active ? 'min(1.5rem,33.34%)' : 'var(--scheduler-resize-size,0.375rem)'};`)
 	); // The handles of the event that a finger holds must be over the events near it, also when your CSS
 	// puts them over one another. The month view has no stacking context of its own: it keeps its order.
+	// A long press must not select the text of an event, or open the menu of the system. The mouse
+	// keeps the text that it can select.
+	const held = $derived(scheduler.pointer !== 'mouse' && editable && !item.preview);
 	const lifted = $derived(active && item.view !== 'month');
 </script>
 
@@ -51,9 +54,9 @@
 	aria-hidden={item.preview ? 'true' : undefined}
 	aria-describedby={editable && !item.preview ? scheduler.instructionsId : undefined}
 	class={cn(classes.event, className)}
-	style="{item.style}{item.preview ? 'pointer-events:none;' : ''}{lifted
-		? 'z-index:1000;'
-		: ''}{style}"
+	style="{item.style}{item.preview ? 'pointer-events:none;' : ''}{held
+		? '-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;'
+		: ''}{lifted ? 'z-index:1000;' : ''}{style}"
 	data-scheduler-event="true"
 	data-event-id={id}
 	data-column={item.column}

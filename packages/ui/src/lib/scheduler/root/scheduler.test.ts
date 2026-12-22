@@ -639,6 +639,38 @@ describe('Scheduler pointer', () => {
 			style.remove();
 		});
 
+		// WebKit has only the prefixed name.
+		const selectOf = (node: HTMLElement) => {
+			const style = getComputedStyle(node);
+			return style.userSelect ?? style.webkitUserSelect;
+		};
+
+		it('stops a double tap from zooming, and a long press from selecting text', async () => {
+			show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			expect(getComputedStyle(get('time-grid')).touchAction).toBe('manipulation');
+			expect(selectOf(eventOf(1))).toBe('none');
+			fire(eventOf(1), 'pointerover', middle(eventOf(1)), { pointerType: 'mouse' });
+			flushSync();
+			expect(selectOf(eventOf(1))).not.toBe('none');
+			fire(eventOf(1), 'pointerover', middle(eventOf(1)), touch);
+			flushSync();
+			expect(selectOf(eventOf(1))).toBe('none');
+		});
+
+		it('gives the month view and the agenda the same, and leaves a read-only event alone', async () => {
+			show({ view: 'month', events: [meeting], readonly: true });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			expect(getComputedStyle(get('month-grid')).touchAction).toBe('manipulation');
+			expect(selectOf(eventOf(1))).not.toBe('none');
+		});
+
+		it('gives the agenda the same', async () => {
+			show({ view: 'agenda', events: [meeting] });
+			await expect.poll(() => get('agenda')).toBeTruthy();
+			expect(getComputedStyle(get('agenda')).touchAction).toBe('manipulation');
+		});
+
 		it('keeps a part of a short event free to move it', async () => {
 			show({ events: [{ ...meeting, end: '2026-03-09T09:15:00Z' }], snapMinutes: 15 });
 			await expect.poll(() => eventOf(1)).toBeTruthy();

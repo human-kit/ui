@@ -99,7 +99,7 @@
 		aria-label={restProps['aria-label'] ??
 			scheduler.formatDay(month, { month: 'long', year: 'numeric' })}
 		class={className}
-		style="display:grid;grid-template-rows:auto repeat({weeks.length},minmax(min-content,1fr));{style}"
+		style="display:grid;touch-action:manipulation;grid-template-rows:auto repeat({weeks.length},minmax(min-content,1fr));{style}"
 		data-scheduler-month-grid="true"
 	>
 		<div role="row" class={classes.weekdays} style={tracks} data-scheduler-weekdays="true">

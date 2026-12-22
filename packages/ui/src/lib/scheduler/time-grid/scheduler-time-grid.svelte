@@ -359,7 +359,7 @@
 				year: 'numeric'
 			})}
 		class={className}
-		style="overflow:auto;position:relative;scroll-padding-top:{headerHeight}px;{headerHeight
+		style="overflow:auto;position:relative;touch-action:manipulation;scroll-padding-top:{headerHeight}px;{headerHeight
 			? `--scheduler-header-height:${headerHeight}px;`
 			: ''}{style}"
 		data-scheduler-time-grid="true"

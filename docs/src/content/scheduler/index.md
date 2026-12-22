@@ -292,6 +292,7 @@ An event that the user drops at a new place gets `data-dropped`. It keeps the at
 - A screen reader hears each move, each drop and each refused change.
 - A finger drags an event after a short press. A swipe before that scrolls the page.
 - A finger that stays on an event and lifts with no move is a tap. It gives `onEventPress` and drags nothing.
+- The views set `touch-action: manipulation`: a double tap does not zoom the page, and a swipe still scrolls. A finger cannot select the text of an event that the user can change. A long press does not open the menu of the system.
 - A tap, or a press that starts a drag, selects the event, and its edges then resize it at once. Before that, a swipe on an edge scrolls.
 
 ## API reference
