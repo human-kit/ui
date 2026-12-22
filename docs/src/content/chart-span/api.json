@@ -1,0 +1,159 @@
+{
+	"component": "chart-span",
+	"parts": [
+		{
+			"name": "Span",
+			"description": "A mark for bars between two values. It makes one `<path>` per row.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows of this mark. Give the rows of the root again to use the same data."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series of this mark, when it has no series channel."
+				},
+				{
+					"name": "start",
+					"type": "Channel<T, number | Date>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the start of the span: a number, or a date on a time scale."
+				},
+				{
+					"name": "end",
+					"type": "Channel<T, number | Date>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the end of the span. A row without its two ends has no span."
+				},
+				{
+					"name": "valueLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the value for a user, for example \"Range\". The name of a span puts it before the\ntwo values, and the data table uses it as a column header."
+				},
+				{
+					"name": "label",
+					"type": "(datum: T) => string",
+					"required": false,
+					"default": null,
+					"description": "The text of the value of a span in the names, the tooltip and the data table. Without it, the\ntext has the two ends, for example \"10 – 25\"."
+				},
+				{
+					"name": "category",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The channel of the type of a span, for its color. The span has it in `data-category`. It is not\nin the name of the span and not in the legend, thus the `label` must also tell it."
+				},
+				{
+					"name": "size",
+					"type": "number",
+					"required": false,
+					"default": "1",
+					"description": "The width of a span, as a fraction of its band. The default is 1."
+				},
+				{
+					"name": "radius",
+					"type": "number",
+					"required": false,
+					"default": "0",
+					"description": "The radius of the corners of a span, in pixels. The default is 0."
+				},
+				{
+					"name": "connectors",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Draws a line from the end of each span to the next span, for a waterfall chart. The default is\n`false`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `span`."
+				},
+				{
+					"name": "data-orientation",
+					"description": "On the group of the mark: `vertical` or `horizontal`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of each series. The value is the name of the series."
+				},
+				{
+					"name": "data-direction",
+					"description": "On each span: `up`, `down` or `same`."
+				},
+				{
+					"name": "data-category",
+					"description": "On each span with a `category`."
+				},
+				{
+					"name": "data-connectors",
+					"description": "On the path of the connectors."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,142 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { startKeyboardDrag } from './keyboard-drag.js';
+import { PendingChanges } from './pending-changes.svelte.js';
+import { edgeSpeed, startPointerDrag } from './pointer-drag.js';
+
+function pointer(type: string, x: number, y: number, init: PointerEventInit = {}) {
+	return new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: x,
+		clientY: y,
+		pointerId: 1,
+		pointerType: 'mouse',
+		buttons: 1,
+		...init
+	});
+}
+
+function start(init: PointerEventInit = {}) {
+	const source = document.body.appendChild(document.createElement('div'));
+	const calls = { onStart: vi.fn(), onMove: vi.fn(), onDrop: vi.fn(), onCancel: vi.fn() };
+	const stop = startPointerDrag({ event: pointer('pointerdown', 0, 0, init), source, ...calls });
+	return { source, stop, ...calls };
+}
+
+afterEach(() => document.body.replaceChildren());
+
+describe('startPointerDrag', () => {
+	it('starts after a few pixels, and drops', () => {
+		const { onStart, onMove, onDrop } = start();
+		window.dispatchEvent(pointer('pointermove', 3, 0));
+		expect(onStart).not.toHaveBeenCalled();
+		window.dispatchEvent(pointer('pointermove', 20, 0));
+		expect(onStart).toHaveBeenCalledWith({ x: 0, y: 0 });
+		expect(onMove).toHaveBeenLastCalledWith({ x: 20, y: 0 });
+		window.dispatchEvent(pointer('pointerup', 25, 0, { buttons: 0 }));
+		expect(onDrop.mock.calls[0][0]).toEqual({ x: 25, y: 0 });
+		window.dispatchEvent(pointer('pointermove', 40, 0));
+		expect(onMove).toHaveBeenCalledTimes(1);
+	});
+
+	it('is a press without a move', () => {
+		const { onDrop, onCancel } = start();
+		window.dispatchEvent(pointer('pointerup', 1, 0, { buttons: 0 }));
+		expect(onDrop).not.toHaveBeenCalled();
+		expect(onCancel).toHaveBeenCalledWith(false);
+	});
+
+	it('takes the click after a drag, and only that one', async () => {
+		const { source } = start();
+		const onClick = vi.fn();
+		source.addEventListener('click', onClick);
+		window.dispatchEvent(pointer('pointermove', 20, 0));
+		window.dispatchEvent(pointer('pointerup', 20, 0, { buttons: 0 }));
+		source.click();
+		expect(onClick).not.toHaveBeenCalled();
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		source.click();
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
+	it('does not follow a different finger', () => {
+		const { onStart } = start();
+		window.dispatchEvent(pointer('pointermove', 50, 0, { pointerId: 2 }));
+		expect(onStart).not.toHaveBeenCalled();
+	});
+
+	it('cancels when the button went up out of sight', () => {
+		const { onCancel } = start();
+		window.dispatchEvent(pointer('pointermove', 20, 0));
+		window.dispatchEvent(pointer('pointermove', 30, 0, { buttons: 0 }));
+		expect(onCancel).toHaveBeenCalledWith(true);
+	});
+});
+
+describe('edgeSpeed', () => {
+	it('is faster nearer to the edge, and zero in the middle', () => {
+		expect(edgeSpeed(200, 0, 400)).toBe(0);
+		expect(edgeSpeed(1, 0, 400)).toBeLessThan(edgeSpeed(30, 0, 400));
+		expect(edgeSpeed(399, 0, 400)).toBeGreaterThan(edgeSpeed(370, 0, 400));
+	});
+
+	it('does not scroll from a header that stays in place', () => {
+		expect(edgeSpeed(-10, 0, 400, true)).toBe(0);
+		expect(edgeSpeed(-10, 0, 400)).toBeLessThan(0);
+	});
+});
+
+describe('startKeyboardDrag', () => {
+	it('gives the keys, and stops', () => {
+		const calls = { onKey: vi.fn(), onDrop: vi.fn(), onCancel: vi.fn() };
+		const stop = startKeyboardDrag({ view: window, ...calls });
+		const key = (name: string, init: KeyboardEventInit = {}) => {
+			const event = new KeyboardEvent('keydown', { key: name, cancelable: true, ...init });
+			window.dispatchEvent(event);
+			return event.defaultPrevented;
+		};
+		expect(key('ArrowUp', { shiftKey: true })).toBe(true);
+		expect(calls.onKey).toHaveBeenCalledWith('ArrowUp', true);
+		expect(key('r', { ctrlKey: true })).toBe(false);
+		key('Enter');
+		expect(calls.onDrop).toHaveBeenCalledOnce();
+		key('Escape');
+		expect(calls.onCancel).toHaveBeenLastCalledWith(true);
+		expect(key('Tab')).toBe(false);
+		expect(calls.onCancel).toHaveBeenLastCalledWith(false);
+		stop();
+		expect(key('ArrowUp')).toBe(false);
+	});
+});
+
+describe('PendingChanges', () => {
+	it('answers at once without a promise', () => {
+		const pending = new PendingChanges<string>();
+		expect(pending.settle(1, 'a', undefined)).toBe(true);
+		expect(pending.settle(1, 'a', true)).toBe(true);
+		expect(pending.settle(1, 'a', false)).toBe(false);
+		expect(pending.entries.size).toBe(0);
+	});
+
+	it('holds the change while the promise waits', async () => {
+		const pending = new PendingChanges<string>();
+		const result = pending.settle(1, 'a', Promise.reject(new Error('no')));
+		expect(pending.entries.get(1)).toBe('a');
+		expect(await result).toBe(false);
+		expect(pending.has(1)).toBe(false);
+	});
+
+	it('waits for an object with only a then method', async () => {
+		const pending = new PendingChanges<string>();
+		const query = { then: (done: (value: boolean) => void) => done(false) };
+		expect(await pending.settle(1, 'a', query as PromiseLike<boolean>)).toBe(false);
+	});
+
+	it('keeps a newer change of the same bar', async () => {
+		const pending = new PendingChanges<string>();
+		const older = pending.settle(1, 'a', Promise.resolve());
+		void pending.settle(1, 'b', new Promise(() => {}));
+		expect(await older).toBe(true);
+		expect(pending.entries.get(1)).toBe('b');
+	});
+});

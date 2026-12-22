@@ -1,0 +1,565 @@
+import { tick } from 'svelte';
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page, userEvent } from 'vitest/browser';
+import { axeViolations } from '../../test-utils/axe.js';
+import { panelOf, statesOf, textOf, triggersOf } from '../../test-utils/stepper.js';
+import type { StepperChangeDetails, StepperTextDetails, StepperValue } from './context.svelte.js';
+import Orphan from './stepper-orphan-test.svelte';
+import Fixture, { type TestStep } from './stepper-test.svelte';
+
+const next = () => page.getByRole('button', { name: /^(Next|Finish)$/ });
+const back = () => page.getByRole('button', { name: 'Back' });
+const STEPS: TestStep[] = [
+	{ value: 'account', title: 'Account' },
+	{ value: 'plan', title: 'Plan' },
+	{ value: 'review', title: 'Review' }
+];
+const withFirst = (step: Partial<TestStep>) => [{ ...STEPS[0], ...step }, ...STEPS.slice(1)];
+
+describe('Stepper.Root', () => {
+	it('starts at the first step and shows only its panel', async () => {
+		const { container } = render(Fixture, { props: {} });
+		expect(panelOf(container)).toBe('Account');
+		expect(statesOf(container)).toEqual(['current', 'upcoming', 'upcoming']);
+		expect(container.querySelectorAll('[data-stepper-content]')).toHaveLength(1);
+		expect(textOf(container, 'state')).toBe('1/3 0% first');
+		expect(await axeViolations(container)).toBe('');
+	});
+
+	it('starts at the first step that is not disabled', () => {
+		const { container } = render(Fixture, { props: { steps: withFirst({ disabled: true }) } });
+		expect(panelOf(container)).toBe('Plan');
+	});
+
+	it('starts at `defaultValue`, and the steps before it are completed', () => {
+		const { container } = render(Fixture, { props: { root: { defaultValue: 'review' } } });
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'current']);
+		expect(textOf(container, 'state')).toBe('3/3 67% last');
+	});
+
+	it('goes forward and back, and keeps the panels', async () => {
+		const { container } = render(Fixture, { props: {} });
+		await next().click();
+		expect(panelOf(container)).toBe('Plan');
+		expect(statesOf(container)).toEqual(['completed', 'current', 'upcoming']);
+		await back().click();
+		expect(panelOf(container)).toBe('Account');
+		// The user did the step, thus it stays completed below the current state.
+		expect(container.querySelectorAll('[data-stepper-content]')).toHaveLength(2);
+		expect(triggersOf(container)[1].disabled).toBe(false);
+		expect(triggersOf(container)[2].disabled).toBe(true);
+		expect(await axeViolations(container)).toBe('');
+	});
+
+	it('calls `onChange` with the cause, and `cancel` stops the change', async () => {
+		const seen: [StepperValue, string][] = [];
+		let stop = false;
+		const onChange = (value: StepperValue, details: StepperChangeDetails) => {
+			seen.push([value, details.reason]);
+			if (stop) details.cancel();
+			expect(details.isCanceled).toBe(stop);
+		};
+		const { container } = render(Fixture, { props: { root: { onChange } } });
+		await next().click();
+		await back().click();
+		await userEvent.click(triggersOf(container)[1]);
+		stop = true;
+		await next().click();
+		expect(panelOf(container)).toBe('Plan');
+		expect(statesOf(container)).toEqual(['completed', 'current', 'upcoming']);
+		stop = false;
+		await page.getByRole('button', { name: 'Go to review' }).click();
+		await page.getByRole('button', { name: 'Start again' }).click();
+		expect(seen).toEqual([
+			['plan', 'next'],
+			['account', 'previous'],
+			['plan', 'trigger'],
+			['review', 'next'],
+			['review', 'api'],
+			['account', 'reset']
+		]);
+	});
+
+	it('follows a value and completed steps from the outside', async () => {
+		const screen = render(Fixture, { props: { value: 'account' } });
+		await screen.rerender({ value: 'review' });
+		expect(panelOf(screen.container)).toBe('Review');
+		await screen.rerender({ value: 'account', completed: ['account', 'plan'] });
+		expect(statesOf(screen.container)).toEqual(['current', 'completed', 'upcoming']);
+		expect(triggersOf(screen.container).map((trigger) => trigger.disabled)).toEqual([
+			false,
+			false,
+			false
+		]);
+	});
+
+	it('completes the last step', async () => {
+		const onComplete = vi.fn();
+		const { container } = render(Fixture, {
+			props: { root: { defaultValue: 'review', onComplete } }
+		});
+		await expect.element(next()).toHaveTextContent('Finish');
+		await next().click();
+		expect(onComplete).toHaveBeenCalledOnce();
+		expect(textOf(container, 'state')).toBe('3/3 100% lastcomplete');
+		expect(container.querySelector('[data-stepper-root]')!.getAttribute('data-complete')).toBe(
+			'true'
+		);
+		// Nothing is left to do, and the panel stays for the answer of the form.
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+		expect(panelOf(container)).toBe('Review');
+		await back().click();
+		expect(statesOf(container)).toEqual(['completed', 'current', 'completed']);
+		await next().click();
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+	});
+
+	it('can start with all of the steps completed', () => {
+		const { container } = render(Fixture, {
+			props: { value: 'review', completed: ['account', 'plan', 'review'] }
+		});
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+		expect(textOf(container, 'state')).toBe('3/3 100% lastcomplete');
+	});
+
+	it('completes an optional last step that the user skips', async () => {
+		const onComplete = vi.fn();
+		const steps = [STEPS[0], { ...STEPS[1], optional: true }];
+		const { container } = render(Fixture, {
+			props: { steps, root: { defaultValue: 'plan', onComplete } }
+		});
+		expect(statesOf(container)).toEqual(['completed', 'current']);
+		await page.getByRole('button', { name: 'Skip' }).click();
+		expect(onComplete).toHaveBeenCalledOnce();
+		expect(statesOf(container)).toEqual(['completed', 'completed']);
+	});
+
+	it('has no current step for a value that no step has', () => {
+		const { container } = render(Fixture, { props: { value: 'other' } });
+		expect(statesOf(container)).toEqual(['upcoming', 'upcoming', 'upcoming']);
+		expect(textOf(container, 'state')).toContain('0/3 0%');
+	});
+
+	it('uses the texts of `getText`', async () => {
+		const getText = vi.fn(({ key, index, count }: StepperTextDetails) =>
+			key === 'completed'
+				? 'Done'
+				: key === 'step'
+					? `${index + 1} out of ${count}`
+					: key === 'optional'
+						? null
+						: undefined
+		);
+		const steps = [STEPS[0], STEPS[1], { ...STEPS[2], optional: true }];
+		const { container } = render(Fixture, { props: { steps, root: { getText } } });
+		expect(triggersOf(container)[2].hasAttribute('aria-describedby')).toBe(false);
+		await next().click();
+		await expect
+			.element(page.getByRole('button', { name: 'Account' }))
+			.toHaveAccessibleDescription('Done');
+		await expect.element(page.getByRole('status')).toHaveTextContent('2 out of 3');
+		expect(getText).toHaveBeenCalledWith({ key: 'step', value: 'plan', index: 1, count: 3 });
+	});
+
+	it('gives the progress to CSS', async () => {
+		const { container } = render(Fixture, { props: {} });
+		const root = container.querySelector<HTMLElement>('[data-stepper-root]')!;
+		expect(root.style.getPropertyValue('--stepper-progress')).toBe('0%');
+		await next().click();
+		expect(parseFloat(root.style.getPropertyValue('--stepper-progress'))).toBeCloseTo(33.3, 1);
+	});
+
+	it('goes past disabled steps in the two directions', async () => {
+		const steps = [STEPS[0], { ...STEPS[1], disabled: true }, STEPS[2]];
+		const { container } = render(Fixture, { props: { steps } });
+		await next().click();
+		expect(panelOf(container)).toBe('Review');
+		await back().click();
+		expect(panelOf(container)).toBe('Account');
+	});
+
+	it('keeps the steps before the first one completed when the user goes back', async () => {
+		const { container } = render(Fixture, { props: { root: { defaultValue: 'review' } } });
+		await userEvent.click(triggersOf(container)[0]);
+		expect(statesOf(container)).toEqual(['current', 'completed', 'upcoming']);
+		expect(triggersOf(container)[2].disabled).toBe(false);
+	});
+
+	it('resets the step and the completed steps', async () => {
+		const { container } = render(Fixture, { props: { root: { defaultValue: 'plan' } } });
+		await next().click();
+		await page.getByRole('button', { name: 'Start again' }).click();
+		expect(panelOf(container)).toBe('Plan');
+		expect(statesOf(container)).toEqual(['completed', 'current', 'upcoming']);
+	});
+
+	it('disables all of the controls', async () => {
+		const { container } = render(Fixture, { props: { root: { disabled: true } } });
+		for (const trigger of triggersOf(container)) expect(trigger.disabled).toBe(true);
+		await expect.element(next()).toBeDisabled();
+		await page.getByRole('button', { name: 'Go to review' }).click();
+		expect(panelOf(container)).toBe('Account');
+	});
+
+	describe('with `linear={false}`', () => {
+		it('goes to each step at once, with no check', async () => {
+			const validate = vi.fn(() => false);
+			const { container } = render(Fixture, {
+				props: { root: { linear: false }, steps: withFirst({ validate }) }
+			});
+			await userEvent.click(triggersOf(container)[2]);
+			expect(panelOf(container)).toBe('Review');
+			expect(validate).not.toHaveBeenCalled();
+			// A step that the user did not do is not completed.
+			expect(statesOf(container)).toEqual(['upcoming', 'upcoming', 'current']);
+		});
+
+		it('goes to the step that is not complete at the end', async () => {
+			const onComplete = vi.fn();
+			const { container } = render(Fixture, { props: { root: { linear: false, onComplete } } });
+			await userEvent.click(triggersOf(container)[2]);
+			await next().click();
+			expect(onComplete).not.toHaveBeenCalled();
+			expect(panelOf(container)).toBe('Account');
+			expect(statesOf(container)).toEqual(['current', 'upcoming', 'completed']);
+			await next().click();
+			await next().click();
+			await next().click();
+			expect(onComplete).toHaveBeenCalledOnce();
+		});
+	});
+
+	describe('checks', () => {
+		it('stays in the step and gives the message', async () => {
+			let answer: boolean | string = 'Use a work email';
+			const { container } = render(Fixture, {
+				props: { steps: withFirst({ validate: () => answer }) }
+			});
+			await next().click();
+			expect(panelOf(container)).toBe('Account');
+			expect(textOf(container, 'error')).toBe('Use a work email');
+			expect(container.querySelector('[data-stepper-item]')!.getAttribute('data-invalid')).toBe(
+				'true'
+			);
+			await expect.element(page.getByRole('status')).toHaveTextContent('Use a work email');
+			answer = false;
+			await next().click();
+			expect(textOf(container, 'error')).toBe('This step is not correct');
+			answer = true;
+			await next().click();
+			expect(panelOf(container)).toBe('Plan');
+			expect(container.querySelector('[data-invalid]')).toBeNull();
+		});
+
+		it('is pending while an async check has no answer', async () => {
+			let answer!: (value: boolean) => void;
+			const validate = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+			const { container } = render(Fixture, { props: { steps: withFirst({ validate }) } });
+			await next().click();
+			expect(textOf(container, 'state')).toContain('pending');
+			await expect.element(next()).toHaveAttribute('aria-busy', 'true');
+			expect(container.querySelector('[data-stepper-item]')!.getAttribute('data-pending')).toBe(
+				'true'
+			);
+			container.querySelector<HTMLElement>('[data-stepper-next]')!.click();
+			expect(validate).toHaveBeenCalledOnce();
+			answer(true);
+			await expect.poll(() => panelOf(container)).toBe('Plan');
+			expect(textOf(container, 'state')).not.toContain('pending');
+		});
+
+		it('stops the check when the user goes back', async () => {
+			let signal!: AbortSignal;
+			let answer!: (value: boolean) => void;
+			const steps = [
+				STEPS[0],
+				{
+					...STEPS[1],
+					validate: (options: { signal: AbortSignal }) => {
+						signal = options.signal;
+						return new Promise<boolean>((resolve) => (answer = resolve));
+					}
+				},
+				STEPS[2]
+			];
+			const { container } = render(Fixture, { props: { steps, root: { defaultValue: 'plan' } } });
+			await next().click();
+			await back().click();
+			expect(signal.aborted).toBe(true);
+			expect(panelOf(container)).toBe('Account');
+			answer(true);
+			await tick();
+			expect(panelOf(container)).toBe('Account');
+			expect(textOf(container, 'state')).not.toContain('pending');
+		});
+
+		it('is not pending after a check that throws', async () => {
+			let fail!: (error: Error) => void;
+			const validate = () => new Promise<boolean>((_, reject) => (fail = reject));
+			const { container } = render(Fixture, { props: { steps: withFirst({ validate }) } });
+			const seen: unknown[] = [];
+			const onRejection = (event: PromiseRejectionEvent) => {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				seen.push(event.reason);
+			};
+			window.addEventListener('unhandledrejection', onRejection, { capture: true });
+			await next().click();
+			fail(new Error('No network'));
+			await expect.poll(() => seen).toEqual([new Error('No network')]);
+			window.removeEventListener('unhandledrejection', onRejection, { capture: true });
+			expect(textOf(container, 'state')).not.toContain('pending');
+			expect(panelOf(container)).toBe('Account');
+		});
+
+		it('stops the check when the stepper goes away', async () => {
+			let signal!: AbortSignal;
+			const validate = (options: { signal: AbortSignal }) => {
+				signal = options.signal;
+				return new Promise<boolean>(() => {});
+			};
+			const screen = render(Fixture, { props: { steps: withFirst({ validate }) } });
+			await next().click();
+			screen.unmount();
+			expect(signal.aborted).toBe(true);
+		});
+
+		it('checks the fields of the panel first', async () => {
+			const validate = vi.fn(() => true);
+			const { container } = render(Fixture, {
+				props: { steps: withFirst({ field: true, validate }) }
+			});
+			await next().click();
+			const field = container.querySelector('input')!;
+			expect(panelOf(container)).toBe('Account');
+			expect(document.activeElement).toBe(field);
+			expect(textOf(container, 'error')).not.toBe('');
+			expect(validate).not.toHaveBeenCalled();
+			await userEvent.type(field, 'a');
+			expect(textOf(container, 'error')).toBe('');
+			await next().click();
+			expect(panelOf(container)).toBe('Plan');
+		});
+
+		it('checks before a trigger goes forward, and not before it goes back', async () => {
+			const validate = vi.fn(() => false);
+			const steps = [STEPS[0], { ...STEPS[1], validate }, STEPS[2]];
+			const { container } = render(Fixture, {
+				props: { steps, value: 'plan', completed: ['account', 'plan'] }
+			});
+			await userEvent.click(triggersOf(container)[2]);
+			expect(validate).toHaveBeenCalledOnce();
+			expect(panelOf(container)).toBe('Plan');
+			await userEvent.click(triggersOf(container)[0]);
+			expect(validate).toHaveBeenCalledOnce();
+			expect(panelOf(container)).toBe('Account');
+		});
+
+		it('goes past an optional step with no check', async () => {
+			const steps = withFirst({ optional: true, field: true });
+			const { container } = render(Fixture, { props: { steps } });
+			expect(triggersOf(container)[1].disabled).toBe(false);
+			await page.getByRole('button', { name: 'Skip' }).click();
+			expect(panelOf(container)).toBe('Plan');
+			expect(statesOf(container)[0]).toBe('upcoming');
+			// The next step is not optional.
+			await page.getByRole('button', { name: 'Skip' }).click();
+			expect(panelOf(container)).toBe('Plan');
+		});
+	});
+
+	describe('focus', () => {
+		it('goes to the new panel after a button, and stays on a trigger', async () => {
+			const { container } = render(Fixture, { props: {} });
+			await next().click();
+			const panel = container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
+			await expect.poll(() => document.activeElement).toBe(panel);
+			await userEvent.click(triggersOf(container)[0]);
+			await tick();
+			expect(document.activeElement).toBe(triggersOf(container)[0]);
+		});
+
+		it('goes to the first field with `focusTarget="field"`, and nowhere with `none`', async () => {
+			const steps = [STEPS[0], { ...STEPS[1], field: true }, STEPS[2]];
+			const screen = render(Fixture, { props: { steps, root: { focusTarget: 'field' } } });
+			await next().click();
+			await expect.poll(() => document.activeElement).toBe(screen.container.querySelector('input'));
+			screen.unmount();
+			const { container } = render(Fixture, { props: { root: { focusTarget: 'none' } } });
+			await next().click();
+			await tick();
+			expect(document.activeElement).toBe(container.querySelector('[data-stepper-next]'));
+		});
+
+		it('does not take the focus from a different part of the page', async () => {
+			const outside = document.createElement('input');
+			document.body.append(outside);
+			const screen = render(Fixture, { props: { value: 'account' } });
+			outside.focus();
+			await screen.rerender({ value: 'plan' });
+			expect(document.activeElement).toBe(outside);
+			outside.remove();
+		});
+	});
+
+	it('announces the new step', async () => {
+		render(Fixture, { props: {} });
+		await next().click();
+		await expect.element(page.getByRole('status')).toHaveTextContent('Step 2 of 3');
+	});
+
+	describe('dynamic steps', () => {
+		it('puts a new step in the order of the page', async () => {
+			const screen = render(Fixture, { props: { steps: [STEPS[0], STEPS[2]] } });
+			await screen.rerender({ steps: STEPS });
+			await expect.poll(() => textOf(screen.container, 'state')).toBe('1/3 0% first');
+			await next().click();
+			expect(panelOf(screen.container)).toBe('Plan');
+			const numbers = [...screen.container.querySelectorAll('[data-stepper-indicator]')];
+			expect(numbers.map((number) => number.textContent!.trim())).toEqual(['', '2', '3']);
+		});
+
+		it('follows a new order', async () => {
+			const screen = render(Fixture, { props: { steps: STEPS } });
+			await screen.rerender({ steps: [STEPS[0], STEPS[2], STEPS[1]] });
+			await expect
+				.poll(() => screen.container.querySelectorAll('[data-stepper-indicator]')[1].textContent)
+				.toContain('2');
+			await next().click();
+			expect(panelOf(screen.container)).toBe('Review');
+		});
+
+		it('does not go to a disabled step when the current one goes away', async () => {
+			const last = { ...STEPS[2], disabled: true };
+			const screen = render(Fixture, { props: { steps: [STEPS[0], STEPS[1], last] } });
+			await screen.rerender({ value: 'plan' });
+			await screen.rerender({ steps: [STEPS[0], last], value: 'plan' });
+			await expect.poll(() => panelOf(screen.container)).toBe('Account');
+		});
+
+		it('goes to the step in its place when the current one goes away', async () => {
+			const screen = render(Fixture, { props: { steps: STEPS, root: { defaultValue: 'plan' } } });
+			await screen.rerender({ steps: [STEPS[0], STEPS[2]], value: 'plan' });
+			await expect.poll(() => panelOf(screen.container)).toBe('Review');
+			await screen.rerender({ steps: [STEPS[0]], value: 'review' });
+			await expect.poll(() => panelOf(screen.container)).toBe('Account');
+			await screen.rerender({ steps: [] });
+			expect(textOf(screen.container, 'state')).toMatch(/\/0 0%/);
+		});
+	});
+
+	describe('in a form', () => {
+		const setup = (steps: TestStep[], root = {}) => {
+			const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+			return { onsubmit, ...render(Fixture, { props: { steps, root, inForm: true, onsubmit } }) };
+		};
+
+		it('sends the fields of all the steps at the end, and not before', async () => {
+			const { container, onsubmit } = setup([
+				{ ...STEPS[0], field: true },
+				{ ...STEPS[1], field: true }
+			]);
+			await userEvent.type(container.querySelector('input')!, 'one');
+			await next().click();
+			expect(onsubmit).not.toHaveBeenCalled();
+			await userEvent.type(container.querySelectorAll('input')[1], 'two');
+			await next().click();
+			expect(onsubmit).toHaveBeenCalledOnce();
+			const data = new FormData(container.querySelector('form')!);
+			expect([...data.entries()]).toEqual([
+				['account', 'one'],
+				['plan', 'two']
+			]);
+		});
+
+		it('goes to the next step with `Enter`', async () => {
+			const { container, onsubmit } = setup([
+				{ ...STEPS[0], field: true },
+				{ ...STEPS[1], field: true }
+			]);
+			await userEvent.type(container.querySelector('input')!, 'one{Enter}');
+			expect(panelOf(container)).toBe('Plan');
+			await userEvent.type(container.querySelectorAll('input')[1], 'two{Enter}');
+			expect(onsubmit).toHaveBeenCalledOnce();
+		});
+
+		it('ignores an `Enter` that ends an IME composition', async () => {
+			const { container } = setup([{ ...STEPS[0], field: true }, STEPS[1]]);
+			const field = container.querySelector('input')!;
+			field.value = 'x';
+			field.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true })
+			);
+			await tick();
+			expect(panelOf(container)).toBe('Account');
+		});
+
+		it('makes a submit button in the middle go to the next step', async () => {
+			const { container, onsubmit } = setup(STEPS);
+			const send = page.getByRole('button', { name: 'Send' });
+			await send.click();
+			expect(panelOf(container)).toBe('Plan');
+			await send.click();
+			await send.click();
+			expect(onsubmit).toHaveBeenCalledOnce();
+		});
+
+		it('waits for the check of the last step before a submit', async () => {
+			let answer!: (value: boolean) => void;
+			const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
+			const { onsubmit } = setup([{ ...STEPS[0], validate }]);
+			await page.getByRole('button', { name: 'Send' }).click();
+			expect(onsubmit).not.toHaveBeenCalled();
+			answer(true);
+			await expect.poll(() => onsubmit.mock.calls.length).toBe(1);
+		});
+
+		it('goes to the panel with the field that is not correct', async () => {
+			const { container, onsubmit } = setup([{ ...STEPS[0], field: true }, STEPS[1]], {
+				linear: false
+			});
+			await userEvent.click(triggersOf(container)[1]);
+			await next().click();
+			expect(panelOf(container)).toBe('Account');
+			expect(onsubmit).not.toHaveBeenCalled();
+		});
+
+		it('goes back to the start with a reset of the form', async () => {
+			const { container } = setup(STEPS);
+			await next().click();
+			await page.getByRole('button', { name: 'Reset the form' }).click();
+			expect(panelOf(container)).toBe('Account');
+			expect(statesOf(container)).toEqual(['current', 'upcoming', 'upcoming']);
+		});
+
+		it('leaves the form when it goes away', async () => {
+			const form = document.createElement('form');
+			document.body.append(form);
+			const onsubmit = vi.fn((event: Event) => event.preventDefault());
+			form.addEventListener('submit', onsubmit);
+			const screen = render(Fixture, { props: {}, target: form });
+			form.requestSubmit();
+			expect(onsubmit).not.toHaveBeenCalled();
+			screen.unmount();
+			form.requestSubmit();
+			expect(onsubmit).toHaveBeenCalledOnce();
+			form.remove();
+		});
+	});
+
+	it.each([
+		'List',
+		'Item',
+		'Trigger',
+		'Indicator',
+		'Title',
+		'Description',
+		'Separator',
+		'Content',
+		'Previous',
+		'Next'
+	] as const)('tells where %s must be', (part) => {
+		expect(() => render(Orphan, { props: { part } })).toThrow(/must be used inside a Stepper\./);
+	});
+});

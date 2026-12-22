@@ -890,6 +890,336 @@ export const COLOR_PICKER_SWATCHES = {
 	it: 'Campioni di colore'
 } satisfies LocalizedTable;
 
+/** `tagsInput.label` */
+export const TAGS_INPUT_LABEL = {
+	en: 'Tags',
+	es: 'Etiquetas',
+	pt: 'Etiquetas',
+	fr: 'Étiquettes',
+	de: 'Tags',
+	it: 'Etichette'
+} satisfies LocalizedTable;
+
+/** `tagsInput.remove` */
+export const TAGS_INPUT_REMOVE = {
+	en: 'Remove {tag}',
+	es: 'Quitar {tag}',
+	pt: 'Remover {tag}',
+	fr: 'Retirer {tag}',
+	de: '{tag} entfernen',
+	it: 'Rimuovi {tag}'
+} satisfies LocalizedTable;
+
+/** `tagsInput.clear` */
+export const TAGS_INPUT_CLEAR = {
+	en: 'Remove all tags',
+	es: 'Quitar todas las etiquetas',
+	pt: 'Remover todas as etiquetas',
+	fr: 'Retirer toutes les étiquettes',
+	de: 'Alle Tags entfernen',
+	it: 'Rimuovi tutte le etichette'
+} satisfies LocalizedTable;
+
+/** `tagsInput.edit` */
+export const TAGS_INPUT_EDIT = {
+	en: 'Edit {tag}',
+	es: 'Editar {tag}',
+	pt: 'Editar {tag}',
+	fr: 'Modifier {tag}',
+	de: '{tag} bearbeiten',
+	it: 'Modifica {tag}'
+} satisfies LocalizedTable;
+
+/** `tagsInput.added` */
+export const TAGS_INPUT_ADDED = {
+	en: '{tag} added',
+	es: '{tag} agregada',
+	pt: '{tag} adicionada',
+	fr: '{tag} ajoutée',
+	de: '{tag} hinzugefügt',
+	it: '{tag} aggiunta'
+} satisfies LocalizedTable;
+
+/** `tagsInput.addedMany` */
+export const TAGS_INPUT_ADDED_MANY = {
+	en: '{count} tags added',
+	es: '{count} etiquetas agregadas',
+	pt: '{count} etiquetas adicionadas',
+	fr: '{count} étiquettes ajoutées',
+	de: '{count} Tags hinzugefügt',
+	it: '{count} etichette aggiunte'
+} satisfies LocalizedTable;
+
+/** `tagsInput.removed` */
+export const TAGS_INPUT_REMOVED = {
+	en: '{tag} removed',
+	es: '{tag} quitada',
+	pt: '{tag} removida',
+	fr: '{tag} retirée',
+	de: '{tag} entfernt',
+	it: '{tag} rimossa'
+} satisfies LocalizedTable;
+
+/** `tagsInput.cleared` */
+export const TAGS_INPUT_CLEARED = {
+	en: 'All tags removed',
+	es: 'Se quitaron todas las etiquetas',
+	pt: 'Todas as etiquetas foram removidas',
+	fr: 'Toutes les étiquettes ont été retirées',
+	de: 'Alle Tags entfernt',
+	it: 'Tutte le etichette rimosse'
+} satisfies LocalizedTable;
+
+/** `tagsInput.changed` */
+export const TAGS_INPUT_CHANGED = {
+	en: '{from} changed to {tag}',
+	es: '{from} cambió a {tag}',
+	pt: '{from} mudou para {tag}',
+	fr: '{from} remplacée par {tag}',
+	de: '{from} geändert in {tag}',
+	it: '{from} modificata in {tag}'
+} satisfies LocalizedTable;
+
+/** `tagsInput.duplicate` */
+export const TAGS_INPUT_DUPLICATE = {
+	en: '{tag} is already in the list',
+	es: '{tag} ya está en la lista',
+	pt: '{tag} já está na lista',
+	fr: '{tag} est déjà dans la liste',
+	de: '{tag} ist bereits in der Liste',
+	it: '{tag} è già nella lista'
+} satisfies LocalizedTable;
+
+/** `tagsInput.max` */
+export const TAGS_INPUT_MAX = {
+	en: 'The limit is {max} tags',
+	es: 'El límite es de {max} etiquetas',
+	pt: 'O limite é de {max} etiquetas',
+	fr: 'La limite est de {max} étiquettes',
+	de: 'Das Limit ist {max} Tags',
+	it: 'Il limite è di {max} etichette'
+} satisfies LocalizedTable;
+
+/** `tagsInput.invalid` */
+export const TAGS_INPUT_INVALID = {
+	en: '{tag} is not valid',
+	es: '{tag} no es válida',
+	pt: '{tag} não é válida',
+	fr: '{tag} n’est pas valide',
+	de: '{tag} ist nicht gültig',
+	it: '{tag} non è valida'
+} satisfies LocalizedTable;
+
+/** `tagsInput.pending` */
+export const TAGS_INPUT_PENDING = {
+	en: 'Press Enter to add the tag',
+	es: 'Presiona Enter para agregar la etiqueta',
+	pt: 'Pressione Enter para adicionar a etiqueta',
+	fr: 'Appuyez sur Entrée pour ajouter l’étiquette',
+	de: 'Drücken Sie die Eingabetaste, um das Tag hinzuzufügen',
+	it: 'Premi Invio per aggiungere l’etichetta'
+} satisfies LocalizedTable;
+
+/** `stepper.label` */
+export const STEPPER_LABEL = {
+	en: 'Steps',
+	es: 'Pasos',
+	pt: 'Etapas',
+	fr: 'Étapes',
+	de: 'Schritte',
+	it: 'Passaggi'
+} satisfies LocalizedTable;
+
+/** `stepper.step` */
+export const STEPPER_STEP = {
+	en: 'Step {index} of {count}',
+	es: 'Paso {index} de {count}',
+	pt: 'Etapa {index} de {count}',
+	fr: 'Étape {index} sur {count}',
+	de: 'Schritt {index} von {count}',
+	it: 'Passaggio {index} di {count}'
+} satisfies LocalizedTable;
+
+/** `stepper.completed` */
+export const STEPPER_COMPLETED = {
+	en: 'Completed',
+	es: 'Completado',
+	pt: 'Concluída',
+	fr: 'Terminée',
+	de: 'Abgeschlossen',
+	it: 'Completato'
+} satisfies LocalizedTable;
+
+/** `stepper.error` */
+export const STEPPER_ERROR = {
+	en: 'Has an error',
+	es: 'Tiene un error',
+	pt: 'Tem um erro',
+	fr: 'Contient une erreur',
+	de: 'Enthält einen Fehler',
+	it: 'Contiene un errore'
+} satisfies LocalizedTable;
+
+/** `stepper.optional` */
+export const STEPPER_OPTIONAL = {
+	en: 'Optional',
+	es: 'Opcional',
+	pt: 'Opcional',
+	fr: 'Facultative',
+	de: 'Optional',
+	it: 'Facoltativo'
+} satisfies LocalizedTable;
+
+/** `stepper.next` */
+export const STEPPER_NEXT = {
+	en: 'Next',
+	es: 'Siguiente',
+	pt: 'Avançar',
+	fr: 'Suivant',
+	de: 'Weiter',
+	it: 'Avanti'
+} satisfies LocalizedTable;
+
+/** `stepper.finish` */
+export const STEPPER_FINISH = {
+	en: 'Finish',
+	es: 'Finalizar',
+	pt: 'Concluir',
+	fr: 'Terminer',
+	de: 'Fertigstellen',
+	it: 'Fine'
+} satisfies LocalizedTable;
+
+/** `stepper.previous` */
+export const STEPPER_PREVIOUS = {
+	en: 'Back',
+	es: 'Atrás',
+	pt: 'Voltar',
+	fr: 'Retour',
+	de: 'Zurück',
+	it: 'Indietro'
+} satisfies LocalizedTable;
+
+/** `stepper.check` */
+export const STEPPER_CHECK = {
+	en: 'This step is not correct',
+	es: 'Este paso no es correcto',
+	pt: 'Esta etapa não está correta',
+	fr: 'Cette étape n’est pas correcte',
+	de: 'Dieser Schritt ist nicht korrekt',
+	it: 'Questo passaggio non è corretto'
+} satisfies LocalizedTable;
+
+/** `stepper.allCompleted` */
+export const STEPPER_ALL_COMPLETED = {
+	en: 'All steps completed',
+	es: 'Se completaron todos los pasos',
+	pt: 'Todas as etapas foram concluídas',
+	fr: 'Toutes les étapes sont terminées',
+	de: 'Alle Schritte abgeschlossen',
+	it: 'Tutti i passaggi completati'
+} satisfies LocalizedTable;
+
+/** `carousel.role` */
+export const CAROUSEL_ROLE = {
+	en: 'carousel',
+	es: 'carrusel',
+	pt: 'carrossel',
+	fr: 'carrousel',
+	de: 'Karussell',
+	it: 'carosello'
+} satisfies LocalizedTable;
+
+/** `carousel.slideRole` */
+export const CAROUSEL_SLIDE_ROLE = {
+	en: 'slide',
+	es: 'diapositiva',
+	pt: 'slide',
+	fr: 'diapositive',
+	de: 'Folie',
+	it: 'diapositiva'
+} satisfies LocalizedTable;
+
+/** `carousel.slides` */
+export const CAROUSEL_SLIDES = {
+	en: 'Slides',
+	es: 'Diapositivas',
+	pt: 'Slides',
+	fr: 'Diapositives',
+	de: 'Folien',
+	it: 'Diapositive'
+} satisfies LocalizedTable;
+
+/** `carousel.slideLabel` */
+export const CAROUSEL_SLIDE_LABEL = {
+	en: '{position} of {count}',
+	es: '{position} de {count}',
+	pt: '{position} de {count}',
+	fr: '{position} sur {count}',
+	de: '{position} von {count}',
+	it: '{position} di {count}'
+} satisfies LocalizedTable;
+
+/** `carousel.previous` */
+export const CAROUSEL_PREVIOUS = {
+	en: 'Previous slide',
+	es: 'Diapositiva anterior',
+	pt: 'Slide anterior',
+	fr: 'Diapositive précédente',
+	de: 'Vorherige Folie',
+	it: 'Diapositiva precedente'
+} satisfies LocalizedTable;
+
+/** `carousel.next` */
+export const CAROUSEL_NEXT = {
+	en: 'Next slide',
+	es: 'Diapositiva siguiente',
+	pt: 'Próximo slide',
+	fr: 'Diapositive suivante',
+	de: 'Nächste Folie',
+	it: 'Diapositiva successiva'
+} satisfies LocalizedTable;
+
+/** `carousel.indicators` */
+export const CAROUSEL_SLIDE_TRIGGERS = {
+	en: 'Choose a slide',
+	es: 'Elegir una diapositiva',
+	pt: 'Escolher um slide',
+	fr: 'Choisir une diapositive',
+	de: 'Folie auswählen',
+	it: 'Scegliere una diapositiva'
+} satisfies LocalizedTable;
+
+/** `carousel.goTo` */
+export const CAROUSEL_GO_TO = {
+	en: 'Go to slide {position}',
+	es: 'Ir a la diapositiva {position}',
+	pt: 'Ir para o slide {position}',
+	fr: 'Aller à la diapositive {position}',
+	de: 'Zu Folie {position} gehen',
+	it: 'Vai alla diapositiva {position}'
+} satisfies LocalizedTable;
+
+/** `carousel.play` */
+export const CAROUSEL_PLAY = {
+	en: 'Start automatic slides',
+	es: 'Iniciar el cambio automático',
+	pt: 'Iniciar a troca automática',
+	fr: 'Démarrer le défilement automatique',
+	de: 'Automatischen Wechsel starten',
+	it: 'Avviare lo scorrimento automatico'
+} satisfies LocalizedTable;
+
+/** `carousel.pause` */
+export const CAROUSEL_PAUSE = {
+	en: 'Stop automatic slides',
+	es: 'Detener el cambio automático',
+	pt: 'Parar a troca automática',
+	fr: 'Arrêter le défilement automatique',
+	de: 'Automatischen Wechsel anhalten',
+	it: 'Fermare lo scorrimento automatico'
+} satisfies LocalizedTable;
+
 /** Every string by its key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,

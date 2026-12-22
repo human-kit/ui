@@ -1,0 +1,587 @@
+{
+	"component": "stepper",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The current step, the completed steps, and the checks between them.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[StepperHelpers]>",
+					"required": false,
+					"default": null,
+					"description": "The parts. The snippet gets the state and the functions of the stepper."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the root element. If you give none, the component makes one."
+				},
+				{
+					"name": "value",
+					"type": "StepperValue",
+					"required": false,
+					"default": "undefined",
+					"description": "The value of the current step. You can bind it with `bind:value`."
+				},
+				{
+					"name": "defaultValue",
+					"type": "StepperValue",
+					"required": false,
+					"default": null,
+					"description": "The step at the start, for when you give no `value`. The default is the first step."
+				},
+				{
+					"name": "onChange",
+					"type": "(value: StepperValue, details: StepperChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it before the current step changes, with the cause in `details.reason`.\nCall `details.cancel()` to stop the change."
+				},
+				{
+					"name": "onComplete",
+					"type": "() => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the user completes the last step."
+				},
+				{
+					"name": "completed",
+					"type": "StepperValue[]",
+					"required": false,
+					"default": "undefined",
+					"description": "The values of the completed steps. You can bind it with `bind:completed`."
+				},
+				{
+					"name": "linear",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "The user must complete each step before the next one. With `false`, the triggers go to each\nstep at once."
+				},
+				{
+					"name": "orientation",
+					"type": "StepperOrientation",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The axis of the list. It sets the arrow keys of the triggers."
+				},
+				{
+					"name": "focusTarget",
+					"type": "StepperFocusTarget",
+					"required": false,
+					"default": "'panel'",
+					"description": "Where the focus goes after `Stepper.Next` or `Stepper.Previous`: the panel, its first field,\nor no change."
+				},
+				{
+					"name": "getText",
+					"type": "(details: StepperTextDetails) => string | null | undefined",
+					"required": false,
+					"default": null,
+					"description": "Makes a text of the stepper for a screen reader, and the message of a check that returns\n`false`. Return a string to use it, and null or an empty string for no text. Return undefined\nfor the default text, which is in the language of the page."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables each trigger and each button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the root element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-complete",
+					"description": "Present when each step that is not optional is complete."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when it is disabled."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the list: `horizontal` or `vertical`."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while an async check has no answer."
+				},
+				{
+					"name": "data-stepper-root",
+					"description": "Always present on the root."
+				}
+			]
+		},
+		{
+			"name": "List",
+			"description": "The list of the steps.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The `Stepper.Item` parts."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the list. The default is `Steps`, in the language of the page."
+				},
+				{
+					"name": "element",
+					"type": "HTMLOListElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-orientation",
+					"description": "The axis of the list: `horizontal` or `vertical`."
+				},
+				{
+					"name": "data-stepper-list",
+					"description": "Always present on the list."
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "One step of the list.",
+			"props": [
+				{
+					"name": "value",
+					"type": "StepperValue",
+					"required": true,
+					"default": null,
+					"description": "The value of the step. `Stepper.Content` has the same one."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The user cannot go to the step, and `Stepper.Next` goes past it."
+				},
+				{
+					"name": "optional",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The user can go past the step."
+				},
+				{
+					"name": "invalid",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Marks the step as not correct, for example after an answer of the server."
+				},
+				{
+					"name": "validate",
+					"type": "StepperValidate",
+					"required": false,
+					"default": null,
+					"description": "The check of the step before the user goes forward. Return `false` or a message to stay in\nthe step. It can be async: the stepper is then pending."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[{ index: number; state: StepperStepState; isInvalid: boolean }]>",
+					"required": false,
+					"default": null,
+					"description": "The parts of the step. The snippet gets `{ index, state, isInvalid }`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLLIElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-completed",
+					"description": "Present when the step is complete, also while it is the current one."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when it is disabled."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the check of the step failed, or with `invalid`."
+				},
+				{
+					"name": "data-optional",
+					"description": "Present when the user can go past the step."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the list: `horizontal` or `vertical`."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while an async check has no answer."
+				},
+				{
+					"name": "data-state",
+					"description": "The state of the step: `upcoming`, `current` or `completed`."
+				},
+				{
+					"name": "data-stepper-item",
+					"description": "Always present on the item."
+				}
+			]
+		},
+		{
+			"name": "Trigger",
+			"description": "The button that goes to its step. It is disabled while the user cannot open the step.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The indicator, the title and the description of the step."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-invalid",
+					"description": "Present when the check of the step failed, or with `invalid`."
+				},
+				{
+					"name": "data-state",
+					"description": "The state of the step: `upcoming`, `current` or `completed`."
+				},
+				{
+					"name": "data-stepper-trigger",
+					"description": "Always present on the trigger."
+				}
+			]
+		},
+		{
+			"name": "Indicator",
+			"description": "The number or the icon of the step. A screen reader ignores it.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[{ index: number; state: StepperStepState; isInvalid: boolean }]>",
+					"required": false,
+					"default": null,
+					"description": "The content. The default is the number of the step, a check for a completed step, or an\nexclamation mark for an error. The snippet gets `{ index, state, isInvalid }`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-invalid",
+					"description": "Present when the check of the step failed, or with `invalid`."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while an async check has no answer."
+				},
+				{
+					"name": "data-state",
+					"description": "The state of the step: `upcoming`, `current` or `completed`."
+				},
+				{
+					"name": "data-stepper-indicator",
+					"description": "Always present on the indicator."
+				}
+			]
+		},
+		{
+			"name": "Title",
+			"description": "The name of the step. It also names the trigger and the panel.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-stepper-title",
+					"description": "Always present on the title."
+				}
+			]
+		},
+		{
+			"name": "Description",
+			"description": "More about the step. It describes the trigger.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-stepper-description",
+					"description": "Always present on the description."
+				}
+			]
+		},
+		{
+			"name": "Separator",
+			"description": "The line from its step to the next one. A screen reader ignores it.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-orientation",
+					"description": "The axis of the list: `horizontal` or `vertical`."
+				},
+				{
+					"name": "data-state",
+					"description": "`completed` when the user is after its step, or `upcoming`."
+				},
+				{
+					"name": "data-stepper-separator",
+					"description": "Always present on the separator."
+				}
+			]
+		},
+		{
+			"name": "Content",
+			"description": "The panel of a step.",
+			"props": [
+				{
+					"name": "value",
+					"type": "StepperValue",
+					"required": true,
+					"default": null,
+					"description": "The value of its step."
+				},
+				{
+					"name": "forceMount",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Renders the panel from the start. The default renders it when the user goes to its step, and\nthen keeps it, hidden, thus its fields stay in the form."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the step."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-direction",
+					"description": "Where the last change went, for an animation: `next` or `previous`."
+				},
+				{
+					"name": "data-entering",
+					"description": "Present while the panel comes in. It is not there in the first render."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the panel goes out. The panel stays visible until its motion ends."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the check of the step failed, or with `invalid`."
+				},
+				{
+					"name": "data-state",
+					"description": "`current`, or `hidden` for a panel that is not in view."
+				},
+				{
+					"name": "data-stepper-content",
+					"description": "Always present on the panel."
+				}
+			]
+		},
+		{
+			"name": "Previous",
+			"description": "Goes to the step before, with no check. It is disabled in the first step.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. The default is `Back`, in the language of the page."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-stepper-previous",
+					"description": "Always present on the button."
+				}
+			]
+		},
+		{
+			"name": "Next",
+			"description": "Checks the step and goes to the next one. In the last step, it completes the stepper and submits the form around it.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[{ isLast: boolean }]>",
+					"required": false,
+					"default": null,
+					"description": "The content. The default is `Next`, or `Finish` in the last step, in the language of the page.\nThe snippet gets `{ isLast }`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "focusableWhenDisabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Keeps a disabled button in the tab order. The button gets `aria-disabled` and not the native\nattribute. The component still stops the activation.\n\nUse it for a control that is unavailable more often than available. The move buttons of a\ntransfer list are one example, and a toolbar that obeys a selection is another. If you disable\nthose natively, a keyboard user does not find them, and the tab order changes while the user\nworks. `pending` says \"busy\". This says \"not applicable\"."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-last",
+					"description": "Present in the last step."
+				},
+				{
+					"name": "data-stepper-next",
+					"description": "Always present on the button."
+				}
+			]
+		}
+	]
+}

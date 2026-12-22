@@ -21,10 +21,12 @@ type ComponentFloating =
 	| 'select'
 	| 'menu'
 	| 'menu-checkable'
+	| 'navigation-menu'
 	| 'popover'
 	| 'bare-popover'
 	| 'bare-portal'
 	| 'tooltip'
+	| 'preview-card'
 	| 'datepicker'
 	| 'daterangepicker'
 	| 'timepicker'
@@ -37,10 +39,12 @@ const FLOATING: Floating[] = [
 	'select',
 	'menu',
 	'menu-checkable',
+	'navigation-menu',
 	'popover',
 	'bare-popover',
 	'bare-portal',
 	'tooltip',
+	'preview-card',
 	'datepicker',
 	'daterangepicker',
 	'timepicker',
@@ -71,6 +75,12 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		pick: '[role="menuitemcheckbox"]',
 		picked: 'grid:true'
 	},
+	'navigation-menu': {
+		// The closed panel stays in the page, thus the state tells which one is open.
+		surface: '[data-navigation-menu-content][data-state="open"]',
+		pick: '[data-navigation-menu-content][data-state="open"] a',
+		picked: 'navigation-link'
+	},
 	popover: {
 		surface: '[aria-label="Details"]',
 		pick: '[aria-label="Details"] button',
@@ -87,6 +97,11 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		surface: '[aria-label="Bare portal"]'
 	},
 	tooltip: { surface: '[role="tooltip"]' },
+	'preview-card': {
+		surface: '[data-preview-card-content]',
+		pick: '[data-preview-card-content] button',
+		picked: 'preview-card'
+	},
 	datepicker: {
 		surface: '[aria-label="Calendar"]',
 		pick: '[data-date="2026-02-15"] [role="button"]',
@@ -125,7 +140,7 @@ async function openContainer(container: Container): Promise<void> {
 
 async function openFloating(floating: Floating): Promise<void> {
 	const trigger = page.getByTestId('floating-trigger');
-	if (floating === 'tooltip') {
+	if (floating === 'tooltip' || floating === 'preview-card') {
 		await trigger.hover();
 	} else if (floating === 'mention') {
 		// The field opens the suggestions when the user types a trigger.

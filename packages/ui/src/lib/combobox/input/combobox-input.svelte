@@ -154,7 +154,13 @@
 				focusOpenRafId = null;
 				// Only open if focus is still on the input (it may have moved on
 				// in the meantime, e.g. a focus trap passing through).
-				if (ctx.trigger === 'focus' && !ctx.isOpen && document.activeElement === inputRef) {
+				// A disabled toolbar makes the input read-only, and the keyboard still reaches it.
+				if (
+					ctx.trigger === 'focus' &&
+					!ctx.isOpen &&
+					document.activeElement === inputRef &&
+					!inputRef?.readOnly
+				) {
 					ctx.open();
 				}
 			});

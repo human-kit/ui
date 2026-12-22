@@ -9,6 +9,8 @@ description: Chart.Area fills the space below each series, side by side or stack
 	import heroSource from './demos/hero.svelte?highlight';
 	import Stacked from './demos/stacked.svelte';
 	import stackedSource from './demos/stacked.svelte?highlight';
+	import Density from './demos/density.svelte';
+	import densitySource from './demos/density.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -45,6 +47,14 @@ Give `stacked` to put the series one on the other. The first series is on the to
 Without `stacked`, each area starts at zero, and the areas can cover each other. Give the fill an opacity, so that the user can see all of the series.
 
 A stack changes the domain of the y scale. On the server, a guide before the mark does not see the top of the stack. Thus put the mark before the guides, or give the `domain` of the y scale.
+
+## Density
+
+A density curve shows how values spread, as a histogram does, but without bins. The curve is high where many values are near. `density` makes one curve for each group, and an area mark shows them.
+
+<Demo source={densitySource}><Density /></Demo>
+
+`bandwidth` sets how smooth the curve is, in the unit of the values. Without it, the function selects one from the number of values and their spread. The area below each curve is 1, thus two groups of different sizes are easy to compare.
 
 ## Points
 

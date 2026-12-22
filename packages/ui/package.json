@@ -89,6 +89,11 @@
 			"svelte": "./dist/button/index.js",
 			"default": "./dist/button/index.js"
 		},
+		"./carousel": {
+			"types": "./dist/carousel/index.d.ts",
+			"svelte": "./dist/carousel/index.js",
+			"default": "./dist/carousel/index.js"
+		},
 		"./checkbox": {
 			"types": "./dist/checkbox/index.d.ts",
 			"svelte": "./dist/checkbox/index.js",
@@ -108,6 +113,21 @@
 			"types": "./dist/slider/index.d.ts",
 			"svelte": "./dist/slider/index.js",
 			"default": "./dist/slider/index.js"
+		},
+		"./toolbar": {
+			"types": "./dist/toolbar/index.d.ts",
+			"svelte": "./dist/toolbar/index.js",
+			"default": "./dist/toolbar/index.js"
+		},
+		"./gantt": {
+			"types": "./dist/gantt/index.d.ts",
+			"svelte": "./dist/gantt/index.js",
+			"default": "./dist/gantt/index.js"
+		},
+		"./scheduler": {
+			"types": "./dist/scheduler/index.d.ts",
+			"svelte": "./dist/scheduler/index.js",
+			"default": "./dist/scheduler/index.js"
 		},
 		"./tooltip": {
 			"types": "./dist/tooltip/index.d.ts",
@@ -164,6 +184,11 @@
 			"svelte": "./dist/drawer/index.js",
 			"default": "./dist/drawer/index.js"
 		},
+		"./link": {
+			"types": "./dist/link/index.d.ts",
+			"svelte": "./dist/link/index.js",
+			"default": "./dist/link/index.js"
+		},
 		"./listbox": {
 			"types": "./dist/listbox/index.d.ts",
 			"svelte": "./dist/listbox/index.js",
@@ -194,6 +219,26 @@
 			"svelte": "./dist/menu/index.js",
 			"default": "./dist/menu/index.js"
 		},
+		"./meter": {
+			"types": "./dist/meter/index.d.ts",
+			"svelte": "./dist/meter/index.js",
+			"default": "./dist/meter/index.js"
+		},
+		"./message-list": {
+			"types": "./dist/message-list/index.d.ts",
+			"svelte": "./dist/message-list/index.js",
+			"default": "./dist/message-list/index.js"
+		},
+		"./menubar": {
+			"types": "./dist/menubar/index.d.ts",
+			"svelte": "./dist/menubar/index.js",
+			"default": "./dist/menubar/index.js"
+		},
+		"./navigation-menu": {
+			"types": "./dist/navigation-menu/index.d.ts",
+			"svelte": "./dist/navigation-menu/index.js",
+			"default": "./dist/navigation-menu/index.js"
+		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",
 			"svelte": "./dist/numberfield/index.js",
@@ -203,6 +248,11 @@
 			"types": "./dist/popover/index.d.ts",
 			"svelte": "./dist/popover/index.js",
 			"default": "./dist/popover/index.js"
+		},
+		"./preview-card": {
+			"types": "./dist/preview-card/index.d.ts",
+			"svelte": "./dist/preview-card/index.js",
+			"default": "./dist/preview-card/index.js"
 		},
 		"./progress": {
 			"types": "./dist/progress/index.d.ts",
@@ -234,6 +284,11 @@
 			"svelte": "./dist/reasoning/index.js",
 			"default": "./dist/reasoning/index.js"
 		},
+		"./scroll-area": {
+			"types": "./dist/scroll-area/index.d.ts",
+			"svelte": "./dist/scroll-area/index.js",
+			"default": "./dist/scroll-area/index.js"
+		},
 		"./search-field": {
 			"types": "./dist/search-field/index.d.ts",
 			"svelte": "./dist/search-field/index.js",
@@ -249,6 +304,11 @@
 			"svelte": "./dist/shimmer/index.js",
 			"default": "./dist/shimmer/index.js"
 		},
+		"./stepper": {
+			"types": "./dist/stepper/index.d.ts",
+			"svelte": "./dist/stepper/index.js",
+			"default": "./dist/stepper/index.js"
+		},
 		"./table": {
 			"types": "./dist/table/index.d.ts",
 			"svelte": "./dist/table/index.js",
@@ -263,6 +323,11 @@
 			"types": "./dist/tabs/index.d.ts",
 			"svelte": "./dist/tabs/index.js",
 			"default": "./dist/tabs/index.js"
+		},
+		"./tags-input": {
+			"types": "./dist/tags-input/index.d.ts",
+			"svelte": "./dist/tags-input/index.js",
+			"default": "./dist/tags-input/index.js"
 		},
 		"./toggle": {
 			"types": "./dist/toggle/index.d.ts",
@@ -346,6 +411,62 @@
 		"./chart/scales/band": {
 			"types": "./dist/chart/scales/band.d.ts",
 			"default": "./dist/chart/scales/band.js"
+		},
+		"./chart/scales/log": {
+			"types": "./dist/chart/scales/log.d.ts",
+			"default": "./dist/chart/scales/log.js"
+		},
+		"./chart/scales/power": {
+			"types": "./dist/chart/scales/power.d.ts",
+			"default": "./dist/chart/scales/power.js"
+		},
+		"./chart/scales/point": {
+			"types": "./dist/chart/scales/point.d.ts",
+			"default": "./dist/chart/scales/point.js"
+		},
+		"./chart/scales/week": {
+			"types": "./dist/chart/scales/week.d.ts",
+			"default": "./dist/chart/scales/week.js"
+		},
+		"./chart/scales/color": {
+			"types": "./dist/chart/scales/color.d.ts",
+			"default": "./dist/chart/scales/color.js"
+		},
+		"./chart/transforms/calendar": {
+			"types": "./dist/chart/transforms/calendar.d.ts",
+			"default": "./dist/chart/transforms/calendar.js"
+		},
+		"./chart/transforms/bin": {
+			"types": "./dist/chart/transforms/bin.d.ts",
+			"default": "./dist/chart/transforms/bin.js"
+		},
+		"./chart/transforms/density": {
+			"types": "./dist/chart/transforms/density.d.ts",
+			"default": "./dist/chart/transforms/density.js"
+		},
+		"./chart/transforms/quartiles": {
+			"types": "./dist/chart/transforms/quartiles.d.ts",
+			"default": "./dist/chart/transforms/quartiles.js"
+		},
+		"./chart/transforms/waterfall": {
+			"types": "./dist/chart/transforms/waterfall.d.ts",
+			"default": "./dist/chart/transforms/waterfall.js"
+		},
+		"./chart/projections/albers": {
+			"types": "./dist/chart/projections/albers.d.ts",
+			"default": "./dist/chart/projections/albers.js"
+		},
+		"./chart/projections/equal-earth": {
+			"types": "./dist/chart/projections/equal-earth.d.ts",
+			"default": "./dist/chart/projections/equal-earth.js"
+		},
+		"./chart/projections/equirectangular": {
+			"types": "./dist/chart/projections/equirectangular.d.ts",
+			"default": "./dist/chart/projections/equirectangular.js"
+		},
+		"./chart/projections/mercator": {
+			"types": "./dist/chart/projections/mercator.d.ts",
+			"default": "./dist/chart/projections/mercator.js"
 		},
 		"./composer": {
 			"types": "./dist/composer/index.d.ts",

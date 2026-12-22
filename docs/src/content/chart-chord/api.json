@@ -1,0 +1,163 @@
+{
+	"component": "chart-chord",
+	"parts": [
+		{
+			"name": "Chord",
+			"description": "A mark for the flow between the nodes of a circle. It makes one `<path>` per row, and one per node.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows, one for each link between two nodes. The nodes come from the links."
+				},
+				{
+					"name": "source",
+					"type": "Channel<T, string>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the name of the node at the start of a link."
+				},
+				{
+					"name": "target",
+					"type": "Channel<T, string>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the name of the node at the end of a link."
+				},
+				{
+					"name": "value",
+					"type": "Channel<T, number>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the amount of a link. A row without an amount above zero has no link."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel of the links. Without it, the key is the index of the row."
+				},
+				{
+					"name": "valueLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the amount for a user, for example \"Energy\"."
+				},
+				{
+					"name": "valueFormat",
+					"type": "NumberFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the amount: the options of `Intl.NumberFormat`, or a function."
+				},
+				{
+					"name": "valueLabels",
+					"type": "{ out?: string; in?: string }",
+					"required": false,
+					"default": null,
+					"description": "The names of the two amounts of a node, for a user. The default is \"Out\" and \"In\", in the\nlanguage of the chart."
+				},
+				{
+					"name": "nodeWidth",
+					"type": "number",
+					"required": false,
+					"default": "12",
+					"description": "The thickness of the ring of the nodes, in pixels. The default is 12."
+				},
+				{
+					"name": "padding",
+					"type": "number",
+					"required": false,
+					"default": "6",
+					"description": "The space between two nodes on the ring, in pixels. The default is 6."
+				},
+				{
+					"name": "labels",
+					"type": "boolean | ((node: ChartChordNode) => string)",
+					"required": false,
+					"default": "true",
+					"description": "The text next to each node. `true` writes the name, and a function writes the text of each\nnode. The default is `true`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `chord`."
+				},
+				{
+					"name": "data-links",
+					"description": "On the group of the links."
+				},
+				{
+					"name": "data-nodes",
+					"description": "On the group of the nodes."
+				},
+				{
+					"name": "data-category",
+					"description": "On each node, link and label. A link has the name of the node at its start."
+				},
+				{
+					"name": "data-node-labels",
+					"description": "On the group of the labels."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		},
+		{
+			"name": "ChartChordNode",
+			"description": "A node, as the `labels` function receives it.",
+			"element": null,
+			"props": [
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The name of the node: the value of the `source` or the `target` channel."
+				},
+				{
+					"name": "out",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The amount that goes out of the node."
+				},
+				{
+					"name": "in",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The amount that comes in."
+				}
+			],
+			"dataAttributes": []
+		}
+	]
+}
