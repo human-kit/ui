@@ -623,10 +623,10 @@ export class MessageListState implements MessageListContext {
 	}
 
 	/** Gives the focus to a message, which can come into the page with the next render. */
-	#focus(index: number) {
+	#focus(index: number, options?: { focusVisible: true }) {
 		const key = this.#keys[index];
 		void tick().then(() => {
-			this.#itemElement(this.#keys.indexOf(key))?.focus({ preventScroll: true });
+			this.#itemElement(this.#keys.indexOf(key))?.focus({ preventScroll: true, ...options });
 		});
 	}
 
@@ -696,15 +696,13 @@ export class MessageListState implements MessageListContext {
 		event.preventDefault();
 		if (key === 'End') {
 			this.scrollToLatest({ behavior: 'instant' });
-			this.#focus(index);
 		} else {
 			// Up shows the end of a long message, and down shows its start.
-			const align = !step
-				? 'start'
-				: step < 0 && this.#heights[index] > this.#height
-					? 'end'
-					: 'nearest';
-			this.scrollToMessage(this.#keys[index], { align, behavior: 'instant', focus: true });
+			const isLong = this.#heights[index] > this.#height;
+			const align = !step ? 'start' : step < 0 && isLong ? 'end' : 'nearest';
+			this.scrollToMessage(this.#keys[index], { align, behavior: 'instant' });
 		}
+		// Firefox shows no focus ring for a focus from a script, unless it gets the option.
+		this.#focus(index, { focusVisible: true });
 	}
 }
