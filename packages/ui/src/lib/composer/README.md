@@ -2,9 +2,9 @@
 
 ## Description
 
-`Composer` is a headless rich-text editor for messages and comments. It uses ProseMirror, and it has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it, thus an application that does not import it does not get ProseMirror.
+`Composer` is a headless rich-text editor for messages and comments. It has its own editor engine, with no other package, and its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it, thus an application that does not import it does not get the editor.
 
-The value is ProseMirror JSON. The helpers `@human-kit/ui/composer/markdown` and `@human-kit/ui/composer/html` convert it to Markdown and HTML, and back.
+The value is the document as JSON, in the format of ProseMirror. The helpers `@human-kit/ui/composer/markdown` and `@human-kit/ui/composer/html` convert it to Markdown and HTML, and back.
 
 ## Usage guidelines
 
@@ -102,7 +102,7 @@ The default schema has paragraphs, hard breaks, quotes, code blocks, bullet list
 - `toMarkdown` writes a chip in the markup of `Mention`, and `fromMarkdown` reads it for the `@` and `#` triggers. Use `mentionTriggers` for other triggers. `toHTML` writes the `span`, and `fromHTML` reads it.
 - While the suggestions show, the content keeps `role="textbox"` and gets `aria-haspopup="listbox"`, `aria-controls` and `aria-activedescendant`. It has `aria-autocomplete="list"` while `Composer.Mention` is in it.
 
-For a custom setup, `createMentionPlugin` makes the ProseMirror plugin, and `addPlugins` on the context adds it after the start.
+For a custom setup, `createMentionPlugin` makes the editor plugin, and `addPlugins` on the context adds it after the start.
 
 ## Accessibility
 

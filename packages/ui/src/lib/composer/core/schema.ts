@@ -1,4 +1,4 @@
-import { Schema, type MarkSpec, type NodeSpec } from 'prosemirror-model';
+import { Schema, type MarkSpec, type NodeSpec } from '../../internal/editor/model/index.js';
 import { sanitizeImageUrl, sanitizeLinkUrl, sanitizePastedImageUrl } from './url.js';
 
 /** The nodes of the default schema. */
@@ -280,7 +280,7 @@ export type ComposerSchemaOptions = {
 };
 
 /**
- * Makes a ProseMirror schema from the default nodes and marks. Use it to restrict the schema
+ * Makes a schema from the default nodes and marks. Use it to restrict the schema
  * (`exclude`) or to extend it (`nodes`, `marks`), and give the result to `Composer.Root`.
  */
 export function createComposerSchema(options: ComposerSchemaOptions = {}): Schema {
@@ -305,6 +305,19 @@ export function createComposerSchema(options: ComposerSchemaOptions = {}): Schem
 }
 
 let defaultSchema: Schema | null = null;
+
+const adopted = new WeakMap<Schema, Schema>();
+
+/**
+ * The schema of the editor for a schema that the app made with its own `prosemirror-model`: the
+ * same nodes and marks, from the same specs.
+ */
+export function ownSchema(schema: Schema): Schema {
+	if (schema instanceof Schema) return schema;
+	const own = adopted.get(schema) ?? new Schema((schema as Schema).spec);
+	adopted.set(schema, own);
+	return own;
+}
 
 /** The schema with every default node and mark. It is made on the first call. */
 export function getDefaultComposerSchema(): Schema {

@@ -9,10 +9,10 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 
 | Prop                  | Type                                          | Default         | Description                                                               |
 | --------------------- | --------------------------------------------- | --------------- | ------------------------------------------------------------------------- |
-| `value`               | `ComposerValue`                               | `undefined`     | The document as ProseMirror JSON. Bindable.                               |
+| `value`               | `ComposerValue`                               | `undefined`     | The document as JSON. Bindable.                                           |
 | `defaultValue`        | `ComposerValue`                               | `undefined`     | The document at the start, when there is no `value`.                      |
 | `onValueChange`       | `(value: ComposerValue) => void`              | `undefined`     | Called with the new document after each change by the user.               |
-| `schema`              | `Schema`                                      | default schema  | The ProseMirror schema. Read once.                                        |
+| `schema`              | `Schema`                                      | default schema  | The schema of the document. Read once.                                    |
 | `placeholder`         | `string`                                      | `undefined`     | The hint of the empty editor.                                             |
 | `disabled`            | `boolean`                                     | `false`         | Stops all edits and commands.                                             |
 | `readonly`            | `boolean`                                     | `false`         | Stops the edits. The text stays selectable.                               |
@@ -23,7 +23,7 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `attachmentMode`      | `'inline' \| 'attachments'`                   | `'attachments'` | Where an uploaded image goes.                                             |
 | `accept`              | `string`                                      | `'image/*'`     | The files that the composer takes.                                        |
 | `onAttachmentsChange` | `(attachments: ComposerAttachment[]) => void` | `undefined`     | Called when an attachment is added, changes or is removed.                |
-| `plugins`             | `Plugin[]`                                    | `[]`            | More ProseMirror plugins, before the plugins of the composer. Read once.  |
+| `plugins`             | `ComposerPlugin[]`                            | `[]`            | More editor plugins, before the plugins of the composer. Read once.       |
 | `formatAnnouncement`  | `(name, active) => string \| null`            | `undefined`     | The text of a format announcement. The default is "Bold on" and the like. |
 | `context`             | `ComposerContext`                             | `undefined`     | The state of the composer. Bindable.                                      |
 | `children`            | `Snippet<[ComposerContext]>`                  | `undefined`     | The parts. The snippet gets the context.                                  |

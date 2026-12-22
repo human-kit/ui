@@ -371,7 +371,8 @@
 		"!dist/**/*-test.svelte",
 		"!dist/**/*-test.svelte.d.ts",
 		"!dist/**/TODO.md",
-		"!dist/internal/floating/parity"
+		"!dist/internal/floating/parity",
+		"!dist/composer/parity"
 	],
 	"scripts": {
 		"package": "svelte-kit sync && svelte-package && node ../../scripts/strip-dist-comments.mjs dist && node ../../scripts/gen-package-docs.mjs && publint",
@@ -383,7 +384,12 @@
 		"test:ssr": "vitest --config vitest.ssr.config.ts",
 		"test:ssr:coverage": "vitest run --config vitest.ssr.config.ts --coverage"
 	},
-	"dependencies": {
+	"peerDependencies": {
+		"svelte": "^5.0.0"
+	},
+	"devDependencies": {
+		"@floating-ui/dom": "^1.7.4",
+		"@sveltejs/kit": "^2.49.1",
 		"prosemirror-commands": "^1.7.2",
 		"prosemirror-history": "^1.5.3",
 		"prosemirror-inputrules": "^1.7.0",
@@ -392,12 +398,5 @@
 		"prosemirror-schema-list": "^1.6.1",
 		"prosemirror-state": "^1.4.4",
 		"prosemirror-view": "^1.44.4"
-	},
-	"peerDependencies": {
-		"svelte": "^5.0.0"
-	},
-	"devDependencies": {
-		"@floating-ui/dom": "^1.7.4",
-		"@sveltejs/kit": "^2.49.1"
 	}
 }

@@ -5,25 +5,30 @@ import {
 	liftEmptyBlock,
 	newlineInCode,
 	splitBlock
-} from 'prosemirror-commands';
+} from '../../internal/editor/commands.js';
 import {
 	InputRule,
 	inputRules,
 	textblockTypeInputRule,
 	undoInputRule,
 	wrappingInputRule
-} from 'prosemirror-inputrules';
-import { keymap } from 'prosemirror-keymap';
+} from '../../internal/editor/input-rules.js';
+import { keymap } from '../../internal/editor/keymap.js';
 import {
 	Fragment,
 	Slice,
 	type MarkType,
 	type Node as ProseMirrorNode,
 	type Schema
-} from 'prosemirror-model';
-import { splitListItem } from 'prosemirror-schema-list';
-import { Plugin, PluginKey, type Command, type EditorState } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+} from '../../internal/editor/model/index.js';
+import { splitListItem } from '../../internal/editor/lists.js';
+import {
+	Plugin,
+	PluginKey,
+	type Command,
+	type EditorState
+} from '../../internal/editor/state/index.js';
+import { Decoration, DecorationSet, type EditorView } from '../../internal/editor/view/index.js';
 import { insertHardBreak, type ComposerCommandName } from './commands.js';
 
 /** When a key press sends the message. `'none'` leaves Enter to the editor. */

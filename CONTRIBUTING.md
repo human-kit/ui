@@ -48,7 +48,9 @@ pnpm run dev        # start the docs/demo app
    `TEST_BROWSER`, for example
    `cd packages/ui && TEST_BROWSER=webkit pnpm exec vitest run src/lib/internal/floating`.
    Install the browser first with `pnpm exec playwright install webkit firefox`.
-   CI runs the positioning tests in these two browsers.
+   CI runs the positioning tests and the editor tests in these two browsers.
+   `TEST_DEVICE=android` (with Chromium) or `TEST_DEVICE=iphone` (with WebKit) gives
+   the browser the user agent of a phone. CI runs the editor tests with both.
 
 4. Add a changeset describing your change (see below).
 5. Open a pull request against `main`.

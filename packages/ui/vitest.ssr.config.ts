@@ -18,6 +18,11 @@ export default defineConfig({
 				'src/lib/test-utils/**',
 				// The helpers of the parity tests of the positioning code.
 				'src/lib/internal/floating/parity/**',
+				// The old editor and the helpers of the parity tests of the composer.
+				'src/lib/composer/parity/**',
+				// The editor runs in the browser. The server uses only its schema and its document,
+				// to write the first HTML of the composer.
+				'src/lib/internal/editor/**',
 				'src/lib/test-mocks/**'
 			],
 			reporter: ['text-summary', 'json-summary'],

@@ -1,6 +1,6 @@
 ---
 title: Composer
-description: A headless rich-text composer on ProseMirror, with a toolbar, Markdown shortcuts, image uploads, submit keys, a character limit and Markdown and HTML helpers.
+description: A headless rich-text composer with its own editor engine, a toolbar, Markdown shortcuts, image uploads, submit keys, a character limit and Markdown and HTML helpers.
 ---
 
 <script>
@@ -16,7 +16,7 @@ description: A headless rich-text composer on ProseMirror, with a toolbar, Markd
 
 # Composer
 
-`Composer` is a headless rich-text editor for messages and comments. It has a toolbar with a roving focus, Markdown shortcuts, image uploads, submit keys and a character limit. It uses ProseMirror.
+`Composer` is a headless rich-text editor for messages and comments. It has a toolbar with a roving focus, Markdown shortcuts, image uploads, submit keys and a character limit. It has its own editor engine, thus it adds no other package to your application.
 
 <Demo source={heroSource}><Hero /></Demo>
 
@@ -24,7 +24,7 @@ The upload in this demo is a fake. It takes about one second, and a file with "f
 
 ## Installation
 
-The composer has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it. An application that does not import the composer does not get ProseMirror.
+The composer has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it. An application that does not import the composer does not get the editor.
 
 ```svelte
 <script>
@@ -61,7 +61,7 @@ The composer has its own entry point, `@human-kit/ui/composer`. The root entry o
 
 ## Value
 
-The value is the JSON of a ProseMirror document. Give it with `bind:value`, or with `value` and `onValueChange`. Use `defaultValue` when the composer holds its own state.
+The value is the document as JSON, in the format of ProseMirror. Give it with `bind:value`, or with `value` and `onValueChange`. Use `defaultValue` when the composer holds its own state.
 
 The value can be a plain `$state`. You do not need `$state.raw`. The composer knows its own value when it comes back through the binding, so typing does not parse the document again. A new value from the parent goes into the editor, and a value with the same document changes nothing.
 
@@ -75,7 +75,7 @@ The value can be a plain `$state`. You do not need `$state.raw`. The composer kn
 
 Two helpers convert the value. They are separate entry points, so the editor does not carry them.
 
-- `@human-kit/ui/composer/markdown` has `toMarkdown` and `fromMarkdown`. It uses no ProseMirror and no Markdown library, and it runs on the server.
+- `@human-kit/ui/composer/markdown` has `toMarkdown` and `fromMarkdown`. It uses no editor code and no Markdown library, and it runs on the server.
 - `@human-kit/ui/composer/html` has `toHTML` and `fromHTML`. `toHTML` runs on the server. `fromHTML` needs a DOM.
 
 The Markdown helper reads and writes the subset that the schema can hold. Other Markdown, such as a heading or a table, stays as text.
