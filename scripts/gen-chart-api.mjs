@@ -225,6 +225,22 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-candlestick': [
+		{
+			name: 'Candlestick',
+			type: 'ChartCandlestickProps',
+			file: 'candlestick/chart-candlestick.svelte',
+			description:
+				'A mark for the first, the highest, the lowest and the last value of a period. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `candlestick`.'],
+				['data-shape', 'On the group of the mark: `candle` or `ohlc`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-direction', 'On each candle: `up`, `down` or `same`.'],
+				...POINT
+			]
+		}
+	],
 	'chart-rule': [
 		{
 			name: 'Rule',

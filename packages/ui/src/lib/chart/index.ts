@@ -17,12 +17,15 @@ export { default as ChartRule } from './rule/chart-rule.svelte';
 export { default as ChartCell } from './cell/chart-cell.svelte';
 export { default as ChartInterval } from './interval/chart-interval.svelte';
 export { default as ChartSpan } from './span/chart-span.svelte';
+export { default as ChartCandlestick } from './candlestick/chart-candlestick.svelte';
 export { default as ChartColorLegend } from './color-legend/chart-color-legend.svelte';
 
 export type {
 	Channel,
 	ChartCellProps,
 	ChartColorLegendProps,
+	ChartCandlestickLabels,
+	ChartCandlestickProps,
 	ChartIntervalProps,
 	ChartSpanProps,
 	ChartColorStep,
