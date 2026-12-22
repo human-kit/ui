@@ -16,6 +16,8 @@ description: A card that opens when the pointer or the keyboard focus stays on a
 
 `PreviewCard` shows a card next to a link, such as a profile or the first lines of an article. The card opens when the pointer or the keyboard focus stays on the link. The link stays a normal link.
 
+**The content of the card must also be in the page of the link, because a touch does not open the card.** A user with a touch screen sees only the link.
+
 <Demo source={heroSource}><Hero /></Demo>
 
 ## Anatomy
@@ -56,8 +58,6 @@ The component holds the open state. Use `bind:open` to read it or to set it. `bi
 - A touch does not open the card. The tap follows the link, and a long press opens the menu of the browser.
 - In a link with many lines of text, the card goes against the line that the pointer is on.
 
-Put all of the important data in the page of the link too, because a user with a touch screen does not see the card.
-
 ## When to use it
 
 Use a [Tooltip](/docs/tooltip) for the short description of a control. Use a [Popover](/docs/popover) for a panel that opens with a press, or for a panel that a touch must open.
@@ -67,7 +67,30 @@ Use a [Tooltip](/docs/tooltip) for the short description of a control. Use a [Po
 - `PreviewCard.Content` shows `data-state`, `data-placement`, `data-entering` and `data-exiting`. It has the variables `--trigger-width`, `--available-width`, `--available-height` and `--transform-origin`.
 - `PreviewCard.Arrow` shows `data-placement`. The card writes its `left` or its `top`.
 - `PreviewCard.Trigger` shows `data-state`.
-- For a card that moves smoothly between two links, add a transition to `left` and `top`.
+- `PreviewCard.Content` also shows `data-switching` after the open card goes from one link to a different one, until it closes. Add a transition to `left` and `top` for it, and the card moves smoothly between two links.
+
+The attribute stays for the next moves. To animate the content at each move, put it in a `{#key payload}` block:
+
+```svelte
+<PreviewCard.Content class="card">
+	{#snippet children({ payload })}
+		{#key payload}
+			<div class="card-content">{payload.name}</div>
+		{/key}
+	{/snippet}
+</PreviewCard.Content>
+
+<style>
+	:global(.card[data-switching]) {
+		transition:
+			left 0.2s,
+			top 0.2s;
+	}
+	:global(.card[data-switching] .card-content) {
+		animation: fade-in 0.2s;
+	}
+</style>
+```
 
 ## Keyboard
 

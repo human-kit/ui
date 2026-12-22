@@ -46,3 +46,22 @@ it('stays in the page through the exit animation', async () => {
 	expect(card()!.querySelector('strong')!.textContent).toBe('Ada');
 	await expect.poll(card).toBeNull();
 });
+
+it('tells that the open card went to a different link', async () => {
+	render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+	const isSwitching = () => card()?.hasAttribute('data-switching');
+	await userEvent.hover(trigger('ada'));
+	await expect.poll(shownName).toBe('Ada');
+	expect(isSwitching()).toBe(false);
+	const first = card();
+	await userEvent.hover(trigger('grace'));
+	await expect.poll(shownName).toBe('Grace');
+	expect(card()).toBe(first);
+	expect(card()!.dataset.switching).toBe('true');
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(card).toBeNull();
+	// The next open is not a move.
+	await userEvent.hover(trigger('ada'));
+	await expect.poll(shownName).toBe('Ada');
+	expect(isSwitching()).toBe(false);
+});

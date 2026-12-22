@@ -5,7 +5,7 @@
 ### PreviewCard.Content
 
 Name: `PreviewCard.Content`  
-Description: The card. It is in a portal, and it is in the page only while it is open.
+Description: The card. It is in a portal, and it is in the page only while it is open. Its content must also be in the page of the link, because a touch does not open the card.
 
 | Prop              | Type                              | Default     | Description                                                                         |
 | ----------------- | --------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
@@ -25,6 +25,7 @@ Data attributes:
 - `data-placement`: the side of the link that the card is on.
 - `data-entering`: present during the enter animation.
 - `data-exiting`: present during the exit animation.
+- `data-switching`: present after the open card goes from one link to a different one, until it closes.
 
 CSS variables:
 

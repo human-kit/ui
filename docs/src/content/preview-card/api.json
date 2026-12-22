@@ -184,6 +184,10 @@
 					"description": "\"open\" while the card is open, and \"closed\" during its exit animation."
 				},
 				{
+					"name": "data-switching",
+					"description": "Present after the open card goes from one link to a different one, until it closes."
+				},
+				{
 					"name": "data-top-layer",
 					"description": "Tells the overlays under the card that a press on it is not a press outside of them."
 				}

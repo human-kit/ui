@@ -9,7 +9,8 @@
 
 	/**
 	 * PreviewCard.Content - The card. It is in the page only while it is open, and it goes against
-	 * the link that opened it.
+	 * the link that opened it. A touch does not open it: its content must also be in the page of
+	 * the link.
 	 */
 	type PreviewCardContentProps = {
 		/**
@@ -65,6 +66,16 @@
 		{ onOpen: () => (zIndex = getFloatingLayerZIndex()) }
 	);
 
+	// The card went from one link to a different one since it opened.
+	let isSwitching = $state(false);
+	let lastTrigger: HTMLElement | null = null;
+	$effect.pre(() => {
+		const trigger = card.isOpen ? card.trigger : null;
+		if (!trigger) isSwitching = false;
+		else if (lastTrigger && lastTrigger !== trigger) isSwitching = true;
+		lastTrigger = trigger;
+	});
+
 	$effect(() => {
 		card.content = element;
 		return () => (card.content = null);
@@ -87,6 +98,7 @@
 			data-state={card.isOpen ? 'open' : 'closed'}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
+			data-switching={isSwitching || undefined}
 			data-placement={side}
 			{style}
 			style:position="fixed"

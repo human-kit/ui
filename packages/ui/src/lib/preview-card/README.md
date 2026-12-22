@@ -29,7 +29,7 @@
 
 ## Usage guidelines
 
-- Put all of the important data in the page of the link too. A user with a touch screen does not see the card.
+- The content of the card must also be in the page of the link, because a touch does not open the card.
 - Use one `PreviewCard.Root` for a text with many links. Give each `PreviewCard.Trigger` a `payload`.
 - Use a `Tooltip` for the short description of a control, and a `Popover` for a panel that opens with a press.
 - Call `details.cancel()` in `onOpenChange` to stop a change.
