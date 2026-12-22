@@ -221,6 +221,16 @@ describe('Chart.Sankey', () => {
 		expect(await axeViolations()).toBe('');
 	});
 
+	it('does not let a long press select the labels', () => {
+		// A finger that stays on a sankey selects the word that is near it, and the system shows its handles.
+		render(SankeyTest);
+		const group = document.querySelector('[data-node-labels]')!;
+		expect(group.querySelector('text')).not.toBeNull();
+		// WebKit has the prefixed name only.
+		const style = getComputedStyle(group);
+		expect(style.userSelect ?? style.webkitUserSelect).toBe('none');
+	});
+
 	it('hydrates the server markup without a warning', async () => {
 		const result = await hydration('src/lib/chart/sankey/sankey-test.svelte', SankeyTest);
 		expect(result.warnings).toEqual([]);

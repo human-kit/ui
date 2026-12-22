@@ -234,8 +234,14 @@
 		{/each}
 	</g>
 	{#if labels}
-		<!-- The names of the nodes already have these texts: the labels are for the eye only. -->
-		<g aria-hidden="true" data-node-labels="" direction="ltr">
+		<!-- The names of the nodes already have these texts: the labels are for the eye only. A long press
+			on the mark would select the word that is near it, and show the handles of the system. -->
+		<g
+			aria-hidden="true"
+			data-node-labels=""
+			direction="ltr"
+			style="-webkit-user-select:none;user-select:none"
+		>
 			{#each nodeOrder as i (flow.nodes[i].name)}
 				{@const node = flow.nodes[i]}
 				<!-- In the last column, the text is before the node, thus it stays in the plot. -->
