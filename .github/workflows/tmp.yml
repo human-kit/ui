@@ -1,0 +1,28 @@
+name: WebKit clipboard
+on:
+  push:
+    branches: ['throwaway/webkit-clipboard']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: cd packages/ui && pnpm exec playwright install webkit --with-deps
+      - run: |
+          cd packages/ui
+          run() { TEST_BROWSER=webkit pnpm exec vitest run src/lib/composer/mention/tmp-ff.test.ts 2>&1 | sed -n '/^.*Error: *$/,/❯/p' || true; }
+          echo "== NEW"; run
+          cp src/lib/composer/mention/tmp-ff.test.ts /tmp/t.ts
+          git checkout -q origin/main -- . ':!/.github' && cp /tmp/t.ts src/lib/composer/mention/tmp-ff.test.ts
+          echo "== OLD"; run
