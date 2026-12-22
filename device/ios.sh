@@ -1,0 +1,20 @@
+#!/bin/bash
+mkdir -p out
+xcodebuild -version | tee out/versions.txt
+UDID=$(xcrun simctl list devices available -j | node -e '
+const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS-26/.test(k)&&d[k].length).sort((a,b)=>parseInt(a.split("-").pop())-parseInt(b.split("-").pop())).pop();
+const p=d[k].find(x=>x.name=="iPhone 17")??d[k][0];console.error(k,p.name);console.log(p.udid)' 2>> out/versions.txt)
+cat out/versions.txt
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -2
+prefs() { xcrun simctl spawn "$UDID" defaults write "$@"; }
+prefs com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+prefs com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+prefs com.apple.Preferences UIKeyboardDidShowInternationalInfoIntroduction -bool true
+prefs com.apple.keyboard.preferences DidShowGestureKeyboardIntroduction -bool true
+prefs -g AppleKeyboards -array 'en_US@sw=QWERTY;hw=Automatic' 'ja_JP-Romaji@sw=QWERTY-Japanese;hw=Automatic' 'zh_Hans-Pinyin@sw=Pinyin-Simplified;hw=Automatic' 'emoji@sw=Emoji'
+open -a Simulator --args -CurrentDeviceUDID "$UDID"
+npm install -g appium@3 > out/npm.log 2>&1; appium driver install xcuitest >> out/npm.log 2>&1; tail -3 out/npm.log
+appium --address 127.0.0.1 --port 4723 --log-level info > out/appium.log 2>&1 &
+sleep 8
+UDID="$UDID" node device/driver/${1:-explore-ios.mjs}

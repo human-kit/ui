@@ -1,0 +1,73 @@
+# Throwaway: device tests of the editor. It runs only on this branch and must not be merged.
+name: Devices
+on:
+  push:
+    branches: [throwaway/editor-devices]
+permissions:
+  contents: read
+concurrency:
+  group: devices
+  cancel-in-progress: true
+env:
+  OLD_REF: 91f61780
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: bash device/page/build.sh packages/ui new site
+      - run: |
+          git worktree add ../old "$OLD_REF"
+          (cd ../old && pnpm install --frozen-lockfile)
+          bash device/page/build.sh ../old/packages/ui old site
+          ls -R site
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: site, retention-days: 7 }
+  android:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site }
+      - run: bash device/android.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: android, path: out, retention-days: 7 }
+  ios:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site }
+      - run: bash device/ios.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ios, path: out, retention-days: 7 }
+  macos:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site }
+      - run: bash device/macos.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: macos, path: out, retention-days: 7 }
