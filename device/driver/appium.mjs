@@ -1,8 +1,20 @@
+import { request } from 'node:http';
+
 /** A small client of the Appium server on 127.0.0.1. */
 export async function session(udid) {
+	// Not `fetch`: it stops after 5 minutes, and the first start of the test agent can take longer.
 	const call = async (method, path, body) => {
-		const response = await fetch(`http://127.0.0.1:4723${path}`, { method, body: body && JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(900000) });
-		const { value } = await response.json();
+		const text = await new Promise((resolve, reject) => {
+			const data = body && JSON.stringify(body);
+			const out = request({ host: '127.0.0.1', port: 4723, path, method, headers: { 'content-type': 'application/json', ...(data && { 'content-length': Buffer.byteLength(data) }) } }, (response) => {
+				const parts = [];
+				response.on('data', (part) => parts.push(part));
+				response.on('end', () => resolve(Buffer.concat(parts).toString('utf8')));
+			});
+			out.on('error', reject);
+			out.end(data);
+		});
+		const { value } = JSON.parse(text);
 		if (value?.error) throw new Error(`${path}: ${value.error}: ${value.message}`.slice(0, 600));
 		return value;
 	};
@@ -10,7 +22,7 @@ export async function session(udid) {
 		capabilities: { alwaysMatch: {
 			platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid, 'appium:bundleId': 'com.apple.mobilesafari',
 			'appium:noReset': true, 'appium:connectHardwareKeyboard': false, 'appium:forceSimulatorSoftwareKeyboardPresence': true,
-			'appium:wdaLaunchTimeout': 600000, 'appium:wdaConnectionTimeout': 600000, 'appium:newCommandTimeout': 3600,
+			'appium:wdaLaunchTimeout': 900000, 'appium:wdaConnectionTimeout': 900000, 'appium:newCommandTimeout': 3600,
 			'appium:waitForQuiescence': false, 'appium:waitForIdleTimeout': 0
 		} }
 	});
