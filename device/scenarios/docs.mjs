@@ -1,5 +1,7 @@
 /** A sample: the drawer and the slider of the docs with a real finger. Copy it for another component. */
 export default {
+	// The docs are static pages: wait until the components are alive.
+	open: (d) => d.wait(4000),
 	scenarios: [
 		{ name: 'drawer: open and drag to close', url: '/docs/drawer', async run(d, snap) {
 			await d.rect('main [data-drawer-trigger]', { scroll: true });

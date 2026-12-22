@@ -90,7 +90,7 @@ export async function connect(host) {
 			d.scale = host.state.viewport.ratio;
 			if (asked) return;
 			asked = true;
-			try { await wait(2000); await tapNode((n) => /no thanks/i.test(n.text), 'No thanks', 5); } catch (e) { console.log(String(e)); }
+			try { await wait(2000); await tapNode((n) => /no thanks/i.test(n.text), 'No thanks', 2); } catch {}
 			await wait(1000);
 		},
 		/** Gboard learns the words of the user: this makes it forget them and adds the keyboards again. */

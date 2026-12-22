@@ -60,10 +60,16 @@ jobs:
       - name: Make the screenshots small
         if: always()
         run: |
-          find out -name '*.png' | while read -r f; do
-            if command -v sips > /dev/null; then sips -s format jpeg -s formatOptions 60 -Z 1100 "$f" --out "${f%.png}.jpg" > /dev/null
-            else convert "$f" -resize 50% -quality 70 "${f%.png}.jpg"; fi && rm "$f"
-          done
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          for path in glob.glob('out/**/*.png', recursive=True):
+              image = Image.open(path).convert('RGB')
+              image.thumbnail((1024, 1200))
+              image.save(path[:-4] + '.jpg', quality=70)
+              os.remove(path)
+          PY
       - if: always()
         uses: actions/upload-artifact@v4
         with:

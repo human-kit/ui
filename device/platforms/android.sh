@@ -1,7 +1,6 @@
 #!/bin/bash
 # usage: android.sh <scenario file>. Starts an emulator of API $VERSION and runs the file on it.
 mkdir -p out
-sudo apt-get install -y -q imagemagick > out/apt.log 2>&1
 export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -21,6 +20,8 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications" > /data/local/tmp/chrome-command-line'
 adb shell am set-debug-app --persistent com.android.chrome
+# Chrome asks for this permission with a sheet that covers the page.
+adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
 adb reverse tcp:4700 tcp:4700
 node device/run.mjs android "$1"
 code=$?
