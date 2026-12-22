@@ -40,13 +40,10 @@ export async function connect(host) {
 			keys('key', NAMED.enter, '-', 30);
 			await wait(4000);
 			await d.shot('out/emoji-panel.png');
-			await d.type('grin', 60);
+			// The panel offers an emoji for the word at the caret: Enter takes it.
+			keys('key', NAMED.enter, '-', 30);
 			await wait(1500);
 			await d.shot('out/emoji-panel-2.png');
-			keys('key', NAMED.down, '-', 30, 'wait', 300, 'key', NAMED.enter, '-', 30);
-			await wait(1200);
-			keys('key', NAMED.escape, '-', 30);
-			await wait(500);
 		},
 		async ime(language) {
 			console.log(INPUTS[language].map((id) => keys('select', id).trim()).join(' ; '), keys('window').trim());
