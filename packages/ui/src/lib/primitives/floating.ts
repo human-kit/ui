@@ -318,7 +318,18 @@ export function floating(
 					// is near its limit, and the value is the one of this step: a panel that has its
 					// own `overflow` keeps it.
 					if (rects.floating.height + 1 >= clampedAvailableHeight || ownsOverflow) {
-						const spills = floatingElement.scrollHeight > clampedAvailableHeight + 1;
+						// An arrow that sticks out under the box adds to `scrollHeight`, but it is not
+						// content: it must not start a scroll for a panel that fits.
+						const arrowElement = currentOptions.arrow;
+						const arrowOverhang = arrowElement
+							? Math.max(
+									0,
+									arrowElement.getBoundingClientRect().bottom -
+										floatingElement.getBoundingClientRect().bottom
+								)
+							: 0;
+						const spills =
+							floatingElement.scrollHeight - arrowOverhang > clampedAvailableHeight + 1;
 						if (spills && style.overflowY === '' && !ownsOverflow) {
 							const own = getComputedStyle(floatingElement).overflowY;
 							if (own === 'visible') {
