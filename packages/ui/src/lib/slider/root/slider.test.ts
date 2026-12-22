@@ -902,6 +902,45 @@ describe('Slider, with a finger', () => {
 		expect(ends).toEqual([]);
 	});
 
+	it('never changes the value for a page scroll that starts on the thumb', async () => {
+		const changes: SliderValue[] = [];
+		const ends: SliderValue[] = [];
+		render(SliderTest, {
+			defaultValue: 25,
+			onChange: (value) => changes.push(value),
+			onChangeEnd: (value) => ends.push(value)
+		});
+		const thumb = byTestId('thumb-0');
+		const rect = thumb.getBoundingClientRect();
+		const x = rect.left + rect.width / 2;
+		const y = rect.top + rect.height / 2;
+
+		await touch(thumb, 'pointerdown', { clientX: x, clientY: y });
+		// The first pixels of a diagonal scroll, before the browser takes the touch.
+		await touch(thumb, 'pointermove', { clientX: x + 3, clientY: y + 2 });
+		expect(input().value).toBe('25');
+		await touch(thumb, 'pointermove', { clientX: x + 5, clientY: y + 20 });
+		await touch(thumb, 'pointercancel', { clientX: x + 5, clientY: y + 40 });
+
+		expect(input().value).toBe('25');
+		expect(changes).toEqual([]);
+		expect(ends).toEqual([]);
+	});
+
+	it('does not move the value when a finger taps the thumb', async () => {
+		const changes: SliderValue[] = [];
+		render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
+		const thumb = byTestId('thumb-0');
+		const rect = thumb.getBoundingClientRect();
+		const point = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+
+		await touch(thumb, 'pointerdown', point);
+		await touch(thumb, 'pointerup', point);
+
+		expect(input().value).toBe('25');
+		expect(changes).toEqual([]);
+	});
+
 	it('moves a vertical slider with a tap, and ignores a swipe across it', async () => {
 		render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
 		const track = byTestId('track');

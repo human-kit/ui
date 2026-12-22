@@ -77,4 +77,22 @@ describe('ColorPicker sliders, with a finger', () => {
 
 		expect(hue()).toBe('220');
 	});
+
+	it('never changes the color for a page scroll that starts on the thumb', async () => {
+		render(ColorPickerTest, { defaultValue: '#3366cc' });
+		const thumb = byTestId('hue-thumb');
+		const thumbRect = thumb.getBoundingClientRect();
+		const track = byTestId('hue-slider').getBoundingClientRect();
+		const fraction = (thumbRect.left + thumbRect.width / 2 - track.left) / track.width;
+		const step = 3 / track.width;
+
+		await touch(thumb, 'pointerdown', fraction);
+		// The first pixels of a diagonal scroll, before the browser takes the touch.
+		await touch(thumb, 'pointermove', fraction + step, 2);
+		expect(hue()).toBe('220');
+		await touch(thumb, 'pointermove', fraction + step, 20);
+		await touch(thumb, 'pointercancel', fraction + step, 40);
+
+		expect(hue()).toBe('220');
+	});
 });

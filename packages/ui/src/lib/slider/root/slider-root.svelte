@@ -245,7 +245,14 @@
 	// A finger that presses the track does not say yet if it wants the slider or the page. The
 	// track waits for the first move: along the slider it is a drag, across the slider it is a
 	// scroll and nothing changes, and a release without a move is a tap.
-	let dragPending: { x: number; y: number; rawValue: number; event: PointerEvent } | null = null;
+	let dragPending: {
+		x: number;
+		y: number;
+		rawValue: number;
+		event: PointerEvent;
+		/** A press on a thumb: it waits too, but it has no value of its own to set at the tap. */
+		thumb: boolean;
+	} | null = null;
 	const INTENT_PX = 4;
 
 	function valueFromPointer(event: PointerEvent): number | null {
@@ -287,7 +294,7 @@
 			const rawValue = valueFromPointer(event);
 			if (rawValue === null) return;
 			if (event.pointerType === 'touch') {
-				dragPending = { x: event.clientX, y: event.clientY, rawValue, event };
+				dragPending = { x: event.clientX, y: event.clientY, rawValue, event, thumb: false };
 			} else {
 				targetIndex = getNearestThumbIndex(currentValues, rawValue);
 				changed = setValueAt(targetIndex, rawValue, {
@@ -301,6 +308,12 @@
 			dragStack = stack.length > 1 ? stack : null;
 			const pressed = valueFromPointer(event);
 			if (pressed !== null) dragOffset = (currentValues[targetIndex] ?? pressed) - pressed;
+			// A finger on a thumb waits for its intent too: a pan across the slider scrolls the
+			// page, and the first pixels of it must not move the value before the browser takes
+			// the touch.
+			if (event.pointerType === 'touch') {
+				dragPending = { x: event.clientX, y: event.clientY, rawValue: 0, event, thumb: true };
+			}
 		}
 
 		const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : trackRef;
@@ -354,7 +367,8 @@
 				stopDrag();
 				return;
 			}
-			beginPending(event);
+			if (dragPending.thumb) dragPending = null;
+			else beginPending(event);
 		}
 		if (draggingIndex === null) return;
 		const pointerValue = valueFromPointer(event);
@@ -381,7 +395,7 @@
 	function handleDragEnd(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
 		// A tap: the finger lifted without a move.
-		if (dragPending && event.type === 'pointerup') beginPending(event);
+		if (dragPending && event.type === 'pointerup' && !dragPending.thumb) beginPending(event);
 		const index = draggingIndex;
 		const changed = dragChanged;
 		stopDrag();

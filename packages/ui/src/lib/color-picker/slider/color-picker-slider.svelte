@@ -48,7 +48,7 @@
 	// A finger on the track does not say yet if it wants the slider or the page. The track waits
 	// for the first move: along the slider it is a drag, across the slider it is a scroll and
 	// nothing changes, and a release without a move is a tap.
-	let dragPending: { x: number; y: number; event: PointerEvent } | null = null;
+	let dragPending: { x: number; y: number; event: PointerEvent; thumb: boolean } | null = null;
 	const INTENT_PX = 4;
 
 	function applyPointer(event: PointerEvent) {
@@ -113,7 +113,7 @@
 			}
 			const pending = dragPending;
 			dragPending = null;
-			applyPointer(pending.event);
+			if (!pending.thumb) applyPointer(pending.event);
 		}
 		applyPointer(event);
 	}
@@ -124,7 +124,7 @@
 		if (dragPending && event.type === 'pointerup') {
 			const pending = dragPending;
 			dragPending = null;
-			applyPointer(pending.event);
+			if (!pending.thumb) applyPointer(pending.event);
 		}
 		const changed = dragChanged;
 		stopDrag();
@@ -175,7 +175,7 @@
 		beginDrag(event, event.currentTarget);
 		if (!dragging) return;
 		if (event.pointerType === 'touch') {
-			dragPending = { x: event.clientX, y: event.clientY, event };
+			dragPending = { x: event.clientX, y: event.clientY, event, thumb: false };
 			return;
 		}
 		applyPointer(event);
@@ -203,8 +203,12 @@
 		startDrag(event) {
 			const target = event.currentTarget;
 			if (!(target instanceof HTMLElement)) return;
-			// The thumb keeps its value at the press; only a move changes it.
+			// The thumb keeps its value at the press; only a move changes it, and a finger waits for
+			// its intent first, so that the first pixels of a page scroll do not change the color.
 			beginDrag(event, target);
+			if (dragging && event.pointerType === 'touch') {
+				dragPending = { x: event.clientX, y: event.clientY, event, thumb: true };
+			}
 		}
 	});
 
