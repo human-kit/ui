@@ -301,6 +301,11 @@
 			"svelte": "./dist/tabs/index.js",
 			"default": "./dist/tabs/index.js"
 		},
+		"./tags-input": {
+			"types": "./dist/tags-input/index.d.ts",
+			"svelte": "./dist/tags-input/index.js",
+			"default": "./dist/tags-input/index.js"
+		},
 		"./toggle": {
 			"types": "./dist/toggle/index.d.ts",
 			"svelte": "./dist/toggle/index.js",

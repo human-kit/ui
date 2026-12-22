@@ -1,0 +1,233 @@
+<script lang="ts">
+	import { readable } from 'svelte/store';
+	import { untrack, type Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import { TAGS_INPUT_PENDING, localize } from '../../internal/localized-strings.js';
+	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { onFormReset } from '../../primitives/hidden-input.js';
+	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
+	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
+	import {
+		TagsInputContext,
+		setTagsInputContext,
+		type TagsInputHelpers,
+		type TagsInputRejection,
+		type TagsInputValidate
+	} from './context.svelte.js';
+
+	type TagsInputRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'id'> & {
+		/** The parts. The snippet gets `add`, `remove`, `clear` and the last `rejection`. */
+		children?: Snippet<[TagsInputHelpers]>;
+		/** The CSS class names of the element. */
+		class?: string;
+		/** The id of the root element. If you give none, the component makes one. */
+		id?: string;
+		/** The tags. You can bind it with `bind:value`. */
+		value?: string[];
+		/** The tags at the start, for when you give no `value`. A form reset goes back to them. */
+		defaultValue?: string[];
+		/** The component calls it when the list of the tags changes. */
+		onChange?: (value: string[]) => void;
+		/** The component calls it for each tag that it does not accept, with the reason and a message. */
+		onReject?: (rejection: TagsInputRejection) => void;
+		/** The texts that end a tag. `Enter` always ends a tag, and a line break does in a paste. */
+		delimiters?: string[];
+		/** Makes a tag from the typed text when the focus leaves the field. */
+		addOnBlur?: boolean;
+		/** The user can change the text of a tag: a double click, or `Enter` or `F2` on the tag. */
+		editable?: boolean;
+		/** The largest number of tags. */
+		max?: number;
+		/** Accepts a tag that is already in the list. */
+		allowDuplicates?: boolean;
+		/**
+		 * The check for each new tag: a regular expression, or a function. The function returns
+		 * `true`, `false`, or a message for the user.
+		 */
+		validate?: TagsInputValidate;
+		/** Changes each text before the checks, for example to lower case. The default is a trim. */
+		normalize?: (tag: string) => string;
+		/** Disables the field and the tags. */
+		disabled?: boolean;
+		/** The user can read the tags but not change them. */
+		readonly?: boolean;
+		/** The form must have one tag or more. */
+		required?: boolean;
+		/** Marks the value as invalid. The text field gets `aria-invalid`. */
+		invalid?: boolean;
+		/** Marks the value as invalid, the same as `invalid`. */
+		'aria-invalid'?: HTMLAttributes<HTMLDivElement>['aria-invalid'];
+		/** The name in a form. The form submits one entry with this name for each tag. */
+		name?: string;
+		/** A bindable reference to the root element. */
+		element?: HTMLDivElement | null;
+	};
+
+	/**
+	 * TagsInput.Root — the values and the keys of the field.
+	 */
+	const generatedId = $props.id();
+	const localeStore = useLocaleContextOptional()?.locale ?? readable<string | undefined>(undefined);
+
+	let {
+		children,
+		class: className,
+		id,
+		value = $bindable<string[] | undefined>(undefined),
+		defaultValue = [],
+		onChange,
+		onReject,
+		delimiters = [','],
+		addOnBlur = false,
+		editable = false,
+		max,
+		allowDuplicates = false,
+		validate,
+		normalize,
+		disabled = false,
+		readonly = false,
+		required = false,
+		invalid = false,
+		'aria-invalid': ariaInvalid,
+		name,
+		element = $bindable<HTMLDivElement | null>(null),
+		onfocusin,
+		onfocusout,
+		...restProps
+	}: TagsInputRootProps = $props();
+
+	const rootId = untrack(() => id) ?? generatedId;
+	const initialValue = untrack(() => value ?? defaultValue);
+	if (untrack(() => value) === undefined) value = initialValue;
+
+	const tags = $derived(value ?? []);
+	const isInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalid)));
+
+	const setTags = (next: string[]) => {
+		value = next;
+		onChange?.(next);
+	};
+
+	const ctx = new TagsInputContext({
+		inputId: `${rootId}-input`,
+		get locale() {
+			return $localeStore;
+		},
+		get tags() {
+			return tags;
+		},
+		get disabled() {
+			return disabled;
+		},
+		get readonly() {
+			return readonly;
+		},
+		get required() {
+			return required;
+		},
+		get invalid() {
+			return isInvalid;
+		},
+		get max() {
+			return max;
+		},
+		get allowDuplicates() {
+			return allowDuplicates;
+		},
+		get editable() {
+			return editable;
+		},
+		get addOnBlur() {
+			return addOnBlur;
+		},
+		get delimiters() {
+			return delimiters;
+		},
+		get validate() {
+			return validate;
+		},
+		get normalize() {
+			return normalize;
+		},
+		setTags,
+		resetTags: () => setTags(initialValue),
+		onReject: (rejection) => onReject?.(rejection)
+	});
+	setTagsInputContext(ctx);
+
+	const helpers: TagsInputHelpers = {
+		add: ctx.add,
+		remove: ctx.remove,
+		clear: ctx.clear,
+		get rejection() {
+			return ctx.rejection;
+		}
+	};
+
+	watchFocusVisible({
+		isFocused: () => ctx.fieldFocused,
+		element: () => ctx.field,
+		set: (visible) => (ctx.fieldFocusVisible = visible)
+	});
+
+	$effect(() => {
+		const field = ctx.hasField ? ctx.field : null;
+		if (field) onFormReset(field, ctx.reset);
+	});
+
+	$effect(() => {
+		ctx.isMounted = true;
+	});
+
+	// A text that is not a tag yet fills the field, but it does not go with the form.
+	$effect(() => {
+		if (!ctx.hasField) return;
+		const isPending = required && tags.length === 0 && ctx.text.trim() !== '';
+		ctx.field?.setCustomValidity(isPending ? localize($localeStore, TAGS_INPUT_PENDING) : '');
+	});
+
+	function handleFocusIn(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		const { field } = ctx;
+		ctx.focusWithin = true;
+		ctx.fieldFocused = event.target === field;
+		ctx.fieldFocusVisible = ctx.fieldFocused && shouldShowFocusVisible(field);
+		onfocusin?.(event);
+	}
+
+	function handleFocusOut(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		ctx.fieldFocused = false;
+		ctx.focusWithin = event.currentTarget.contains(event.relatedTarget as Node | null);
+		onfocusout?.(event);
+	}
+</script>
+
+<div
+	{...restProps}
+	bind:this={() => element, (node) => (ctx.root = element = node)}
+	id={rootId}
+	class={className}
+	data-tags-input-root="true"
+	data-empty={ctx.isEmpty || undefined}
+	data-disabled={disabled || undefined}
+	data-readonly={readonly || undefined}
+	data-required={required || undefined}
+	data-invalid={isInvalid || ctx.rejection !== null || undefined}
+	data-rejected={ctx.rejection?.reason}
+	data-focus-within={(ctx.focusWithin && !disabled) || undefined}
+	data-focus-visible={(ctx.fieldFocused && ctx.fieldFocusVisible && !disabled) || undefined}
+	onfocusin={handleFocusIn}
+	onfocusout={handleFocusOut}
+	onkeydowncapture={ctx.onKeydown}
+	oninputcapture={ctx.onInput}
+	oncompositionendcapture={ctx.onCompositionend}
+	onpastecapture={ctx.onPaste}
+	onblurcapture={ctx.onBlur}
+>
+	{@render children?.(helpers)}
+	{#if name && !disabled}
+		{#each ctx.items as item (item.id)}
+			<input type="hidden" {name} value={item.value} />
+		{/each}
+	{/if}
+</div>
