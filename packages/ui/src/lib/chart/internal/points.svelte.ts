@@ -110,28 +110,29 @@ export function pointRenderer(
 
 				let at: Element | null | undefined = group.children[paths.length];
 				let first: Element | undefined;
-				let copied = 0;
+				let copy: Attributes = {};
 				from.forEach((j, i) => {
 					let element = old[j];
-					// The pass and the index that the attributes of the element come from.
-					let was = before;
+					// The pass that the attributes of the element come from. An element of the server has
+					// none, and it has its fixed attributes. A new one is a copy of the first new one,
+					// without a state, thus most of it is right already.
+					const was = element && before;
 					if (!element) {
-						// A new element is a copy of the first new one: most of it is right already.
-						if (!first) write((first = create(tag)), attributes((copied = i)));
+						if (!first) {
+							copy = { ...attributes(i), ...stateAttributes(0) };
+							write((first = create(tag)), copy);
+						}
 						element = first.cloneNode() as Element;
-						was = next;
-						j = copied;
 					}
-					if (was) {
-						// Only what can differ: an update then makes few objects for a point.
-						const state = was.states[j];
-						const moved = states[i] !== state;
-						if (moved) write(element, stateAttributes(states[i]), stateAttributes(state));
-						if (moved || i !== j || was.list !== list) write(element, shape(i), was.shape(j));
-						if (names[i] !== was.names[j]) element.setAttribute('aria-label', names[i]);
-						// The id holds the place of the series too: it moves when a series before it goes away.
-						if (i !== j || was.series !== series) element.id = id(i);
-					} else write(element, attributes(i));
+					// Only what can differ: an update then makes few objects for a point.
+					const state = was ? was.states[j] : 0;
+					const moved = states[i] !== state;
+					if (moved) write(element, stateAttributes(states[i]), stateAttributes(state));
+					if (moved || i !== j || was?.list !== list)
+						write(element, shape(i), was ? was.shape(j) : copy);
+					if (names[i] !== was?.names[j]) element.setAttribute('aria-label', names[i]);
+					// The id holds the place of the series too: it moves when a series before it goes away.
+					if (i !== j || was?.series !== series) element.id = id(i);
 					if (element === at) at = at.nextElementSibling;
 					else group.insertBefore(element, at as Element);
 				});
