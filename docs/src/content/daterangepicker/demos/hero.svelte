@@ -13,7 +13,7 @@
 	const isWide = new MediaQuery('min-width: 640px', true);
 </script>
 
-<LocaleProvider locale="es-AR">
+<LocaleProvider locale="en-US">
 	<DateRangePicker.Root bind:value class="group w-fit space-y-2">
 		<div
 			class="flex min-h-8 flex-wrap items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
