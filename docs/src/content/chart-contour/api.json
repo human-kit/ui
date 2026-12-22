@@ -1,0 +1,102 @@
+{
+	"component": "chart-contour",
+	"parts": [
+		{
+			"name": "Contour",
+			"description": "A mark for the density of many rows with two values. It makes one `<path>` for each share of the rows, in each series.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows, one for each position."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel. Each series has its own regions."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series of this mark, when it has no series channel."
+				},
+				{
+					"name": "levels",
+					"type": "readonly number[]",
+					"required": false,
+					"default": "[0.25, 0.5, 0.75, 0.95]",
+					"description": "The shares of the rows that the regions have, from 0 to 1. Each share makes the smallest region\nwith that share of the rows in it. The default is `[0.25, 0.5, 0.75, 0.95]`."
+				},
+				{
+					"name": "bandwidth",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "How smooth the regions are, in pixels. A small value shows each group of rows. Without it, the\nmark gets one for each axis from the number of rows and their spread."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `contour`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of each series. The value is the name of the series."
+				},
+				{
+					"name": "data-step",
+					"description": "On each region. The value is its place, from 0 for the largest region."
+				},
+				{
+					"name": "--value",
+					"description": "On each region. A CSS custom property from 0 for the largest region to 1: it is 1 less the share."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}
