@@ -21,9 +21,12 @@
 		onAtBottomChange,
 		forceMount = true,
 		children,
-		element = $bindable(),
+		element: elementProp = $bindable(),
 		...restProps
 	}: ReasoningContentProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const reasoning = useReasoningContext('Reasoning.Content');
 	const collapsible = useCollapsibleContext();
@@ -139,7 +142,7 @@
 
 <CollapsiblePanel
 	{...restProps}
-	bind:element
+	bind:element={() => element, (node) => (elementProp = element = node ?? null)}
 	{forceMount}
 	{children}
 	role="region"

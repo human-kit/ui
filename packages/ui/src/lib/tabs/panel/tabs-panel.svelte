@@ -45,8 +45,8 @@
 			tabs.unregisterPanel(registeredValue);
 			registeredValue = value;
 		}
-		if (element) {
-			tabs.registerPanel(registeredValue, element);
+		if (host.element) {
+			tabs.registerPanel(registeredValue, host.element as HTMLDivElement);
 		}
 	});
 

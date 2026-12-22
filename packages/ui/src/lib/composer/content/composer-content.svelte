@@ -5,7 +5,15 @@
 	import { getComposerContext } from '../root/context.svelte.js';
 	import type { ComposerContentProps } from '../types.js';
 
-	let { class: className, style, element = $bindable(), ...rest }: ComposerContentProps = $props();
+	let {
+		class: className,
+		style,
+		element: elementProp = $bindable(),
+		...rest
+	}: ComposerContentProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const composer = getComposerContext();
 
@@ -33,7 +41,7 @@
 {#snippet contentClient()}
 	<div
 		{...rest}
-		bind:this={element}
+		bind:this={() => element, (node) => (elementProp = element = node)}
 		class={className ? `ProseMirror ${className}` : 'ProseMirror'}
 		style={style ? `${baseStyle} ${style}` : baseStyle}
 		translate="no"

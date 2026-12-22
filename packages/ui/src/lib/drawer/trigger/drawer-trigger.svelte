@@ -35,12 +35,15 @@
 	let {
 		children,
 		class: className,
-		element = $bindable(),
+		element: elementProp = $bindable(),
 		handle,
 		payload,
 		onclick: onClickExternal,
 		...restProps
 	}: DrawerTriggerProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element: HTMLButtonElement | null = null;
 
 	// With a handle the trigger is usually OUTSIDE the root, so context is optional;
 	// without one it is the only way to reach the drawer, and its absence is a bug.
@@ -67,10 +70,10 @@
 	// many triggers sharing one drawer, the last one to mount is not the one focus should return
 	// to.
 	function getElement() {
-		return element ?? null;
+		return element;
 	}
 	function setElement(node: HTMLButtonElement | null) {
-		element = node;
+		elementProp = element = node;
 		if (node && !handle) ctx?.setTriggerRef(node);
 	}
 </script>

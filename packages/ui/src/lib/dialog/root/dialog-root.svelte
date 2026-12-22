@@ -45,6 +45,10 @@
 		children
 	}: DialogRootProps = $props();
 
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
+
 	const generatedId = $props.id();
 	const titleId = `${generatedId}-label`;
 
@@ -130,13 +134,13 @@
 		// back down) — don't steal focus while the dialog is still open.
 		if (!wasOpen || isOpen) return;
 		closeFocusHandled = true;
-		if (triggerRef) {
-			restoreFocusTo(triggerRef, resolveCloseInteractionModality(reason, event), reason);
+		if (currentTrigger) {
+			restoreFocusTo(currentTrigger, resolveCloseInteractionModality(reason, event), reason);
 		}
 	}
 
 	function setTriggerRef(el: HTMLElement | null) {
-		triggerRef = el;
+		ownTrigger = triggerRef = el;
 	}
 
 	// The panel element, to tell whether the focus is still in the dialog when it closes.
@@ -160,8 +164,8 @@
 			}
 			const active = document.activeElement;
 			const focusInPanel = !!contentElement && !!active && contentElement.contains(active);
-			if (triggerRef && (focusInPanel || focusFellToBody())) {
-				restoreFocusTo(triggerRef, getInteractionModality());
+			if (currentTrigger && (focusInPanel || focusFellToBody())) {
+				restoreFocusTo(currentTrigger, getInteractionModality());
 			}
 		});
 	});
@@ -179,7 +183,7 @@
 			return isOpen;
 		},
 		get triggerRef() {
-			return triggerRef ?? null;
+			return currentTrigger;
 		},
 		get stackLevel() {
 			return stackLevel;

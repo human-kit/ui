@@ -77,7 +77,10 @@
 			tabs.unregisterTab(registeredValue);
 			registeredValue = value;
 		}
-		tabs.registerTab(registeredValue, { isDisabled: Boolean(disabledProp), element });
+		tabs.registerTab(registeredValue, {
+			isDisabled: Boolean(disabledProp),
+			element: host.element as HTMLButtonElement | null
+		});
 	});
 
 	// The teardown of an effect that reads nothing runs when the part goes: `onDestroy`, without

@@ -51,6 +51,10 @@
 		context = $bindable()
 	}: TooltipRootProps = $props();
 
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
+
 	const provider = getTooltipProviderContext();
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const contentId = `tooltip-${instanceId}`;
@@ -231,7 +235,7 @@
 	}
 
 	function startGapTracking(event: PointerEvent): boolean {
-		if (!contentRef || !triggerRef) return false;
+		if (!contentRef || !currentTrigger) return false;
 		const content = contentRef.getBoundingClientRect();
 		const exit = { x: event.clientX, y: event.clientY };
 		gapPolygon = buildSafePolygon(exit, content, readContentSide());
@@ -270,7 +274,7 @@
 		// take over — tracking stopped on it left the tooltip open for good.
 		const target = event.target instanceof Node ? event.target : null;
 		const onContent = target !== null && (contentRef?.contains(target) ?? false);
-		const onTrigger = target !== null && (triggerRef?.contains(target) ?? false);
+		const onTrigger = target !== null && (currentTrigger?.contains(target) ?? false);
 		if (onContent || onTrigger) {
 			// The `pointerenter` of the content or the trigger takes over from here.
 			stopGapTracking();
@@ -300,7 +304,10 @@
 	function handleDocumentPointerDown(event: PointerEvent) {
 		if (!openedByTouch || !isOpen) return;
 		const target = event.target;
-		if (target instanceof Node && (triggerRef?.contains(target) || contentRef?.contains(target))) {
+		if (
+			target instanceof Node &&
+			(currentTrigger?.contains(target) || contentRef?.contains(target))
+		) {
 			return;
 		}
 		openedByTouch = false;
@@ -377,7 +384,7 @@
 	};
 
 	$effect(() => {
-		const trigger = triggerRef;
+		const trigger = currentTrigger;
 		if (!trigger) return;
 		const stopObserving = observeTrigger(trigger, triggerHandlers);
 		// An element the consumer gave gets the attributes written here; `Tooltip.Trigger` renders
@@ -434,14 +441,14 @@
 			return !!disabled;
 		},
 		get triggerRef() {
-			return triggerRef ?? null;
+			return currentTrigger;
 		},
 		get arrowRef() {
 			return arrowRef;
 		},
 		setTriggerRef(element) {
 			triggerFromPart = element !== null;
-			triggerRef = element;
+			ownTrigger = triggerRef = element;
 		},
 		setContentRef(element) {
 			contentRef = element;
