@@ -1,0 +1,351 @@
+{
+	"component": "scroll-area",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The area. It holds the state of the scroll for the parts. It gives the distance to each edge as a CSS variable, such as `--scroll-area-overflow-y-start`.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				},
+				{
+					"name": "orientation",
+					"type": "ScrollAreaOrientation",
+					"required": false,
+					"default": "'vertical'",
+					"description": "The directions in which the content scrolls. The content does not scroll in the other\ndirection."
+				},
+				{
+					"name": "visibility",
+					"type": "ScrollAreaVisibility",
+					"required": false,
+					"default": "'hover'",
+					"description": "When the scrollbars show. `hover` shows them while the pointer is over the area, or while the\ncontent scrolls. `scroll` shows them only while the content scrolls. `auto` shows them while\nthe content is longer than the area. `always` shows them at all times."
+				},
+				{
+					"name": "hideDelay",
+					"type": "number",
+					"required": false,
+					"default": "600",
+					"description": "The time that a scrollbar stays after the last scroll, or after the pointer leaves, in\nmilliseconds. It applies to `hover` and to `scroll`."
+				},
+				{
+					"name": "viewport",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element that scrolls, in place of `ScrollArea.Viewport`. Give the element of a component\nthat scrolls its own content, such as a virtualized `ListBox.Root`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The viewport, the scrollbars and the corner."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-scroll-area-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The directions of the scroll: `vertical`, `horizontal` or `both`."
+				},
+				{
+					"name": "data-has-overflow-x",
+					"description": "Present while the content is wider than the viewport."
+				},
+				{
+					"name": "data-has-overflow-y",
+					"description": "Present while the content is higher than the viewport."
+				},
+				{
+					"name": "data-overflow-x-start",
+					"description": "Present while there is hidden content at the start edge."
+				},
+				{
+					"name": "data-overflow-x-end",
+					"description": "Present while there is hidden content at the end edge."
+				},
+				{
+					"name": "data-overflow-y-start",
+					"description": "Present while there is hidden content at the top."
+				},
+				{
+					"name": "data-overflow-y-end",
+					"description": "Present while there is hidden content at the bottom."
+				},
+				{
+					"name": "data-hovered",
+					"description": "Present while the pointer is over the area."
+				},
+				{
+					"name": "data-scrolling",
+					"description": "Present while the content scrolls."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present while the user drags a thumb."
+				}
+			]
+		},
+		{
+			"name": "Viewport",
+			"description": "The element that scrolls. It is a native scroller with its own scrollbars hidden. Give it a height or a maximum height.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content that scrolls."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-scroll-area-viewport",
+					"description": "Always present."
+				},
+				{
+					"name": "data-has-overflow-x",
+					"description": "Present while the content is wider than the viewport."
+				},
+				{
+					"name": "data-has-overflow-y",
+					"description": "Present while the content is higher than the viewport."
+				},
+				{
+					"name": "data-overflow-x-start",
+					"description": "Present while there is hidden content at the start edge."
+				},
+				{
+					"name": "data-overflow-x-end",
+					"description": "Present while there is hidden content at the end edge."
+				},
+				{
+					"name": "data-overflow-y-start",
+					"description": "Present while there is hidden content at the top."
+				},
+				{
+					"name": "data-overflow-y-end",
+					"description": "Present while there is hidden content at the bottom."
+				}
+			]
+		},
+		{
+			"name": "Scrollbar",
+			"description": "The track of a scrollbar, over the end edge of the area. Give it a thickness.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				},
+				{
+					"name": "orientation",
+					"type": "'vertical' | 'horizontal'",
+					"required": false,
+					"default": null,
+					"description": "The direction of the scrollbar. The default is the `orientation` of the root, or `vertical`\nwhen the root scrolls in the two directions."
+				},
+				{
+					"name": "minThumbSize",
+					"type": "number",
+					"required": false,
+					"default": "24",
+					"description": "The shortest length of the thumb, in pixels. A long content then keeps a thumb that the user\ncan press."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The thumb."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-scroll-area-scrollbar",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The direction: `vertical` or `horizontal`."
+				},
+				{
+					"name": "data-visible",
+					"description": "Present while the scrollbar shows."
+				},
+				{
+					"name": "data-hovered",
+					"description": "Present while the pointer is on the scrollbar."
+				},
+				{
+					"name": "data-scrolling",
+					"description": "Present while the content scrolls in this direction."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present while the user drags the thumb."
+				}
+			]
+		},
+		{
+			"name": "Thumb",
+			"description": "The part of the track that shows where the content is. The user drags it to scroll.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Content inside the thumb."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-scroll-area-thumb",
+					"description": "Always present."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The direction: `vertical` or `horizontal`."
+				},
+				{
+					"name": "data-visible",
+					"description": "Present while the scrollbar shows."
+				},
+				{
+					"name": "data-hovered",
+					"description": "Present while the pointer is on the scrollbar."
+				},
+				{
+					"name": "data-scrolling",
+					"description": "Present while the content scrolls in this direction."
+				},
+				{
+					"name": "data-dragging",
+					"description": "Present while the user drags the thumb."
+				}
+			]
+		},
+		{
+			"name": "Corner",
+			"description": "The square between the two scrollbars. It has a size only while the content overflows in the two directions.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element. It comes after the style that the component sets."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Content inside the corner."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-scroll-area-corner",
+					"description": "Always present."
+				}
+			]
+		}
+	]
+}

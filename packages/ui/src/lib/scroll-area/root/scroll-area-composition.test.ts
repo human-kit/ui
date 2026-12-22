@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
+import { axeViolations } from '../../test-utils/axe.js';
+import { byTestId, frames, measured, thumbOffset } from '../../test-utils/scroll-area.js';
+import NestedTest from './scroll-area-nested-test.svelte';
+import OverlaysTest from './scroll-area-overlays-test.svelte';
+import ViewportPropTest from './scroll-area-viewport-prop-test.svelte';
+
+beforeEach(async () => {
+	await userEvent.hover(document.documentElement, { position: { x: 500, y: 500 } });
+});
+
+function wheel(target: Element, deltaY: number) {
+	const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY });
+	target.dispatchEvent(event);
+	return event;
+}
+
+describe('ScrollArea with the scroller of another component', () => {
+	it('follows a virtualized list, and hides its native scrollbar', async () => {
+		render(ViewportPropTest);
+		await measured();
+		const list = byTestId('viewport');
+		expect(list.getAttribute('role')).toBe('listbox');
+		expect(getComputedStyle(list).scrollbarWidth).toBe('none');
+		expect(list.querySelectorAll('[role="option"]').length).toBeLessThan(60);
+		expect(byTestId('thumb-y').offsetHeight).toBe(24);
+		// The list keeps its own tab stop.
+		expect(list.tabIndex).toBe(0);
+
+		list.scrollTop = list.scrollHeight;
+		await expect.poll(() => thumbOffset()).toBe(176);
+		await expect.poll(() => byTestId('root').hasAttribute('data-overflow-y-end')).toBe(false);
+		await expect.poll(() => list.textContent).toContain('Row 999');
+		expect(await axeViolations()).toBe('');
+	});
+
+	it('follows the keyboard of the list, and a new number of rows', async () => {
+		const screen = render(ViewportPropTest, { count: 20 });
+		await measured();
+		await expect.poll(() => byTestId('thumb-y').offsetHeight).toBe(100);
+		byTestId('viewport').focus();
+		await userEvent.keyboard('{End}');
+		await expect.poll(() => thumbOffset()).toBe(100);
+		await screen.rerender({ count: 40 });
+		await expect.poll(() => byTestId('thumb-y').offsetHeight).toBe(50);
+		await screen.rerender({ count: 5 });
+		await expect.poll(() => byTestId('root').hasAttribute('data-has-overflow-y')).toBe(false);
+	});
+
+	it('gives the native scrollbar back when the viewport goes', async () => {
+		const screen = render(ViewportPropTest);
+		await measured();
+		await screen.rerender({ attached: false });
+		expect(byTestId('viewport').hasAttribute('data-scroll-area-viewport')).toBe(false);
+		expect(getComputedStyle(byTestId('viewport')).scrollbarWidth).toBe('auto');
+		await screen.rerender({ attached: true });
+		await expect.poll(() => byTestId('thumb-y').getAnimations().length).toBe(1);
+	});
+});
+
+describe('ScrollArea in a ScrollArea', () => {
+	it('keeps the state of each area apart', async () => {
+		render(NestedTest);
+		const outer = byTestId('outer');
+		const inner = byTestId('inner');
+		await expect.poll(() => inner.getAttribute('data-has-overflow-y')).toBe('true');
+		byTestId('inner-viewport').scrollTop = 50;
+		await expect.poll(() => inner.getAttribute('data-overflow-y-start')).toBe('true');
+		expect(outer.hasAttribute('data-overflow-y-start')).toBe(false);
+		expect(outer.style.getPropertyValue('--scroll-area-overflow-y-start')).toBe('0px');
+
+		byTestId('outer-viewport').scrollTop = 40;
+		await expect.poll(() => outer.getAttribute('data-overflow-y-start')).toBe('true');
+		expect(
+			getComputedStyle(byTestId('inner-viewport')).getPropertyValue(
+				'--scroll-area-overflow-y-start'
+			)
+		).toBe('50px');
+	});
+
+	it('does not give the edges of the outer area to an inner one that fits', async () => {
+		render(NestedTest, { innerHeight: 20 });
+		await expect.poll(() => byTestId('outer').hasAttribute('data-has-overflow-y')).toBe(true);
+		expect(byTestId('inner').hasAttribute('data-overflow-y-end')).toBe(false);
+		expect(
+			getComputedStyle(byTestId('inner-viewport')).getPropertyValue('--scroll-area-overflow-y-end')
+		).toBe('0px');
+	});
+});
+
+describe('ScrollArea in an overlay', () => {
+	it('works in a dialog, which locks the scroll of the page', async () => {
+		render(OverlaysTest);
+		await measured();
+		expect(wheel(byTestId('viewport'), 20).defaultPrevented).toBe(false);
+		wheel(byTestId('bar-y'), 50);
+		expect(byTestId('viewport').scrollTop).toBe(50);
+		await userEvent.hover(byTestId('viewport'));
+		await userEvent.click(byTestId('bar-y'), { position: { x: 5, y: 97 } });
+		await expect.poll(() => byTestId('viewport').scrollTop).toBeGreaterThan(130);
+		expect(byTestId('dialog')).not.toBeNull();
+	});
+
+	it('works in a select, which stays open and keeps the focus', async () => {
+		render(OverlaysTest);
+		await measured();
+		await userEvent.click(byTestId('trigger'));
+		await expect
+			.poll(() => byTestId('select-root')?.hasAttribute('data-has-overflow-y'))
+			.toBe(true);
+		await frames();
+		// The focus follows the pointer over the options.
+		await userEvent.hover(byTestId('select-viewport'));
+		const focused = document.activeElement;
+		expect(focused?.getAttribute('role')).toBe('option');
+		await userEvent.click(byTestId('select-bar'), { position: { x: 5, y: 110 } });
+		await expect.poll(() => byTestId('select-viewport').scrollTop).toBeGreaterThan(40);
+		expect(document.activeElement).toBe(focused);
+		wheel(byTestId('select-bar'), 60);
+		expect(byTestId('popover')).not.toBeNull();
+	});
+});
