@@ -43,6 +43,7 @@
 		column: `border-s ${line}`,
 		hover: 'bg-neutral-500/10',
 		selection: 'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600',
+		resizeHandle: 'group-data-handles-active:bg-blue-600/40',
 		now: 'z-1 h-0.5 bg-red-500',
 		weekday: 'p-1.5 text-center text-xs text-neutral-500',
 		day: `border-s border-t outline-none data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-blue-600 data-outside-month:text-neutral-400 dark:data-outside-month:text-neutral-600 ${line}`,
@@ -82,7 +83,7 @@
 	{#snippet event(item)}
 		<Scheduler.Event
 			{item}
-			class="overflow-hidden border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+			class="group overflow-hidden border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 		>
 			<div class="truncate font-medium">{item.event.title}</div>
 			{#if !item.bar && item.view !== 'month'}

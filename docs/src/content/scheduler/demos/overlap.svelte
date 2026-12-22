@@ -45,7 +45,8 @@
 			slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
 			column: `border-s ${line}`,
 			hover: 'bg-neutral-500/10',
-			selection: 'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600'
+			selection: 'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600',
+			resizeHandle: 'group-data-handles-active:bg-blue-600/40'
 		}}
 		class="w-full max-w-90 border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
 	>
@@ -56,7 +57,7 @@
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="{overlap} overflow-hidden border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100"
+				class="{overlap} group overflow-hidden border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100"
 			>
 				<div class="truncate font-medium">{item.event.title}</div>
 				<div class="truncate opacity-75">{item.timeText}</div>
