@@ -1,6 +1,7 @@
 #!/bin/bash
 # usage: android.sh <scenario file>. Starts an emulator of API $VERSION and runs the file on it.
 mkdir -p out
+sudo apt-get install -y -q imagemagick > out/apt.log 2>&1
 export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

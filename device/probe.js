@@ -9,6 +9,9 @@
 	let errors = [];
 	let timer = 0;
 	let last = '';
+	// The longest time from an event of the system to the page, and the longest work after one, in ms.
+	let delay = 0;
+	let work = 0;
 
 	const box = (element) => {
 		const { left, top, width, height } = element.getBoundingClientRect();
@@ -18,7 +21,7 @@
 	function state() {
 		const view = window.visualViewport;
 		return {
-			done, reply, log, errors,
+			done, reply, log, errors, timing: [Math.round(delay), Math.round(work)],
 			url: location.pathname,
 			viewport: { inner: [innerWidth, innerHeight], visual: [view?.width, view?.height, view?.offsetTop, view?.pageTop, view?.scale].map(Math.round), ratio: devicePixelRatio, scroll: Math.round(scrollY) },
 			agent: navigator.userAgent,
@@ -37,6 +40,15 @@
 	}
 	window.__devicePush = push;
 
+	const measure = (e) => {
+		const now = performance.now();
+		delay = Math.max(delay, now - e.timeStamp);
+		const channel = new MessageChannel();
+		channel.port1.onmessage = () => { work = Math.max(work, performance.now() - now); };
+		channel.port2.postMessage(0);
+	};
+	addEventListener('keydown', measure, true);
+	addEventListener('input', measure, true);
 	for (const type of ['keydown', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend', 'paste', 'copy', 'cut', 'contextmenu'])
 		addEventListener(type, (e) => {
 			log.push([type, e.inputType ?? e.key ?? '', type === 'keydown' ? `${e.keyCode}${e.shiftKey ? ' shift' : ''}` : '', e.data ?? ''].filter(Boolean).join(' '));
@@ -55,7 +67,7 @@
 	addEventListener('unhandledrejection', (e) => { errors.push(String(e.reason)); push(); });
 
 	const commands = {
-		clearLog() { log = []; errors = []; return true; },
+		clearLog() { log = []; errors = []; delay = 0; work = 0; return true; },
 		/** Runs JavaScript in the page and gives the result, which must be JSON. */
 		eval({ code }) { return (0, eval)(code); },
 		/** The box of the first visible element that a selector finds: left, top, width, height. */

@@ -92,7 +92,7 @@ for (const [index, variant] of order.entries()) {
 			const s = await host.settle(d.quiet);
 			const shot = `${run}/${slug}-${steps.length + 1}.png`;
 			await d.shot(`out/${shot}`);
-			steps.push({ label, shot, ...(extra !== undefined && { extra }), page: s.page, errors: s.errors, log: s.log, viewport: s.viewport });
+			steps.push({ label, shot, ...(extra !== undefined && { extra }), page: s.page, errors: s.errors, log: s.log, timing: s.timing, viewport: s.viewport });
 			await host.command('clearLog');
 		};
 		try {
