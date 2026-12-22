@@ -887,4 +887,35 @@ describe('Menu', () => {
 			expect(disabled.getAttribute('data-pressed')).toBeNull();
 		});
 	});
+	describe('Highlight of a finger', () => {
+		async function openAndGetItem(pointerType: 'touch' | 'mouse') {
+			const screen = render(MenuTest);
+			await screen.getByRole('button', { name: 'Open Menu' }).click();
+			await expect.poll(() => queryMenu()).toBeTruthy();
+			const item = screen.getByRole('menuitem', { name: 'Edit' }).element() as HTMLElement;
+			const init = { bubbles: true, pointerId: 7, pointerType, isPrimary: true };
+			return { item, init };
+		}
+
+		it('takes the highlight off an item when a finger leaves it', async () => {
+			const { item, init } = await openAndGetItem('touch');
+
+			item.dispatchEvent(new PointerEvent('pointerenter', { ...init, buttons: 1 }));
+			await expect.poll(highlightedText).toBe('Edit');
+
+			// A slide off the item and a release: the finger is gone, and the item is not the target.
+			item.dispatchEvent(new PointerEvent('pointerleave', init));
+			await expect.poll(highlightedText).toBeUndefined();
+		});
+
+		it('keeps the highlight where a mouse rested', async () => {
+			const { item, init } = await openAndGetItem('mouse');
+
+			item.dispatchEvent(new PointerEvent('pointerenter', init));
+			await expect.poll(highlightedText).toBe('Edit');
+			item.dispatchEvent(new PointerEvent('pointerleave', init));
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(highlightedText()).toBe('Edit');
+		});
+	});
 });
