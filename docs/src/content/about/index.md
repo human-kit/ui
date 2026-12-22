@@ -19,7 +19,7 @@ description: What @human-kit/ui is, the principles behind it, and how it's built
 
 - **Svelte 5** and its runes.
 - **TypeScript**, in the full library.
-- Floating UI, for the position of the overlays. The library adds its own presence, focus, and layer-stack code above it.
+- Its own positioning code for the overlays, with its own presence, focus, and layer-stack code above it.
 
 The API and the interaction contracts come from [Base UI](https://base-ui.com) and [React Aria](https://react-spectrum.adobe.com/react-aria/). These two projects set the standard for accessible, composable, headless components. `@human-kit/ui` adapts their patterns to Svelte, and this library is possible because of their work.
 
