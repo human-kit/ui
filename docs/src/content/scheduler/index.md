@@ -248,6 +248,8 @@ An active edge is 1.5rem, and no more than a third of the event. A short event k
 }
 ```
 
+An event with active handles has `z-index: 1000` in the day and week views. Thus its edges stay over the events near it, also when your CSS puts events over one another.
+
 The mouse and the keyboard do not use the attribute.
 
 ### The empty time under the pointer

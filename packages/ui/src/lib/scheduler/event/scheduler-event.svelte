@@ -38,7 +38,9 @@
 			(item.bar
 				? `inset-block:0;width:${active ? 'min(1.5rem,33.34%)' : 'var(--scheduler-resize-size,0.5rem)'};`
 				: `inset-inline:0;height:${active ? 'min(1.5rem,33.34%)' : 'var(--scheduler-resize-size,0.375rem)'};`)
-	);
+	); // The handles of the event that a finger holds must be over the events near it, also when your CSS
+	// puts them over one another. The month view has no stacking context of its own: it keeps its order.
+	const lifted = $derived(active && item.view !== 'month');
 </script>
 
 <div
@@ -49,7 +51,9 @@
 	aria-hidden={item.preview ? 'true' : undefined}
 	aria-describedby={editable && !item.preview ? scheduler.instructionsId : undefined}
 	class={cn(classes.event, className)}
-	style="{item.style}{item.preview ? 'pointer-events:none;' : ''}{style}"
+	style="{item.style}{item.preview ? 'pointer-events:none;' : ''}{lifted
+		? 'z-index:1000;'
+		: ''}{style}"
 	data-scheduler-event="true"
 	data-event-id={id}
 	data-column={item.column}

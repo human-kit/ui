@@ -617,6 +617,28 @@ describe('Scheduler pointer', () => {
 			expect(eventOf(1).dataset.handlesActive).toBeUndefined();
 		});
 
+		it('puts the handles of the active event over an event that covers it', async () => {
+			const style = document.head.appendChild(document.createElement('style'));
+			style.textContent = '.custom{--scheduler-event-inset:0%;--scheduler-event-width:auto;}';
+			show({
+				custom: true,
+				events: [
+					{ ...meeting, start: '2026-03-09T01:00:00Z', end: '2026-03-09T02:00:00Z' },
+					{ ...meeting, id: 3, start: '2026-03-09T01:30:00Z', end: '2026-03-09T02:30:00Z' }
+				]
+			});
+			await expect.poll(() => eventOf(3)).toBeTruthy();
+			const top = eventOf(1).getBoundingClientRect();
+			tap(eventOf(1), { x: top.left + top.width / 2, y: top.top + 6 });
+			flushSync();
+			const end = middle(edgeOf('end'));
+			expect(document.elementFromPoint(end.x, end.y)).toBe(edgeOf('end'));
+			tap(eventOf(3));
+			flushSync();
+			expect(eventOf(1).style.zIndex).toBe('');
+			style.remove();
+		});
+
 		it('keeps a part of a short event free to move it', async () => {
 			show({ events: [{ ...meeting, end: '2026-03-09T09:15:00Z' }], snapMinutes: 15 });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
