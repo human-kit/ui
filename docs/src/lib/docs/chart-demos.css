@@ -52,6 +52,11 @@
 	color: var(--series);
 }
 
+/* Two marks in one plot: the second one has the second color, as its legend item does. */
+.demo-chart .demo-second > g {
+	color: var(--chart-2);
+}
+
 /* A slice gets the color of its place, as the legend item of its category does. */
 .demo-chart [data-mark='arc'] [data-point]:nth-child(4n + 1) {
 	color: var(--chart-1);
