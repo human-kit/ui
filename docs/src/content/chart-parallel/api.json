@@ -1,0 +1,103 @@
+{
+	"component": "chart-parallel",
+	"parts": [
+		{
+			"name": "Parallel",
+			"description": "A mark for rows with many values, with one axis for each value. It makes one `<path>` per row.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows, one for each line."
+				},
+				{
+					"name": "dimensions",
+					"type": "readonly ChartParallelDimension<T>[]",
+					"required": true,
+					"default": null,
+					"description": "The axes, from the left to the right."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series of this mark, when it has no series channel."
+				},
+				{
+					"name": "label",
+					"type": "(datum: T) => string",
+					"required": false,
+					"default": null,
+					"description": "The name of a row for a user. Without it, the name of a line starts with its number."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `parallel`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of a series. The series has a name."
+				},
+				{
+					"name": "data-parallel-axes",
+					"description": "On the group of the axes. Always."
+				},
+				{
+					"name": "data-parallel-axis",
+					"description": "On the line of an axis. Always."
+				},
+				{
+					"name": "data-parallel-label",
+					"description": "On the name of an axis. Always."
+				},
+				{
+					"name": "data-parallel-tick",
+					"description": "On the values at the ends of an axis. Two for each axis."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}
