@@ -718,3 +718,77 @@ describe('Scheduler lifecycle', () => {
 		}
 	);
 });
+
+describe('Scheduler: the mark of a drop', () => {
+	const styles = document.createElement('style');
+	styles.textContent =
+		'@keyframes land{from{opacity:0}}[data-dropped]{animation:land 300ms linear paused}';
+	const dropped = () => document.querySelectorAll('[data-dropped]').length;
+	const finish = () => document.getAnimations().forEach((animation) => animation.finish());
+
+	beforeEach(() => document.head.append(styles));
+	afterEach(async () => {
+		styles.remove();
+		await new Promise((resolve) => setTimeout(resolve, 5));
+	});
+
+	it('stays on the event until its animation ends', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const from = at('2026-03-09', 550);
+		await drag(eventOf(1), from, at('2026-03-11', 550)).drop();
+		expect(column('2026-03-11').contains(eventOf(1))).toBe(true);
+		expect(eventOf(1).dataset.dropped).toBe('true');
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		expect(dropped()).toBe(1);
+		finish();
+		await expect.poll(dropped).toBe(0);
+	});
+
+	it('does not wait for an animation without an end', async () => {
+		styles.sheet!.insertRule('[data-scheduler-event-title]{animation:land 1s infinite}');
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 550)).drop();
+		expect(dropped()).toBe(1);
+		document.getAnimations().forEach((animation) => {
+			if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
+		});
+		await expect.poll(dropped).toBe(0);
+		styles.sheet!.deleteRule(0);
+	});
+
+	it('is for a drop with the keyboard too', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowRight} ');
+		await expect.poll(dropped).toBe(1);
+		finish();
+		await expect.poll(dropped).toBe(0);
+	});
+
+	it.each([
+		['refused', { onEventChange: () => false }, '2026-03-11'],
+		['on a bad place', { canChange: () => false }, '2026-03-11'],
+		['at the same place', {}, '2026-03-09']
+	])('does not come for a drop that is %s', async (_, props, date) => {
+		show({ events: [meeting], ...props });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await drag(eventOf(1), at('2026-03-09', 550), at(date, 552)).drop();
+		expect(dropped()).toBe(0);
+	});
+
+	it('goes when a promise refuses the change', async () => {
+		let answer!: (accepted: boolean) => void;
+		show({
+			events: [meeting],
+			onEventChange: () => new Promise<boolean>((resolve) => (answer = resolve))
+		});
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 550)).drop();
+		expect(dropped()).toBe(1);
+		answer(false);
+		await expect.poll(dropped).toBe(0);
+	});
+});

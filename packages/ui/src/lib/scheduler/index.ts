@@ -13,6 +13,7 @@ export { default as SchedulerEventItem } from './event/scheduler-event.svelte';
 export type {
 	SchedulerAgendaProps,
 	SchedulerChange,
+	SchedulerClasses,
 	SchedulerColumn,
 	SchedulerEvent,
 	SchedulerEventChange,

@@ -16,17 +16,13 @@
 		dayLabel,
 		more,
 		class: className = '',
-		weekdayClass,
-		dayClass,
-		dayLabelClass,
-		moreClass,
-		selectionClass,
 		element = $bindable<HTMLDivElement | null>(null),
 		style = '',
 		...restProps
 	}: SchedulerMonthGridProps = $props();
 
 	const scheduler = useSchedulerContext('Scheduler.MonthGrid');
+	const { classes } = scheduler;
 	const options = scheduler.props;
 
 	let gridRef: HTMLDivElement | null = $state(null);
@@ -105,12 +101,12 @@
 		style="display:grid;grid-template-rows:auto repeat({weeks.length},minmax(min-content,1fr));{style}"
 		data-scheduler-month-grid="true"
 	>
-		<div role="row" style={tracks} data-scheduler-weekdays="true">
+		<div role="row" class={classes.weekdays} style={tracks} data-scheduler-weekdays="true">
 			{#each weeks[0] ?? [] as day (day)}
 				<div
 					role="columnheader"
 					aria-label={scheduler.formatDay(day, { weekday: 'long' })}
-					class={weekdayClass}
+					class={classes.weekday}
 					data-scheduler-weekday="true"
 				>
 					{scheduler.formatDay(day, { weekday: 'short' })}
@@ -120,7 +116,7 @@
 		{#each weeks as days (days[0])}
 			{@const bars = barsOf(scheduler.entries, days)}
 			{@const previews = draft ? barsOf([draft.entry], days) : []}
-			<div role="row" style={tracks} data-scheduler-week="true">
+			<div role="row" class={classes.week} style={tracks} data-scheduler-week="true">
 				{#each days as day, index (day)}
 					{@const date = formatDay(day)}
 					{@const today = day === scheduler.today}
@@ -135,7 +131,7 @@
 							count: covering.length
 						})}
 						aria-current={today ? 'date' : undefined}
-						class={dayClass}
+						class={classes.day}
 						style="position:relative;min-width:0;min-height:calc({LABEL} + {maxEvents +
 							1} * ({HEIGHT} + {GAP}));"
 						data-scheduler-day={date}
@@ -144,7 +140,7 @@
 						data-weekend={(day + 4) % 7 === 0 || (day + 4) % 7 === 6 ? 'true' : undefined}
 						data-outside-month={monthStart(day) === month ? undefined : 'true'}
 					>
-						<span class={dayLabelClass} data-scheduler-day-label={date}>
+						<span class={classes.dayLabel} data-scheduler-day-label={date}>
 							{#if dayLabel}{@render dayLabel({ date, label, today })}{:else}{label}{/if}
 						</span>
 						{#each covering.filter((bar) => bar.start === index && bar.lane < maxEvents) as bar (`${typeof bar.entry.event!.id}:${bar.entry.event!.id}`)}
@@ -158,7 +154,7 @@
 									count: hidden,
 									date: scheduler.fullDay(day)
 								})}
-								class={moreClass}
+								class={classes.more}
 								style="position:absolute;inset-inline-start:0;{laneTop(maxEvents)}height:{HEIGHT};"
 								data-scheduler-more={date}
 							>
@@ -175,7 +171,7 @@
 									<RenderItem item={item(bar, days, true)} />
 								{:else}
 									<div
-										class={selectionClass}
+										class={classes.selection}
 										style="position:absolute;top:0;bottom:0;inset-inline-start:0;width:{(bar.end -
 											bar.start) *
 											100}%;pointer-events:none;"

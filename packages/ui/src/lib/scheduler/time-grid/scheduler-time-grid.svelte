@@ -39,23 +39,15 @@
 		allDayLabel,
 		hideAllDay = false,
 		scrollTime = '08:00',
+		nowLabel = false,
 		class: className = '',
-		headerClass,
-		columnHeaderClass,
-		resourceHeaderClass,
-		allDayClass,
-		timeLabelClass,
-		slotClass,
-		columnClass,
-		rangeClass,
-		nowClass,
-		selectionClass,
 		element = $bindable<HTMLDivElement | null>(null),
 		style = '',
 		...restProps
 	}: SchedulerTimeGridProps<R> = $props();
 
 	const scheduler = useSchedulerContext('Scheduler.TimeGrid');
+	const { classes } = scheduler;
 	const options = scheduler.props;
 	const id = $props.id();
 
@@ -73,6 +65,9 @@
 	const percent = (minutes: number) => `${((minutes - dayStart) / length) * 100}%`;
 	const box = (start: number, end: number) =>
 		`position:absolute;top:${percent(start)};height:${((end - start) / length) * 100}%;`;
+
+	// The end line is necessary: without it, an absolute box goes to the end of the grid.
+	const columnPlace = (column: number) => `grid-column:${column + 2} / ${column + 3};`;
 
 	const AXIS = 'var(--scheduler-axis-width,4rem)';
 	const COLUMN = 'var(--scheduler-column-width,0rem)';
@@ -183,7 +178,31 @@
 			: toWall(scheduler.now, scheduler.timeZone).minutes
 	);
 
+	const nowShown = $derived(nowMinutes >= dayStart && nowMinutes < scheduler.dayEnd);
+
 	// --- Pointer ------------------------------------------------------------------------------
+
+	/** The empty slot under the pointer. A click there creates an event. */
+	let hovered: { column: number; day: number; start: number } | null = $state.raw(null);
+
+	// One listener for the grid, and no search: the target of the event gives the column.
+	function handleHover({ target, clientY, pointerType }: PointerEvent) {
+		const element = target as Element;
+		const column =
+			scheduler.canCreate && !draft && pointerType !== 'touch'
+				? element.closest<HTMLElement>('[data-scheduler-column]')
+				: null;
+		if (!column || element.closest('[data-scheduler-event],[data-blocked]')) {
+			hovered = null;
+			return;
+		}
+		const { top, height } = column.getBoundingClientRect();
+		const index = Number(column.dataset.schedulerColumn);
+		const slot = Math.floor((((clientY - top) / height) * length) / options.slotMinutes);
+		const start = dayStart + Math.max(0, Math.min(slot, slots.length - 1)) * options.slotMinutes;
+		if (hovered?.column === index && hovered.start === start) return;
+		hovered = { column: index, day: columns[index].day, start };
+	}
 
 	function locate(point: DragPoint): Aim | null {
 		if (!bodyRef || !headerRef) return null;
@@ -327,21 +346,27 @@
 				year: 'numeric'
 			})}
 		class={className}
-		style="overflow:auto;position:relative;scroll-padding-top:{headerHeight}px;{style}"
+		style="overflow:auto;position:relative;scroll-padding-top:{headerHeight}px;{headerHeight
+			? `--scheduler-header-height:${headerHeight}px;`
+			: ''}{style}"
 		data-scheduler-time-grid="true"
 		data-view={options.view}
+		onscroll={(event) => {
+			restProps.onscroll?.(event);
+			hovered = null;
+		}}
 	>
 		<div
 			bind:this={headerRef}
 			bind:offsetHeight={headerHeight}
-			class={headerClass}
+			class={classes.header}
 			style="position:sticky;top:0;z-index:3;{tracks}"
 			data-scheduler-header="true"
 		>
 			{#if hasResources}
 				{#each scheduler.resources as resource, group (resource!.id)}
 					<div
-						class={resourceHeaderClass}
+						class={classes.resourceHeader}
 						style="grid-row:1;grid-column:{group * scheduler.days.length + 2} / span {scheduler.days
 							.length};"
 						data-scheduler-resource-header={resource!.id}
@@ -356,7 +381,7 @@
 			{/if}
 			{#each columns as column (column.key)}
 				<div
-					class={columnHeaderClass}
+					class={classes.columnHeader}
 					style="grid-row:{hasResources ? 2 : 1};grid-column:{column.index + 2};"
 					data-scheduler-column-header={column.date}
 					data-today={column.today ? 'true' : undefined}
@@ -371,11 +396,12 @@
 			{/each}
 			{#if !hideAllDay}
 				<div
+					class={classes.allDayRow}
 					style="grid-row:3;grid-column:1 / -1;{tracks}grid-template-rows:{rows};"
 					data-scheduler-all-day-row="true"
 				>
 					<div
-						class={timeLabelClass}
+						class={classes.allDayLabel}
 						style="grid-row:1;grid-column:1;"
 						data-scheduler-all-day-label="true"
 					>
@@ -384,7 +410,7 @@
 					{#each columns as column (column.key)}
 						<!-- One row more than the events: there is always a place to drop. -->
 						<div
-							class={allDayClass}
+							class={classes.allDayCell}
 							style="grid-row:1 / -1;grid-column:{column.index + 2};"
 							data-scheduler-all-day={column.date}
 							data-today={column.today ? 'true' : undefined}
@@ -399,7 +425,7 @@
 							<RenderItem item={barItem(bar, true)} />
 						{:else}
 							<div
-								class={selectionClass}
+								class={classes.selection}
 								style="{barStyle(bar)}pointer-events:none;"
 								data-scheduler-selection="true"
 								data-invalid={draft?.valid === false ? 'true' : undefined}
@@ -412,12 +438,15 @@
 
 		<div
 			bind:this={bodyRef}
+			role="presentation"
 			style="position:relative;height:calc({slots.length} * var(--scheduler-slot-height,1.5rem));{tracks}"
 			data-scheduler-body="true"
+			onpointermove={handleHover}
+			onpointerleave={() => (hovered = null)}
 		>
 			{#each slots as minutes (minutes)}
 				<div
-					class={slotClass}
+					class={classes.slot}
 					style="{box(
 						minutes,
 						Math.min(minutes + options.slotMinutes, scheduler.dayEnd)
@@ -427,13 +456,14 @@
 				></div>
 			{/each}
 			<div
+				class={classes.axis}
 				style="position:sticky;inset-inline-start:0;z-index:2;grid-row:1;grid-column:1;pointer-events:none;"
 				aria-hidden="true"
 				data-scheduler-axis="true"
 			>
 				{#each hours as minutes (minutes)}
 					<div
-						class={timeLabelClass}
+						class={classes.timeLabel}
 						style="position:absolute;inset-inline:0;top:{percent(minutes)};"
 						data-scheduler-time-label="true"
 					>
@@ -444,6 +474,16 @@
 						{/if}
 					</div>
 				{/each}
+				{#if nowLabel && nowShown && columns.some(({ today }) => today)}
+					{@const time = scheduler.formatMinutes(nowMinutes)}
+					<div
+						class={classes.nowLabel}
+						style="position:absolute;inset-inline:0;top:{percent(nowMinutes)};"
+						data-scheduler-now-label="true"
+					>
+						{#if nowLabel === true}{time}{:else}{@render nowLabel(time)}{/if}
+					</div>
+				{/if}
 			</div>
 			{#each columns as column (column.key)}
 				{@const change = scheduler.timeZone ? clockChangeOf(column.day, scheduler.timeZone) : null}
@@ -453,7 +493,7 @@
 					aria-label={column.resource
 						? `${scheduler.fullDay(column.day)}, ${column.resource.title ?? column.resource.id}`
 						: scheduler.fullDay(column.day)}
-					class={columnClass}
+					class={classes.column}
 					style="position:relative;grid-row:1;grid-column:{column.index + 2};"
 					data-scheduler-column={column.index}
 					data-date={column.date}
@@ -462,6 +502,7 @@
 				>
 					{#if change && change.end > dayStart && change.start < scheduler.dayEnd}
 						<div
+							class={classes.clockChange}
 							style="{box(
 								Math.max(change.start, dayStart),
 								Math.min(change.end, scheduler.dayEnd, DAY_MINUTES)
@@ -471,7 +512,7 @@
 					{/if}
 					{#each rangesIn(column) as block, index (index)}
 						<div
-							class={rangeClass}
+							class={classes.range}
 							style="{box(block.start, block.end)}inset-inline:0;"
 							title={block.range.label}
 							data-scheduler-range="true"
@@ -486,7 +527,7 @@
 							<RenderItem item={blockItem({ ...part, left: 0, width: 1 }, column, true)} />
 						{:else}
 							<div
-								class={selectionClass}
+								class={classes.selection}
 								style="{box(part.start, part.end)}inset-inline:0;pointer-events:none;"
 								data-scheduler-selection="true"
 								data-invalid={draft?.valid === false ? 'true' : undefined}
@@ -495,9 +536,9 @@
 							</div>
 						{/if}
 					{/if}
-					{#if column.today && nowMinutes >= dayStart && nowMinutes < scheduler.dayEnd}
+					{#if column.today && nowShown}
 						<div
-							class={nowClass}
+							class={classes.now}
 							style="position:absolute;inset-inline:0;top:{percent(
 								nowMinutes
 							)};pointer-events:none;"
@@ -507,19 +548,31 @@
 					{/if}
 				</div>
 			{/each}
+			{#if hovered && !draft && columns[hovered.column]?.day === hovered.day}
+				<div
+					class={classes.hover}
+					style="{box(
+						hovered.start,
+						Math.min(hovered.start + options.slotMinutes, scheduler.dayEnd)
+					)}grid-row:1;{columnPlace(hovered.column)}inset-inline:0;pointer-events:none;"
+					aria-hidden="true"
+					data-scheduler-hover="true"
+				></div>
+			{/if}
 			{#if cursorEntry}
 				<!-- The empty time for the keyboard. It shows only with the focus. -->
 				<button
 					type="button"
-					class={selectionClass}
+					class={classes.selection}
 					style="{box(
 						Math.min(cursorAims.start, cursorAims.end),
 						Math.min(
 							Math.max(cursorAims.start, cursorAims.end) + options.slotMinutes,
 							scheduler.dayEnd
 						)
-					)}grid-row:1;grid-column:{cursorAims.column +
-						2};inset-inline:0;width:100%;pointer-events:none;{cursorFocused ? '' : 'opacity:0;'}"
+					)}grid-row:1;{columnPlace(
+						cursorAims.column
+					)}inset-inline:0;width:100%;pointer-events:none;{cursorFocused ? '' : 'opacity:0;'}"
 					aria-label={cursorLabel}
 					aria-describedby="{id}-create"
 					data-scheduler-cursor="true"

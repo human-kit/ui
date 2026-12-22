@@ -32,6 +32,25 @@
 	timeZone="UTC"
 	firstDayOfWeek="mon"
 	onCreate={add}
+	classes={{
+		header: `border-b bg-white dark:bg-neutral-950 ${line}`,
+		columnHeader: `border-s p-1.5 text-center text-xs text-neutral-500 data-today:font-semibold data-today:text-blue-600 ${line}`,
+		allDayCell: `border-s border-t ${line}`,
+		allDayLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
+		axis: 'bg-white dark:bg-neutral-950',
+		timeLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
+		slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
+		column: `border-s ${line}`,
+		hover: 'bg-neutral-500/10',
+		selection: 'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600',
+		now: 'z-1 h-0.5 bg-red-500',
+		weekday: 'p-1.5 text-center text-xs text-neutral-500',
+		day: `border-s border-t outline-none data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-blue-600 data-outside-month:text-neutral-400 dark:data-outside-month:text-neutral-600 ${line}`,
+		dayLabel: 'inline-block cursor-pointer p-1.5 text-xs',
+		more: 'px-1.5 text-xs text-neutral-500 hover:underline',
+		agendaDay: `flex flex-col gap-1 border-b p-2 ${line}`,
+		agendaHeader: 'text-xs text-neutral-500'
+	}}
 	class="w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
 >
 	<div class="flex flex-wrap items-center gap-1 border-b p-2 [&_h2]:m-0 {line}">
@@ -56,28 +75,9 @@
 
 	<Scheduler.TimeGrid
 		class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-slot-height:1.375rem] max-sm:[--scheduler-column-width:5rem]"
-		headerClass="border-b bg-white dark:bg-neutral-950 {line}"
-		columnHeaderClass="border-s p-1.5 text-center text-xs text-neutral-500 data-today:font-semibold data-today:text-blue-600 {line}"
-		allDayClass="border-s border-t {line}"
-		timeLabelClass="px-1.5 text-end text-[0.6875rem] text-neutral-500"
-		slotClass="border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900"
-		columnClass="border-s {line}"
-		selectionClass="bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600"
-		nowClass="z-1 h-0.5 bg-red-500"
 	/>
-	<Scheduler.MonthGrid
-		class="h-[30rem] overflow-auto"
-		weekdayClass="p-1.5 text-center text-xs text-neutral-500"
-		dayClass="border-s border-t outline-none data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-blue-600 data-outside-month:text-neutral-400 dark:data-outside-month:text-neutral-600 {line}"
-		dayLabelClass="inline-block cursor-pointer p-1.5 text-xs"
-		moreClass="px-1.5 text-xs text-neutral-500 hover:underline"
-		selectionClass="bg-blue-500/20"
-	/>
-	<Scheduler.Agenda
-		class="h-96 overflow-auto"
-		dayClass="flex flex-col gap-1 border-b p-2 {line}"
-		dayHeaderClass="text-xs text-neutral-500"
-	/>
+	<Scheduler.MonthGrid class="h-[30rem] overflow-auto" />
+	<Scheduler.Agenda class="h-96 overflow-auto" />
 
 	{#snippet event(item)}
 		<Scheduler.Event

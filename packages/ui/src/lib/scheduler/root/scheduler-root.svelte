@@ -52,6 +52,7 @@
 		onEventPress,
 		onMorePress,
 		readonly = false,
+		classes,
 		event: eventSnippet,
 		children,
 		class: className = '',
@@ -121,6 +122,9 @@
 		},
 		get readonly() {
 			return readonly;
+		},
+		get classes() {
+			return classes;
 		},
 		get event() {
 			return eventSnippet;

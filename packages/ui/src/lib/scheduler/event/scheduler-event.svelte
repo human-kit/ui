@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '../../utils/cn.js';
 	import { useSchedulerContext } from '../root/context.js';
 	import type { SchedulerEventProps } from '../types.js';
 
@@ -15,6 +16,7 @@
 	}: SchedulerEventProps = $props();
 
 	const scheduler = useSchedulerContext('Scheduler.Event');
+	const { classes } = scheduler;
 
 	const id = $derived(item.event.id);
 	const pending = $derived(scheduler.pending.has(id));
@@ -41,7 +43,7 @@
 	aria-label={item.preview ? undefined : item.label}
 	aria-hidden={item.preview ? 'true' : undefined}
 	aria-describedby={editable && !item.preview ? scheduler.instructionsId : undefined}
-	class={className}
+	class={cn(classes.event, className)}
 	style="{item.style}{item.preview ? 'pointer-events:none;' : ''}{style}"
 	data-scheduler-event="true"
 	data-event-id={id}
@@ -53,6 +55,7 @@
 	data-preview={item.preview ? 'true' : undefined}
 	data-invalid={item.preview && scheduler.draft?.valid === false ? 'true' : undefined}
 	data-dragging={dragging ? 'true' : undefined}
+	data-dropped={!item.preview && scheduler.dropped.has(id) ? 'true' : undefined}
 	data-pending={pending ? 'true' : undefined}
 	data-disabled={item.event.disabled ? 'true' : undefined}
 	data-editable={editable ? 'true' : undefined}
@@ -60,18 +63,20 @@
 	{#if children}
 		{@render children()}
 	{:else}
-		<span data-scheduler-event-title>{item.event.title}</span>
-		<span data-scheduler-event-time>{item.timeText}</span>
+		<span class={classes.title} data-scheduler-event-title>{item.event.title}</span>
+		<span class={classes.time} data-scheduler-event-time>{item.timeText}</span>
 	{/if}
 	{#if resizable}
 		{#if !item.continuesBefore}
 			<span
+				class={classes.resizeHandle}
 				data-scheduler-resize="start"
 				style="{handle}{item.bar ? 'inset-inline-start:0;' : 'top:0;'}"
 			></span>
 		{/if}
 		{#if !item.continuesAfter}
 			<span
+				class={classes.resizeHandle}
 				data-scheduler-resize="end"
 				style="{handle}{item.bar ? 'inset-inline-end:0;' : 'bottom:0;'}"
 			></span>

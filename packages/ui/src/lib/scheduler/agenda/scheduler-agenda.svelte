@@ -13,13 +13,12 @@
 		empty,
 		dayHeader,
 		class: className = '',
-		dayClass,
-		dayHeaderClass,
 		element = $bindable<HTMLDivElement | null>(null),
 		...restProps
 	}: SchedulerAgendaProps = $props();
 
 	const scheduler = useSchedulerContext('Scheduler.Agenda');
+	const { classes } = scheduler;
 
 	let agendaRef: HTMLDivElement | null = $state(null);
 	const shown = $derived(scheduler.props.view === 'agenda');
@@ -60,11 +59,11 @@
 			<div
 				role="group"
 				aria-label={label}
-				class={dayClass}
+				class={classes.agendaDay}
 				data-scheduler-agenda-day={formatDay(day)}
 				data-today={today ? 'true' : undefined}
 			>
-				<div class={dayHeaderClass} data-scheduler-agenda-header="true">
+				<div class={classes.agendaHeader} data-scheduler-agenda-header="true">
 					{#if dayHeader}
 						{@render dayHeader({ date: formatDay(day), label, today })}
 					{:else}

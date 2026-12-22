@@ -26,6 +26,8 @@ import {
 	placementOf,
 	type Entry
 } from '../../internal/timeline/entries.js';
+import { classNames } from '../../internal/timeline/class-names.svelte.js';
+import { Dropped } from '../../internal/timeline/dropped.svelte.js';
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
 import { startPointerDrag, type DragPoint } from '../../internal/timeline/pointer-drag.js';
@@ -33,6 +35,7 @@ import { MOVED, NOT_AVAILABLE, NO_TITLE, REFUSED } from '../../internal/timeline
 import { announcePolite } from '../../primitives/live-announcer.js';
 import type {
 	SchedulerChange,
+	SchedulerClasses,
 	SchedulerColumn,
 	SchedulerEvent,
 	SchedulerEventChange,
@@ -92,6 +95,37 @@ export type Surface = {
 
 export type Column = SchedulerColumn & { day: number; weekend: boolean };
 
+const CLASS_KEYS = [
+	'event',
+	'title',
+	'time',
+	'resizeHandle',
+	'header',
+	'columnHeader',
+	'resourceHeader',
+	'allDayRow',
+	'allDayCell',
+	'allDayLabel',
+	'axis',
+	'timeLabel',
+	'slot',
+	'column',
+	'range',
+	'clockChange',
+	'now',
+	'nowLabel',
+	'hover',
+	'selection',
+	'weekdays',
+	'weekday',
+	'week',
+	'day',
+	'dayLabel',
+	'more',
+	'agendaDay',
+	'agendaHeader'
+] as const satisfies (keyof SchedulerClasses)[];
+
 const eventName = (event: SchedulerEvent) => `the event "${event.title ?? event.id}"`;
 const rangeName = () => 'a range';
 
@@ -105,6 +139,8 @@ export class SchedulerState {
 	draft: Draft | null = $state.raw(null);
 	/** The changes that wait for the promise of `onEventChange`. */
 	readonly pending = new PendingChanges<Entry<SchedulerEvent>>();
+	readonly dropped = new Dropped();
+	readonly classes = classNames(CLASS_KEYS, () => this.props.classes);
 	surface: Surface | null = null;
 	/** Whether the time grid shows its all-day row. */
 	hasAllDayRow = true;
@@ -410,8 +446,12 @@ export class SchedulerState {
 				entry,
 				this.props.onEventChange?.(change as SchedulerEventChange)
 			);
+			if (answer) void this.dropped.mark(id, this.rootElement);
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
-			if (!accepted) return this.announce(this.text(REFUSED, { item }));
+			if (!accepted) {
+				this.dropped.clear();
+				return this.announce(this.text(REFUSED, { item }));
+			}
 			if (!this.props.controlledEvents) this.#write(id, change);
 		}
 		this.announce(this.text(MOVED, { item, time }));
@@ -476,6 +516,7 @@ export class SchedulerState {
 			const aim = this.surface?.locate(point);
 			if (aim) onAim(aim);
 		};
+		this.dropped.clear();
 		this.#stopDrag = startPointerDrag({
 			event,
 			source,
@@ -504,6 +545,7 @@ export class SchedulerState {
 		this.announce(this.text(SORTABLE_PICKED_UP, { item: this.titleOf(source) }));
 
 		const focusBack = () => tick().then(() => this.focusEvent(source.event!.id));
+		this.dropped.clear();
 		this.#stopDrag = startKeyboardDrag({
 			view: this.rootElement?.ownerDocument.defaultView ?? window,
 			onKey: (key, shift) => this.#step(key, shift, isRtl),

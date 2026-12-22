@@ -65,19 +65,25 @@
 	dayEnd="18:00"
 	snapMinutes={15}
 	onCreate={add}
+	classes={{
+		header: `border-b bg-white dark:bg-neutral-950 ${line}`,
+		resourceHeader: `border-s p-2 text-center text-sm font-medium ${line}`,
+		columnHeader: 'hidden',
+		axis: 'bg-white dark:bg-neutral-950',
+		timeLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
+		slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
+		column: `border-s ${line}`,
+		range:
+			'bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgb(115_115_115/0.18)_4px_5px)] data-blocked:cursor-not-allowed',
+		hover: 'bg-neutral-500/10',
+		selection:
+			'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600'
+	}}
 	class="w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
 >
 	<Scheduler.TimeGrid
 		hideAllDay
 		class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-column-width:7rem]"
-		headerClass="border-b bg-white dark:bg-neutral-950 {line}"
-		resourceHeaderClass="border-s p-2 text-center text-sm font-medium {line}"
-		columnHeaderClass="hidden"
-		timeLabelClass="bg-white px-1.5 text-end text-[0.6875rem] text-neutral-500 dark:bg-neutral-950"
-		slotClass="border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900"
-		columnClass="border-s {line}"
-		rangeClass="bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgb(115_115_115/0.18)_4px_5px)] data-blocked:cursor-not-allowed"
-		selectionClass="bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600"
 	/>
 	{#snippet event(item)}
 		<Scheduler.Event
