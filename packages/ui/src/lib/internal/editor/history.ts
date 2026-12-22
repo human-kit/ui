@@ -177,6 +177,16 @@ const GROUP_DELAY = 500;
 type HistoryMeta = { redo: boolean; state: HistoryState };
 
 const historyKey = new PluginKey<HistoryState>('history');
+/** The name of the key in `prosemirror-history`: `closeHistory` of that package works too. */
+const closeKey = 'closeHistory$';
+
+/**
+ * Makes the change an event of its own: an undo reverts this change and nothing else, also when
+ * the user types right before or right after it.
+ */
+export function ownHistoryEvent(tr: Transaction): Transaction {
+	return tr.setMeta(closeKey, 'both');
+}
 
 function applyTransaction(
 	history: HistoryState,
@@ -185,6 +195,8 @@ function applyTransaction(
 ): HistoryState {
 	const own = tr.getMeta(historyKey) as HistoryMeta | undefined;
 	if (own) return own.state;
+	const close = tr.getMeta(closeKey);
+	if (close) history = { ...history, ranges: null, time: 0, composition: -1 };
 	const { maps } = tr.mapping;
 	const appended = tr.getMeta('appendedTransaction') as Transaction | undefined;
 	if (!tr.steps.length) {
@@ -205,7 +217,7 @@ function applyTransaction(
 	if (tr.getMeta('addToHistory') !== false && appended?.getMeta('addToHistory') !== false) {
 		const composition = tr.getMeta('composition') as number | undefined;
 		const newGroup =
-			history.time === 0 ||
+			(history.time === 0 && appended?.getMeta(closeKey) !== 'both') ||
 			(!appended &&
 				// No composition is `undefined` in the transaction, and that is not the same as -1.
 				history.composition != composition &&
@@ -218,7 +230,8 @@ function applyTransaction(
 			),
 			undone: Branch.empty,
 			ranges: appended ? mapRanges(history.ranges, tr.mapping) : rangesFor(maps),
-			time: tr.time,
+			// With no time, the next change starts a new event.
+			time: close === 'both' || (appended && !newGroup && !history.time) ? 0 : tr.time,
 			composition: composition ?? history.composition,
 			selectionMoved: false
 		};

@@ -124,6 +124,9 @@ export function parseFromClipboard(
 			dom = child as HTMLElement;
 		}
 
+	// `asText` made the elements from plain text.
+	if (dom && !asText) view.someProp('transformPastedDOM', (f) => f(dom!, view));
+
 	if (!slice) {
 		const parser =
 			view.someProp('clipboardParser') ||

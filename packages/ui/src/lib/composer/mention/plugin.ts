@@ -18,6 +18,7 @@ import {
 	isTextSelection,
 	type EditorState
 } from '../../internal/editor/state/index.js';
+import { ownHistoryEvent } from '../../internal/editor/history.js';
 import type { EditorView, NodeViewConstructor } from '../../internal/editor/view/index.js';
 import type { MentionHostAdapter } from '../../mention/core/controller.svelte.js';
 import { parseMentions, type MentionToken } from '../../mention/core/markup.js';
@@ -122,7 +123,8 @@ function createAdapter(view: EditorView, type: NodeType): MentionHostAdapter {
 				end += suffix.length;
 			}
 			tr.setSelection(TextSelection.create(tr.doc, end));
-			view.dispatch(tr.scrollIntoView());
+			// Its own step of the undo: a chip that the user removes at once comes back as a chip.
+			view.dispatch(ownHistoryEvent(tr).scrollIntoView());
 		}
 	};
 }

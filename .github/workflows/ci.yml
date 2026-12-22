@@ -132,6 +132,8 @@ jobs:
   # WebKit and in Firefox too, and with the user agent of a phone.
   editor:
     name: Editor (${{ matrix.device || matrix.browser }})
+    # The download of a browser can hang.
+    timeout-minutes: 25
     # Pinned for the same reason as the Test job.
     runs-on: ubuntu-24.04
     strategy:

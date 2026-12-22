@@ -1,3 +1,4 @@
+import type { MentionHostAdapter } from '../../mention/core/controller.svelte.js';
 import { userEvent } from 'vitest/browser';
 import type { ComposerOptions, ComposerValue } from '../root/context.svelte.js';
 import { own, reference, type Engine } from './engines.js';
@@ -90,6 +91,8 @@ export type Snapshot = {
 	storedMarks: unknown;
 	html: string;
 	dom: string;
+	/** The positions of the document at the two ends of the DOM selection. */
+	caret: [number, number] | null;
 	text: string;
 	changes: number;
 	last: unknown;
@@ -103,9 +106,14 @@ export class Harness {
 	readonly schema: ReturnType<Engine['createSchema']>;
 	#changes: unknown[] = [];
 	#destroy: () => void;
+	/** The editor as the suggestions of a mention see it. */
+	mention!: MentionHostAdapter;
 	#controller = {
 		composing: false,
-		connect: () => () => {},
+		connect: (adapter: MentionHostAdapter) => {
+			this.mention = adapter;
+			return () => {};
+		},
 		update: () => {},
 		handleKeydown: () => false,
 		compositionStart: () => {},
@@ -171,15 +179,23 @@ export class Harness {
 	snapshot(step: string, result?: unknown) {
 		const { state } = this.composer;
 		const selection = getSelection();
+		const focused = this.composer.view?.hasFocus();
 		this.log.push({
 			step,
 			doc: state.doc.toJSON(),
 			selection: state.selection.toJSON(),
 			storedMarks: state.storedMarks?.map((mark) => mark.toJSON()) ?? null,
 			html: this.element.innerHTML,
-			dom: this.composer.view?.hasFocus()
+			dom: focused
 				? `${pathOf(this.element, selection!.anchorNode, selection!.anchorOffset)} ${pathOf(this.element, selection!.focusNode, selection!.focusOffset)}`
 				: 'no focus',
+			caret:
+				focused && this.element.contains(selection!.anchorNode)
+					? [
+							this.view.posAtDOM(selection!.anchorNode!, selection!.anchorOffset),
+							this.view.posAtDOM(selection!.focusNode!, selection!.focusOffset)
+						]
+					: null,
 			text: this.composer.text,
 			changes: this.#changes.length,
 			last: this.#changes.at(-1) ?? null,

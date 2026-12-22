@@ -201,6 +201,7 @@ A pick puts a `mention` node in place of the trigger and the query, and a space 
 
 - A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move the caret over it in one step.
 - Copy and paste keep the chip and its data.
+- A pick is its own step of the undo. After a `Backspace` on a chip, an undo gives the chip back.
 - A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text.
 
 A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label, thus a screen reader reads `@Ana Gómez`. Style it with the data attributes:
@@ -240,6 +241,8 @@ While the suggestions show, the content keeps `role="textbox"`. It gets `aria-ha
 ## Paste
 
 A paste keeps only the nodes and marks of the schema. Styles, scripts, classes, unknown elements and unsafe URLs go. The bold, italic and strikethrough styles of a word processor become marks.
+
+The default schema has no tables. Each row of a pasted table or of pasted spreadsheet cells becomes a paragraph, with the cells apart: `A1 | B1`. A row with a list or another block in a cell gives one block for each cell. When the clipboard has text and a picture of that text, the text goes in and the picture does not. `fromHTML` reads a table in the same way.
 
 ## Server rendering
 
@@ -286,6 +289,7 @@ The composer is headless. Give the empty paragraph its placeholder with CSS:
 | `Mod+]`, `Mod+[`                 | Indent and outdent a list item.                |
 | `Mod+Z`, `Mod+Shift+Z`, `Mod+Y`  | Undo and redo.                                 |
 | `Backspace` after a shortcut     | Takes the Markdown shortcut back.              |
+| `ArrowDown` in a code block      | At the end of the document, adds a paragraph.  |
 
 ## API reference
 

@@ -622,6 +622,9 @@ export interface EditorProps<P = any> {
 
 	transformPastedHTML?: (this: P, html: string, view: EditorView) => string;
 
+	/** @internal Changes the elements of a paste of HTML, before the parser reads them. */
+	transformPastedDOM?: (this: P, dom: HTMLElement, view: EditorView) => void;
+
 	clipboardParser?: DOMParser;
 
 	transformPastedText?: (this: P, text: string, plain: boolean, view: EditorView) => string;

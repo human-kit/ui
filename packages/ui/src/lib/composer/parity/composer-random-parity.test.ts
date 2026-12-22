@@ -175,7 +175,12 @@ describe('random edits', () => {
 				}
 			});
 			for (let i = 0; i < before.length; i++) {
-				expect(after[i], `seed ${seed}, step ${i}: ${before[i].step}`).toEqual(before[i]);
+				// The end of a link and the start of the text after it are one place for the caret. The new
+				// code keeps the text node of the caret in cases where the old code writes a new one, so
+				// the node can be another one: `caret` compares the place.
+				const { dom: _, ...expected } = before[i];
+				const { dom: __, ...actual } = after[i];
+				expect(actual, `seed ${seed}, step ${i}: ${before[i].step}`).toEqual(expected);
 			}
 			expect(after.length).toBe(before.length);
 		});

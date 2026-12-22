@@ -37,6 +37,7 @@ import {
 	type ComposerSubmitOn
 } from '../core/plugins.js';
 import { cleanPastedHTML } from '../core/clean-html.js';
+import { readTableRows } from '../core/table-rows.js';
 import { getDefaultComposerSchema, ownSchema } from '../core/schema.js';
 
 /** A document as JSON, in the format of ProseMirror: the value of the composer. */
@@ -548,9 +549,19 @@ export class ComposerContext {
 				editable: () => this.editable,
 				dispatchTransaction: this.dispatch,
 				transformPastedHTML: cleanPastedHTML,
-				handlePaste: (view, event) => {
+				transformPastedDOM: (dom, view) => readTableRows(dom, view.state.schema),
+				handlePaste: (_view, event, slice) => {
 					const files = [...(event.clipboardData?.files ?? [])];
 					if (!files.length || !this.#options().upload || !this.editable) return false;
+					// A spreadsheet or a word processor adds a picture of the text: the text wins. The
+					// HTML of a copied image has no text.
+					const { content } = slice;
+					if (
+						event.clipboardData?.getData('text/html') &&
+						content.textBetween(0, content.size, ' ').trim()
+					) {
+						return false;
+					}
 					return this.uploadFiles(files).length > 0;
 				},
 				handleDrop: (view, event, _slice, moved) => {

@@ -6,9 +6,6 @@ export const PASTES: Record<string, string> = {
 		'<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr" style="line-height:1.38;"><span style="font-size:11pt;font-weight:700;">Title</span><span style="font-weight:400;"> body</span></p><br><ul style="margin:0"><li dir="ltr" aria-level="1"><p dir="ltr" role="presentation"><span style="font-style:italic">Item</span></p></li><li><p><span style="text-decoration:line-through">Gone</span></p></li></ul></b>',
 	'word processor (desktop)':
 		'<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta name=Generator content="Microsoft Word 15"><style><!-- p.MsoNormal {margin:0cm;} --></style></head><body lang=ES><!--StartFragment--><p class=MsoNormal><b><span lang=ES>Bold</span></b><span lang=ES> text&nbsp; here<o:p></o:p></span></p><p class=MsoListParagraph style="text-indent:-18.0pt"><![if !supportLists]><span>·<span style="font:7.0pt">&nbsp;&nbsp; </span></span><![endif]>First<o:p></o:p></p><!--EndFragment--></body></html>',
-	spreadsheet:
-		'<table><colgroup><col width=80></colgroup><tr><td class=xl65>A1</td><td>B1</td></tr><tr><td>A2</td><td><b>B2</b></td></tr></table>',
-	'table row only': '<tr><td>x</td><td>y</td></tr>',
 	'web page':
 		'<h1>Head</h1><div>Some <a href="https://example.com/a?b=1&c=2" onclick="x()">link</a><br>next line</div><pre><code class="language-ts">const a = 1;\n  b();</code></pre><blockquote><p>Quote</p></blockquote><hr><p>After</p>',
 	'nested lists':

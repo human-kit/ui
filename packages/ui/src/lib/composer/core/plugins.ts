@@ -2,6 +2,7 @@ import {
 	baseKeymap,
 	chainCommands,
 	createParagraphNear,
+	exitCode,
 	liftEmptyBlock,
 	newlineInCode,
 	splitBlock
@@ -25,6 +26,7 @@ import { splitListItem } from '../../internal/editor/lists.js';
 import {
 	Plugin,
 	PluginKey,
+	Selection,
 	type Command,
 	type EditorState
 } from '../../internal/editor/state/index.js';
@@ -171,6 +173,21 @@ export type KeymapOptions = {
 	run: (name: ComposerCommandName) => boolean;
 };
 
+/**
+ * ArrowDown on the last line of a code block with nothing after it: a new paragraph after the
+ * block. Without it, no key goes out of a code block at the end of the document.
+ */
+const leaveCodeAtEnd: Command = (state, dispatch, view) => {
+	const { selection } = state;
+	const { $head } = selection;
+	if (!selection.empty || !$head.parent.type.spec.code) return false;
+	if ($head.parent.textContent.includes('\n', $head.parentOffset)) return false;
+	if (Selection.findFrom(state.doc.resolve($head.after()), 1)) return false;
+	// A long line can continue below the caret.
+	if (view && !view.endOfTextblock('down')) return false;
+	return exitCode(state, dispatch);
+};
+
 /** The key bindings for the marks, the blocks and the history. */
 export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[] {
 	const run =
@@ -196,6 +213,7 @@ export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[]
 		keys['Mod-]'] = run('sinkListItem');
 	}
 	if (schema.nodes.hardBreak) keys['Shift-Enter'] = insertHardBreak;
+	if (schema.nodes.codeBlock) keys['ArrowDown'] = leaveCodeAtEnd;
 	return [keymap(keys), keymap(baseKeymap)];
 }
 
