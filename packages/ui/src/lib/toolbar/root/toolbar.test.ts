@@ -136,6 +136,10 @@ describe('Toolbar.Root', () => {
 		}
 		await press('ArrowUp');
 		expect(focused()).toBe('number');
+		// The key moved the focus only: the number field did not get it.
+		expect(get<HTMLInputElement>('number').value).toBe('12');
+		await press('ArrowUp');
+		expect(get<HTMLInputElement>('number').value).toBe('12');
 	});
 
 	it('mirrors the arrow keys on a right-to-left page', async () => {
@@ -381,6 +385,37 @@ describe('Toolbar: disabled items', () => {
 		await screen.rerender({ disabled: false, undoDisabled: true });
 		await expect.poll(() => attributes('redo')).toEqual([null, null]);
 		expect(attributes('undo')).toEqual(['true', 'true']);
+	});
+
+	it('keeps the focus on an item when the toolbar becomes disabled, and after a click', async () => {
+		const pressed: string[] = [];
+		const onPress = (name: string) => pressed.push(name);
+		const screen = render(ToolbarTest, { onPress });
+		get('redo').focus();
+		await screen.rerender({ disabled: true });
+		expect(focused()).toBe('redo');
+		await userEvent.click(get('redo'), { force: true });
+		expect(focused()).toBe('redo');
+		await press('Enter', 'Space');
+		expect(pressed).toEqual([]);
+		await press('ArrowRight');
+		expect(focused()).toBe('bold');
+	});
+
+	it('shows the tooltip of a disabled item on hover and on focus', async () => {
+		render(ToolbarTest, { disabled: true });
+		const tooltip = () => document.querySelector('[role="tooltip"]')?.textContent?.trim();
+		await expect.poll(() => attributes('redo')).toEqual(['true', 'true']);
+		await userEvent.hover(get('redo'), { force: true });
+		await expect.poll(tooltip).toBe('Repeat the change');
+		await userEvent.unhover(get('redo'), { force: true });
+		await expect.poll(tooltip).toBeUndefined();
+		get('undo').focus();
+		await press('ArrowRight');
+		await expect.poll(tooltip).toBe('Repeat the change');
+		await press('Escape');
+		await expect.poll(tooltip).toBeUndefined();
+		expect(focused()).toBe('redo');
 	});
 
 	it('blocks every item of a disabled toolbar', async () => {

@@ -71,7 +71,9 @@ A browser does not tell the position of the caret in an email, number or date in
 
 The arrow keys do not stop on a control with the native `disabled` attribute. Give `focusableWhenDisabled` to a `Button.Root` that the user must find while it does nothing, such as an undo button.
 
-Give `disabled` to a `Toolbar.Group`, or to the toolbar, to stop all of its controls. They stay focusable, and each one gets `aria-disabled="true"` and `data-disabled="true"`. Thus the styles that your buttons have for the disabled state apply here too. A control that is disabled by itself stays disabled when you enable the toolbar.
+Give `disabled` to a `Toolbar.Group`, or to the toolbar, to stop all of its controls. They stay focusable, and each one gets `aria-disabled="true"` and `data-disabled="true"`. Thus the styles that your buttons have for the disabled state apply here too. The inner parts of a control also get them, such as the steppers of a `NumberField`. A control that is disabled by itself stays disabled when you enable the toolbar.
+
+The toolbar stops the mouse, touch, wheel and keyboard events before they reach a control. Thus a native control or a button of your own is disabled too, and it needs no prop. The tooltip of a disabled control still opens. A popup that is already open stays open. Close it if its content must not change.
 
 <Demo source={disabledSource}><Disabled /></Demo>
 

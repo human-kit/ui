@@ -11,8 +11,21 @@ const ROVING_ITEM = '[data-toggle-root],[role="radio"],[role="tab"]';
 const SCOPE =
 	'[role="toolbar"],[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="grid"],[role="tree"]';
 const DISABLED_SCOPE = '[data-toolbar-root][data-disabled],[data-toolbar-group][data-disabled]';
-// A screen reader reads the first one, and the styles of most controls use the second one.
-const DISABLED_ATTRIBUTES = ['aria-disabled', 'data-disabled'];
+// A screen reader reads the first one, and the styles of most controls use the second one. The last
+// one is for a text field only: no event stops the text of an input method editor.
+const DISABLED_ATTRIBUTES = ['aria-disabled', 'data-disabled', 'readonly'];
+// The events that change a value or run an action. The hover and the focus are not among them, thus
+// the tooltip of a disabled control works.
+const GUARDED =
+	'keydown keyup pointerdown pointerup mousedown mousemove mouseup click dblclick auxclick contextmenu touchstart touchmove touchend wheel beforeinput paste cut drop dragstart'.split(
+		' '
+	);
+// The page around the toolbar gets the end of a press: a drag from elsewhere can end here.
+const RELEASE = /up$/;
+// The browser scrolls the page, or shows its own menu.
+const NATIVE_DEFAULT = /^(wheel|touchstart|contextmenu)$|move$/;
+// The controls that the browser changes with one of these events.
+const NATIVE_CONTROL = 'select:focus,[type="range"]';
 const INPUT_WITHOUT_TEXT = /^(button|checkbox|color|file|image|radio|range|reset|submit)$/;
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
@@ -63,8 +76,8 @@ export type RovingFocus = {
  * no wrapper and does not know about the toolbar. A control that sets its own `tabindex` later (a
  * toggle in a group does) is corrected by the observer.
  *
- * It listens in the capture phase, thus the arrow keys reach the toolbar before a group or a
- * trigger inside, which then sees a prevented event and does nothing.
+ * It listens in the capture phase, thus the arrow keys reach the toolbar before a group, a
+ * trigger or a field inside, which then does not get them.
  */
 export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions): RovingFocus {
 	/** The controls whose `tabindex` the toolbar holds. */
@@ -75,6 +88,8 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 	let current: HTMLElement | null = null;
 	// No layout is read before the first one (see the resize observer).
 	let laidOut = false;
+	let guarding = false;
+	let press: Event | null = null;
 	const canStop = (element: HTMLElement) => !laidOut || isShown(element);
 
 	/** A control that writes one of the attributes owns it from then on. */
@@ -89,9 +104,11 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 	function sync() {
 		// A control and its toolbar can change in the same step.
 		release(observer.takeRecords());
-		const found = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+		const controls = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+			(element) => element.closest(SCOPE) === root
+		);
+		const found = controls.filter(
 			(element) =>
-				element.closest(SCOPE) === root &&
 				!element.matches(':disabled') &&
 				(element.tabIndex >= 0 || managed.has(element) || element.matches(ROVING_ITEM))
 		);
@@ -114,8 +131,15 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 			managed.add(element);
 			const tabIndex = element === current ? '0' : '-1';
 			if (element.getAttribute('tabindex') !== tabIndex) element.setAttribute('tabindex', tabIndex);
+		}
+
+		const guarded = guarding;
+		guard(root.matches(DISABLED_SCOPE) || root.querySelector(DISABLED_SCOPE) !== null);
+		// Each control, and not only the items: a stepper is not a tab stop, but it looks disabled.
+		for (const element of guarded || guarding ? controls : []) {
 			const disabled = element.closest(DISABLED_SCOPE) !== null;
 			for (const { name, items } of held) {
+				if (name === 'readonly' && !isTextField(element)) continue;
 				if (disabled && (element.getAttribute(name) ?? 'false') === 'false') {
 					items.add(element);
 					element.setAttribute(name, 'true');
@@ -180,7 +204,9 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 			next = move(index, (key === back) !== (horizontal && isRtl(root)) ? -1 : 1, options.loop());
 		}
 
+		// The toolbar takes the key: a number field does not also change its value.
 		event.preventDefault();
+		event.stopPropagation();
 		trackInteractionModality(event, target);
 		if (!next || next === target) return;
 		next.focus();
@@ -188,22 +214,62 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 		if (isTextField(next)) next.select();
 	}
 
-	/** Stops the activation of an item in a disabled toolbar or group. */
-	function guard(event: Event) {
-		if (!(event.target as Element).closest(DISABLED_SCOPE)) return;
-		if (event.type === 'keydown') {
-			const { key } = event as KeyboardEvent;
-			if (event.defaultPrevented || key === 'Tab' || key === 'Escape') return;
+	/**
+	 * Keeps the event from a control in a disabled toolbar or group.
+	 *
+	 * The toolbar stops the event before it reaches the control, thus it does not matter which
+	 * control it is, or how it listens.
+	 */
+	function block(event: Event) {
+		const { type } = event;
+		const target = event.target as HTMLElement;
+		const scope = target.closest(DISABLED_SCOPE);
+		const { key } = event as KeyboardEvent;
+		if (!scope || key === 'Tab') return;
+
+		const escape = key === 'Escape';
+		if (escape || RELEASE.test(type)) {
+			// `Escape` closes the open popup of a control.
+			if (target === scope || (escape && target.ariaExpanded === 'true')) return;
+			event.stopImmediatePropagation();
+			// The control does not get the event, but a dialog around the toolbar does.
+			const copy = new (event.constructor as typeof Event)(type, event);
+			if (event.defaultPrevented) copy.preventDefault();
+			if (!scope.dispatchEvent(copy)) event.preventDefault();
+			return;
 		}
-		event.preventDefault();
-		event.stopImmediatePropagation();
+
+		// A move acts only after a press. The page can follow the pointer over the toolbar.
+		if (!type.endsWith('move')) event.stopImmediatePropagation();
+		if (!NATIVE_DEFAULT.test(type) || target.matches(NATIVE_CONTROL)) event.preventDefault();
 	}
 
-	const guarded = ['keydown', 'click', 'pointerdown', 'mousedown', 'beforeinput'];
+	/** An enabled toolbar has no listener for these events, thus it does not slow a scroll. */
+	function guard(on: boolean) {
+		if (on !== guarding) {
+			guarding = on;
+			for (const type of GUARDED) {
+				if (on) root.addEventListener(type, block, { capture, passive: false });
+				else root.removeEventListener(type, block, capture);
+			}
+		}
+		// A press that is not over ends here: a stepper repeats while it is held, and a slider
+		// follows the pointer.
+		if (on && press && (press.target as Element).closest(DISABLED_SCOPE)) {
+			press.target?.dispatchEvent(new PointerEvent('pointercancel', press));
+			press = null;
+		}
+	}
+
+	function trackPress(event: Event) {
+		press = event.type === 'pointerdown' ? event : null;
+		if (press) window.addEventListener('pointerup', trackPress, { capture, once: true });
+	}
+
 	const capture = true;
 	root.addEventListener('focusin', handleFocusIn);
 	root.addEventListener('keydown', handleKeyDown, capture);
-	for (const type of guarded) root.addEventListener(type, guard, capture);
+	root.addEventListener('pointerdown', trackPress, capture);
 	observer.observe(root, {
 		childList: true,
 		subtree: true,
@@ -224,7 +290,8 @@ export function createRovingFocus(root: HTMLElement, options: RovingFocusOptions
 			resize.disconnect();
 			root.removeEventListener('focusin', handleFocusIn);
 			root.removeEventListener('keydown', handleKeyDown, capture);
-			for (const type of guarded) root.removeEventListener(type, guard, capture);
+			root.removeEventListener('pointerdown', trackPress, capture);
+			guard(false);
 		}
 	};
 }
