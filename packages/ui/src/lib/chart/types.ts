@@ -566,6 +566,49 @@ export type ChartSankeyProps<T> = {
 	class?: string;
 };
 
+/** A node of a circle, as the `labels` function of `Chart.Chord` receives it. */
+export type ChartChordNode = {
+	/** The name of the node: the value of the `source` or the `target` channel. */
+	name: string;
+	/** The amount that goes out of the node. */
+	out: number;
+	/** The amount that comes in. */
+	in: number;
+};
+
+export type ChartChordProps<T> = {
+	/** The rows, one for each link between two nodes. The nodes come from the links. */
+	data: readonly T[];
+	/** The channel of the name of the node at the start of a link. */
+	source: Channel<T, string>;
+	/** The channel of the name of the node at the end of a link. */
+	target: Channel<T, string>;
+	/** The channel of the amount of a link. A row without an amount above zero has no link. */
+	value: Channel<T, number>;
+	/** The key channel of the links. Without it, the key is the index of the row. */
+	key?: Channel<T, ChartValue>;
+	/** The name of the amount for a user, for example "Energy". */
+	valueLabel?: string;
+	/** The format of the amount: the options of `Intl.NumberFormat`, or a function. */
+	valueFormat?: NumberFormat;
+	/**
+	 * The names of the two amounts of a node for a user. The default is `Out` and `In`. Set it for a
+	 * different language.
+	 */
+	valueLabels?: { out: string; in: string };
+	/** The thickness of the ring of the nodes, in pixels. The default is 12. */
+	nodeWidth?: number;
+	/** The space between two nodes on the ring, in pixels. The default is 6. */
+	padding?: number;
+	/**
+	 * The text next to each node. `true` writes the name, and a function writes the text of each
+	 * node. The default is `true`.
+	 */
+	labels?: boolean | ((node: ChartChordNode) => string);
+	/** The CSS class names of the group of the mark. */
+	class?: string;
+};
+
 export type ChartColorLegendProps = Omit<HTMLAttributes<HTMLUListElement>, 'class' | 'children'> & {
 	/**
 	 * The content of an item. It receives the step. Without it, an item shows a `data-swatch`

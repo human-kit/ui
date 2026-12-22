@@ -12,7 +12,8 @@
 		'funnel',
 		'treemap',
 		'sunburst',
-		'sankey'
+		'sankey',
+		'chord'
 	] as const;
 	export type MarkName = (typeof MARKS)[number];
 </script>
@@ -113,6 +114,8 @@
 					<Chart.Treemap data={nodes} key="id" parent="up" value="v" {labels} />
 				{:else if mark === 'sunburst'}
 					<Chart.Sunburst data={nodes} key="id" parent="up" value="v" {labels} />
+				{:else if mark === 'chord'}
+					<Chart.Chord data={links} source="a" target="b" value="v" {labels} />
 				{:else}
 					<Chart.Sankey data={links} source="a" target="b" value="v" {labels} />
 				{/if}

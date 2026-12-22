@@ -371,6 +371,32 @@ const PAGES = {
 			dataAttributes: []
 		}
 	],
+	'chart-chord': [
+		{
+			name: 'Chord',
+			type: 'ChartChordProps',
+			file: 'chord/chart-chord.svelte',
+			description:
+				'A mark for the flow between the nodes of a circle. It makes one `<path>` per row, and one per node.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `chord`.'],
+				['data-links', 'On the group of the links.'],
+				['data-nodes', 'On the group of the nodes.'],
+				[
+					'data-category',
+					'On each node, link and label. A link has the name of the node at its start.'
+				],
+				['data-node-labels', 'On the group of the labels.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartChordNode',
+			type: 'ChartChordNode',
+			description: 'A node, as the `labels` function receives it.',
+			dataAttributes: []
+		}
+	],
 	'chart-treemap': [
 		{
 			name: 'Treemap',

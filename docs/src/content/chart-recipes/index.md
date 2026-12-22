@@ -34,7 +34,7 @@ Many types of chart are a composition of a small number of parts. This page show
 | An uncertain value            | Error bar, confidence band            | [Interval](/docs/chart-interval)                                                         |
 | The price in a period         | Candlestick, OHLC                     | [Candlestick](/docs/chart-candlestick)                                                   |
 | The stages of a process       | Funnel                                | [Funnel](/docs/chart-funnel)                                                             |
-| A flow between nodes          | Sankey                                | [Sankey](/docs/chart-sankey)                                                             |
+| A flow between nodes | Sankey, chord | [Sankey](/docs/chart-sankey), [Chord](/docs/chart-chord) |
 | One value on a scale          | Gauge, bullet                         | [RadialBar](/docs/chart-radial-bar)                                                      |
 
 ## Sparkline

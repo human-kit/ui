@@ -34,7 +34,7 @@ The charts are a preview. Their API can change in a minor version of the package
 | Marks      | `Chart.Line`, `Chart.Area`, `Chart.Bar`, `Chart.Dot`, `Chart.Rule`                                             |
 | Values     | `Chart.Cell`, `Chart.Span`, `Chart.Interval`, `Chart.Box`, `Chart.Violin`, `Chart.Candlestick`, `Chart.Bubble` |
 | Circles    | `Chart.Arc`, `Chart.Radar`, `Chart.RadialBar`                                                                  |
-| Flows      | `Chart.Funnel`, `Chart.Sankey`                                                                                 |
+| Flows      | `Chart.Funnel`, `Chart.Sankey`, `Chart.Chord`                                                                  |
 | Trees      | `Chart.Treemap`, `Chart.Sunburst`                                                                              |
 | Guides     | `Chart.Axis`, `Chart.Grid`, `Chart.Legend`, `Chart.ColorLegend`                                                |
 | Access     | `Chart.Tooltip`, `Chart.DataTable`                                                                             |

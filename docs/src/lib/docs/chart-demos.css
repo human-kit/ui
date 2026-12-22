@@ -234,6 +234,21 @@
 .demo-chart [data-mark='sankey'] [data-point] {
 	color: var(--chart-1);
 }
+.demo-chart [data-mark='chord'] [data-category='North'] {
+	color: var(--chart-1);
+}
+.demo-chart [data-mark='chord'] [data-category='Center'] {
+	color: var(--chart-2);
+}
+.demo-chart [data-mark='chord'] [data-category='Coast'] {
+	color: var(--chart-3);
+}
+.demo-chart [data-mark='chord'] [data-category='South'] {
+	color: var(--chart-4);
+}
+.demo-chart [data-mark='chord'] [data-node-labels] text[data-category] {
+	color: var(--foreground);
+}
 .demo-chart [data-links] [data-point] {
 	opacity: 0.28;
 }

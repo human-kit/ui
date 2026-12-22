@@ -26,6 +26,7 @@ export { default as ChartRadialBar } from './radial-bar/chart-radial-bar.svelte'
 export { default as ChartFunnel } from './funnel/chart-funnel.svelte';
 export { default as ChartBubble } from './bubble/chart-bubble.svelte';
 export { default as ChartSankey } from './sankey/chart-sankey.svelte';
+export { default as ChartChord } from './chord/chart-chord.svelte';
 export { default as ChartViolin } from './violin/chart-violin.svelte';
 export { default as ChartColorLegend } from './color-legend/chart-color-legend.svelte';
 
@@ -45,6 +46,8 @@ export type {
 	ChartRadialBarProps,
 	ChartFlowNode,
 	ChartSankeyProps,
+	ChartChordNode,
+	ChartChordProps,
 	ChartSunburstProps,
 	ChartTreemapProps,
 	ChartTreeProps,

@@ -39,7 +39,7 @@ The value of a node is the larger one of the amount that comes in and the amount
 
 - A row without an amount above zero has no link.
 - Two rows with the same nodes make two bands.
-- A link that makes a loop is not in the chart. In a development build, the mark writes a warning.
+- A link that makes a loop is not in the chart. In a development build, the mark writes a warning. For a flow with loops, use a [chord](/docs/chart-chord).
 
 `nodeWidth` is the width of a node, and `padding` is the space between two nodes of a column.
 

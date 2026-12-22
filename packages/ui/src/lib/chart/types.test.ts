@@ -16,6 +16,7 @@ import type {
 	ChartLineProps,
 	ChartRadarProps,
 	ChartSankeyProps,
+	ChartChordProps,
 	ChartSpanProps,
 	ChartTreemapProps
 } from './types.js';
@@ -101,6 +102,14 @@ describe('marks with their own layout', () => {
 		// @ts-expect-error a link needs its two nodes
 		const wrongFlow: ChartSankeyProps<Node> = { data: nodes, source: 'id', value: 'size' };
 		expect([tree.value, wrongTree.value]).toEqual(['size', 'up']);
+		const wrongChord: ChartChordProps<Node> = {
+			data: nodes,
+			source: 'id',
+			target: 'up',
+			// @ts-expect-error the amount of a link is a number
+			value: 'up'
+		};
+		expect(wrongChord.value).toBe('up');
 		expect([flow.target, wrongFlow.source]).toEqual(['up', 'id']);
 	});
 
