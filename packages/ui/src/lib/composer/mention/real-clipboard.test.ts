@@ -1,0 +1,33 @@
+import { it } from 'vitest';
+import { hydrate } from 'svelte';
+import { commands, userEvent } from 'vitest/browser';
+import ComposerMentionTest from './composer-mention-test.svelte';
+const chip = (id: string, label: string, trigger = '@', data: any = null) => ({ type: 'mention', attrs: { trigger, id, label, data } });
+const value = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hi ' }, chip('user:1', 'Ana', '@', { team: 'design' }), { type: 'text', text: ' and ', marks: [{ type: 'bold' }] }, chip('topic:1', 'design', '#')] }] };
+it('html', async () => {
+	const target = document.createElement('div');
+	target.innerHTML = await commands.renderOnServer('src/lib/composer/mention/composer-mention-test.svelte', { defaultValue: value });
+	document.body.append(target);
+	const content = target.querySelector<HTMLElement>('[data-testid="content"]')!;
+	const clean = () => content.innerHTML.replace(/<!--[^>]*-->/g, '');
+	const a = clean(), r = content.getBoundingClientRect();
+	let c: any;
+	hydrate(ComposerMentionTest, { target, props: { defaultValue: value, onContext: (n: any) => (c = n) } } as any);
+	await new Promise((f) => setTimeout(f, 800));
+	const q = content.getBoundingClientRect();
+	const lines = ['BEFORE ' + a, 'AFTER  ' + clean(), `size ${r.width}x${r.height} -> ${q.width}x${q.height}`];
+	// The real keys and the real clipboard of the browser.
+	const k = async (s: string) => { await userEvent.keyboard(s); await new Promise((f) => setTimeout(f, 150)); };
+	const out = (l: string) => lines.push(l + ' ' + JSON.stringify(c.value.content));
+	await userEvent.click(content);
+	const seen: string[] = [];
+	for (const t of ['copy', 'cut', 'paste']) document.addEventListener(t, (e: any) => seen.push(`${t} trusted=${e.isTrusted} plain=${JSON.stringify(e.clipboardData.getData('text/plain'))} html=${JSON.stringify(e.clipboardData.getData('text/html'))} types=${[...e.clipboardData.types]} sel=${JSON.stringify(String(getSelection()))}`));
+	await k('{Control>}a{/Control}'); await k('{Control>}c{/Control}'); await k('{ArrowRight}'); await k('{Control>}v{/Control}'); out('COPY PASTE');
+	await k('{Control>}a{/Control}'); await k('{Control>}x{/Control}'); out('CUT'); await k('{Control>}v{/Control}'); out('PASTE');
+	const area = document.createElement('textarea'); area.value = 'Ask @[Ana](user:1) and @[Zed](user:404)'; document.body.append(area);
+	area.focus(); area.select(); await k('{Control>}c{/Control}');
+	c.setValue({ type: 'doc', content: [{ type: 'paragraph' }] }); await userEvent.click(content); await k('{Control>}v{/Control}'); out('MARKUP');
+	const d = new DataTransfer(); d.setData('text/plain', 'x'); const e = new ClipboardEvent('paste', { clipboardData: d });
+	lines.push('synthetic event: same object ' + (e.clipboardData === d) + ', text ' + JSON.stringify(e.clipboardData?.getData('text/plain')) + ' ' + navigator.userAgent);
+	throw new Error('\n' + lines.concat(seen).join('\n'));
+}, 60000);
