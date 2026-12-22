@@ -1,0 +1,306 @@
+{
+	"component": "message-list",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The state of the list. It is `position: relative`, thus the button can float over the viewport.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The inline style of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The viewport, and the button that scrolls to the latest message."
+				},
+				{
+					"name": "context",
+					"type": "MessageListContext",
+					"required": false,
+					"default": null,
+					"description": "The state and the actions of the list. Use `bind:context` to call `scrollToMessage` and\n`scrollToLatest`, and to read `atBottom` and `unread`."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-at-bottom",
+					"description": "Present while the list follows the latest message."
+				},
+				{
+					"name": "data-message-list-root",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Viewport",
+			"description": "The element that scrolls, and the messages in it. It is a `role=\"feed\"`.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The inline style of the element."
+				},
+				{
+					"name": "items",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The messages, from the oldest one to the latest one."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[item: T, index: number]>",
+					"required": true,
+					"default": null,
+					"description": "The content of a message. It gets the message and its index."
+				},
+				{
+					"name": "getItemKey",
+					"type": "(item: T) => MessageKey",
+					"required": false,
+					"default": null,
+					"description": "The key of a message. It must stay the same while the message changes. The default is the `id`\nof the message."
+				},
+				{
+					"name": "isOwn",
+					"type": "(item: T) => boolean",
+					"required": false,
+					"default": null,
+					"description": "Tells which messages are the ones of the user. A new one always comes into view. It is not an\nunread message, and a screen reader does not read it again."
+				},
+				{
+					"name": "anchor",
+					"type": "'end' | 'start'",
+					"required": false,
+					"default": "'end'",
+					"description": "Where a new message of the user goes. `end` puts it at the bottom, as in a chat between\npeople. `start` puts it near the top, and the answer then grows below it."
+				},
+				{
+					"name": "streaming",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The last message still grows. A screen reader reads the message when this changes to `false`,\nand not each new word."
+				},
+				{
+					"name": "getAnnouncement",
+					"type": "(item: T) => string",
+					"required": false,
+					"default": null,
+					"description": "The text that a screen reader reads for a new message. Return an empty text for no\nannouncement. The default is the text of the message in the page."
+				},
+				{
+					"name": "onReachStart",
+					"type": "() => void | Promise<unknown>",
+					"required": false,
+					"default": null,
+					"description": "Called when the user comes near the oldest message. Add the older messages at the start of\n`items`. When it returns a promise, the next call waits for it. Remove it when there are no\nmore messages."
+				},
+				{
+					"name": "onAtBottomChange",
+					"type": "(atBottom: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the list starts or stops to follow the latest message."
+				},
+				{
+					"name": "threshold",
+					"type": "number",
+					"required": false,
+					"default": "24",
+					"description": "The distance from the end, in pixels, in which the list follows the latest message."
+				},
+				{
+					"name": "estimatedHeight",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The height of a message that the list did not measure yet, in pixels. The default is the\naverage of the messages that it measured."
+				},
+				{
+					"name": "overscan",
+					"type": "number",
+					"required": false,
+					"default": "600",
+					"description": "The distance around the viewport in which messages are in the page, in pixels."
+				},
+				{
+					"name": "virtualized",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Keeps only the messages near the viewport in the page. With `false`, all of them are in the\npage, and the find command of the browser finds each one."
+				},
+				{
+					"name": "header",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Content before the oldest message, such as a status while older messages load."
+				},
+				{
+					"name": "contentClass",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element that holds the messages, for a width or a padding."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element that scrolls. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-at-bottom",
+					"description": "Present while the list follows the latest message."
+				},
+				{
+					"name": "data-message-list-content",
+					"description": "On the element that holds the messages."
+				},
+				{
+					"name": "data-message-list-viewport",
+					"description": "Always present."
+				},
+				{
+					"name": "data-streaming",
+					"description": "Present while the last message grows."
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "A message. It is an `<article>` with its position in the list, and the keyboard moves the focus to it.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the message."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-focus-visible",
+					"description": "Present while the message has the focus of the keyboard."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present while the message has the focus."
+				},
+				{
+					"name": "data-message-list-item",
+					"description": "Always present."
+				},
+				{
+					"name": "data-own",
+					"description": "Present on a message of the user (see `isOwn`)."
+				},
+				{
+					"name": "data-streaming",
+					"description": "Present on the last message while it grows."
+				}
+			]
+		},
+		{
+			"name": "ScrollToLatest",
+			"description": "A button that scrolls to the latest message. It is in the page only while the list does not follow the latest message.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "style",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The inline style of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[MessageListScrollToLatestState]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. It gets the number of unread messages."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-message-list-scroll-to-latest",
+					"description": "Always present."
+				},
+				{
+					"name": "data-unread",
+					"description": "The number of new messages that the user did not see. It is not present for 0."
+				}
+			]
+		}
+	]
+}
