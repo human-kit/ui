@@ -175,14 +175,11 @@ export async function connect(host) {
 			}
 			throw new Error(`no keyboard ${language}: ${seen.join(' ; ')}`);
 		},
-		/** The language of the keyboard: the system knows it, and the keys tell it too. */
+		/** The language of the keyboard, from its space key: other keys can keep the name of the last keyboard. */
 		language() {
-			const subtype = sh('dumpsys input_method').match(/mCurrentSubtype=.*/g)?.at(-1) ?? '';
-			const locale = subtype.match(/(?:languageTag|locale|mLocale)[=:]\s*"?([\w-]+)/i)?.[1] ?? '';
-			const row = map.all.filter((n) => n.id.includes('key_pos')).map((n) => n.desc + n.text).join(' ');
-			const why = `${subtype.slice(0, 160)} / ${row.slice(-120)}`;
-			const language = /[ぁ-んァ-ヶ]|Japanese/.test(row) || /^ja/.test(locale) ? 'ja' : /[，]|Chinese|拼音|中文|语/.test(row) || /^(zh|cmn)/.test(locale) ? 'zh' : 'en';
-			return { language, why };
+			const space = map.all.find((n) => n.id.includes('space'))?.desc ?? '';
+			const why = `${space} / ${map.all.filter((n) => n.id.includes('key_pos')).map((n) => n.desc + n.text).join(' ').slice(-120)}`;
+			return { language: /スペース|空白/.test(space) ? 'ja' : /空格/.test(space) ? 'zh' : /space/i.test(space) ? 'en' : '', why };
 		},
 		async candidate() {
 			const other = /设置|剪贴板|翻译|主题|键盘|模式|编辑|菜单|语音|設定|翻訳|手書き/;
