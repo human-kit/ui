@@ -1,3 +1,4 @@
+import AppKit
 import Carbon
 import CoreGraphics
 import Foundation
@@ -47,6 +48,16 @@ while !args.isEmpty {
 	case "select":
 		let want = next()
 		if let s = inputs().first(where: { id($0) == want }) { print("enable", TISEnableInputSource(s), "select", TISSelectInputSource(s)) } else { print("no source", want) }
+	case "window":
+		// A new input source reaches the other applications only after the focus moves.
+		let app = NSApplication.shared
+		app.setActivationPolicy(.accessory)
+		let window = NSWindow(contentRect: NSRect(x: 5, y: 5, width: 4, height: 4), styleMask: [.titled], backing: .buffered, defer: false)
+		window.makeKeyAndOrderFront(nil)
+		app.activate(ignoringOtherApps: true)
+		RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+		window.close()
+		print("window", id(TISCopyCurrentKeyboardInputSource().takeRetainedValue()))
 	case "trusted": print("trusted", AXIsProcessTrusted(), "post", CGPreflightPostEventAccess())
 	default: break
 	}

@@ -20,7 +20,7 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications" > /data/local/tmp/chrome-command-line'
 adb shell am set-debug-app --persistent com.android.chrome
 adb reverse tcp:4700 tcp:4700
-node device/driver/${1:-explore-android.mjs}
+node device/driver/${1:-run-android.mjs}
 code=$?
 adb logcat -d -t 2000 > out/logcat.txt 2>&1
 adb emu kill

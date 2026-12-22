@@ -33,7 +33,7 @@ jobs:
     needs: build
     if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-android')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,7 +52,7 @@ jobs:
       matrix:
         os: [macos-26, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,8 +66,12 @@ jobs:
   macos:
     needs: build
     if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-macos')
-    runs-on: macos-26
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,4 +81,4 @@ jobs:
       - run: bash device/macos.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: macos, path: out, retention-days: 7 }
+        with: { name: "macos-${{ matrix.os }}", path: out, retention-days: 7 }

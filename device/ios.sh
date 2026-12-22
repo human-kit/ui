@@ -14,8 +14,10 @@ prefs com.apple.Preferences DidShowContinuousPathIntroduction -bool true
 prefs com.apple.Preferences UIKeyboardDidShowInternationalInfoIntroduction -bool true
 prefs com.apple.keyboard.preferences DidShowGestureKeyboardIntroduction -bool true
 prefs -g AppleKeyboards -array 'en_US@sw=QWERTY;hw=Automatic' 'ja_JP-Romaji@sw=QWERTY-Japanese;hw=Automatic' 'zh_Hans-Pinyin@sw=Pinyin-Simplified;hw=Automatic' 'emoji@sw=Emoji'
+xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
+prefs -g AppleKeyboardsExpanded -int 1
 open -a Simulator --args -CurrentDeviceUDID "$UDID"
 npm install -g appium@3 > out/npm.log 2>&1; appium driver install xcuitest >> out/npm.log 2>&1; tail -3 out/npm.log
 appium --address 127.0.0.1 --port 4723 --log-level info > out/appium.log 2>&1 &
 sleep 8
-UDID="$UDID" node device/driver/${1:-explore-ios.mjs}
+UDID="$UDID" node device/driver/${1:-run-ios.mjs}
