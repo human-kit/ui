@@ -27,7 +27,7 @@ describe('ScrollArea SSR', () => {
 			// Two areas.
 			const { head, body } = render(NestedTest, { props: {} });
 			expect(head.match(/<noscript>/g)).toHaveLength(1);
-			expect(head).toContain('[data-scroll-area-viewport]{scrollbar-width:auto!important}');
+			expect(head).toContain(':where([data-scroll-area-viewport]){scrollbar-width:thin!important}');
 			expect(body).not.toContain('noscript');
 		}
 	});

@@ -27,9 +27,10 @@ export function adoptScrollAreaStyles(element: Element) {
 }
 
 // The server hides the native scrollbar with an inline style, thus hydration moves nothing. With
-// scripting off, nothing draws the other scrollbar: the native one comes back.
+// scripting off, nothing draws the other scrollbar: the native one comes back, thin. `:where`
+// gives the rule no weight: a class of the consumer with `!important` wins in any order.
 const NO_SCRIPT =
-	'<noscript><style>[data-scroll-area-viewport]{scrollbar-width:auto!important}' +
+	'<noscript><style>:where([data-scroll-area-viewport]){scrollbar-width:thin!important}' +
 	'[data-scroll-area-scrollbar],[data-scroll-area-corner]{display:none!important}</style></noscript>';
 
 type ServerRenderer = { global?: object; head?: (write: (head: ServerHead) => void) => void };

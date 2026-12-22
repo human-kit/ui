@@ -101,7 +101,7 @@ A plain element gets a tab stop while its content is longer than it is, as `Scro
 
 ## A page with no script
 
-Without scripting, nothing draws the scrollbars. The server then writes a rule in a `<noscript>` in the head of the page: the native scrollbar shows, and the other ones do not. With scripting, the rule does nothing, and the page does not move when it hydrates.
+Without scripting, nothing draws the scrollbars. The server then writes a rule in a `<noscript>` in the head of the page. A thin native scrollbar shows, and the other ones do not. For another width, give the viewport a class with `scrollbar-width: auto !important`. With scripting, the rule does nothing, and the page does not move when it hydrates.
 
 ## Pointer and touch
 
