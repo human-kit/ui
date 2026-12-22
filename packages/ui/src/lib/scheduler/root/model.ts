@@ -1,5 +1,11 @@
 import { allDayEntry, timedEntry, type Entry } from '../../internal/timeline/entries.js';
-import { compare, layoutColumns, layoutLanes, overlap } from '../../internal/timeline/lanes.js';
+import {
+	compare,
+	layoutColumns,
+	layoutLanes,
+	overlap,
+	type ColumnSlot
+} from '../../internal/timeline/lanes.js';
 import {
 	DAY_MINUTES,
 	MINUTE_MS,
@@ -53,11 +59,8 @@ export function blockOf<T>(
 	};
 }
 
-export type PlacedBlock<T> = Block<T> & {
-	/** The place across the column, as fractions of its width. */
-	left: number;
-	width: number;
-};
+/** A block with its place across the column of the day. */
+export type PlacedBlock<T> = Block<T> & ColumnSlot;
 
 /** The blocks of one column, with overlapping ones side by side, in the order of time. */
 export function blocksOf<T>(
@@ -72,11 +75,7 @@ export function blocksOf<T>(
 		if (block) blocks.push(block);
 	}
 	blocks.sort(compare);
-	return layoutColumns(blocks).map(({ column, span, columns }, index) => ({
-		...blocks[index],
-		left: column / columns,
-		width: span / columns
-	}));
+	return layoutColumns(blocks).map((slot, index) => ({ ...blocks[index], ...slot }));
 }
 
 export type Bar<T> = {

@@ -25,6 +25,21 @@ describe('Scheduler on the server', () => {
 		expect(countOf(body)).toBe(0);
 	});
 
+	it('writes the place of events at the same time, for a page without a script', () => {
+		const second = { ...events[0], id: 3 };
+		const body = html({ timeZone: 'UTC', events: [events[0], second] });
+		for (const [column, inset] of [
+			[0, '0%'],
+			[1, '50%']
+		]) {
+			expect(body).toContain(
+				`--scheduler-event-column:${column};--scheduler-event-columns:2;--scheduler-event-span:1;` +
+					`inset-inline:var(--scheduler-event-inset,${inset}) 0;` +
+					'width:var(--scheduler-event-width,calc(50% - var(--scheduler-event-gap,1px)));'
+			);
+		}
+	});
+
 	it.each([
 		['month', 'data-scheduler-month-grid', 1],
 		['agenda', 'data-scheduler-agenda', 3]
