@@ -59,7 +59,7 @@
 					"type": "number",
 					"required": false,
 					"default": "1",
-					"description": "The number of slides in the viewport. A fraction shows a part of the next slide. It sets the\n`--carousel-slides-per-view` CSS variable: set the variable on the viewport for a responsive\nnumber."
+					"description": "The number of slides in the viewport. A fraction shows a part of the next slide. It sets the\n`--carousel-slides-per-view` CSS variable. For a responsive number, do not give the prop, and\nset the variable on the root or on the viewport."
 				},
 				{
 					"name": "gap",
@@ -102,6 +102,13 @@
 					"required": false,
 					"default": "false",
 					"description": "Keeps the slides at one place, one above the other, thus your CSS can fade between them with\n`--carousel-slide-progress`."
+				},
+				{
+					"name": "progress",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Sets `--carousel-progress` on the root during each movement: the position in stops, such as\n`1.5` between the second stop and the third one. Each `Carousel.Indicator` then has\n`--carousel-current`, from `0` to `1`."
 				},
 				{
 					"name": "slideProgress",

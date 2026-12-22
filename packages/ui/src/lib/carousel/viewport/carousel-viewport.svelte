@@ -38,10 +38,14 @@
 	const viewportStyle = $derived.by(() => {
 		const overflow = carousel.disabled ? 'hidden' : vertical ? 'hidden auto' : 'auto hidden';
 		return (
+			carousel.viewportVariables +
 			`position:relative;display:flex;flex-direction:${vertical ? 'column' : 'row'};` +
-			`gap:var(--carousel-gap,0px);overflow:${overflow};scroll-snap-type:${carousel.snapType};` +
+			`gap:var(--carousel-space);overflow:${overflow};scroll-snap-type:${carousel.snapType};` +
 			`overscroll-behavior-${vertical ? 'y' : 'x'}:contain;overflow-anchor:none;` +
 			`scrollbar-width:none${options.autoHeight && !vertical ? ';align-items:flex-start' : ''}` +
+			// A loop puts the slides in a different order from the one of the page. Where the browser
+			// knows this property, the keyboard and a screen reader follow what the user sees.
+			(carousel.loops && !carousel.virtual ? ';reading-flow:flex-visual' : '') +
 			(style ? `;${style}` : '')
 		);
 	});
@@ -70,7 +74,7 @@
 			options.slidesPerView,
 			options.gap
 		];
-		void [options.stacked, options.slideProgress, options.autoHeight, vertical];
+		void [options.stacked, options.progress, options.slideProgress, options.autoHeight, vertical];
 		untrack(() => carousel.refresh());
 	});
 	$effect(() => () => stopFocusVisible?.());
@@ -140,6 +144,7 @@
 	data-carousel-viewport="true"
 	data-hk-swipe-ignore={!carousel.disabled && (options.mouseDrag ?? true) ? 'mouse' : undefined}
 	data-orientation={vertical ? 'vertical' : 'horizontal'}
+	{...carousel.overflow}
 	data-dragging={carousel.dragging || undefined}
 	data-disabled={carousel.disabled || undefined}
 	data-focused={focused || undefined}
@@ -149,4 +154,14 @@
 	onfocusout={handleFocusOut}
 >
 	{@render children?.()}
+	{#if options.autoHeight && !vertical}
+		<!-- Without a script, no part can change the height of the viewport: each slide shows whole. -->
+		<noscript>
+			<style>
+				[data-carousel-item][style*='max-height'] {
+					max-height: none !important;
+				}
+			</style>
+		</noscript>
+	{/if}
 </div>

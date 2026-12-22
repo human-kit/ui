@@ -20,6 +20,8 @@
 		width?: number;
 		height?: number;
 		viewportStyle?: string;
+		/** CSS of the page, for the elements of the carousel. */
+		css?: string;
 		dir?: 'ltr' | 'rtl';
 		indicators?: 'buttons' | 'tabs' | 'none';
 		autoplay?: Partial<ComponentProps<typeof Carousel.Autoplay>> | null;
@@ -41,6 +43,7 @@
 		width = 300,
 		height = 200,
 		viewportStyle = '',
+		css = '',
 		dir = 'ltr',
 		indicators = 'buttons',
 		autoplay = null,
@@ -90,6 +93,11 @@
 		{/if}
 	</div>
 {/snippet}
+
+<svelte:head>
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- the CSS of a test. -->
+	{#if css}{@html `<style>${css}</style>`}{/if}
+</svelte:head>
 
 {#if shown}
 	<!-- The margin keeps the carousel away from the mouse of the test. -->

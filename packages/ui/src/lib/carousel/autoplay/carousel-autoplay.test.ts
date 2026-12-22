@@ -45,6 +45,19 @@ describe('Carousel.Autoplay', () => {
 		expect(viewport().scrollLeft).toBeGreaterThan(start);
 	});
 
+	it('tells the other parts that it runs, and for how long', async () => {
+		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await atRest();
+		const root = byTestId('root');
+		const interval = () =>
+			getComputedStyle(byTestId('indicators')).getPropertyValue('--carousel-autoplay-interval');
+		expect(root.hasAttribute('data-rotating')).toBe(true);
+		expect(interval()).toBe('60000ms');
+		await userEvent.click(byTestId('autoplay'));
+		expect(root.hasAttribute('data-rotating')).toBe(false);
+		expect(interval()).toBe('60000ms');
+	});
+
 	it('makes the live region silent while it runs, and says what the button does', async () => {
 		render(CarouselTest, { autoplay: { interval: 60_000 } });
 		await atRest();

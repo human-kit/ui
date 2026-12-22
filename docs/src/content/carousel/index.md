@@ -15,6 +15,8 @@ description: A set of slides that the browser scrolls, with snap, a loop, autopl
 	import loopSource from './demos/loop.svelte?highlight';
 	import Autoplay from './demos/autoplay.svelte';
 	import autoplaySource from './demos/autoplay.svelte?highlight';
+	import Progress from './demos/progress.svelte';
+	import progressSource from './demos/progress.svelte?highlight';
 	import Fade from './demos/fade.svelte';
 	import fadeSource from './demos/fade.svelte?highlight';
 	import Coverflow from './demos/coverflow.svelte';
@@ -63,7 +65,9 @@ description: A set of slides that the browser scrolls, with snap, a loop, autopl
 
 `slidesPerView` is the number of slides in the viewport, and `gap` is the space between them. A fraction, such as `1.2`, shows a part of the next slide. `align` puts the current slide at the `start`, the `center` or the `end` of the viewport.
 
-The two values are also CSS variables. Set `--carousel-slides-per-view` and `--carousel-gap` on the viewport, with a media query or a container query, for a number that changes with the screen. The server then renders the right number for each screen.
+The two values are also CSS variables. For a number that changes with the screen, set `--carousel-slides-per-view` and `--carousel-gap` in a class of the root or of the viewport. A media query or a container query can change them. Do not give the props then: a prop is an inline style, and it wins.
+
+The slides then have the right size in the HTML of the server, for each screen. But the server does not read CSS. Until the script runs, the number of indicators, `data-in-view` and the overflow attributes are the ones of one slide in view. The first layout of the script corrects them before its first paint. When the screen before that must be right too, give the number as `slidesPerView`, or hide the indicators until the script runs.
 
 With `moveBy="page"`, the controls go to the next slides that are not in view. Give a number to go by that many slides.
 
@@ -74,6 +78,29 @@ With `moveBy="page"`, the controls go to the next slides that are not in view. G
 Set `--carousel-slide-size` on the viewport or on one slide: `auto` is the size of the content, and a length is a fixed size. With `snap={false}`, the slides stay where the movement ends.
 
 <Demo source={sizesSource}><Sizes /></Demo>
+
+## Edges
+
+The root and the viewport tell where there are more slides, with the names of `ScrollArea`:
+
+- `data-overflow-x-start` and `data-overflow-x-end` are there while slides are hidden at that edge. Use them for a fade.
+- `data-has-overflow-x` is there while the slides do not all fit. Without it, hide the controls.
+
+A vertical carousel has the same names with `y`. A loop has slides on the two sides at each moment, thus the three attributes are always there.
+
+```svelte
+<Carousel.Root class="group" aria-label="Photos">
+	<Carousel.Viewport
+		class="data-overflow-x-end:mask-r-from-90% data-overflow-x-start:mask-l-from-90%"
+	>
+		...
+	</Carousel.Viewport>
+	<div class="hidden group-data-has-overflow-x:flex">
+		<Carousel.Previous>Previous</Carousel.Previous>
+		<Carousel.Next>Next</Carousel.Next>
+	</div>
+</Carousel.Root>
+```
 
 ## Loop
 
@@ -90,6 +117,18 @@ Give `count` when a part of the last slide shows before the first one. The serve
 <Demo source={autoplaySource}><Autoplay /></Demo>
 
 The slides wait while the mouse is over the carousel, while the user drags them, and while the browser tab is hidden. The autoplay stops when the user moves the slides, or when the keyboard focus comes to them. Give `stopOnInteraction={false}` to continue after that. It does not start for a user who asks for less motion.
+
+The root has `data-rotating` while the slides change by themselves, and `--carousel-autoplay-interval` is the time of each slide. The current dot of this demo fills during that time, with an animation in CSS.
+
+## Progress
+
+With `progress`, the root has `--carousel-progress`: the position in stops, such as `1.5` between the second stop and the third one. It changes with the scroll. In a loop, it goes from the last stop to the number of stops, and starts again at `0` there.
+
+Each `Carousel.Indicator` then has `--carousel-current`, from `0` to `1`: how much it is the current one. A dot that stretches with the finger is then one line of CSS.
+
+<Demo source={progressSource}><Progress /></Demo>
+
+Without `progress`, the carousel writes nothing during a scroll.
 
 ## Fade and other effects
 
@@ -119,7 +158,7 @@ For thousands of thumbnails, use a second carousel with `Carousel.VirtualItems`.
 
 ## Height of the content
 
-With `autoHeight`, the viewport takes the height of the highest slide in view. Add a transition on `height` to animate the change.
+With `autoHeight`, the viewport takes the height of the highest slide in view, also in the HTML of the server. In a page without scripts, each slide shows whole. Add a transition on `height` to animate the change.
 
 This demo also has `tabs` on the indicators: they are a `tablist`, and each slide is the panel of its tab. Use it when each slide has a name that the user looks for.
 
@@ -176,6 +215,7 @@ In a right-to-left page, <kbd>ArrowLeft</kbd> goes to the next slide. The keys d
 - A slide out of the viewport is `inert`, thus the focus and a screen reader do not go into it. The slide that has the focus is not.
 - `Carousel.Previous` and `Carousel.Next` stay in the tab order at an edge, with `aria-disabled`. The focus then stays on the button.
 - Each movement is instant for a user who asks for less motion, and the autoplay does not start.
+- In a loop, the first slides and the last ones can be in view together. The order of the screen is then not the order of the page. In a browser with `reading-flow`, the <kbd>Tab</kbd> key and a screen reader follow the screen. In the other browsers they follow the page. When the last slide is on the left of the first one, <kbd>Tab</kbd> then goes to the first slide before it. Each slide has its position in its name, such as "5 of 5". With one slide in view, there is no difference.
 - `Carousel.Status` is not a live region, thus the position is not read two times.
 
 ## API reference

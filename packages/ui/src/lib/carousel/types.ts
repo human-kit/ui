@@ -84,8 +84,8 @@ export type CarouselRootProps = Omit<HTMLAttributes<HTMLElement>, 'children' | '
 	orientation?: CarouselOrientation;
 	/**
 	 * The number of slides in the viewport. A fraction shows a part of the next slide. It sets the
-	 * `--carousel-slides-per-view` CSS variable: set the variable on the viewport for a responsive
-	 * number.
+	 * `--carousel-slides-per-view` CSS variable. For a responsive number, do not give the prop, and
+	 * set the variable on the root or on the viewport.
 	 * @default 1
 	 */
 	slidesPerView?: number;
@@ -123,6 +123,13 @@ export type CarouselRootProps = Omit<HTMLAttributes<HTMLElement>, 'children' | '
 	 * @default false
 	 */
 	stacked?: boolean;
+	/**
+	 * Sets `--carousel-progress` on the root during each movement: the position in stops, such as
+	 * `1.5` between the second stop and the third one. Each `Carousel.Indicator` then has
+	 * `--carousel-current`, from `0` to `1`.
+	 * @default false
+	 */
+	progress?: boolean;
 	/**
 	 * Sets `--carousel-slide-progress` on each slide near the viewport: `0` at its stop, `1` one
 	 * slide after it, `-1` one slide before it. It is always on with `stacked`.

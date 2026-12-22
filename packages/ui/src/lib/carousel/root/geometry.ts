@@ -126,11 +126,11 @@ export class Track {
 	/** The stop that holds the slot: a page stops at its first slide. */
 	stopOf(slot: number): number {
 		const index = modulo(slot, this.count);
-		return slot - index + (this.stops[this.#stopIndex(index)] ?? 0);
+		return slot - index + (this.stops[this.stopIndex(index)] ?? 0);
 	}
 
 	/** The position of a slide in the list of stops. */
-	#stopIndex(index: number): number {
+	stopIndex(index: number): number {
 		const { stops } = this;
 		let low = 0;
 		let high = stops.length - 1;
@@ -140,6 +140,20 @@ export class Track {
 			else high = middle - 1;
 		}
 		return low;
+	}
+
+	/**
+	 * A scroll position in stops, with a fraction between two of them. In a loop, it goes from the
+	 * last stop to the number of stops, and starts again at `0` there.
+	 */
+	progress(position: number): number {
+		const stop = this.nearestStop(position);
+		const away = position - this.position(stop);
+		const direction = away < 0 ? -1 : 1;
+		const next = this.step(stop, direction);
+		const length = next === null ? 0 : Math.abs(this.position(next) - this.position(stop));
+		const at = this.stopIndex(modulo(stop, this.count)) + (length ? away / length : 0);
+		return modulo(Math.round(at * 1e3) / 1e3, this.stops.length);
 	}
 
 	/** The stop closest to a scroll position. */
@@ -166,7 +180,7 @@ export class Track {
 	step(stop: number, direction: 1 | -1): number | null {
 		const { stops, count } = this;
 		const index = modulo(stop, count);
-		const next = this.#stopIndex(index) + direction;
+		const next = this.stopIndex(index) + direction;
 		if (next >= 0 && next < stops.length) return stop - index + stops[next];
 		if (!this.loops) return null;
 		return stop - index + direction * count + stops[modulo(next, stops.length)];

@@ -22,9 +22,9 @@
 	const dot =
 		'relative h-1.5 w-1.5 rounded-full bg-neutral-300 outline-none transition-[width,background-color] duration-200 ' +
 		// The target is larger than the dot.
-		'before:absolute before:-inset-x-1 before:-inset-y-3 data-current:w-5 data-current:bg-neutral-900 ' +
+		'before:absolute before:-inset-x-1 before:-inset-y-3 data-current:w-8 ' +
 		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
-		'dark:bg-neutral-700 dark:data-current:bg-white dark:data-focus-visible:outline-white';
+		'dark:bg-neutral-700 dark:data-focus-visible:outline-white';
 </script>
 
 <Carousel.Root
@@ -42,7 +42,9 @@
 		</Carousel.Autoplay>
 		<Carousel.Indicators class="flex items-center gap-2">
 			{#snippet children({ index })}
-				<Carousel.Indicator {index} class={dot} />
+				<Carousel.Indicator {index} class={dot}>
+					<span class="fill"></span>
+				</Carousel.Indicator>
 			{/snippet}
 		</Carousel.Indicators>
 	</div>
@@ -57,3 +59,25 @@
 		{/each}
 	</Carousel.Viewport>
 </Carousel.Root>
+
+<style>
+	/* The current dot is full. While the slides change by themselves, it fills with the time. */
+	.fill {
+		display: none;
+		height: 100%;
+		border-radius: inherit;
+		background: light-dark(#171717, #fff);
+		transform-origin: left;
+	}
+	:global([data-current]) > .fill {
+		display: block;
+	}
+	:global([data-rotating] [data-current]) > .fill {
+		animation: fill var(--carousel-autoplay-interval) linear;
+	}
+	@keyframes fill {
+		from {
+			transform: scaleX(0);
+		}
+	}
+</style>

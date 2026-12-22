@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
@@ -220,6 +220,65 @@ describe('Carousel, by its layout', () => {
 		expect(startOf('s4')).toBe(start);
 		byTestId('next').click();
 		await expectAt('s5', start);
+	});
+
+	it('keeps the inline styles of the consumer when an option changes', async () => {
+		const screen = await render(CarouselTest, {
+			height: 120,
+			viewportStyle: ';max-width:290px',
+			slides: 4
+		});
+		await atRest();
+		await screen.rerender({ slidesPerView: 2, gap: 10 });
+		await expect.poll(inPort).toEqual(['s0', 's1']);
+		expect([viewport().offsetHeight, viewport().offsetWidth]).toEqual([120, 290]);
+		// The height comes from the slides for a time, and from the consumer again after it.
+		await screen.rerender({ autoHeight: true });
+		await expect.poll(() => viewport().offsetHeight).not.toBe(120);
+		await screen.rerender({ autoHeight: false });
+		await expect.poll(() => viewport().offsetHeight).toBe(120);
+	});
+
+	it('takes the variables from a class of the root', async () => {
+		render(CarouselTest, {
+			css: '[data-carousel-root]{--carousel-slides-per-view:3;--carousel-gap:15px}'
+		});
+		await atRest();
+		expect(inPort()).toEqual(['s0', 's1', 's2']);
+		expect(startOf('s1')).toBe(105);
+	});
+
+	describe.each(['x', 'y'] as const)('on the %s axis', (axis) => {
+		const orientation = axis === 'y' ? 'vertical' : 'horizontal';
+		const other = axis === 'y' ? 'x' : 'y';
+		const edges = (element = byTestId('root')) =>
+			(['has-overflow', 'start', 'end'] as const).filter((name) =>
+				element.hasAttribute(
+					name === 'has-overflow' ? `data-${name}-${axis}` : `data-overflow-${axis}-${name}`
+				)
+			);
+
+		it('tells where there are more slides', async () => {
+			render(CarouselTest, { orientation, slides: 3 });
+			await atRest();
+			expect(edges()).toEqual(['has-overflow', 'end']);
+			expect(edges(viewport())).toEqual(edges());
+			expect(byTestId('root').hasAttribute(`data-has-overflow-${other}`)).toBe(false);
+			byTestId('next').click();
+			await expectAt('s1');
+			expect(edges()).toEqual(['has-overflow', 'start', 'end']);
+			byTestId('next').click();
+			await expectAt('s2');
+			expect(edges()).toEqual(['has-overflow', 'start']);
+		});
+
+		it('tells that every slide fits, and that a loop has no edge', async () => {
+			const screen = await render(CarouselTest, { orientation, slides: 3, slidesPerView: 3 });
+			await atRest();
+			expect(edges()).toEqual([]);
+			await screen.rerender({ slides: 5, slidesPerView: 1, loop: true });
+			await expect.poll(() => edges()).toEqual(['has-overflow', 'start', 'end']);
+		});
 	});
 
 	it('holds slides of different sizes', async () => {
@@ -536,6 +595,44 @@ describe('Carousel with stacked slides', () => {
 		}
 	);
 
+	it('gives its progress to the root and to the indicators', async () => {
+		render(CarouselTest, { slides: 4, loop: true, progress: true });
+		await atRest();
+		const read = () => Number(byTestId('root').style.getPropertyValue('--carousel-progress'));
+		// The value that CSS makes: the variable itself holds a formula.
+		const marks = () =>
+			[...document.querySelectorAll<HTMLElement>('[data-carousel-indicator]')].map((element) => {
+				element.style.opacity = 'var(--carousel-current)';
+				return Number(getComputedStyle(element).opacity);
+			});
+		const expectMarks = (expected: number[]) =>
+			marks().forEach((mark, index) => expect(mark).toBeCloseTo(expected[index], 2));
+		expect(read()).toBe(0);
+		expectMarks([1, 0, 0, 0]);
+		let at = await dragBy(-75);
+		expect(read()).toBe(0.25);
+		expectMarks([0.75, 0.25, 0, 0]);
+		await release(at);
+		await atRest();
+		// Back past the first slide: between the last one and the first one.
+		at = await dragBy(75);
+		expect(read()).toBe(3.75);
+		expectMarks([0.75, 0, 0, 0.25]);
+		await release(at);
+		await atRest();
+		expect(read()).toBe(0);
+	});
+
+	it('writes no progress that nobody asks for', async () => {
+		render(CarouselTest, { slides: 4 });
+		await atRest();
+		const style = vi.spyOn(byTestId('root').style, 'setProperty');
+		await release(await dragBy(-200));
+		await expectAt('s1');
+		expect(style).not.toHaveBeenCalled();
+		expect(byTestId('root').getAttribute('style')).toBeNull();
+	});
+
 	it('gives the progress to slides that move too', async () => {
 		render(CarouselTest, { slides: 7, slidesPerView: 3, align: 'center', slideProgress: true });
 		await atRest();
@@ -615,6 +712,28 @@ describe('Carousel, for the keyboard and a screen reader', () => {
 		expect(document.activeElement).toBe(link);
 		byTestId('next').focus({ preventScroll: true });
 		await expect.poll(() => slide('s0').inert).toBe(true);
+	});
+
+	it('goes to the content of a loop in the order of the screen, where the browser can', async () => {
+		render(CarouselTest, {
+			loop: true,
+			slidesPerView: 1.5,
+			align: 'center',
+			controls: true,
+			indicators: 'none'
+		});
+		await atRest();
+		expect(inPort()).toEqual(['s4', 's0', 's1']);
+		const known = CSS.supports('reading-flow', 'flex-visual');
+		viewport().focus();
+		// Safari goes past the links, but each browser goes to the text fields.
+		const seen: (string | undefined)[] = [];
+		for (let press = 0; press < 6 && seen.length < 3; press++) {
+			await userEvent.tab();
+			const { testid } = (document.activeElement as HTMLElement).dataset;
+			if (testid?.startsWith('input-')) seen.push(testid.slice(6));
+		}
+		expect(seen).toEqual(known ? ['s4', 's0', 's1'] : ['s0', 's1', 's4']);
 	});
 
 	it('makes the indicators tabs, and the slides their panels', async () => {

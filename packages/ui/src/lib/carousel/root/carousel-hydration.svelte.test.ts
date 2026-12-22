@@ -7,6 +7,7 @@ import {
 	byTestId,
 	current,
 	inPort,
+	slide,
 	slides,
 	startOf,
 	viewport
@@ -81,6 +82,69 @@ describe('Carousel, hydrated', () => {
 		(last ? byTestId('previous') : next).click();
 		await atRest();
 		expect(picture()).not.toEqual(before);
+	});
+
+	const heights = [80, 140, 60, 200, 90].map((height, id) => ({ id: `s${id}`, height }));
+
+	it.each<[string, string, string[]]>([
+		['the prop', '', ['s0', 's1']],
+		['CSS', '--carousel-slides-per-view:3', ['s0', 's1', 's2']]
+	])(
+		'has its height before the script runs, for a number of slides from %s',
+		async (_, css, seen) => {
+			const props = {
+				slides: heights,
+				count: 5,
+				autoHeight: true,
+				slidesPerView: css ? undefined : 2,
+				viewportStyle: css
+			};
+			await server(props);
+			const sizes = () => seen.map((id) => slide(id).offsetHeight);
+			const own = heights.slice(0, seen.length).map(({ height }) => height);
+			expect(sizes()).toEqual(own);
+			expect(viewport().offsetHeight).toBe(140);
+			start(props);
+			await atRest();
+			expect(sizes()).toEqual(own);
+			expect(viewport().offsetHeight).toBe(140);
+		}
+	);
+
+	it('shows each slide whole in a page without scripts', async () => {
+		const body = await commands.renderOnServer(FIXTURE, { slides: heights, autoHeight: true });
+		const frame = document.createElement('iframe');
+		// No `allow-scripts`: the page then has its `noscript` content.
+		frame.setAttribute('sandbox', 'allow-same-origin');
+		frame.srcdoc = body;
+		document.body.append(frame);
+		try {
+			await new Promise((resolve) => (frame.onload = resolve));
+			const all = [...frame.contentDocument!.querySelectorAll<HTMLElement>('[data-slide]')];
+			expect(all.map((element) => element.offsetHeight)).toEqual(
+				heights.map(({ height }) => height)
+			);
+		} finally {
+			frame.remove();
+		}
+	});
+
+	it('corrects what the server cannot know before the first paint of the script', async () => {
+		const props = { count: 5, viewportStyle: '--carousel-slides-per-view:3' };
+		await server(props);
+		expect(document.querySelectorAll('[data-carousel-indicator]').length).toBe(5);
+		start(props);
+		// The observer of the sizes runs after the callbacks of a frame, and before its paint.
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => {
+				const channel = new MessageChannel();
+				channel.port1.onmessage = () => resolve();
+				channel.port2.postMessage(null);
+			})
+		);
+		flushSync();
+		expect(document.querySelectorAll('[data-carousel-indicator]').length).toBe(3);
+		expect(document.querySelectorAll('[data-slide][data-in-view]').length).toBe(3);
 	});
 
 	it('scrolls before the script runs, and goes on from there', async () => {

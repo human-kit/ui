@@ -15,6 +15,7 @@ import { alignFactor, EPSILON, modulo, Track, unitTrack } from './geometry.js';
 import { CURRENT, HELD, IN_VIEW, type CarouselSlide } from './slide.svelte.js';
 import { FREE_RATE, movement, SNAP_RATE } from './spring.js';
 import { LiveStyles } from './styles.js';
+import type { SlideWindow } from '../virtual-items/slide-window.svelte.js';
 
 /**
  * The length of the scroll range, in pixels, for a loop and for a very long set. A browser cuts an
@@ -33,21 +34,30 @@ const IDLE_MS = 150;
 /** The highest speed that a release counts, in px/ms. */
 const MAX_VELOCITY = 8;
 
-const PROGRESS = '--carousel-slide-progress';
-const GAP = 'var(--carousel-gap,0px)';
-const PER_VIEW = 'var(--carousel-slides-per-view,1)';
-const SLIDE_SIZE = `var(--carousel-slide-size,calc((100% - (${PER_VIEW} - 1)*${GAP})/${PER_VIEW}))`;
+const PROGRESS = '--carousel-progress';
+const SLIDE_PROGRESS = '--carousel-slide-progress';
 
-/** The slots that a virtual carousel makes, without a hole between them. */
-export type SlotWindow = { from: number; to: number };
+/**
+ * The slides read the public variables under these private names, which the viewport sets. Each
+ * slide then puts the public ones back to their defaults for a carousel in it, and no inline style
+ * of a root wins over a class.
+ */
+const PER_VIEW = 'var(--carousel-view)';
+const GAP = 'var(--carousel-space)';
+const SLIDE_SIZE = 'var(--carousel-slide-size,var(--carousel-fit))';
+const VIEWPORT_VARIABLES =
+	'--carousel-view:var(--carousel-slides-per-view,1);--carousel-space:var(--carousel-gap,0px);' +
+	`--carousel-fit:calc((100% - (${PER_VIEW} - 1)*${GAP})/${PER_VIEW});`;
 
-/** What `Carousel.VirtualItems` gives to the carousel. */
-export type VirtualSource = {
-	readonly count: number;
-	readonly overscan: number | undefined;
-	keyAt(index: number): string | number;
-	estimate(index: number): number | undefined;
-};
+/** The styles that a slide has only until the first layout. */
+const FIRST_PAINT = ['max-height', 'order', 'margin-inline-start'];
+
+// What the position tells to the controls and to the CSS, as bits of one signal.
+const CAN_PREVIOUS = 1;
+const CAN_NEXT = 2;
+const OVERFLOWS = 4;
+const HIDDEN_START = 8;
+const HIDDEN_END = 16;
 
 type RootOptions = {
 	readonly id: string;
@@ -99,6 +109,8 @@ export class CarouselState implements CarouselContext {
 	#edges = $state(0);
 	dragging = $state(false);
 	autoplaying = $state(false);
+	/** The time that each slide stays, while there is a `Carousel.Autoplay`. */
+	autoplayInterval = $state<number>();
 	/** The indicators are a `tablist`, and the slides are its panels. */
 	tabs = $state(false);
 
@@ -106,18 +118,14 @@ export class CarouselState implements CarouselContext {
 	#equal: Track | null = null;
 	#equalKey = '';
 
-	// --- Virtual ---
-	#source = $state.raw<VirtualSource | null>(null);
-	window = $state.raw<SlotWindow>({ from: 0, to: -1 });
-	/** The index of the slide with the focus, while it is out of the window. */
-	pinned = $state<number | null>(null);
+	/** The slides of `Carousel.VirtualItems`, when there is one. */
+	virtual = $state.raw<SlideWindow | null>(null);
 	/** The carousel jumped to slides that are not in the page yet. */
 	#late = false;
-	#keys: (string | number)[] = [];
-	readonly #sizeOfKey = new Map<string | number, number>();
 
 	// --- Elements ---
 	viewport: HTMLElement | null = null;
+	readonly rootStyles = new LiveStyles();
 	readonly #viewportStyles = new LiveStyles();
 	readonly #mounted = new Set<CarouselSlide>();
 	#slides = new Map<number, CarouselSlide>();
@@ -125,6 +133,8 @@ export class CarouselState implements CarouselContext {
 	#observer: ResizeObserver | null = null;
 	#delivering = false;
 	#collecting = false;
+	/** A slide came, and the layout waits for its size. */
+	#unmeasured = false;
 	#spacer: HTMLElement | null = null;
 	#targets: { element: HTMLElement; slot: number; style: string }[] = [];
 	#targetStop = NaN;
@@ -210,11 +220,11 @@ export class CarouselState implements CarouselContext {
 		return this.#index;
 	}
 	get count() {
-		return this.#source?.count ?? this.#count;
+		return this.virtual?.count ?? this.#count;
 	}
 	/** The count, when it is known: on the server, the slides after a part are not there yet. */
 	get knownCount(): number | undefined {
-		return this.#source?.count ?? this.options.props.count ?? (browser ? this.#count : undefined);
+		return this.virtual?.count ?? this.options.props.count ?? (browser ? this.#count : undefined);
 	}
 	/** The measured track, or the one of equal slides before the first measure. */
 	get #current(): Track {
@@ -231,16 +241,60 @@ export class CarouselState implements CarouselContext {
 		return this.#current.stopOf(this.#index);
 	}
 	get canPrevious() {
-		return this.#can(-1);
+		return (this.#knownEdges & CAN_PREVIOUS) !== 0;
 	}
 	get canNext() {
-		return this.#can(1);
+		return (this.#knownEdges & CAN_NEXT) !== 0;
 	}
 
-	#can(direction: 1 | -1) {
-		if (this.#track) return (this.#edges & (direction < 0 ? 1 : 2)) !== 0;
+	/** The edges, before the first measure also: the ones of equal slides. */
+	get #knownEdges() {
+		if (this.#track) return this.#edges;
 		const track = this.#current;
-		return track.count > 0 && track.stopFrom(track.position(this.#index), direction) !== null;
+		if (track.count) return this.#edgesAt(track, track.position(this.#index));
+		// The slides come after this part, on the server: a carousel has more of them, as a rule.
+		return OVERFLOWS | HIDDEN_END | (this.#index > 0 ? HIDDEN_START : 0);
+	}
+
+	/** `reference` is the position that the controls start from: the end of a movement. */
+	#edgesAt(track: Track, position: number, reference = position): number {
+		const { loops, max } = track;
+		return (
+			(track.stopFrom(reference, -1) === null ? 0 : CAN_PREVIOUS) |
+			(track.stopFrom(reference, 1) === null ? 0 : CAN_NEXT) |
+			// A loop has slides on the two sides at each moment.
+			(loops || max > EPSILON ? OVERFLOWS : 0) |
+			(loops || position > EPSILON ? HIDDEN_START : 0) |
+			(loops || position < max - EPSILON ? HIDDEN_END : 0)
+		);
+	}
+
+	/** The attributes for the content out of view, with the names of `ScrollArea`. */
+	get overflow(): Record<string, true | undefined> {
+		const edges = this.#knownEdges;
+		const x = this.vertical ? 0 : edges;
+		const y = this.vertical ? edges : 0;
+		const has = (bits: number, bit: number) => (bits & bit ? true : undefined);
+		return {
+			'data-has-overflow-x': has(x, OVERFLOWS),
+			'data-has-overflow-y': has(y, OVERFLOWS),
+			'data-overflow-x-start': has(x, HIDDEN_START),
+			'data-overflow-x-end': has(x, HIDDEN_END),
+			'data-overflow-y-start': has(y, HIDDEN_START),
+			'data-overflow-y-end': has(y, HIDDEN_END)
+		};
+	}
+
+	/** The position in stops: `1.5` is between the second stop and the third one. */
+	get #progress(): number {
+		const track = this.#current;
+		if (!track.count) return this.#index;
+		return track.progress(this.#track ? this.#position : track.position(this.#index));
+	}
+
+	/** The position of a slide in the list of stops. */
+	stopIndex(index: number): number {
+		return this.#current.stopIndex(index);
 	}
 
 	#equalSlides(count: number): Track {
@@ -256,9 +310,21 @@ export class CarouselState implements CarouselContext {
 
 	// --- Before the first measure -------------------------------------------------------------
 
+	/** The styles that the first paint needs on the viewport. */
+	get viewportVariables() {
+		// The slides do not use the progress of the root: a change of it stops here.
+		return VIEWPORT_VARIABLES + (this.options.props.progress ? `${PROGRESS}:initial;` : '');
+	}
+
+	get initialRootStyle() {
+		if (!this.options.props.progress) return '';
+		return `${PROGRESS}:${untrack(() => this.#progress)}`;
+	}
+
 	/** The styles of every slide: its size on the axis, and its snap position. */
 	get slideStyle() {
 		return (
+			'--carousel-slides-per-view:initial;--carousel-gap:initial;' +
 			`flex:0 0 ${SLIDE_SIZE};box-sizing:border-box;` +
 			`${this.vertical ? 'min-height' : 'min-width'}:0;scroll-snap-align:${this.#align}`
 		);
@@ -270,9 +336,9 @@ export class CarouselState implements CarouselContext {
 	}
 
 	/** The slides that the first paint shows, in slides: `at` is the scroll position. */
-	#firstPaint() {
+	firstPaint() {
 		const { count: given, slidesPerView: perView = 1 } = this.options.props;
-		const known = this.#source?.count ?? given;
+		const known = this.virtual?.count ?? given;
 		const track = this.#equalSlides(known ?? this.#index + Math.ceil(perView) + 1);
 		const at = track.count ? track.position(this.#index) / 1000 : 0;
 		const loops = track.loops && known !== undefined;
@@ -288,28 +354,33 @@ export class CarouselState implements CarouselContext {
 	 */
 	initialSlideStyle(index: number): string {
 		if (this.#track) return '';
-		const { count, at, loops, head, perView } = this.#firstPaint();
+		const { count, at, loops, head, perView } = this.firstPaint();
 		const { slideProgress } = this.options.props;
-		const first = this.#source ? this.window.from : head;
+		const first = this.virtual?.slots.from ?? head;
 		const slot = loops ? first + modulo(index - first, count) : index;
 		// The slides of a virtual carousel are in the page in their order already.
-		let style = loops && !this.#source ? `;order:${slot}` : '';
+		let style = loops && !this.virtual ? `;order:${slot}` : '';
 		// A margin in percent is a part of the width, also on the vertical axis.
 		if (first !== at && !this.vertical && slot === first) {
 			style += `;margin-inline-start:calc(${first - at}*(${SLIDE_SIZE} + ${GAP}))`;
 		}
 		if (slideProgress && !this.#stacked) {
-			style += `;${PROGRESS}:${slot - at - alignFactor(this.#align) * (perView - 1)}`;
+			style += `;${SLIDE_PROGRESS}:${slot - at - alignFactor(this.#align) * (perView - 1)}`;
 		}
-		// The other slides give no height to the viewport.
-		if (this.#fitsHeight && index !== this.#index) style += ';height:0';
+		if (this.#fitsHeight) {
+			// Only the slides in view give a height to the viewport. The number of them can come from
+			// CSS, thus CSS decides: past the last one, the limit is negative, which is 0.
+			const away = slot - at;
+			if (away <= -1) style += ';max-height:0';
+			else if (away >= perView) style += `;max-height:calc((${PER_VIEW} - ${away})*1e6px)`;
+		}
 		return style;
 	}
 
 	initialFlags(index: number): number {
 		// A slide that comes later: the carousel marks it when it is at its place.
 		if (this.#track) return 0;
-		const { count, at, loops, perView } = this.#firstPaint();
+		const { count, at, loops, perView } = this.firstPaint();
 		const first = Math.floor(at);
 		const away = loops ? modulo(index - first, count) : index - first;
 		const inView = away >= 0 && away < Math.ceil(at + perView) - first;
@@ -324,7 +395,7 @@ export class CarouselState implements CarouselContext {
 		this.#observer = new ResizeObserver((entries) => this.#measure(entries));
 		this.#observer.observe(viewport);
 		for (const slide of this.#mounted) this.#observe(slide.element!);
-		if (!this.#source) this.#collect();
+		if (!this.virtual) this.#collect();
 		const listeners: [string, (event: Event) => void][] = [
 			['scroll', this.#handleScroll],
 			['scrollend', this.#handleScrollEnd],
@@ -355,6 +426,8 @@ export class CarouselState implements CarouselContext {
 
 	/** Puts the live styles back, after a change of the `style` attribute of the viewport. */
 	restyle() {
+		// The style of the viewport is a new one when this changes.
+		if (!this.#fitsHeight) this.#viewportStyles.forget('height');
 		this.#viewportStyles.restore();
 	}
 
@@ -362,14 +435,12 @@ export class CarouselState implements CarouselContext {
 		this.#slideOf.set(element, slide);
 		this.#mounted.add(slide);
 		this.#observe(element);
-		if (this.#source) {
+		if (this.virtual)
 			this.#slides.set(
 				untrack(() => slide.index),
 				slide
 			);
-		} else {
-			this.#collect();
-		}
+		else this.#collect();
 	}
 
 	remove(slide: CarouselSlide, element: Element) {
@@ -378,7 +449,7 @@ export class CarouselState implements CarouselContext {
 		this.#shown.delete(slide);
 		if (this.#heldSlide === slide) this.#heldSlide = null;
 		if (this.#currentSlide === slide) this.#currentSlide = null;
-		if (this.#source) this.#mapVirtual();
+		if (this.virtual) this.#slides = this.virtual.map(this.#mounted);
 		else this.#collect();
 	}
 
@@ -395,7 +466,7 @@ export class CarouselState implements CarouselContext {
 		this.#collecting = true;
 		queueMicrotask(() => {
 			this.#collecting = false;
-			if (!this.viewport || this.#source) return;
+			if (!this.viewport || this.virtual) return;
 			const current = this.#slides.get(this.#index);
 			const slides: CarouselSlide[] = [];
 			for (const child of this.viewport.children) {
@@ -406,8 +477,11 @@ export class CarouselState implements CarouselContext {
 			this.#slides.forEach((slide, index) => (slide.index = index));
 			this.#count = slides.length;
 			this.#keep(this.#track && current ? slides.indexOf(current) : this.#index);
-			// A slide without a size gets it before the next paint, and the layout follows.
-			if (this.#track && slides.every((slide) => slide.size >= 0)) this.#layout();
+			if (!this.#track) return;
+			// A slide without a size gets it before the next paint, and the layout follows. Its size
+			// alone does not tell that: it can be the one of the slide that was at its index.
+			if (slides.every((slide) => slide.size >= 0)) this.#layout();
+			else this.#unmeasured = true;
 		});
 	}
 
@@ -429,61 +503,27 @@ export class CarouselState implements CarouselContext {
 
 	// --- Virtual items ------------------------------------------------------------------------
 
-	/** Called at the setup of `Carousel.VirtualItems`, and after its items change. */
-	setSource(source: VirtualSource | null) {
-		const old = this.#source;
-		const current = this.#keys[this.#index];
-		this.#keys = Array.from({ length: source?.count ?? 0 }, (_, index) => source!.keyAt(index));
-		this.#source = source;
-		if (!source) return;
-		if (!old || !this.#track) {
-			this.window = this.#windowFor(null);
-			return;
-		}
-		this.#mapVirtual();
-		// The usual case first: the current slide did not move.
-		this.#keep(this.#keys[this.#index] === current ? this.#index : this.#keys.indexOf(current));
+	slideOf(index: number): CarouselSlide | undefined {
+		return this.#slides.get(index);
+	}
+
+	/**
+	 * The items changed, and the current slide has a new index now (`-1`: it went away). Returns
+	 * whether there was a layout already.
+	 */
+	renew(kept: number): boolean {
+		if (!this.#track) return false;
+		this.#slides = this.virtual!.map(this.#mounted);
+		this.#keep(kept);
 		this.#layout();
-	}
-
-	#mapVirtual() {
-		this.#slides = new Map([...this.#mounted].map((slide) => [untrack(() => slide.index), slide]));
-	}
-
-	/** The slots to make at the position. Before a measure, the ones that equal slides need. */
-	#windowFor(track: Track | null): SlotWindow {
-		const source = this.#source;
-		if (!source?.count) return { from: 0, to: -1 };
-		let first: number;
-		let last: number;
-		let loops: boolean;
-		if (track) {
-			[first, last] = track.visible(this.#position);
-			loops = track.loops;
-		} else {
-			const paint = this.#firstPaint();
-			first = Math.floor(paint.at);
-			last = Math.ceil(paint.at + paint.perView) - 1;
-			loops = paint.loops;
-		}
-		const overscan = Math.max(0, source.overscan ?? last - first + 2);
-		first -= overscan;
-		last += overscan;
-		if (loops) return { from: first, to: Math.min(last, first + source.count - 1) };
-		return { from: Math.max(0, first), to: Math.min(source.count - 1, last) };
-	}
-
-	#moveWindow() {
-		const next = this.#windowFor(this.#track);
-		if (next.from !== this.window.from || next.to !== this.window.to) this.window = next;
-		this.#pin();
+		return true;
 	}
 
 	/** Called after the slides of a new window are in the page. */
 	placeWindow() {
 		if (!this.#track?.count) return;
 		// A slide that stays can have a different index, after a change of the items.
-		this.#mapVirtual();
+		this.#slides = this.virtual!.map(this.#mounted);
 		this.#place();
 		this.#show(true);
 		this.#markCurrent();
@@ -507,16 +547,7 @@ export class CarouselState implements CarouselContext {
 		this.#heldSlide?.mark(HELD, false);
 		slide?.mark(HELD, true);
 		this.#heldSlide = slide;
-		this.#pin();
-	}
-
-	#pin() {
-		if (!this.#source) return;
-		const { from, to } = this.window;
-		const index = this.#heldSlide?.index;
-		const inside = index !== undefined && modulo(index - from, this.count) <= to - from;
-		const next = index === undefined || inside ? null : index;
-		if (next !== this.pinned) this.pinned = next;
+		this.virtual?.pin(slide?.index);
 	}
 
 	// --- Measure and layout -------------------------------------------------------------------
@@ -533,7 +564,8 @@ export class CarouselState implements CarouselContext {
 		this.#delivering = true;
 		requestAnimationFrame(() => (this.#delivering = false));
 		const first = !this.#track;
-		let changed = first || Number.isNaN(this.#offset);
+		let changed = first || this.#unmeasured || Number.isNaN(this.#offset);
+		this.#unmeasured = false;
 		for (const { target, borderBoxSize } of entries) {
 			const slide = this.#slideOf.get(target);
 			if (!slide) {
@@ -545,7 +577,7 @@ export class CarouselState implements CarouselContext {
 			slide.size = size;
 			slide.cross = this.vertical ? inlineSize : blockSize;
 			const { index } = slide;
-			if (this.#source) this.#sizeOfKey.set(this.#keys[index], size);
+			this.virtual?.measured(index, size);
 			// An estimate that was right needs no new layout.
 			if (Math.abs((this.#track?.options.sizes[index] ?? -1) - size) > 0.01) changed = true;
 		}
@@ -636,10 +668,8 @@ export class CarouselState implements CarouselContext {
 		const scrolled = mount ? this.#read() : 0;
 		this.#position = track.clamp(track.position(this.#slot) + scrolled);
 		if (mount) this.#offset = NaN;
-		for (const { styles } of this.#mounted) {
-			// The styles of the first paint go. `#place` writes the ones that a slide needs.
-			for (const name of ['height', 'order', 'margin-inline-start']) styles.set(name, '');
-		}
+		// The styles of the first paint go. `#place` writes the ones that a slide needs.
+		for (const { styles } of this.#mounted) styles.clear(FIRST_PAINT);
 		this.#rebase();
 		this.#apply();
 		this.#markCurrent();
@@ -653,31 +683,15 @@ export class CarouselState implements CarouselContext {
 	}
 
 	#sizes(): Float64Array {
-		const { count } = this;
-		const sizes = new Float64Array(count);
-		const source = this.#source;
-		let sum = 0;
-		let measured = 0;
-		for (let index = 0; index < count; index++) {
-			const size = source
-				? (this.#sizeOfKey.get(this.#keys[index]) ?? -1)
-				: Math.max(0, this.#slides.get(index)?.size ?? 0);
-			sizes[index] = size;
-			if (size < 0) continue;
-			sum += size;
-			measured += 1;
-		}
-		if (!source || measured === count) return sizes;
-		const mean = measured ? sum / measured : 0;
-		for (let index = 0; index < count; index++) {
-			if (sizes[index] < 0) sizes[index] = source.estimate(index) ?? mean;
-		}
-		return sizes;
+		if (this.virtual) return this.virtual.sizes();
+		return Float64Array.from({ length: this.count }, (_, index) =>
+			Math.max(0, this.#slides.get(index)?.size ?? 0)
+		);
 	}
 
 	/** The slides have an order and margins, and the content can start after the offset 0. */
 	get #spaced() {
-		return this.#source !== null || !!this.#track?.loops;
+		return this.virtual !== null || !!this.#track?.loops;
 	}
 
 	/** Puts the scroll range around the position again. It moves the scroll offset. */
@@ -685,17 +699,15 @@ export class CarouselState implements CarouselContext {
 		const track = this.#track!;
 		const middle = Math.round(RANGE / 2 - this.#position);
 		if (track.loops) this.#base = middle;
-		else if (!this.#source || track.total <= RANGE) this.#base = 0;
+		else if (!this.virtual || track.total <= RANGE) this.#base = 0;
 		else this.#base = Math.min(0, Math.max(RANGE - track.total, middle));
 	}
 
 	/** Places the slides for the position, then moves the scroll offset to it. */
 	#apply() {
-		if (this.#source) {
-			const before = this.window;
-			this.#moveWindow();
+		if (this.virtual) {
 			const jumps = !(Math.abs(this.#position + this.#base - this.#offset) <= EPSILON);
-			if (this.window !== before && jumps) {
+			if (this.#moveWindow() && jumps) {
 				// The browser would snap to one of the old slides. Snap waits for the new ones.
 				this.#snapping(false);
 				this.#late = true;
@@ -706,6 +718,10 @@ export class CarouselState implements CarouselContext {
 		this.#place();
 		this.#show(true);
 		this.#write();
+	}
+
+	#moveWindow() {
+		return this.virtual!.move(this.#track!, this.#position, this.#heldSlide?.index);
 	}
 
 	/** Moves the scroll offset to the position, if it is not there. */
@@ -749,7 +765,7 @@ export class CarouselState implements CarouselContext {
 	}
 
 	#firstSlot() {
-		return this.#source ? this.window.from : this.#head;
+		return this.virtual?.slots.from ?? this.#head;
 	}
 
 	#slideAt(slot: number): CarouselSlide | undefined {
@@ -765,7 +781,7 @@ export class CarouselState implements CarouselContext {
 		const marginName = vertical ? 'margin-block-start' : 'margin-inline-start';
 		const insetName = vertical ? 'inset-block' : 'inset-inline';
 		const sizeName = vertical ? 'height' : 'width';
-		const last = this.#source ? this.window.to : this.#firstSlot() + track.count - 1;
+		const last = this.virtual?.slots.to ?? this.#firstSlot() + track.count - 1;
 		let end = -this.#base;
 		for (let slot = this.#firstSlot(); slot <= last; slot++) {
 			const slide = this.#slideAt(slot);
@@ -778,12 +794,12 @@ export class CarouselState implements CarouselContext {
 			// a sticky box, thus the targets are used for them too.
 			styles.set('position', stacked ? 'sticky' : '');
 			styles.set(insetName, stacked ? '0' : '');
-			if (this.#source) styles.set(sizeName, '');
+			if (this.virtual) styles.set(sizeName, '');
 			const stop = !stacked && !spaced && track.stopOf(slot) === slot;
 			styles.set('scroll-snap-align', stop ? this.#align : 'none');
 			end = track.start(slot + 1);
 		}
-		this.#placePinned();
+		this.virtual?.placePinned(track, this.#position, this.#base, RANGE, vertical);
 
 		const length = track.loops ? RANGE : Math.min(RANGE, this.#base + track.total);
 		const rest = length - this.#base - end;
@@ -794,21 +810,6 @@ export class CarouselState implements CarouselContext {
 		}
 		if (this.#spacer) this.#spacer.style.display = needed ? '' : 'none';
 		this.#placeTargets();
-	}
-
-	/** The slide with the focus, out of the window: at its place, but out of the flow. */
-	#placePinned() {
-		const slide = this.pinned === null ? undefined : this.#slides.get(this.pinned);
-		if (!slide) return;
-		const track = this.#track!;
-		const slot = track.nearestSlot(this.pinned!, this.#position);
-		const start = Math.min(RANGE, Math.max(0, this.#base + track.start(slot)));
-		const { styles } = slide;
-		styles.set('position', 'absolute');
-		styles.set(this.vertical ? 'margin-block-start' : 'margin-inline-start', '');
-		styles.set(this.vertical ? 'inset-block' : 'inset-inline', `${start}px auto`);
-		styles.set(this.vertical ? 'height' : 'width', `${track.size(slot)}px`);
-		styles.set('scroll-snap-align', 'none');
 	}
 
 	#addElement(style: string): HTMLElement {
@@ -895,11 +896,7 @@ export class CarouselState implements CarouselContext {
 	/** Gives the viewport the height of the highest slide that it shows at the current stop. */
 	#fitHeight() {
 		const track = this.#track;
-		if (!track?.count || !this.viewport) return;
-		if (!this.#fitsHeight) {
-			this.#viewportStyles.set('height', '');
-			return;
-		}
+		if (!track?.count || !this.viewport || !this.#fitsHeight) return;
 		const [first, last] = track.visible(track.position(this.#slot));
 		let height = 0;
 		for (let slot = first; slot <= last; slot++) {
@@ -921,7 +918,7 @@ export class CarouselState implements CarouselContext {
 		const track = this.#track!;
 		this.#position = position;
 		let ordered = false;
-		if (this.#source) {
+		if (this.virtual) {
 			this.#moveWindow();
 		} else if (track.loops) {
 			if (this.#nearEnd()) {
@@ -956,11 +953,10 @@ export class CarouselState implements CarouselContext {
 			this.#shown = shown;
 		}
 		if (this.options.props.slideProgress || this.#stacked) this.#writeProgress(first, last, all);
+		if (this.options.props.progress) this.rootStyles.set(PROGRESS, `${this.#progress}`);
 		// The controls show the end of the movement at its start.
 		const reference = this.#motion && !this.#motion.free ? this.#motion.target : this.#position;
-		const edges =
-			(track.stopFrom(reference, -1) === null ? 0 : 1) |
-			(track.stopFrom(reference, 1) === null ? 0 : 2);
+		const edges = this.#edgesAt(track, this.#position, reference);
 		if (edges !== untrack(() => this.#edges)) this.#edges = edges;
 	}
 
@@ -972,7 +968,7 @@ export class CarouselState implements CarouselContext {
 				const pitch = track.size(slot) + track.options.gap;
 				if (!pitch) continue;
 				const progress = (track.aligned(slot) - this.#position) / pitch;
-				this.#slideAt(slot)?.styles.set(PROGRESS, `${Math.round(progress * 1e3) / 1e3 || 0}`);
+				this.#slideAt(slot)?.styles.set(SLIDE_PROGRESS, `${Math.round(progress * 1e3) / 1e3 || 0}`);
 			}
 		};
 		// The slides that went away since the last frame get a last value.
@@ -982,7 +978,7 @@ export class CarouselState implements CarouselContext {
 		this.#progressed = [first - 1, last + 1];
 		if (all) {
 			const start = this.#firstSlot();
-			write(start, this.#source ? this.window.to : start + track.count - 1);
+			write(start, this.virtual?.slots.to ?? start + track.count - 1);
 		}
 		write(first - 1, last + 1);
 	}
@@ -1120,7 +1116,7 @@ export class CarouselState implements CarouselContext {
 		}
 		const away = target - this.#position;
 		const { view } = track.options;
-		if (this.#source && Math.abs(away) > 3 * view) {
+		if (this.virtual && Math.abs(away) > 3 * view) {
 			// The slides on the way are not in the page. Go near the target, and move from there.
 			this.#halt();
 			this.#snapping(false);
@@ -1172,7 +1168,7 @@ export class CarouselState implements CarouselContext {
 		const track = this.#track!;
 		this.#moving = false;
 		// The scroll range follows the slides now, while a write does not stop a movement.
-		const inMiddle = track.loops || (this.#source !== null && track.total > RANGE);
+		const inMiddle = track.loops || (this.virtual !== null && track.total > RANGE);
 		const offset = this.#position + this.#base;
 		if (inMiddle ? Math.abs(offset - RANGE / 2) > RANGE / 4 : this.#base !== 0) {
 			this.#rebase();
@@ -1230,6 +1226,7 @@ export class CarouselState implements CarouselContext {
 	/** Reads the options again after a change of a prop. */
 	refresh() {
 		if (!this.#track?.count) return;
+		if (!this.options.props.progress) this.rootStyles.set(PROGRESS, '');
 		this.#layout();
 		this.#fitHeight();
 		if (!this.#motion && !this.#moving && !this.dragging) this.#snapping(true);

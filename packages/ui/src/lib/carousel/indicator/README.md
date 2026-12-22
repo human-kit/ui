@@ -17,6 +17,8 @@ Description: The button that goes to one slide.
 
 Data attributes: `data-current`, with the ones of `Button.Root`.
 
+CSS variables: `--carousel-current`, with `progress` on the root: from `0` to `1`, how much this is the current one.
+
 ## Notes
 
 - It has no content of its own. Its name is "Go to slide 2" in the locale of the page.

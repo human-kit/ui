@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import type { ComponentProps } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import CarouselTest from './carousel-test.svelte';
@@ -28,6 +29,40 @@ describe('Carousel SSR', () => {
 			expect(tag).toContain('flex:0 0 var(--carousel-slide-size');
 		}
 		expect(attribute(slides.get('s0')!, 'data-current')).toBe('true');
+	});
+
+	it('leaves the variables that no prop gives to the CSS of the page', () => {
+		const root = render(CarouselTest, {}).body.match(/<div [^>]*data-carousel-root[^>]*>/)![0];
+		expect(root).not.toContain('--carousel-');
+	});
+
+	it('tells which edges have more slides', () => {
+		const flags = (props: ComponentProps<typeof CarouselTest>) => {
+			const root = render(CarouselTest, { props }).body.match(
+				/<div [^>]*data-carousel-root[^>]*>/
+			)![0];
+			return [...root.matchAll(/ data-(has-overflow-\w|overflow-\w-\w+)=/g)].map(
+				([, name]) => name
+			);
+		};
+		const all = ['has-overflow-x', 'overflow-x-start', 'overflow-x-end'];
+		expect(flags({ count: 5 })).toEqual(['has-overflow-x', 'overflow-x-end']);
+		expect(flags({ count: 5, defaultIndex: 4 })).toEqual(['has-overflow-x', 'overflow-x-start']);
+		expect(flags({ count: 5, loop: true })).toEqual(all);
+		expect(flags({ count: 5, slidesPerView: 5 })).toEqual([]);
+		// Without the number of slides, the controls show.
+		expect(flags({})).toEqual(['has-overflow-x', 'overflow-x-end']);
+		expect(flags({ count: 5, orientation: 'vertical' })).toEqual([
+			'has-overflow-y',
+			'overflow-y-end'
+		]);
+	});
+
+	it('gives the first progress', () => {
+		const { body } = render(CarouselTest, {
+			props: { count: 5, defaultIndex: 2, progress: true }
+		});
+		expect(body).toContain('--carousel-progress:2');
 	});
 
 	it('shows the first index with a margin, not with a script', () => {

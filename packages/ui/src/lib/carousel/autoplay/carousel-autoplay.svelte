@@ -21,7 +21,6 @@
 		pauseOnHover = true,
 		stopOnInteraction = true,
 		children,
-		style,
 		element = $bindable<HTMLButtonElement | null>(null),
 		onclick,
 		...restProps
@@ -72,6 +71,10 @@
 	$effect(() => {
 		carousel.autoplaying = rotating;
 		return () => (carousel.autoplaying = false);
+	});
+	$effect(() => {
+		carousel.autoplayInterval = interval;
+		return () => (carousel.autoplayInterval = undefined);
 	});
 
 	onMount(() => {
@@ -136,7 +139,6 @@
 	aria-label={localize(carousel.locale, isPlaying ? CAROUSEL_PAUSE : CAROUSEL_PLAY)}
 	{...restProps}
 	bind:element
-	style={`--carousel-autoplay-interval:${interval}ms${style ? `;${style}` : ''}`}
 	disabled={carousel.disabled}
 	data-carousel-autoplay="true"
 	data-playing={isPlaying || undefined}

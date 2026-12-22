@@ -14,7 +14,7 @@ Description: The scroll container of the slides. It is a tab stop, and the arrow
 | `element`      | `HTMLDivElement \| null`         | `undefined` | The element. Use `bind:element` to read it. |
 | `...restProps` | `HTMLAttributes<HTMLDivElement>` | `-`         | Other attributes go to the `<div>`.         |
 
-Data attributes: `data-orientation`, `data-dragging`, `data-disabled`, `data-focused` and `data-focus-visible`.
+Data attributes: `data-orientation`, `data-dragging`, `data-disabled`, `data-focused`, `data-focus-visible`, and the overflow attributes of `Carousel.Root`.
 
 CSS variables that you can set here: `--carousel-slides-per-view`, `--carousel-gap` and `--carousel-slide-size`.
 

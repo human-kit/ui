@@ -22,7 +22,7 @@ Description: The button that starts and stops the autoplay. Its presence turns t
 
 Data attributes: `data-playing` (the user wants the autoplay) and `data-rotating` (it runs at this moment).
 
-CSS variables: `--carousel-autoplay-interval`, for an animation of the time.
+The root also has `data-rotating`, with `--carousel-autoplay-interval` for an animation of the time.
 
 ## Notes
 

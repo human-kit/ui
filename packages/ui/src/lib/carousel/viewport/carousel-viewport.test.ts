@@ -408,6 +408,21 @@ describe('Carousel.Viewport in a slide of another carousel', () => {
 		expect(outer().scrollLeft).toBe(0);
 	});
 
+	it('takes its own layout from the CSS of its root, and none from the outer carousel', async () => {
+		const outerStyle =
+			'--carousel-slides-per-view:3;--carousel-gap:30px;--carousel-slide-size:250px';
+		const screen = await render(CarouselNestedTest, { outerStyle });
+		await atRest(inner());
+		const [first, second] = inner().querySelectorAll<HTMLElement>('[data-carousel-item]');
+		const place = () => [first.offsetWidth, second.offsetLeft - first.offsetLeft];
+		expect(place()).toEqual([200, 200]);
+		await screen.rerender({
+			outerStyle,
+			innerStyle: '--carousel-slides-per-view:2;--carousel-gap:10px'
+		});
+		await expect.poll(place).toEqual([95, 105]);
+	});
+
 	it('does not take the layout of the outer carousel', async () => {
 		render(CarouselNestedTest, { slidesPerView: 1.5, gap: 20 });
 		await atRest(inner());

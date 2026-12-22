@@ -21,6 +21,7 @@
 		'moveBy',
 		'loop',
 		'stacked',
+		'progress',
 		'slideProgress',
 		'autoHeight',
 		'mouseDrag',
@@ -46,7 +47,7 @@
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import type { CarouselRootProps } from '../types.js';
 	import { CarouselState } from './carousel-state.svelte.js';
-	import { setCarouselContext } from './context.js';
+	import { getCarouselContext, setCarouselContext } from './context.js';
 
 	/**
 	 * Carousel.Root — a set of slides, with one or more of them in view.
@@ -71,6 +72,7 @@
 	const localeStore = getLocaleContext()?.locale;
 	const locale = localeStore ? fromStore(localeStore) : undefined;
 
+	const nested = getCarouselContext() !== undefined;
 	const carousel = new CarouselState(
 		{
 			id: untrack(() => own.id) ?? generatedId,
@@ -95,33 +97,51 @@
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
 
+	const initialStyle = carousel.initialRootStyle;
+
 	class RootPart extends ElementPart {
 		override get attributes(): Record<string, unknown> {
 			const { gap, slidesPerView, style } = own;
-			// `initial` stops the values of a carousel around this one.
-			const styles =
-				`--carousel-slides-per-view:${slidesPerView ?? 'initial'};` +
-				`--carousel-gap:${typeof gap === 'number' ? `${gap}px` : (gap ?? 'initial')};` +
-				`--carousel-slide-size:initial${style ? `;${style}` : ''}`;
+			const { autoplayInterval } = carousel;
+			// Only what a prop gives: a class of the root can set the variables too. A slide takes the
+			// other two back for a carousel in it, but its own size can be a class, thus this one is here.
+			const styles = [
+				slidesPerView !== undefined && `--carousel-slides-per-view:${slidesPerView}`,
+				gap !== undefined && `--carousel-gap:${typeof gap === 'number' ? `${gap}px` : gap}`,
+				nested && '--carousel-slide-size:initial',
+				carousel.options.props.progress && initialStyle,
+				autoplayInterval !== undefined && `--carousel-autoplay-interval:${autoplayInterval}ms`,
+				style
+			];
 			return {
 				id: carousel.options.id,
 				role: own.role ?? 'region',
 				'aria-roledescription':
 					own['aria-roledescription'] ?? localize(carousel.locale, CAROUSEL_ROLE),
 				class: own.class,
-				style: styles,
+				style: styles.filter(Boolean).join(';') || undefined,
 				'data-orientation': carousel.vertical ? 'vertical' : 'horizontal',
 				'data-loop': carousel.loops || undefined,
+				...carousel.overflow,
 				'data-dragging': carousel.dragging || undefined,
+				'data-rotating': carousel.autoplaying || undefined,
 				'data-disabled': carousel.disabled || undefined,
 				'data-focus-within': focusWithin || undefined,
 				'data-focus-visible': focusVisible || undefined
 			};
 		}
+
+		override get sync(): undefined {
+			void super.sync;
+			// A new attribute takes the progress away.
+			carousel.rootStyles.restore();
+			return undefined;
+		}
 	}
-	const part = new RootPart(own, OWN_PROPS, { 'data-carousel-root': 'true' }, (node) =>
-		writeBindable(own, 'element', node)
-	);
+	const part = new RootPart(own, OWN_PROPS, { 'data-carousel-root': 'true' }, (node) => {
+		carousel.rootStyles.connect(node);
+		writeBindable(own, 'element', node);
+	});
 
 	$effect(() => {
 		const next = own.index;
