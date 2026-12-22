@@ -18,10 +18,13 @@
 		tabs = false,
 		children,
 		class: className,
-		element = $bindable(),
+		element: elementProp = $bindable(),
 		onkeydown,
 		...restProps
 	}: CarouselSlideTriggersProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const carousel = useCarouselState('Carousel.SlideTriggers');
 
@@ -94,7 +97,7 @@
 <div
 	aria-label={localize(carousel.locale, CAROUSEL_SLIDE_TRIGGERS)}
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	role={tabs ? 'tablist' : 'group'}
 	aria-orientation={tabs && carousel.vertical ? 'vertical' : undefined}
 	class={className}

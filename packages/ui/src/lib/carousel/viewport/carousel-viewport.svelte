@@ -20,12 +20,15 @@
 		class: className,
 		style,
 		tabindex = 0,
-		element = $bindable(),
+		element: elementProp = $bindable(),
 		onkeydown,
 		onfocusin,
 		onfocusout,
 		...restProps
 	}: CarouselViewportProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const carousel = useCarouselState('Carousel.Viewport');
 	const options = carousel.options.props;
@@ -136,7 +139,7 @@
 	role="group"
 	aria-label={carousel.slidesLabel}
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	tabindex={carousel.disabled ? -1 : tabindex}
 	aria-live={carousel.autoplaying ? 'off' : 'polite'}
 	class={className}
