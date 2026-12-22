@@ -18,4 +18,5 @@ export { default as Interval } from './interval/chart-interval.svelte';
 export { default as Span } from './span/chart-span.svelte';
 export { default as Candlestick } from './candlestick/chart-candlestick.svelte';
 export { default as Box } from './box/chart-box.svelte';
+export { default as Bubble } from './bubble/chart-bubble.svelte';
 export { default as Violin } from './violin/chart-violin.svelte';

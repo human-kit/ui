@@ -280,6 +280,19 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-bubble': [
+		{
+			name: 'Bubble',
+			type: 'ChartBubbleProps',
+			file: 'bubble/chart-bubble.svelte',
+			description: 'A mark for dots with a size. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `bubble`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				...POINT
+			]
+		}
+	],
 	'chart-rule': [
 		{
 			name: 'Rule',
