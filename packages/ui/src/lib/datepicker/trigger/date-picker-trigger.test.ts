@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DatePickerTest from '../root/date-picker-test.svelte';
+import IconTriggers from './date-picker-trigger-icon-test.svelte';
 
 describe('DatePicker.Trigger', () => {
 	afterEach(() => {
@@ -108,5 +109,36 @@ describe('DatePicker.Trigger', () => {
 		} finally {
 			window.removeEventListener('error', onError);
 		}
+	});
+});
+
+describe('Trigger names of the pickers', () => {
+	const name = (id: string) =>
+		document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.getAttribute('aria-label');
+
+	it('names an icon-only trigger in the locale of the picker', async () => {
+		render(IconTriggers, { locale: 'es-ES' });
+		await expect.poll(() => name('date')).toBe('Elegir fecha');
+		expect(name('range')).toBe('Elegir fecha');
+		expect(name('time')).toBe('Elegir hora');
+	});
+
+	it('names an icon-only trigger in English with no locale of its own', async () => {
+		render(IconTriggers);
+		await expect.poll(() => name('date')).toBe('Choose date');
+		expect(name('time')).toBe('Choose time');
+	});
+
+	it('keeps the name that the consumer gives', async () => {
+		render(IconTriggers, { label: 'Pick a day' });
+		await expect.poll(() => name('date')).toBe('Pick a day');
+		expect(name('range')).toBe('Pick a day');
+		expect(name('time')).toBe('Pick a day');
+	});
+
+	it('leaves a trigger that has text with its text as the name', async () => {
+		const screen = render(DatePickerTest);
+		const trigger = screen.getByRole('button', { name: 'Open calendar' }).element();
+		expect(trigger.hasAttribute('aria-label')).toBe(false);
 	});
 });
