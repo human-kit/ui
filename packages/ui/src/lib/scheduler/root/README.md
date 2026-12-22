@@ -33,9 +33,43 @@ Description: The dates, the events and the changes of the scheduler. The views g
 | `onDateChange`     | `(date) => void`                         | `undefined`               | Called when the date changes.                            |
 | `onViewChange`     | `(view) => void`                         | `undefined`               | Called when the component changes the view.              |
 | `onRangeChange`    | `(range) => void`                        | `undefined`               | Called with the dates on the screen.                     |
+| `classes`          | `SchedulerClasses`                       | `undefined`               | The class names of the elements in each view.            |
 | `event`            | `Snippet<[SchedulerItem]>`               | `a plain event`           | The look of an event.                                    |
 | `class`            | `string`                                 | `undefined`               | The CSS class names.                                     |
 | `element`          | `HTMLDivElement \| null`                 | `null`                    | A bindable reference to the element.                     |
 | `...restProps`     | `HTML attributes`                        | `-`                       | The other attributes go to the div element.              |
 
 It shows `data-scheduler-root`, `data-view`, `data-readonly` and `data-dragging` (`create`, `move` or `resize`).
+
+`classes` has these keys:
+
+| Key              | Element                                                               |
+| ---------------- | --------------------------------------------------------------------- |
+| `event`          | Each event, together with the class of `Scheduler.Event`.             |
+| `title`          | The title in an event without your own content.                       |
+| `time`           | The time in an event without your own content.                        |
+| `resizeHandle`   | The two edges that resize an event.                                   |
+| `header`         | The box that stays at the top of the time grid. Give it a background. |
+| `columnHeader`   | The header of a column of the time grid.                              |
+| `resourceHeader` | The header of a resource.                                             |
+| `allDayRow`      | The row of the events that take full days.                            |
+| `allDayCell`     | One day of that row.                                                  |
+| `allDayLabel`    | The label of that row.                                                |
+| `axis`           | The column of the hours. It stays at the side.                        |
+| `timeLabel`      | The label of an hour.                                                 |
+| `slot`           | A line of the time grid, across all of the columns.                   |
+| `column`         | A column of the time grid.                                            |
+| `range`          | A range of `ranges`.                                                  |
+| `clockChange`    | The hour that goes or comes back when the clock changes.              |
+| `now`            | The line of the current time.                                         |
+| `nowLabel`       | The label of the current time, with `nowLabel` of the time grid.      |
+| `hover`          | The empty slot under the pointer, with `onCreate`.                    |
+| `selection`      | The empty time that the user selects.                                 |
+| `weekdays`       | The row of the names of the days in the month view.                   |
+| `weekday`        | The name of a day of the week.                                        |
+| `week`           | The row of a week in the month view.                                  |
+| `day`            | A day of the month view.                                              |
+| `dayLabel`       | The number of a day.                                                  |
+| `more`           | The button for the events that do not fit.                            |
+| `agendaDay`      | A day of the agenda.                                                  |
+| `agendaHeader`   | The header of a day of the agenda.                                    |

@@ -118,6 +118,66 @@ export type SchedulerColumn<R extends SchedulerResource = SchedulerResource> = {
 	today: boolean;
 };
 
+/** The class names of the elements that the scheduler makes, one key for each. */
+export type SchedulerClasses = {
+	/** Each event, together with the class of `Scheduler.Event`. */
+	event?: string;
+	/** The title in an event without your own content. */
+	title?: string;
+	/** The time in an event without your own content. */
+	time?: string;
+	/** The two edges that resize an event. */
+	resizeHandle?: string;
+	/** The box that stays at the top of the time grid. Give it a background. */
+	header?: string;
+	/** The header of a column of the time grid. */
+	columnHeader?: string;
+	/** The header of a resource. */
+	resourceHeader?: string;
+	/** The row of the events that take full days. */
+	allDayRow?: string;
+	/** One day of that row. */
+	allDayCell?: string;
+	/** The label of that row. */
+	allDayLabel?: string;
+	/** The column of the hours. It stays at the side. */
+	axis?: string;
+	/** The label of an hour. */
+	timeLabel?: string;
+	/** A line of the time grid, across all of the columns. */
+	slot?: string;
+	/** A column of the time grid. */
+	column?: string;
+	/** A range of `ranges`. */
+	range?: string;
+	/** The hour that goes or comes back when the clock changes. */
+	clockChange?: string;
+	/** The line of the current time. */
+	now?: string;
+	/** The label of the current time, with `nowLabel` of the time grid. */
+	nowLabel?: string;
+	/** The empty slot under the pointer, with `onCreate`. */
+	hover?: string;
+	/** The empty time that the user selects. */
+	selection?: string;
+	/** The row of the names of the days in the month view. */
+	weekdays?: string;
+	/** The name of a day of the week. */
+	weekday?: string;
+	/** The row of a week in the month view. */
+	week?: string;
+	/** A day of the month view. */
+	day?: string;
+	/** The number of a day. */
+	dayLabel?: string;
+	/** The button for the events that do not fit. */
+	more?: string;
+	/** A day of the agenda. */
+	agendaDay?: string;
+	/** The header of a day of the agenda. */
+	agendaHeader?: string;
+};
+
 export type SchedulerRootProps<
 	T extends SchedulerEvent = SchedulerEvent,
 	R extends SchedulerResource = SchedulerResource
@@ -211,6 +271,11 @@ export type SchedulerRootProps<
 	 * @default false
 	 */
 	readonly?: boolean;
+	/**
+	 * The class names of the elements in each view, one key for each. A change of one key changes only
+	 * its elements.
+	 */
+	classes?: SchedulerClasses;
 	/** The look of an event, in each view. Put one `Scheduler.Event` in it. */
 	event?: Snippet<[SchedulerItem<T>]>;
 	/** The heading, the buttons and the views, with your own markup around them. */
@@ -272,26 +337,11 @@ export type SchedulerTimeGridProps<R extends SchedulerResource = SchedulerResour
 	 * @default '08:00'
 	 */
 	scrollTime?: string;
-	/** The class names of the box that stays at the top. Give it a background. */
-	headerClass?: string;
-	/** The class names of the header of a column. */
-	columnHeaderClass?: string;
-	/** The class names of the header of a resource. */
-	resourceHeaderClass?: string;
-	/** The class names of a day of the all-day row. */
-	allDayClass?: string;
-	/** The class names of the label of an hour. */
-	timeLabelClass?: string;
-	/** The class names of a line of the grid, across all of the columns. */
-	slotClass?: string;
-	/** The class names of a column. */
-	columnClass?: string;
-	/** The class names of a range of `ranges`. */
-	rangeClass?: string;
-	/** The class names of the line of the current time. */
-	nowClass?: string;
-	/** The class names of the empty time that the user selects. */
-	selectionClass?: string;
+	/**
+	 * Shows the current time on the column of the hours. Give a snippet for your own content.
+	 * @default false
+	 */
+	nowLabel?: boolean | Snippet<[string]>;
 };
 
 export type SchedulerMonthGridProps = ViewProps & {
@@ -304,16 +354,6 @@ export type SchedulerMonthGridProps = ViewProps & {
 	dayLabel?: Snippet<[{ date: CalendarDateValue; label: string; today: boolean }]>;
 	/** The content of the "more" button. */
 	more?: Snippet<[number]>;
-	/** The class names of a day of the week. */
-	weekdayClass?: string;
-	/** The class names of a day. */
-	dayClass?: string;
-	/** The class names of the number of a day. */
-	dayLabelClass?: string;
-	/** The class names of the "more" button. */
-	moreClass?: string;
-	/** The class names of the days that the user selects. */
-	selectionClass?: string;
 };
 
 export type SchedulerAgendaProps = ViewProps & {
@@ -321,8 +361,4 @@ export type SchedulerAgendaProps = ViewProps & {
 	empty?: Snippet;
 	/** The content of the header of a day. */
 	dayHeader?: Snippet<[{ date: CalendarDateValue; label: string; today: boolean }]>;
-	/** The class names of a day. */
-	dayClass?: string;
-	/** The class names of the header of a day. */
-	dayHeaderClass?: string;
 };

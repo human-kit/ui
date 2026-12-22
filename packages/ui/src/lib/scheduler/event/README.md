@@ -14,4 +14,4 @@ Description: One event. Put it in the `event` snippet of the root.
 | `class`        | `string`          | `undefined`              | The CSS class names.                        |
 | `...restProps` | `HTML attributes` | `-`                      | The other attributes go to the div element. |
 
-It shows `data-view`, `data-bar`, `data-editable`, `data-disabled`, `data-dragging`, `data-preview`, `data-invalid`, `data-pending`, `data-continues-before`, `data-continues-after`, `data-focused` and `data-focus-visible`.
+It shows `data-view`, `data-bar`, `data-editable`, `data-disabled`, `data-dragging`, `data-preview`, `data-invalid`, `data-pending`, `data-dropped`, `data-continues-before`, `data-continues-after`, `data-focused` and `data-focus-visible`.

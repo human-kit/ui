@@ -26,4 +26,12 @@ describe('Scheduler.MonthGrid', () => {
 		document.querySelector<HTMLElement>('[data-scheduler-day-label="2026-03-20"]')!.click();
 		await expect.poll(() => get('heading').textContent?.trim()).toBe('Friday, March 20, 2026');
 	});
+
+	it('gives your classes to its elements', () => {
+		const keys = ['weekdays', 'weekday', 'week', 'day', 'dayLabel'];
+		const classes = Object.fromEntries(keys.map((key) => [key, `my-${key}`]));
+		show({ view: 'month', date: '2026-02-10', classes });
+		const counts = keys.map((key) => document.querySelectorAll(`.my-${key}`).length);
+		expect(counts).toEqual([1, 7, 5, 35, 35]);
+	});
 });

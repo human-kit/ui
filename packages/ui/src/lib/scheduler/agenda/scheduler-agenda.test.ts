@@ -27,4 +27,11 @@ describe('Scheduler.Agenda', () => {
 		show({ view: 'agenda', events, agendaDays: 5 });
 		await expect.poll(() => get('agenda').textContent?.trim()).toBe('No events');
 	});
+
+	it('gives your classes to its elements', async () => {
+		const events = [{ id: 1, start: '2026-03-12', end: '2026-03-13' }];
+		show({ view: 'agenda', events, classes: { agendaDay: 'my-day', agendaHeader: 'my-header' } });
+		await expect.poll(() => document.querySelectorAll('.my-day').length).toBe(2);
+		expect(document.querySelectorAll('.my-day > .my-header')).toHaveLength(2);
+	});
 });

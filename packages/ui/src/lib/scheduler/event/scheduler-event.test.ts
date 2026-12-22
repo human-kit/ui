@@ -30,4 +30,18 @@ describe('Scheduler.Event', () => {
 		const edges = node().querySelectorAll<HTMLElement>('[data-scheduler-resize]');
 		expect(Array.from(edges, (edge) => edge.dataset.schedulerResize)).toEqual(['end']);
 	});
+
+	it('takes the classes of the root, with its own class', async () => {
+		const classes = { event: 'my-event', title: 'my-title', time: 'my-time', resizeHandle: 'edge' };
+		const screen = show({ events: [event], classes });
+		await expect.poll(node).not.toBeNull();
+		expect(node().className).toBe('my-event');
+		expect(node().querySelector('.my-title')?.textContent).toBe('Talk');
+		expect(node().querySelector('.my-time')?.textContent).toMatch(/^9:00/);
+		expect(node().querySelectorAll('.edge')).toHaveLength(2);
+		screen.unmount();
+		show({ events: [event], classes, custom: true });
+		await expect.poll(node).not.toBeNull();
+		expect(node().className).toBe('my-event custom');
+	});
 });

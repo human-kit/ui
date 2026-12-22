@@ -129,7 +129,46 @@ The language of the dates and of the texts is the locale of `LocaleProvider`.
 
 ## Styling
 
-Each part is plain. The views take a class for each element in them, and you can also use the data attributes. These CSS variables set the sizes:
+Each part is plain. The root takes `classes`, an object with one key for each element that the scheduler makes. You can also use the data attributes.
+
+```svelte
+<Scheduler.Root classes={{ header: 'bg-white', slot: 'border-t', now: 'h-0.5 bg-red-500' }}>
+```
+
+| Key | Element |
+| --- | --- |
+| `event` | Each event, together with the class of `Scheduler.Event`. |
+| `title` | The title in an event without your own content. |
+| `time` | The time in an event without your own content. |
+| `resizeHandle` | The two edges that resize an event. |
+| `header` | The box that stays at the top of the time grid. Give it a background. |
+| `columnHeader` | The header of a column of the time grid. |
+| `resourceHeader` | The header of a resource. |
+| `allDayRow` | The row of the events that take full days. |
+| `allDayCell` | One day of that row. |
+| `allDayLabel` | The label of that row. |
+| `axis` | The column of the hours. It stays at the side. |
+| `timeLabel` | The label of an hour. |
+| `slot` | A line of the time grid, across all of the columns. |
+| `column` | A column of the time grid. |
+| `range` | A range of `ranges`. |
+| `clockChange` | The hour that goes or comes back when the clock changes. |
+| `now` | The line of the current time. |
+| `nowLabel` | The label of the current time, with `nowLabel` of the time grid. |
+| `hover` | The empty slot under the pointer, with `onCreate`. |
+| `selection` | The empty time that the user selects. |
+| `weekdays` | The row of the names of the days in the month view. |
+| `weekday` | The name of a day of the week. |
+| `week` | The row of a week in the month view. |
+| `day` | A day of the month view. |
+| `dayLabel` | The number of a day. |
+| `more` | The button for the events that do not fit. |
+| `agendaDay` | A day of the agenda. |
+| `agendaHeader` | The header of a day of the agenda. |
+
+A change of one key changes only its elements. `event` joins the class of `Scheduler.Event`.
+
+These CSS variables set the sizes:
 
 | Variable                       | Default    | Size                                                          |
 | ------------------------------ | ---------- | ------------------------------------------------------------- |
@@ -140,6 +179,26 @@ Each part is plain. The views take a class for each element in them, and you can
 | `--scheduler-day-label-height` | `2rem`     | The room for the number of a day in the month view.           |
 | `--scheduler-event-gap`        | `1px`      | The space between two events.                                 |
 | `--scheduler-resize-size`      | `0.375rem` | The size of the edge that resizes an event. An event across days uses `0.5rem`.                   |
+
+The time grid sets `--scheduler-header-height`: the height of the box that stays at the top. Use it for a line or a shadow below that box.
+
+### The empty time under the pointer
+
+With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is the slot that a click creates. In the month view and in the all-day row, use the `:hover` style of `day` and `allDayCell`.
+
+### The current time
+
+Give `nowLabel` to the time grid to show the current time on the column of the hours. It is in the zone of the scheduler and in the language of the page. Give a snippet for your own content.
+
+### The animation of a drop
+
+An event that the user drops at a new place gets `data-dropped`. It keeps the attribute until its CSS animations end, thus you need no timer.
+
+```css
+[data-scheduler-event][data-dropped] {
+	animation: land 200ms ease-out;
+}
+```
 
 ## Usage guidelines
 

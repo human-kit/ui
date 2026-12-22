@@ -47,6 +47,8 @@
 - A drop on a blocked range, or where `canChange` gives `false`, does nothing.
 - `onEventChange` can return `false` or a promise. The event goes back when the change is refused.
 - The user can select empty time only with `onCreate`.
+- `classes` of the root has one key for each element that the scheduler makes. A change of one key changes only its elements.
+- An event that the user drops at a new place shows `data-dropped` until its animations end.
 - Only the events of the dates on the screen are in the document.
 
 ## Accessibility
@@ -58,10 +60,10 @@
 
 ## API reference
 
-- `Scheduler.Root` data: `events` (bindable), `controlledEvents`, `resources`, `ranges`, `readonly`, `event`, `element` (bindable)
+- `Scheduler.Root` data: `events` (bindable), `controlledEvents`, `resources`, `ranges`, `readonly`, `event`, `classes`, `element` (bindable)
 - `Scheduler.Root` dates: `date` (bindable), `view` (bindable), `timeZone`, `days`, `agendaDays`, `firstDayOfWeek`, `hiddenWeekdays`, `dayStart`, `dayEnd`, `slotMinutes`, `snapMinutes`
 - `Scheduler.Root` callbacks: `canChange`, `onEventChange`, `onCreate`, `onEventPress`, `onMorePress`, `onDateChange`, `onViewChange`, `onRangeChange`
-- `Scheduler.TimeGrid`: `hideAllDay`, `scrollTime`, `columnHeader`, `resourceHeader`, `timeLabel`, `allDayLabel`, and a class for each element
-- `Scheduler.MonthGrid`: `maxEvents`, `dayLabel`, `more`, and a class for each element
-- `Scheduler.Agenda`: `empty`, `dayHeader`, `dayClass`, `dayHeaderClass`
+- `Scheduler.TimeGrid`: `hideAllDay`, `scrollTime`, `columnHeader`, `resourceHeader`, `timeLabel`, `allDayLabel`, `nowLabel`
+- `Scheduler.MonthGrid`: `maxEvents`, `dayLabel`, `more`
+- `Scheduler.Agenda`: `empty`, `dayHeader`
 - `Scheduler.Event`: `item`
