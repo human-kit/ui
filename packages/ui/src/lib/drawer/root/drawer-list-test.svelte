@@ -17,6 +17,7 @@
 			<Drawer.Title>Rows</Drawer.Title>
 			<ul
 				data-testid="rows"
+				tabindex="0"
 				style="margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto;"
 			>
 				{#each Array.from({ length: 30 }, (_, index) => index) as row (row)}
