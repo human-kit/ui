@@ -14,6 +14,7 @@ type RadioRegistration = {
 };
 
 export type CreateRadioGroupContextOptions = {
+	id?: string;
 	initialValue?: RadioGroupValue | null;
 	name?: string;
 	form?: string;
@@ -25,6 +26,8 @@ export type CreateRadioGroupContextOptions = {
 };
 
 export type RadioGroupContext = {
+	/** The id of the group element. */
+	id?: string;
 	name: string | undefined;
 	form: string | undefined;
 	isDisabled: boolean;
@@ -349,6 +352,7 @@ export function createRadioGroupContext(
 		get isRequired() {
 			return isRequired;
 		},
+		id: options.id,
 		get labelledBy() {
 			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
 		},

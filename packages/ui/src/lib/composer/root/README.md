@@ -29,11 +29,14 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `children`            | `Snippet<[ComposerContext]>`                  | `undefined`     | The parts. The snippet gets the context.                                  |
 | `...restProps`        | `HTMLAttributes<HTMLDivElement>`              | `-`             | Other attributes of the element.                                          |
 
-Data attributes: `data-disabled`, `data-readonly`, `data-empty`, `data-focused`, `data-uploading`, `data-limit-reached`.
+Data attributes: `data-disabled`, `data-readonly`, `data-empty`, `data-focused`, `data-uploading`, `data-failed`, `data-limit-reached`.
 
 ### Context utilities
 
 - `getComposerContext()` returns the `ComposerContext` of the nearest root.
-- The context has `state`, `view`, `value`, `text`, `isEmpty`, `characterCount`, `remaining`, `link` and `attachments`.
+- The context has `state`, `view`, `value`, `text`, `isEmpty`, `characterCount`, `remaining`, `link`, `attachments`, `uploading` and `failed`.
+- `isEmpty` is `true` when there is no text but spaces, no chip, no image and no attachment.
+- `submit` returns `false` and calls nothing while an attachment uploads (`uploading`) or has failed (`failed`). A retry or a remove lets the message go.
+- A file that falls on the root, outside the editor, is taken as a file that falls on the editor. A root that cannot take files keeps the browser from opening them.
 - Its methods are `run`, `can`, `isActive`, `setLink`, `removeLink`, `insertImage`, `insertText`, `replaceRange`, `focus`, `clear` and `submit`.
 - For files, it has `uploadFiles`, `removeAttachment`, `retryAttachment` and `openFilePicker`.

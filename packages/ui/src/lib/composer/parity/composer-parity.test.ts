@@ -1008,6 +1008,35 @@ describe('the composer', () => {
 		}
 	});
 	same({
+		name: 'blank documents, bare domains and what stops a send',
+		value: doc(p('   '), p(br), p()),
+		options: {
+			onSubmit: () => {},
+			upload: (file: File) =>
+				file.name === 'bad.png' ? Promise.reject(new Error('no')) : new Promise<string>(() => {})
+		},
+		run: async (h) => {
+			h.focus();
+			const c = h.composer;
+			h.snapshot('blank', [c.isEmpty, c.submit()]);
+			c.clear();
+			h.snapshot('cleared', [c.isEmpty, c.submit()]);
+			c.replaceRange(1, 1, mention('Ada'));
+			h.snapshot('a chip is content', [c.isEmpty, c.submit()]);
+			c.insertText('docs');
+			h.key('a', mod);
+			for (const href of ['example.com/a', 'readme.md', '/a', 'javascript:alert(1)//example.com'])
+				h.snapshot(href, [c.setLink(href), c.link.href]);
+			c.clear();
+			c.uploadFiles([new File(['x'], 'slow.png', { type: 'image/png' })]);
+			h.snapshot('an upload runs', [c.isEmpty, c.uploading, c.failed, c.submit()]);
+			c.removeAttachment(c.attachments[0].id);
+			c.uploadFiles([new File(['x'], 'bad.png', { type: 'image/png' })]);
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			h.snapshot('an upload failed', [c.isEmpty, c.uploading, c.failed, c.submit()]);
+		}
+	});
+	same({
 		name: 'a chip with its own content',
 		value: doc(p('a ', mention('Ada'), ' b ', mention('Bob')), p(mention('Eve'))),
 		options: { chips: true },

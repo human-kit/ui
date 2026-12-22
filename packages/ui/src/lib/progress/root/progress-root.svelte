@@ -59,6 +59,7 @@
 		// The parts whose elements are in the page; `#partsChanged` tells the template effect.
 		readonly #parts = new Set<ElementPart>();
 		#partsChanged = $state(0);
+		#connected = false;
 
 		constructor(
 			props: RootProps,
@@ -71,6 +72,13 @@
 			this.#locale = locale && followLocale(locale);
 		}
 
+		override connect(element: Element | null, from?: Element) {
+			// The id that the server gave can have no label. The first sync writes the right one.
+			if (!this.#connected) element?.removeAttribute('aria-labelledby');
+			this.#connected = true;
+			super.connect(element, from);
+		}
+
 		override get templateAttributes() {
 			return TEMPLATE;
 		}
@@ -78,7 +86,9 @@
 		override get attributes() {
 			const attributes = super.attributes;
 			attributes.id = this.id;
-			attributes['aria-labelledby'] = this.labelledBy;
+			// The server writes the root before its label: it gives the id that the first label takes.
+			attributes['aria-labelledby'] =
+				this.labelledBy ?? (browser || this.props['aria-label'] ? undefined : `${this.id}-label`);
 			attributes['aria-valuemin'] = this.min;
 			attributes['aria-valuemax'] = this.max;
 			attributes['aria-valuenow'] = this.value ?? undefined;
