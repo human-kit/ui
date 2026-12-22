@@ -345,6 +345,45 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-treemap': [
+		{
+			name: 'Treemap',
+			type: 'ChartTreemapProps',
+			file: 'treemap/chart-treemap.svelte',
+			description: 'A mark for a hierarchy, with tiles in tiles. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `treemap`.'],
+				[
+					'data-category',
+					'On each node and each label. The value is the name of its top level node.'
+				],
+				['data-depth', 'On each node and each label. The top level has the depth 0.'],
+				['data-tile-labels', 'On the group of the labels.'],
+				['data-tile-label', 'On each label. The value is `parent` or `leaf`.'],
+				...POINT
+			]
+		}
+	],
+	'chart-sunburst': [
+		{
+			name: 'Sunburst',
+			type: 'ChartSunburstProps',
+			file: 'sunburst/chart-sunburst.svelte',
+			description:
+				'A mark for a hierarchy, with one ring per level. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `sunburst`.'],
+				[
+					'data-category',
+					'On each node and each label. The value is the name of its top level node.'
+				],
+				['data-depth', 'On each node and each label. The top level has the depth 0.'],
+				['data-slice-labels', 'On the group of the labels.'],
+				['data-slice-label', 'On each label.'],
+				...POINT
+			]
+		}
+	],
 	'chart-rule': [
 		{
 			name: 'Rule',

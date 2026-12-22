@@ -110,6 +110,8 @@ export const nav: NavGroup[] = [
 			{ slug: 'chart-radar', title: 'Radar' },
 			{ slug: 'chart-radial-bar', title: 'RadialBar' },
 			{ slug: 'chart-funnel', title: 'Funnel' },
+			{ slug: 'chart-treemap', title: 'Treemap' },
+			{ slug: 'chart-sunburst', title: 'Sunburst' },
 			{ slug: 'chart-rule', title: 'Rule' },
 			{ slug: 'chart-axis-and-grid', title: 'Axis and Grid' },
 			{ slug: 'chart-legend', title: 'Legend' },
