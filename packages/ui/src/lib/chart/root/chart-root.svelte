@@ -269,14 +269,12 @@
 	): Scale {
 		const type = options?.type ?? scaleLinear;
 		const given = options?.domain;
-		let domain: [number, number] = given
+		// Not `Math.min(...values)`: a function cannot take the values of a very long line.
+		const all = values.length ? values : [0, 1];
+		const start = (options?.zero ?? fromZero) ? 0 : all[0];
+		const domain: [number, number] = given
 			? [+given[0], +given[1]]
-			: values.length
-				? [Math.min(...values), Math.max(...values)]
-				: [0, 1];
-		if (!given && (options?.zero ?? fromZero)) {
-			domain = [Math.min(domain[0], 0), Math.max(domain[1], 0)];
-		}
+			: [all.reduce((a, b) => Math.min(a, b), start), all.reduce((a, b) => Math.max(a, b), start)];
 		const settings = { categories, padding: options?.padding };
 		const scale = type(domain, range, settings);
 		return (options?.nice ?? fromZero) ? type(scale.nice(count), range, settings) : scale;
