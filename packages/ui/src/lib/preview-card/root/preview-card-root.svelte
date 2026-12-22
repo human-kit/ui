@@ -56,10 +56,12 @@
 		delay = 600,
 		closeDelay = 300,
 		disabled = false,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: PreviewCardRootProps = $props();
 
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
 	let ownOpen = $state(untrack(() => defaultOpen));
 
 	const card = setPreviewCardContext(
@@ -68,8 +70,8 @@
 			{
 				getOpen: () => open ?? ownOpen,
 				setOpen: (next) => (ownOpen = open = next),
-				getTrigger: () => triggerRef,
-				setTrigger: (trigger) => (triggerRef = trigger),
+				getTrigger: () => (triggerRef === undefined ? ownTrigger : triggerRef),
+				setTrigger: (trigger) => (ownTrigger = triggerRef = trigger),
 				onOpenChange: (next, details) => onOpenChange?.(next, details),
 				getDelay: () => delay,
 				getCloseDelay: () => closeDelay,

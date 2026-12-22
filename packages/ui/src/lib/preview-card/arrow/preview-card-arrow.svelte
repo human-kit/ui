@@ -20,9 +20,12 @@
 		children,
 		class: className,
 		style,
-		element = $bindable<HTMLSpanElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: PreviewCardArrowProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLSpanElement | null>(null);
 
 	const card = usePreviewCardContext('PreviewCard.Arrow');
 
@@ -34,7 +37,7 @@
 
 <span
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	class={className}
 	{style}
 	style:position="absolute"

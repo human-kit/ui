@@ -46,13 +46,16 @@
 		children,
 		class: className,
 		style,
-		element = $bindable<HTMLDivElement | null>(null),
+		element: elementProp = $bindable(),
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		onfocusin: onFocusInExternal,
 		onfocusout: onFocusOutExternal,
 		...restProps
 	}: PreviewCardContentProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const card = usePreviewCardContext('PreviewCard.Content');
 
@@ -89,7 +92,7 @@
 			role="group"
 			aria-labelledby={card.item?.id}
 			{...restProps}
-			bind:this={element}
+			bind:this={() => element, (node) => (elementProp = element = node)}
 			id={card.contentId}
 			class={className}
 			inert={!card.isOpen}

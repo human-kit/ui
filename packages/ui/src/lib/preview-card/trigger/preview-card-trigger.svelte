@@ -26,10 +26,13 @@
 		children,
 		class: className,
 		id = generatedId,
-		element = $bindable<HTMLAnchorElement | null>(null),
+		element: elementProp = $bindable(),
 		onclick: onClickExternal,
 		...restProps
 	}: PreviewCardTriggerProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLAnchorElement | null>(null);
 
 	const card = usePreviewCardContext('PreviewCard.Trigger');
 	const isShown = $derived(card.isOpen && card.trigger === element);
@@ -62,7 +65,7 @@
 
 <a
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	{id}
 	class={className}
 	aria-details={isShown ? card.contentId : undefined}
