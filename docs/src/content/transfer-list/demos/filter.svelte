@@ -54,13 +54,13 @@
 <TransferList.Root
 	items={people}
 	bind:value
-	class="grid w-full grid-cols-[1fr_auto_1fr] items-start gap-4"
+	class="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4"
 >
 	<div>
 		<input
 			class={inputClass}
 			type="search"
-			placeholder="Filter available…"
+			placeholder="Filter…"
 			aria-label="Filter available people"
 			bind:value={availableQuery}
 		/>
@@ -82,7 +82,7 @@
 		<input
 			class={inputClass}
 			type="search"
-			placeholder="Filter selected…"
+			placeholder="Filter…"
 			aria-label="Filter selected people"
 			bind:value={selectedQuery}
 		/>
