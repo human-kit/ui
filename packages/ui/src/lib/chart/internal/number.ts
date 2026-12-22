@@ -37,7 +37,9 @@ export function numberFormat(
 		let [whole, fraction = ''] = digits.split('.');
 		// Not for an exponent or a number that is not finite. And not for a 5 as the last digit, in
 		// the first place to drop: only there `toFixed` and `Intl` can differ.
-		if (/[^\d.]/.test(digits) || fraction.slice(max) === '5') return slow(value);
+		if (!isFinite(+digits) || digits.includes('e') || fraction.slice(max) === '5') {
+			return slow(value);
+		}
 		if (fraction.length > max) {
 			// A number has no zeros at the end, and one with a fraction is too small for an exponent.
 			[whole, fraction = ''] = `${+(+digits).toFixed(max)}`.split('.');

@@ -73,8 +73,8 @@
 	);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
-	// Svelte makes the ids "c1", "c2" in the browser. An id from a server has an "s".
-	const client = /^c\d+$/.test(generatedId);
+	// Svelte makes the ids "c1", "c2" in the browser. An id from a server always has an "s".
+	const client = !generatedId.includes('s');
 
 	/**
 	 * A map that the parts of the chart add to. A read of `all` depends on each entry: the parts
