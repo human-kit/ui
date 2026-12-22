@@ -21,6 +21,7 @@ type ComponentFloating =
 	| 'select'
 	| 'menu'
 	| 'menu-checkable'
+	| 'navigation-menu'
 	| 'popover'
 	| 'bare-popover'
 	| 'bare-portal'
@@ -37,6 +38,7 @@ const FLOATING: Floating[] = [
 	'select',
 	'menu',
 	'menu-checkable',
+	'navigation-menu',
 	'popover',
 	'bare-popover',
 	'bare-portal',
@@ -70,6 +72,12 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		surface: '[role="menu"]',
 		pick: '[role="menuitemcheckbox"]',
 		picked: 'grid:true'
+	},
+	'navigation-menu': {
+		// The closed panel stays in the page, thus the state tells which one is open.
+		surface: '[data-navigation-menu-content][data-state="open"]',
+		pick: '[data-navigation-menu-content][data-state="open"] a',
+		picked: 'navigation-link'
 	},
 	popover: {
 		surface: '[aria-label="Details"]',
