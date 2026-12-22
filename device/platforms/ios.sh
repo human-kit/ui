@@ -1,6 +1,10 @@
 #!/bin/bash
 # usage: ios.sh <scenario file>. Starts an iPhone simulator of iOS $VERSION and runs the file on it.
 mkdir -p out
+step() { echo "$(date +%H:%M:%S) $1"; }
+step 'install Appium'
+( npm install -g appium@3; appium driver install xcuitest ) > out/npm.log 2>&1 &
+INSTALL=$!
 IOS="$VERSION"; export IOS
 xcodebuild -version | tee out/versions.txt
 UDID=$(xcrun simctl list devices available -j | node -e '
@@ -8,7 +12,9 @@ const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d)
 const p=d[k].find(x=>/^iPhone 1[67]$/.test(x.name))??d[k][0];console.error(k,p.name);console.log(p.udid)' 2>> out/versions.txt)
 cat out/versions.txt
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+step 'boot'
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -2
+step 'booted'
 prefs() { xcrun simctl spawn "$UDID" defaults write "$@"; }
 prefs com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 prefs com.apple.Preferences DidShowContinuousPathIntroduction -bool true
@@ -18,7 +24,12 @@ prefs -g AppleKeyboards -array 'en_US@sw=QWERTY;hw=Automatic' 'ja_JP-Romaji@sw=Q
 xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -1
 prefs -g AppleKeyboardsExpanded -int 1
 open -a Simulator --args -CurrentDeviceUDID "$UDID"
-npm install -g appium@3 > out/npm.log 2>&1; appium driver install xcuitest >> out/npm.log 2>&1; tail -3 out/npm.log
+step 'booted with the keyboards'
+wait $INSTALL; tail -3 out/npm.log
 appium --address 127.0.0.1 --port 4723 --log-level info > out/appium.log 2>&1 &
-sleep 8
+for _ in $(seq 90); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
+step 'Appium is ready'
 UDID="$UDID" node device/run.mjs ios "$1"
+code=$?
+step 'end'
+exit $code
