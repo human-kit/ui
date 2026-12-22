@@ -33,6 +33,8 @@ export type DrawerContext = {
 
 	/** ids of the `Drawer.Title` parts, for `aria-labelledby`. */
 	readonly labelledBy: string | undefined;
+	/** The id that the first `Drawer.Title` takes: the server gives it to the content before. */
+	readonly titleId: string;
 	/** ids of the `Drawer.Description` parts, for `aria-describedby`. */
 	readonly describedBy: string | undefined;
 	/** Registers a label id; the returned function unregisters it. */

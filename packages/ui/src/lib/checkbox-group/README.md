@@ -73,9 +73,10 @@ required state, and it reports the counts a parent "select all" checkbox needs.
   `aria-labelledby` that the caller gives stands, thus an element of your own wins.
 - `CheckboxGroup.Label` renders a span, and not a `<label>`: a `<label>` names one control, thus it
   cannot name a set.
-- The id reaches the group through the context. The server cannot do that: the group tag is
-  already written when the label registers. Thus `aria-labelledby` appears at hydration. Give
-  `aria-label` as well when the name must be there on the first paint.
+- The id reaches the group through the context. The server writes the group tag before the label
+  registers. Thus it writes the id that the first label takes: the id of the group, and `-label`.
+  A label with an `id` of its own gives the name at hydration. Give `aria-labelledby` on the root
+  when that name must be there on the first paint.
 - Every checkbox keeps its own tab stop, and `Space` toggles the focused one. The group adds no
   arrow-key navigation. This matches the APG, React Aria and Base UI: React Aria gives each
   checkbox of a group `tabindex="0"`, measured on its own live example. Arrow keys and one tab

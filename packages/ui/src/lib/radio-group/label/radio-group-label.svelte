@@ -25,23 +25,35 @@
 			group: RadioGroupContext
 		) {
 			super(props, OWN_PROPS);
-			this.generatedId = generatedId;
 			this.group = group;
+			// The first label takes the id that the server gave to the group (see `RadioGroup.Root`).
+			// It registers at setup: a second label then sees that.
+			const isFirst = untrack(() => !!group.id && !group.labelledBy);
+			this.generatedId = isFirst ? `${group.id}-label` : generatedId;
+			untrack(() => this.#register());
+		}
+
+		get #id() {
+			return (this.props.id as string | undefined) ?? this.generatedId;
 		}
 
 		attributes(): Attributes {
-			return { id: (this.props.id as string | undefined) ?? this.generatedId };
+			return { id: this.#id };
+		}
+
+		/** Registers the id of the label, again when it changed. */
+		#register() {
+			const id = this.#id;
+			if (id === this.#registered) return;
+			untrack(() => {
+				this.#unregister?.();
+				this.#unregister = this.group.registerLabel(id);
+			});
+			this.#registered = id;
 		}
 
 		sync() {
-			const id = (this.props.id as string | undefined) ?? this.generatedId;
-			if (id !== this.#registered) {
-				untrack(() => {
-					this.#unregister?.();
-					this.#unregister = this.group.registerLabel(id);
-				});
-				this.#registered = id;
-			}
+			this.#register();
 			super.sync();
 		}
 
