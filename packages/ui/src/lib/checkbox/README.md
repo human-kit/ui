@@ -44,7 +44,7 @@
 ## Accessibility
 
 - `Checkbox.Root` exposes `role="checkbox"` with `aria-checked="true" | "false" | "mixed"`.
-- Press `Space` to toggle the checkbox.
+- Press `Space` to toggle the checkbox. `Enter` does not toggle it. In a form, it does what it does for a native checkbox. It presses the first submit button. A form with no button and at most one text field is submitted.
 - `readonly` keeps the checkbox focusable while preventing state changes.
 
 ## Notes
