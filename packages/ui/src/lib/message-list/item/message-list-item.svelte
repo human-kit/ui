@@ -25,7 +25,6 @@
 	let stopFocusVisible: (() => void) | undefined;
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <article
 	tabindex="-1"
 	aria-posinset={row.index + 1}

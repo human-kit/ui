@@ -79,8 +79,11 @@ export class MessageListState implements MessageListContext {
 	#keys: MessageKey[] = [];
 	#heights: number[] = [];
 	#total = 0;
+	// Nothing renders from these collections: `#version` tells the view to run again.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #measured = new Set<MessageKey>();
 	#measuredTotal = 0;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #rows = new Map<Element, Row>();
 	#observer: ResizeObserver | null = null;
 
@@ -191,6 +194,7 @@ export class MessageListState implements MessageListContext {
 	/** Messages went away, or moved: each one that stays keeps its height. */
 	#rebuild(items: readonly unknown[]) {
 		const before = this.#keys;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const known = new Map(before.map((key, index) => [key, this.#heights[index]]));
 		const top = before[this.#top];
 		const estimate = this.#estimate();
@@ -410,12 +414,13 @@ export class MessageListState implements MessageListContext {
 			if (index >= 0) return this.#jump(this.#place(index, target.align));
 		}
 		const moved = this.#edge(this.#top) - this.#topEdge;
-		if (Math.abs(moved) >= 0.5 && this.viewport && (!this.atBottom || this.#held)) {
+		if (this.atBottom && !this.#held) {
+			// The end can be near and not in view. New content would push it away.
+			if (this.#distance && this.#distance <= this.#threshold) this.#jump(0);
+			else this.#locate();
+		} else if (Math.abs(moved) >= 0.5 && this.viewport) {
 			this.#jump(Math.max(0, -this.viewport.scrollTop) + moved);
 			if (this.#released && this.#distance > this.#threshold) this.#follow(false);
-		} else if (this.atBottom && this.#distance && this.#distance <= this.#threshold) {
-			// The end is near, and not in view: new content would push it away.
-			this.#jump(0);
 		} else {
 			this.#locate();
 		}
