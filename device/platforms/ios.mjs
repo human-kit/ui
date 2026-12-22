@@ -27,6 +27,11 @@ export async function connect(host) {
 		});
 	const mid = (n) => [n.x + n.w / 2, n.y + n.h / 2];
 	const save = (name, list) => writeFileSync(`out/${name}.json`, JSON.stringify(list.slice(-110), null, 0));
+	const dump = async (name) => {
+		const all = await nodes();
+		writeFileSync(`out/${name}.txt`, all.filter((n) => n.name || n.label).map((n) => [n.type, n.name, '|', n.label, '|', n.x, n.y, n.w, n.h, n.visible].join(' ')).join('\n'));
+		return all;
+	};
 	const low = (name) => (name.length === 1 ? name.toLowerCase() : name);
 	// The keys of the layout that the keyboard shows.
 	const read = async () => {
@@ -66,6 +71,7 @@ export async function connect(host) {
 		scale: 1,
 		origin: [0, 59],
 		nodes,
+		lab: { fingers, move, down, up, pause, need, read, dump },
 		tapNode,
 		async open(url) { execFileSync('xcrun', ['simctl', 'openurl', udid, url]); await wait(3000); },
 		async shot(file) { execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', file], { stdio: 'ignore' }); },
