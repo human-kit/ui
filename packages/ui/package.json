@@ -194,6 +194,11 @@
 			"svelte": "./dist/menu/index.js",
 			"default": "./dist/menu/index.js"
 		},
+		"./menubar": {
+			"types": "./dist/menubar/index.d.ts",
+			"svelte": "./dist/menubar/index.js",
+			"default": "./dist/menubar/index.js"
+		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",
 			"svelte": "./dist/numberfield/index.js",

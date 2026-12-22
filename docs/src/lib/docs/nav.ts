@@ -64,6 +64,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'dialog', title: 'Dialog' },
 			{ slug: 'drawer', title: 'Drawer' },
 			{ slug: 'menu', title: 'Menu' },
+			{ slug: 'menubar', title: 'Menubar' },
 			{ slug: 'popover', title: 'Popover' },
 			{ slug: 'toast', title: 'Toast' },
 			{ slug: 'tooltip', title: 'Tooltip' }
