@@ -1,0 +1,10 @@
+export { default as Root } from './root/carousel-root.svelte';
+export { default as Viewport } from './viewport/carousel-viewport.svelte';
+export { default as Item } from './item/carousel-item.svelte';
+export { default as VirtualItems } from './virtual-items/carousel-virtual-items.svelte';
+export { default as Previous } from './previous/carousel-previous.svelte';
+export { default as Next } from './next/carousel-next.svelte';
+export { default as Indicators } from './indicators/carousel-indicators.svelte';
+export { default as Indicator } from './indicator/carousel-indicator.svelte';
+export { default as Autoplay } from './autoplay/carousel-autoplay.svelte';
+export { default as Status } from './status/carousel-status.svelte';

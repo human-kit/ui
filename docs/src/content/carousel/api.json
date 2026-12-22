@@ -1,0 +1,574 @@
+{
+	"component": "carousel",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "",
+			"props": [
+				{
+					"name": "index",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The index of the current slide. Use `bind:index` to read it and to set it."
+				},
+				{
+					"name": "defaultIndex",
+					"type": "number",
+					"required": false,
+					"default": "0",
+					"description": "The index of the first slide to show, when the carousel holds its own state."
+				},
+				{
+					"name": "controlledIndex",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Your state controls the index. The carousel reports each change with `onChange`, and it goes\nback to `index` when you do not accept the change."
+				},
+				{
+					"name": "onChange",
+					"type": "(index: number, details: CarouselChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the current slide changes, also while the slides move."
+				},
+				{
+					"name": "onChangeEnd",
+					"type": "(index: number, details: CarouselChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the slides come to rest on a different slide."
+				},
+				{
+					"name": "count",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The number of slides. The carousel counts the slides itself, thus only the server needs it.\nGive it when a part before the viewport shows the number, or when the first index is one of the\nlast slides. Give it also for a loop that shows a part of the last slide before the first one."
+				},
+				{
+					"name": "orientation",
+					"type": "CarouselOrientation",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The scroll axis."
+				},
+				{
+					"name": "slidesPerView",
+					"type": "number",
+					"required": false,
+					"default": "1",
+					"description": "The number of slides in the viewport. A fraction shows a part of the next slide. It sets the\n`--carousel-slides-per-view` CSS variable: set the variable on the viewport for a responsive\nnumber."
+				},
+				{
+					"name": "gap",
+					"type": "number | string",
+					"required": false,
+					"default": "0",
+					"description": "The space between two slides. A number is in pixels. It sets the `--carousel-gap` CSS\nvariable."
+				},
+				{
+					"name": "align",
+					"type": "CarouselAlign",
+					"required": false,
+					"default": "'start'",
+					"description": "The edge of the viewport that the current slide aligns to."
+				},
+				{
+					"name": "snap",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "The slides come to rest on a stop. Without it, they stay where the movement ends."
+				},
+				{
+					"name": "moveBy",
+					"type": "CarouselMoveBy",
+					"required": false,
+					"default": "'slide'",
+					"description": "The distance between two stops: one slide, all of the slides that fit in the viewport, or a\nnumber of slides."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The first slide comes after the last one, in the two directions. It has an effect only when\nthe other slides fill the viewport while one slide is out of it."
+				},
+				{
+					"name": "stacked",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the slides at one place, one above the other, thus your CSS can fade between them with\n`--carousel-slide-progress`."
+				},
+				{
+					"name": "slideProgress",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Sets `--carousel-slide-progress` on each slide near the viewport: `0` at its stop, `1` one\nslide after it, `-1` one slide before it. It is always on with `stacked`."
+				},
+				{
+					"name": "autoHeight",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Gives the viewport the height of the highest slide in it. Horizontal carousels only."
+				},
+				{
+					"name": "mouseDrag",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "A mouse can drag the slides. A finger and a pen always can."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Stops each movement that the user can make. A change of `index` still moves the slides."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The parts of the carousel."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "The root element. Use `bind:element` to read it."
+				},
+				{
+					"name": "context",
+					"type": "CarouselContext",
+					"required": false,
+					"default": null,
+					"description": "The state and the methods of the carousel: `scrollTo`, `next` and `previous`."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-root",
+					"description": ""
+				},
+				{
+					"name": "data-sync",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Viewport",
+			"description": "",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The slides, as `Carousel.Item` or `Carousel.VirtualItems`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The viewport element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-viewport",
+					"description": ""
+				},
+				{
+					"name": "data-disabled",
+					"description": ""
+				},
+				{
+					"name": "data-dragging",
+					"description": ""
+				},
+				{
+					"name": "data-focus-visible",
+					"description": ""
+				},
+				{
+					"name": "data-focused",
+					"description": ""
+				},
+				{
+					"name": "data-hk-swipe-ignore",
+					"description": ""
+				},
+				{
+					"name": "data-orientation",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "",
+			"props": [
+				{
+					"name": "index",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The index of the slide. Give it only in `Carousel.VirtualItems`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[CarouselItemState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the slide. It gets the index and the state of the slide."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "The slide element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-item",
+					"description": ""
+				},
+				{
+					"name": "data-sync",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "VirtualItems",
+			"description": "",
+			"props": [
+				{
+					"name": "items",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "All of the items. Only the ones near the viewport are in the page."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[item: T, index: number]>",
+					"required": true,
+					"default": null,
+					"description": "The slide of an item, as a `Carousel.Item` with this `index`."
+				},
+				{
+					"name": "getKey",
+					"type": "(item: T, index: number) => string | number",
+					"required": false,
+					"default": null,
+					"description": "The key of an item. The default is its `id`, or its index. A stable key keeps the current\nslide at its place when items come before it."
+				},
+				{
+					"name": "estimateSize",
+					"type": "(item: T, index: number) => number",
+					"required": false,
+					"default": null,
+					"description": "The size of the slide of an item on the scroll axis, in pixels, before its first measure.\nThe default is the mean size of the slides that are measured."
+				},
+				{
+					"name": "overscan",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The number of slides to make before and after the visible ones. A flick cannot go past them.\nThe default is the number of visible slides, plus one."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Previous",
+			"description": "",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-previous",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Next",
+			"description": "",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-next",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Indicators",
+			"description": "",
+			"props": [
+				{
+					"name": "tabs",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes the indicators a `tablist`: one tab stop, and the arrow keys change the slide. Without\nit, they are a group of buttons. Use it only when each slide has an indicator."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[CarouselIndicatorState]>",
+					"required": false,
+					"default": null,
+					"description": "The indicator of a stop. Without it, each stop gets a `Carousel.Indicator`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The element of the group. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-indicators",
+					"description": ""
+				},
+				{
+					"name": "data-orientation",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Indicator",
+			"description": "",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The button element. Use `bind:element` to read it."
+				},
+				{
+					"name": "index",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The index of the slide that the indicator goes to."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-indicator",
+					"description": ""
+				},
+				{
+					"name": "data-current",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Autoplay",
+			"description": "",
+			"props": [
+				{
+					"name": "interval",
+					"type": "number",
+					"required": false,
+					"default": "5000",
+					"description": "The time that each slide stays, in milliseconds."
+				},
+				{
+					"name": "playing",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The slides change by themselves. Use `bind:playing` to read it and to set it."
+				},
+				{
+					"name": "defaultPlaying",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Starts the autoplay at the mount, when the carousel holds its own state. It does not start\nwhen the user asks for less motion."
+				},
+				{
+					"name": "onPlayingChange",
+					"type": "(playing: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the autoplay starts or stops."
+				},
+				{
+					"name": "pauseOnHover",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Holds the slides while the mouse is over the carousel."
+				},
+				{
+					"name": "stopOnInteraction",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Stops the autoplay when the user moves the slides, or when the keyboard focus comes into the\ncarousel. Without it, the autoplay waits for one interval, and it continues."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[{ playing: boolean }]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. It gets the state of the autoplay."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-autoplay",
+					"description": ""
+				},
+				{
+					"name": "data-playing",
+					"description": ""
+				},
+				{
+					"name": "data-rotating",
+					"description": ""
+				}
+			]
+		},
+		{
+			"name": "Status",
+			"description": "",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[{ position: number; count: number }]>",
+					"required": false,
+					"default": null,
+					"description": "The content in place of the text. It gets the position of the current slide, from 1."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The status element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-carousel-status",
+					"description": ""
+				}
+			]
+		}
+	]
+}

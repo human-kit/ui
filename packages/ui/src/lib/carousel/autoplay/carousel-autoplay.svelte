@@ -1,0 +1,147 @@
+<script lang="ts">
+	import { onMount, untrack } from 'svelte';
+	import { Button } from '../../button/index.js';
+	import { dev } from '../../internal/environment.js';
+	import { CAROUSEL_PAUSE, CAROUSEL_PLAY, localize } from '../../internal/localized-strings.js';
+	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
+	import { useCarouselState } from '../root/context.js';
+	import type { CarouselAutoplayProps } from '../types.js';
+
+	/**
+	 * Carousel.Autoplay — the button that starts and stops the autoplay.
+	 *
+	 * Its presence turns the autoplay on: a carousel that moves by itself needs a control to stop
+	 * it. Put it before the viewport, thus a keyboard user finds it before the slides.
+	 */
+	let {
+		interval = 5000,
+		playing = $bindable(),
+		defaultPlaying = true,
+		onPlayingChange,
+		pauseOnHover = true,
+		stopOnInteraction = true,
+		children,
+		style,
+		element = $bindable<HTMLButtonElement | null>(null),
+		onclick,
+		...restProps
+	}: CarouselAutoplayProps = $props();
+
+	const carousel = useCarouselState('Carousel.Autoplay');
+
+	let playingInternal = $state(untrack(() => playing ?? defaultPlaying));
+	const isPlaying = $derived(playing ?? playingInternal);
+	let hovered = $state(false);
+	let focusHeld = $state(false);
+	let hidden = $state(false);
+	// The user pressed the button to start: the focus and the mouse that it needs do not stop it.
+	let insisted = false;
+	// Starts the timer again when the parent refused the change, or when the user has the slides.
+	let turns = $state(0);
+
+	const rotating = $derived(
+		isPlaying &&
+			!hidden &&
+			!focusHeld &&
+			!(pauseOnHover && hovered) &&
+			!carousel.disabled &&
+			!carousel.dragging &&
+			carousel.count > 1
+	);
+
+	function setPlaying(next: boolean) {
+		if (next === isPlaying) return;
+		playingInternal = next;
+		playing = next;
+		onPlayingChange?.(next);
+	}
+
+	function turn() {
+		if (carousel.busy) turns += 1;
+		else if (carousel.canNext) carousel.step(1, { reason: 'autoplay' });
+		else carousel.select(0, { reason: 'autoplay' });
+		turns += 1;
+	}
+
+	$effect(() => {
+		if (!rotating) return;
+		void [carousel.index, turns];
+		const timer = setTimeout(turn, Math.max(0, interval));
+		return () => clearTimeout(timer);
+	});
+	$effect(() => {
+		carousel.autoplaying = rotating;
+		return () => (carousel.autoplaying = false);
+	});
+
+	onMount(() => {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false);
+
+		const root = element?.closest<HTMLElement>('[data-carousel-root]');
+		if (dev && element && carousel.viewport) {
+			const order = element.compareDocumentPosition(carousel.viewport);
+			if (order & Node.DOCUMENT_POSITION_PRECEDING) {
+				console.warn(
+					'[Carousel.Autoplay]: Put this button before Carousel.Viewport. ' +
+						'A keyboard user must find it before the slides that move.'
+				);
+			}
+		}
+
+		carousel.onInteract = () => {
+			if (stopOnInteraction) setPlaying(false);
+		};
+		const enter = (event: PointerEvent) => {
+			if (event.pointerType === 'mouse') hovered = !insisted;
+		};
+		const leave = () => {
+			hovered = false;
+			insisted = false;
+		};
+		const focus = (event: FocusEvent) => {
+			const target = event.type === 'focusin' ? event.target : event.relatedTarget;
+			const inside = target instanceof HTMLElement && !!root?.contains(target);
+			const keyboard = inside && target !== element && shouldShowFocusVisible(target);
+			if (keyboard && !insisted && stopOnInteraction) setPlaying(false);
+			focusHeld = keyboard && !insisted;
+			if (!inside) insisted = false;
+		};
+		const visibility = () => (hidden = document.hidden);
+		visibility();
+		root?.addEventListener('pointerenter', enter);
+		root?.addEventListener('pointerleave', leave);
+		root?.addEventListener('focusin', focus);
+		root?.addEventListener('focusout', focus);
+		document.addEventListener('visibilitychange', visibility);
+		return () => {
+			carousel.onInteract = null;
+			root?.removeEventListener('pointerenter', enter);
+			root?.removeEventListener('pointerleave', leave);
+			root?.removeEventListener('focusin', focus);
+			root?.removeEventListener('focusout', focus);
+			document.removeEventListener('visibilitychange', visibility);
+		};
+	});
+
+	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) {
+		onclick?.(event);
+		if (event.defaultPrevented) return;
+		insisted = !isPlaying;
+		hovered = focusHeld = false;
+		setPlaying(!isPlaying);
+	}
+</script>
+
+<Button.Root
+	aria-label={localize(carousel.locale, isPlaying ? CAROUSEL_PAUSE : CAROUSEL_PLAY)}
+	{...restProps}
+	bind:element
+	style={`--carousel-autoplay-interval:${interval}ms${style ? `;${style}` : ''}`}
+	disabled={carousel.disabled}
+	data-carousel-autoplay="true"
+	data-playing={isPlaying || undefined}
+	data-rotating={rotating || undefined}
+	onclick={handleClick}
+>
+	{@render children?.({ playing: isPlaying })}
+</Button.Root>

@@ -1,0 +1,62 @@
+// @vitest-environment node
+
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import CarouselTest from './carousel-test.svelte';
+
+/** The opening tag of each slide, by its name. */
+function tags(body: string) {
+	return new Map(
+		[...body.matchAll(/<div [^>]*data-slide="(\w+)"[^>]*>/g)].map(([tag, id]) => [id, tag])
+	);
+}
+const attribute = (tag: string, name: string) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+
+describe('Carousel SSR', () => {
+	it('gives the slides their size, and lets the browser scroll them', () => {
+		const { body } = render(CarouselTest, { props: { slidesPerView: 1.5, gap: 12 } });
+		const viewport = body.match(/<div [^>]*data-testid="viewport"[^>]*>/)![0];
+		expect(viewport).toContain('overflow:auto hidden');
+		expect(viewport).toContain('scroll-snap-type:x mandatory');
+		expect(viewport).toContain('tabindex="0"');
+		expect(body).toContain('--carousel-slides-per-view:1.5;--carousel-gap:12px');
+		const slides = tags(body);
+		expect(slides.size).toBe(5);
+		for (const tag of slides.values()) {
+			// Without a script, a keyboard user must be able to use each slide.
+			expect(attribute(tag, 'inert')).toBeUndefined();
+			expect(tag).toContain('flex:0 0 var(--carousel-slide-size');
+		}
+		expect(attribute(slides.get('s0')!, 'data-current')).toBe('true');
+	});
+
+	it('shows the first index with a margin, not with a script', () => {
+		const slides = tags(render(CarouselTest, { props: { defaultIndex: 2 } }).body);
+		expect(slides.get('s0')).toContain('margin-inline-start:calc(-2*');
+		expect(slides.get('s1')).not.toContain('margin-inline-start');
+	});
+
+	it('names the slides and the buttons when it knows the number of slides', () => {
+		const { body } = render(CarouselTest, { props: { count: 5, loop: true, align: 'center' } });
+		const slides = tags(body);
+		expect(attribute(slides.get('s1')!, 'aria-label')).toBe('2 of 5');
+		// The last slides come before the first one.
+		expect(slides.get('s4')).toContain('order:-1');
+		expect(body.match(/data-carousel-indicator="/g)?.length).toBe(5);
+	});
+
+	it('renders only the first slides of a long list', () => {
+		const { body } = render(CarouselTest, {
+			props: { virtual: true, slides: 10_000, defaultIndex: 5000, indicators: 'none' }
+		});
+		expect([...tags(body).keys()]).toEqual(['s4998', 's4999', 's5000', 's5001', 's5002']);
+		expect(body).toContain('5001 of 10000');
+		expect(attribute(tags(body).get('s5000')!, 'aria-label')).toBe('5001 of 10000');
+	});
+
+	it('gives the panels an id that its tabs name', () => {
+		const { body } = render(CarouselTest, { props: { count: 5, indicators: 'tabs' } });
+		expect(body).toContain('role="tablist"');
+		expect(body.match(/role="tab"/g)?.length).toBe(5);
+	});
+});
