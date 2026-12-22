@@ -108,7 +108,7 @@ When the user can choose only from a list, use a [ComboBox](/docs/combobox) with
 - The tags are a list with a name. The focus stays in the text field, and `aria-activedescendant` points at the tag that the arrow keys are on.
 - The component announces each tag that it adds, changes, removes or does not accept.
 - The text field has `aria-invalid` while its text is not correct.
-- The names and the messages are in the language of the [LocaleProvider](/docs/locale-provider).
+- The names and the messages are in the language of the `LocaleProvider`.
 
 ## API reference
 

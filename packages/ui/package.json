@@ -118,6 +118,7 @@
 			"types": "./dist/toolbar/index.d.ts",
 			"svelte": "./dist/toolbar/index.js",
 			"default": "./dist/toolbar/index.js"
+		},
 		"./gantt": {
 			"types": "./dist/gantt/index.d.ts",
 			"svelte": "./dist/gantt/index.js",
@@ -222,14 +223,17 @@
 			"types": "./dist/meter/index.d.ts",
 			"svelte": "./dist/meter/index.js",
 			"default": "./dist/meter/index.js"
+		},
 		"./message-list": {
 			"types": "./dist/message-list/index.d.ts",
 			"svelte": "./dist/message-list/index.js",
 			"default": "./dist/message-list/index.js"
+		},
 		"./menubar": {
 			"types": "./dist/menubar/index.d.ts",
 			"svelte": "./dist/menubar/index.js",
 			"default": "./dist/menubar/index.js"
+		},
 		"./navigation-menu": {
 			"types": "./dist/navigation-menu/index.d.ts",
 			"svelte": "./dist/navigation-menu/index.js",

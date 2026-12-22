@@ -1018,6 +1018,8 @@ export const TAGS_INPUT_PENDING = {
 	fr: 'Appuyez sur Entrée pour ajouter l’étiquette',
 	de: 'Drücken Sie die Eingabetaste, um das Tag hinzuzufügen',
 	it: 'Premi Invio per aggiungere l’etichetta'
+} satisfies LocalizedTable;
+
 /** `stepper.label` */
 export const STEPPER_LABEL = {
 	en: 'Steps',
@@ -1116,6 +1118,8 @@ export const STEPPER_ALL_COMPLETED = {
 	fr: 'Toutes les étapes sont terminées',
 	de: 'Alle Schritte abgeschlossen',
 	it: 'Tutti i passaggi completati'
+} satisfies LocalizedTable;
+
 /** `carousel.role` */
 export const CAROUSEL_ROLE = {
 	en: 'carousel',
