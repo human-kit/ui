@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { Button } from '../../button/index.js';
 	import { CAROUSEL_GO_TO, localize } from '../../internal/localized-strings.js';
-	import { getIndicatorsContext } from '../indicators/context.js';
+	import { getSlideTriggersContext } from '../slide-triggers/context.js';
 	import { useCarouselState } from '../root/context.js';
-	import type { CarouselIndicatorProps } from '../types.js';
+	import type { CarouselSlideTriggerProps } from '../types.js';
 
 	/**
-	 * Carousel.Indicator — the button that goes to one slide.
+	 * Carousel.SlideTrigger — the button that goes to one slide.
 	 *
-	 * Put it in `Carousel.Indicators`. It has no content of its own: your CSS draws a dot, or its
+	 * Put it in `Carousel.SlideTriggers`. It has no content of its own: your CSS draws a dot, or its
 	 * children are a thumbnail.
 	 */
 	let {
@@ -17,10 +17,10 @@
 		style,
 		onclick,
 		...restProps
-	}: CarouselIndicatorProps = $props();
+	}: CarouselSlideTriggerProps = $props();
 
-	const carousel = useCarouselState('Carousel.Indicator');
-	const group = getIndicatorsContext();
+	const carousel = useCarouselState('Carousel.SlideTrigger');
+	const group = getSlideTriggersContext();
 	const tab = $derived(group?.tabs ?? false);
 	const current = $derived(carousel.stop === index);
 
@@ -39,7 +39,7 @@
 
 	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) {
 		onclick?.(event);
-		if (!event.defaultPrevented) carousel.select(index, { reason: 'indicator', event });
+		if (!event.defaultPrevented) carousel.select(index, { reason: 'slide-trigger', event });
 	}
 </script>
 
@@ -54,7 +54,7 @@
 	aria-current={!tab && current ? 'true' : undefined}
 	aria-controls={tab ? carousel.slideId(index) : carousel.viewportId}
 	disabled={carousel.disabled}
-	data-carousel-indicator={index}
+	data-carousel-slide-trigger={index}
 	data-current={current || undefined}
 	onclick={handleClick}
 />

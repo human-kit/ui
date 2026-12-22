@@ -91,7 +91,7 @@ export class CarouselSlide extends ElementPart implements CarouselItemState {
 		const style = props.style as string | undefined;
 		const count = carousel.knownCount;
 		return {
-			// An indicator that is a tab names its slide.
+			// A slide trigger that is a tab names its slide.
 			id: props.id ?? (carousel.tabs ? carousel.slideId(index) : undefined),
 			class: props.class,
 			style: carousel.slideStyle + this.#initialStyle + (style ? `;${style}` : ''),

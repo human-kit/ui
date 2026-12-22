@@ -140,7 +140,7 @@
 			<Carousel.Previous data-testid="previous">Previous</Carousel.Previous>
 			<Carousel.Next data-testid="next">Next</Carousel.Next>
 			{#if indicators !== 'none'}
-				<Carousel.Indicators tabs={indicators === 'tabs'} data-testid="indicators" />
+				<Carousel.SlideTriggers tabs={indicators === 'tabs'} data-testid="indicators" />
 			{/if}
 			<Carousel.Status data-testid="status" />
 		</Carousel.Root>

@@ -19,20 +19,20 @@
 	autoHeight
 	class="w-full max-w-sm overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
 >
-	<Carousel.Indicators
+	<Carousel.SlideTriggers
 		tabs
 		class="flex gap-1 border-b border-neutral-200 p-2 dark:border-neutral-800"
 	>
 		{#snippet children({ index })}
-			<Carousel.Indicator
+			<Carousel.SlideTrigger
 				{index}
 				aria-label={undefined}
 				class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-500 outline-none data-current:bg-neutral-100 data-current:text-neutral-900 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white dark:text-neutral-400 dark:data-current:bg-neutral-800 dark:data-current:text-white"
 			>
 				{steps[index].title}
-			</Carousel.Indicator>
+			</Carousel.SlideTrigger>
 		{/snippet}
-	</Carousel.Indicators>
+	</Carousel.SlideTriggers>
 	<Carousel.Viewport
 		class="transition-[height] duration-200 motion-reduce:transition-none outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 	>

@@ -13,8 +13,8 @@
 - `Carousel.VirtualItems`
 - `Carousel.Previous`
 - `Carousel.Next`
-- `Carousel.Indicators`
-- `Carousel.Indicator`
+- `Carousel.SlideTriggers`
+- `Carousel.SlideTrigger`
 - `Carousel.Status`
 
 ```svelte
@@ -26,7 +26,7 @@
 	</Carousel.Viewport>
 	<Carousel.Previous>Previous</Carousel.Previous>
 	<Carousel.Next>Next</Carousel.Next>
-	<Carousel.Indicators />
+	<Carousel.SlideTriggers />
 </Carousel.Root>
 ```
 
@@ -52,7 +52,7 @@
 ## Accessibility
 
 - The root is a `region` with the role description "carousel", and each slide is a `group` with the role description "slide".
-- With `tabs`, the indicators are a `tablist`, and the slides are its panels.
+- With `tabs`, the slide triggers are a `tablist`, and the slides are its panels.
 - The viewport is a polite live region. It is off while the autoplay runs.
 - A slide out of the viewport is `inert`, but not the slide with the focus.
 - In a loop, the order of the screen can be different from the order of the page. `reading-flow` corrects the focus and a screen reader, in a browser that has it.

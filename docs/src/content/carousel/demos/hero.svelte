@@ -48,11 +48,11 @@
 	</Carousel.Viewport>
 
 	<div class="flex items-center justify-between">
-		<Carousel.Indicators class="flex items-center gap-2">
+		<Carousel.SlideTriggers class="flex items-center gap-2">
 			{#snippet children({ index })}
-				<Carousel.Indicator {index} class={dot} />
+				<Carousel.SlideTrigger {index} class={dot} />
 			{/snippet}
-		</Carousel.Indicators>
+		</Carousel.SlideTriggers>
 		<div class="flex gap-2">
 			<Carousel.Previous class={button}><ChevronLeft class="size-4" /></Carousel.Previous>
 			<Carousel.Next class={button}><ChevronRight class="size-4" /></Carousel.Next>

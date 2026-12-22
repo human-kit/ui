@@ -1,10 +1,10 @@
-# Carousel Indicator
+# Carousel SlideTrigger
 
 ## API reference
 
-### Carousel.Indicator
+### Carousel.SlideTrigger
 
-Name: `Carousel.Indicator`  
+Name: `Carousel.SlideTrigger`  
 Description: The button that goes to one slide.
 
 | Prop           | Type                                | Default     | Description                                 |

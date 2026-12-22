@@ -56,7 +56,7 @@ description: A set of slides that the browser scrolls, with snap, a loop, autopl
 	</Carousel.Viewport>
 	<Carousel.Previous>Previous</Carousel.Previous>
 	<Carousel.Next>Next</Carousel.Next>
-	<Carousel.Indicators />
+	<Carousel.SlideTriggers />
 	<Carousel.Status />
 </Carousel.Root>
 ```
@@ -67,7 +67,7 @@ description: A set of slides that the browser scrolls, with snap, a loop, autopl
 
 The two values are also CSS variables. For a number that changes with the screen, set `--carousel-slides-per-view` and `--carousel-gap` in a class of the root or of the viewport. A media query or a container query can change them. Do not give the props then: a prop is an inline style, and it wins.
 
-The slides then have the right size in the HTML of the server, for each screen. But the server does not read CSS. Until the script runs, the number of indicators, `data-in-view` and the overflow attributes are the ones of one slide in view. The first layout of the script corrects them before its first paint. When the screen before that must be right too, give the number as `slidesPerView`, or hide the indicators until the script runs.
+The slides then have the right size in the HTML of the server, for each screen. But the server does not read CSS. Until the script runs, the number of slide triggers, `data-in-view` and the overflow attributes are the ones of one slide in view. The first layout of the script corrects them before its first paint. When the screen before that must be right too, give the number as `slidesPerView`, or hide the slide triggers until the script runs.
 
 With `moveBy="page"`, the controls go to the next slides that are not in view. Give a number to go by that many slides.
 
@@ -124,7 +124,7 @@ The root has `data-rotating` while the slides change by themselves, and `--carou
 
 With `progress`, the root has `--carousel-progress`: the position in stops, such as `1.5` between the second stop and the third one. It changes with the scroll. In a loop, it goes from the last stop to the number of stops, and starts again at `0` there.
 
-Each `Carousel.Indicator` then has `--carousel-current`, from `0` to `1`: how much it is the current one. A dot that stretches with the finger is then one line of CSS.
+Each `Carousel.SlideTrigger` then has `--carousel-current`, from `0` to `1`: how much it is the current one. A dot that stretches with the finger is then one line of CSS.
 
 <Demo source={progressSource}><Progress /></Demo>
 
@@ -144,7 +144,7 @@ The carousel does not use `transform` on a slide. You can use it for a scale or 
 
 ## Thumbnails
 
-`Carousel.Indicators` makes one `Carousel.Indicator` for each stop. Its content can be a dot, a number or a small picture. When the group scrolls, it keeps the current indicator in view.
+`Carousel.SlideTriggers` makes one `Carousel.SlideTrigger` for each stop. Its content can be a dot, a number or a small picture. When the group scrolls, it keeps the current slide trigger in view.
 
 <Demo source={thumbnailsSource}><Thumbnails /></Demo>
 
@@ -160,7 +160,7 @@ For thousands of thumbnails, use a second carousel with `Carousel.VirtualItems`.
 
 With `autoHeight`, the viewport takes the height of the highest slide in view, also in the HTML of the server. In a page without scripts, each slide shows whole. Add a transition on `height` to animate the change.
 
-This demo also has `tabs` on the indicators: they are a `tablist`, and each slide is the panel of its tab. Use it when each slide has a name that the user looks for.
+This demo also has `tabs` on the slide triggers: they are a `tablist`, and each slide is the panel of its tab. Use it when each slide has a name that the user looks for.
 
 <Demo source={autoHeightSource}><AutoHeight /></Demo>
 

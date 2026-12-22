@@ -77,7 +77,7 @@ describe('Carousel SSR', () => {
 		expect(attribute(slides.get('s1')!, 'aria-label')).toBe('2 of 5');
 		// The last slides come before the first one.
 		expect(slides.get('s4')).toContain('order:-1');
-		expect(body.match(/data-carousel-indicator="/g)?.length).toBe(5);
+		expect(body.match(/data-carousel-slide-trigger="/g)?.length).toBe(5);
 	});
 
 	it('renders only the first slides of a long list', () => {

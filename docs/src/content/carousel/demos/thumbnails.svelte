@@ -20,17 +20,17 @@
 	</Carousel.Viewport>
 
 	<!-- The strip scrolls by itself, and it keeps the current photo in view. -->
-	<Carousel.Indicators
+	<Carousel.SlideTriggers
 		aria-label="Choose a photo"
 		class="flex [scrollbar-width:none] gap-2 overflow-x-auto p-1"
 	>
 		{#snippet children({ index })}
-			<Carousel.Indicator
+			<Carousel.SlideTrigger
 				{index}
 				class="h-12 w-16 shrink-0 rounded-md opacity-50 outline-none transition-opacity hover:opacity-80 data-current:opacity-100 data-current:ring-2 data-current:ring-neutral-900 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white dark:data-current:ring-white"
 				style="background: linear-gradient(140deg, oklch(0.8 0.1 {photos[index]
 					.hue}), oklch(0.5 0.13 {photos[index].hue + 40}))"
 			/>
 		{/snippet}
-	</Carousel.Indicators>
+	</Carousel.SlideTriggers>
 </Carousel.Root>

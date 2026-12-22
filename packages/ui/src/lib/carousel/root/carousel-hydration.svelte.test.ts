@@ -132,7 +132,7 @@ describe('Carousel, hydrated', () => {
 	it('corrects what the server cannot know before the first paint of the script', async () => {
 		const props = { count: 5, viewportStyle: '--carousel-slides-per-view:3' };
 		await server(props);
-		expect(document.querySelectorAll('[data-carousel-indicator]').length).toBe(5);
+		expect(document.querySelectorAll('[data-carousel-slide-trigger]').length).toBe(5);
 		start(props);
 		// The observer of the sizes runs after the callbacks of a frame, and before its paint.
 		await new Promise<void>((resolve) =>
@@ -143,7 +143,7 @@ describe('Carousel, hydrated', () => {
 			})
 		);
 		flushSync();
-		expect(document.querySelectorAll('[data-carousel-indicator]').length).toBe(3);
+		expect(document.querySelectorAll('[data-carousel-slide-trigger]').length).toBe(3);
 		expect(document.querySelectorAll('[data-slide][data-in-view]').length).toBe(3);
 	});
 

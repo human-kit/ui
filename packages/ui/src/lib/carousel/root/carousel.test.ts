@@ -90,11 +90,11 @@ describe('Carousel, by its controls', () => {
 		expect(current()).toBe('s1');
 	});
 
-	it('has one indicator per stop, and goes to its slide', async () => {
+	it('has one slide trigger per stop, and goes to its slide', async () => {
 		render(CarouselTest, { slides: 6, slidesPerView: 3, moveBy: 'page' });
 		await atRest();
 		const dots = () => [...byTestId('indicators').querySelectorAll('button')];
-		expect(dots().map((dot) => dot.dataset.carouselIndicator)).toEqual(['0', '3']);
+		expect(dots().map((dot) => dot.dataset.carouselSlideTrigger)).toEqual(['0', '3']);
 		expect(dots()[0].getAttribute('aria-current')).toBe('true');
 		dots()[1].click();
 		await expectAt('s3');
@@ -595,16 +595,18 @@ describe('Carousel with stacked slides', () => {
 		}
 	);
 
-	it('gives its progress to the root and to the indicators', async () => {
+	it('gives its progress to the root and to the slide triggers', async () => {
 		render(CarouselTest, { slides: 4, loop: true, progress: true });
 		await atRest();
 		const read = () => Number(byTestId('root').style.getPropertyValue('--carousel-progress'));
 		// The value that CSS makes: the variable itself holds a formula.
 		const marks = () =>
-			[...document.querySelectorAll<HTMLElement>('[data-carousel-indicator]')].map((element) => {
-				element.style.opacity = 'var(--carousel-current)';
-				return Number(getComputedStyle(element).opacity);
-			});
+			[...document.querySelectorAll<HTMLElement>('[data-carousel-slide-trigger]')].map(
+				(element) => {
+					element.style.opacity = 'var(--carousel-current)';
+					return Number(getComputedStyle(element).opacity);
+				}
+			);
 		const expectMarks = (expected: number[]) =>
 			marks().forEach((mark, index) => expect(mark).toBeCloseTo(expected[index], 2));
 		expect(read()).toBe(0);
@@ -736,7 +738,7 @@ describe('Carousel, for the keyboard and a screen reader', () => {
 		expect(seen).toEqual(known ? ['s4', 's0', 's1'] : ['s0', 's1', 's4']);
 	});
 
-	it('makes the indicators tabs, and the slides their panels', async () => {
+	it('makes the slide triggers tabs, and the slides their panels', async () => {
 		render(CarouselTest, { slides: 3, indicators: 'tabs' });
 		await atRest();
 		const tabs = [...byTestId('indicators').querySelectorAll<HTMLElement>('[role="tab"]')];

@@ -111,7 +111,7 @@ export class CarouselState implements CarouselContext {
 	autoplaying = $state(false);
 	/** The time that each slide stays, while there is a `Carousel.Autoplay`. */
 	autoplayInterval = $state<number>();
-	/** The indicators are a `tablist`, and the slides are its panels. */
+	/** The slide triggers are a `tablist`, and the slides are its panels. */
 	tabs = $state(false);
 
 	// The track of equal slides, for the time before the first measure.

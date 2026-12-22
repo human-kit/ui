@@ -108,7 +108,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Sets `--carousel-progress` on the root during each movement: the position in stops, such as\n`1.5` between the second stop and the third one. Each `Carousel.Indicator` then has\n`--carousel-current`, from `0` to `1`."
+					"description": "Sets `--carousel-progress` on the root during each movement: the position in stops, such as\n`1.5` between the second stop and the third one. Each `Carousel.SlideTrigger` then has\n`--carousel-current`, from `0` to `1`."
 				},
 				{
 					"name": "slideProgress",
@@ -388,7 +388,7 @@
 			]
 		},
 		{
-			"name": "Indicators",
+			"name": "SlideTriggers",
 			"description": "",
 			"props": [
 				{
@@ -396,14 +396,14 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Makes the indicators a `tablist`: one tab stop, and the arrow keys change the slide. Without\nit, they are a group of buttons. Use it only when each slide has an indicator."
+					"description": "Makes the slide triggers a `tablist`: one tab stop, and the arrow keys change the slide. Without\nit, they are a group of buttons. Use it only when each slide has a slide trigger."
 				},
 				{
 					"name": "children",
-					"type": "Snippet<[CarouselIndicatorState]>",
+					"type": "Snippet<[CarouselSlideTriggerState]>",
 					"required": false,
 					"default": null,
-					"description": "The indicator of a stop. Without it, each stop gets a `Carousel.Indicator`."
+					"description": "The slide trigger of a stop. Without it, each stop gets a `Carousel.SlideTrigger`."
 				},
 				{
 					"name": "class",
@@ -422,7 +422,7 @@
 			],
 			"dataAttributes": [
 				{
-					"name": "data-carousel-indicators",
+					"name": "data-carousel-slide-triggers",
 					"description": ""
 				},
 				{
@@ -432,7 +432,7 @@
 			]
 		},
 		{
-			"name": "Indicator",
+			"name": "SlideTrigger",
 			"description": "",
 			"props": [
 				{
@@ -461,12 +461,12 @@
 					"type": "number",
 					"required": true,
 					"default": null,
-					"description": "The index of the slide that the indicator goes to."
+					"description": "The index of the slide that the slide trigger goes to."
 				}
 			],
 			"dataAttributes": [
 				{
-					"name": "data-carousel-indicator",
+					"name": "data-carousel-slide-trigger",
 					"description": ""
 				},
 				{

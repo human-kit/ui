@@ -9,7 +9,7 @@ export type CarouselOrientation = 'horizontal' | 'vertical';
 export type CarouselChangeReason =
 	| 'next'
 	| 'previous'
-	| 'indicator'
+	| 'slide-trigger'
 	| 'keyboard'
 	| 'drag'
 	| 'scroll'
@@ -35,7 +35,7 @@ export interface CarouselContext {
 	readonly index: number;
 	/** The number of slides. */
 	readonly count: number;
-	/** The indexes that the carousel stops at: one per indicator. */
+	/** The indexes that the carousel stops at: one per slide trigger. */
 	readonly stops: readonly number[];
 	/** A slide is there before the current position. Always on in a loop. */
 	readonly canPrevious: boolean;
@@ -125,7 +125,7 @@ export type CarouselRootProps = Omit<HTMLAttributes<HTMLElement>, 'children' | '
 	stacked?: boolean;
 	/**
 	 * Sets `--carousel-progress` on the root during each movement: the position in stops, such as
-	 * `1.5` between the second stop and the third one. Each `Carousel.Indicator` then has
+	 * `1.5` between the second stop and the third one. Each `Carousel.SlideTrigger` then has
 	 * `--carousel-current`, from `0` to `1`.
 	 * @default false
 	 */
@@ -224,35 +224,35 @@ type ButtonProps = Omit<HTMLButtonAttributes, 'children' | 'class' | 'disabled' 
 export type CarouselPreviousProps = ButtonProps;
 export type CarouselNextProps = ButtonProps;
 
-export type CarouselIndicatorState = {
-	/** The index of the slide that the indicator goes to. */
+export type CarouselSlideTriggerState = {
+	/** The index of the slide that the slide trigger goes to. */
 	index: number;
-	/** The position of the indicator. */
+	/** The position of the slide trigger. */
 	position: number;
 	/** The carousel is at this stop. */
 	current: boolean;
 };
 
-export type CarouselIndicatorsProps = Omit<
+export type CarouselSlideTriggersProps = Omit<
 	HTMLAttributes<HTMLDivElement>,
 	'children' | 'class' | 'role'
 > & {
 	/**
-	 * Makes the indicators a `tablist`: one tab stop, and the arrow keys change the slide. Without
-	 * it, they are a group of buttons. Use it only when each slide has an indicator.
+	 * Makes the slide triggers a `tablist`: one tab stop, and the arrow keys change the slide. Without
+	 * it, they are a group of buttons. Use it only when each slide has a slide trigger.
 	 * @default false
 	 */
 	tabs?: boolean;
-	/** The indicator of a stop. Without it, each stop gets a `Carousel.Indicator`. */
-	children?: Snippet<[CarouselIndicatorState]>;
+	/** The slide trigger of a stop. Without it, each stop gets a `Carousel.SlideTrigger`. */
+	children?: Snippet<[CarouselSlideTriggerState]>;
 	/** The CSS class names of the element. */
 	class?: string;
 	/** The element of the group. Use `bind:element` to read it. */
 	element?: HTMLDivElement | null;
 };
 
-export type CarouselIndicatorProps = ButtonProps & {
-	/** The index of the slide that the indicator goes to. */
+export type CarouselSlideTriggerProps = ButtonProps & {
+	/** The index of the slide that the slide trigger goes to. */
 	index: number;
 };
 

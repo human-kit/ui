@@ -6,7 +6,7 @@
 
 <!-- Drag the slides: the dots follow, also from the last slide to the first one. -->
 <Carousel.Root
-	aria-label="First steps"
+	aria-label="Setup guide"
 	loop
 	progress
 	count={steps.length}
@@ -25,12 +25,12 @@
 			</Carousel.Item>
 		{/each}
 	</Carousel.Viewport>
-	<Carousel.Indicators class="flex h-6 items-center justify-center gap-2">
+	<Carousel.SlideTriggers class="flex h-6 items-center justify-center gap-2">
 		{#snippet children({ index })}
-			<Carousel.Indicator
+			<Carousel.SlideTrigger
 				{index}
 				class="relative h-1.5 w-[calc(6px+18px*var(--carousel-current))] rounded-full bg-neutral-900 opacity-[calc(0.3+0.7*var(--carousel-current))] outline-none before:absolute before:-inset-x-1 before:-inset-y-3 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:bg-white dark:data-focus-visible:outline-white"
 			/>
 		{/snippet}
-	</Carousel.Indicators>
+	</Carousel.SlideTriggers>
 </Carousel.Root>

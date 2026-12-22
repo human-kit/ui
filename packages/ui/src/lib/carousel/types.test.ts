@@ -30,9 +30,9 @@ describe('the types of Carousel', () => {
 		expect(props.items?.length).toBe(1);
 	});
 
-	it('needs the index of an indicator, and gives no write access to the state', () => {
+	it('needs the index of a slide trigger, and gives no write access to the state', () => {
 		// @ts-expect-error the index is not optional
-		const indicator: ComponentProps<typeof Carousel.Indicator> = {};
+		const indicator: ComponentProps<typeof Carousel.SlideTrigger> = {};
 		const write = (context: CarouselContext) => {
 			// @ts-expect-error `scrollTo` changes the index
 			context.index = 2;

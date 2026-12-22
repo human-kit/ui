@@ -951,7 +951,7 @@ export const CAROUSEL_NEXT = {
 } satisfies LocalizedTable;
 
 /** `carousel.indicators` */
-export const CAROUSEL_INDICATORS = {
+export const CAROUSEL_SLIDE_TRIGGERS = {
 	en: 'Choose a slide',
 	es: 'Elegir una diapositiva',
 	pt: 'Escolher um slide',

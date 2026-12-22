@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { CAROUSEL_INDICATORS, localize } from '../../internal/localized-strings.js';
+	import { CAROUSEL_SLIDE_TRIGGERS, localize } from '../../internal/localized-strings.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
-	import CarouselIndicator from '../indicator/carousel-indicator.svelte';
+	import CarouselSlideTrigger from '../slide-trigger/carousel-slide-trigger.svelte';
 	import { useCarouselState } from '../root/context.js';
-	import type { CarouselIndicatorsProps } from '../types.js';
-	import { setIndicatorsContext } from './context.js';
+	import type { CarouselSlideTriggersProps } from '../types.js';
+	import { setSlideTriggersContext } from './context.js';
 
 	/**
-	 * Carousel.Indicators — one button for each stop of the carousel, such as dots or thumbnails.
+	 * Carousel.SlideTriggers — one button for each stop of the carousel, such as dots or thumbnails.
 	 *
 	 * With `tabs`, it is a `tablist`: it is one tab stop, and the arrow keys change the slide.
-	 * When it scrolls, it keeps the current indicator in view.
+	 * When it scrolls, it keeps the current slide trigger in view.
 	 */
 	let {
 		tabs = false,
@@ -21,11 +21,11 @@
 		element = $bindable<HTMLDivElement | null>(null),
 		onkeydown,
 		...restProps
-	}: CarouselIndicatorsProps = $props();
+	}: CarouselSlideTriggersProps = $props();
 
-	const carousel = useCarouselState('Carousel.Indicators');
+	const carousel = useCarouselState('Carousel.SlideTriggers');
 
-	setIndicatorsContext({
+	setSlideTriggersContext({
 		get tabs() {
 			return tabs;
 		}
@@ -41,7 +41,7 @@
 		const { stop } = carousel;
 		if (!element) return;
 		const strip = element;
-		const current = strip.querySelector<HTMLElement>(`[data-carousel-indicator="${stop}"]`);
+		const current = strip.querySelector<HTMLElement>(`[data-carousel-slide-trigger="${stop}"]`);
 		if (!current) return;
 		const box = strip.getBoundingClientRect();
 		const item = current.getBoundingClientRect();
@@ -84,7 +84,7 @@
 		event.preventDefault();
 		carousel.select(stops[next], { reason: 'keyboard', event });
 		const tab = event.currentTarget.querySelector<HTMLElement>(
-			`[data-carousel-indicator="${stops[next]}"]`
+			`[data-carousel-slide-trigger="${stops[next]}"]`
 		);
 		if (tab) focusWithModality(tab, 'keyboard');
 	}
@@ -92,13 +92,13 @@
 
 <!-- The tabs inside take the focus, not the list. -->
 <div
-	aria-label={localize(carousel.locale, CAROUSEL_INDICATORS)}
+	aria-label={localize(carousel.locale, CAROUSEL_SLIDE_TRIGGERS)}
 	{...restProps}
 	bind:this={element}
 	role={tabs ? 'tablist' : 'group'}
 	aria-orientation={tabs && carousel.vertical ? 'vertical' : undefined}
 	class={className}
-	data-carousel-indicators="true"
+	data-carousel-slide-triggers="true"
 	data-orientation={carousel.vertical ? 'vertical' : 'horizontal'}
 	onkeydown={handleKeyDown}
 >
@@ -106,7 +106,7 @@
 		{#if children}
 			{@render children({ index, position, current: index === carousel.stop })}
 		{:else}
-			<CarouselIndicator {index} />
+			<CarouselSlideTrigger {index} />
 		{/if}
 	{/each}
 </div>
