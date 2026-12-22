@@ -9,10 +9,10 @@
 		aria-label="Cities"
 		class="outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-white"
 	>
-		<ul class="flex w-max gap-3 pb-4">
+		<ul class="m-0! flex w-max list-none! gap-3 p-0! pb-4!">
 			{#each cities as city (city)}
 				<li
-					class="flex h-24 w-32 items-end border border-neutral-200 p-3 text-sm text-neutral-900 dark:border-neutral-800 dark:text-white"
+					class="m-0! flex h-24 w-32 items-end border border-neutral-200 p-3 text-sm text-neutral-900 dark:border-neutral-800 dark:text-white"
 				>
 					{city}
 				</li>

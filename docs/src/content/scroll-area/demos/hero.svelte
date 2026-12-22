@@ -9,9 +9,11 @@
 		aria-label="Releases"
 		class="area-fade max-h-64 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-inset dark:focus-visible:ring-white"
 	>
-		<ul class="p-4 text-sm text-neutral-900 dark:text-white">
+		<ul class="m-0! list-none! p-4! text-sm text-neutral-900 dark:text-white">
 			{#each releases as release (release)}
-				<li class="border-b border-neutral-200 py-2 last:border-0 dark:border-neutral-800">
+				<li
+					class="m-0! border-b border-neutral-200 px-0! py-2 last:border-0 dark:border-neutral-800"
+				>
 					{release}
 				</li>
 			{/each}

@@ -14,7 +14,9 @@
 		aria-label="Multiplication table"
 		class="h-64 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-inset dark:focus-visible:ring-white"
 	>
-		<table class="mr-2.5 mb-2.5 text-sm tabular-nums text-neutral-900 dark:text-white">
+		<table
+			class="m-0! mr-2.5! mb-2.5! w-max! text-sm tabular-nums text-neutral-900 dark:text-white"
+		>
 			<tbody>
 				{#each rows as row (row)}
 					<tr>
