@@ -11,6 +11,8 @@ description: A composable calendar with single-date and range selection, keyboar
 	import rangeSource from './demos/range.svelte?highlight';
 	import Locale from './demos/locale.svelte';
 	import localeSource from './demos/locale.svelte?highlight';
+	import BirthDate from './demos/birth-date.svelte';
+	import birthDateSource from './demos/birth-date.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -42,6 +44,74 @@ This is a calendar that you assemble from parts. The user can select one date or
 </LocaleProvider>
 ```
 
+## Month and year
+
+By default, the user moves from one month to the next with the triggers. To reach a year far away, such as a birth date, add the view parts. They are optional. A calendar that does not use them looks and works the same as before.
+
+The heading becomes a button that changes the view of the same calendar. The user selects a year, then a month, and the calendar shows the days of that month.
+
+<Demo source={birthDateSource}><BirthDate /></Demo>
+
+```svelte
+<Calendar.Root bind:value maxValue={today}>
+	<Calendar.TriggerPrevious />
+	<Calendar.ViewTrigger target="month" />
+	<Calendar.ViewTrigger target="year" />
+	<Calendar.TriggerNext />
+	<div class="h-80">
+		<Calendar.Grid>
+			<Calendar.GridHeader />
+			<Calendar.GridBody />
+		</Calendar.Grid>
+		<Calendar.YearGrid class="h-full" />
+		<Calendar.MonthGrid class="h-full" />
+	</div>
+</Calendar.Root>
+```
+
+Each part shows itself only in its own view, so you do not write an `{#if}`. `Calendar.Grid` shows the days. `Calendar.YearGrid` shows one list of years that the user scrolls. `Calendar.MonthGrid` shows the twelve months of one year. Each cell has default content. Use the `children` snippet of a grid to replace it.
+
+### The path
+
+The path is: days, years, months, days. A press on a year opens the months of that year. A press on a month shows the days of that month.
+
+- A press on a year or on a month moves the visible month and the focused day. It never changes the value, and it never closes a picker around the calendar.
+- The focused day keeps its number. When the new month is shorter, the focused day moves to the last day of the month. The bounds also limit it.
+- When `visibleMonths` is more than 1, the month that the user selects is the first visible month.
+- The calendar starts in the day view each time that it mounts. Thus a `DatePicker` that closes and opens again shows the days.
+
+### One trigger or two
+
+Use `target="month"` and `target="year"` to make two triggers. The month trigger opens the months of the visible year. The year trigger opens the years. A user who wants only another month of the same year does not go through the year step. Without `target`, `Calendar.ViewTrigger` is the whole heading: it shows the month and the year, and a press goes up one level.
+
+The table shows the presses that it takes to reach the days of the new month, from the days of December 2026.
+
+| Task | One trigger | Two triggers |
+| --- | --- | --- |
+| Another month of the same year | 3 | 2 |
+| Another year, the same month | 3 | 3 |
+| A birth date: a year, then a month | 3 | 3 |
+
+### Previous and next
+
+The previous trigger and the next trigger follow the view. In the month view, they move the year, and their labels say so. In the year view, they are disabled: the user scrolls the list, or uses `PageUp` and `PageDown`.
+
+### The list of years
+
+`minValue` and `maxValue` set the first year and the last year. A year that the bounds exclude is disabled. When a bound is missing, the list takes a default for that end:
+
+- With no bounds, the list goes from 100 years before today to 20 years after today.
+- With `maxValue` only, the list has 120 years, and the last year is the year of `maxValue`.
+- With `minValue` only, the list goes from the year of `minValue` to 20 years after today.
+
+The list always includes the visible year and the year of the selected date. It opens with the current year in the middle, in the first frame. A year at an end of the list stays at that end, as in the birth date demo. The list is not virtual: each year is one cell, and the open is fast.
+
+### Size and motion
+
+The three views must have the same size, so that a popover does not move. The library cannot know the size of your cells, so put the parts in one element with a fixed height, as in the demo. The root has `data-view` in the month view and in the year view. Use it, or the `data-view` of a trigger, to change the style of the other parts.
+
+A short fade between the views is only CSS, on the mount of each part. The demo uses a 120 ms fade of the opacity and no motion with `prefers-reduced-motion`. The input never waits for it.
+
 ## Range selection
 
 Set `selectionMode="range"` to select a `{ start, end }` pair. The first click starts the range. While the pointer moves, the calendar shows the range. The second click completes the range. If the user selects the two dates in the opposite sequence, the component corrects them. The `isDateUnavailable` prop makes specified days unavailable — in this example, the weekend days.
@@ -62,6 +132,7 @@ Put the calendar in a `LocaleProvider` to localize the month heading, the weekda
 - The `showOutsideDays` prop controls the days that are not in the current month. The default is `false`, and the calendar does not show them.
 - The `isDateUnavailable` prop makes specified days unavailable. The user cannot select them and the focus does not go to them.
 - Use `monthHeadingStyle="month-year"` on `Calendar.Root` to make the heading in two parts: the month and the year.
+- Use `bind:view` and `onViewChange` on `Calendar.Root` to read the view or to change it. The values are `'days'` (the default), `'months'` and `'years'`.
 
 ## Accessibility
 
@@ -70,6 +141,13 @@ Put the calendar in a `LocaleProvider` to localize the month heading, the weekda
 - The `ArrowRight` key and the `ArrowLeft` key move the focus by one day. The `ArrowDown` key and the `ArrowUp` key move the focus by one week.
 - The `Home` key and the `End` key move the focus to the first day and to the last day of the month. The `PageUp` key and the `PageDown` key move the focus to the previous month and to the next month. The day number stays the same.
 - The `Enter` key and the `Space` key select the date with the focus. In the range mode, they complete the range.
+- The month view and the year view use the same grid pattern as the days. The arrow keys move the focus by one cell or by one row. In a right-to-left page, the left arrow and the right arrow follow the visual direction.
+- In the month view, `Home` and `End` go to the ends of the row, and `Control` with them goes to January and December. `PageUp` and `PageDown` change the year.
+- In the year view, `Home` and `End` go to the ends of the row, and `Control` with them goes to the ends of the list. `PageUp` and `PageDown` move by the rows in view.
+- `Escape` in the month view or in the year view goes back to the days. In a popover, the popover stays open, and the next `Escape` closes it.
+- When the view changes, the focus moves to the current year, to the current month, or to the focused day. It never falls to the page.
+- A view trigger shows its text, and its label says what a press does. It has `aria-haspopup="grid"` and `aria-expanded`. The current cell has `aria-current="date"` when it is today, and a selected cell has `aria-selected`.
+- Each cell of the year list and of the month grid picks on `click`. A scroll with a finger does not pick a year.
 
 ## API reference
 

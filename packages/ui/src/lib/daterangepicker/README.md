@@ -20,6 +20,9 @@
 - `DateRangePicker.HeaderCell`
 - `DateRangePicker.GridBody`
 - `DateRangePicker.BodyCell`
+- `DateRangePicker.ViewTrigger` (optional)
+- `DateRangePicker.YearGrid` (optional)
+- `DateRangePicker.MonthGrid` (optional)
 
 ```svelte
 <DateRangePicker.Root>

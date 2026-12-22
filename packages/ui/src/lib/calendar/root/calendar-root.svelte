@@ -6,7 +6,8 @@
 		setCalendarContext,
 		type CalendarRangeValue,
 		type CalendarSelectionMode,
-		type CalendarValue
+		type CalendarValue,
+		type CalendarView
 	} from './context.svelte.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
@@ -54,6 +55,15 @@
 		 */
 		maxValue?: CalendarDateValue;
 		isDateUnavailable?: (date: string) => boolean;
+		/**
+		 * The choice that the calendar shows: `'days'` (the default), `'months'` or `'years'`. Use
+		 * `bind:view` to read it or to change it. The view parts (`Calendar.ViewTrigger`,
+		 * `Calendar.MonthGrid` and `Calendar.YearGrid`) change it, and the calendar starts in the day
+		 * view each time that it mounts.
+		 */
+		view?: CalendarView;
+		/** Called when the user changes the view. */
+		onViewChange?: (view: CalendarView) => void;
 		disabled?: boolean;
 		readonly?: boolean;
 		children?: Snippet;
@@ -88,6 +98,8 @@
 		minValue,
 		maxValue,
 		isDateUnavailable,
+		view = $bindable('days'),
+		onViewChange,
 		disabled = false,
 		readonly = false,
 		value = $bindable(),
@@ -139,6 +151,11 @@
 			maxValue:
 				typeof maxValue === 'string' && isValidCalendarDateValue(maxValue) ? maxValue : undefined,
 			isDateUnavailable,
+			view,
+			onViewChange: (nextView: CalendarView) => {
+				view = nextView;
+				onViewChange?.(nextView);
+			},
 			isDisabled: disabled,
 			isReadOnly: readonly,
 			value,
@@ -170,6 +187,7 @@
 	role={ariaLabel ? 'group' : undefined}
 	data-disabled={disabled || undefined}
 	data-readonly={readonly || undefined}
+	data-view={context.view === 'days' ? undefined : context.view}
 	inert={disabled || undefined}
 	aria-label={ariaLabel}
 >

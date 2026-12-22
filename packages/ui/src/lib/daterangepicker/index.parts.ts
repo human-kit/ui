@@ -13,3 +13,6 @@ export { default as GridHeader } from '../calendar/grid-header/calendar-grid-hea
 export { default as HeaderCell } from '../calendar/header-cell/calendar-header-cell.svelte';
 export { default as GridBody } from '../calendar/grid-body/calendar-grid-body.svelte';
 export { default as BodyCell } from '../calendar/body-cell/calendar-body-cell.svelte';
+export { default as ViewTrigger } from '../calendar/view-trigger/calendar-view-trigger.svelte';
+export { default as MonthGrid } from '../calendar/month-grid/calendar-month-grid.svelte';
+export { default as YearGrid } from '../calendar/year-grid/calendar-year-grid.svelte';

@@ -99,3 +99,22 @@
 		}
 	}
 }
+
+/*
+ * A short fade for a calendar view that opens (the day grid, the month grid or the year list). The
+ * element is in the page and live from its first frame: the fade changes only its opacity, so a
+ * press never waits for it, and the list keeps the size that the scroll code measures.
+ */
+@keyframes calendar-view-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@utility calendar-view {
+	animation: calendar-view-in 120ms ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}

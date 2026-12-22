@@ -1,0 +1,114 @@
+<script lang="ts">
+	import { LocaleProvider } from '@human-kit/ui';
+	import { DatePicker } from '@human-kit/ui/datepicker';
+	import CalendarIcon from '@lucide/svelte/icons/calendar';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+
+	let value = $state<string | null>(null);
+
+	// A birth date is never after today, so the list of years ends there.
+	const maxValue = new Date().toLocaleDateString('sv-SE');
+
+	const nav =
+		'inline-flex size-10 items-center justify-center text-neutral-600 outline-none transition-colors data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 data-disabled:opacity-40 dark:text-neutral-300 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:ring-white';
+	const heading =
+		'group inline-flex h-10 items-center gap-1 px-2 text-sm font-medium text-neutral-900 outline-none transition-colors data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 dark:text-white dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:ring-white';
+	const cell =
+		'flex h-10 w-full items-center justify-center text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-current:bg-neutral-100 data-today:font-semibold data-today:underline data-today:underline-offset-4 data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-neutral-900 data-disabled:pointer-events-none data-disabled:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-current:bg-neutral-800 dark:data-focus-visible:ring-white dark:data-selected:bg-white dark:data-selected:text-neutral-900';
+</script>
+
+<div class="w-full max-w-xs">
+	<LocaleProvider locale="en-US">
+		<DatePicker.Root bind:value {maxValue} class="group space-y-2">
+			<div
+				class="flex h-10 items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
+			>
+				<DatePicker.Input
+					aria-label="Birth date"
+					class="flex min-w-0 flex-1 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+				>
+					{#snippet children(segment)}
+						<DatePicker.Segment
+							{segment}
+							class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+						/>
+					{/snippet}
+				</DatePicker.Input>
+				<DatePicker.Trigger
+					class="inline-flex size-8 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+				>
+					<CalendarIcon class="size-4" />
+				</DatePicker.Trigger>
+			</div>
+			<DatePicker.Popover
+				placement="bottom"
+				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+			>
+				<DatePicker.Calendar class="w-[20.5rem]">
+					<div class="flex items-center justify-between gap-1 p-2">
+						<DatePicker.TriggerPrevious class={nav}>
+							<ChevronLeft class="size-4" />
+						</DatePicker.TriggerPrevious>
+						<div class="flex items-center">
+							<DatePicker.ViewTrigger target="month" class={heading}>
+								{#snippet children({ label })}
+									{label}
+									<ChevronDown
+										class="size-3.5 text-neutral-500 transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
+									/>
+								{/snippet}
+							</DatePicker.ViewTrigger>
+							<DatePicker.ViewTrigger target="year" class={heading}>
+								{#snippet children({ label })}
+									{label}
+									<ChevronDown
+										class="size-3.5 text-neutral-500 transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
+									/>
+								{/snippet}
+							</DatePicker.ViewTrigger>
+						</div>
+						<DatePicker.TriggerNext class={nav}>
+							<ChevronRight class="size-4" />
+						</DatePicker.TriggerNext>
+					</div>
+					<!-- One fixed height for the three views, so the popover never moves. -->
+					<div class="h-[19.25rem] px-2 pb-2">
+						<DatePicker.Grid
+							class="calendar-view h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
+						>
+							<DatePicker.GridHeader>
+								{#snippet children(dayLabel: string)}
+									<DatePicker.HeaderCell
+										class="h-8 text-xs font-medium text-neutral-500 dark:text-neutral-400"
+									>
+										{dayLabel}
+									</DatePicker.HeaderCell>
+								{/snippet}
+							</DatePicker.GridHeader>
+							<DatePicker.GridBody>
+								{#snippet children(date: string)}
+									<DatePicker.BodyCell
+										{date}
+										class="inline-flex size-10 items-center justify-center align-middle text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-selected:bg-neutral-900 data-selected:text-white data-today:font-semibold data-today:underline data-today:underline-offset-4 data-[unavailable=true]:opacity-40 dark:text-white dark:hover:bg-neutral-800 dark:data-focus-visible:ring-white dark:data-selected:bg-white dark:data-selected:text-neutral-900"
+									/>
+								{/snippet}
+							</DatePicker.GridBody>
+						</DatePicker.Grid>
+						<DatePicker.YearGrid
+							class="calendar-view h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
+							cellClass={cell}
+						/>
+						<DatePicker.MonthGrid
+							class="calendar-view h-full [&_table]:h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
+							cellClass="{cell} h-full"
+						/>
+					</div>
+				</DatePicker.Calendar>
+			</DatePicker.Popover>
+		</DatePicker.Root>
+	</LocaleProvider>
+
+	<p class="mt-4 text-sm text-neutral-500 dark:text-neutral-400">Value: {value ?? 'null'}</p>
+</div>

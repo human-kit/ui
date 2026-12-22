@@ -8,6 +8,9 @@ import type CalendarHeaderCellComponent from './header-cell/calendar-header-cell
 import type CalendarRootComponent from './root/calendar-root.svelte';
 import type CalendarTriggerNextComponent from './trigger-next/calendar-trigger-next.svelte';
 import type CalendarTriggerPreviousComponent from './trigger-previous/calendar-trigger-previous.svelte';
+import type CalendarViewTriggerComponent from './view-trigger/calendar-view-trigger.svelte';
+import type CalendarMonthGridComponent from './month-grid/calendar-month-grid.svelte';
+import type CalendarYearGridComponent from './year-grid/calendar-year-grid.svelte';
 
 export * as Calendar from './index.parts.js';
 
@@ -20,6 +23,9 @@ export { default as CalendarGridHeader } from './grid-header/calendar-grid-heade
 export { default as CalendarHeaderCell } from './header-cell/calendar-header-cell.svelte';
 export { default as CalendarGridBody } from './grid-body/calendar-grid-body.svelte';
 export { default as CalendarBodyCell } from './body-cell/calendar-body-cell.svelte';
+export { default as CalendarViewTrigger } from './view-trigger/calendar-view-trigger.svelte';
+export { default as CalendarMonthGrid } from './month-grid/calendar-month-grid.svelte';
+export { default as CalendarYearGrid } from './year-grid/calendar-year-grid.svelte';
 export type CalendarRootProps = ComponentProps<typeof CalendarRootComponent>;
 export type CalendarTriggerPreviousProps = ComponentProps<typeof CalendarTriggerPreviousComponent>;
 export type CalendarHeadingProps = ComponentProps<typeof CalendarHeadingComponent>;
@@ -29,6 +35,13 @@ export type CalendarGridHeaderProps = ComponentProps<typeof CalendarGridHeaderCo
 export type CalendarHeaderCellProps = ComponentProps<typeof CalendarHeaderCellComponent>;
 export type CalendarGridBodyProps = ComponentProps<typeof CalendarGridBodyComponent>;
 export type CalendarBodyCellProps = ComponentProps<typeof CalendarBodyCellComponent>;
+export type CalendarViewTriggerProps = ComponentProps<typeof CalendarViewTriggerComponent>;
+export type CalendarMonthGridProps = ComponentProps<typeof CalendarMonthGridComponent>;
+export type CalendarYearGridProps = ComponentProps<typeof CalendarYearGridComponent>;
+export type { CalendarViewTriggerState } from './view-trigger/calendar-view-trigger.svelte';
+export type { CalendarMonthItem } from './month-grid/calendar-month-grid.svelte';
+export type { CalendarYearItem } from './year-grid/calendar-year-grid.svelte';
+export type { CalendarMonthLabelStyle } from './root/view-utils.js';
 
 export {
 	getCalendarContext,
@@ -41,6 +54,7 @@ export {
 	type CalendarRangeValue,
 	type CalendarValueBySelectionMode,
 	type CalendarValue,
+	type CalendarView,
 	type CreateCalendarContextOptions
 } from './root/context.svelte.js';
 

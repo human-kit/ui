@@ -23,21 +23,24 @@
 	const isReadOnly = $derived(calendar.isReadOnly);
 </script>
 
-<div class={className} data-calendar-grid>
-	{#each months as month (month.monthIndex)}
-		<div role="group" aria-label={month.heading} data-calendar-month={month.monthIndex}>
-			<CalendarGridMonthScope monthIndex={month.monthIndex}>
-				<table
-					role="grid"
-					aria-label={month.heading}
-					aria-readonly={isReadOnly || undefined}
-					aria-multiselectable={selectionMode === 'range' ? true : undefined}
-				>
-					{#if children}
-						{@render children()}
-					{/if}
-				</table>
-			</CalendarGridMonthScope>
-		</div>
-	{/each}
-</div>
+<!-- The day grid is the day view: it leaves the page while the month or the year view is open. -->
+{#if calendar.view === 'days'}
+	<div class={className} data-calendar-grid>
+		{#each months as month (month.monthIndex)}
+			<div role="group" aria-label={month.heading} data-calendar-month={month.monthIndex}>
+				<CalendarGridMonthScope monthIndex={month.monthIndex}>
+					<table
+						role="grid"
+						aria-label={month.heading}
+						aria-readonly={isReadOnly || undefined}
+						aria-multiselectable={selectionMode === 'range' ? true : undefined}
+					>
+						{#if children}
+							{@render children()}
+						{/if}
+					</table>
+				</CalendarGridMonthScope>
+			</div>
+		{/each}
+	</div>
+{/if}
