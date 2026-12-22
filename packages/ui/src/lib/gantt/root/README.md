@@ -1,0 +1,38 @@
+# Gantt Root
+
+## API reference
+
+### Gantt.Root
+
+Name: `Gantt.Root`  
+Description: The tasks, the zoom and the changes of the chart. The buttons and the chart go in it.
+
+| Prop                   | Type                                                          | Default                   | Description                                              |
+| ---------------------- | ------------------------------------------------------------- | ------------------------- | -------------------------------------------------------- |
+| `tasks`                | `GanttTask[]`                                                 | `[]`                      | The tasks. You can bind them.                            |
+| `controlledTasks`      | `boolean`                                                     | `false`                   | The component writes nothing in `tasks`.                 |
+| `rows`                 | `GanttRow[]`                                                  | `undefined`               | The rows of a timeline with many tasks in one row.       |
+| `dependencies`         | `GanttDependency[]`                                           | `undefined`               | The lines between the tasks.                             |
+| `scale`                | `'hour' \| 'day' \| 'week' \| 'month' \| 'quarter' \| 'year'` | `'day'`                   | The unit of one column. You can bind it.                 |
+| `scales`               | `GanttScale[]`                                                | `all of them`             | The zooms that the buttons go through.                   |
+| `unitWidth`            | `number`                                                      | `by the scale`            | The pixels of one unit.                                  |
+| `timeZone`             | `string`                                                      | `the zone of the browser` | The time zone of the screen.                             |
+| `firstDayOfWeek`       | `CalendarFirstDayOfWeek`                                      | `from the locale`         | The first day of the week.                               |
+| `start`                | `string`                                                      | `from the tasks`          | The first date of the chart.                             |
+| `end`                  | `string`                                                      | `from the tasks`          | The last date of the chart.                              |
+| `defaultDate`          | `string`                                                      | `today or the first task` | The date at the side when the chart opens.               |
+| `expandedKeys`         | `Iterable<GanttKey>`                                          | `all of the groups`       | The open groups. You can bind them.                      |
+| `snapMinutes`          | `number`                                                      | `by the scale`            | The minutes of one step of a task with a time.           |
+| `rowHeight`            | `number`                                                      | `40`                      | The height of a row, in pixels.                          |
+| `barHeight`            | `number`                                                      | `24`                      | The height of a bar, in pixels.                          |
+| `readonly`             | `boolean`                                                     | `false`                   | The user cannot change the tasks.                        |
+| `canChange`            | `(change) => boolean`                                         | `undefined`               | Says whether a place is good during a drag.              |
+| `onTaskChange`         | `(change) => void \| boolean \| Promise`                      | `undefined`               | Called for a move or a resize. It can refuse the change. |
+| `onTaskPress`          | `(task, details) => void`                                     | `undefined`               | Called when the user presses a task.                     |
+| `onScaleChange`        | `(scale) => void`                                             | `undefined`               | Called when a button changes the zoom.                   |
+| `onExpandedKeysChange` | `(keys) => void`                                              | `undefined`               | Called when a group opens or closes.                     |
+| `class`                | `string`                                                      | `undefined`               | The CSS class names.                                     |
+| `element`              | `HTMLDivElement \| null`                                      | `null`                    | A bindable reference to the element.                     |
+| `...restProps`         | `HTML attributes`                                             | `-`                       | The other attributes go to the div element.              |
+
+It shows `data-gantt-root`, `data-scale`, `data-readonly` and `data-dragging` (`move` or `resize`).

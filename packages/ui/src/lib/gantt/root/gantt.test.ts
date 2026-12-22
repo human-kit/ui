@@ -1,0 +1,684 @@
+import { tick } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
+import type { GanttTask, GanttTaskChange } from '../types.js';
+import GanttTest from './gantt-test.svelte';
+
+type Read = { tasks: GanttTask[]; scale: string; expandedKeys: (string | number)[] | undefined };
+
+function show(props: Record<string, unknown> = {}) {
+	const screen = render(GanttTest, { props } as never);
+	return screen.component as unknown as {
+		read: () => Read;
+		setTasks: (tasks: GanttTask[]) => void;
+		setScale: (scale: string) => void;
+	};
+}
+
+const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+const bar = (id: string | number) =>
+	document.querySelector<HTMLElement>(`[data-task-id="${id}"]:not([data-preview])`)!;
+const preview = () => document.querySelector<HTMLElement>('[data-gantt-bar][data-preview]');
+const row = (id: string | number) =>
+	document.querySelector<HTMLElement>(`[data-gantt-row="${id}"]`)!;
+const name = (id: string | number) => row(id).querySelector<HTMLElement>('[data-gantt-label]')!;
+const rows = () =>
+	Array.from(document.querySelectorAll<HTMLElement>('[data-gantt-row]'), (node) =>
+		node.getAttribute('data-gantt-row')
+	);
+const live = () =>
+	Array.from(document.querySelectorAll('[aria-live]'), (node) => node.textContent).join('|');
+const px = (value: string) => Number.parseFloat(value);
+
+const task = (id: number | string, start: string, end = start, more: Partial<GanttTask> = {}) => ({
+	id,
+	title: `Task ${id}`,
+	start,
+	end,
+	...more
+});
+
+const TASKS: GanttTask[] = [
+	{ id: 'a', title: 'Group A' },
+	task(1, '2026-03-02', '2026-03-04', { parentId: 'a', progress: 50 }),
+	task(2, '2026-03-05', '2026-03-06', { parentId: 'a' }),
+	task(3, '2026-03-09', '2026-03-09', { milestone: true })
+];
+
+function pointer(type: string, x: number, y: number, init: PointerEventInit = {}) {
+	return new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: x,
+		clientY: y,
+		pointerId: 1,
+		pointerType: 'mouse',
+		buttons: type === 'pointerup' ? 0 : 1,
+		...init
+	});
+}
+
+function drag(target: HTMLElement, x: number, y = 0, { drop = true, touch = false } = {}) {
+	const box = target.getBoundingClientRect();
+	const from = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+	const init = touch ? { pointerType: 'touch' } : {};
+	target.dispatchEvent(pointer('pointerdown', from.x, from.y, init));
+	window.dispatchEvent(pointer('pointermove', from.x + x, from.y + y, init));
+	if (drop) window.dispatchEvent(pointer('pointerup', from.x + x, from.y + y, init));
+}
+
+const ready = () =>
+	expect.poll(() => document.querySelector('[data-gantt-now],[data-gantt-bar]')).not.toBeNull();
+
+// A drop takes the click that comes with it, until the next timer.
+afterEach(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
+
+describe('Gantt rows and bars', () => {
+	it('draws a row and a bar for each task, and a summary for a group', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		expect(rows()).toEqual(['a', '1', '2', '3']);
+		// Three days of 40 pixels.
+		expect(bar(1).offsetWidth).toBe(120);
+		expect(bar('a').offsetWidth).toBe(200);
+		expect(bar('a').dataset.summary).toBe('true');
+		expect(bar(3).dataset.milestone).toBe('true');
+		expect(bar(3).offsetWidth).toBe(24);
+		expect(bar(1).style.getPropertyValue('--gantt-progress')).toBe('50%');
+	});
+
+	it('puts a bar in the column of its first day', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const unit = document.querySelector<HTMLElement>('[data-gantt-unit="2026-03-02"]')!;
+		expect(bar(1).getBoundingClientRect().left).toBeCloseTo(unit.getBoundingClientRect().left, 0);
+	});
+
+	it('opens at the first task', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		await expect
+			.poll(() => {
+				const label = name(1).getBoundingClientRect();
+				return Math.round(bar(1).getBoundingClientRect().left - label.right);
+			})
+			.toBe(40);
+		expect(get('chart').scrollLeft).toBe(0);
+	});
+
+	it('opens at your date', async () => {
+		show({ tasks: TASKS, defaultDate: '2026-04-01' });
+		const unit = () =>
+			document
+				.querySelector<HTMLElement>('[data-gantt-unit="2026-04-01"]')
+				?.getBoundingClientRect();
+		await expect
+			.poll(() => Math.round((unit()?.left ?? 0) - name(1).getBoundingClientRect().right))
+			.toBe(0);
+	});
+
+	it('takes new tasks', async () => {
+		const { setTasks } = show({ tasks: TASKS });
+		await ready();
+		setTasks([...TASKS, task(9, '2026-03-10')]);
+		await expect.poll(() => bar(9)).toBeTruthy();
+		setTasks([task(9, '2026-03-10')]);
+		await expect.poll(rows).toEqual(['9']);
+	});
+
+	it('works with no tasks', async () => {
+		show();
+		await expect.poll(() => document.querySelector('[data-gantt-now]')).not.toBeNull();
+		expect(rows()).toEqual([]);
+		expect(get('chart').getAttribute('aria-rowcount')).toBe('1');
+	});
+
+	it('draws only the rows and the bars on the screen', async () => {
+		const tasks = Array.from({ length: 5000 }, (_, id) => task(id, '2026-03-02', '2026-03-04'));
+		show({ tasks });
+		await ready();
+		expect(rows().length).toBeLessThan(30);
+		expect(get('chart').getAttribute('aria-rowcount')).toBe('5001');
+		get('chart').scrollTop = 40 * 3000;
+		await expect.poll(() => row(3000)).toBeTruthy();
+		// The first row keeps the tab stop.
+		expect(rows()[0]).toBe('0');
+		expect(rows().length).toBeLessThan(32);
+	});
+
+	it('draws only the time on the screen', async () => {
+		show({ tasks: [task(1, '2020-01-01'), task(2, '2026-12-31')], scale: 'hour' });
+		await ready();
+		expect(document.querySelectorAll('[data-gantt-unit]').length).toBeLessThan(60);
+		expect(bar(2)).toBeNull();
+	});
+});
+
+describe('Gantt groups', () => {
+	it('closes and opens a group with its icon', async () => {
+		const onExpandedKeysChange = vi.fn();
+		const { read } = show({ tasks: TASKS, onExpandedKeysChange });
+		await ready();
+		expect(row('a').getAttribute('aria-expanded')).toBe('true');
+		row('a').querySelector<HTMLElement>('[data-gantt-toggle]')!.click();
+		await expect.poll(rows).toEqual(['a', '3']);
+		expect(row('a').getAttribute('aria-expanded')).toBe('false');
+		expect(read().expandedKeys).not.toContain('a');
+		expect(onExpandedKeysChange).toHaveBeenCalledOnce();
+		row('a').querySelector<HTMLElement>('[data-gantt-toggle]')!.click();
+		await expect.poll(() => rows().length).toBe(4);
+	});
+
+	it('starts with your open groups', async () => {
+		show({ tasks: TASKS, expandedKeys: [] });
+		await ready();
+		expect(rows()).toEqual(['a', '3']);
+	});
+
+	it('tells the level and the place of a row', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		expect(row(2).getAttribute('aria-level')).toBe('2');
+		expect(row(2).getAttribute('aria-posinset')).toBe('2');
+		expect(row(2).getAttribute('aria-setsize')).toBe('2');
+		expect(row(2).getAttribute('aria-rowindex')).toBe('4');
+		expect(row(2).hasAttribute('aria-expanded')).toBe(false);
+	});
+});
+
+describe('Gantt scales', () => {
+	it.each([
+		['hour', '2026-03-02', 24 * 48],
+		['week', '2026-03-02', 84 / 7],
+		['month', '2026-03-02', 4],
+		['year', '2026-03-02', 4]
+	])('draws one day with the %s scale', async (scale, date, width) => {
+		show({ tasks: [task(1, date)], scale });
+		await ready();
+		expect(bar(1).getBoundingClientRect().width).toBeCloseTo(width, 0);
+		expect(document.querySelectorAll('[data-gantt-unit]').length).toBeGreaterThan(3);
+	});
+
+	it('goes through the scales, and stops at the ends', async () => {
+		const onScaleChange = vi.fn();
+		const { read } = show({ tasks: TASKS, scales: ['day', 'month'], onScaleChange });
+		await ready();
+		expect(get('zoom-in').getAttribute('aria-disabled')).toBe('true');
+		get('zoom-out').click();
+		await expect.poll(() => read().scale).toBe('month');
+		expect(onScaleChange).toHaveBeenCalledWith('month');
+		await expect.poll(() => get('zoom-out').getAttribute('aria-disabled')).toBe('true');
+		get('zoom-in').click();
+		await expect.poll(() => read().scale).toBe('day');
+	});
+
+	it('keeps the middle of the screen in place', async () => {
+		const { setScale } = show({ tasks: [task(1, '2024-01-01'), task(2, '2026-12-31')] });
+		await ready();
+		const chart = get('chart');
+		chart.scrollLeft = 20_000;
+		await tick();
+		const middle = () => {
+			const x = chart.getBoundingClientRect().left + 200 + 300;
+			return Array.from(document.querySelectorAll<HTMLElement>('[data-gantt-unit]'))
+				.find((unit) => unit.getBoundingClientRect().right > x)
+				?.dataset.ganttUnit?.slice(0, 7);
+		};
+		await expect.poll(middle).toMatch(/^2025/);
+		const before = middle();
+		setScale('month');
+		await expect.poll(() => get('root').dataset.scale).toBe('month');
+		await expect.poll(middle).toBe(before);
+	});
+
+	it('goes to today, also when it is far from the tasks', async () => {
+		show({ tasks: [task(1, '2020-01-01')] });
+		await ready();
+		expect(document.querySelector('[data-gantt-now]')).toBeNull();
+		get('today').click();
+		await expect
+			.poll(() => {
+				const line = document.querySelector('[data-gantt-now]')?.getBoundingClientRect();
+				const box = get('chart').getBoundingClientRect();
+				return !!line && line.left > box.left + 200 && line.left < box.right;
+			})
+			.toBe(true);
+	});
+
+	it('writes the units in the language of the page', async () => {
+		show({ tasks: TASKS, scale: 'quarter', locale: 'es' });
+		await ready();
+		expect(document.querySelector('[data-gantt-unit]')?.textContent?.trim()).toMatch(/^T[1-4]$/);
+		expect(document.querySelector('[data-gantt-label-header]')?.textContent?.trim()).toBe('Tarea');
+	});
+});
+
+describe('Gantt time zones', () => {
+	it('puts a time in the zone of the screen', async () => {
+		show({
+			tasks: [task(1, '2026-03-02T23:00:00Z', '2026-03-03T01:00:00Z')],
+			scale: 'hour',
+			timeZone: 'Asia/Tokyo'
+		});
+		await ready();
+		// The next day in Tokyo.
+		const unit = Array.from(
+			document.querySelectorAll<HTMLElement>('[data-gantt-unit="2026-03-03"]')
+		).find((node) => node.textContent?.trim() === '8 AM')!;
+		expect(bar(1).getBoundingClientRect().left).toBeCloseTo(unit.getBoundingClientRect().left, 0);
+		expect(bar(1).offsetWidth).toBe(96);
+	});
+
+	it('gives back the offset of the zone', async () => {
+		const onTaskChange = vi.fn();
+		show({
+			tasks: [task(1, '2026-03-02T14:00:00Z', '2026-03-02T16:00:00Z')],
+			timeZone: 'America/Bogota',
+			onTaskChange
+		});
+		await ready();
+		drag(bar(1), 40);
+		expect(onTaskChange.mock.calls[0][0]).toMatchObject({
+			start: '2026-03-03T09:00:00-05:00',
+			end: '2026-03-03T11:00:00-05:00'
+		});
+	});
+});
+
+describe('Gantt pointer', () => {
+	it('moves a bar by full days', async () => {
+		const onTaskChange = vi.fn();
+		const { read } = show({ tasks: TASKS, onTaskChange });
+		await ready();
+		drag(bar(1), 85, 0, { drop: false });
+		await expect.poll(preview).not.toBeNull();
+		expect(bar(1).dataset.dragging).toBe('true');
+		expect(get('root').dataset.dragging).toBe('move');
+		window.dispatchEvent(pointer('pointerup', 0, 0));
+		await expect
+			.poll(() => read().tasks[1])
+			.toMatchObject({ start: '2026-03-04', end: '2026-03-06' });
+		expect(onTaskChange).toHaveBeenCalledOnce();
+		expect(onTaskChange.mock.calls[0][0]).toMatchObject({
+			kind: 'move',
+			reason: 'pointer',
+			task: { id: 1 }
+		});
+		expect(preview()).toBeNull();
+	});
+
+	it('changes each side of a bar', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		drag(bar(1).querySelector('[data-gantt-resize="end"]')!, 80);
+		await expect.poll(() => read().tasks[1].end).toBe('2026-03-06');
+		drag(bar(1).querySelector('[data-gantt-resize="start"]')!, 40);
+		await expect.poll(() => read().tasks[1].start).toBe('2026-03-03');
+	});
+
+	it('goes by a quarter of an hour with the hour scale', async () => {
+		const { read } = show({
+			tasks: [task(1, '2026-03-02T10:00:00Z', '2026-03-02T12:00:00Z')],
+			scale: 'hour'
+		});
+		await ready();
+		drag(bar(1), 13);
+		await expect.poll(() => read().tasks[0].start).toBe('2026-03-02T10:15:00+00:00');
+	});
+
+	it('does not move a group, a disabled task, or a task of a read-only chart', async () => {
+		const onTaskChange = vi.fn();
+		show({ tasks: [...TASKS, task(8, '2026-03-02', undefined, { disabled: true })], onTaskChange });
+		await ready();
+		drag(bar('a'), 80);
+		drag(bar(8), 80);
+		expect(onTaskChange).not.toHaveBeenCalled();
+		expect(bar(8).querySelector('[data-gantt-resize]')).toBeNull();
+	});
+
+	it('has no handles when it is read-only', async () => {
+		const onTaskPress = vi.fn();
+		show({ tasks: TASKS, readonly: true, onTaskPress });
+		await ready();
+		expect(document.querySelector('[data-gantt-resize]')).toBeNull();
+		expect(bar(1).hasAttribute('aria-describedby')).toBe(false);
+		bar(1).click();
+		expect(onTaskPress).toHaveBeenCalledOnce();
+	});
+
+	it('refuses a bad place', async () => {
+		const onTaskChange = vi.fn();
+		show({
+			tasks: TASKS,
+			onTaskChange,
+			canChange: ({ start }: GanttTaskChange) => start < '2026-03-03'
+		});
+		await ready();
+		drag(bar(1), 85, 0, { drop: false });
+		await expect.poll(() => preview()?.dataset.invalid).toBe('true');
+		window.dispatchEvent(pointer('pointerup', 0, 0));
+		await tick();
+		expect(onTaskChange).not.toHaveBeenCalled();
+	});
+
+	it('keeps a task in the dates of the chart', async () => {
+		const onTaskChange = vi.fn();
+		show({ tasks: TASKS, start: '2026-03-02', end: '2026-03-31', onTaskChange });
+		await ready();
+		expect(document.querySelector('[data-gantt-unit]')?.getAttribute('data-gantt-unit')).toBe(
+			'2026-03-02'
+		);
+		drag(bar(1), -45);
+		expect(onTaskChange).not.toHaveBeenCalled();
+	});
+
+	it('waits for a promise, and goes back when it fails', async () => {
+		let settle: (value: boolean) => void = () => {};
+		const { read } = show({
+			tasks: TASKS,
+			onTaskChange: () => new Promise<boolean>((resolve) => (settle = resolve))
+		});
+		await ready();
+		const before = bar(1).getBoundingClientRect().left;
+		drag(bar(1), 80);
+		await expect.poll(() => bar(1).dataset.pending).toBe('true');
+		expect(bar(1).getBoundingClientRect().left).toBeCloseTo(before + 80, 0);
+		settle(false);
+		await expect.poll(() => bar(1).dataset.pending).toBeUndefined();
+		expect(bar(1).getBoundingClientRect().left).toBeCloseTo(before, 0);
+		expect(read().tasks).toBe(TASKS);
+	});
+
+	it('writes nothing with controlledTasks', async () => {
+		const onTaskChange = vi.fn();
+		const { read } = show({ tasks: TASKS, controlledTasks: true, onTaskChange });
+		await ready();
+		drag(bar(1), 80);
+		expect(onTaskChange).toHaveBeenCalledOnce();
+		await tick();
+		expect(read().tasks).toBe(TASKS);
+	});
+
+	it('grows the chart for a bar that goes past its start', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		drag(bar(1), -200, 0, { drop: false });
+		await expect.poll(() => preview()).not.toBeNull();
+		await expect.poll(() => get('chart').scrollLeft).toBeGreaterThan(0);
+		window.dispatchEvent(pointer('pointerup', 0, 0));
+		await expect.poll(() => read().tasks[1].start < '2026-03-02').toBe(true);
+		await expect
+			.poll(() => document.querySelector<HTMLElement>('[data-gantt-unit]')!.dataset.ganttUnit)
+			.toBe(new Date(Date.parse(read().tasks[1].start!) - 86_400_000).toISOString().slice(0, 10));
+	});
+
+	it('keeps the other bars in place when the first one moves later', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const before = bar(3).getBoundingClientRect().left;
+		drag(bar(1), 120);
+		await expect.poll(() => bar(1).dataset.dragging).toBeUndefined();
+		await tick();
+		expect(bar(3).getBoundingClientRect().left).toBeCloseTo(before, 0);
+	});
+
+	it('takes a finger only after it stays', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		drag(bar(1), 80, 0, { touch: true });
+		await tick();
+		expect(read().tasks).toBe(TASKS);
+		const box = bar(1).getBoundingClientRect();
+		const touch = { pointerType: 'touch' };
+		bar(1).dispatchEvent(pointer('pointerdown', box.left + 9, box.top + 9, touch));
+		await expect.poll(() => bar(1).dataset.dragging).toBe('true');
+		window.dispatchEvent(pointer('pointermove', box.left + 49, box.top + 9, touch));
+		window.dispatchEvent(pointer('pointerup', box.left + 49, box.top + 9, touch));
+		await expect.poll(() => read().tasks[1].start).toBe('2026-03-03');
+	});
+
+	it('presses a bar and a name, but not after a drag', async () => {
+		const onTaskPress = vi.fn();
+		show({ tasks: TASKS, onTaskPress });
+		await ready();
+		await userEvent.click(bar(2));
+		expect(onTaskPress.mock.calls[0][0]).toMatchObject({ id: 2 });
+		expect(onTaskPress.mock.calls[0][1]).toMatchObject({ element: bar(2), reason: 'pointer' });
+		name(3).click();
+		expect(onTaskPress.mock.calls[1][0]).toMatchObject({ id: 3 });
+	});
+
+	it('leaves a control in a bar alone', async () => {
+		const onTaskPress = vi.fn();
+		const onTaskChange = vi.fn();
+		show({ tasks: TASKS, custom: true, onTaskPress, onTaskChange });
+		await ready();
+		get('inner-1').click();
+		drag(get('inner-1'), 80);
+		expect(onTaskPress).not.toHaveBeenCalled();
+		expect(onTaskChange).not.toHaveBeenCalled();
+	});
+});
+
+describe('Gantt with rows', () => {
+	const ROWS = [
+		{ id: 'r1', title: 'Room 1' },
+		{ id: 'r2', title: 'Room 2' }
+	];
+	const BOOKINGS = [
+		task(1, '2026-03-02', '2026-03-04', { rowId: 'r1' }),
+		task(2, '2026-03-03', '2026-03-05', { rowId: 'r1' }),
+		task(3, '2026-03-02', '2026-03-02', { rowId: 'r2' })
+	];
+
+	it('puts tasks at the same time on two lines', async () => {
+		show({ tasks: BOOKINGS, rows: ROWS });
+		await ready();
+		expect(rows()).toEqual(['r1', 'r2']);
+		expect(row('r1').offsetHeight).toBe(80);
+		expect(px(bar(2).style.top) - px(bar(1).style.top)).toBe(40);
+	});
+
+	it('moves a task to a different row with the pointer', async () => {
+		const { read } = show({ tasks: BOOKINGS, rows: ROWS });
+		await ready();
+		drag(bar(3), 0, -60);
+		await expect.poll(() => read().tasks[2]).toMatchObject({ rowId: 'r1', start: '2026-03-02' });
+	});
+
+	it('moves a task to a different row with the keyboard, and keeps the focus on it', async () => {
+		const { read } = show({ tasks: BOOKINGS, rows: ROWS });
+		await ready();
+		bar(3).focus();
+		await userEvent.keyboard(' {ArrowUp} ');
+		await expect.poll(() => read().tasks[2].rowId).toBe('r1');
+		await expect.poll(() => document.activeElement === bar(3)).toBe(true);
+	});
+
+	it('goes between the tasks of a row', async () => {
+		show({ tasks: BOOKINGS, rows: ROWS });
+		await ready();
+		name('r1').focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => document.activeElement === bar(1)).toBe(true);
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => document.activeElement === bar(2)).toBe(true);
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => document.activeElement === bar(3)).toBe(true);
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(() => document.activeElement === name('r2')).toBe(true);
+	});
+});
+
+describe('Gantt dependencies', () => {
+	const link = () => document.querySelectorAll<SVGPathElement>('[data-gantt-link]');
+
+	it('draws a line, and marks a broken one', async () => {
+		show({
+			tasks: TASKS,
+			dependencies: [
+				{ from: 1, to: 2 },
+				{ from: 3, to: 1 },
+				{ from: 1, to: 'gone' }
+			]
+		});
+		await ready();
+		expect(link()).toHaveLength(2);
+		expect(link()[0].dataset.broken).toBeUndefined();
+		expect(link()[1].dataset.broken).toBe('true');
+		expect(bar(2).getAttribute('aria-label')).toContain('depends on Task 1');
+	});
+
+	it('follows a bar during a drag', async () => {
+		show({ tasks: TASKS, dependencies: [{ from: 1, to: 2 }] });
+		await ready();
+		const before = link()[0].getAttribute('d');
+		drag(bar(2), 80, 0, { drop: false });
+		await expect.poll(() => link()[0].getAttribute('d')).not.toBe(before);
+		window.dispatchEvent(pointer('pointercancel', 0, 0));
+		await expect.poll(() => link()[0].getAttribute('d')).toBe(before);
+	});
+
+	it('goes to the group when it is closed', async () => {
+		show({
+			tasks: TASKS,
+			dependencies: [
+				{ from: 1, to: 2 },
+				{ from: 2, to: 3 }
+			],
+			expandedKeys: []
+		});
+		await ready();
+		// The line between two tasks of the same group is not there.
+		expect(link()).toHaveLength(1);
+	});
+});
+
+describe('Gantt keyboard', () => {
+	it('is one tab stop', async () => {
+		show({ tasks: TASKS, readonly: true });
+		await ready();
+		get('today').focus();
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(name('a'));
+		expect(name('a').dataset.focusVisible).toBe('true');
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(get('after'));
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(document.activeElement).toBe(name('a'));
+	});
+
+	it('goes through the rows, and opens and closes a group', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		name('a').focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => document.activeElement === name(1)).toBe(true);
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(() => document.activeElement === name('a')).toBe(true);
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(rows).toEqual(['a', '3']);
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(() => rows().length).toBe(4);
+		await userEvent.keyboard('{End}');
+		await expect.poll(() => document.activeElement === name(3)).toBe(true);
+		await userEvent.keyboard('{Home}');
+		await expect.poll(() => document.activeElement === name('a')).toBe(true);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(rows).toEqual(['a', '3']);
+	});
+
+	it('goes to a row that is not in the document yet', async () => {
+		show({ tasks: Array.from({ length: 3000 }, (_, id) => task(id, '2026-03-02')) });
+		await ready();
+		name(0).focus();
+		await userEvent.keyboard('{End}');
+		await expect
+			.poll(() => document.activeElement?.closest('[data-gantt-row]') === row(2999))
+			.toBe(true);
+		const box = get('chart').getBoundingClientRect();
+		await expect.poll(() => row(2999).getBoundingClientRect().bottom <= box.bottom + 1).toBe(true);
+	});
+
+	it('moves a task, and says each step', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard(' ');
+		await expect.poll(live).toContain('Task 1');
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+		await expect.poll(live).toMatch(/Mar 4\s–\s6, 2026/);
+		expect(read().tasks).toBe(TASKS);
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => read().tasks[1])
+			.toMatchObject({ start: '2026-03-04', end: '2026-03-06' });
+		await expect.poll(live).toMatch(/Task 1 is now at Mar 4/);
+		await expect.poll(() => document.activeElement === bar(1)).toBe(true);
+	});
+
+	it('changes the end with Shift, and moves a page', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard(' {Shift>}{ArrowRight}{/Shift} ');
+		await expect
+			.poll(() => read().tasks[1])
+			.toMatchObject({ start: '2026-03-02', end: '2026-03-05' });
+		await expect.poll(() => document.activeElement === bar(1)).toBe(true);
+		await userEvent.keyboard(' {PageDown} ');
+		await expect
+			.poll(() => read().tasks[1])
+			.toMatchObject({ start: '2026-03-09', end: '2026-03-12' });
+	});
+
+	it('cancels with Escape', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard(' {ArrowRight}{Escape}');
+		await expect.poll(preview).toBeNull();
+		expect(read().tasks).toBe(TASKS);
+		await expect.poll(() => document.activeElement === bar(1)).toBe(true);
+	});
+
+	it('presses a task with Enter', async () => {
+		const onTaskPress = vi.fn();
+		show({ tasks: TASKS, onTaskPress });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard('{Enter}');
+		expect(onTaskPress.mock.calls[0][1]).toMatchObject({ reason: 'keyboard' });
+	});
+});
+
+describe('Gantt from right to left', () => {
+	it('starts on the right, and moves with the arrow on the left', async () => {
+		const { read } = show({ tasks: TASKS, dir: 'rtl' });
+		await ready();
+		await expect
+			.poll(() =>
+				Math.round(name(1).getBoundingClientRect().left - bar(1).getBoundingClientRect().right)
+			)
+			.toBe(40);
+		drag(bar(1), -40);
+		await expect.poll(() => read().tasks[1].start).toBe('2026-03-03');
+		bar(1).focus();
+		await userEvent.keyboard(' {ArrowLeft} ');
+		await expect.poll(() => read().tasks[1].start).toBe('2026-03-04');
+	});
+});
+
+describe('Gantt life', () => {
+	it('stops a drag and its listeners when it leaves the page', async () => {
+		const onTaskChange = vi.fn();
+		const screen = render(GanttTest, { props: { tasks: TASKS, onTaskChange } } as never);
+		await ready();
+		drag(bar(1), 80, 0, { drop: false });
+		screen.unmount();
+		window.dispatchEvent(pointer('pointerup', 0, 0));
+		expect(onTaskChange).not.toHaveBeenCalled();
+		expect(document.querySelector('[data-gantt-root]')).toBeNull();
+	});
+});
