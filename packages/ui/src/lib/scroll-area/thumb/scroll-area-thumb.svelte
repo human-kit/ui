@@ -21,9 +21,12 @@
 		}
 
 		get style() {
+			const { area } = this;
 			const { axis } = this.#bar;
 			// The other side fills the track. The thumb has no size while nothing overflows.
-			return `${axis ? 'width: 100%; height' : 'height: 100%; width'}: ${this.area.thumbs[axis]}px;`;
+			const size = `${axis ? 'width: 100%; height' : 'height: 100%; width'}: ${area.thumbs[axis]}px;`;
+			// The scrollbar lets a touch through, and the thumb takes it back while it shows.
+			return area.touch && area.visible(axis) ? `${size} pointer-events: auto;` : size;
 		}
 
 		override get attributes() {

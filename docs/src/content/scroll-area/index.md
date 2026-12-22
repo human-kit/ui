@@ -110,6 +110,7 @@ Without scripting, nothing draws the scrollbars. The server then writes a rule i
 - A press on the track with `Shift` or `Alt` moves the thumb to the pointer, and the thumb then follows the pointer.
 - A wheel over a scrollbar scrolls the content.
 - A touch on the content scrolls it as on any page. The component does not change the touch.
+- With a finger, only the thumb takes the touch. A touch on the rest of the track scrolls the content, and it does not move it by a page.
 
 ## Keyboard
 
