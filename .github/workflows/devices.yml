@@ -2,11 +2,11 @@
 name: Devices
 on:
   push:
-    branches: [throwaway/editor-devices]
+    branches: ['throwaway/editor-devices*']
 permissions:
   contents: read
 concurrency:
-  group: devices
+  group: devices-${{ github.ref }}
   cancel-in-progress: true
 env:
   OLD_REF: 85dc9ba9
@@ -31,6 +31,7 @@ jobs:
         with: { name: site, path: site, retention-days: 7 }
   android:
     needs: build
+    if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-android')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -45,6 +46,7 @@ jobs:
         with: { name: android, path: out, retention-days: 7 }
   ios:
     needs: build
+    if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-ios')
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +65,7 @@ jobs:
         with: { name: "ios-${{ matrix.os }}", path: out, retention-days: 7 }
   macos:
     needs: build
+    if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-macos')
     runs-on: macos-26
     timeout-minutes: 30
     steps:
