@@ -127,6 +127,60 @@ describe('Chart.Chord', () => {
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['a → c']);
 	});
 
+	it('finds a wide ribbon far from its edges', async () => {
+		// The one ribbon fills the circle.
+		render(ChordTest, { chord: EXACT, data: [{ from: 'a', to: 'b', people: 5 }] });
+		const svg = document.querySelector('svg')!;
+		for (const [x, y] of [
+			[260, 100],
+			[140, 100],
+			[200, 60]
+		]) {
+			await userEvent.unhover(svg);
+			await userEvent.hover(svg, { position: { x, y } });
+			await expect.poll(() => texts('[data-tooltip-key]'), `${x},${y}`).toEqual(['a → b']);
+		}
+	});
+
+	it('finds the ribbon that is on top of the other ones', async () => {
+		render(ChordTest, {
+			chord: EXACT,
+			// The first link puts the nodes in the order a, b, c and d, thus the two wide ribbons cross.
+			data: [
+				{ from: 'a', to: 'b', people: 0.01 },
+				{ from: 'a', to: 'c', people: 5 },
+				{ from: 'b', to: 'd', people: 5 }
+			]
+		});
+		const svg = document.querySelector('svg')!;
+		const over = document.elementFromPoint(
+			svg.getBoundingClientRect().left + 203,
+			svg.getBoundingClientRect().top + 102
+		)!;
+		// The two ribbons have this position, and the browser draws the last one on top.
+		const at = new DOMPoint(3, 2);
+		const ribbons = [
+			...document.querySelectorAll<SVGPathElement>('[data-links] [data-point]')
+		].filter((ribbon) => ribbon.isPointInFill(at));
+		expect(ribbons).toHaveLength(2);
+		expect(over).toBe(ribbons[1]);
+		await userEvent.hover(svg, { position: { x: 203, y: 102 } });
+		await expect.poll(() => texts('[data-tooltip-key]')).toHaveLength(1);
+		expect(over.getAttribute('aria-label')).toContain(texts('[data-tooltip-key]')[0]);
+	});
+
+	it('puts the tooltip of a ribbon at the middle of its curve', async () => {
+		render(ChordTest, { chord: EXACT });
+		await userEvent.keyboard('{Tab}{ArrowDown}');
+		expect(focusedName()).toContain('North → South');
+		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['North → South']);
+		// The ends are at 30 to 120 degrees and at 120 to 210 degrees. The curve between their middles
+		// has its control point at the center, thus its middle is at a quarter of their sum.
+		const tooltip = document.querySelector<HTMLElement>('[data-tooltip]')!;
+		expect(parseFloat(tooltip.style.left)).toBeCloseTo(227.6, 0);
+		expect(parseFloat(tooltip.style.top)).toBeCloseTo(115.9 - 8, 0);
+	});
+
 	it('puts each label on its side of the circle', () => {
 		render(ChordTest);
 		const labels = [...document.querySelectorAll('[data-node-labels] text')];

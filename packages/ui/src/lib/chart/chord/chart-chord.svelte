@@ -105,7 +105,8 @@
 	function ribbon(id: number) {
 		const { from, to } = chords.links[id];
 		const r = round(inner);
-		const end = ([a, b]: ChordEnd) => `A${r},${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${polar(r, b)}`;
+		// A link has the same length at its two ends, thus an end is never longer than half a circle.
+		const end = ([, b]: ChordEnd) => `A${r},${r} 0 0 1 ${polar(r, b)}`;
 		const start = polar(r, from[0]);
 		return `M${start}${end(from)}Q0,0 ${polar(r, to[0])}${end(to)}Q0,0 ${start}Z`;
 	}
@@ -121,7 +122,9 @@
 					return [s * x0 + t * x1, s * y0 + t * y1];
 				});
 			};
-			return [...curve(from[1], to[0]), ...curve(to[1], from[0])];
+			const arc = ([a, b]: ChordEnd) =>
+				Array.from({ length: 13 }, (_, i) => polar(inner, a + ((b - a) * i) / 12));
+			return [...arc(from), ...curve(from[1], to[0]), ...arc(to), ...curve(to[1], from[0])];
 		})
 	);
 	/** The square of the distance from a position to a ribbon, or 0 in it. */
