@@ -61,6 +61,7 @@ export const nav: NavGroup[] = [
 	{
 		label: 'Overlays',
 		items: [
+			{ slug: 'alert-dialog', title: 'AlertDialog' },
 			{ slug: 'dialog', title: 'Dialog' },
 			{ slug: 'drawer', title: 'Drawer' },
 			{ slug: 'menu', title: 'Menu' },
