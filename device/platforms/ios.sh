@@ -1,6 +1,7 @@
 #!/bin/bash
+# usage: ios.sh <scenario file>. Starts an iPhone simulator of iOS $VERSION and runs the file on it.
 mkdir -p out
-[ "$(sw_vers -productVersion | cut -d. -f1)" = 15 ] && export IOS=18
+IOS="$VERSION"; export IOS
 xcodebuild -version | tee out/versions.txt
 UDID=$(xcrun simctl list devices available -j | node -e '
 const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS-/.test(k)&&d[k].length&&(process.env.IOS?k.includes("iOS-"+process.env.IOS):true)).sort((a,b)=>parseFloat(a.split("iOS-")[1].replace("-","."))-parseFloat(b.split("iOS-")[1].replace("-","."))).pop();
@@ -20,4 +21,4 @@ open -a Simulator --args -CurrentDeviceUDID "$UDID"
 npm install -g appium@3 > out/npm.log 2>&1; appium driver install xcuitest >> out/npm.log 2>&1; tail -3 out/npm.log
 appium --address 127.0.0.1 --port 4723 --log-level info > out/appium.log 2>&1 &
 sleep 8
-UDID="$UDID" node device/driver/${1:-run-ios.mjs}
+UDID="$UDID" node device/run.mjs ios "$1"

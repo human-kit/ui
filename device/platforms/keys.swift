@@ -44,6 +44,13 @@ while !args.isEmpty {
 				e.setIntegerValueField(.mouseEventClickState, value: Int64(i)); e.post(tap: .cghidEventTap); sleepMs(40)
 			}
 		}
+	case "drag":
+		let v = (0..<6).map { _ in Double(next())! }
+		func mouse(_ type: CGEventType, _ x: Double, _ y: Double) { CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)!.post(tap: .cghidEventTap) }
+		mouse(.mouseMoved, v[0], v[1]); sleepMs(50); mouse(.leftMouseDown, v[0], v[1]); sleepMs(Int(v[4]))
+		let steps = max(4, Int(v[5] / 16))
+		for i in 1...steps { let t = Double(i) / Double(steps); mouse(.leftMouseDragged, v[0] + (v[2] - v[0]) * t, v[1] + (v[3] - v[1]) * t); sleepMs(16) }
+		mouse(.leftMouseUp, v[2], v[3])
 	case "sources": print(inputs().map(id).joined(separator: "\n"))
 	case "select":
 		let want = next()

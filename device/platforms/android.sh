@@ -1,10 +1,11 @@
 #!/bin/bash
+# usage: android.sh <scenario file>. Starts an emulator of API $VERSION and runs the file on it.
 mkdir -p out
 export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-IMAGE="system-images;android-${API:-36};google_apis;x86_64"
+IMAGE="system-images;android-${VERSION:-36};google_apis;x86_64"
 yes | sdkmanager --install emulator platform-tools "$IMAGE" > out/sdk.log 2>&1
 echo no | avdmanager create avd -f -n phone -k "$IMAGE" -d pixel_7
 INI="$ANDROID_AVD_HOME/phone.avd/config.ini"
@@ -20,7 +21,7 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-notifications" > /data/local/tmp/chrome-command-line'
 adb shell am set-debug-app --persistent com.android.chrome
 adb reverse tcp:4700 tcp:4700
-node device/driver/${1:-run-android.mjs}
+node device/run.mjs android "$1"
 code=$?
 adb logcat -d -t 2000 > out/logcat.txt 2>&1
 adb emu kill

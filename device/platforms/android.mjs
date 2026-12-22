@@ -1,7 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { wait } from './host.mjs';
-import { runAll } from './runner.mjs';
+import { wait } from '../host.mjs';
 
 const GBOARD = 'com.google.android.inputmethod.latin';
 const adb = (args, options = {}) => execFileSync('adb', args, { maxBuffer: 1e8, timeout: 120000, ...options });
@@ -33,12 +32,12 @@ const tapNode = async (test, what, tries = 4) => {
 };
 const save = (name, list) => writeFileSync(`out/${name}.json`, JSON.stringify(list));
 
-await runAll('android', async (host) => {
-	const ratio = Number(process.env.RATIO || 2.625);
-	let offset = [0, 286];
+/** An Android emulator that `android.sh` started, with Chrome and Gboard. */
+export async function connect(host) {
 	let map = null;
 	let film = null;
-	let first = true;
+	let filmFile = '';
+	let asked = false;
 	const read = () => {
 		map = { all: nodes().filter(ime), keys: {} };
 		for (const n of map.all) if (n.desc) map.keys[n.desc.length === 1 ? n.desc.toLowerCase() : n.desc] ??= n.at;
@@ -63,49 +62,51 @@ await runAll('android', async (host) => {
 				await tapNode((n) => /add keyboard/i.test(n.text), 'Add keyboard'); await wait(2500);
 				await tapNode((n) => /search/i.test(n.text + n.desc + n.id), 'search'); await wait(1200);
 				sh(`input text ${query}`); await wait(2000);
-				await k.shot(`out/setup-${query}-1.png`);
+				await d.shot(`out/setup-${query}-1.png`);
 				await tapNode((n) => n.id === 'title' && n.text.startsWith(title), title); await wait(2500);
-				await k.shot(`out/setup-${query}-2.png`);
+				await d.shot(`out/setup-${query}-2.png`);
 				save(`setup-${query}`, nodes());
 				if (query === 'japanese') try { await tapNode((n) => /^qwerty$/i.test(n.text), 'QWERTY', 2); await wait(800); } catch (e) { console.log(String(e)); }
-				await k.shot(`out/setup-${query}-3.png`);
+				await d.shot(`out/setup-${query}-3.png`);
 				await tapNode((n) => /^done$/i.test(n.text), 'Done'); await wait(2500);
-				await k.shot(`out/setup-${query}-4.png`);
-			} catch (e) { console.log('setup', query, String(e)); await k.shot(`out/setup-${query}-error.png`); }
+				await d.shot(`out/setup-${query}-4.png`);
+			} catch (e) { console.log('setup', query, String(e)); await d.shot(`out/setup-${query}-error.png`); }
 		}
 		sh('input keyevent KEYCODE_HOME');
 	}
-	const page = (x, y) => [Math.round(x * ratio + offset[0]), Math.round(y * ratio + offset[1])];
-	const k = {
+	const d = {
 		quiet: 1200,
-		async open(url) {
-			// Gboard learns the words of the user: each editor starts with a keyboard that knows nothing.
-			sh(`pm clear ${GBOARD}`); await wait(1500);
-			await addKeyboards();
+		scale: 2.625,
+		origin: [0, 286],
+		nodes,
+		tapNode,
+		async open(url, first) {
 			map = null;
-			sh('am force-stop com.android.chrome');
+			if (first) sh('am force-stop com.android.chrome');
 			sh(`am start -a android.intent.action.VIEW -d ${url} com.android.chrome`);
-			await wait(6000);
+			await wait(first ? 6000 : 2500);
 		},
-		async ready() {
-			if (first) try { await wait(2000); await tapNode((n) => /no thanks/i.test(n.text), 'No thanks', 6); } catch (e) { console.log(String(e)); }
-			first = false;
+		async opened() {
+			d.scale = host.state.viewport.ratio;
+			if (asked) return;
+			asked = true;
+			try { await wait(2000); await tapNode((n) => /no thanks/i.test(n.text), 'No thanks', 5); } catch (e) { console.log(String(e)); }
 			await wait(1000);
 		},
-		async shot(file) { writeFileSync(file, adb(['exec-out', 'screencap', '-p'])); },
-		async tapPage(x, y) {
-			for (let i = 0; i < 2; i++) {
-				const before = host.state.log.length;
-				tap(page(x, y));
-				await wait(350);
-				const down = host.state.log.slice(before).find((l) => l.startsWith('pointerdown'))?.match(/-?\d+/g).map(Number);
-				if (!down) { console.log('no pointerdown', x, y); await wait(500); continue; }
-				const error = [down[0] - x, down[1] - y];
-				if (Math.abs(error[0]) < 3 && Math.abs(error[1]) < 3) return;
-				offset = [offset[0] - error[0] * ratio, offset[1] - error[1] * ratio];
-				await wait(700);
-			}
+		/** Gboard learns the words of the user: this makes it forget them and adds the keyboards again. */
+		async resetKeyboard() { sh(`pm clear ${GBOARD}`); await wait(1500); await addKeyboards(); map = null; },
+		async touch([x, y], { count = 1, ms = 0 } = {}) {
+			const at = `${Math.round(x)} ${Math.round(y)}`;
+			sh(ms ? `input swipe ${at} ${at} ${ms}` : Array(count).fill(`input tap ${at}`).join('; '));
 		},
+		async move(from, to, { ms, hold }) {
+			const [a, b] = [from, to].map((p) => p.map(Math.round).join(' '));
+			if (!hold) return void sh(`input swipe ${a} ${b} ${ms}`);
+			const steps = Math.max(4, Math.round(ms / 40));
+			const path = Array.from({ length: steps }, (_, i) => `input motionevent MOVE ${from.map((v, k) => Math.round(v + ((to[k] - v) * (i + 1)) / steps)).join(' ')}`);
+			sh([`input motionevent DOWN ${a}`, `sleep ${hold / 1000}`, ...path, `input motionevent UP ${b}`].join('; '));
+		},
+		async shot(file) { writeFileSync(file, adb(['exec-out', 'screencap', '-p'])); },
 		async keyboardShown() { if (!map?.keys.q) { await wait(1200); read(); } },
 		async type(text, gap = 0) {
 			await need('q');
@@ -128,7 +129,7 @@ await runAll('android', async (host) => {
 			const [x, y] = await need(base);
 			sh(`input motionevent DOWN ${x} ${y}`); await wait(900);
 			const popup = nodes().find((n) => ime(n) && (n.desc === accent || n.text === accent));
-			await k.shot('out/accent-popup.png');
+			await d.shot('out/accent-popup.png');
 			console.log('accent', popup?.at);
 			const to = popup?.at ?? [x + 116, 1548];
 			sh(`input motionevent MOVE ${(x + to[0]) >> 1} ${(y + to[1]) >> 1}; input motionevent MOVE ${to.join(' ')}; sleep 0.2; input motionevent UP ${to.join(' ')}`);
@@ -142,7 +143,7 @@ await runAll('android', async (host) => {
 		},
 		async emoji() {
 			tap(await need('Emoji button', 'Switch to emoji keyboard')); await wait(2500);
-			await k.shot('out/emoji-panel.png');
+			await d.shot('out/emoji-panel.png');
 			const all = nodes().filter(ime);
 			save('emoji-panel', all);
 			const cell = all.find((n) => /\p{Extended_Pictographic}/u.test(n.text + n.desc) && n.b[1] > 1500 && n.b[3] - n.b[1] > 60) ?? all.find((n) => /grin|smil/i.test(n.desc));
@@ -159,12 +160,12 @@ await runAll('android', async (host) => {
 				read();
 				const row = map.all.filter((n) => n.id.includes('space') || (n.b[1] > 2050 && n.b[1] < 2290)).map((n) => n.desc + n.text).join(' ');
 				if (test.test(row) || (language === 'en' && map.keys.q && !/日本語|中文|拼音|Japanese|Chinese/.test(row))) return;
-				if (i === 0) { await k.shot(`out/ime-${language}.png`); save(`ime-${language}`, map.all); }
+				if (i === 0) { await d.shot(`out/ime-${language}.png`); save(`ime-${language}`, map.all); }
 				const globe = map.all.find((n) => /next language|switch.*language|言語|语言/i.test(n.desc))?.at;
 				const space = map.all.find((n) => n.id.includes('space'));
 				if (globe) tap(globe); else if (space) sh(`input swipe ${space.at.join(' ')} ${space.at.join(' ')} 900`);
 				await wait(1300);
-				if (i === 1) await k.shot(`out/ime-${language}-2.png`);
+				if (i === 1) await d.shot(`out/ime-${language}-2.png`);
 			}
 			throw new Error(`no keyboard ${language}`);
 		},
@@ -178,21 +179,19 @@ await runAll('android', async (host) => {
 		},
 		async commit() {
 			const log = host.state.log.filter((l) => l.startsWith('composition'));
-			if (log.length && !log.at(-1).startsWith('compositionend')) { map = null; await k.press('enter'); }
+			if (log.length && !log.at(-1).startsWith('compositionend')) { map = null; await d.press('enter'); }
 			await wait(300);
 		},
 		// A long press selects a word on Android.
 		async selectWord(text, at) {
-			if (!host.state.focused) await k.focusEnd();
-			const [x, y] = page(...(await k.point(text, at)));
-			sh(`input swipe ${x} ${y} ${x} ${y} 900`); await wait(1000);
+			await d.longPress(await d.point(text, at)); await wait(500);
 		},
 		async menu(name) { await tapNode((n) => n.text === name || n.desc === name, `menu ${name}`); await wait(500); },
 		async paste(text, at) {
-			await k.caret(text, at);
-			const [x, y] = page(...(await k.point(text, at)));
-			sh(`input swipe ${x + 70} ${y} ${x + 70} ${y} 900`); await wait(900);
-			await k.shot('out/paste-menu.png');
+			await d.caret(text, at);
+			const [x, y] = await d.point(text, at);
+			await d.longPress([x + 25, y]); await wait(400);
+			await d.shot('out/paste-menu.png');
 			await tapNode((n) => n.text === 'Paste' && !ime(n), 'Paste');
 			await wait(700);
 		},
@@ -201,19 +200,23 @@ await runAll('android', async (host) => {
 			await wait(3000); map = null;
 		},
 		async hideKeyboard() { sh('input keyevent KEYCODE_BACK'); await wait(1200); map = null; },
-		async before(slug) {
-			film = spawn('adb', ['shell', `screenrecord --bit-rate 2000000 --size 540x1200 --time-limit 175 /sdcard/${slug}.mp4`], { stdio: 'ignore' });
+		async startVideo(file) {
+			film = spawn('adb', ['shell', 'screenrecord --bit-rate 1500000 --size 540x1200 --time-limit 175 /sdcard/film.mp4'], { stdio: 'ignore' });
+			filmFile = `${file}.mp4`;
 			await wait(400);
 		},
-		async after(slug, run) {
+		async stopVideo() {
 			sh('pkill -INT screenrecord'); await wait(1200); film?.kill();
+			adb(['pull', '/sdcard/film.mp4', filmFile], { stdio: 'ignore' });
+			sh('rm /sdcard/film.mp4');
+		},
+		/** Puts the phone upright and the English keyboard back. */
+		async reset() {
 			sh('settings put system user_rotation 0');
-			adb(['pull', `/sdcard/${slug}.mp4`, `out/${run}/${slug}.mp4`], { stdio: 'ignore' });
-			sh(`rm /sdcard/${slug}.mp4`);
 			read();
-			if (map.all.length && /日本語|中文|拼音|Japanese|Chinese/.test(map.all.map((n) => n.desc + n.text).join(' '))) await k.ime('en');
+			if (map.all.length && /日本語|中文|拼音|Japanese|Chinese/.test(map.all.map((n) => n.desc + n.text).join(' '))) await d.ime('en');
 			map = null;
 		}
 	};
-	return k;
-});
+	return d;
+}

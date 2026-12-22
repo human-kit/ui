@@ -3,8 +3,8 @@ const p = (...content) => ({ type: 'paragraph', ...(content.length && { content:
 const doc = (...content) => ({ type: 'doc', content });
 const chip = (label) => ({ type: 'mention', attrs: { trigger: '@', id: `user:${label}`, label, data: null } });
 
-/** `k` is the adapter of the platform, and `snap` saves the state and a screenshot after a step. */
-export const scenarios = [
+/** `k` is the device, and `snap` saves the state and a screenshot after a step. */
+const scenarios = [
 	{ name: 'fast typing', value: doc(p()), async run(k, snap) {
 		await k.focusEnd(); await k.type('the quick brown fox jumps over the lazy dog'); await snap('typed');
 		await k.type(' and runs'); await snap('typed more');
@@ -84,3 +84,57 @@ export const scenarios = [
 		await k.hideKeyboard(); await snap('keyboard hidden'); await k.tapText('three', 5); await k.wait(1200); await k.type('w'); await snap('keyboard shown, typed');
 	} }
 ];
+
+/** A short form of a document. */
+function brief(node) {
+	if (!node) return null;
+	if (node.type === 'text') return node.marks?.length ? `<${node.marks.map((m) => m.type)}>${node.text}</>` : node.text;
+	if (node.type === 'mention') return `[@${node.attrs.label}]`;
+	if (node.type === 'hardBreak') return '\\n';
+	const blocks = node.type === 'doc' || node.type.endsWith('List');
+	const inner = (node.content ?? []).map(brief).join(blocks ? ' / ' : '');
+	return { doc: inner, paragraph: `P(${inner})`, bulletList: `UL(${inner})`, listItem: `LI(${inner})` }[node.type] ?? `${node.type}(${inner})`;
+}
+const caret = (s) => (s ? `@${s.anchor}${s.head !== s.anchor ? `-${s.head}` : ''}` : '@none');
+
+/** The editor of `main` ("old") and the editor of the pull request ("new"), two times each. */
+export default {
+	variants: ['old', 'new', 'old', 'new'].map((name) => ({ name, url: `/${name}/index.html` })),
+	scenarios,
+	async setup(d) {
+		Object.assign(d, {
+			async point(text, offset) {
+				for (const t of text.split('|')) { const at = await d.host.command('point', { text: t, offset }); if (at) return at; }
+				throw new Error(`no text ${text}`);
+			},
+			// The DOM selection goes to an exact place: a tap goes to the end of a word on iOS.
+			async caret(text, offset) {
+				if (!d.host.state.page.focused) await d.focusEnd();
+				for (const t of text.split('|')) if (await d.host.command('caret', { text: t, offset })) return void (await d.wait(300));
+				throw new Error(`no text ${text}`);
+			},
+			async tapText(text, offset) { await d.tap(await d.point(text, offset)); await d.wait(300); await d.keyboardShown?.(); },
+			// A tap in the empty area of the editor puts the caret at the end.
+			async focusEnd() {
+				const [x, y, w, h] = await d.rect('[data-composer-content]');
+				await d.tap([x + w - 30, y + h - 14]);
+				await d.host.until((s) => s.page.focused, 8000, 'focus');
+				await d.keyboardShown?.();
+				await d.wait(300);
+			},
+			async tapTarget(name) {
+				if (!name.startsWith('option:')) return void (await d.tap(`[data-target="${name}"]`));
+				await d.host.until((s) => s.page.options[name.slice(7)], 5000, name);
+				const [x, y, w, h] = d.host.state.page.options[name.slice(7)];
+				await d.tap([x + w / 2, y + h / 2]);
+			}
+		});
+	},
+	async open(d, scenario) {
+		await d.host.command('mount', { name: scenario.name, value: scenario.value, submitOn: scenario.submitOn });
+		await d.wait(400);
+	},
+	close: (d) => d.reset(),
+	brief: ({ page: s }) => `${brief(s.doc)} ${caret(s.selection)}${s.focused ? '' : ' blurred'}${s.sent.length ? ` sent ${JSON.stringify(s.sent)}` : ''}`,
+	same: ({ page: s }) => [s.doc, s.selection, s.text, s.html, s.focused, s.sent]
+};

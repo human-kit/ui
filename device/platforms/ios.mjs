@@ -1,7 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { wait } from './host.mjs';
-import { runAll } from './runner.mjs';
+import { wait } from '../host.mjs';
 import { session } from './appium.mjs';
 
 const udid = process.env.UDID;
@@ -9,13 +8,18 @@ const CJK = /[\u3040-\u30ff\u4e00-\u9fff]/;
 const LABELS = /空白|空格|改行|换行|確定|确认|変換|次候補|确定/;
 const EMOJI = /\p{Extended_Pictographic}/u;
 
-await runAll('ios', async (host) => {
+/** Mobile Safari in the iOS Simulator that `ios.sh` started. The touches go through XCUITest. */
+export async function connect(host) {
 	const s = await session(udid);
 	await s.settings({ keyboardAutocorrection: true, keyboardPrediction: true });
-	let offset = [0, 59];
 	let map = null;
 	let film = null;
 	let landscape = false;
+	const move = ([x, y], duration = 0) => ({ type: 'pointerMove', duration, x: Math.round(x), y: Math.round(y) });
+	const down = { type: 'pointerDown', button: 0 };
+	const up = { type: 'pointerUp', button: 0 };
+	const pause = (duration) => ({ type: 'pause', duration });
+	const fingers = (...lists) => s.call('POST', '/actions', { actions: lists.map((actions, i) => ({ type: 'pointer', id: `finger${i}`, parameters: { pointerType: 'touch' }, actions })) });
 	const nodes = async () =>
 		[...(await s.source()).matchAll(/<XCUIElementType(\w+) ([^>]*)>/g)].map(([, type, a]) => {
 			const g = (n) => a.match(new RegExp(`\\b${n}="([^"]*)"`))?.[1] ?? '';
@@ -57,22 +61,24 @@ await runAll('ios', async (host) => {
 		save(`no-element-${what.replace(/\W+/g, '-')}`, all);
 		throw new Error(`no element ${what}`);
 	};
-	const k = {
+	const d = {
 		quiet: 600,
+		scale: 1,
+		origin: [0, 59],
+		nodes,
+		tapNode,
 		async open(url) { execFileSync('xcrun', ['simctl', 'openurl', udid, url]); await wait(3000); },
 		async shot(file) { execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', '--type=png', file], { stdio: 'ignore' }); },
-		async tapPage(x, y, count = 1) {
-			for (let i = 0; i < 2; i++) {
-				const before = host.state.log.length;
-				await s.touches(Array.from({ length: count }, () => [x + offset[0], y + offset[1], 40, 70]));
-				await wait(350);
-				const down = host.state.log.slice(before).find((l) => l.startsWith('pointerdown'))?.match(/-?\d+/g).map(Number);
-				if (!down) { if (count > 1) return; console.log('no pointerdown', x, y); await wait(500); continue; }
-				const error = [down[0] - x, down[1] - y];
-				if (Math.abs(error[0]) < 3 && Math.abs(error[1]) < 3) return;
-				offset = [offset[0] - error[0], offset[1] - error[1]];
-				await wait(700);
-			}
+		async touch([x, y], { count = 1, ms = 45 } = {}) {
+			await fingers(Array.from({ length: count }, () => [move([x, y]), down, pause(ms), up, pause(70)]).flat());
+		},
+		async move(from, to, { ms, hold }) {
+			await fingers([move(from), down, pause(hold || 20), move(to, ms), pause(30), up]);
+		},
+		/** Two fingers that start `from` apart around a place and end `to` apart. */
+		async pinch([x, y], from, to, ms = 400) {
+			const finger = (side) => [move([x + (side * from) / 2, y]), down, pause(60), move([x + (side * to) / 2, y], ms), pause(30), up];
+			await fingers(finger(-1), finger(1));
 		},
 		async keyboardShown() { if (!map?.keys.q) { await wait(1500); await read(); } },
 		async type(text, gap = 30) {
@@ -103,10 +109,10 @@ await runAll('ios', async (host) => {
 			// The popup shows only while the finger is down: read its place during a first long press.
 			const held = s.touches([[...from, 4000, 50]]).catch((e) => console.log('held', String(e).slice(0, 200)));
 			await wait(1300);
-			await k.shot('out/accent-popup.png');
+			await d.shot('out/accent-popup.png');
 			await held;
 			await wait(300);
-			await k.press('delete');
+			await d.press('delete');
 			const target = [from[0] + 36, from[1] - 52];
 			await s.call('POST', '/actions', { actions: [{ type: 'pointer', id: 'f', parameters: { pointerType: 'touch' }, actions: [
 				{ type: 'pointerMove', duration: 0, x: from[0], y: from[1] }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 1000 },
@@ -133,16 +139,16 @@ await runAll('ios', async (host) => {
 		},
 		async emoji() {
 			const cellOf = (m) => m.all.find((n) => n.visible && n.type === 'Key' && EMOJI.test(n.name + n.label));
-			await k.next(cellOf, 'emoji');
+			await d.next(cellOf, 'emoji');
 			const cell = cellOf(map);
 			console.log('emoji', cell.name, cell.label);
 			await s.touches([mid(cell)]);
 			await wait(500);
-			await k.ime('en');
+			await d.ime('en');
 		},
 		async ime(language) {
 			const label = { ja: /空白/, zh: /空格/, en: /^space$/ }[language];
-			await k.next((m) => m.keys.a && m.all.some((n) => label.test(n.name) || label.test(n.label)), language);
+			await d.next((m) => m.keys.a && m.all.some((n) => label.test(n.name) || label.test(n.label)), language);
 		},
 		async candidate() {
 			const all = await nodes();
@@ -157,23 +163,23 @@ await runAll('ios', async (host) => {
 		// Ends a composition that still runs, with the Return key.
 		async commit() {
 			const log = host.state.log.filter((l) => l.startsWith('composition'));
-			if (log.length && !log.at(-1).startsWith('compositionend')) { map = null; await k.press('enter'); }
+			if (log.length && !log.at(-1).startsWith('compositionend')) { map = null; await d.press('enter'); }
 			await wait(400);
 			map = null;
 		},
 		async selectWord(text, at) {
-			if (!host.state.focused) await k.focusEnd();
+			if (!host.state.page.focused) await d.focusEnd();
 			await wait(500);
-			await k.tapPage(...(await k.point(text, at)), 2);
-			await wait(900);
+			await d.doubleTap(await d.point(text, at));
+			await wait(600);
 		},
 		async menu(name) { await tapNode((n) => ['MenuItem', 'Button', 'StaticText'].includes(n.type) && (n.label === name || n.name === name), `menu ${name}`); await wait(500); },
 		async paste(text, at) {
-			await k.caret(text, at);
+			await d.caret(text, at);
 			await wait(600);
 			for (let i = 0; i < 3; i++) {
-				await k.tapPage(...(await k.point(text, at)));
-				await wait(1200);
+				await d.tap(await d.point(text, at));
+				await wait(1000);
 				const all = await nodes();
 				const n = all.find((n) => n.visible && n.label === 'Paste');
 				if (n) { await s.touches([mid(n)]); await wait(900); return; }
@@ -188,20 +194,21 @@ await runAll('ios', async (host) => {
 			map = null;
 		},
 		async hideKeyboard() { await tapNode((n) => n.type === 'Button' && /^(done|hide keyboard)$/i.test(n.label || n.name), 'Done'); await wait(1200); map = null; },
-		async before(slug, run) {
-			map = null;
-			film = spawn('xcrun', ['simctl', 'io', udid, 'recordVideo', '--codec=h264', '--force', `out/${run}/${slug}.mp4`], { stdio: 'ignore' });
+		async startVideo(file) {
+			film = spawn('xcrun', ['simctl', 'io', udid, 'recordVideo', '--codec=h264', '--force', `${file}.mp4`], { stdio: 'ignore' });
 			await wait(700);
 		},
-		async after() {
+		async stopVideo() {
 			film?.kill('SIGINT');
 			await new Promise((resolve) => { film.once('exit', resolve); setTimeout(resolve, 6000); });
-			if (landscape) await k.rotate('PORTRAIT');
+		},
+		/** Puts the phone upright and the English keyboard back. */
+		async reset() {
+			if (landscape) await d.rotate('PORTRAIT');
 			await read();
-			const foreign = map.all.some((n) => n.type === 'Keyboard') && !map.all.some((n) => n.name === 'space' || n.label === 'space');
-			if (foreign) await k.ime('en');
+			if (map.all.some((n) => n.type === 'Keyboard') && !map.all.some((n) => n.name === 'space' || n.label === 'space')) await d.ime('en');
 			map = null;
 		}
 	};
-	return k;
-});
+	return d;
+}
