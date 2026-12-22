@@ -1,0 +1,934 @@
+{
+	"component": "menubar",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The bar, with role=\"menubar\". It holds the value of the open menu, the orientation, and the one tab stop of the triggers.",
+			"props": [
+				{
+					"name": "value",
+					"type": "MenubarValue | null",
+					"required": false,
+					"default": null,
+					"description": "The value of the open menu, or `null` when all of the menus are closed. Use `bind:value`."
+				},
+				{
+					"name": "defaultValue",
+					"type": "MenubarValue | null",
+					"required": false,
+					"default": "null",
+					"description": "The value of the menu that is open at the start, for when the component holds the state."
+				},
+				{
+					"name": "onChange",
+					"type": "(value: MenubarValue | null, details: MenubarChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it before the open menu changes, with the value of the next one or with\n`null`. A move from one menu to a different one is one call. `details.reason` is the cause,\nand `details.cancel()` stops the change."
+				},
+				{
+					"name": "orientation",
+					"type": "MenubarOrientation",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The axis of the bar. In a vertical bar, the panels open at the side."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "After the last menu, the arrow keys go to the first menu, and before the first menu, to the\nlast one."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables all of the menus."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The Menubar.Menu parts."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the bar."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the bar element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the bar is disabled."
+				},
+				{
+					"name": "data-menubar-root",
+					"description": "Identifies the bar element."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the bar: \"horizontal\" or \"vertical\"."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while a menu of the bar is open, and \"closed\" if not."
+				}
+			]
+		},
+		{
+			"name": "Menu",
+			"description": "One menu of the bar. It contains a Trigger and a Content, and it makes no element of its own.",
+			"props": [
+				{
+					"name": "value",
+					"type": "MenubarValue",
+					"required": false,
+					"default": null,
+					"description": "The value of this menu in the bar. If you give none, the component makes one."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables this menu. The arrow keys go over it."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean, details: MenuOpenChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when this menu opens or closes. Call `details.cancel()` to stop the\nchange."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "In the panel, the arrow keys go from the last item to the first item, and from the first item\nto the last one."
+				},
+				{
+					"name": "typeahead",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "In the panel, the text that the user types moves the focus to an item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Closes the menu when the user selects an item. An item can replace this value."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The Menubar.Trigger and the Menubar.Content."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Trigger",
+			"description": "The name of a menu in the bar, with role=\"menuitem\" and aria-expanded. A click and the Enter, Space, ArrowDown, and ArrowUp keys open the menu.",
+			"props": [
+				{
+					"name": "textValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text for the typeahead of the bar. Without it, the component uses the text content."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the trigger."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the trigger."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the trigger element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menubar-trigger",
+					"description": "Identifies a trigger of the bar."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the menu of the trigger is open, and \"closed\" if not."
+				},
+				{
+					"name": "data-text-value",
+					"description": "The text that the typeahead of the bar compares, when that text is not the content."
+				}
+			]
+		},
+		{
+			"name": "Content",
+			"description": "The role=\"menu\" panel of a menu or of a submenu. It is a Menu.Content with the arrow keys that go to the next menu and to the previous menu of the bar.",
+			"props": [
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The distance from the trigger element, on the main axis. The default is `4`. For a context\nmenu it is `0`, because that menu goes at the pointer, like a native one."
+				},
+				{
+					"name": "placement",
+					"type": "ExtendedPlacement",
+					"required": false,
+					"default": null,
+					"description": "The position against the trigger element. The default is `bottom-start` for a root menu, and\n`right-start` for a submenu."
+				},
+				{
+					"name": "shouldFlip",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Moves the panel to the opposite side when the space is not sufficient."
+				},
+				{
+					"name": "boundaryElement",
+					"type": "Element | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that gives the limits of the position."
+				},
+				{
+					"name": "shouldCloseOnEscape",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Closes the menu when the user pushes the `Escape` key."
+				},
+				{
+					"name": "shouldCloseOnInteractOutside",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Closes the menu when the user interacts outside it."
+				},
+				{
+					"name": "positioning",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as an action sheet in a `Drawer.Content`. Then the panel has no position\nstyle, no portal and no scroll lock. An overlay around it is part of the menu. A press or the\nfocus in that overlay does not close the menu, and `Tab` goes to its focus trap."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the menu."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the menu container."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menubar-content",
+					"description": "Identifies the panel of a menu of the bar."
+				},
+				{
+					"name": "data-switching",
+					"description": "Present after the user goes from one open menu to a different one. The new panel has it until it closes, and the old panel while it goes out."
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "An action, with role=\"menuitem\". It accepts `onAction`, `disabled`, `closeOnSelect` (which replaces the default of the Root), `textValue` for the typeahead, and an optional stable `value`.",
+			"props": [
+				{
+					"name": "value",
+					"type": "string | number",
+					"required": false,
+					"default": null,
+					"description": "The stable identifier, for the typeahead and the keyboard. If you give none, the component\nmakes one."
+				},
+				{
+					"name": "onAction",
+					"type": "(event?: Event) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the user activates the item."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the `closeOnSelect` value of the Root, for this item."
+				},
+				{
+					"name": "textValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text for the typeahead. Without it, the component uses the text content of the item."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the item."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the item."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the item element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the item is disabled."
+				},
+				{
+					"name": "data-highlighted",
+					"description": "Present while the item is the highlighted one, from the keyboard or from the pointer."
+				},
+				{
+					"name": "data-item-id",
+					"description": "The stable identifier of the item: its `value` prop, or an id that the component makes."
+				},
+				{
+					"name": "data-item-id-type",
+					"description": "\"number\" when the `value` of the item is a number. Absent for a string id."
+				},
+				{
+					"name": "data-navigation-item",
+					"description": "Marks the element as a keyboard-navigable menu item."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer presses the item."
+				},
+				{
+					"name": "data-text-value",
+					"description": "The text that the typeahead compares, when that text is not the label."
+				}
+			]
+		},
+		{
+			"name": "CheckboxItem",
+			"description": "A setting that the user turns on or off, with role=\"menuitemcheckbox\" and aria-checked. Enter, Space, and a click toggle it. It keeps the menu open by default.",
+			"props": [
+				{
+					"name": "checked",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The checked state. Use `bind:checked`, or give it with `onCheckedChange`."
+				},
+				{
+					"name": "defaultChecked",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The checked state at the start, for when the component holds the state."
+				},
+				{
+					"name": "onCheckedChange",
+					"type": "(checked: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it with the new state when the user toggles the item."
+				},
+				{
+					"name": "value",
+					"type": "string | number",
+					"required": false,
+					"default": null,
+					"description": "The stable identifier, for the typeahead and the keyboard. If you give none, the component\nmakes one."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Closes the menu when the user toggles the item. The menu stays open by default, so the\nuser can set more than one item."
+				},
+				{
+					"name": "textValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text for the typeahead. Without it, the component uses the text content of the item."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the item."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the item."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the item element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-checked",
+					"description": "Present while the item is checked."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the item is disabled."
+				},
+				{
+					"name": "data-highlighted",
+					"description": "Present while the item is the highlighted one, from the keyboard or from the pointer."
+				},
+				{
+					"name": "data-item-id",
+					"description": "The stable identifier of the item: its `value` prop, or an id that the component makes."
+				},
+				{
+					"name": "data-item-id-type",
+					"description": "\"number\" when the `value` of the item is a number. Absent for a string id."
+				},
+				{
+					"name": "data-navigation-item",
+					"description": "Marks the element as a keyboard-navigable menu item."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer presses the item."
+				},
+				{
+					"name": "data-state",
+					"description": "The checked state of the item: \"checked\" or \"unchecked\"."
+				},
+				{
+					"name": "data-text-value",
+					"description": "The text that the typeahead compares, when that text is not the label."
+				}
+			]
+		},
+		{
+			"name": "RadioGroup",
+			"description": "A group of RadioItem parts where one item is checked, with role=\"group\". A GroupLabel in it gives the group its name. It holds the value, and it can set `closeOnSelect` and `disabled` for all of its items.",
+			"props": [
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The value of the checked item. Use `bind:value`, or give it with `onValueChange`."
+				},
+				{
+					"name": "defaultValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The value of the checked item at the start, for when the component holds the state."
+				},
+				{
+					"name": "onValueChange",
+					"type": "(value: string) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it with the new value when the user checks a different item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Closes the menu when the user checks an item, for the items that do not set their own\nvalue. Without it, the items use the `closeOnSelect` value of the Root."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables all of the items in the group."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The items and an optional Menu.GroupLabel."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the group element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menu-radio-group",
+					"description": "Identifies the radio group element."
+				}
+			]
+		},
+		{
+			"name": "RadioItem",
+			"description": "One choice of a RadioGroup, with role=\"menuitemradio\" and aria-checked. Enter, Space, and a click check it. It uses the `closeOnSelect` value of its group, or of the Root.",
+			"props": [
+				{
+					"name": "value",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The value that the group gets when the user checks this item. It is not the identifier for\nthe keyboard, thus two groups can use the same values."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the item."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Replaces the `closeOnSelect` value of the RadioGroup and of the Root, for this item. The\ndefault closes the menu, as a Menu.Item does."
+				},
+				{
+					"name": "textValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text for the typeahead. Without it, the component uses the text content of the item."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the item."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the item."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the item element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-checked",
+					"description": "Present while the item is checked."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the item is disabled."
+				},
+				{
+					"name": "data-highlighted",
+					"description": "Present while the item is the highlighted one, from the keyboard or from the pointer."
+				},
+				{
+					"name": "data-item-id",
+					"description": "The stable identifier of the item: its `value` prop, or an id that the component makes."
+				},
+				{
+					"name": "data-item-id-type",
+					"description": "\"number\" when the `value` of the item is a number. Absent for a string id."
+				},
+				{
+					"name": "data-navigation-item",
+					"description": "Marks the element as a keyboard-navigable menu item."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer presses the item."
+				},
+				{
+					"name": "data-state",
+					"description": "The checked state of the item: \"checked\" or \"unchecked\"."
+				},
+				{
+					"name": "data-text-value",
+					"description": "The text that the typeahead compares, when that text is not the label."
+				}
+			]
+		},
+		{
+			"name": "ItemIndicator",
+			"description": "The mark of a checked CheckboxItem or RadioItem. It is in the DOM only while its item is checked, unless forceMount keeps it.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content while the item is checked. The default is a check mark icon."
+				},
+				{
+					"name": "forceMount",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the indicator in the DOM, for each checked state."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menu-item-indicator",
+					"description": "Identifies the indicator element."
+				},
+				{
+					"name": "data-state",
+					"description": "The checked state of the item: \"checked\" or \"unchecked\"."
+				}
+			]
+		},
+		{
+			"name": "Separator",
+			"description": "A line between the menu items, with role=\"separator\".",
+			"props": [
+				{
+					"name": "orientation",
+					"type": "'horizontal' | 'vertical'",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The orientation of the separator."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": ""
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menu-separator",
+					"description": "Identifies the separator element."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The separator orientation (\"horizontal\" | \"vertical\")."
+				}
+			]
+		},
+		{
+			"name": "Group",
+			"description": "Contains the items that go together, with role=\"group\". An optional Menu.GroupLabel gives it its name, through aria-labelledby.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": ""
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menu-group",
+					"description": "Identifies the group element."
+				}
+			]
+		},
+		{
+			"name": "GroupLabel",
+			"description": "The accessible name of a Menu.Group. The group points at it with aria-labelledby.",
+			"props": [
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id. If you give none, the component makes one."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": ""
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-menu-group-label",
+					"description": "Identifies the group label element."
+				}
+			]
+		},
+		{
+			"name": "SubmenuRoot",
+			"description": "The container with the state of a submenu. Put it in a Menu.Content, with a Menu.SubmenuTrigger and its own Menu.Content. The settings come from the menu above it.",
+			"props": [
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The open state at the start, for when the component controls the state."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean, details: MenuOpenChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the open state changes."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "At the last item, the arrow keys move the focus to the first item. The default comes from the\nmenu above it."
+				},
+				{
+					"name": "typeahead",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Starts the typeahead. The default comes from the menu above it."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Closes the menu when the user selects an item. The default comes from the menu above it."
+				},
+				{
+					"name": "triggerRef",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The reference to the submenu trigger element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": ""
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "SubmenuTrigger",
+			"description": "An element with role=\"menuitem\" that opens its submenu. The pointer, the ArrowRight key, the Enter key, and the Space key open it. It is also an item of the menu above it.",
+			"props": [
+				{
+					"name": "value",
+					"type": "string | number",
+					"required": false,
+					"default": null,
+					"description": "Stable identifier (used for parent navigation). Auto-generated if omitted."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Whether the trigger is disabled."
+				},
+				{
+					"name": "textValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "Text used for typeahead matching. Falls back to text content."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": ""
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the trigger is disabled."
+				},
+				{
+					"name": "data-highlighted",
+					"description": "Present while the trigger is the highlighted one, from the keyboard or from the pointer."
+				},
+				{
+					"name": "data-item-id",
+					"description": "The stable identifier of the trigger: its `value` prop, or an id that the component makes."
+				},
+				{
+					"name": "data-item-id-type",
+					"description": "\"number\" when the `value` of the trigger is a number. Absent for a string id."
+				},
+				{
+					"name": "data-menu-trigger",
+					"description": "Marks the element as the trigger of its submenu."
+				},
+				{
+					"name": "data-navigation-item",
+					"description": "Marks the element as a keyboard-navigable item of the parent menu."
+				},
+				{
+					"name": "data-submenu-trigger",
+					"description": "Identifies the submenu trigger element."
+				},
+				{
+					"name": "data-text-value",
+					"description": "The text that the typeahead compares, when that text is not the label."
+				}
+			]
+		}
+	]
+}
