@@ -69,10 +69,7 @@ jobs:
         with:
           name: ${{ matrix.name }}-results
           retention-days: 14
-          path: |
-            out/*
-            !out/keys
-            !out/*/
+          path: out/*.*
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.name }}-screens", retention-days: 14, path: "out/**/*.jpg" }
