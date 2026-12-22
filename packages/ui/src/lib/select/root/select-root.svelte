@@ -350,6 +350,14 @@
 		return Array.from(currentSelection).map((key) => ({ key, label: getLabel(key) }));
 	});
 
+	// Svelte writes the attribute of each option. Firefox stops following the attribute of an option
+	// that it deselected itself, thus the third choice of a user sent an empty value.
+	$effect(() => {
+		void [formOptions, currentSelection];
+		const options = rootRef?.querySelectorAll<HTMLOptionElement>('[data-select-hidden] option');
+		for (const option of options ?? []) option.selected = option.defaultSelected;
+	});
+
 	// The browser autofill writes to the native control. That value has to reach the
 	// component, or the form sends one thing and the trigger shows another.
 	function handleNativeChange(event: Event) {

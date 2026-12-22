@@ -244,6 +244,16 @@ describe('the reset of a form', () => {
 		expect(read()).toEqual(before);
 	});
 
+	it('sends the option of the select after each of many choices', async () => {
+		render(FormResetTest, { control: 'Select', style: 'bind', first: 'apple' });
+		for (const name of ['Pear', 'Apple', 'Pear', 'Apple']) {
+			await userEvent.click(role('combobox'));
+			await userEvent.click(page.getByRole('option', { name }));
+			await settle();
+			expect(read().sent).toEqual([name.toLowerCase()]);
+		}
+	});
+
 	it('follows a call to the method of the form', async () => {
 		render(FormResetTest, { control: 'NumberField', style: 'bind', first: 12 });
 		await settle();
