@@ -2,6 +2,7 @@
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { ButtonRoot } from '../../button/index.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
+	import { focusPressed } from '../../primitives/focus-pressed.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { useStepperContext, useStepperStep } from '../root/context.svelte.js';
 
@@ -63,7 +64,10 @@
 	data-stepper-trigger="true"
 	data-state={step.state}
 	data-invalid={step.isInvalid || undefined}
-	onclick={composeEventHandlers(() => ctx.goTo(step.value, 'trigger'), onclick ?? undefined)}
+	onclick={composeEventHandlers((event: MouseEvent) => {
+		focusPressed(event);
+		void ctx.goTo(step.value, 'trigger');
+	}, onclick ?? undefined)}
 	onkeydown={composeEventHandlers(ctx.handleTriggerKeydown, onkeydown ?? undefined)}
 >
 	{@render children?.()}

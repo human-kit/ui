@@ -392,6 +392,33 @@ describe('Stepper.Root', () => {
 			expect(document.activeElement).toBe(container.querySelector('[data-stepper-next]'));
 		});
 
+		it('keeps the focus also when the browser does not focus a button on a click', async () => {
+			const { container } = render(Fixture, { props: {} });
+			// Safari does not. This does the same in the other browsers.
+			container.addEventListener('mousedown', (event) => event.preventDefault());
+			await userEvent.click(triggersOf(container)[0]);
+			expect(document.activeElement).toBe(triggersOf(container)[0]);
+			expect(triggersOf(container)[0].hasAttribute('data-focus-visible')).toBe(false);
+			await userEvent.keyboard('{ArrowRight}');
+			await next().click();
+			const panel = container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
+			await expect.poll(() => document.activeElement).toBe(panel);
+		});
+
+		it('goes to the new panel when a dialog around the stepper has the focus', async () => {
+			const { container } = render(Fixture, { props: { root: { linear: false } } });
+			// In Safari, a click on a button of the consumer gives the focus to the dialog.
+			container.tabIndex = -1;
+			container.addEventListener('mousedown', (event) => {
+				event.preventDefault();
+				container.focus();
+			});
+			await page.getByRole('button', { name: 'Go to review' }).click();
+			await expect.poll(() => panelOf(container)).toBe('Review');
+			const panel = container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
+			await expect.poll(() => document.activeElement).toBe(panel);
+		});
+
 		it('does not take the focus from a different part of the page', async () => {
 			const outside = document.createElement('input');
 			document.body.append(outside);

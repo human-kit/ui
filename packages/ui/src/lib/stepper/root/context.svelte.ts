@@ -465,7 +465,8 @@ export class StepperContext {
 
 		this.#announce(this.text('step', target));
 		// A trigger keeps the focus, because it stays in the page. The buttons of a panel do not.
-		const hasFocus = root?.contains(active ?? null) || active === root?.ownerDocument.body;
+		// A click in Safari can leave the focus on the page, or on a dialog around the stepper.
+		const hasFocus = !!active && !!root && (root.contains(active) || active.contains(root));
 		if (reason !== 'trigger' && hasFocus) void this.#focus(target);
 		return true;
 	}

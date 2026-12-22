@@ -2,6 +2,7 @@
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { ButtonRoot } from '../../button/index.js';
 	import { STEPPER_PREVIOUS, localize } from '../../internal/localized-strings.js';
+	import { focusPressed } from '../../primitives/focus-pressed.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { useStepperContext } from '../root/context.svelte.js';
 
@@ -35,7 +36,10 @@
 	disabled={disabled || ctx.options.disabled || !ctx.previousStep}
 	class={className}
 	data-stepper-previous="true"
-	onclick={composeEventHandlers(() => ctx.previous(), onclick ?? undefined)}
+	onclick={composeEventHandlers((event: MouseEvent) => {
+		focusPressed(event);
+		void ctx.previous();
+	}, onclick ?? undefined)}
 >
 	{#if children}
 		{@render children()}

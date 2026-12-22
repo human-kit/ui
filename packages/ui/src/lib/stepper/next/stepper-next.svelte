@@ -2,6 +2,7 @@
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { ButtonRoot } from '../../button/index.js';
 	import { STEPPER_FINISH, STEPPER_NEXT, localize } from '../../internal/localized-strings.js';
+	import { focusPressed } from '../../primitives/focus-pressed.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { useStepperContext } from '../root/context.svelte.js';
 
@@ -36,7 +37,10 @@
 	class={className}
 	data-stepper-next="true"
 	data-last={isLast || undefined}
-	onclick={composeEventHandlers(() => ctx.next(), onclick ?? undefined)}
+	onclick={composeEventHandlers((event: MouseEvent) => {
+		focusPressed(event);
+		void ctx.next();
+	}, onclick ?? undefined)}
 >
 	{#if children}
 		{@render children({ isLast })}
