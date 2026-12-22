@@ -1,0 +1,500 @@
+{
+	"component": "navigation-menu",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The navigation: a <nav> element, or a <div> in the panel of a different menu. It holds the value of the open item, the hover intent, and the keys.",
+			"props": [
+				{
+					"name": "value",
+					"type": "NavigationMenuValue | null",
+					"required": false,
+					"default": null,
+					"description": "The value of the item with the open panel, or `null`. Use `bind:value`."
+				},
+				{
+					"name": "defaultValue",
+					"type": "NavigationMenuValue | null",
+					"required": false,
+					"default": "null",
+					"description": "The value of the item that is open at the start, for when the component holds the state."
+				},
+				{
+					"name": "onChange",
+					"type": "(value: NavigationMenuValue | null, details: NavigationMenuChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it before the open panel changes, with the cause in `details.reason`.\nCall `details.cancel()` to stop the change."
+				},
+				{
+					"name": "orientation",
+					"type": "NavigationMenuOrientation",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The axis of the list. In a vertical list, the panels open at the side."
+				},
+				{
+					"name": "openOnHover",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Opens a panel when the pointer goes over its trigger. A press always opens it."
+				},
+				{
+					"name": "delay",
+					"type": "number",
+					"required": false,
+					"default": "100",
+					"description": "The milliseconds that the pointer must stay on a trigger before the first panel opens. The\nnext panels open at once."
+				},
+				{
+					"name": "closeDelay",
+					"type": "number",
+					"required": false,
+					"default": "200",
+					"description": "The milliseconds between the moment that the pointer leaves the menu and the close."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The List, and an optional Indicator and Viewport."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-navigation-menu-root",
+					"description": "Identifies the root element."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the menu: \"horizontal\" or \"vertical\"."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while a panel of the menu is open, and \"closed\" if not."
+				}
+			]
+		},
+		{
+			"name": "List",
+			"description": "The list of the items (<ul>).",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The NavigationMenu.Item parts."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the list."
+				},
+				{
+					"name": "element",
+					"type": "HTMLUListElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the list element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-navigation-menu-list",
+					"description": "Identifies the list."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the menu: \"horizontal\" or \"vertical\"."
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "One entry of the list (<li>): a link, or a trigger with its panel.",
+			"props": [
+				{
+					"name": "value",
+					"type": "NavigationMenuValue",
+					"required": false,
+					"default": null,
+					"description": "The value of this item in the menu. If you give none, the component makes one."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "A NavigationMenu.Link, or a NavigationMenu.Trigger and a NavigationMenu.Content."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the item."
+				},
+				{
+					"name": "element",
+					"type": "HTMLLIElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the item element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-navigation-menu-item",
+					"description": "Identifies an item."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the panel is open, and \"closed\" if not."
+				}
+			]
+		},
+		{
+			"name": "Trigger",
+			"description": "The button that opens the panel of its item, with aria-expanded. The pointer, a press, and the ArrowDown key open the panel.",
+			"props": [
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the trigger."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-navigation-menu-trigger",
+					"description": "Identifies a trigger."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the panel is open, and \"closed\" if not."
+				}
+			]
+		},
+		{
+			"name": "Content",
+			"description": "The panel of an item. It goes in the Viewport when the menu has one, and under its trigger if not. It stays in the page while it is closed.",
+			"props": [
+				{
+					"name": "forceMount",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Keeps the panel in the page while it is closed, thus the HTML of the server has its links.\nSet `false` to make the panel only when it opens."
+				},
+				{
+					"name": "placement",
+					"type": "ExtendedPlacement",
+					"required": false,
+					"default": null,
+					"description": "The position against the trigger, without a viewport. The default is `bottom-start`, or the\nside of the trigger in a vertical menu."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"default": "8",
+					"description": "The distance from the trigger, on the main axis, without a viewport."
+				},
+				{
+					"name": "shouldFlip",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Moves the panel to the opposite side when the space is not sufficient, without a viewport."
+				},
+				{
+					"name": "boundaryElement",
+					"type": "Element | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that gives the limits of the position, without a viewport."
+				},
+				{
+					"name": "positioning",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Positions the panel against the trigger or in the viewport. Set `false` to render the panel in\nplace, for example as a section of a menu on a small screen."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The links, and any other content."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the panel."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the panel element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-activation-direction",
+					"description": "The direction of the move from the panel that was open before: \"left\", \"right\", \"up\" or \"down\". It is absent when the menu opens from the closed state."
+				},
+				{
+					"name": "data-entering",
+					"description": "Present during the enter animation."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present during the exit animation."
+				},
+				{
+					"name": "data-navigation-menu-content",
+					"description": "Identifies the panel of an item."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the menu: \"horizontal\" or \"vertical\"."
+				},
+				{
+					"name": "data-placement",
+					"description": "The side of the trigger that the panel is on, in a menu without a Viewport."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the panel is open, and \"closed\" if not."
+				}
+			]
+		},
+		{
+			"name": "Link",
+			"description": "A link of the list or of a panel (<a>). The active link has aria-current=\"page\".",
+			"props": [
+				{
+					"name": "active",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Marks the link of the page that the user is on, with `aria-current=\"page\"`."
+				},
+				{
+					"name": "closeOnClick",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Closes the open panel after a press on the link."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the link."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the link."
+				},
+				{
+					"name": "element",
+					"type": "HTMLAnchorElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the link element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-active",
+					"description": "Present on the link of the page that the user is on."
+				},
+				{
+					"name": "data-navigation-menu-link",
+					"description": "Identifies a link."
+				}
+			]
+		},
+		{
+			"name": "Viewport",
+			"description": "One box that shows the open panel, whichever it is. It takes the size of the panel, and it goes next to the trigger or to the list.",
+			"props": [
+				{
+					"name": "anchor",
+					"type": "'trigger' | 'list'",
+					"required": false,
+					"default": "'trigger'",
+					"description": "What the box goes against: the trigger of the open panel, or the list, where it stays in one\nplace."
+				},
+				{
+					"name": "placement",
+					"type": "ExtendedPlacement",
+					"required": false,
+					"default": null,
+					"description": "The position against the anchor. The default is `bottom`, or the side of the list in a\nvertical menu."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"default": "8",
+					"description": "The distance from the anchor, on the main axis."
+				},
+				{
+					"name": "shouldFlip",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Moves the box to the opposite side when the space is not sufficient."
+				},
+				{
+					"name": "boundaryElement",
+					"type": "Element | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that gives the limits of the position."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the box."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the box element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-entering",
+					"description": "Present during the enter animation."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present during the exit animation."
+				},
+				{
+					"name": "data-navigation-menu-viewport",
+					"description": "Identifies the box of the panels."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the menu: \"horizontal\" or \"vertical\"."
+				},
+				{
+					"name": "data-placement",
+					"description": "The side of the anchor that the box is on."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the panel is open, and \"closed\" if not."
+				}
+			]
+		},
+		{
+			"name": "Indicator",
+			"description": "A mark that follows the trigger of the open panel. It gives the box of the trigger in CSS variables.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the mark."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the mark."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the mark element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-entering",
+					"description": "Present during the enter animation."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present during the exit animation."
+				},
+				{
+					"name": "data-navigation-menu-indicator",
+					"description": "Identifies the mark."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The axis of the menu: \"horizontal\" or \"vertical\"."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the panel is open, and \"closed\" if not."
+				}
+			]
+		}
+	]
+}
