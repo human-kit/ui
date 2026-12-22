@@ -275,6 +275,7 @@ An event that the user drops at a new place gets `data-dropped`. It keeps the at
 - The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first.
 - A screen reader hears each move, each drop and each refused change.
 - A finger drags an event after a short press. A swipe before that scrolls the page.
+- A finger that stays on an event and lifts with no move is a tap. It gives `onEventPress` and drags nothing.
 
 ## API reference
 

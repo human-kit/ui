@@ -59,6 +59,28 @@ describe('startPointerDrag', () => {
 		expect(onClick).toHaveBeenCalledOnce();
 	});
 
+	it('is a press for a finger that waits, lifts without a move, and keeps its click', async () => {
+		const { source, onStart, onDrop, onCancel } = start({ pointerType: 'touch' });
+		const onClick = vi.fn();
+		source.addEventListener('click', onClick);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(onStart).toHaveBeenCalledOnce();
+		window.dispatchEvent(pointer('pointerup', 2, 1, { pointerType: 'touch', buttons: 0 }));
+		expect(onDrop).not.toHaveBeenCalled();
+		expect(onCancel).toHaveBeenCalledWith(true);
+		source.click();
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
+	it('drops a finger that waits and then moves', async () => {
+		const { onDrop, onCancel } = start({ pointerType: 'touch' });
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		window.dispatchEvent(pointer('pointermove', 30, 0, { pointerType: 'touch' }));
+		window.dispatchEvent(pointer('pointerup', 30, 0, { pointerType: 'touch', buttons: 0 }));
+		expect(onDrop).toHaveBeenCalledOnce();
+		expect(onCancel).not.toHaveBeenCalled();
+	});
+
 	it('does not follow a different finger', () => {
 		const { onStart } = start();
 		window.dispatchEvent(pointer('pointermove', 50, 0, { pointerId: 2 }));

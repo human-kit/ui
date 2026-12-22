@@ -487,6 +487,22 @@ describe('Scheduler pointer', () => {
 		fire(window, 'pointercancel', from, touch);
 	});
 
+	it('gives a press for a finger that holds an event and lifts without a move', async () => {
+		const onEventPress = vi.fn();
+		const onEventChange = vi.fn();
+		show({ events: [meeting], onEventPress, onEventChange });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const touch = { pointerType: 'touch' };
+		const from = at('2026-03-09', 550);
+		fire(eventOf(1), 'pointerdown', from, touch);
+		await expect.poll(preview).not.toBeNull();
+		fire(window, 'pointerup', from, touch);
+		expect(preview()).toBeNull();
+		eventOf(1).click();
+		expect(onEventPress).toHaveBeenCalledOnce();
+		expect(onEventChange).not.toHaveBeenCalled();
+	});
+
 	it('gives a press to onEventPress, and leaves the controls in an event alone', async () => {
 		const onEventPress = vi.fn();
 		show({ events: [meeting], onEventPress, custom: true });
