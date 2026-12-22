@@ -29,6 +29,7 @@ export type TagsInputClearProps = ComponentProps<typeof TagsInputClearComponent>
 export type {
 	TagsInputAddable,
 	TagsInputHelpers,
+	TagsInputFieldProps,
 	TagsInputRejection,
 	TagsInputRejectReason,
 	TagsInputValidate

@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { TypedBeforeHydration } from '../../primitives/typed-before-hydration.svelte.js';
-	import { useTagsInputContext } from '../root/context.svelte.js';
+	import { useTagsInputContext, type TagsInputFieldProps } from '../root/context.svelte.js';
 
 	type TagsInputInputProps = Omit<
 		HTMLInputAttributes,
@@ -22,7 +22,7 @@
 		/**
 		 * A different text field, for example a `ComboBox.Input` for suggestions. Put `props` on it.
 		 */
-		children?: Snippet<[{ props: HTMLInputAttributes }]>;
+		children?: Snippet<[{ props: TagsInputFieldProps }]>;
 		/** A bindable reference to the text field. */
 		element?: HTMLInputElement | null;
 	};
@@ -44,7 +44,7 @@
 	const isInvalid = $derived(options.invalid || ctx.rejection !== null);
 	const focused = $derived(ctx.fieldFocused && !ctx.active && !options.disabled);
 
-	const fieldProps = $derived<HTMLInputAttributes>({
+	const fieldProps = $derived({
 		type: 'text',
 		autocomplete: 'off',
 		enterkeyhint: 'enter',
@@ -59,7 +59,7 @@
 		// Only when it has a value: a `ComboBox.Input` has its own.
 		...(ctx.active && { 'aria-activedescendant': ctx.active.id }),
 		'data-tags-input-input': 'true'
-	});
+	} as TagsInputFieldProps);
 
 	$effect(() => {
 		// The root finds the field after this: its element does not exist yet.

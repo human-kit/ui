@@ -422,7 +422,7 @@
 				},
 				{
 					"name": "children",
-					"type": "Snippet<[{ props: HTMLInputAttributes }]>",
+					"type": "Snippet<[{ props: TagsInputFieldProps }]>",
 					"required": false,
 					"default": null,
 					"description": "A different text field, for example a `ComboBox.Input` for suggestions. Put `props` on it."

@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import type { HTMLInputAttributes } from 'svelte/elements';
 import {
 	TAGS_INPUT_ADDED,
 	TAGS_INPUT_ADDED_MANY,
@@ -19,6 +20,17 @@ const KEY = Symbol('tags-input');
 export type TagsInputRejectReason = 'duplicate' | 'max' | 'invalid';
 
 /** A tag that the field did not accept, and why. */
+/** The props for the text field of a different component, such as a `ComboBox.Input`. */
+export type TagsInputFieldProps = Omit<
+	HTMLInputAttributes,
+	'class' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'
+> & {
+	class?: string;
+	'aria-label'?: string;
+	'aria-labelledby'?: string;
+	'aria-describedby'?: string;
+};
+
 export type TagsInputRejection = {
 	/** The text that the field did not accept. */
 	tag: string;
