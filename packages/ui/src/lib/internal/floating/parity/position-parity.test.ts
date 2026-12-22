@@ -2,7 +2,7 @@
 // `@floating-ui/dom` and the action of the library position the same panel on the same DOM,
 // and all that they write must be equal.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { cdp, page, server } from 'vitest/browser';
 import { PLACEMENTS, random } from './harness.js';
 import { counter, expectParity, sampled, scenes, VIEWPORT, type Case } from './scenes.js';
 
@@ -19,6 +19,9 @@ describe('floating position parity', { timeout: 120_000 }, () => {
 
 	afterAll(async () => {
 		await page.viewport(414, 896);
+		// The iframe scenes leave approximately 2,000 detached frames. All the test files share one
+		// page, and with the memory of these frames Chromium closed that page some files later.
+		if (server.browser === 'chromium') await cdp().send('HeapProfiler.collectGarbage');
 	});
 
 	// Each placement, with each mix of the options, for an anchor at each edge and corner.
