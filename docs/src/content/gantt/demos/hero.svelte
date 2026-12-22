@@ -61,7 +61,7 @@
 	const line = 'border-neutral-200 dark:border-neutral-800';
 	const surface = 'bg-white dark:bg-neutral-950';
 	const button =
-		'h-8 px-2.5 text-sm outline-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-blue-600 aria-disabled:opacity-40 dark:hover:bg-neutral-900';
+		'h-8 px-2.5 pointer-coarse:h-10 pointer-coarse:px-3 text-sm outline-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-blue-600 aria-disabled:opacity-40 dark:hover:bg-neutral-900';
 </script>
 
 <Gantt.Root
@@ -71,6 +71,7 @@
 	{dependencies}
 	timeZone="UTC"
 	classes={{
+		resizeHandle: 'group-data-handles-active:bg-blue-600/40',
 		header: `border-b text-xs text-neutral-500 ${surface} ${line}`,
 		labelHeader: `flex items-end border-e px-3 pb-1.5 ${surface} ${line}`,
 		columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,

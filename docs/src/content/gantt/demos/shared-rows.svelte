@@ -53,6 +53,7 @@
 	unitWidth={64}
 	timeZone="UTC"
 	classes={{
+		resizeHandle: 'group-data-handles-active:bg-emerald-600/40',
 		header: `border-b text-xs text-neutral-500 ${surface} ${line}`,
 		labelHeader: `flex items-end border-e px-3 pb-1.5 ${surface} ${line}`,
 		columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,
@@ -69,7 +70,7 @@
 		{#snippet bar(item)}
 			<Gantt.Bar
 				{item}
-				class="overflow-hidden border-s-2 border-emerald-600 bg-emerald-100 px-2 text-xs leading-7 text-emerald-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+				class="group overflow-hidden border-s-2 border-emerald-600 bg-emerald-100 px-2 text-xs leading-7 text-emerald-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 			>
 				<div class="truncate">{item.task.title}</div>
 			</Gantt.Bar>
