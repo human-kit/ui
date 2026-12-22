@@ -67,7 +67,8 @@ export async function connect(host) {
 				await tapNode((n) => title.test(n.text), String(title)); await wait(2500);
 				await d.shot(`out/setup-${query}-2.png`);
 				save(`setup-${query}`, nodes());
-				if (query === 'japanese') try { await tapNode((n) => /^qwerty$/i.test(n.text), 'QWERTY', 2); await wait(800); } catch (e) { console.log(String(e)); }
+				// QWERTY in place of the 12 keys.
+				if (query === 'japanese') try { await tapNode((n) => /^qwerty$/i.test(n.text), 'QWERTY', 2); await wait(800); await tapNode((n) => /^12 /.test(n.text), '12 keys', 2); await wait(800); } catch (e) { console.log(String(e)); }
 				await d.shot(`out/setup-${query}-3.png`);
 				await tapNode((n) => /^done$/i.test(n.text), 'Done'); await wait(2500);
 				await d.shot(`out/setup-${query}-4.png`);
@@ -166,7 +167,7 @@ export async function connect(host) {
 				seen.push(now.why);
 				save(`ime-${language}-${i}`, map.all);
 				await d.shot(`out/ime-${language}-${i}.png`);
-				if (now.language === language) return;
+				if (now.language === language) { if (i) await wait(3000); return; }
 				const globe = map.all.find((n) => /next language|switch.*language|言語|语言/i.test(n.desc))?.at;
 				const space = map.all.find((n) => n.id.includes('space'));
 				if (globe) tap(globe); else if (space) sh(`input swipe ${space.at.join(' ')} ${space.at.join(' ')} 900`);
@@ -184,12 +185,19 @@ export async function connect(host) {
 			return { language, why };
 		},
 		async candidate() {
-			const all = nodes().filter(ime);
-			save('candidates', all);
-			const n = all.find((n) => /[\u4e00-\u9fff]/.test(n.desc + n.text) && n.b[1] < 1660 && n.b[1] > 1300 && n.b[2] - n.b[0] > 40);
-			if (!n) throw new Error('no candidate');
-			console.log('candidate', n.desc || n.text);
-			tap(n.at); await wait(500); map = null;
+			const other = /设置|剪贴板|翻译|主题|键盘|模式|编辑|菜单|语音|設定|翻訳|手書き/;
+			for (let i = 0; i < 6; i++) {
+				const all = nodes().filter(ime);
+				save('candidates', all);
+				const n = all.find((n) => !n.id.startsWith('key_pos') && /^[\u4e00-\u9fff]{1,5}$/.test(n.desc || n.text) && !other.test(n.desc + n.text) && n.b[1] < 1660 && n.b[1] > 1300);
+				if (n) {
+					console.log('candidate', n.desc || n.text);
+					tap(n.at); await wait(500); map = null;
+					return;
+				}
+				await wait(800);
+			}
+			throw new Error('no candidate');
 		},
 		async commit() {
 			const log = host.state.log.filter((l) => l.startsWith('composition'));
