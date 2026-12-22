@@ -24,4 +24,5 @@ export { default as Radar } from './radar/chart-radar.svelte';
 export { default as RadialBar } from './radial-bar/chart-radial-bar.svelte';
 export { default as Funnel } from './funnel/chart-funnel.svelte';
 export { default as Bubble } from './bubble/chart-bubble.svelte';
+export { default as Sankey } from './sankey/chart-sankey.svelte';
 export { default as Violin } from './violin/chart-violin.svelte';

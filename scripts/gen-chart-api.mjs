@@ -345,6 +345,32 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-sankey': [
+		{
+			name: 'Sankey',
+			type: 'ChartSankeyProps',
+			file: 'sankey/chart-sankey.svelte',
+			description:
+				'A mark for the flow between nodes. It makes one `<path>` per row, and one per node.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `sankey`.'],
+				['data-links', 'On the group of the links.'],
+				['data-nodes', 'On the group of the nodes.'],
+				[
+					'data-category',
+					'On each node, link and label. A link has the name of the node at its start.'
+				],
+				['data-node-labels', 'On the group of the labels.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartFlowNode',
+			type: 'ChartFlowNode',
+			description: 'A node, as the `labels` function receives it.',
+			dataAttributes: []
+		}
+	],
 	'chart-treemap': [
 		{
 			name: 'Treemap',
