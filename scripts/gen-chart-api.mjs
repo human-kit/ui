@@ -193,6 +193,23 @@ const PAGES = {
 			dataAttributes: []
 		}
 	],
+	'chart-span': [
+		{
+			name: 'Span',
+			type: 'ChartSpanProps',
+			file: 'span/chart-span.svelte',
+			description: 'A mark for bars between two values. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `span`.'],
+				['data-orientation', 'On the group of the mark: `vertical` or `horizontal`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-direction', 'On each span: `up`, `down` or `same`.'],
+				['data-category', 'On each span with a `category`.'],
+				['data-connectors', 'On the path of the connectors.'],
+				...POINT
+			]
+		}
+	],
 	'chart-rule': [
 		{
 			name: 'Rule',

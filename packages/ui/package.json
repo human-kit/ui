@@ -359,6 +359,10 @@
 			"types": "./dist/chart/transforms/calendar.d.ts",
 			"default": "./dist/chart/transforms/calendar.js"
 		},
+		"./chart/transforms/waterfall": {
+			"types": "./dist/chart/transforms/waterfall.d.ts",
+			"default": "./dist/chart/transforms/waterfall.js"
+		},
 		"./composer": {
 			"types": "./dist/composer/index.d.ts",
 			"svelte": "./dist/composer/index.js",

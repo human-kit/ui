@@ -1,0 +1,5 @@
+---
+'@human-kit/ui': minor
+---
+
+Add `Chart.Span`, a mark for bars between two values: range bars, waterfall charts and timelines. `waterfall` makes the start and the end of each step.

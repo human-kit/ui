@@ -101,6 +101,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'chart-dot', title: 'Dot' },
 			{ slug: 'chart-arc', title: 'Arc' },
 			{ slug: 'chart-cell', title: 'Cell' },
+			{ slug: 'chart-span', title: 'Span' },
 			{ slug: 'chart-rule', title: 'Rule' },
 			{ slug: 'chart-axis-and-grid', title: 'Axis and Grid' },
 			{ slug: 'chart-legend', title: 'Legend' },
