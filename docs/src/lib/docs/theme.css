@@ -310,6 +310,59 @@
 	opacity: var(--fade-bottom, 0);
 }
 
+/*
+ * Scroll-fade-x — the horizontal edges of a box that scrolls sideways. The box is
+ * the child of the element with this class; the `scrollEdgesX` action sets
+ * `--fade-start` and `--fade-end` (0 or 1) on the parent, and the two
+ * pseudo-elements fade in on the side that has more content. Overlays, not a mask,
+ * for the reason given above. `--fade-bg` is the colour behind the box.
+ */
+.scroll-fade-x {
+	--fade-size: 2rem;
+	--fade-bg: var(--surface-bg);
+	--fade-start: 0;
+	--fade-end: 0;
+	position: relative;
+}
+
+.scroll-fade-x::before,
+.scroll-fade-x::after {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	width: var(--fade-size);
+	pointer-events: none;
+	z-index: 1;
+	transition: opacity 150ms ease;
+}
+
+.scroll-fade-x::before {
+	inset-inline-start: 0;
+	background: linear-gradient(to right, var(--fade-bg), transparent);
+	opacity: var(--fade-start);
+}
+
+.scroll-fade-x::after {
+	inset-inline-end: 0;
+	background: linear-gradient(to left, var(--fade-bg), transparent);
+	opacity: var(--fade-end);
+}
+
+[dir='rtl'] .scroll-fade-x::before {
+	background: linear-gradient(to left, var(--fade-bg), transparent);
+}
+
+[dir='rtl'] .scroll-fade-x::after {
+	background: linear-gradient(to right, var(--fade-bg), transparent);
+}
+
+/* The sideways scroll turns on only when the content is wider than the box: a box that
+   scrolls also cuts what sticks out of it above and below, such as a panel that opens
+   under a menu, and most demos fit. */
+[data-scroll-x][data-scroll] {
+	overflow-x: auto;
+}
+
 /* Shiki dual-theme: light vars by default, dark vars under .dark */
 .shiki,
 .shiki span {
@@ -478,6 +531,21 @@
 	.hd-prose hr {
 		margin-top: 2.5rem;
 		border-color: var(--border);
+	}
+
+	/* A table scrolls inside its own box (the wrapper comes from markdown/rehype-table-scroll.js).
+	   The fade is drawn with the backgrounds: the two light ones are fixed to the content
+	   (`local`), so they cover the dark ones at the ends, and each dark one shows only where the
+	   box has more content past that edge. It needs no script. */
+	.hd-prose .table-scroll {
+		--edge: color-mix(in oklab, var(--foreground) 16%, transparent);
+		margin-block: 1rem;
+		overflow-x: auto;
+		background:
+			linear-gradient(to right, var(--surface), transparent) 0 0 / 2rem 100% no-repeat local,
+			linear-gradient(to left, var(--surface), transparent) 100% 0 / 2rem 100% no-repeat local,
+			linear-gradient(to right, var(--edge), transparent) 0 0 / 1rem 100% no-repeat scroll,
+			linear-gradient(to left, var(--edge), transparent) 100% 0 / 1rem 100% no-repeat scroll;
 	}
 
 	.hd-prose table {

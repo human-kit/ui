@@ -1,3 +1,5 @@
+import { isApplePlatform } from '../internal/environment.js';
+
 export type InputModality = 'keyboard' | 'pointer' | 'virtual';
 
 let currentModality: InputModality = 'virtual';
@@ -44,7 +46,10 @@ function isModifierOnlyKey(event: KeyboardEvent): boolean {
 }
 
 function isKeyboardModalityKey(event: KeyboardEvent): boolean {
-	if (event.ctrlKey || event.metaKey || event.altKey) return false;
+	if (event.ctrlKey || event.metaKey) return false;
+	// Safari goes to links and buttons with Option+Tab. On the other platforms Alt+Tab changes the
+	// window, and the page can get the same keydown before it loses the focus.
+	if (event.altKey && !(isApplePlatform && event.key === 'Tab')) return false;
 	if (isModifierOnlyKey(event)) return false;
 	return true;
 }
