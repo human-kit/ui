@@ -794,6 +794,28 @@ describe('Scheduler keyboard', () => {
 			.toMatch(/^Cannot move Meeting to Tuesday, March 10.* It stays at Monday, March 9/);
 	});
 
+	it.each([
+		['week', '{PageDown}', '2026-03-09'],
+		['week', '{PageUp}{PageUp}', '2026-03-09'],
+		['day', '{PageDown}', '2026-03-09'],
+		['month', '{PageDown}', '2026-03-09']
+	])(
+		'goes back to the page before the pick-up with Escape in the %s view (%s), with the focus on the event',
+		async (view, keys, date) => {
+			const { harness } = show({ events, view, date });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			eventOf(1).focus();
+			await press(' ');
+			await press(keys);
+			await expect.poll(() => harness.read().date).not.toBe(date);
+			await press('{Escape}');
+			await expect.poll(() => harness.read().date).toBe(date);
+			await expect.poll(() => document.activeElement === eventOf(1)).toBe(true);
+			expect(harness.read().events[0]).toEqual(meeting);
+			expect(preview()).toBeNull();
+		}
+	);
+
 	it('goes between the grid and the row at the top', async () => {
 		const { harness } = show({ events, dayStart: '09:00' });
 		await expect.poll(() => eventOf(1)).toBeTruthy();

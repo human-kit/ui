@@ -611,6 +611,8 @@ export class SchedulerState {
 		this.announce(this.text(SORTABLE_PICKED_UP, { item: this.titleOf(source) }));
 
 		const focusBack = () => tick().then(() => this.focusEvent(source.event!.id));
+		// The keys can page to a different range. Escape goes back to the one of the pick-up.
+		const origin = { day: this.day, view: this.props.view };
 		this.dropped.clear();
 		this.#stopDrag = startKeyboardDrag({
 			view: this.rootElement?.ownerDocument.defaultView ?? window,
@@ -621,7 +623,9 @@ export class SchedulerState {
 			},
 			onCancel: (back) => {
 				this.cancel();
-				if (back) void focusBack();
+				if (!back) return;
+				this.goTo(origin.day, origin.view);
+				void focusBack();
 			}
 		});
 	}
