@@ -349,7 +349,11 @@ describe('Scheduler pointer', () => {
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670)).drop();
 		expect(harness.read().events[0]).toEqual(meeting);
-
+		await expect
+			.poll(announced)
+			.toMatch(
+				/^The change of Meeting was not accepted\. It stays at Monday, March 9, 9:00\s–\s10:00\sAM\.$/
+			);
 	});
 
 	it.each([
@@ -827,6 +831,15 @@ describe('Scheduler keyboard', () => {
 		for (const edge of eventOf(9).querySelectorAll<HTMLElement>('[data-scheduler-resize]')) {
 			expect(edge.getBoundingClientRect().height).toBeLessThanOrEqual(height / 4 + 0.01);
 		}
+	});
+
+	it('reads the direction at the pick-up, also when it changed after the mount', async () => {
+		const { harness } = show({ events });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		get('time-grid').closest('[dir]')!.setAttribute('dir', 'rtl');
+		eventOf(1).focus();
+		await press(' {ArrowLeft}{Enter}');
+		await expect.poll(() => harness.read().events[0].start).toBe('2026-03-10T09:00:00+00:00');
 	});
 
 	it('goes between the grid and the row at the top', async () => {

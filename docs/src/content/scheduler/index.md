@@ -266,7 +266,7 @@ With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is 
 
 ### The current time
 
-Give `nowLabel` to the time grid to show the current time on the column of the hours. It is in the zone of the scheduler and in the language of the page. Give a snippet for your own content.
+Give `nowLabel` to the time grid to show the current time on the column of the hours. It is in the zone of the scheduler and in the language of `LocaleProvider`, or in English without it. Give a snippet for your own content.
 
 ### The animation of a drop
 

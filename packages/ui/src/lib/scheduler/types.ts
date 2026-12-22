@@ -93,8 +93,9 @@ export type SchedulerItem<T extends SchedulerEvent = SchedulerEvent> = {
 	/** The event is a bar across the days, and not a block in a column of hours. */
 	bar: boolean;
 	/**
-	 * The time or the dates of the event, in the language of the page. When one side is on a different
-	 * day than this part, it has its weekday: `10:00 PM – Thu 6:00 AM`. `label` has the full text.
+	 * The time or the dates of the event, in the language of `LocaleProvider`, or in English without
+	 * it. When one side is on a different day than this part, it has its weekday:
+	 * `10:00 PM – Thu 6:00 AM`. `label` has the full text.
 	 */
 	timeText: string;
 	/** The accessible name: the title, the day, the time and the resource. */
@@ -116,7 +117,7 @@ export type SchedulerColumn<R extends SchedulerResource = SchedulerResource> = {
 	index: number;
 	date: CalendarDateValue;
 	resource: R | null;
-	/** The short day and the number, in the language of the page. */
+	/** The short day and the number, in the language of `LocaleProvider`, or in English without it. */
 	label: string;
 	today: boolean;
 };
