@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { isRtl } from '../../internal/rtl.js';
+	import type { Color } from '../color.js';
 	import { setColorPickerSliderContext, useColorPickerContext } from '../root/context.js';
 	import type { ColorPickerSliderProps } from '../types.js';
 
@@ -41,6 +42,14 @@
 	let dragPointerId: number | null = null;
 	let dragTarget: HTMLElement | null = null;
 	let dragChanged = false;
+	// The color before the press. A touch that the browser takes for a scroll ends in
+	// `pointercancel`, and the picker goes back to this color.
+	let dragSnapshot: Color | null = null;
+	// A finger on the track does not say yet if it wants the slider or the page. The track waits
+	// for the first move: along the slider it is a drag, across the slider it is a scroll and
+	// nothing changes, and a release without a move is a tap.
+	let dragPending: { x: number; y: number; event: PointerEvent } | null = null;
+	const INTENT_PX = 4;
 
 	function applyPointer(event: PointerEvent) {
 		if (!trackRef) return;
@@ -70,6 +79,7 @@
 		dragPointerId = event.pointerId;
 		dragTarget = target;
 		dragChanged = false;
+		dragSnapshot = ctx.color;
 		dragging = true;
 
 		try {
@@ -79,7 +89,7 @@
 		}
 		target.addEventListener('pointermove', handleDragMove);
 		target.addEventListener('pointerup', handleDragEnd);
-		target.addEventListener('pointercancel', handleDragEnd);
+		target.addEventListener('pointercancel', handleDragCancel);
 		target.addEventListener('lostpointercapture', handleDragEnd);
 		window.addEventListener('scroll', handleDragScroll, true);
 	}
@@ -90,14 +100,44 @@
 
 	function handleDragMove(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
+		if (dragPending) {
+			const dx = event.clientX - dragPending.x;
+			const dy = event.clientY - dragPending.y;
+			const main = Math.abs(orientation === 'vertical' ? dy : dx);
+			const cross = Math.abs(orientation === 'vertical' ? dx : dy);
+			if (main < INTENT_PX && cross < INTENT_PX) return;
+			// Across the slider: the page scrolls, and the color stays.
+			if (cross > main) {
+				stopDrag();
+				return;
+			}
+			const pending = dragPending;
+			dragPending = null;
+			applyPointer(pending.event);
+		}
 		applyPointer(event);
 	}
 
 	function handleDragEnd(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
+		// A tap: the finger lifted without a move.
+		if (dragPending && event.type === 'pointerup') {
+			const pending = dragPending;
+			dragPending = null;
+			applyPointer(pending.event);
+		}
 		const changed = dragChanged;
 		stopDrag();
 		if (changed) ctx.commit({ reason: 'pointer', channel, event });
+	}
+
+	/** The touch was taken from the slider, for a scroll: the color goes back to the press. */
+	function handleDragCancel(event: PointerEvent) {
+		if (event.pointerId !== dragPointerId) return;
+		const snapshot = dragSnapshot;
+		const changed = dragChanged;
+		stopDrag();
+		if (changed && snapshot) ctx.setColor(snapshot, { reason: 'pointer', channel, event });
 	}
 
 	function stopDrag() {
@@ -105,7 +145,7 @@
 		if (target) {
 			target.removeEventListener('pointermove', handleDragMove);
 			target.removeEventListener('pointerup', handleDragEnd);
-			target.removeEventListener('pointercancel', handleDragEnd);
+			target.removeEventListener('pointercancel', handleDragCancel);
 			target.removeEventListener('lostpointercapture', handleDragEnd);
 			window.removeEventListener('scroll', handleDragScroll, true);
 			if (dragPointerId !== null && target.hasPointerCapture?.(dragPointerId)) {
@@ -119,6 +159,8 @@
 		dragPointerId = null;
 		dragTarget = null;
 		dragChanged = false;
+		dragSnapshot = null;
+		dragPending = null;
 		dragRect = null;
 		dragging = false;
 	}
@@ -131,7 +173,12 @@
 		onpointerdown?.(event);
 		if (event.defaultPrevented) return;
 		beginDrag(event, event.currentTarget);
-		if (dragging) applyPointer(event);
+		if (!dragging) return;
+		if (event.pointerType === 'touch') {
+			dragPending = { x: event.clientX, y: event.clientY, event };
+			return;
+		}
+		applyPointer(event);
 	}
 
 	setColorPickerSliderContext({
@@ -162,7 +209,7 @@
 	});
 
 	const inlineStyle = $derived(
-		`position: relative; touch-action: none;` +
+		`position: relative; touch-action: ${orientation === 'vertical' ? 'pan-x' : 'pan-y'};` +
 			` --color-picker-slider-percent: ${percent}%;` +
 			` --color-picker-slider-start: ${ctx.getChannelColor(channel, range.min)};` +
 			` --color-picker-slider-end: ${ctx.getChannelColor(channel, range.max)};` +
