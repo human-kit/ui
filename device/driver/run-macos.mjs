@@ -18,7 +18,7 @@ await runAll('macos', async (host) => {
 	let offset = [0, 80];
 	let film = null;
 	const k = {
-		quiet: 400,
+		quiet: 800,
 		async open(url) { execFileSync('open', ['-a', 'Safari', url]); await wait(5000); },
 		async shot(file) { execFileSync('screencapture', ['-x', file]); },
 		async tapPage(x, y, count = 1) {
@@ -43,8 +43,8 @@ await runAll('macos', async (host) => {
 		async dead(accent, base) { keys('key', CODES[accent], 'alt', 30, 'wait', 100, 'key', CODES[base] ?? NAMED[base], '-', 30); await wait(150); },
 		async deadOnly(accent) { keys('key', CODES[accent], 'alt', 30); await wait(150); },
 		async emoji() {
-			keys('key', NAMED.space, 'cmd,ctrl', 40);
-			await wait(2500);
+			keys('key', CODES.e, 'fn', 40);
+			await wait(3000);
 			await k.shot('out/emoji-panel.png');
 			await k.type('grin', 60);
 			await wait(1500);
@@ -61,15 +61,16 @@ await runAll('macos', async (host) => {
 			await wait(500);
 		},
 		async candidate() { keys('key', NAMED.space, '-', 40); await wait(700); },
-		async commit() { keys('key', NAMED.enter, '-', 40); await wait(400); },
+		// The first Enter closes the list of candidates, and the second one ends the composition.
+		async commit() { keys('key', NAMED.enter, '-', 40, 'wait', 500, 'key', NAMED.enter, '-', 40); await wait(400); },
 		async selectWord(text, at) { await k.tapPage(...(await k.point(text, at)), 2); await wait(300); },
 		async menu(name) { keys('key', { Copy: CODES.c, Cut: CODES.x }[name], 'cmd', 40); await wait(400); },
 		async paste(text, at) { await k.caret(text, at); keys('key', CODES.v, 'cmd', 40); await wait(500); },
 		async before(slug, run) {
-			film = spawn('screencapture', ['-v', '-V', '120', `out/${run}/${slug}.mov`], { stdio: 'ignore' });
+			film = spawn('screencapture', ['-v', `out/${run}/${slug}.mov`], { stdio: ['pipe', 'inherit', 'inherit'] });
 			await wait(300);
 		},
-		async after() { film?.kill('SIGINT'); await wait(700); }
+		async after() { film?.stdin.write('q'); await wait(200); film?.kill('SIGINT'); await wait(1500); }
 	};
 	return k;
 });

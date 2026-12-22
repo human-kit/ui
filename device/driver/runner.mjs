@@ -6,7 +6,7 @@ import { scenarios } from './scenarios.mjs';
 export async function runAll(platform, makeAdapter) {
 	const host = await startHost('site');
 	const k = await makeAdapter(host);
-	const order = (process.env.ENGINES || 'old,new').split(',');
+	const order = (process.env.ENGINES || 'old,new,old,new').split(',');
 	const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 	const results = [];
 	// The parts that all the platforms share.
@@ -40,8 +40,8 @@ export async function runAll(platform, makeAdapter) {
 	for (const [index, engine] of order.entries()) {
 		const run = `${engine}-${index + 1}`;
 		mkdirSync(`out/${run}`, { recursive: true });
-		host.forget();
-		await k.open(`http://127.0.0.1:${host.port}/${engine}/index.html`, engine);
+		host.forget(run);
+		await k.open(`http://127.0.0.1:${host.port}/${engine}/index.html?run=${run}`, engine);
 		await host.until((s) => s.engine === engine, 90000, 'page');
 		await k.ready?.();
 		for (const scenario of scenarios) {

@@ -9,7 +9,7 @@ func sleepMs(_ ms: Int) { usleep(UInt32(ms * 1000)) }
 func flags(_ text: String) -> CGEventFlags {
 	var out: CGEventFlags = []
 	for part in text.split(separator: ",") {
-		switch part { case "cmd": out.insert(.maskCommand); case "shift": out.insert(.maskShift); case "alt": out.insert(.maskAlternate); case "ctrl": out.insert(.maskControl); default: break }
+		switch part { case "cmd": out.insert(.maskCommand); case "shift": out.insert(.maskShift); case "alt": out.insert(.maskAlternate); case "ctrl": out.insert(.maskControl); case "fn": out.insert(.maskSecondaryFn); default: break }
 	}
 	return out
 }

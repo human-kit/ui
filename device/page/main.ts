@@ -4,6 +4,7 @@ import App from './App.svelte';
 /** The page of the device tests: the driver sends commands, and the page sends its state. */
 const engine = location.pathname.includes('/old/') ? 'old' : 'new';
 const loaded = Date.now();
+const run = new URLSearchParams(location.search).get('run') ?? '';
 let app: ReturnType<typeof mount> | null = null;
 let context: any = null;
 let scenario = '';
@@ -62,7 +63,7 @@ function push() {
 		const next = JSON.stringify(state());
 		if (next === last) return;
 		last = next;
-		send('/state', JSON.parse(next)).catch(() => (last = ''));
+		send(`/state?run=${run}`, JSON.parse(next)).catch(() => (last = ''));
 	}, 60);
 }
 
@@ -146,7 +147,7 @@ const commands: Record<string, (args: any) => unknown> = {
 async function poll() {
 	for (;;) {
 		try {
-			const response = await fetch(`/cmd?engine=${engine}&loaded=${loaded}&done=${done}`);
+			const response = await fetch(`/cmd?engine=${engine}&loaded=${loaded}&done=${done}&run=${run}`);
 			const next = await response.json();
 			if (!next.id) continue;
 			try { reply = commands[next.type](next.args ?? {}); } catch (error) { reply = { error: String(error) }; }

@@ -11,28 +11,31 @@ export async function startHost(site, port = 4700) {
 	let changed = Date.now();
 	let command = null;
 	let id = Date.now();
+	let run = '';
 	const waiting = new Set();
 	const server = createServer((request, response) => {
 		const url = new URL(request.url, 'http://127.0.0.1');
 		response.setHeader('cache-control', 'no-store');
+		// A page of an earlier run can still be open in another tab: it gets no command.
+		const old = url.searchParams.get('run') !== run;
 		if (url.pathname === '/state') {
 			const parts = [];
 			request.on('data', (part) => parts.push(part));
 			request.on('end', () => {
-				state = JSON.parse(Buffer.concat(parts).toString('utf8'));
-				changed = Date.now();
+				if (!old) state = JSON.parse(Buffer.concat(parts).toString('utf8'));
+				if (!old) changed = Date.now();
 				response.end('{}');
 			});
 		} else if (url.pathname === '/cmd') {
 			const answer = () => {
 				waiting.delete(answer);
 				clearTimeout(timer);
-				const fresh = command && command.id > Number(url.searchParams.get('done'));
+				const fresh = !old && command && command.id > Number(url.searchParams.get('done'));
 				response.setHeader('content-type', 'application/json');
 				response.end(JSON.stringify(fresh ? command : {}));
 			};
 			const timer = setTimeout(answer, 10000);
-			if (command && command.id > Number(url.searchParams.get('done'))) answer();
+			if (!old && command && command.id > Number(url.searchParams.get('done'))) answer();
 			else waiting.add(answer);
 		} else {
 			const file = join(site, normalize(url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname));
@@ -52,7 +55,8 @@ export async function startHost(site, port = 4700) {
 		get state() {
 			return state;
 		},
-		forget() {
+		forget(next) {
+			run = next;
 			state = null;
 			command = null;
 		},

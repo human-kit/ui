@@ -43,7 +43,21 @@ jobs:
       - run: bash device/android.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: android, path: out, retention-days: 7 }
+        with:
+          name: "android"
+          retention-days: 14
+          path: |
+            out
+            !out/**/*.mov
+            !out/**/*.mp4
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "android-videos"
+          retention-days: 14
+          path: |
+            out/**/*.mov
+            out/**/*.mp4
   ios:
     needs: build
     if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-ios')
@@ -62,14 +76,28 @@ jobs:
       - run: bash device/ios.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "ios-${{ matrix.os }}", path: out, retention-days: 7 }
+        with:
+          name: "ios-${{ matrix.os }}"
+          retention-days: 14
+          path: |
+            out
+            !out/**/*.mov
+            !out/**/*.mp4
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "ios-${{ matrix.os }}-videos"
+          retention-days: 14
+          path: |
+            out/**/*.mov
+            out/**/*.mp4
   macos:
     needs: build
     if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-macos')
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -81,4 +109,18 @@ jobs:
       - run: bash device/macos.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "macos-${{ matrix.os }}", path: out, retention-days: 7 }
+        with:
+          name: "macos-${{ matrix.os }}"
+          retention-days: 14
+          path: |
+            out
+            !out/**/*.mov
+            !out/**/*.mp4
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "macos-${{ matrix.os }}-videos"
+          retention-days: 14
+          path: |
+            out/**/*.mov
+            out/**/*.mp4
