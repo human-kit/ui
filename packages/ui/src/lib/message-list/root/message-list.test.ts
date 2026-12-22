@@ -328,11 +328,13 @@ describe('MessageList context', () => {
 	it('scrolls with each alignment, and moves the focus on request', async () => {
 		const { context } = await setup({ items: makeMessages(300) });
 		context.scrollToMessage('m100', { align: 'end', behavior: 'instant' });
-		await frames(8);
-		expect(bottomOf('m100')).toBeCloseTo(0, 0);
+		// Each new row brings its height, and the list corrects the place: it takes some frames.
+		await expect.poll(() => byId('m100') && Math.abs(Math.round(bottomOf('m100')))).toBe(0);
 		context.scrollToMessage('m50', { align: 'center', behavior: 'instant', focus: true });
+		const offCenter = () => (byId('m50') ? Math.abs(topOf('m50') - bottomOf('m50')) : 999);
+		await expect.poll(offCenter).toBeLessThan(2);
 		await frames(8);
-		expect(Math.abs(topOf('m50') - bottomOf('m50'))).toBeLessThan(2);
+		expect(offCenter()).toBeLessThan(2);
 		expect(document.activeElement).toBe(byId('m50'));
 		// It is in view now: the nearest place is this one.
 		const top = topOf('m50');

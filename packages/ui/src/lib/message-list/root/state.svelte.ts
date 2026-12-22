@@ -124,6 +124,8 @@ export class MessageListState implements MessageListContext {
 	/** The user scrolled up, also by less than the threshold: a new token must not pull back. */
 	#released = false;
 	#target: { key: MessageKey; align: MessageAlign; until: number } | null = null;
+	/** A smooth scroll to the end is on its way. The timer ends one that the browser stopped. */
+	#ending: ReturnType<typeof setTimeout> | 0 = 0;
 	#loading = false;
 	#frame = 0;
 
@@ -317,10 +319,15 @@ export class MessageListState implements MessageListContext {
 		const document = viewport.ownerDocument;
 		const controller = new AbortController();
 		const { signal } = controller;
-		const release = () => (this.#target = null);
+		const release = () => {
+			this.#target = null;
+			this.#stopEnding();
+		};
 		viewport.addEventListener('scroll', () => this.#onScroll(), { passive: true, signal });
 		viewport.addEventListener('wheel', release, { passive: true, signal });
 		viewport.addEventListener('touchstart', release, { passive: true, signal });
+		viewport.addEventListener('pointerdown', release, { passive: true, signal });
+		viewport.addEventListener('keydown', release, { signal });
 		viewport.addEventListener('click', (event) => this.#onClick(event), { capture: true, signal });
 		document.addEventListener('selectionchange', () => this.#onSelect(), { signal });
 		// The user can scroll the page of the server before it hydrates.
@@ -465,7 +472,12 @@ export class MessageListState implements MessageListContext {
 	}
 
 	#follow(on: boolean) {
-		if (on) this.unread = 0;
+		if (on) {
+			this.unread = 0;
+		} else {
+			this.#arriving.clear();
+			this.#stopEnding();
+		}
 		this.#released = false;
 		if (on === this.atBottom) return;
 		this.atBottom = on;
@@ -481,14 +493,17 @@ export class MessageListState implements MessageListContext {
 		if (!moved) return;
 		this.#distance = distance;
 		this.#locate();
+		// Only a scroll up of the user stops the list: a smooth scroll to the end goes down in steps,
+		// and WebKit can start it from an older place.
+		const up = moved > 0 && !this.#ending;
 		if (distance <= this.#threshold) {
 			if (!this.#room) this.#anchor = null;
+			if (!distance) this.#stopEnding();
 			this.#follow(true);
-		} else if (moved > 0) {
-			// Only a scroll up stops the list: a smooth scroll to the end goes down in steps.
+		} else if (up) {
 			this.#follow(false);
 		}
-		this.#released = moved > 0;
+		this.#released = up;
 		if (this.unread) this.unread = Math.min(this.unread, this.#countBelow());
 		this.#refresh();
 		this.#checkStart();
@@ -541,9 +556,9 @@ export class MessageListState implements MessageListContext {
 		}
 		for (const index of appended) this.#arriving.add(this.#keys[index]);
 		if (appended.length) for (const [element, row] of this.#rows) this.#enter(element, row);
-		// The rows at the end come with the next render. A message that is far from the view does not
-		// enter later, when the user scrolls to it.
-		if (!appended.length || !this.atBottom) this.#arriving.clear();
+		// A smooth scroll to the end brings the last rows later. A message that is far from the view
+		// does not enter when the user scrolls to it.
+		if (!this.atBottom) this.#arriving.clear();
 
 		const finished = streaming ? [] : appended;
 		// The message that grew until now is complete.
@@ -595,18 +610,36 @@ export class MessageListState implements MessageListContext {
 		return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : behavior;
 	}
 
+	#stopEnding() {
+		clearTimeout(this.#ending);
+		this.#ending = 0;
+	}
+
 	scrollToLatest = ({ behavior }: { behavior?: 'smooth' | 'instant' } = {}) => {
 		const viewport = this.viewport;
 		if (!viewport) return;
 		this.#target = null;
+		this.#stopEnding();
 		this.#follow(true);
 		if (this.#behavior(behavior) === 'instant') {
 			this.#jump(0);
 		} else {
-			// A smooth scroll over many messages shows only empty space: it starts near the end.
+			const ending = (this.#ending = setTimeout(() => {
+				this.#ending = 0;
+				this.#jump(0);
+			}, TARGET_TIME));
+			const start = () => {
+				if (this.#ending === ending) viewport.scrollTo({ top: 0, behavior: 'smooth' });
+			};
+			// A smooth scroll over many messages shows only empty space: it starts near the end. The
+			// rows there come first. WebKit stops a smooth scroll when they come in the middle of it.
 			const near = this.#height * 2;
-			if (-viewport.scrollTop > near) this.#jump(near);
-			viewport.scrollTo({ top: 0, behavior: 'smooth' });
+			if (-viewport.scrollTop > near) {
+				this.#jump(near);
+				requestAnimationFrame(start);
+			} else {
+				start();
+			}
 		}
 		this.#refresh();
 	};
@@ -617,6 +650,7 @@ export class MessageListState implements MessageListContext {
 		if (index < 0 || !this.viewport) return false;
 		const distance = this.#place(index, align);
 		const near = index >= this.#from && index <= this.#to;
+		this.#stopEnding();
 		this.#follow(distance <= this.#threshold);
 		if (near && this.#behavior(behavior) === 'smooth') {
 			this.#target = null;
@@ -702,7 +736,6 @@ export class MessageListState implements MessageListContext {
 
 	/** `PageUp`, `PageDown`, `Home` and `End` move between messages, as in the feed pattern. */
 	onKeydown(event: KeyboardEvent) {
-		this.#target = null;
 		const { key } = event;
 		const target = event.target as HTMLElement;
 		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;

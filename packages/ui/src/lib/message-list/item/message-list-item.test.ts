@@ -92,6 +92,7 @@ describe('MessageList.Item', () => {
 		await expect.poll(() => byId('m59')).toBeNull();
 		await rerender({ items: makeMessages(61) });
 		await expect.poll(() => [...seen]).toEqual(['m60']);
+		await expect.poll(() => Math.abs(Math.round(byId('viewport').scrollTop))).toBe(0);
 		// With no animation, it ends in the next frame.
 		await expect.poll(entering).toEqual([]);
 
