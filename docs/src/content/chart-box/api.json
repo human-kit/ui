@@ -67,7 +67,7 @@
 					"type": "ChartBoxLabels",
 					"required": false,
 					"default": null,
-					"description": "The names of the values, for a different language."
+					"description": "The names of the values. The default is the built-in words, in the language of the chart."
 				},
 				{
 					"name": "class",

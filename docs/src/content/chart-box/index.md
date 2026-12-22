@@ -55,7 +55,9 @@ Categories on the y axis make horizontal boxes: give `y="group"` and the band sc
 
 ## Accessibility
 
-The name of a box has its numbers: "Chat, Median 8, Quartiles 6 – 11, Range 2 – 14, Outliers 1". The name has the number of outliers, and the data table has their values. `valueLabels` changes the names of the numbers, for a different language.
+The name of a box has its numbers: "Chat, Median 8, Quartiles 6 – 11, Range 2 – 14, Outliers 1". The name has the number of outliers, and the data table has their values.
+
+The words of the numbers follow the `locale` of the chart. Without it, they follow the locale of `LocaleProvider`. There are words for English, Spanish, Portuguese, French, German and Italian. `valueLabels` changes them.
 
 ## Styles
 

@@ -188,3 +188,68 @@ describe('Chart.Violin access', () => {
 		expect(result.difference).toBe('');
 	}, 120_000);
 });
+
+describe('Chart.Violin with one side', () => {
+	/** The numbers of a path across the band, and the ones along the values. */
+	const across = (d: string) => numbers(d.split('Z')[0]).filter((_, i) => i % 2);
+
+	it('draws the curve from the other edge of the band', () => {
+		// Two bands of 50 pixels. The widest place of the two violins has the full size.
+		render(ViolinTest, { horizontal: true, violin: { side: 'start', size: 1 } });
+		const [a, b] = shapes().map(across);
+		expect(Math.max(...a)).toBe(50);
+		expect(Math.max(...b)).toBe(100);
+		expect(Math.min(...a, ...b.map((y) => y - 50))).toBeCloseTo(0, 1);
+		// The line of the median goes from the edge to the curve.
+		expect(parts(shapes()[0]).median[0]).toEqual([100, 50]);
+	});
+
+	it('goes to the other side with end', () => {
+		render(ViolinTest, { horizontal: true, violin: { side: 'end', size: 1 } });
+		const [a, b] = shapes().map(across);
+		expect(Math.min(...a)).toBe(0);
+		expect(Math.min(...b)).toBe(50);
+		expect(Math.max(...a.map((y) => y + 50), ...b)).toBeCloseTo(100, 1);
+	});
+
+	it('has the curve of one half of a violin with two sides', () => {
+		const first = render(ViolinTest, { violin: { size: 1 } });
+		const both = parts(shapes()[0]).outline.slice(0, 48);
+		first.unmount();
+		render(ViolinTest, { violin: { side: 'start', size: 0.5 } });
+		const one = parts(shapes()[0]).outline.slice(0, 48);
+		// The line of zero is in the middle of the band, and at three quarters of it.
+		both.forEach(([x, y], i) => {
+			expect(one[i][1]).toBe(y);
+			expect(75 - one[i][0]).toBeCloseTo(50 - x, 1);
+		});
+	});
+
+	it('goes over the violin before with a size above 1, and the pointer finds the one in front', async () => {
+		const data = ['A', 'B'].flatMap((team) =>
+			[0, 50, 50, 50, 100].map((minutes) => ({ team, minutes }))
+		);
+		render(ViolinTest, { data, horizontal: true, violin: { side: 'start', size: 2 } });
+		expect(Math.min(...across(shapes()[1]))).toBeCloseTo(0, 1);
+		const svg = document.querySelector('svg')!;
+		// Above its own band, in the curve of B.
+		await userEvent.hover(svg, { position: { x: 100, y: 40 } });
+		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['B']);
+		// The curve of B is low here, thus the violin behind it is under the pointer.
+		await userEvent.hover(svg, { position: { x: 20, y: 48 } });
+		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['A']);
+	});
+
+	it.each([
+		['start', false],
+		['start', true],
+		['end', false],
+		['end', true]
+	] as const)('has no broken geometry with side=%s, horizontal=%s', (side, horizontal) => {
+		for (const data of [[], rows(5), rows(5, 5, 5), rows(-1e300, 1e300), rows(null, NaN, 3)]) {
+			const screen = render(ViolinTest, { data, horizontal, violin: { side, size: 3 } });
+			expect(broken()).toEqual([]);
+			screen.unmount();
+		}
+	});
+});

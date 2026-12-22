@@ -8,6 +8,7 @@
 	import { point } from '../internal/point.svelte';
 	import { uniqueKeys } from '../internal/series.js';
 	import { numberFormatter, pointName } from '../internal/texts.js';
+	import { FLOW_WORDS, useWords } from '../internal/words.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -80,6 +81,8 @@
 	});
 
 	const format = $derived(numberFormatter(valueFormat, ctx.locale));
+	const words = useWords(ctx, FLOW_WORDS, () => valueLabels);
+	const labelsOfNode = $derived(words());
 	function texts(i: number): ChartTexts {
 		const link = chords.links[linkOrder[i - count]];
 		if (link) {
@@ -90,8 +93,8 @@
 		return {
 			key: name,
 			values: [
-				[valueLabels?.out ?? 'Out', format(out)],
-				[valueLabels?.in ?? 'In', format(into)]
+				[labelsOfNode.out, format(out)],
+				[labelsOfNode.in, format(into)]
 			]
 		};
 	}

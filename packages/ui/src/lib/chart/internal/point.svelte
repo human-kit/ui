@@ -12,12 +12,16 @@
 		category?: string;
 		/** The step of the color scale. */
 		step?: number;
+		/** Whether the point has no value. */
+		empty?: boolean;
 		/** The direction of a change: `up`, `down` or `same`. */
 		direction?: string;
 		/** The depth of a node in its hierarchy. */
 		depth?: number;
 		/** The CSS custom properties of the point. */
 		style?: string;
+		/** The position of a shape with its center at 0,0. */
+		transform?: string;
 	};
 
 	export { point };
@@ -35,9 +39,11 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<path
 		{d}
+		transform={extras?.transform}
 		data-point=""
 		data-category={extras?.category}
 		data-step={extras?.step}
+		data-empty={extras?.empty ? '' : undefined}
 		data-direction={extras?.direction}
 		data-depth={extras?.depth}
 		style={extras?.style}

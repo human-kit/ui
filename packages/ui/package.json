@@ -387,6 +387,22 @@
 			"types": "./dist/chart/transforms/waterfall.d.ts",
 			"default": "./dist/chart/transforms/waterfall.js"
 		},
+		"./chart/projections/albers": {
+			"types": "./dist/chart/projections/albers.d.ts",
+			"default": "./dist/chart/projections/albers.js"
+		},
+		"./chart/projections/equal-earth": {
+			"types": "./dist/chart/projections/equal-earth.d.ts",
+			"default": "./dist/chart/projections/equal-earth.js"
+		},
+		"./chart/projections/equirectangular": {
+			"types": "./dist/chart/projections/equirectangular.d.ts",
+			"default": "./dist/chart/projections/equirectangular.js"
+		},
+		"./chart/projections/mercator": {
+			"types": "./dist/chart/projections/mercator.d.ts",
+			"default": "./dist/chart/projections/mercator.js"
+		},
 		"./composer": {
 			"types": "./dist/composer/index.d.ts",
 			"svelte": "./dist/composer/index.js",

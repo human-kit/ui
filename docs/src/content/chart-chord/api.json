@@ -57,10 +57,10 @@
 				},
 				{
 					"name": "valueLabels",
-					"type": "{ out: string; in: string }",
+					"type": "{ out?: string; in?: string }",
 					"required": false,
 					"default": null,
-					"description": "The names of the two amounts of a node for a user. The default is `Out` and `In`. Set it for a\ndifferent language."
+					"description": "The names of the two amounts of a node, for a user. The default is \"Out\" and \"In\", in the\nlanguage of the chart."
 				},
 				{
 					"name": "nodeWidth",

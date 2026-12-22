@@ -11,7 +11,14 @@
 					"type": "number",
 					"required": false,
 					"default": "0.8",
-					"description": "The largest width of a violin, as a fraction of a band. The default is 0.8."
+					"description": "The largest width of a violin, as a fraction of a band. With one `side`, a value above 1 puts\na curve over the one before. The default is 0.8."
+				},
+				{
+					"name": "side",
+					"type": "'both' | 'start' | 'end'",
+					"required": false,
+					"default": "'both'",
+					"description": "The sides of a violin that have the curve. `start` is the left side, or the top of a\nhorizontal violin. `end` is the other side. The default is `both`."
 				},
 				{
 					"name": "bandwidth",
@@ -25,7 +32,7 @@
 					"type": "ChartViolinLabels",
 					"required": false,
 					"default": null,
-					"description": "The names of the values, for a different language."
+					"description": "The names of the values. The default is the built-in words, in the language of the chart."
 				},
 				{
 					"name": "class",
@@ -43,6 +50,10 @@
 				{
 					"name": "data-orientation",
 					"description": "On the group of the mark: `vertical` or `horizontal`."
+				},
+				{
+					"name": "data-side",
+					"description": "On the group of the mark: `both`, `start` or `end`."
 				},
 				{
 					"name": "data-point",

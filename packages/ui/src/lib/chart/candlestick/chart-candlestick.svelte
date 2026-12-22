@@ -5,6 +5,7 @@
 	import { clampTo, rectDistance, type Rect } from '../internal/rect.js';
 	import { groupRows, inDataOrder } from '../internal/series.js';
 	import { pointName, pointTable, toNumber, type PointRow } from '../internal/texts.js';
+	import { CANDLE_WORDS, useWords } from '../internal/words.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -102,13 +103,8 @@
 		return `M${middle},${top}V${bodyTop}M${left},${bodyTop}H${right}V${bodyBottom}H${left}ZM${middle},${bodyBottom}V${bottom}`;
 	}
 
-	const labels = $derived({
-		open: 'Open',
-		high: 'High',
-		low: 'Low',
-		close: 'Close',
-		...valueLabels
-	});
+	const words = useWords(ctx, CANDLE_WORDS, () => valueLabels);
+	const labels = $derived(words());
 	const placeText = (p: ChartPoint<T>) => ctx.formatX(ctx.toX(p.x));
 	function texts(si: number, i: number): ChartTexts {
 		const place = placeText(groups[si].points[i]);
