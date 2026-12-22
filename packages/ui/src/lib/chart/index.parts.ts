@@ -12,3 +12,5 @@ export { default as Tooltip } from './tooltip/chart-tooltip.svelte';
 export { default as Axis } from './axis/chart-axis.svelte';
 export { default as Grid } from './grid/chart-grid.svelte';
 export { default as Rule } from './rule/chart-rule.svelte';
+export { default as Cell } from './cell/chart-cell.svelte';
+export { default as ColorLegend } from './color-legend/chart-color-legend.svelte';

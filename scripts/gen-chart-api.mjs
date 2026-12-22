@@ -153,6 +153,46 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-cell': [
+		{
+			name: 'Cell',
+			type: 'ChartCellProps',
+			file: 'cell/chart-cell.svelte',
+			description:
+				'A cell mark for heatmaps. It makes one `<path>` per row, in the band of its x value and its y value.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `cell`.'],
+				['data-row', 'On the group of each row of cells.'],
+				[
+					'data-step',
+					'On each cell and each label. The value is the index of the step of the value.'
+				],
+				['data-cell-labels', 'On the group of the labels.'],
+				['data-cell-label', 'On each label.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ColorLegend',
+			type: 'ChartColorLegendProps',
+			file: 'color-legend/chart-color-legend.svelte',
+			element: 'ul',
+			description:
+				'A list of the steps of the color scale. It makes a `<ul>` with one item per step.',
+			dataAttributes: [
+				['data-color-legend', 'On the list.'],
+				['data-legend-item', 'On each item.'],
+				['data-step', 'On each item. The value is the index of the step.'],
+				['data-swatch', 'On the element at the start of an item without children.']
+			]
+		},
+		{
+			name: 'ChartColorStep',
+			type: 'ChartColorStep',
+			description: 'A step, as the children snippet of the legend receives it.',
+			dataAttributes: []
+		}
+	],
 	'chart-rule': [
 		{
 			name: 'Rule',

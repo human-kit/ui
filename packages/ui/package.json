@@ -347,6 +347,18 @@
 			"types": "./dist/chart/scales/band.d.ts",
 			"default": "./dist/chart/scales/band.js"
 		},
+		"./chart/scales/week": {
+			"types": "./dist/chart/scales/week.d.ts",
+			"default": "./dist/chart/scales/week.js"
+		},
+		"./chart/scales/color": {
+			"types": "./dist/chart/scales/color.d.ts",
+			"default": "./dist/chart/scales/color.js"
+		},
+		"./chart/transforms/calendar": {
+			"types": "./dist/chart/transforms/calendar.d.ts",
+			"default": "./dist/chart/transforms/calendar.js"
+		},
 		"./composer": {
 			"types": "./dist/composer/index.d.ts",
 			"svelte": "./dist/composer/index.js",
