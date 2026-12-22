@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { readable } from 'svelte/store';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import {
 		COLOR_PICKER_ALPHA,
 		COLOR_PICKER_BLUE,
@@ -335,6 +335,8 @@
 
 	const defaultLabel = $derived(localize(resolvedLocale, COLOR_PICKER_LABEL));
 	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+	// The server writes the root before its label: it gives the id that the label takes.
+	const serverLabel = browser || untrack(() => ariaLabel) ? undefined : `${rootId}-label`;
 	const inlineStyle = $derived(
 		`--color-picker-value: ${cssColor}; --color-picker-hue: ${Math.round(currentColor.h)};` +
 			` --color-picker-hue-color: ${hueColor}; --color-picker-alpha: ${currentColor.a};` +
@@ -347,7 +349,7 @@
 	bind:this={rootRef}
 	id={rootId}
 	role="group"
-	aria-labelledby={labelledBy}
+	aria-labelledby={labelledBy ?? serverLabel}
 	aria-label={labelledBy ? undefined : (ariaLabel ?? defaultLabel)}
 	aria-describedby={ariaDescribedBy}
 	aria-disabled={disabled || undefined}

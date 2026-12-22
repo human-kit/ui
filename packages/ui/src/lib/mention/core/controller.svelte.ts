@@ -281,7 +281,7 @@ export class MentionController<T = unknown> {
 			this.#cancel();
 			this.#searchedKey = null;
 			if (previous) {
-				this.items = [];
+				// The items stay: the popup shows them again while it plays its exit.
 				this.status = 'idle';
 				this.#nav.setFocused(null);
 			}
@@ -293,7 +293,7 @@ export class MentionController<T = unknown> {
 		if (!same) this.anchorVersion += 1;
 		const key = `${match.trigger}\u0000${match.query}`;
 		if (key !== this.#searchedKey) {
-			if (previous && previous.trigger !== match.trigger) {
+			if (!previous || previous.trigger !== match.trigger) {
 				this.items = [];
 				this.#nav.setFocused(null);
 			}
@@ -443,7 +443,11 @@ export class MentionController<T = unknown> {
 			case 'Tab': {
 				if (event.shiftKey && event.key === 'Tab') return false;
 				const key = this.activeKey;
-				if (key === null) return false;
+				if (key === null) {
+					// The list is on its way: an Enter now would reach the host (a send, a new line)
+					// before the user sees the options.
+					return event.key === 'Enter' && this.status === 'loading';
+				}
 				return this.select(key);
 			}
 			case 'Escape':

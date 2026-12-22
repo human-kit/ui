@@ -3,7 +3,7 @@ import { redo, undo } from 'prosemirror-history';
 import type { Mark, MarkType, Node as ProseMirrorNode, NodeType } from 'prosemirror-model';
 import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list';
 import { TextSelection, type Command, type EditorState } from 'prosemirror-state';
-import { sanitizeImageUrl, sanitizeLinkUrl } from '../../core/url.js';
+import { sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from '../../core/url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */
 export type ComposerMarkToggle = 'bold' | 'italic' | 'strike' | 'code';
@@ -234,7 +234,7 @@ export type SetLinkOptions = {
 export function setLink(href: string, options: SetLinkOptions = {}): Command {
 	return (state, dispatch) => {
 		const type = state.schema.marks.link;
-		const safe = sanitizeLinkUrl(href);
+		const safe = sanitizeLinkUrl(withLinkProtocol(href));
 		if (!type || !safe) return false;
 		const link = getLinkState(state);
 		if (!link.canSet) return false;

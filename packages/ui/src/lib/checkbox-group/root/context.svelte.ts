@@ -22,6 +22,7 @@ type CheckboxRegistration = {
 };
 
 export type CreateCheckboxGroupContextOptions = {
+	id?: string;
 	initialValue?: CheckboxGroupValue[];
 	name?: string;
 	isDisabled?: boolean;
@@ -32,6 +33,8 @@ export type CreateCheckboxGroupContextOptions = {
 };
 
 export type CheckboxGroupContext = {
+	/** The id of the group element. */
+	id?: string;
 	name: string | undefined;
 	isDisabled: boolean;
 	isReadOnly: boolean;
@@ -331,6 +334,7 @@ export function createCheckboxGroupContext(
 		get orientation() {
 			return orientation;
 		},
+		id: options.id,
 		get labelledBy() {
 			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
 		},

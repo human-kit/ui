@@ -12,7 +12,7 @@ import {
 	type Command,
 	type EditorState
 } from '../../internal/editor/state/index.js';
-import { sanitizeImageUrl, sanitizeLinkUrl } from './url.js';
+import { sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from './url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */
 export type ComposerMarkToggle = 'bold' | 'italic' | 'strike' | 'code';
@@ -243,7 +243,7 @@ export type SetLinkOptions = {
 export function setLink(href: string, options: SetLinkOptions = {}): Command {
 	return (state, dispatch) => {
 		const type = state.schema.marks.link;
-		const safe = sanitizeLinkUrl(href);
+		const safe = sanitizeLinkUrl(withLinkProtocol(href));
 		if (!type || !safe) return false;
 		const link = getLinkState(state);
 		if (!link.canSet) return false;
