@@ -29,6 +29,17 @@ describe('Scheduler.TimeGrid', () => {
 		expect(document.querySelector('[data-scheduler-time-label]')?.textContent?.trim()).toBe(text);
 	});
 
+	it('takes the focus to scroll the hours only when nothing in it can', async () => {
+		show();
+		expect(get('time-grid').tabIndex).toBe(0);
+	});
+
+	it('leaves the tab stop to the events', async () => {
+		show({ events: [{ id: 1, start: '2026-03-10', end: '2026-03-10' }] });
+		await expect.poll(() => document.querySelector('[data-scheduler-event]')).not.toBeNull();
+		expect(get('time-grid').hasAttribute('tabindex')).toBe(false);
+	});
+
 	it('gives your classes to its elements', () => {
 		show({ grid: { columnClass: 'my-column', headerClass: 'my-header', slotClass: 'my-slot' } });
 		expect(document.querySelectorAll('.my-column')).toHaveLength(7);

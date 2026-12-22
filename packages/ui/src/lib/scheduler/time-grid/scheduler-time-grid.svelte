@@ -309,6 +309,9 @@
 			?.querySelector('[data-scheduler-cursor]')
 			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	});
+
+	// Nothing in the grid takes the focus: the keyboard needs the box itself to scroll the hours.
+	const isEmpty = $derived(!scheduler.entries.length && !scheduler.canCreate);
 </script>
 
 {#if shown}
@@ -316,6 +319,7 @@
 		{...restProps}
 		bind:this={gridRef}
 		role="group"
+		tabindex={isEmpty ? 0 : undefined}
 		aria-label={restProps['aria-label'] ??
 			scheduler.formatDays(scheduler.firstDay, scheduler.lastDay, {
 				month: 'long',
