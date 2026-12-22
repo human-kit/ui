@@ -94,6 +94,17 @@ describe('ScrollArea with a plain scroller of the consumer', () => {
 		expect(tabindex()).toBe(expected);
 	});
 
+	it('keeps the thumb in the track when another part makes the root shorter', async () => {
+		const screen = render(ExternalTest, { footer: true });
+		await measured();
+		byTestId('viewport').scrollTop = 300;
+		// The thumb is a quarter of the track, and it is at the end.
+		const place = () => [byTestId('bar-y').offsetHeight, Math.round(thumbOffset())];
+		await expect.poll(place).toEqual([140, 105]);
+		await screen.rerender({ footer: false });
+		await expect.poll(place).toEqual([100, 75]);
+	});
+
 	it('gives the edges with hidden content to bind:context', async () => {
 		render(ExternalTest);
 		const text = () => byTestId('context').textContent?.trim().replace(/\s+/g, ' ');

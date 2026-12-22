@@ -101,6 +101,8 @@ export class ScrollAreaState implements ScrollAreaContext {
 	variables = $state.raw('');
 
 	viewport: HTMLElement | null = null;
+	#root: Element | null = null;
+	#resize: ResizeObserver | null = null;
 	#measured = false;
 	/** The scroller of another component: a `tabindex` of this class is on it, or none. */
 	#external = false;
@@ -209,8 +211,9 @@ export class ScrollAreaState implements ScrollAreaContext {
 
 		adoptScrollAreaStyles(viewport);
 		this.#external = !content;
-		const resize = new ResizeObserver(() => this.measure());
+		const resize = (this.#resize = new ResizeObserver(() => this.measure()));
 		resize.observe(viewport);
+		if (this.#root) resize.observe(this.#root);
 		let mutation: MutationObserver | undefined;
 		if (content) {
 			resize.observe(content);
@@ -235,6 +238,7 @@ export class ScrollAreaState implements ScrollAreaContext {
 
 		this.#stop = () => {
 			resize.disconnect();
+			this.#resize = null;
 			mutation?.disconnect();
 			viewport.removeEventListener('scroll', this.#onScroll);
 			if (!content) viewport.removeAttribute('data-scroll-area-viewport');
@@ -244,6 +248,16 @@ export class ScrollAreaState implements ScrollAreaContext {
 			for (const flag in this.#timers) clearTimeout(this.#timers[flag]);
 			this.#measured = false;
 		};
+	}
+
+	/**
+	 * A part that is not in the viewport, such as a button, can change the length of the scrollbars.
+	 * The scrollbars follow the root. An observer on them would call itself with the corner.
+	 */
+	connectRoot(root: Element | null) {
+		if (this.#root) this.#resize?.unobserve(this.#root);
+		this.#root = root;
+		if (root) this.#resize?.observe(root);
 	}
 
 	connectBar(axis: Axis, bar: Bar | null) {

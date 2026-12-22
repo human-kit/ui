@@ -27,6 +27,11 @@
 			};
 		}
 
+		override connect(element: Element | null, from?: Element) {
+			super.connect(element, from);
+			this.area.connectRoot(this.element);
+		}
+
 		// A finger has no hover: a touch shows the scrollbars only while the content scrolls.
 		readonly enter = (event: PointerEvent) => {
 			if (event.pointerType !== 'touch') this.area.hover(true);

@@ -8,8 +8,16 @@
 		tabindex?: number;
 		control?: boolean;
 		attached?: boolean;
+		footer?: boolean;
 	};
-	let { height = 400, role, tabindex, control = false, attached = true }: Props = $props();
+	let {
+		height = 400,
+		role,
+		tabindex,
+		control = false,
+		attached = true,
+		footer = false
+	}: Props = $props();
 
 	let viewport = $state<HTMLElement | null>(null);
 	let area = $state<ScrollAreaContext>();
@@ -32,6 +40,7 @@
 			{#if control}<button type="button">Copy</button>{:else}Text{/if}
 		</div>
 	</div>
+	{#if footer}<div style="height: 40px">Latest</div>{/if}
 	<ScrollArea.Scrollbar data-testid="bar-y" style="width: 10px">
 		<ScrollArea.Thumb data-testid="thumb-y" />
 	</ScrollArea.Scrollbar>
