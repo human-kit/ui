@@ -128,8 +128,9 @@ jobs:
           TEST_BROWSER: ${{ matrix.browser }}
 
   # The editor of the composer depends on how each browser edits the DOM and moves the selection,
-  # so its parity tests (the old packages against the new code, with the same input) run in
-  # WebKit and in Firefox too, and with the user agent of a phone.
+  # so all the tests of the composer and of the mentions run in WebKit and in Firefox too. The
+  # parity tests (the old packages against the new code, with the same input) also run with the
+  # user agent of a phone.
   editor:
     name: Editor (${{ matrix.device || matrix.browser }})
     # The download of a browser can hang.
@@ -141,7 +142,9 @@ jobs:
       matrix:
         include:
           - browser: webkit
+            tests: src/lib/composer src/lib/mention
           - browser: firefox
+            tests: src/lib/composer src/lib/mention
           # Not real phones: the browser has their user agent, which turns on the code for them.
           - browser: chromium
             device: android
@@ -163,7 +166,7 @@ jobs:
         run: cd packages/ui && pnpm exec playwright install ${{ matrix.browser }} --with-deps
 
       - name: Run the editor tests
-        run: cd packages/ui && pnpm exec vitest run src/lib/composer/parity
+        run: cd packages/ui && pnpm exec vitest run ${{ matrix.tests || 'src/lib/composer/parity' }}
         env:
           TEST_BROWSER: ${{ matrix.browser }}
           TEST_DEVICE: ${{ matrix.device }}

@@ -1,5 +1,5 @@
 import { flushSync, hydrate, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, commands, userEvent } from 'vitest/browser';
 import ComposerTest from '../root/composer-test.svelte';
 import type { ComposerContext, ComposerValue } from '../root/context.svelte.js';
@@ -9,6 +9,12 @@ const FIXTURE = 'src/lib/composer/root/composer-test.svelte';
 
 let target: HTMLElement | null = null;
 let app: ReturnType<typeof hydrate> | null = null;
+
+// The first render compiles the composer for the server: seconds, and more on a busy machine.
+beforeAll(() => commands.compileForServer(FIXTURE), 120_000);
+
+// Only Chromium lets a test drive an input method.
+const chromium = navigator.userAgent.includes('Chrome/');
 
 afterEach(() => {
 	if (app) unmount(app);
@@ -224,7 +230,7 @@ describe('Composer.Content, hydrated', () => {
 			await new Promise((resolve) => setTimeout(resolve, 50));
 		}
 
-		it('ends a composition that runs at the mount and keeps its text', async () => {
+		it.runIf(chromium)('ends a composition that runs at the mount and keeps its text', async () => {
 			const content = await serverRender({});
 			await userEvent.click(content);
 			await userEvent.keyboard('Hi ');
@@ -249,7 +255,7 @@ describe('Composer.Content, hydrated', () => {
 			expect(composer.text).toBe('Hi にほん!');
 		});
 
-		it('takes a composition after a click on the server element', async () => {
+		it.runIf(chromium)('takes a composition after a click on the server element', async () => {
 			const content = await serverRender({});
 			await userEvent.click(content);
 			const { composer } = await hydrateWith({});

@@ -1,6 +1,7 @@
 import type { MentionHostAdapter } from '../../mention/core/controller.svelte.js';
 import { userEvent } from 'vitest/browser';
 import type { ComposerOptions, ComposerValue } from '../root/context.svelte.js';
+import { clipboardEvent } from '../../test-utils/composer.js';
 import { own, reference, type Engine } from './engines.js';
 
 /** The seed of the random scenes. The same seed makes the same scenes in each browser. */
@@ -257,28 +258,13 @@ export class Harness {
 		if (html !== null) data.setData('text/html', html);
 		if (plain) data.setData('text/plain', plain);
 		for (const file of files) data.items.add(file);
-		const event = new ClipboardEvent('paste', {
-			clipboardData: data,
-			bubbles: true,
-			cancelable: true
-		});
-		// Firefox gives a new event an empty clipboard.
-		if (event.clipboardData !== data) {
-			Object.defineProperty(event, 'clipboardData', { value: data });
-		}
-		return !this.element.dispatchEvent(event);
+		return !this.element.dispatchEvent(clipboardEvent('paste', data));
 	}
 
 	/** What a copy or a cut puts in the clipboard. */
 	copy(type: 'copy' | 'cut' = 'copy') {
 		const data = new DataTransfer();
-		const event = new ClipboardEvent(type, {
-			clipboardData: data,
-			bubbles: true,
-			cancelable: true
-		});
-		Object.defineProperty(event, 'clipboardData', { value: data });
-		this.element.dispatchEvent(event);
+		this.element.dispatchEvent(clipboardEvent(type, data));
 		return { html: data.getData('text/html'), text: data.getData('text/plain') };
 	}
 

@@ -12,6 +12,7 @@ import {
 	mentionNodeSpec
 } from '../core/schema.js';
 import { ComposerContext, type ComposerOptions } from '../root/context.svelte.js';
+import { clipboardEvent } from '../../test-utils/composer.js';
 import { RICH, doc, p, text } from './harness.js';
 import { own, reference } from './engines.js';
 
@@ -286,9 +287,7 @@ describe('objects from the packages of the app', () => {
 				'text/html',
 				'<ul><li>a <b>b</b></li></ul><p onclick="x()">c<script>1</' + 'script></p><td>d</td>'
 			);
-			element.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			element.dispatchEvent(clipboardEvent('paste', data));
 			note();
 			composer.replaceRange(1, 3, { type: 'text', text: 'new' });
 			composer.setLink('https://example.com/');

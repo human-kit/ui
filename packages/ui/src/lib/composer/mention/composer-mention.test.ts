@@ -3,7 +3,7 @@ import { flushSync } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
-import { setupComposer } from '../../test-utils/composer.js';
+import { clipboardEvent, setupComposer } from '../../test-utils/composer.js';
 import type {
 	ComposerContext,
 	ComposerSubmitDetail,
@@ -270,14 +270,10 @@ describe('Composer.Mention', () => {
 				)
 			);
 			const data = new DataTransfer();
-			content.dispatchEvent(
-				new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('copy', data));
 			expect(data.getData('text/plain')).toBe('Hi @Ana');
 			caretAt(composer, view.state.doc.content.size - 1);
-			content.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('paste', data));
 			expect(chips(composer)).toEqual([
 				{ trigger: '@', id: 'user:1', label: 'Ana', data: { team: 'design' } },
 				{ trigger: '@', id: 'user:1', label: 'Ana', data: { team: 'design' } }
@@ -289,9 +285,7 @@ describe('Composer.Mention', () => {
 			await userEvent.click(content);
 			const data = new DataTransfer();
 			data.setData('text/plain', 'Ask @[Ana](user:1) about #[design](topic:1) $[x](y)');
-			content.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('paste', data));
 			expect(composer.value).toEqual(
 				doc(
 					text('Ask '),
@@ -308,10 +302,55 @@ describe('Composer.Mention', () => {
 			await userEvent.click(content);
 			const data = new DataTransfer();
 			data.setData('text/plain', 'Ask @[Ana](user:1)');
-			content.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-			);
+			content.dispatchEvent(clipboardEvent('paste', data));
 			expect(composer.value).toEqual(doc(text('Ask @[Ana](user:1)')));
+		});
+
+		// WebKit writes to the clipboard of the machine, so it runs only where nobody works: on CI.
+		const ownClipboard =
+			!/WebKit/.test(navigator.userAgent) || /Chrome\//.test(navigator.userAgent);
+		describe.runIf(ownClipboard || /Linux/.test(navigator.platform))('with real keys', () => {
+			/** Copies the text from a field, as from another application. */
+			async function copyFromField(value: string) {
+				const field = document.createElement('textarea');
+				field.value = value;
+				document.body.append(field);
+				field.focus();
+				field.select();
+				await userEvent.keyboard('{Control>}c{/Control}');
+				field.remove();
+			}
+
+			it('keeps a chip through a copy, a cut and a paste', async () => {
+				const ana = chip('user:1', 'Ana', '@', { team: 'design' });
+				const { composer, content } = await setup({ defaultValue: doc(text('Hi '), ana) });
+				await userEvent.click(content);
+				await userEvent.keyboard('{Control>}a{/Control}{Control>}c{/Control}{ArrowRight}');
+				await userEvent.keyboard('{Control>}v{/Control}');
+				await expect.poll(() => chips(composer)).toEqual([ana.attrs, ana.attrs]);
+
+				await userEvent.keyboard('{Control>}a{/Control}{Control>}x{/Control}');
+				await expect.poll(() => composer.isEmpty).toBe(true);
+				await userEvent.keyboard('{Control>}v{/Control}');
+				await expect.poll(() => chips(composer)).toEqual([ana.attrs, ana.attrs]);
+			});
+
+			it('turns markup into chips, and leaves it as text with pasteMarkup off', async () => {
+				for (const pasteMarkup of [true, false]) {
+					const { screen, composer, content } = await setup({ pasteMarkup });
+					await copyFromField('Ask @[Ana](user:1)');
+					await userEvent.click(content);
+					await userEvent.keyboard('{Control>}v{/Control}');
+					await expect
+						.poll(() => composer.value)
+						.toEqual(
+							pasteMarkup
+								? doc(text('Ask '), chip('user:1', 'Ana'))
+								: doc(text('Ask @[Ana](user:1)'))
+						);
+					screen.unmount();
+				}
+			});
 		});
 
 		it('renders the content of a chip from a snippet', async () => {

@@ -37,23 +37,29 @@ export function textDoc(text: string) {
 	};
 }
 
+/** The clipboard event that a browser sends, with `data` as its clipboard. */
+export function clipboardEvent(type: 'copy' | 'cut' | 'paste', data: DataTransfer) {
+	const event = new ClipboardEvent(type, { clipboardData: data, bubbles: true, cancelable: true });
+	// Firefox ignores `clipboardData` and gives the event an empty clipboard.
+	if (event.clipboardData !== data) {
+		Object.defineProperty(event, 'clipboardData', { value: data });
+	}
+	return event;
+}
+
 /** Pastes HTML (and optional text) into the element, as a clipboard paste does. */
 export function pasteHTML(target: HTMLElement, html: string, text = '') {
 	const data = new DataTransfer();
 	data.setData('text/html', html);
 	if (text) data.setData('text/plain', text);
-	target.dispatchEvent(
-		new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-	);
+	target.dispatchEvent(clipboardEvent('paste', data));
 }
 
 /** Pastes files into the element. */
 export function pasteFiles(target: HTMLElement, files: File[]) {
 	const data = new DataTransfer();
 	for (const file of files) data.items.add(file);
-	target.dispatchEvent(
-		new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-	);
+	target.dispatchEvent(clipboardEvent('paste', data));
 }
 
 export function imageFile(name = 'photo.png') {
