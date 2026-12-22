@@ -82,7 +82,7 @@ The `keyboardNavigation` prop sets how far the roving tab stop goes into the bod
 - `defaultColumnWidths` and `columnWidths` also go into the server render. Use them to keep the widths that a user set with a resize.
 - On the server, a `%` column has its `minWidth`. Its width can change at hydration.
 - Set `ssrMinDataGridWidth` to the sum of the column widths when the grid can be wider than its box. This keeps the layout from moving at hydration.
-- The grid does not do the pagination. Cut the data before you make the grid.
+- The grid does not do the pagination. Cut the data before you make the grid, and put a [Pagination](/docs/pagination) under it.
 
 ## Accessibility
 

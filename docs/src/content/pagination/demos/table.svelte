@@ -1,0 +1,72 @@
+<script lang="ts">
+	import { LocaleProvider, Pagination, Table } from '@human-kit/ui';
+
+	const orders = Array.from({ length: 47 }, (_, index) => ({
+		id: `A-${1001 + index}`,
+		customer: ['Ada', 'Grace', 'Alan', 'Edsger'][index % 4],
+		total: 20 + ((index * 37) % 180)
+	}));
+
+	let page = $state(1);
+	let pageSize = $state(5);
+	const rows = $derived(orders.slice((page - 1) * pageSize, page * pageSize));
+
+	const cellClass = 'h-10 px-3 text-left text-sm font-normal text-neutral-900 dark:text-white';
+	const stepClass =
+		'inline-flex h-10 items-center border border-neutral-300 px-3 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
+</script>
+
+<LocaleProvider locale="en-US">
+	<div class="w-full max-w-lg">
+		<Table.Root
+			aria-label="Orders"
+			class="w-full border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+		>
+			<Table.Header>
+				<Table.Row class="border-b border-neutral-200 dark:border-neutral-800">
+					{#each ['Order', 'Customer', 'Total'] as label (label)}
+						<Table.Column id={label} rowHeader={label === 'Order'} textValue={label}>
+							<Table.ColumnHeaderCell class={cellClass}>{label}</Table.ColumnHeaderCell>
+						</Table.Column>
+					{/each}
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each rows as order (order.id)}
+					<Table.Row id={order.id} class="border-b border-neutral-100 dark:border-neutral-800">
+						<Table.Cell class={cellClass}>{order.id}</Table.Cell>
+						<Table.Cell class={cellClass}>{order.customer}</Table.Cell>
+						<Table.Cell class="{cellClass} tabular-nums">${order.total}</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
+
+		<Pagination.Root
+			bind:page
+			bind:pageSize
+			total={orders.length}
+			class="mt-3 flex flex-wrap items-center justify-between gap-3"
+		>
+			{#snippet children({ setPageSize })}
+				<label class="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300">
+					Rows
+					<select
+						value={pageSize}
+						onchange={(event) => setPageSize(Number(event.currentTarget.value))}
+						class="h-10 border border-neutral-300 bg-white px-2 text-base text-neutral-900 sm:text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+					>
+						{#each [5, 10, 20] as size (size)}<option value={size}>{size}</option>{/each}
+					</select>
+				</label>
+				<Pagination.Status class="text-sm tabular-nums text-neutral-600 dark:text-neutral-300">
+					{#snippet children({ from, to, total })}{from}–{to} of {total}{/snippet}
+				</Pagination.Status>
+				<div class="flex gap-2">
+					<Pagination.Previous class={stepClass}>Previous</Pagination.Previous>
+					<Pagination.Next class={stepClass}>Next</Pagination.Next>
+				</div>
+			{/snippet}
+		</Pagination.Root>
+	</div>
+</LocaleProvider>

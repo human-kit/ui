@@ -22,6 +22,7 @@ export { Drawer } from './drawer/index.js';
 export { ListBox } from './listbox/index.js';
 export { Menu } from './menu/index.js';
 export { NumberField } from './numberfield/index.js';
+export { Pagination } from './pagination/index.js';
 export { PinInput } from './pin-input/index.js';
 export { Popover } from './popover/index.js';
 export { Progress } from './progress/index.js';
