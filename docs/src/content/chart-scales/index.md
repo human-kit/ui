@@ -1,12 +1,14 @@
 ---
 title: Chart Scales
-description: The linear, time and band scales of the charts of @human-kit/ui — pure functions on their own subpaths, used as the type of a chart axis or on their own.
+description: The linear, logarithmic, power, time, band and point scales of the charts of @human-kit/ui — pure functions on their own subpaths, used as the type of a chart axis or on their own.
 ---
 
 <script>
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
 	import Band from './demos/band.svelte';
 	import bandSource from './demos/band.svelte?highlight';
+	import Log from './demos/log.svelte';
+	import logSource from './demos/log.svelte?highlight';
 	import Functions from './demos/functions.svelte';
 	import functionsSource from './demos/functions.svelte?highlight';
 	import api from './api.json';
@@ -14,13 +16,17 @@ description: The linear, time and band scales of the charts of @human-kit/ui —
 
 # Scales
 
-A scale maps a value of the data to a position in pixels. The package has three scales. Each one is a pure function on its own subpath. Thus a chart includes only the scales that it imports.
+A scale maps a value of the data to a position in pixels. Each scale is a pure function on its own subpath. Thus a chart includes only the scales that it imports.
 
-| Scale         | Subpath                           | Values                |
-| ------------- | --------------------------------- | --------------------- |
+| Scale         | Subpath                             | Values                |
+| ------------- | ----------------------------------- | --------------------- |
 | `scaleLinear` | `@human-kit/ui/chart/scales/linear` | `number`              |
+| `scaleLog`    | `@human-kit/ui/chart/scales/log`    | `number` above zero   |
+| `scalePower`  | `@human-kit/ui/chart/scales/power`  | `number`              |
 | `scaleTime`   | `@human-kit/ui/chart/scales/time`   | `Date`                |
 | `scaleBand`   | `@human-kit/ui/chart/scales/band`   | `string` (categories) |
+| `scalePoint`  | `@human-kit/ui/chart/scales/point`  | `string` (categories) |
+| `scaleWeek`   | `@human-kit/ui/chart/scales/week`   | The weeks of a [calendar](/docs/chart-cell#calendar) |
 
 ## As the type of an axis
 
@@ -51,6 +57,22 @@ The other options of a scale are on the [Chart](/docs/chart) page: `domain`, `ze
 
 `scaleLinear` maps numbers to positions in proportion. Its ticks are 1, 2 or 5 times a power of ten. A tick label has as many decimals as the step between the ticks.
 
+## Logarithmic
+
+`scaleLog` gives the same distance to each multiplication by ten. Use it for values of very different sizes. A straight line then shows a constant rate of growth.
+
+```svelte
+<Chart.Root data={rows} x="year" y="users" yScale={{ type: scaleLog, zero: false }}>
+```
+
+A logarithm has no zero, and the vertical axis of a chart starts at zero without a setting. Thus give `zero: false`. Do not use this scale for bars, because the length of a bar needs a zero.
+
+<Demo source={logSource}><Log /></Demo>
+
+## Power
+
+`scalePower(exponent)` makes a type of scale. `scalePower(0.5)` is a square root scale: small values get more space, and zero is in the scale. Values below zero keep their sign.
+
 ## Time
 
 `scaleTime` maps dates to positions in proportion. Its ticks are at calendar boundaries: years, quarters, months, Sundays, days, hours, minutes and seconds. It makes its labels with `Intl.DateTimeFormat`, and it does not include a calendar library.
@@ -64,6 +86,10 @@ A tick label shows only the largest calendar field that changes at the tick: "20
 `padding` is the space between two bands, as a fraction of a step. Half of it is at each end. The default is 0.2.
 
 <Demo source={bandSource}><Band /></Demo>
+
+## Point
+
+`scalePoint` puts each category at one position, without a band. The first category is at the start of the plot and the last one is at the end. Use it for lines across categories, as in a [slope chart](/docs/chart-line#slope-and-bump-charts). `padding` is the space at each end, and its default is 0.
 
 ## As pure functions
 

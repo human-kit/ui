@@ -43,6 +43,30 @@ export type ChartTooltipState<T = unknown> = {
 	 * `yText` names the category and `xText` is the value.
 	 */
 	horizontal: boolean;
+	/** The label and the text of each value of the point. The label is the series, or a field. */
+	values: [label: string, text: string][];
+};
+
+/**
+ * The texts of a point, for a mark whose points hold other values than an x and a y value, as a
+ * cell of a heatmap does.
+ */
+export type ChartTexts = {
+	/** The text that names the point, for example its category. */
+	key: string;
+	/** The label and the text of each value. The label can be empty. */
+	values: [label: string, text: string][];
+};
+
+/** A cell of the data table: its text, and the point that it shows. */
+export type ChartTableCell = [text: string | undefined, point?: ChartPoint];
+
+/** The content of the data table. */
+export type ChartTable = {
+	/** The headers of the columns. */
+	head: string[];
+	/** The rows. A row of one point has the `point`, and then the row holds the selection. */
+	rows: { header?: string; cells: ChartTableCell[]; point?: ChartPoint }[];
 };
 
 /** The points of one series of a mark. */
@@ -53,6 +77,9 @@ export type ChartSeries<T = unknown> = {
 	breaks: number[];
 };
 
+/** The position of a point in the plot, in pixels, and its texts when the mark writes them. */
+export type ChartAnchor = [x: number, y: number, texts?: ChartTexts];
+
 /** A mark, as it registers with the root. */
 export type ChartMark = {
 	/** The series of the mark. */
@@ -62,8 +89,11 @@ export type ChartMark = {
 	 * mark with data or channels of its own, or the tops of a stack.
 	 */
 	extent?: () => ChartExtent;
-	/** The position in pixels where the tooltip of a point points. */
-	anchor: (series: number, index: number) => [number, number];
+	/**
+	 * The position in pixels where the tooltip of a point points. A mark whose points hold other
+	 * values than an x and a y value also gives their texts, and the tooltip shows them.
+	 */
+	anchor: (series: number, index: number) => ChartAnchor;
 	/**
 	 * The squared distance in pixels from a position on the plot to the shape of a point, for a
 	 * mark with points that have an area. Without it, the distance goes to the anchor.
@@ -90,6 +120,31 @@ export type ChartMark = {
 	 * table add the share, the legend lists the x values, and all of the arrows move in the series.
 	 */
 	share?: (point: ChartPoint) => string;
+	/**
+	 * The data table of the mark, for a mark whose points hold other values than an x and a y value.
+	 * `rowHeader` is the header of the first column from the consumer.
+	 */
+	table?: (rowHeader?: string) => ChartTable;
+	/**
+	 * The labels and the texts that the mark adds to a point of a different mark, for example the
+	 * interval of an error bar. The tooltip and the data table show them. Such a mark has no points.
+	 */
+	note?: (point: ChartPoint) => ChartTexts['values'];
+	/** The steps of the colors of the mark, for `Chart.ColorLegend`. */
+	steps?: () => ChartColorStep[];
+};
+
+/** One step of a color scale. */
+export type ChartColorStep = {
+	/** The index of the step, from 0. The cells of the step have it in `data-step`. */
+	step: number;
+	/** The smallest and the largest value of the step. */
+	from: number;
+	to: number;
+	/** The place of the middle of the step in the domain, from 0 to 1. */
+	value: number;
+	/** The two values as text. */
+	label: string;
 };
 
 /**
@@ -205,7 +260,7 @@ export type ChartContext = {
 	/** The entry and the index of the point with the id, or `null`. */
 	locate(id: string | null): { entry: ChartEntry; index: number } | null;
 	/** The position in pixels where the tooltip of a point points, from its mark. */
-	anchor(mark: string, series: number, index: number): [number, number] | null;
+	anchor(mark: string, series: number, index: number): ChartAnchor | null;
 	/** The id of the point nearest to a position on the screen, within 40 pixels, or `null`. */
 	nearest(clientX: number, clientY: number): string | null;
 	/** An x value (as a number for the x scale) as text, in the format of the chart. */

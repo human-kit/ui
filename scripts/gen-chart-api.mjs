@@ -153,6 +153,289 @@ const PAGES = {
 			]
 		}
 	],
+	'chart-cell': [
+		{
+			name: 'Cell',
+			type: 'ChartCellProps',
+			file: 'cell/chart-cell.svelte',
+			description:
+				'A cell mark for heatmaps. It makes one `<path>` per row, in the band of its x value and its y value.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `cell`.'],
+				['data-row', 'On the group of each row of cells.'],
+				[
+					'data-step',
+					'On each cell and each label. The value is the index of the step of the value.'
+				],
+				['data-cell-labels', 'On the group of the labels.'],
+				['data-cell-label', 'On each label.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ColorLegend',
+			type: 'ChartColorLegendProps',
+			file: 'color-legend/chart-color-legend.svelte',
+			element: 'ul',
+			description:
+				'A list of the steps of the color scale. It makes a `<ul>` with one item per step.',
+			dataAttributes: [
+				['data-color-legend', 'On the list.'],
+				['data-legend-item', 'On each item.'],
+				['data-step', 'On each item. The value is the index of the step.'],
+				['data-swatch', 'On the element at the start of an item without children.']
+			]
+		},
+		{
+			name: 'ChartColorStep',
+			type: 'ChartColorStep',
+			description: 'A step, as the children snippet of the legend receives it.',
+			dataAttributes: []
+		}
+	],
+	'chart-interval': [
+		{
+			name: 'Interval',
+			type: 'ChartIntervalProps',
+			file: 'interval/chart-interval.svelte',
+			description:
+				'A mark for error bars and confidence bands. It makes one `<path>` per series, for the points of a different mark.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `interval`.'],
+				['data-shape', 'On the group of the mark: `bar` or `area`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-interval', 'On the path of each series.']
+			]
+		}
+	],
+	'chart-span': [
+		{
+			name: 'Span',
+			type: 'ChartSpanProps',
+			file: 'span/chart-span.svelte',
+			description: 'A mark for bars between two values. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `span`.'],
+				['data-orientation', 'On the group of the mark: `vertical` or `horizontal`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-direction', 'On each span: `up`, `down` or `same`.'],
+				['data-category', 'On each span with a `category`.'],
+				['data-connectors', 'On the path of the connectors.'],
+				...POINT
+			]
+		}
+	],
+	'chart-box': [
+		{
+			name: 'Box',
+			type: 'ChartBoxProps',
+			file: 'box/chart-box.svelte',
+			description: 'A mark for box plots. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `box`.'],
+				['data-orientation', 'On the group of the mark: `vertical` or `horizontal`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartBoxSummary',
+			type: 'ChartBoxSummary',
+			description: 'The numbers of a box. `boxes` makes them, or the data already has them.',
+			dataAttributes: []
+		}
+	],
+	'chart-violin': [
+		{
+			name: 'Violin',
+			type: 'ChartViolinProps',
+			file: 'violin/chart-violin.svelte',
+			description: 'A mark for violin plots. It makes one `<path>` per category.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `violin`.'],
+				['data-orientation', 'On the group of the mark: `vertical` or `horizontal`.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartViolinLabels',
+			type: 'ChartViolinLabels',
+			description: 'The names of the numbers in the name of a violin.',
+			dataAttributes: []
+		}
+	],
+	'chart-candlestick': [
+		{
+			name: 'Candlestick',
+			type: 'ChartCandlestickProps',
+			file: 'candlestick/chart-candlestick.svelte',
+			description:
+				'A mark for the first, the highest, the lowest and the last value of a period. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `candlestick`.'],
+				['data-shape', 'On the group of the mark: `candle` or `ohlc`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-direction', 'On each candle: `up`, `down` or `same`.'],
+				...POINT
+			]
+		}
+	],
+	'chart-bubble': [
+		{
+			name: 'Bubble',
+			type: 'ChartBubbleProps',
+			file: 'bubble/chart-bubble.svelte',
+			description: 'A mark for dots with a size. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `bubble`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				...POINT
+			]
+		}
+	],
+	'chart-radar': [
+		{
+			name: 'Radar',
+			type: 'ChartRadarProps',
+			file: 'radar/chart-radar.svelte',
+			description:
+				'A mark for categories around a center. It makes one line per series and one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `radar`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-radar-line', 'On the shape of each series.'],
+				['data-radar-grid', 'On the group of the grid.'],
+				['data-ring', 'On each ring of the grid.'],
+				['data-spokes', 'On the path of the lines from the center.'],
+				['data-radar-labels', 'On the group of the names of the categories.'],
+				...POINT
+			]
+		}
+	],
+	'chart-radial-bar': [
+		{
+			name: 'RadialBar',
+			type: 'ChartRadialBarProps',
+			file: 'radial-bar/chart-radial-bar.svelte',
+			description:
+				'A mark for bars around a center, and for gauges. It makes one `<path>` per row, and one for the tracks.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `radial-bar`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-category', 'On each bar and each name. The value is the category.'],
+				['data-track', 'On the path behind the bars.'],
+				['data-radial-labels', 'On the group of the names of the categories.'],
+				...POINT
+			]
+		}
+	],
+	'chart-funnel': [
+		{
+			name: 'Funnel',
+			type: 'ChartFunnelProps',
+			file: 'funnel/chart-funnel.svelte',
+			description: 'A mark for the stages of a process. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `funnel`.'],
+				['data-shape', 'On the group of the mark: `taper` or `bar`.'],
+				['data-series', 'On the group of each series. The value is the name of the series.'],
+				['data-category', 'On each stage and each label. The value is the category.'],
+				['data-funnel-labels', 'On the group of the labels.'],
+				...POINT
+			]
+		}
+	],
+	'chart-sankey': [
+		{
+			name: 'Sankey',
+			type: 'ChartSankeyProps',
+			file: 'sankey/chart-sankey.svelte',
+			description:
+				'A mark for the flow between nodes. It makes one `<path>` per row, and one per node.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `sankey`.'],
+				['data-links', 'On the group of the links.'],
+				['data-nodes', 'On the group of the nodes.'],
+				[
+					'data-category',
+					'On each node, link and label. A link has the name of the node at its start.'
+				],
+				['data-node-labels', 'On the group of the labels.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartFlowNode',
+			type: 'ChartFlowNode',
+			description: 'A node, as the `labels` function receives it.',
+			dataAttributes: []
+		}
+	],
+	'chart-chord': [
+		{
+			name: 'Chord',
+			type: 'ChartChordProps',
+			file: 'chord/chart-chord.svelte',
+			description:
+				'A mark for the flow between the nodes of a circle. It makes one `<path>` per row, and one per node.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `chord`.'],
+				['data-links', 'On the group of the links.'],
+				['data-nodes', 'On the group of the nodes.'],
+				[
+					'data-category',
+					'On each node, link and label. A link has the name of the node at its start.'
+				],
+				['data-node-labels', 'On the group of the labels.'],
+				...POINT
+			]
+		},
+		{
+			name: 'ChartChordNode',
+			type: 'ChartChordNode',
+			description: 'A node, as the `labels` function receives it.',
+			dataAttributes: []
+		}
+	],
+	'chart-treemap': [
+		{
+			name: 'Treemap',
+			type: 'ChartTreemapProps',
+			file: 'treemap/chart-treemap.svelte',
+			description: 'A mark for a hierarchy, with tiles in tiles. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `treemap`.'],
+				[
+					'data-category',
+					'On each node and each label. The value is the name of its top level node.'
+				],
+				['data-depth', 'On each node and each label. The top level has the depth 0.'],
+				['data-tile-labels', 'On the group of the labels.'],
+				['data-tile-label', 'On each label. The value is `parent` or `leaf`.'],
+				...POINT
+			]
+		}
+	],
+	'chart-sunburst': [
+		{
+			name: 'Sunburst',
+			type: 'ChartSunburstProps',
+			file: 'sunburst/chart-sunburst.svelte',
+			description:
+				'A mark for a hierarchy, with one ring per level. It makes one `<path>` per row.',
+			dataAttributes: [
+				['data-mark', 'On the group of the mark. The value is `sunburst`.'],
+				[
+					'data-category',
+					'On each node and each label. The value is the name of its top level node.'
+				],
+				['data-depth', 'On each node and each label. The top level has the depth 0.'],
+				['data-slice-labels', 'On the group of the labels.'],
+				['data-slice-label', 'On each label.'],
+				...POINT
+			]
+		}
+	],
 	'chart-rule': [
 		{
 			name: 'Rule',

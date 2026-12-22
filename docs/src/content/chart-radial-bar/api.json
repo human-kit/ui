@@ -1,0 +1,134 @@
+{
+	"component": "chart-radial-bar",
+	"parts": [
+		{
+			"name": "RadialBar",
+			"description": "A mark for bars around a center, and for gauges. It makes one `<path>` per row, and one for the tracks.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": false,
+					"default": null,
+					"description": "The rows of this mark. Without it, the mark uses the data of the root."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. It needs `data`. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. It needs `data`. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel of this mark. It needs `data`. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel of this mark. It needs `data`. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series of this mark, when it has no series channel. The names of the points\nand the data table show it. The mark draws only the first series."
+				},
+				{
+					"name": "inner",
+					"type": "number",
+					"required": false,
+					"default": "0.4",
+					"description": "The radius of the hole, as a fraction of the radius of the chart. The default is 0.4."
+				},
+				{
+					"name": "start",
+					"type": "number",
+					"required": false,
+					"default": "0",
+					"description": "The angle of the start of the domain, in degrees from the top, clockwise. The default is 0."
+				},
+				{
+					"name": "end",
+					"type": "number",
+					"required": false,
+					"default": "270",
+					"description": "The angle of the end of the domain, in degrees. The default is 270."
+				},
+				{
+					"name": "padding",
+					"type": "number",
+					"required": false,
+					"default": "0.2",
+					"description": "The space between two bars, as a fraction of a bar and its space. The default is 0.2."
+				},
+				{
+					"name": "labels",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Draws the name of each category before the start of its bar. The default is `true`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `radial-bar`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of each series. The value is the name of the series."
+				},
+				{
+					"name": "data-category",
+					"description": "On each bar and each name. The value is the category."
+				},
+				{
+					"name": "data-track",
+					"description": "On the path behind the bars."
+				},
+				{
+					"name": "data-radial-labels",
+					"description": "On the group of the names of the categories."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}

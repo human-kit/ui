@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { channelName } from '../internal/channel.js';
-	import { useChartContext, type ChartPoint } from '../root/context.js';
+	import { useChartContext, type ChartPoint, type ChartTable } from '../root/context.js';
 	import type { ChartDataTableProps } from '../types.js';
 
 	let {
@@ -13,73 +13,69 @@
 
 	const ctx = useChartContext('Chart.DataTable');
 
-	// The rows follow the axis of the categories: x, or y for a mark with horizontal bars.
-	const horizontal = $derived(ctx.marks[0]?.horizontal?.() ?? false);
+	type Row = ChartTable['rows'][number];
+	/** An axis: the header of its column, the number of a point on it, and the text of a number. */
+	type Axis = [name: string, read: (p: ChartPoint) => number, format: (value: number) => string];
 
-	type Cell = [text: string, point?: ChartPoint];
-	type Row = { header?: string; cells: Cell[]; point?: ChartPoint };
+	const table = $derived.by((): ChartTable => {
+		const { marks } = ctx;
+		// A mark that only adds notes to the points of the others does not make the table.
+		const first = marks.find((mark) => !mark.note);
+		// A mark whose points hold other values than an x and a y value makes its own table.
+		if (first?.table) return first.table(rowHeader);
 
-	const formatX = (p: ChartPoint) => ctx.formatX(ctx.toX(p.x));
-	const formatY = (p: ChartPoint) => ctx.formatY(ctx.toY(p.y));
-
-	const table = $derived.by(() => {
-		const xName = ctx.xLabel ?? channelName(ctx.x, 'x');
-		const yName = ctx.yLabel ?? channelName(ctx.y, 'y');
+		const axes: Axis[] = [
+			[ctx.xLabel ?? channelName(ctx.x, 'x'), (p) => ctx.toX(p.x), ctx.formatX],
+			[ctx.yLabel ?? channelName(ctx.y, 'y'), (p) => ctx.toY(p.y), ctx.formatY]
+		];
+		// The rows follow the axis of the categories: x, or y for a mark with horizontal bars.
+		if (first?.horizontal?.()) axes.reverse();
+		const [[keyName, readKey, formatKey], [valueName, readValue, formatValue]] = axes;
+		// The notes of the other marks, for example an interval, go after the value.
+		const text = (p: ChartPoint) =>
+			[formatValue(readValue(p)), ...marks.flatMap((mark) => mark.note?.(p) ?? [])]
+				.flat()
+				.join(' ');
 
 		// A mark of single points, as the dot mark, makes one row per point, in the order of the
 		// keyboard. No column identifies a row, thus the rows have no header cell.
-		if (ctx.marks[0]?.list) {
+		if (first?.list) {
 			const points = ctx.entries.flatMap((entry) => entry.points);
-			const series = points.some((p) => p.series);
+			// Without series, the first column goes.
+			const from = points.some((p) => p.series) ? 0 : 1;
 			return {
-				head: [...(series ? [rowHeader ?? channelName(ctx.series, 'series')] : []), xName, yName],
-				rows: points.map((p): Row => ({
+				head: [rowHeader ?? channelName(ctx.series, 'series'), keyName, valueName].slice(from),
+				rows: points.map((p) => ({
 					point: p,
-					cells: [...(series ? [[p.series] as Cell] : []), [formatX(p)], [formatY(p)]]
+					cells: [p.series, formatKey(readKey(p)), text(p)].slice(from).map((t) => [t])
 				}))
 			};
 		}
 
 		// A row per key value and a column per series. Two marks with one series name make one column.
-		const keyOf = (p: ChartPoint) => (horizontal ? ctx.toY(p.y) : ctx.toX(p.x));
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
 		const columns = new Map<string, Map<number, ChartPoint>>();
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch set for one pass.
-		const keys = new Set<number>();
-		for (const mark of ctx.marks) {
-			for (const s of mark.read()) {
-				if (columns.has(s.name)) continue;
-				const cells = new Map(s.points.map((p) => [keyOf(p), p]));
-				columns.set(s.name, cells);
-				for (const key of cells.keys()) keys.add(key);
-			}
+		for (const s of marks.flatMap((mark) => mark.read())) {
+			if (!columns.has(s.name)) columns.set(s.name, new Map(s.points.map((p) => [readKey(p), p])));
 		}
-		// One series without a name has the name of the value channel as its column header.
-		const valueName = horizontal ? xName : yName;
+		const all = [...columns.values()];
 		// A mark of parts of a whole has one series, and a column with the share of each part. Its
 		// row holds the selection, as a row of one point does.
-		const share = ctx.marks[0]?.share;
+		const share = first?.share;
 		return {
 			head: [
-				rowHeader ?? (horizontal ? yName : xName),
+				rowHeader ?? keyName,
+				// One series without a name has the name of the value channel as its column header.
 				...[...columns.keys()].map((name) => name || valueName),
 				...(share ? ['%'] : [])
 			],
-			rows: [...keys]
+			rows: [...new Set(all.flatMap((cells) => [...cells.keys()]))]
 				.sort((a, b) => a - b)
-				.map((key): Row => {
-					const points = [...columns.values()].map((cells) => cells.get(key));
-					const cells = points.map((p): Cell => [
-						p ? (horizontal ? formatX(p) : formatY(p)) : '',
-						p
-					]);
-					const header = horizontal ? ctx.formatY(key) : ctx.formatX(key);
-					if (!share) return { header, cells };
-					return {
-						header,
-						point: points[0],
-						cells: [...cells, [points[0] ? share(points[0]) : '']]
-					};
+				.map((k): Row => {
+					const points = all.map((cells) => cells.get(k));
+					const cells: Row['cells'] = points.map((p) => [p && text(p), p]);
+					if (share) cells.push([points[0] && share(points[0])]);
+					return { header: formatKey(k), cells, point: share && points[0] };
 				})
 		};
 	});
@@ -87,19 +83,18 @@
 	const current = (point: ChartPoint | undefined) =>
 		point && ctx.isSelected(point) ? 'true' : undefined;
 
-	// Without a caption, the title of the chart names the table.
-	const labelledBy = $derived(caption ? undefined : (ctx.titleId ?? undefined));
-
-	// The styles remove the table from the screen, but not from the accessibility tree.
+	// The styles remove the table from the screen, but not from the accessibility tree. The clip
+	// path also hides a border and a padding.
 	const HIDDEN =
-		'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
+		'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
 </script>
 
+<!-- Without a caption, the title of the chart names the table. -->
 <table
 	class={className}
 	data-data-table=""
 	data-visibility={visibility}
-	aria-labelledby={labelledBy}
+	aria-labelledby={caption ? undefined : ctx.titleId}
 	style={visibility === 'screen-reader' ? HIDDEN : undefined}
 	{...restProps}
 >

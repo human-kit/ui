@@ -11,7 +11,7 @@
 					"type": "ScaleType",
 					"required": false,
 					"default": null,
-					"description": "The type of scale: `scaleLinear` (the default), `scaleTime` or `scaleBand`. Import the type\nfrom its subpath, thus a chart includes only the scales that it uses."
+					"description": "The type of scale, for example `scaleLinear` (the default), `scaleTime` or `scaleBand`. Import\nthe type from its subpath, thus a chart includes only the scales that it uses."
 				},
 				{
 					"name": "domain",

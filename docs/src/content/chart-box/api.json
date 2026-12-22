@@ -1,0 +1,162 @@
+{
+	"component": "chart-box",
+	"parts": [
+		{
+			"name": "Box",
+			"description": "A mark for box plots. It makes one `<path>` per row.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The boxes, one row for each. `boxes` makes them from the rows of the data."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark, for horizontal boxes."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel. The boxes of the series in one category are side by side."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series of this mark, when it has no series channel."
+				},
+				{
+					"name": "size",
+					"type": "number",
+					"required": false,
+					"default": "0.6",
+					"description": "The width of the boxes, as a fraction of a band. The default is 0.6."
+				},
+				{
+					"name": "r",
+					"type": "number",
+					"required": false,
+					"default": "3",
+					"description": "The radius of the circle of an outlier, in pixels. The default is 3."
+				},
+				{
+					"name": "valueLabels",
+					"type": "ChartBoxLabels",
+					"required": false,
+					"default": null,
+					"description": "The names of the values, for a different language."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `box`."
+				},
+				{
+					"name": "data-orientation",
+					"description": "On the group of the mark: `vertical` or `horizontal`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of each series. The value is the name of the series."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		},
+		{
+			"name": "ChartBoxSummary",
+			"description": "The numbers of a box. `boxes` makes them, or the data already has them.",
+			"element": null,
+			"props": [
+				{
+					"name": "low",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The end of the low whisker."
+				},
+				{
+					"name": "q1",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The first quartile: the low end of the box."
+				},
+				{
+					"name": "median",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The line in the box."
+				},
+				{
+					"name": "q3",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The third quartile: the high end of the box."
+				},
+				{
+					"name": "high",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The end of the high whisker."
+				},
+				{
+					"name": "outliers",
+					"type": "readonly number[]",
+					"required": false,
+					"default": null,
+					"description": "The values out of the whiskers. Each one is a circle."
+				}
+			],
+			"dataAttributes": []
+		}
+	]
+}
