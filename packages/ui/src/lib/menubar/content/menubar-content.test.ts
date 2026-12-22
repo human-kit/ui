@@ -58,6 +58,7 @@ describe('Menubar.Content keyboard', () => {
 		refuse = undefined;
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(openNames).toEqual([]);
+		await expect.poll(focusedText).toBe('File');
 		refuse = 'file';
 		await userEvent.keyboard('{Enter}');
 		expect(openNames()).toEqual([]);
