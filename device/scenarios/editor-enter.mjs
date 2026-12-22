@@ -2,7 +2,7 @@ import editor from './editor.mjs';
 
 /** Enter while a word is a composition, many times: it shows how frequent a race is. */
 const doc = { type: 'doc', content: [{ type: 'paragraph' }] };
-const times = Array.from({ length: 6 }, (_, i) => i + 1);
+const times = Array.from({ length: 10 }, (_, i) => i + 1);
 export default {
 	...editor,
 	scenarios: times.flatMap((n) => [

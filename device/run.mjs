@@ -112,6 +112,7 @@ for (const [index, variant] of order.entries()) {
 			await scenario.run(d, snap);
 		} catch (e) {
 			error = String(e?.stack ?? e).slice(0, 600);
+			url = null; // the page can be dead: the next scenario opens it again
 			try { await snap('error'); } catch { try { await d.shot(`out/${run}/${slug}-error.png`); } catch {} }
 		}
 		try { await suite.close?.(d, scenario); await d.stopVideo(); } catch (e) { console.log('after', String(e).slice(0, 200)); }
