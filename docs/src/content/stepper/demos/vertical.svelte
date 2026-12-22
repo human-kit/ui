@@ -24,7 +24,7 @@
 	];
 
 	const button =
-		'h-8 px-3 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 dark:focus-visible:outline-white';
+		'h-8 pointer-coarse:h-10 px-3 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 dark:focus-visible:outline-white';
 </script>
 
 <Stepper.Root orientation="vertical" linear={false} class="w-full max-w-sm">
