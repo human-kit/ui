@@ -26,6 +26,7 @@ type ComponentFloating =
 	| 'bare-popover'
 	| 'bare-portal'
 	| 'tooltip'
+	| 'preview-card'
 	| 'datepicker'
 	| 'daterangepicker'
 	| 'timepicker'
@@ -43,6 +44,7 @@ const FLOATING: Floating[] = [
 	'bare-popover',
 	'bare-portal',
 	'tooltip',
+	'preview-card',
 	'datepicker',
 	'daterangepicker',
 	'timepicker',
@@ -95,6 +97,11 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		surface: '[aria-label="Bare portal"]'
 	},
 	tooltip: { surface: '[role="tooltip"]' },
+	'preview-card': {
+		surface: '[data-preview-card-content]',
+		pick: '[data-preview-card-content] button',
+		picked: 'preview-card'
+	},
 	datepicker: {
 		surface: '[aria-label="Calendar"]',
 		pick: '[data-date="2026-02-15"] [role="button"]',
@@ -133,7 +140,7 @@ async function openContainer(container: Container): Promise<void> {
 
 async function openFloating(floating: Floating): Promise<void> {
 	const trigger = page.getByTestId('floating-trigger');
-	if (floating === 'tooltip') {
+	if (floating === 'tooltip' || floating === 'preview-card') {
 		await trigger.hover();
 	} else if (floating === 'mention') {
 		// The field opens the suggestions when the user types a trigger.

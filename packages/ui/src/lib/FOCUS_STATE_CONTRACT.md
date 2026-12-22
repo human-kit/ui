@@ -69,6 +69,7 @@ The following components implement this contract:
 - **Menu** — trigger + content, restore focus on close (`menu/root/focus-state.ts`). `Menu.ContextTrigger` is the same contract on a surface instead of a button: it registers as the trigger ref, so Escape and item selection restore focus to it. It is a tab stop by default so there is something to restore focus to.
 - **Menubar** — one tab stop for all of the triggers. Each panel is a Menu, thus the restore after `Escape`, `Tab`, or an item is the one of Menu. A move to a different menu with the keyboard gives the focus to its trigger and then to its first item.
 - **NavigationMenu** — triggers and links of a `<nav>`. The focus goes back to the trigger only when it was in the panel that closes, with the modality of the last interaction. A focus outside the menu closes the panel, and stays where it is.
+- **PreviewCard** — links that open one card. A focus from the keyboard opens the card, and a focus that a press or a script gives does not. `Tab` goes from the link to the card and back to the page. On `Escape` the focus goes back to the link when it was in the card, and that focus opens nothing.
 - **DatePicker** — segment spinbuttons, trigger, popover (calendar).
 - **TimePicker** — segment spinbuttons, trigger, popover (scrollable columns). Follows the same contract as DatePicker.
 - **Calendar** — grid cells with roving tabindex.
