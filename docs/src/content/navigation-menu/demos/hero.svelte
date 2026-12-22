@@ -18,7 +18,7 @@
 		'focus-visible:outline-neutral-900 dark:focus-visible:outline-white ';
 	const entryClass =
 		focusClass +
-		'group inline-flex h-9 items-center gap-1 px-3 text-sm font-medium text-neutral-700 ' +
+		'group inline-flex h-9 items-center gap-1 px-2 text-sm font-medium text-neutral-700 sm:px-3 ' +
 		'hover:bg-neutral-100 data-[state=open]:bg-neutral-100 dark:text-neutral-200 ' +
 		'dark:hover:bg-neutral-800 dark:data-[state=open]:bg-neutral-800';
 	const linkClass =
@@ -35,7 +35,7 @@
 {/snippet}
 
 <NavigationMenu.Root aria-label="Demo">
-	<NavigationMenu.List class="m-0 list-none p-0 flex gap-1">
+	<NavigationMenu.List class="m-0 flex list-none gap-0 p-0 sm:gap-1">
 		<NavigationMenu.Item class="mt-0">
 			<NavigationMenu.Trigger class={entryClass}>
 				Components
@@ -44,7 +44,7 @@
 				/>
 			</NavigationMenu.Trigger>
 			<NavigationMenu.Content
-				class="nav-panel grid w-[min(30rem,calc(100vw-2rem))] p-2 sm:grid-cols-2"
+				class="nav-panel grid w-[min(30rem,calc(100vw-3rem))] p-2 sm:grid-cols-2"
 			>
 				{@render links(components)}
 			</NavigationMenu.Content>
