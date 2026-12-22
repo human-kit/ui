@@ -85,9 +85,12 @@
 		focusTarget = 'panel',
 		getText,
 		disabled = false,
-		element = $bindable<HTMLDivElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: StepperRootProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const rootId = untrack(() => id) ?? generatedId;
 	untrack(() => {
@@ -176,7 +179,7 @@
 
 <div
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	id={rootId}
 	class={className}
 	style:--stepper-progress="{ctx.progress}%"

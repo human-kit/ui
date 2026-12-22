@@ -21,11 +21,14 @@
 	let {
 		children,
 		class: className,
-		element = $bindable(null),
+		element: elementProp = $bindable(),
 		onclick,
 		onkeydown,
 		...restProps
 	}: StepperTriggerProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLButtonElement | null>(null);
 
 	const ctx = useStepperContext('Stepper.Trigger');
 	const step = useStepperStep('Stepper.Trigger');
@@ -49,7 +52,7 @@
 
 <ButtonRoot
 	{...restProps}
-	bind:element
+	bind:element={() => element, (node) => (elementProp = element = node ?? null)}
 	id="{step.id}-trigger"
 	type="button"
 	disabled={!step.isReachable}

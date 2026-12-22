@@ -22,9 +22,12 @@
 		children,
 		class: className,
 		'aria-label': ariaLabel,
-		element = $bindable<HTMLOListElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: StepperListProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLOListElement | null>(null);
 
 	const ctx = useStepperContext('Stepper.List');
 	const { options } = ctx;
@@ -45,7 +48,7 @@
 <!-- The role: Safari removes the one of a list with `list-style: none`. -->
 <ol
 	{...restProps}
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	role="list"
 	aria-label={label}
 	class={className}

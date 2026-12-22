@@ -34,11 +34,14 @@
 		children,
 		class: className,
 		tabindex = -1,
-		element = $bindable<HTMLDivElement | null>(null),
+		element: elementProp = $bindable(),
 		onkeydown,
 		oninput,
 		...restProps
 	}: StepperContentProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const ctx = useStepperContext('Stepper.Content');
 	const step = $derived(ctx.stepOf(value));
@@ -70,7 +73,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		{...restProps}
-		bind:this={element}
+		bind:this={() => element, (node) => (elementProp = element = node)}
 		id="{id}-content"
 		role="group"
 		aria-labelledby={step?.hasTitle ? `${id}-title` : `${id}-trigger`}
