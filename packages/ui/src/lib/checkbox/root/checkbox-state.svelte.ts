@@ -186,6 +186,8 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 	}
 
 	protected reset() {
+		// The group goes back as a whole.
+		if (this.group) return;
 		this.#publishState(this.#initial);
 	}
 

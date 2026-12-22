@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDatePickerContext, type DatePickerContext } from './context.js';
@@ -199,6 +200,13 @@
 		}
 
 		return true;
+	}
+
+	function reset() {
+		publishCommittedValue(initialPropValue, true);
+		// Also with no change of the value: a part of a date is not a value yet.
+		segmentDraft = valueInternal ? toDraftFromValue(valueInternal) : createEmptySegmentDraft();
+		segmentTypeBuffer = createEmptySegmentDraft();
 	}
 
 	function closeCalendarAfterSelection(selectionFocusVisible: boolean) {
@@ -460,6 +468,7 @@
 </script>
 
 <div
+	use:onFormReset={reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}
