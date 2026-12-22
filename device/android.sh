@@ -4,7 +4,7 @@ export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-IMAGE="system-images;android-36;google_apis;x86_64"
+IMAGE="system-images;android-${API:-36};google_apis;x86_64"
 yes | sdkmanager --install emulator platform-tools "$IMAGE" > out/sdk.log 2>&1
 echo no | avdmanager create avd -f -n phone -k "$IMAGE" -d pixel_7
 INI="$ANDROID_AVD_HOME/phone.avd/config.ini"

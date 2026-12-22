@@ -14,13 +14,14 @@
 <div id="info">{engine === 'old' ? 'OLD editor' : 'NEW editor'} | {name}</div>
 <Mention.Root id="people" triggers={[{ char: '@', items: people }]}>
 	<Composer.Root {schema} defaultValue={value} {submitOn} {onSubmit} onValueChange={onChange} bind:context>
+		<!-- The menu of a selection opens over the text, so the buttons are under the editor. -->
+		<Composer.Content aria-label="Message" />
 		<Composer.Toolbar aria-label="Format">
 			<Composer.Toggle mark="bold" data-target="bold">Bold</Composer.Toggle>
 			<Composer.Toggle node="bulletList" data-target="list">List</Composer.Toggle>
 			<Composer.Button command="undo" data-target="undo">Undo</Composer.Button>
 			<Composer.Button command="redo" data-target="redo">Redo</Composer.Button>
 		</Composer.Toolbar>
-		<Composer.Content aria-label="Message" />
 		<Composer.Mention />
 	</Composer.Root>
 	<Mention.Popup>

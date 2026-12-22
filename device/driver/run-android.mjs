@@ -34,7 +34,7 @@ const tapNode = async (test, what, tries = 4) => {
 const save = (name, list) => writeFileSync(`out/${name}.json`, JSON.stringify(list));
 
 await runAll('android', async (host) => {
-	const ratio = 2.625;
+	const ratio = Number(process.env.RATIO || 2.625);
 	let offset = [0, 286];
 	let map = null;
 	let film = null;
@@ -61,7 +61,7 @@ await runAll('android', async (host) => {
 			try {
 				await tapNode((n) => n.text === 'Languages', 'Languages'); await wait(1500);
 				await tapNode((n) => /add keyboard/i.test(n.text), 'Add keyboard'); await wait(2500);
-				await tapNode((n) => /search/i.test(n.text), 'search'); await wait(1200);
+				await tapNode((n) => /search/i.test(n.text + n.desc + n.id), 'search'); await wait(1200);
 				sh(`input text ${query}`); await wait(2000);
 				await k.shot(`out/setup-${query}-1.png`);
 				await tapNode((n) => n.id === 'title' && n.text.startsWith(title), title); await wait(2500);
@@ -77,7 +77,7 @@ await runAll('android', async (host) => {
 	}
 	const page = (x, y) => [Math.round(x * ratio + offset[0]), Math.round(y * ratio + offset[1])];
 	const k = {
-		quiet: 600,
+		quiet: 1200,
 		async open(url) {
 			// Gboard learns the words of the user: each editor starts with a keyboard that knows nothing.
 			sh(`pm clear ${GBOARD}`); await wait(1500);
@@ -115,7 +115,7 @@ await runAll('android', async (host) => {
 		},
 		async symbol(c) {
 			tap(await need('Symbol keyboard')); await wait(500); map = null;
-			tap(await need(c)); await wait(400); read();
+			tap(await need(c, { '-': 'Dash', '@': 'At' }[c])); await wait(400); read();
 			if (!map.keys.q) { tap(await need('Letter keyboard', 'Letters keyboard', 'Alphabet keyboard', 'Letters')); await wait(500); read(); }
 		},
 		async press(name) {

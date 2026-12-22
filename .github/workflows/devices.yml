@@ -32,7 +32,13 @@ jobs:
   android:
     needs: build
     if: github.ref_name == 'throwaway/editor-devices' || endsWith(github.ref_name, '-android')
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 34]
     runs-on: ubuntu-24.04
+    env:
+      API: ${{ matrix.api }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +50,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: "android"
+          name: "android-${{ matrix.api }}"
           retention-days: 14
           path: |
             out
@@ -53,7 +59,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: "android-videos"
+          name: "android-${{ matrix.api }}-videos"
           retention-days: 14
           path: |
             out/**/*.mov
