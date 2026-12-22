@@ -144,7 +144,11 @@
 			for (let n = 0; n < 4; n++) {
 				t -= (1.5 * t - 1.5 * t * t + t * t * t - goal) / (1.5 - 3 * t + 3 * t * t);
 			}
-			return Math.max(0, Math.abs(py - bandMiddle(id, t)) - size / 2) ** 2;
+			const gap = Math.max(0, Math.abs(py - bandMiddle(id, t)) - size / 2) ** 2;
+			// A link that skips a column goes under the links of the columns that it crosses. In a
+			// place with more than one band, the band that is drawn last is on top, thus it is the
+			// nearest one. A node is nearer than all of the bands.
+			return gap || -(i + 1) / (points.length + 2);
 		},
 		// One row per link: the source, the target and the amount. The nodes are in these rows.
 		table: (rowHeader) => ({

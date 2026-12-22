@@ -93,6 +93,43 @@ describe('Chart.Sankey', () => {
 		await expect.poll(() => texts('[data-tooltip-key]')).toEqual(['Power']);
 	});
 
+	it('shows the band that the user sees when two bands cover the pointer', async () => {
+		// The link from a to c skips a column, thus it goes under the link from b to c.
+		render(SankeyTest, {
+			data: [
+				{ from: 'a', to: 'b', amount: 10 },
+				{ from: 'b', to: 'c', amount: 10 },
+				{ from: 'a', to: 'c', amount: 10 }
+			],
+			sankey: { nodeWidth: 10, padding: 0 }
+		});
+		const svg = document.querySelector('svg')!;
+		const bands = [...document.querySelectorAll<SVGPathElement>('[data-links] [data-point]')];
+		// The first place, away from the nodes, where more than one band is.
+		let place: [number, number, SVGPathElement[]] | undefined;
+		for (let y = 1; y < 200 && !place; y += 2) {
+			for (let x = 250; x < 350 && !place; x += 2) {
+				// Three pixels from every edge, thus a rounding of the shape does not change the place.
+				const covering = bands.filter((band) =>
+					[
+						[0, 0],
+						[3, 0],
+						[-3, 0],
+						[0, 3],
+						[0, -3]
+					].every(([dx, dy]) => band.isPointInFill(new DOMPoint(x + dx, y + dy)))
+				);
+				if (covering.length > 1) place = [x, y, covering];
+			}
+		}
+		expect(place, 'two bands cover one place').toBeDefined();
+		const [x, y, covering] = place!;
+		// A band that is later in the document is drawn over the others.
+		const top = covering.at(-1)!.getAttribute('aria-label')!.split(',')[0];
+		await userEvent.hover(svg, { position: { x, y } });
+		await expect.poll(() => texts('[data-tooltip-key]')).toEqual([top]);
+	});
+
 	it('puts the text of the last column before its node', () => {
 		render(SankeyTest);
 		const labels = [...document.querySelectorAll('[data-node-labels] text')];
