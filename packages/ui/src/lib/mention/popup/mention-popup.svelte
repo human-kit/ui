@@ -1,8 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import type { VirtualElement } from '@floating-ui/dom';
-	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
+	import {
+		floating,
+		type ExtendedPlacement,
+		type VirtualElement
+	} from '../../primitives/floating.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
 	import { Portal } from '../../portal/index.js';
