@@ -48,6 +48,7 @@
 - `onEventChange` can return `false` or a promise. The event goes back when the change is refused.
 - The user can select empty time only with `onCreate`.
 - `classes` of the root has one key for each element that the scheduler makes. A change of one key changes only its elements.
+- The time of an event over midnight has the weekday of the side on a different day: `10:00 PM – Thu 6:00 AM`. The accessible name has the two full days.
 - An event that the user drops at a new place shows `data-dropped` until its animations end.
 - Only the events of the dates on the screen are in the document.
 

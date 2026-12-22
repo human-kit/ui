@@ -127,7 +127,7 @@
 		`position:relative;grid-column:${start + offset + 2} / ${end + offset + 2};grid-row:${lane + 1};`;
 
 	function barItem(bar: PlacedBar, preview = false) {
-		return scheduler.itemOf(bar.entry, bar.start + bar.offset, barStyle(bar), {
+		return scheduler.itemOf(bar.entry, bar.start + bar.offset, barStyle(bar), undefined, {
 			continuesBefore: bar.continuesBefore,
 			continuesAfter: bar.continuesAfter,
 			preview
@@ -150,7 +150,7 @@
 		const place =
 			`${box(block.start, block.end)}inset-inline-start:${block.left * 100}%;` +
 			`width:calc(${block.width * 100}% - ${gap});`;
-		return scheduler.itemOf(block.entry, column.index, place, {
+		return scheduler.itemOf(block.entry, column.index, place, column.day, {
 			continuesBefore: block.continuesBefore,
 			continuesAfter: block.continuesAfter,
 			preview
@@ -532,7 +532,7 @@
 								data-scheduler-selection="true"
 								data-invalid={draft?.valid === false ? 'true' : undefined}
 							>
-								{scheduler.timeText(part.entry)}
+								{scheduler.timeText(part.entry, column.day)}
 							</div>
 						{/if}
 					{/if}

@@ -56,7 +56,8 @@
 		`width:calc(${(end - start) * 100}% - ${GAP});`;
 
 	function item(bar: Bar<SchedulerEvent>, days: number[], preview = false) {
-		return scheduler.itemOf(bar.entry, days[bar.start], barStyle(bar), {
+		const day = days[bar.start];
+		return scheduler.itemOf(bar.entry, day, barStyle(bar), bar.entry.bar ? undefined : day, {
 			continuesBefore: bar.continuesBefore,
 			continuesAfter: bar.continuesAfter,
 			preview
