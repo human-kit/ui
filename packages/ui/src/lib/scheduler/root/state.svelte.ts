@@ -531,7 +531,7 @@ export class SchedulerState {
 					reason: 'pointer',
 					source,
 					entry: edge
-						? resizeEntry(source, edge, aim, this.#options)
+						? resizeEntry(source, edge, aim, this.#options, grab)
 						: moveEntry(source, grab, aim, this.#options)
 				}),
 			// A finger takes an edge only when its handles are active: it wants to resize, so it waits for nothing.
