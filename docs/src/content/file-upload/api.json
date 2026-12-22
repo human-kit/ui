@@ -1,0 +1,636 @@
+{
+	"component": "file-upload",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The files and their uploads. It makes a div, which is a group when you give it a name.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "The parts. The snippet receives the state."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "files",
+					"type": "UploadFile[]",
+					"required": false,
+					"default": null,
+					"description": "The files in the list. Put the files that are already on the server here too."
+				},
+				{
+					"name": "defaultFiles",
+					"type": "UploadFile[]",
+					"required": false,
+					"default": null,
+					"description": "The files at the start, for when you give no `files`."
+				},
+				{
+					"name": "upload",
+					"type": "Upload",
+					"required": false,
+					"default": null,
+					"description": "Sends one file. Without it, the component only collects files."
+				},
+				{
+					"name": "autoUpload",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Starts the upload when the user adds the file. With `false`, call `start`."
+				},
+				{
+					"name": "concurrency",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "How many files upload at the same time."
+				},
+				{
+					"name": "accept",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The types of file, as in the `accept` attribute of an input."
+				},
+				{
+					"name": "maxSize",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The largest size of one file, in bytes."
+				},
+				{
+					"name": "maxFiles",
+					"type": "number",
+					"required": false,
+					"default": "Infinity",
+					"description": "The largest number of files. With 1, a new file replaces the present one."
+				},
+				{
+					"name": "validate",
+					"type": "(file: File) => string | null | undefined",
+					"required": false,
+					"default": null,
+					"description": "Your own check. It returns the reason for a file that you do not want."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables all of the parts."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the value in a form."
+				},
+				{
+					"name": "getValue",
+					"type": "(file: UploadFile) => string | undefined",
+					"required": false,
+					"default": "(file) => file.url",
+					"description": "The value in the form of a file that is on the server. The default is its `url`."
+				},
+				{
+					"name": "pasteAnywhere",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Takes the files that the user pastes on all of the page, and not only in the component."
+				},
+				{
+					"name": "onFilesChange",
+					"type": "(files: UploadFile[]) => void",
+					"required": false,
+					"default": null,
+					"description": "The list, a status or a progress changed."
+				},
+				{
+					"name": "onReject",
+					"type": "(rejections: FileRejection[]) => void",
+					"required": false,
+					"default": null,
+					"description": "The component did not take some files."
+				},
+				{
+					"name": "onRemove",
+					"type": "(file: UploadFile) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user removes a file, for example to delete it on the server."
+				},
+				{
+					"name": "onUploadEnd",
+					"type": "(file: UploadFile) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when an upload ends, with or without an error."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when there are no files."
+				},
+				{
+					"name": "data-uploading",
+					"description": "Present while a file uploads or waits."
+				},
+				{
+					"name": "data-error",
+					"description": "Present when an upload failed."
+				},
+				{
+					"name": "data-full",
+					"description": "Present when the list has `maxFiles` files."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the component is disabled."
+				}
+			]
+		},
+		{
+			"name": "Dropzone",
+			"description": "The drop surface, which is also a button that opens the picker. It is a `Dropzone` with the limits of the root.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[DropzoneRenderState]>",
+					"required": false,
+					"default": null,
+					"description": "The content. The snippet receives `dragging`."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the surface."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dropzone-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-drop-target",
+					"description": "Present while files are over it."
+				},
+				{
+					"name": "data-hovered",
+					"description": "Present while the pointer is over it."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present while it has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present while it has the focus from the keyboard."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when it is disabled."
+				}
+			]
+		},
+		{
+			"name": "Trigger",
+			"description": "A button that opens the picker of files, of folders or the camera.",
+			"props": [
+				{
+					"name": "directory",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Opens the picker of folders, and takes all of the files in the folder."
+				},
+				{
+					"name": "capture",
+					"type": "'environment' | 'user'",
+					"required": false,
+					"default": null,
+					"description": "Opens the camera of a phone: `environment` for the back one, `user` for the front one."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-trigger",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "List",
+			"description": "The files. It makes a ul, and nothing while there are no files.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[UploadFile]>",
+					"required": true,
+					"default": null,
+					"description": "Draws one file. Put a `FileUpload.Item` in it."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLUListElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-list",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "One file. `--file-progress` is its progress from 0 to 1.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "The parts of the file."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "file",
+					"type": "UploadFile",
+					"required": true,
+					"default": null,
+					"description": "The file that the snippet of `FileUpload.List` gives."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-item",
+					"description": "The id of the file."
+				},
+				{
+					"name": "data-status",
+					"description": "`ready`, `queued`, `uploading`, `done`, `error` or `canceled`."
+				},
+				{
+					"name": "data-indeterminate",
+					"description": "Present while the progress is not known."
+				}
+			]
+		},
+		{
+			"name": "Preview",
+			"description": "The picture of an image file. The children show for all of the other files.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[UploadFile]>",
+					"required": false,
+					"default": null,
+					"description": "Shows in place of the image for a file that the browser cannot draw."
+				},
+				{
+					"name": "element",
+					"type": "HTMLImageElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				},
+				{
+					"name": "alt",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The text for the image. It is empty because the name of the file is next to it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-preview",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "ItemStatus",
+			"description": "The size of the file and its status, for example \"1.2 MB · Uploading 40%\".",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "Draws the status."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-item-status",
+					"description": "Always present."
+				},
+				{
+					"name": "data-status",
+					"description": "`ready`, `queued`, `uploading`, `done`, `error` or `canceled`."
+				}
+			]
+		},
+		{
+			"name": "Progress",
+			"description": "The progress bar of one file, for the time that it uploads.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "C",
+					"required": false,
+					"default": null,
+					"description": "The bar. The progress is from 0 to 1, or `null` when nobody knows it."
+				},
+				{
+					"name": "element",
+					"type": "E | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-progress",
+					"description": "Always present."
+				},
+				{
+					"name": "data-indeterminate",
+					"description": "Present while the progress is not known."
+				}
+			]
+		},
+		{
+			"name": "Cancel",
+			"description": "Stops the upload. It shows while the file uploads or waits.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. The name comes from the component."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-cancel",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Retry",
+			"description": "Sends the file again. It shows after an error or a stop.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. The name comes from the component."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-retry",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Remove",
+			"description": "Takes the file out of the list, and stops its upload.",
+			"props": [
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. The name comes from the component."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-remove",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Rejections",
+			"description": "The files that the component did not take the last time, with the reasons.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[FileRejection]>",
+					"required": false,
+					"default": null,
+					"description": "Draws one rejected file. The default is its message."
+				},
+				{
+					"name": "itemClass",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of each row."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLUListElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-file-upload-rejections",
+					"description": "Always present."
+				},
+				{
+					"name": "data-reason",
+					"description": "On each row: `type`, `size`, `count` or `custom`."
+				}
+			]
+		}
+	]
+}

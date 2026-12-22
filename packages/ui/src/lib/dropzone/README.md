@@ -17,7 +17,7 @@ It is encoding-agnostic — consumers own how files are stored or rendered.
 	class="rounded-md border border-dashed data-[drop-target]:border-primary"
 >
 	{#snippet children({ dragging })}
-		{dragging ? 'Soltá los archivos' : 'Hacé clic o arrastrá archivos acá'}
+		{dragging ? 'Drop the files' : 'Drop files here, or press to choose'}
 	{/snippet}
 </Dropzone>
 ```
@@ -35,7 +35,7 @@ It is encoding-agnostic — consumers own how files are stored or rendered.
 - Style interaction state with `data-drop-target`, `data-focus-visible`, `data-hovered`, and
   `data-disabled`. The `children` snippet also receives `{ dragging, hovered, focused,
 focusVisible, disabled }`.
-- Feed `announcement` with a short result message (e.g. `"2 archivos agregados"`) so screen
+- Feed `announcement` with a short result message (e.g. `"2 files added"`) so screen
   reader users hear the outcome of a drop, which does not move focus on its own.
 
 ## API reference
@@ -45,7 +45,9 @@ focusVisible, disabled }`.
 - `disabled?: boolean`
 - `accept?: string`
 - `multiple?: boolean`
+- `onFiles?: (files: File[], data?: DataTransfer) => void`: all of the files, before `accept` and `multiple` apply
 - `onFilesPicked?: (files: File[]) => void`
+- `onFilesRejected?: (files: File[]) => void`: the files that `accept` does not take
 - `announcement?: string`
 - `element?: HTMLButtonElement | null`
 - `children?: Snippet<[DropzoneRenderState]>`

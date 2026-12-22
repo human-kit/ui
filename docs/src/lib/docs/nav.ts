@@ -28,6 +28,8 @@ export const nav: NavGroup[] = [
 			{ slug: 'checkbox', title: 'Checkbox' },
 			{ slug: 'checkbox-group', title: 'CheckboxGroup' },
 			{ slug: 'composer', title: 'Composer' },
+			{ slug: 'dropzone', title: 'Dropzone' },
+			{ slug: 'file-upload', title: 'FileUpload' },
 			{ slug: 'input', title: 'Input' },
 			{ slug: 'mention', title: 'Mention' },
 			{ slug: 'numberfield', title: 'NumberField' },

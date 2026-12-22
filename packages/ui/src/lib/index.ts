@@ -19,6 +19,7 @@ export { DateRangePicker } from './daterangepicker/index.js';
 export { TimePicker } from './timepicker/index.js';
 export { Dialog } from './dialog/index.js';
 export { Drawer } from './drawer/index.js';
+export { FileUpload } from './file-upload/index.js';
 export { ListBox } from './listbox/index.js';
 export { Menu } from './menu/index.js';
 export { NumberField } from './numberfield/index.js';

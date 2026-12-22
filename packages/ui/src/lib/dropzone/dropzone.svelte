@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import { fileMatchesAccept, parseAccept } from '../primitives/files.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -36,6 +37,11 @@
 		accept?: string;
 		/** Allow selecting or dropping more than one file. */
 		multiple?: boolean;
+		/**
+		 * Called with all of the files of one action, before `accept` and `multiple` apply. A drop also
+		 * gives its data, which has the folders.
+		 */
+		onFiles?: (files: File[], data?: DataTransfer) => void;
 		/** Emitted with the accepted files picked via click or drop. */
 		onFilesPicked?: (files: File[]) => void;
 		/** Emitted with the files filtered out by `accept` (click or drop), so rejections aren't silent. */
@@ -44,25 +50,6 @@
 		announcement?: string;
 		element?: HTMLButtonElement | null;
 	};
-
-	function parseAccept(accept: string | undefined): string[] {
-		if (!accept) return [];
-		return accept
-			.split(',')
-			.map((token) => token.trim().toLowerCase())
-			.filter(Boolean);
-	}
-
-	function fileMatchesAccept(file: File, tokens: string[]): boolean {
-		if (tokens.length === 0) return true;
-		const name = file.name.toLowerCase();
-		const type = file.type.toLowerCase();
-		return tokens.some((token) => {
-			if (token.startsWith('.')) return name.endsWith(token);
-			if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1));
-			return type === token;
-		});
-	}
 
 	const generatedId = $props.id();
 
@@ -73,6 +60,7 @@
 		disabled = false,
 		accept,
 		multiple = false,
+		onFiles,
 		onFilesPicked,
 		onFilesRejected,
 		announcement = '',
@@ -132,8 +120,9 @@
 		focusVisible = false;
 	});
 
-	function emitFiles(fileList: FileList | File[] | null) {
+	function emitFiles(fileList: FileList | File[] | null, data?: DataTransfer | null) {
 		if (!fileList) return;
+		onFiles?.(Array.from(fileList), data ?? undefined);
 		const rejected = Array.from(fileList).filter((file) => !fileMatchesAccept(file, acceptTokens));
 		if (rejected.length > 0) onFilesRejected?.(rejected);
 		let files = Array.from(fileList).filter((file) => fileMatchesAccept(file, acceptTokens));
@@ -220,7 +209,7 @@
 		event.preventDefault();
 		dragCounter = 0;
 		dragging = false;
-		emitFiles(extractDroppedFiles(event.dataTransfer));
+		emitFiles(extractDroppedFiles(event.dataTransfer), event.dataTransfer);
 	}
 
 	function handlePaste(event: ClipboardEvent) {
