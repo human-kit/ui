@@ -515,26 +515,24 @@
 		onkeydown(event) {
 			const id = targetId(event);
 			if (!id) return;
-			if (event.key === 'Enter' || event.key === ' ') {
+			const { key } = event;
+			if (key === 'Enter' || key === ' ') {
 				event.preventDefault();
 				select(id);
 				return;
 			}
 			const position = locate(id)!;
 			const { horizontal, share } = position.entry;
-			const key = event.key;
-			const vertical = key === 'ArrowDown' || key === 'ArrowUp';
 			const next = move(
 				places,
 				position,
-				(share ? vertical : horizontal) ? (TURN[key] ?? key) : key
+				(share ? /Down|Up/.test(key) : horizontal) ? (TURN[key] ?? key) : key
 			);
 			if (!next) return;
 			event.preventDefault();
 			const entry = entries[next.series];
-			const nextId = pointId(entry.mark, entry.series, next.index);
-			activeId = nextId;
-			document.getElementById(nextId)?.focus();
+			activeId = pointId(entry.mark, entry.series, next.index);
+			document.getElementById(activeId)?.focus();
 		},
 		onfocusin(event) {
 			const id = targetId(event);
@@ -627,11 +625,11 @@
 			let measuredAt: number | undefined;
 			return {
 				update(next) {
-					const last = reserved.all.get(id);
+					const last = reserved.all.get(id) ?? {};
 					// A change below one pixel does not count: it stops a loop of measures.
-					if (last && sameNeeds(last, next)) return;
+					if (sameNeeds(last, next)) return;
 					if (!seen) {
-						seen = last ? [last] : [];
+						seen = [last];
 						queueMicrotask(() => {
 							seen = null;
 							circled = false;
@@ -641,15 +639,14 @@
 					// measure comes back to a value of this pass, the needs flip between two layouts
 					// and never settle. Then the larger need of each side stays, and in the rest of the
 					// pass a need only grows: the labels fit in both layouts, and the loop ends.
-					if (!circled && seen.some((need) => sameNeeds(need, next))) circled = true;
+					circled ||= seen.some((need) => sameNeeds(need, next));
 					seen.push(next);
-					if (circled && last) {
-						const grown: Partial<ChartMargin> = {};
-						for (const side of SIDES) grown[side] = Math.max(last[side] ?? 0, next[side] ?? 0);
-						if (!sameNeeds(last, grown)) reserved.set(id, grown);
-						return;
+					if (circled) {
+						next = Object.fromEntries(
+							SIDES.map((side) => [side, Math.max(last[side] ?? 0, next[side] ?? 0)])
+						);
 					}
-					reserved.set(id, next);
+					if (!sameNeeds(last, next)) reserved.set(id, next);
 				},
 				unregister: () => reserved.delete(id)
 			};
