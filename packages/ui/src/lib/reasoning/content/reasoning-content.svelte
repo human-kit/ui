@@ -21,7 +21,7 @@
 		onAtBottomChange,
 		forceMount = true,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningContentProps = $props();
 

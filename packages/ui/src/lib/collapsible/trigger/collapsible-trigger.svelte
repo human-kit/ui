@@ -39,7 +39,7 @@
 	let {
 		children,
 		// `class` reaches the element with the other props (see `syncRest`).
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: CollapsibleTriggerProps = $props();
 

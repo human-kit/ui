@@ -5,13 +5,13 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<SVGSVGElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ChartPlotProps = $props();
 
 	const ctx = useChartContext('Chart.Plot');
 	$effect(() => {
-		ctx.plotElement = element;
+		ctx.plotElement = element ?? null;
 	});
 </script>
 

@@ -35,7 +35,7 @@
 	let {
 		children,
 		class: className,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		handle,
 		payload,
 		onclick: onClickExternal,
@@ -67,7 +67,7 @@
 	// many triggers sharing one drawer, the last one to mount is not the one focus should return
 	// to.
 	function getElement() {
-		return element;
+		return element ?? null;
 	}
 	function setElement(node: HTMLButtonElement | null) {
 		element = node;

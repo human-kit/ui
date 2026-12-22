@@ -5,12 +5,7 @@
 	import { getComposerContext } from '../root/context.svelte.js';
 	import type { ComposerContentProps } from '../types.js';
 
-	let {
-		class: className,
-		style,
-		element = $bindable(null),
-		...rest
-	}: ComposerContentProps = $props();
+	let { class: className, style, element = $bindable(), ...rest }: ComposerContentProps = $props();
 
 	const composer = getComposerContext();
 

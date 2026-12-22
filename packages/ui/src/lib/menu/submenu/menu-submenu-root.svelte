@@ -36,7 +36,7 @@
 		loop,
 		typeahead,
 		closeOnSelect,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: MenuSubmenuRootProps = $props();
 

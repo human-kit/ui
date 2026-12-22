@@ -95,7 +95,7 @@
 		onSnapPointChange,
 		snapToSequentialPoints = false,
 		handle,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: DrawerRootProps = $props();
 

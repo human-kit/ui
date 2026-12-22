@@ -11,7 +11,7 @@
 	let {
 		children,
 		onclick,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningStepRetryProps = $props();
 

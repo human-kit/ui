@@ -13,11 +13,7 @@
 	 * `Reasoning.StepContent`, the button does not set `aria-expanded` and `aria-controls`: it
 	 * controls nothing.
 	 */
-	let {
-		children,
-		element = $bindable<HTMLButtonElement | null>(null),
-		...restProps
-	}: ReasoningStepTriggerProps = $props();
+	let { children, element = $bindable(), ...restProps }: ReasoningStepTriggerProps = $props();
 
 	const panels = panelsOf(useCollapsibleContext());
 	// After the mount of the step, so that a content in the same step has registered.

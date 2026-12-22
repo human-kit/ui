@@ -21,7 +21,7 @@
 		plugins,
 		formatAnnouncement,
 		context = $bindable(),
-		element = $bindable(null),
+		element = $bindable(),
 		children,
 		class: className,
 		ondragover,

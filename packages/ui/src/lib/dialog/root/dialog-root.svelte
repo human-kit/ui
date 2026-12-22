@@ -41,7 +41,7 @@
 		defaultOpen = false,
 		controlledOpen = false,
 		onOpenChange,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: DialogRootProps = $props();
 

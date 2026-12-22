@@ -22,7 +22,7 @@
 		enabled,
 		onPress,
 		class: className,
-		element = $bindable(null),
+		element = $bindable(),
 		children,
 		onclick,
 		onmousedown,

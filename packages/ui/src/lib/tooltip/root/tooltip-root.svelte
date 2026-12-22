@@ -46,7 +46,7 @@
 		closeDelay,
 		disabled,
 		openOnLongPress: openOnLongPressProp,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children,
 		context = $bindable()
 	}: TooltipRootProps = $props();

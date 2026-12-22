@@ -28,7 +28,7 @@
 		value,
 		forceMount,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		tabindex,
 		...restProps
 	}: TabsPanelProps = $props();

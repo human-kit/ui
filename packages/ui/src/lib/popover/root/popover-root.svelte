@@ -53,7 +53,7 @@
 		defaultOpen,
 		controlledOpen,
 		onOpenChange,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: PopoverRootProps = $props();
 	let closeReason: PopoverCanonicalCloseReason = $state('none');

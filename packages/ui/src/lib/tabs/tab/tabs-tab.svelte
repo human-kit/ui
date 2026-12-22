@@ -61,7 +61,7 @@
 		value,
 		disabled: disabledProp,
 		children,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: TabsTabProps = $props();
 

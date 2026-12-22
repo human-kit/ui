@@ -40,7 +40,7 @@
 		loop = true,
 		typeahead = true,
 		closeOnSelect = true,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: MenuRootProps = $props();
 
