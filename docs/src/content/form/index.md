@@ -177,6 +177,8 @@ The HTML from the server is a plain form. The browser validates the native const
 
 Use a path as the name: `guests[0].email` gives `{ guests: [{ email }] }`. Give a key to the rows. An error then stays with its row when you remove another one.
 
+When you remove a row, its button goes away with the focus. Move the focus to the button of the next row, or to the one that adds a row. If you do not, the focus goes to the page, and a user of the keyboard starts again from the top.
+
 <Demo source={listSource}><List /></Demo>
 
 A name with `[]` at the end always gives a list: `tags[]` gives `{ tags: ['one'] }`. Use it for a `CheckboxGroup`, or for a select with more than one value. Without it, one checked box gives a string and not a list. The name of the error is `tags`.

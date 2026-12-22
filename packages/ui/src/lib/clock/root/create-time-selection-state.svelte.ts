@@ -97,6 +97,8 @@ export type TimeSelectionState = {
 	 * commits, rebuilds the draft, and emits `onChange`.
 	 */
 	setValue: (nextValue: TimePickerTimeValue | null) => void;
+	/** Goes back to the first value, also when the state is not editable. */
+	reset: () => void;
 	getSelectedWheelValue: (type: TimePickerEditableSegmentType) => string | null;
 	getSegmentLabel: (type: TimePickerEditableSegmentType) => string;
 	/** What the wheel needs from the state (see `createWheelSelection`). */
@@ -385,9 +387,13 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 			return;
 		}
 
-		publishCommittedValue(normalized, true);
-		segmentDraft = normalized
-			? toDraftFromTimeValue(normalized, resolvedHourCycle)
+		replaceValue(normalized);
+	}
+
+	function replaceValue(nextValue: TimePickerTimeValue | null) {
+		publishCommittedValue(nextValue, true);
+		segmentDraft = nextValue
+			? toDraftFromTimeValue(nextValue, resolvedHourCycle)
 			: createEmptyTimePickerDraft();
 		options.onDraftReplaced?.();
 	}
@@ -417,6 +423,7 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		get isInvalidDraft() {
 			return isInvalidDraft;
 		},
+		reset: () => replaceValue(initialPropValue),
 		getSegmentValue,
 		setSegmentValue,
 		clampDraft,

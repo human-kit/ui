@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { dev } from '../../internal/environment.js';
 	import { takeField } from '../../primitives/field-context.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
@@ -88,6 +89,7 @@
 	const isControlled = untrack(() => controlledValue);
 
 	let internalValue = $state<TransferListKey[]>(untrack(() => [...(value ?? defaultValue ?? [])]));
+	const initialValue = untrack(() => internalValue.slice());
 	const targetKeys = $derived(isControlled ? (value ?? []) : internalValue);
 
 	// Keeps the uncontrolled copy in step when the parent assigns `value` directly.
@@ -176,6 +178,10 @@
 		});
 	});
 
+	function isDisabled(key: TransferListKey) {
+		return !!field?.disabled || disabledSet.has(key);
+	}
+
 	function itemsOf(side: 'source' | 'target') {
 		return side === 'source' ? sourceItems : targetItems;
 	}
@@ -190,7 +196,7 @@
 	function movableKeysOf(side: 'source' | 'target') {
 		const visible = side === 'source' ? sourceVisibleKeys : targetVisibleKeys;
 		const keys = visible ?? itemsOf(side).map(getKey);
-		return keys.filter((key) => !disabledSet.has(key));
+		return keys.filter((key) => !isDisabled(key));
 	}
 
 	function move(keys: Iterable<TransferListKey>, to: 'source' | 'target') {
@@ -220,6 +226,15 @@
 		onChange?.(next, details);
 	}
 
+	function reset() {
+		sourceSelection = [];
+		targetSelection = [];
+		if (sameKeys(initialValue, targetKeys)) return;
+		commit(initialValue.slice(), { type: 'form-reset', keys: [], from: 'target', to: 'target' });
+		// The status part announces what the user did in the lists, and this is not a move.
+		lastMove = null;
+	}
+
 	/**
 	 * Shuffles the selected keys one position within the right-hand order.
 	 *
@@ -232,7 +247,7 @@
 	 */
 	function reorderedTarget(direction: 'up' | 'down') {
 		const selected = new Set(targetSelection);
-		if (selected.size === 0) return null;
+		if (selected.size === 0 || field?.disabled) return null;
 
 		const next = [...targetKeys];
 		if (direction === 'up') {
@@ -275,7 +290,10 @@
 		get targetItems() {
 			return targetItems;
 		},
-		isDisabled: (key) => disabledSet.has(key),
+		get disabled() {
+			return !!field?.disabled;
+		},
+		isDisabled,
 		getItems: itemsOf,
 		getMovableKeys: movableKeysOf,
 		getMovableSelection: (side) => {
@@ -331,14 +349,7 @@
 	};
 
 	setTransferListContext(ctx);
-	field?.track(
-		() => targetKeys,
-		(initial) => {
-			if (isControlled) return;
-			internalValue = [...initial];
-			value = internalValue;
-		}
-	);
+	field?.track(() => targetKeys);
 </script>
 
 <!-- Two listboxes and a row of buttons otherwise reach assistive technology as unrelated
@@ -351,14 +362,17 @@
 	aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : field?.labelledBy)}
 	data-transfer-list
 	id={field?.id}
+	aria-disabled={field?.disabled || undefined}
+	data-disabled={field?.disabled || undefined}
 	data-invalid={field?.invalid || undefined}
 	{...attributes}
+	use:onFormReset={reset}
 >
 	{@render children?.()}
 
 	{#if name}
 		{#each targetKeys as key (key)}
-			<input type="hidden" {name} value={key} />
+			<input type="hidden" {name} value={key} disabled={field?.disabled} />
 		{/each}
 	{/if}
 </div>

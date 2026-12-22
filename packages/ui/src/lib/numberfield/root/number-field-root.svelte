@@ -141,6 +141,7 @@
 </script>
 
 <script lang="ts">
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser } from '../../internal/environment.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -593,10 +594,7 @@
 	};
 
 	setNumberFieldContext(numberFieldContext);
-	field?.track(
-		() => valueInternal,
-		(initial) => commitParsedValue(initial, true)
-	);
+	field?.track(() => valueInternal);
 
 	// The client renders the root without a spread or a binding (see `ElementPart`); the server
 	// renders a spread. `browser` is a constant of the build, read here so that a bundler drops
@@ -609,7 +607,10 @@
 			value: numberFieldContext.formValue,
 			disabled: numberFieldContext.isDisabled
 		}),
-		(node) => (rootRef = node),
+		(node) => {
+			rootRef = node;
+			if (node) onFormReset(node, () => commitParsedValue(initialValue, true));
+		},
 		() => children
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes

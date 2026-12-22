@@ -18,7 +18,6 @@ export interface FormField {
 	readonly dirty: boolean;
 	/** The errors to show. */
 	setFound(errors: readonly string[]): void;
-	resetValue(): void;
 	resetState(): void;
 }
 

@@ -150,6 +150,7 @@
 	getItemKey={ctx.getKey}
 	selectionMode="multiple"
 	loop={false}
+	disableFocusHandling={ctx.disabled}
 	value={selection}
 	onChange={(next) => ctx.setSelection(side, Array.from(next))}
 	aria-label={ariaLabelledBy ? undefined : label}

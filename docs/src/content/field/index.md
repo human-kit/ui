@@ -49,6 +49,8 @@ Put one control of the library in the field, as it is. These controls take the f
 
 The control keeps its own props. An `id`, a `name`, an `aria-label` or an `aria-labelledby` on the control wins over the one of the field. The control is disabled, required or not valid when the control or the field says so.
 
+`Autocomplete` is a text input with suggestions, thus the field submits its text, also when an option of the list is selected. The selection of the list is not the value of the field. Use `ComboBox` when the form needs the id of an option.
+
 A `DateRangePicker` submits two values. In a field with the name `stay`, they are `stay.start` and `stay.end`. A `ComboBox` submits the key of its option, and not the text.
 
 Give each checkbox or radio in a group its own label. The label of the field is the name of the group.

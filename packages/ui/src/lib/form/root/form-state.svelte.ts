@@ -346,21 +346,23 @@ export class FormState implements FormHost {
 	}
 
 	#handleReset = (event: Event) => {
-		if (event.target !== this.#element || event.defaultPrevented) return;
+		if (event.target !== this.#element) return;
 		this.#resetting = true;
-		this.#waiting = this.submitted = false;
-		this.#schemaRun++;
-		this.#rest = NONE;
-		for (const [field, entry] of this.#fields) {
-			entry.check?.abort();
-			Object.assign(entry, { own: NONE, schema: NONE, server: NONE, active: false });
-			field.resetState();
-			field.resetValue();
-		}
-		// The browser puts the native values back after the event, and the controls follow it.
+		// The controls go back in a task after the event (see `onFormReset`), and this one is after it.
+		// A handler that comes later can still stop the event.
 		setTimeout(() => {
-			flushSync();
-			for (const field of this.#fields.keys()) field.resetState();
+			if (!event.defaultPrevented) {
+				this.#waiting = this.submitted = false;
+				this.#schemaRun++;
+				this.#rest = NONE;
+				// The fields hear of the first values, which are no change of the user.
+				flushSync();
+				for (const [field, entry] of this.#fields) {
+					entry.check?.abort();
+					Object.assign(entry, { own: NONE, schema: NONE, server: NONE, active: false });
+					field.resetState();
+				}
+			}
 			this.#resetting = false;
 		});
 	};

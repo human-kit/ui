@@ -2,6 +2,7 @@
 	import { readable } from 'svelte/store';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { SEARCH_FIELD_CLEAR, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { takeField } from '../../primitives/field-context.js';
@@ -108,17 +109,6 @@
 		focusWithin = false;
 	});
 
-	$effect(() => {
-		const form = inputRef?.form;
-		if (!form) return;
-
-		// The browser puts `defaultValue` back in the input, but it sends no `input` event.
-		const handleFormReset = () => setValue(initialDefaultValue, 'form-reset');
-
-		form.addEventListener('reset', handleFormReset);
-		return () => form.removeEventListener('reset', handleFormReset);
-	});
-
 	function setValue(next: string, reason: SearchFieldChangeReason) {
 		if (reason !== 'form-reset' && (disabled || readonly)) return;
 		if (next === currentValue) return;
@@ -221,6 +211,7 @@
 
 <div
 	{...restProps}
+	use:onFormReset={() => setValue(initialValue, 'form-reset')}
 	id={rootId}
 	class={className}
 	data-search-field-root="true"

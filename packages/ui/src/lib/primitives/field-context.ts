@@ -23,11 +23,10 @@ export interface FieldControl {
 	/** `rest`, and the id and the states, for a control that reads all of its props from one object. */
 	merge<T extends object>(props: T): T;
 	/**
-	 * Follows a value that changes with no native `input` event. `reset` puts the start value back,
-	 * for a control that does not follow a form reset itself. `submit` makes the field render the
+	 * Follows a value that changes with no native `input` event. `submit` makes the field render the
 	 * hidden inputs, for a control that submits no value.
 	 */
-	track<V>(value: () => V, reset?: (initial: V) => void, submit?: boolean): void;
+	track(value: () => unknown, submit?: boolean): void;
 }
 
 const FIELD = Symbol('field');

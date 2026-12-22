@@ -3,6 +3,7 @@
 	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import type { RadioGroupContext, RadioGroupOrientation } from './context.svelte.js';
@@ -67,7 +68,10 @@
 			if (!this.#connected) element?.removeAttribute('aria-labelledby');
 			this.#connected = true;
 			super.connect(element);
-			if (element) (element as Element & { [GROUP]?: GroupPart })[GROUP] = this;
+			if (element) {
+				(element as Element & { [GROUP]?: GroupPart })[GROUP] = this;
+				onFormReset(element, this.group.reset);
+			}
 			writeBindable(this.props, 'element', element);
 		}
 
@@ -218,20 +222,14 @@
 					// With `bind:value` this reaches the parent; without a binding the group keeps
 					// the selection until the parent passes another `value`.
 					writeBindable(ownProps, 'value', nextValue);
-					ownProps.onChange?.(nextValue);
+					if (nextValue != null) ownProps.onChange?.(nextValue);
 				}
 			}))
 		)
 	);
 
 	writeBindable(ownProps, 'context', radioGroup);
-	field?.track(
-		() => radioGroup.selectedValue,
-		(initial) => {
-			radioGroup.setSelectedValue(initial);
-			writeBindable(ownProps, 'value', initial ?? undefined);
-		}
-	);
+	field?.track(() => radioGroup.selectedValue);
 
 	// A parent that supplies `value` drives the selection, bound or not. Latched at init, not
 	// reactive — re-checking `value !== undefined` would switch this on the moment our own

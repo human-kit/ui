@@ -3,21 +3,16 @@ import { render } from 'vitest-browser-svelte';
 import CollapsibleTest from './collapsible-test.svelte';
 import { expectSettledClosed, expectSettledOpen } from '../../test-utils/collapse-open.js';
 import {
+	framesFor,
 	framesUntil,
+	heightAnimation,
 	installHeightTransition,
-	expectTurn,
 	nextFrame,
-	sampleHeight
+	seekAnimation
 } from '../../test-utils/motion-frames.js';
 
 const DURATION = 400;
 const HEIGHT = 200;
-// The speed of the transition in pixels per millisecond, the distance of one frame at 60 frames
-// per second, and the room left for a late frame.
-const SPEED = HEIGHT / DURATION;
-const STEP = SPEED * (1000 / 60);
-const LATE = STEP * 4;
-
 const SHOWN = { hidden: false, content: true };
 
 function mount(props: Record<string, unknown> = {}) {
@@ -41,18 +36,31 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 		});
 	}
 
+	// The tests hold each transition at a part of its time (see `seekAnimation`), and read the
+	// transition that the toggle makes. The wall clock does not matter: a frame that comes late
+	// on a slow machine changes nothing.
 	it('closes from the height it has when the open is interrupted', async () => {
 		install();
 		const { trigger, panel, height } = mount();
 		await expectSettledClosed(panel);
 
 		trigger.click();
-		await framesUntil(() => height() >= HEIGHT * 0.4);
-		expect(height()).toBeLessThan(HEIGHT * 0.9);
+		const open = await framesFor(() => heightAnimation(panel, 'up'));
+		seekAnimation(open.animation, 0.5);
+		await nextFrame();
+		const half = height();
+		expect(Math.abs(half - HEIGHT / 2)).toBeLessThan(1);
+
 		trigger.click();
-		// The next frame is lower: no frame at the full height, and none that waits.
-		expectTurn(await sampleHeight(100, height), 'down', SPEED, STEP);
+		const close = await framesFor(() => heightAnimation(panel, 'down'));
+		// It goes down from where the panel is: not from its full height, and not from 0. The time
+		// is the time of the part that was open, not the full duration.
+		expect(Math.abs(close.from - half)).toBeLessThan(1);
+		expect(close.to).toBe(0);
+		expect(Math.abs(close.duration - (DURATION * half) / HEIGHT)).toBeLessThan(DURATION * 0.04);
 		expect(panel.hidden).toBe(false);
+
+		close.animation.play();
 		await expectSettledClosed(panel);
 		expect(panel.querySelector('[data-collapsible-panel-content]')).toBeNull();
 	});
@@ -65,39 +73,53 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 			.toBe(`${HEIGHT}px`);
 
 		trigger.click();
-		await framesUntil(() => height() <= HEIGHT * 0.6);
-		expect(height()).toBeGreaterThan(HEIGHT * 0.1);
+		const close = await framesFor(() => heightAnimation(panel, 'down'));
+		seekAnimation(close.animation, 0.4);
+		await nextFrame();
+		const shown = height();
+		expect(Math.abs(shown - HEIGHT * 0.6)).toBeLessThan(1);
+
 		trigger.click();
-		// The next frame is higher: the close does not go on, and the panel does not start at 0.
-		expectTurn(await sampleHeight(100, height), 'up', SPEED, STEP);
+		const open = await framesFor(() => heightAnimation(panel, 'up'));
+		// It goes up from where the panel is: the close does not go on, and the panel does not
+		// start at 0. The time is the time of the part that was not open.
+		expect(Math.abs(open.from - shown)).toBeLessThan(1);
+		expect(Math.abs(open.to - HEIGHT)).toBeLessThan(1);
+		expect(Math.abs(open.duration - (DURATION * (HEIGHT - shown)) / HEIGHT)).toBeLessThan(
+			DURATION * 0.04
+		);
+
+		open.animation.play();
 		await expectSettledOpen(panel);
 		await expect.poll(height).toBe(HEIGHT);
 	});
 
-	// Each toggle comes when the panel moved from the last one: all of them interrupt a
-	// transition, on any machine.
+	// Each toggle comes when the panel is in the middle of the last one: it is held there.
 	it('stays in the DOM while each toggle interrupts the one before', async () => {
 		install();
 		const { trigger, panel, height } = mount();
 		await expectSettledClosed(panel);
 
 		let last = 0;
+		let motion: ReturnType<typeof heightAnimation>;
 		for (let toggle = 0; toggle < 6; toggle++) {
 			trigger.click();
 			// It opens on the even toggles and closes on the odd ones, from where it was. It
 			// opens more than it closes, so no close gets to 0 before the last one.
 			const opens = toggle % 2 === 0;
-			const move = opens ? 80 : 40;
-			const from = last;
-			await framesUntil(() => (opens ? height() >= from + move : height() <= from - move));
-			const now = height();
-			expect(Math.abs(now - last)).toBeLessThan(move + LATE);
-			last = now;
+			motion = await framesFor(() => heightAnimation(panel, opens ? 'up' : 'down'));
+			expect(Math.abs(motion.from - last)).toBeLessThan(1);
+			const part = opens ? 0.6 : 0.3;
+			seekAnimation(motion.animation, part);
+			await nextFrame();
+			expect(Math.abs(height() - (motion.from + (motion.to - motion.from) * part))).toBeLessThan(1);
+			last = height();
 			expect({
 				hidden: panel.hidden,
 				content: panel.querySelector('[data-collapsible-panel-content]') !== null
 			}).toEqual(SHOWN);
 		}
+		motion!.animation.play();
 		await expectSettledClosed(panel);
 		expect(panel.querySelector('[data-collapsible-panel-content]')).toBeNull();
 	});

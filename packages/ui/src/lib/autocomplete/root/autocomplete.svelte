@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends object = object">
 	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import {
 		setAutocompleteContext,
@@ -79,12 +80,18 @@
 
 	// Query state (controlled when `inputValue` is provided, else uncontrolled).
 	let internalValue = $state(untrack(() => defaultInputValue));
+	const initialValue = untrack(() => inputValue ?? defaultInputValue);
 	const currentValue = $derived(inputValue ?? internalValue);
 
 	function setInputValue(value: string) {
 		internalValue = value;
 		if (inputValue !== undefined) inputValue = value;
 		onInputChange?.(value);
+	}
+
+	function reset() {
+		if (currentValue !== initialValue) setInputValue(initialValue);
+		listboxCtxRef?.resetSelection();
 	}
 
 	let focusVisible = $state(false);
@@ -331,6 +338,7 @@
 
 <div
 	bind:this={rootElement}
+	use:onFormReset={reset}
 	role={ariaLabel || ariaLabelledby ? 'group' : undefined}
 	class={className}
 	data-disabled={disabled || undefined}

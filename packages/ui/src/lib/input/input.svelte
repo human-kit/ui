@@ -28,6 +28,7 @@
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
 	import { takeField } from '../primitives/field-context.js';
+	import { onFormReset } from '../primitives/form-reset.js';
 	import { stopRest, syncRest, type RestOwner } from '../primitives/rest-props.svelte.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
@@ -59,6 +60,8 @@
 		required?: boolean | null;
 		/** The value. You can bind it. */
 		value?: HTMLInputAttributes['value'];
+		/** The value at the start, for when you give no `value`. A form reset goes back to it. */
+		defaultValue?: HTMLInputAttributes['value'];
 		/** A bindable reference to the input element. */
 		element?: HTMLInputElement | null;
 	};
@@ -78,6 +81,7 @@
 		'aria-invalid': ariaInvalidProp,
 		autofocus,
 		value = $bindable<HTMLInputElement['value']>(),
+		defaultValue,
 		element = $bindable(),
 		oninput: onInputExternal,
 		onfocus: onFocusExternal,
@@ -92,6 +96,8 @@
 	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
 	// svelte-ignore state_referenced_locally
 	const attributes = field?.rest(restProps) ?? restProps;
+	const initialValue = untrack(() => value ?? defaultValue);
+	if (initialValue !== untrack(() => value)) value = initialValue;
 
 	let inputRef: HTMLInputElement | null = $state(null);
 	// Handed the element by `bindElement` rather than in an effect of its own.
@@ -130,6 +136,7 @@
 			return;
 		}
 		typed.settle(node);
+		onFormReset(node, () => (value = initialValue));
 		// Native `autofocus` only focuses the first autofocus element inserted per document, so
 		// it silently fails for inputs that mount inside an already-open popover/dialog or remount
 		// as a view swaps. Focus the element on mount instead so it works every time it appears.

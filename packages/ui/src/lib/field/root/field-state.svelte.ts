@@ -8,8 +8,6 @@ import { NO_MESSAGES as NONE, toMessages } from './messages.js';
 type Props = Record<string | symbol, unknown>;
 type Tracked = {
 	value: () => unknown;
-	initial: unknown;
-	reset: ((initial: never) => void) | undefined;
 	submit: boolean;
 };
 
@@ -133,8 +131,13 @@ export class FieldState implements FormField {
 			// The focus is still in the field, or in the popup that it opened.
 			if (element.contains(event.relatedTarget as Node | null)) return;
 			if (element.querySelector('[aria-expanded=true]')) return;
-			this.touched = true;
-			this.form?.fieldBlurred(this);
+			// Not at once: the browser also sends the event when Svelte removes the element with the
+			// focus, and a state must not change during that update.
+			queueMicrotask(() => {
+				if (this.element !== element) return;
+				this.touched = true;
+				this.form?.fieldBlurred(this);
+			});
 		});
 	}
 
@@ -189,10 +192,6 @@ export class FieldState implements FormField {
 		this.form?.fieldChanged(this);
 	}
 
-	resetValue() {
-		const tracked = this.#tracked;
-		tracked?.reset?.(tracked.initial as never);
-	}
 	resetState() {
 		this.touched = this.dirty = false;
 		this.#found = NONE;
@@ -261,10 +260,9 @@ export class FieldState implements FormField {
 					'data-invalid': () => (field.invalid ? 'true' : undefined)
 				});
 			},
-			track(getValue, reset, submit = false) {
-				const initial = untrack(getValue);
-				untrack(() => (field.#tracked = { value: getValue, initial, reset, submit }));
-				let last = JSON.stringify(initial);
+			track(getValue, submit = false) {
+				untrack(() => (field.#tracked = { value: getValue, submit }));
+				let last = JSON.stringify(untrack(getValue));
 				$effect(() => {
 					const next = JSON.stringify(getValue());
 					if (next === last) return;

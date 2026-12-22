@@ -96,7 +96,7 @@
 <ButtonRoot
 	bind:element={buttonRef}
 	{disabled}
-	focusableWhenDisabled
+	focusableWhenDisabled={!ctx.disabled}
 	aria-label={ariaLabelExternal ?? defaultLabel}
 	data-transfer-move={scope}
 	data-direction={to === 'target' ? 'to-target' : 'to-source'}

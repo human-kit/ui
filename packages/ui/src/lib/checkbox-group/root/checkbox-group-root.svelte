@@ -3,6 +3,7 @@
 	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import type { CheckboxGroupContext } from './context.svelte.js';
 
 	// The props that the group renders or handles itself; the others go to the element as they
@@ -49,6 +50,7 @@
 			if (!this.#connected) element?.removeAttribute('aria-labelledby');
 			this.#connected = true;
 			super.connect(element);
+			if (element) onFormReset(element, this.group.reset);
 			writeBindable(this.props, 'element', element);
 		}
 
@@ -141,13 +143,7 @@
 	);
 
 	writeBindable(ownProps, 'context', checkboxGroup);
-	field?.track(
-		() => [...checkboxGroup.selectedValues],
-		(initial) => {
-			checkboxGroup.setSelectedValues(initial);
-			writeBindable(ownProps, 'value', initial);
-		}
-	);
+	field?.track(() => [...checkboxGroup.selectedValues]);
 
 	// Marks the window in which a checkbox disappearing is a real change rather than the group
 	// itself coming or going. `$effect.pre` because Svelte destroys an effect's children

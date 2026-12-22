@@ -6,6 +6,7 @@
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
 	import { takeField } from '../primitives/field-context.js';
+	import { onFormReset } from '../primitives/form-reset.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
@@ -21,6 +22,8 @@
 		invalid?: boolean;
 		required?: boolean | null;
 		value?: TextAreaValue;
+		/** The value at the start, for when you give no `value`. A form reset goes back to it. */
+		defaultValue?: TextAreaValue;
 		element?: HTMLTextAreaElement | null;
 		autoResize?: boolean;
 		minRows?: number;
@@ -65,6 +68,7 @@
 		'aria-invalid': ariaInvalidProp,
 		autofocus = false,
 		value = $bindable<TextAreaValue>(),
+		defaultValue,
 		element = $bindable(),
 		autoResize = false,
 		minRows,
@@ -86,6 +90,8 @@
 	const attributes = field?.rest(restProps) ?? restProps;
 	const disabled = $derived(disabledProp || field?.disabled);
 	const required = $derived(requiredProp || field?.required);
+	const initialValue = untrack(() => value ?? defaultValue);
+	if (initialValue !== untrack(() => value)) value = initialValue;
 
 	let textAreaRef: HTMLTextAreaElement | null = $state(null);
 	const typed = new TypedBeforeHydration(() => textAreaRef);
@@ -105,6 +111,7 @@
 
 	$effect(() => {
 		element = textAreaRef;
+		if (textAreaRef) onFormReset(textAreaRef, () => (value = initialValue));
 		return () => {
 			element = null;
 		};

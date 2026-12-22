@@ -369,9 +369,6 @@ describe('ColorPicker', () => {
 		expect(hidden().value).toBe('#00ff00');
 
 		byTestId<HTMLButtonElement>('reset').click();
-		await new Promise((resolve) => queueMicrotask(() => resolve(null)));
-		await tick();
-
-		expect(hidden().value).toBe('#ff0000');
+		await expect.poll(() => hidden().value).toBe('#ff0000');
 	});
 });

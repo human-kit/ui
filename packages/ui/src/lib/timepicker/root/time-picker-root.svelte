@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getDateTimeFormat } from '../../internal/intl-cache.js';
 	import type { TimePickerOpenChangeDetails, TimePickerOpenChangeReason } from './context.js';
 	import { setTimePickerContext, type TimePickerContext } from './context.js';
@@ -447,14 +448,12 @@
 	};
 
 	setTimePickerContext(context);
-	field?.track(
-		() => timeSelection.value,
-		(initial) => timeSelection.setValue(initial)
-	);
+	field?.track(() => timeSelection.value);
 </script>
 
 <div
 	bind:this={rootRef}
+	use:onFormReset={timeSelection.reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}
