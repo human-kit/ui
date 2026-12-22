@@ -32,11 +32,14 @@ const FOCUSABLE_SELECTOR = [
  * the nested layer had marked `inert` — would preventDefault and try to focus
  * its own unfocusable content, leaving Tab dead inside the nested overlay.
  */
-const activeTraps: HTMLElement[] = [];
+const activeTraps: Trap[] = [];
 
-function isTopmostTrap(node: HTMLElement): boolean {
-	return activeTraps.length > 0 && activeTraps[activeTraps.length - 1] === node;
-}
+type Trap = {
+	/** The element that had the focus at the activation, and gets it back. */
+	previous: HTMLElement | null;
+	/** The trap below, which `previous` is in. */
+	parent: Trap | undefined;
+};
 
 export type FocusTrapOptions = {
 	enabled?: boolean;
@@ -114,7 +117,8 @@ function isFocusInsideOrLost(container: HTMLElement): boolean {
  * ```
  */
 export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions = true) {
-	let previousActiveElement: HTMLElement | null = null;
+	const trap: Trap = { previous: null, parent: undefined };
+	const isTopmost = () => activeTraps.at(-1) === trap;
 	let enabled = resolveEnabled(options);
 	let restoreFocus = resolveRestoreFocus(options);
 	let initialFocus = typeof options === 'boolean' ? undefined : options.initialFocus;
@@ -124,7 +128,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		if (event.key !== 'Tab') return;
 		// Only the topmost active trap arbitrates Tab; ancestor traps under a
 		// nested overlay must not intercept it.
-		if (!isTopmostTrap(node)) return;
+		if (!isTopmost()) return;
 		// A surface that stays reachable behind the modal, such as a toast viewport, manages its
 		// own Tab while the focus is in it, and sends the focus back on its own.
 		if (document.activeElement?.closest(`[${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`)) return;
@@ -160,8 +164,9 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	}
 
 	function activate() {
-		previousActiveElement = document.activeElement as HTMLElement;
-		activeTraps.push(node);
+		trap.previous = document.activeElement as HTMLElement;
+		trap.parent = activeTraps.at(-1);
+		activeTraps.push(trap);
 
 		if (!node.hasAttribute('tabindex')) {
 			node.setAttribute('tabindex', '-1');
@@ -171,7 +176,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			pendingInitialFocusFrame = undefined;
 			// A trap stacked above us activated (or we deactivated) before this
 			// frame — applying initial focus now would steal it from that layer.
-			if (!isTopmostTrap(node)) return;
+			if (!isTopmost()) return;
 			// A part in the panel already placed the focus, as a menu in a drawer does when it
 			// opens. Moving it again would fight that part. An explicit `initialFocus` still wins.
 			const active = document.activeElement;
@@ -197,7 +202,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	}
 
 	function deactivate() {
-		const index = activeTraps.lastIndexOf(node);
+		const index = activeTraps.lastIndexOf(trap);
 		if (index !== -1) {
 			activeTraps.splice(index, 1);
 		}
@@ -209,27 +214,24 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 
 		document.removeEventListener('keydown', handleKeydown, true);
 
-		// Restore only as a fallback: if something else (e.g. the overlay's own
-		// close handler focusing its trigger) already moved focus outside the
-		// trapped subtree, restoring here would stomp that deliberate move.
-		const focusStillInside = isFocusInsideOrLost(node);
-		if (
-			restoreFocus &&
-			focusStillInside &&
-			previousActiveElement &&
-			previousActiveElement.isConnected
-		) {
-			const target = previousActiveElement;
-			target.focus();
-			// A modal marks the page `inert` until its own cleanup runs, which can come after this
-			// one in the same update, and `focus()` on an inert element does nothing. The retry
-			// costs nothing when the first attempt worked.
-			if (document.activeElement !== target) {
-				queueMicrotask(() => {
-					if (target.isConnected && isFocusInsideOrLost(node)) target.focus();
-				});
-			}
-		}
+		// A modal marks the page `inert` until its own cleanup runs, which can come after this one in
+		// the same update, and `focus()` on an inert element does nothing. The retry costs nothing
+		// when the first attempt worked.
+		if (restoreFocus && !returnFocus()) queueMicrotask(returnFocus);
+	}
+
+	/** Gives the focus back. Returns whether there is nothing more to do. */
+	function returnFocus(): boolean {
+		// Only as a fallback: if something else (e.g. the overlay's own close handler focusing its
+		// trigger) already moved focus outside the trapped subtree, restoring here would stomp that
+		// deliberate move.
+		if (!isFocusInsideOrLost(node)) return true;
+		// One action can close a dialog and the one below it. The element to return to then goes away
+		// with the lower one, and the focus goes to where that one would return it.
+		let { previous, parent } = trap;
+		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
+		if (previous?.isConnected) previous.focus();
+		return document.activeElement === previous;
 	}
 
 	if (enabled) {

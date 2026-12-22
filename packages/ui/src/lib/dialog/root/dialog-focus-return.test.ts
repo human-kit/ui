@@ -3,6 +3,7 @@ import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DialogFocusReturnTest from './dialog-focus-return-test.svelte';
+import DialogNestedReturnTest from './dialog-nested-return-test.svelte';
 
 const dialog = () => document.querySelector('[role="dialog"]');
 
@@ -72,5 +73,45 @@ describe('Dialog focus return', () => {
 
 		await expect.poll(dialog).toBeNull();
 		await expect.poll(() => document.activeElement).toBe(trigger);
+	});
+
+	describe('over a dialog', () => {
+		async function openBoth(props: Record<string, unknown>) {
+			const screen = render(DialogNestedReturnTest, props);
+			const trigger = screen.getByRole('button', { name: 'Edit' });
+			const element = trigger.element() as HTMLElement;
+			await trigger.click();
+			const inner = screen.getByRole('button', { name: 'Delete' });
+			await expect.poll(() => document.activeElement).toBe(inner.element());
+			await inner.click();
+			const confirm = screen.getByRole('button', { name: 'Confirm' });
+			await expect.poll(() => document.activeElement).toBe(confirm.element());
+			return { element, confirm };
+		}
+
+		it.each([
+			['inner-first', false],
+			['outer-first', false],
+			['outer', false],
+			['outer-then-inner', false],
+			['inner-first', true],
+			['outer-first', true],
+			['outer', true]
+		])('returns the focus to the outer trigger (closes: %s, slow: %s)', async (closes, slow) => {
+			document.body.classList.toggle('slow', slow);
+			const { element, confirm } = await openBoth({ closes });
+			await confirm.click();
+			await expect.poll(dialog).toBeNull();
+			await expect.poll(() => document.activeElement).toBe(element);
+			document.body.classList.remove('slow');
+		});
+
+		it('returns the focus one dialog at a time on Escape', async () => {
+			const { element } = await openBoth({});
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => document.activeElement?.textContent).toBe('Delete');
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => document.activeElement).toBe(element);
+		});
 	});
 });
