@@ -336,10 +336,44 @@ describe('Slider', () => {
 			expect(changes).toEqual([]);
 			expect(thumb.getAttribute('data-dragging')).toBe('true');
 
-			await pointer(thumb, 'pointermove', at(track, 0.6));
-			expect(input().value).toBe('60');
-			await pointer(thumb, 'pointerup', at(track, 0.6));
-			expect(changes).toEqual([60]);
+			// The press was 7 px right of the center. The thumb keeps that distance to the pointer, thus
+			// 80 px of travel (40 units on this track) end at 65 and not at the pointer's own 68.5.
+			await pointer(thumb, 'pointermove', {
+				clientX: thumbRect.left + thumbRect.width - 1 + 80,
+				clientY: thumbRect.top + thumbRect.height / 2
+			});
+			expect(input().value).toBe('65');
+			await pointer(thumb, 'pointerup', at(track, 0.65));
+			expect(changes).toEqual([65]);
+		});
+
+		it('does not move the thumb by the distance between its center and the finger', async () => {
+			const changes: SliderValue[] = [];
+			render(SliderTest, { defaultValue: 50, onChange: (value) => changes.push(value) });
+			const thumb = byTestId('thumb-0');
+			const rect = thumb.getBoundingClientRect();
+			const y = rect.top + rect.height / 2;
+
+			// A finger takes the thumb at its edge. A move of 2 px (1 unit) is a change of 1 unit.
+			await pointer(thumb, 'pointerdown', { clientX: rect.right - 1, clientY: y });
+			await pointer(thumb, 'pointermove', { clientX: rect.right - 1 + 2, clientY: y });
+			expect(input().value).toBe('51');
+			await pointer(thumb, 'pointermove', { clientX: rect.right - 1 - 6, clientY: y });
+			expect(input().value).toBe('47');
+			await pointer(thumb, 'pointerup', { clientX: rect.right - 1 - 6, clientY: y });
+			expect(changes).toEqual([51, 47]);
+		});
+
+		it('keeps the distance of the press on a vertical thumb too', async () => {
+			render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+			const thumb = byTestId('thumb-0');
+			const rect = thumb.getBoundingClientRect();
+			const x = rect.left + rect.width / 2;
+
+			await pointer(thumb, 'pointerdown', { clientX: x, clientY: rect.top + 1 });
+			await pointer(thumb, 'pointermove', { clientX: x, clientY: rect.top + 1 - 10 });
+			expect(input().value).toBe('55');
+			await pointer(thumb, 'pointerup', { clientX: x, clientY: rect.top + 1 - 10 });
 		});
 
 		it('ignores a press with a button that is not the main one', async () => {
