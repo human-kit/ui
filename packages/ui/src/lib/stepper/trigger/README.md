@@ -13,4 +13,4 @@ Description: The button that goes to its step. It is disabled while the user can
 | `class`    | `string`                    | `undefined` | The CSS class names of the button.                        |
 | `element`  | `HTMLButtonElement \| null` | `null`      | A bindable reference to the button.                       |
 
-Data attributes: `data-stepper-trigger`, `data-state`, `data-error`, and those of `Button.Root`, such as `data-hovered`, `data-pressed`, `data-focus-visible` and `data-disabled`.
+Data attributes: `data-stepper-trigger`, `data-state`, `data-invalid`, and those of `Button.Root`, such as `data-hovered`, `data-pressed`, `data-focus-visible` and `data-disabled`.

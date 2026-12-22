@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLLiAttributes } from 'svelte/elements';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
+	import { visuallyHiddenStyle } from '../../primitives/visually-hidden.js';
 	import {
 		StepperStep,
 		setStepperStep,
@@ -25,8 +26,8 @@
 		 * the step. It can be async: the stepper is then pending.
 		 */
 		validate?: StepperValidate;
-		/** The parts of the step. The snippet gets `{ index, state, hasError }`. */
-		children?: Snippet<[{ index: number; state: StepperStepState; hasError: boolean }]>;
+		/** The parts of the step. The snippet gets `{ index, state, isInvalid }`. */
+		children?: Snippet<[{ index: number; state: StepperStepState; isInvalid: boolean }]>;
 		/** The CSS class names of the element. */
 		class?: string;
 		/** A bindable reference to the element. */
@@ -76,15 +77,20 @@
 <li
 	{...restProps}
 	bind:this={() => element, (node) => (step.element = element = node)}
+	aria-current={step.isCurrent && !step.hasTrigger ? 'step' : undefined}
 	class={className}
 	data-stepper-item="true"
 	data-orientation={ctx.options.orientation}
 	data-state={step.state}
 	data-completed={step.isCompleted || undefined}
-	data-error={step.hasError || undefined}
+	data-invalid={step.isInvalid || undefined}
 	data-optional={optional || undefined}
 	data-disabled={disabled || ctx.options.disabled || undefined}
 	data-pending={step.isPending || undefined}
 >
-	{@render children?.({ index: step.index, state: step.state, hasError: step.hasError })}
+	{@render children?.({ index: step.index, state: step.state, isInvalid: step.isInvalid })}
+	<!-- With no trigger to describe, the text is in the step. -->
+	{#if !step.hasTrigger && step.status}
+		<span style={visuallyHiddenStyle}>{step.status}</span>
+	{/if}
 </li>

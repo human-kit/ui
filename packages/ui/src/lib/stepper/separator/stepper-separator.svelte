@@ -22,7 +22,7 @@
 	class={className}
 	data-stepper-separator="true"
 	data-orientation={options.orientation}
-	data-state={step.isPast ? 'completed' : 'upcoming'}
+	data-state={step.isPast || step.isFinished ? 'completed' : 'upcoming'}
 >
 	{@render children?.()}
 </span>

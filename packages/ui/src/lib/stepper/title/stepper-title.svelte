@@ -15,10 +15,7 @@
 
 	const step = useStepperStep('Stepper.Title');
 	registerAtSetup(
-		() => {
-			step.hasTitle = true;
-			return () => (step.hasTitle = false);
-		},
+		() => step.mark('hasTitle'),
 		() => null
 	);
 </script>

@@ -62,10 +62,16 @@ The snippet of `Stepper.Root` gets the message in `error`. For an error that com
 
 By default, the user must complete each step before the next one. The triggers go only to the steps that the user can open. With `linear={false}`, the triggers go to each step at once, and only `Stepper.Next` checks a step.
 
-- `optional`: the user can go past the step. `skip` of the snippet does that with no check.
+- `optional`: the user can go past the step. `skip` of the snippet does that with no check. In the last step, `skip` completes the step.
 - `disabled`: the user cannot open the step, and `Stepper.Next` goes past it.
 
 A step can come, go or move at any time. If the current step goes away, the step that takes its place opens.
+
+## The end
+
+`Stepper.Next` in the last step completes it and calls `onComplete`. Then each step has `data-state="completed"`, the root has `data-complete`, and `isComplete` of the snippet is true. The last step stays the current value. Thus its panel stays on the page while the form waits for its answer.
+
+To start in that state, give the last step as `value` and all of the steps in `completed`. If no step has the `value`, no step is current and no panel shows.
 
 ## Vertical
 
@@ -89,10 +95,11 @@ Use `bind:value` for the current step and `bind:completed` for the completed ste
 
 ## Styles
 
-- `Stepper.Item`, `Stepper.Trigger` and `Stepper.Indicator` show `data-state`: `upcoming`, `current` or `completed`. They also show `data-error`.
+- `Stepper.Item`, `Stepper.Trigger` and `Stepper.Indicator` show `data-state`: `upcoming`, `current` or `completed`. They also show `data-invalid`, as `Stepper.Content` does.
 - `Stepper.Item` shows `data-completed`, `data-optional`, `data-disabled` and `data-pending`.
 - `Stepper.Separator` shows `data-state="completed"` when the user is after its step.
-- `Stepper.Content` shows `data-direction`, `next` or `previous`, for an animation.
+- `Stepper.Content` shows `data-entering` while it comes in and `data-exiting` while it goes out. `data-direction` is `next` or `previous`. The panel that goes out stays visible until its CSS transition or animation ends. Thus, for an exit, put the two panels in the same place, such as one grid cell.
+- The server HTML has the final state of each step, `--stepper-progress` and the number of steps. You do not have to give that number.
 - `--stepper-progress` on the root is the part of the steps that is complete, as a percentage.
 
 ## Keyboard
@@ -108,6 +115,26 @@ Use `bind:value` for the current step and `bind:completed` for the completed ste
 - The description of a trigger tells if its step is completed, optional or has an error. The color is not the only sign.
 - After `Stepper.Next` or `Stepper.Previous`, the focus goes to the new panel. Set `focusTarget="field"` for its first field.
 - The component announces the new step, for example `Step 2 of 3`, and the message of `validate`.
+
+- Without a `Stepper.Trigger`, the item has the `aria-current="step"` and the text of the state.
+
+### Texts
+
+The texts are in the language of `LocaleProvider`. Use `getText` for different ones, or for a different language. It gets `{ key, value, index, count }`. Return a string to use it, `null` for no text, and `undefined` for the default text.
+
+```svelte
+<Stepper.Root
+	getText={({ key, index, count }) =>
+		key === 'step' ? `Question ${index + 1} of ${count}` : undefined}
+>
+	…
+</Stepper.Root>
+```
+
+- `completed`, `invalid` and `optional`: the state of a step.
+- `step`: the announcement after a move.
+- `all-completed`: the announcement at the end.
+- `failed`: the message when `validate` returns `false`.
 
 ## API reference
 

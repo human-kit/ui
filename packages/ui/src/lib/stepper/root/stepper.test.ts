@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
 import { panelOf, statesOf, textOf, triggersOf } from '../../test-utils/stepper.js';
-import type { StepperChangeDetails, StepperValue } from './context.svelte.js';
+import type { StepperChangeDetails, StepperTextDetails, StepperValue } from './context.svelte.js';
 import Orphan from './stepper-orphan-test.svelte';
 import Fixture, { type TestStep } from './stepper-test.svelte';
 
@@ -106,6 +106,60 @@ describe('Stepper.Root', () => {
 		expect(container.querySelector('[data-stepper-root]')!.getAttribute('data-complete')).toBe(
 			'true'
 		);
+		// Nothing is left to do, and the panel stays for the answer of the form.
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+		expect(panelOf(container)).toBe('Review');
+		await back().click();
+		expect(statesOf(container)).toEqual(['completed', 'current', 'completed']);
+		await next().click();
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+	});
+
+	it('can start with all of the steps completed', () => {
+		const { container } = render(Fixture, {
+			props: { value: 'review', completed: ['account', 'plan', 'review'] }
+		});
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+		expect(textOf(container, 'state')).toBe('3/3 100% lastcomplete');
+	});
+
+	it('completes an optional last step that the user skips', async () => {
+		const onComplete = vi.fn();
+		const steps = [STEPS[0], { ...STEPS[1], optional: true }];
+		const { container } = render(Fixture, {
+			props: { steps, root: { defaultValue: 'plan', onComplete } }
+		});
+		expect(statesOf(container)).toEqual(['completed', 'current']);
+		await page.getByRole('button', { name: 'Skip' }).click();
+		expect(onComplete).toHaveBeenCalledOnce();
+		expect(statesOf(container)).toEqual(['completed', 'completed']);
+	});
+
+	it('has no current step for a value that no step has', () => {
+		const { container } = render(Fixture, { props: { value: 'other' } });
+		expect(statesOf(container)).toEqual(['upcoming', 'upcoming', 'upcoming']);
+		expect(textOf(container, 'state')).toContain('0/3 0%');
+	});
+
+	it('uses the texts of `getText`', async () => {
+		const getText = vi.fn(({ key, index, count }: StepperTextDetails) =>
+			key === 'completed'
+				? 'Done'
+				: key === 'step'
+					? `${index + 1} out of ${count}`
+					: key === 'optional'
+						? null
+						: undefined
+		);
+		const steps = [STEPS[0], STEPS[1], { ...STEPS[2], optional: true }];
+		const { container } = render(Fixture, { props: { steps, root: { getText } } });
+		expect(triggersOf(container)[2].hasAttribute('aria-describedby')).toBe(false);
+		await next().click();
+		await expect
+			.element(page.getByRole('button', { name: 'Account' }))
+			.toHaveAccessibleDescription('Done');
+		await expect.element(page.getByRole('status')).toHaveTextContent('2 out of 3');
+		expect(getText).toHaveBeenCalledWith({ key: 'step', value: 'plan', index: 1, count: 3 });
 	});
 
 	it('gives the progress to CSS', async () => {
@@ -185,7 +239,7 @@ describe('Stepper.Root', () => {
 			await next().click();
 			expect(panelOf(container)).toBe('Account');
 			expect(textOf(container, 'error')).toBe('Use a work email');
-			expect(container.querySelector('[data-stepper-item]')!.getAttribute('data-error')).toBe(
+			expect(container.querySelector('[data-stepper-item]')!.getAttribute('data-invalid')).toBe(
 				'true'
 			);
 			await expect.element(page.getByRole('status')).toHaveTextContent('Use a work email');
@@ -195,7 +249,7 @@ describe('Stepper.Root', () => {
 			answer = true;
 			await next().click();
 			expect(panelOf(container)).toBe('Plan');
-			expect(container.querySelector('[data-error]')).toBeNull();
+			expect(container.querySelector('[data-invalid]')).toBeNull();
 		});
 
 		it('is pending while an async check has no answer', async () => {
@@ -319,7 +373,7 @@ describe('Stepper.Root', () => {
 		it('goes to the new panel after a button, and stays on a trigger', async () => {
 			const { container } = render(Fixture, { props: {} });
 			await next().click();
-			const panel = container.querySelector('[data-stepper-content]:not([hidden])');
+			const panel = container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
 			await expect.poll(() => document.activeElement).toBe(panel);
 			await userEvent.click(triggersOf(container)[0]);
 			await tick();

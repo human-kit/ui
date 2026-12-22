@@ -83,6 +83,13 @@
 					"description": "Where the focus goes after `Stepper.Next` or `Stepper.Previous`: the panel, its first field,\nor no change."
 				},
 				{
+					"name": "getText",
+					"type": "(details: StepperTextDetails) => string | null | undefined",
+					"required": false,
+					"default": null,
+					"description": "Makes a text of the stepper for a screen reader, and the message of a check that returns\n`false`. Return a string to use it, and null or an empty string for no text. Return undefined\nfor the default text, which is in the language of the page."
+				},
+				{
 					"name": "disabled",
 					"type": "boolean",
 					"required": false,
@@ -205,10 +212,10 @@
 				},
 				{
 					"name": "children",
-					"type": "Snippet<[{ index: number; state: StepperStepState; hasError: boolean }]>",
+					"type": "Snippet<[{ index: number; state: StepperStepState; isInvalid: boolean }]>",
 					"required": false,
 					"default": null,
-					"description": "The parts of the step. The snippet gets `{ index, state, hasError }`."
+					"description": "The parts of the step. The snippet gets `{ index, state, isInvalid }`."
 				},
 				{
 					"name": "class",
@@ -235,7 +242,7 @@
 					"description": "Present when it is disabled."
 				},
 				{
-					"name": "data-error",
+					"name": "data-invalid",
 					"description": "Present when the check of the step failed, or with `invalid`."
 				},
 				{
@@ -295,7 +302,7 @@
 			],
 			"dataAttributes": [
 				{
-					"name": "data-error",
+					"name": "data-invalid",
 					"description": "Present when the check of the step failed, or with `invalid`."
 				},
 				{
@@ -314,10 +321,10 @@
 			"props": [
 				{
 					"name": "children",
-					"type": "Snippet<[{ index: number; state: StepperStepState; hasError: boolean }]>",
+					"type": "Snippet<[{ index: number; state: StepperStepState; isInvalid: boolean }]>",
 					"required": false,
 					"default": null,
-					"description": "The content. The default is the number of the step, a check for a completed step, or an\nexclamation mark for an error. The snippet gets `{ index, state, hasError }`."
+					"description": "The content. The default is the number of the step, a check for a completed step, or an\nexclamation mark for an error. The snippet gets `{ index, state, isInvalid }`."
 				},
 				{
 					"name": "class",
@@ -329,7 +336,7 @@
 			],
 			"dataAttributes": [
 				{
-					"name": "data-error",
+					"name": "data-invalid",
 					"description": "Present when the check of the step failed, or with `invalid`."
 				},
 				{
@@ -457,7 +464,15 @@
 					"description": "Where the last change went, for an animation: `next` or `previous`."
 				},
 				{
-					"name": "data-error",
+					"name": "data-entering",
+					"description": "Present while the panel comes in. It is not there in the first render."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the panel goes out. The panel stays visible until its motion ends."
+				},
+				{
+					"name": "data-invalid",
 					"description": "Present when the check of the step failed, or with `invalid`."
 				},
 				{

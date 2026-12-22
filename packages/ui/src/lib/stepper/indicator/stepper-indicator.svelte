@@ -6,9 +6,9 @@
 	type StepperIndicatorProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class'> & {
 		/**
 		 * The content. The default is the number of the step, a check for a completed step, or an
-		 * exclamation mark for an error. The snippet gets `{ index, state, hasError }`.
+		 * exclamation mark for an error. The snippet gets `{ index, state, isInvalid }`.
 		 */
-		children?: Snippet<[{ index: number; state: StepperStepState; hasError: boolean }]>;
+		children?: Snippet<[{ index: number; state: StepperStepState; isInvalid: boolean }]>;
 		/** The CSS class names of the element. */
 		class?: string;
 	};
@@ -28,12 +28,12 @@
 	class={className}
 	data-stepper-indicator="true"
 	data-state={step.state}
-	data-error={step.hasError || undefined}
+	data-invalid={step.isInvalid || undefined}
 	data-pending={step.isPending || undefined}
 >
 	{#if children}
-		{@render children({ index: step.index, state: step.state, hasError: step.hasError })}
-	{:else if step.hasError}
+		{@render children({ index: step.index, state: step.state, isInvalid: step.isInvalid })}
+	{:else if step.isInvalid}
 		!
 	{:else if step.state === 'completed'}
 		<svg

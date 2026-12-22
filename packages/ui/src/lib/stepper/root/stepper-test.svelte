@@ -31,6 +31,8 @@
 		completed = $bindable(),
 		inForm = false,
 		forceMount = false,
+		display = false,
+		panelClass,
 		dir = 'ltr',
 		onsubmit
 	}: {
@@ -40,6 +42,9 @@
 		completed?: StepperValue[];
 		inForm?: boolean;
 		forceMount?: boolean;
+		/** Renders the list with no triggers. */
+		display?: boolean;
+		panelClass?: string;
 		dir?: 'ltr' | 'rtl';
 		onsubmit?: (event: SubmitEvent) => void;
 	} = $props();
@@ -51,17 +56,21 @@
 			<Stepper.List>
 				{#each steps as { value, title, description, field: _field, ...step } (value)}
 					<Stepper.Item {value} {...step}>
-						<Stepper.Trigger>
-							<Stepper.Indicator />
+						{#if display}
 							<Stepper.Title>{title ?? value}</Stepper.Title>
-							{#if description}<Stepper.Description>{description}</Stepper.Description>{/if}
-						</Stepper.Trigger>
+						{:else}
+							<Stepper.Trigger>
+								<Stepper.Indicator />
+								<Stepper.Title>{title ?? value}</Stepper.Title>
+								{#if description}<Stepper.Description>{description}</Stepper.Description>{/if}
+							</Stepper.Trigger>
+						{/if}
 						<Stepper.Separator />
 					</Stepper.Item>
 				{/each}
 			</Stepper.List>
 			{#each steps as { value, title, field } (value)}
-				<Stepper.Content {value} {forceMount}>
+				<Stepper.Content {value} {forceMount} class={panelClass}>
 					Panel {title ?? value}
 					{#if field}<input
 							name={String(value)}
@@ -97,3 +106,14 @@
 		{@render stepper()}
 	{/if}
 </div>
+
+<style>
+	:global(.moving-panel:is([data-entering], [data-exiting])) {
+		animation: moving-panel 150ms;
+	}
+	@keyframes -global-moving-panel {
+		from {
+			opacity: 0.5;
+		}
+	}
+</style>

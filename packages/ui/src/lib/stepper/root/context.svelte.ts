@@ -2,6 +2,9 @@ import { getContext, setContext, tick } from 'svelte';
 import {
 	STEPPER_ALL_COMPLETED,
 	STEPPER_CHECK,
+	STEPPER_COMPLETED,
+	STEPPER_ERROR,
+	STEPPER_OPTIONAL,
 	STEPPER_STEP,
 	localize
 } from '../../internal/localized-strings.js';
@@ -40,12 +43,40 @@ export type StepperValidate = (options: {
 	signal: AbortSignal;
 }) => StepperValidation | Promise<StepperValidation>;
 
+/**
+ * The texts of the stepper. A screen reader reads `completed`, `invalid` and `optional` with a step.
+ * It says `step` after a move and `all-completed` at the end. `failed` is the message of a check that
+ * returns `false`.
+ */
+export type StepperTextKey =
+	'completed' | 'invalid' | 'optional' | 'step' | 'all-completed' | 'failed';
+
+export type StepperTextDetails = {
+	/** Which text it is. */
+	key: StepperTextKey;
+	/** The value of the step. */
+	value: StepperValue;
+	/** The position of the step, from 0. */
+	index: number;
+	/** The number of steps. */
+	count: number;
+};
+
+const TEXTS = {
+	completed: STEPPER_COMPLETED,
+	invalid: STEPPER_ERROR,
+	optional: STEPPER_OPTIONAL,
+	step: STEPPER_STEP,
+	'all-completed': STEPPER_ALL_COMPLETED,
+	failed: STEPPER_CHECK
+};
+
 export type StepperHelpers = {
 	/** Checks the current step and goes to the next one, or completes the last one. */
 	next: () => Promise<boolean>;
 	/** Goes to the step before, with no check. */
 	previous: () => Promise<boolean>;
-	/** Goes past an optional step with no check. */
+	/** Goes past an optional step with no check. The last step is then completed. */
 	skip: () => Promise<boolean>;
 	/** Goes to a step, with the same rules as its trigger. */
 	goTo: (value: StepperValue) => Promise<boolean>;
@@ -82,6 +113,7 @@ type RootOptions = {
 	setCompleted: (completed: StepperValue[]) => void;
 	onChange: (value: StepperValue, details: StepperChangeDetails) => void;
 	onComplete: () => void;
+	readonly getText: ((details: StepperTextDetails) => string | null | undefined) | undefined;
 };
 
 type StepOptions = {
@@ -102,10 +134,17 @@ export class StepperStep {
 	error = $state.raw<string | null>(null);
 	hasTitle = $state(false);
 	hasDescription = $state(false);
+	hasTrigger = $state(false);
 
 	constructor(root: StepperContext, options: StepOptions) {
 		this.#root = root;
 		this.#options = options;
+	}
+
+	/** Tells that the step has a part, until the part goes away. */
+	mark(part: 'hasTitle' | 'hasDescription' | 'hasTrigger') {
+		this[part] = true;
+		return () => (this[part] = false);
 	}
 
 	get value() {
@@ -132,7 +171,7 @@ export class StepperStep {
 	get isPending() {
 		return this.#root.pending === this;
 	}
-	get hasError() {
+	get isInvalid() {
 		return this.#options.invalid || this.error !== null;
 	}
 	get isPast() {
@@ -143,8 +182,24 @@ export class StepperStep {
 		const { completed, linear } = this.#root.options;
 		return completed.includes(this.value) || (linear && this.isPast && !this.optional);
 	}
+	/** The user is in the last step, and all of the steps are complete. */
+	get isFinished() {
+		return this.isCurrent && this.isCompleted && this.#root.isComplete && !this.#root.nextStep;
+	}
 	get state(): StepperStepState {
-		return this.isCurrent ? 'current' : this.isCompleted ? 'completed' : 'upcoming';
+		if (this.isCurrent && !this.isFinished) return 'current';
+		return this.isCompleted ? 'completed' : 'upcoming';
+	}
+	/** What the colors and the icon tell, for a screen reader. */
+	get status(): string {
+		const key = this.isInvalid
+			? 'invalid'
+			: this.isCompleted
+				? 'completed'
+				: this.optional
+					? 'optional'
+					: null;
+		return key ? this.#root.text(key, this) : '';
 	}
 	/** Whether its trigger can go to the step. */
 	get isReachable(): boolean {
@@ -165,7 +220,10 @@ export class StepperContext {
 	pending = $state.raw<StepperStep | null>(null);
 	/** Where the last change went. */
 	direction = $state<'next' | 'previous' | null>(null);
+	#lastValue: StepperValue | null = null;
 	readonly #steps: StepperStep[] = [];
+	/** On the server: the place of the next step that registers in the second render. */
+	#cursor: number | null = null;
 	/** Changes when a step comes, goes or moves after the first render. */
 	#version = $state(0);
 	/**
@@ -206,12 +264,13 @@ export class StepperContext {
 		return this.#allSteps.find((step) => step.isCurrent);
 	}
 	/**
-	 * The steps register in the order of the page. Thus, while the server renders, a current step
-	 * that is not here yet comes after each one that is.
+	 * The steps register in the order of the page. Thus, in the first render, a current step that is
+	 * not here yet comes after each one that is.
 	 */
 	get currentIndex(): number {
 		const index = this.steps.findIndex((step) => step.isCurrent);
-		return index < 0 && !this.#isMounted ? this.#steps.length : index;
+		const isPartial = !this.#isMounted && this.#cursor === null;
+		return index < 0 && isPartial ? this.#steps.length : index;
 	}
 	get nextStep(): StepperStep | undefined {
 		return this.#allSteps.find((step) => step.index > this.currentIndex && !step.isDisabled);
@@ -244,7 +303,38 @@ export class StepperContext {
 		return this.#allSteps.find((step) => step.value === value);
 	}
 
+	/** The server rendered all of the steps, and renders them again. */
+	settle() {
+		if (this.#cursor !== null) this.#steps.length = this.#cursor;
+		this.#cursor = 0;
+	}
+
+	/** Follows the current step, for the direction of the change. */
+	track(value: StepperValue | null) {
+		const last = this.#lastValue;
+		this.#lastValue = value;
+		if (last === null || value === null || last === value) return;
+		const indexOf = (key: StepperValue) => this.stepOf(key)?.index ?? -1;
+		this.direction = indexOf(value) < indexOf(last) ? 'previous' : 'next';
+	}
+
+	text(key: StepperTextKey, step: StepperStep): string {
+		const { value, index } = step;
+		const { count } = this;
+		const text = this.options.getText?.({ key, value, index, count });
+		if (text !== undefined) return text ?? '';
+		return localize(this.options.locale, TEXTS[key], { index: index + 1, count });
+	}
+
 	register(step: StepperStep, value: StepperValue) {
+		if (this.#cursor !== null) {
+			const before = this.#steps[this.#cursor];
+			step.hasTitle = before?.hasTitle;
+			step.hasDescription = before?.hasDescription;
+			step.hasTrigger = before?.hasTrigger;
+			this.#steps[this.#cursor++] = step;
+			return () => {};
+		}
 		this.#steps.push(step);
 		this.#count++;
 		if (this.#isMounted) this.#version++;
@@ -319,7 +409,9 @@ export class StepperContext {
 		if (!step?.optional || this.options.disabled) return Promise.resolve(false);
 		this.#abort();
 		step.error = null;
-		return Promise.resolve(target ? this.#go(target, 'next') : this.#complete() && this.#submit());
+		return Promise.resolve(
+			target ? this.#go(target, 'next') : this.#complete(step) && this.#submit()
+		);
 	};
 
 	goTo = (value: StepperValue, reason: StepperChangeReason = 'api') => {
@@ -335,7 +427,6 @@ export class StepperContext {
 		const start =
 			(this.#start !== undefined && this.stepOf(this.#start)) ||
 			this.#steps.find((step) => !step.isDisabled);
-		this.direction = null;
 		if (start && !start.isCurrent) this.#set(start, 'reset');
 	};
 
@@ -370,16 +461,9 @@ export class StepperContext {
 	#go(target: StepperStep, reason: StepperChangeReason, completed?: StepperStep): boolean {
 		const { root } = this;
 		const active = root?.ownerDocument.activeElement;
-		const from = this.currentIndex;
 		if (!this.#set(target, reason, completed)) return false;
 
-		this.direction = target.index > from ? 'next' : 'previous';
-		this.#announce(
-			localize(this.options.locale, STEPPER_STEP, {
-				index: target.index + 1,
-				count: this.steps.length
-			})
-		);
+		this.#announce(this.text('step', target));
 		// A trigger keeps the focus, because it stays in the page. The buttons of a panel do not.
 		const hasFocus = root?.contains(active ?? null) || active === root?.ownerDocument.body;
 		if (reason !== 'trigger' && hasFocus) void this.#focus(target);
@@ -421,7 +505,7 @@ export class StepperContext {
 	}
 
 	#announce(message: string) {
-		announcePolite(message, this.root?.ownerDocument);
+		if (message) announcePolite(message, this.root?.ownerDocument);
 	}
 
 	/** The native checks of the fields in the panel, and then `validate`. */
@@ -463,7 +547,7 @@ export class StepperContext {
 
 	#settle(step: StepperStep, result: StepperValidation): boolean {
 		if (result !== false && typeof result !== 'string') return true;
-		step.error = result || localize(this.options.locale, STEPPER_CHECK);
+		step.error = result || this.text('failed', step);
 		this.#announce(step.error);
 		return false;
 	}
@@ -478,7 +562,7 @@ export class StepperContext {
 	 * Completes the last step. When a different step is not complete or has a field that is not
 	 * correct, the user goes to that step and the result is false.
 	 */
-	#complete(step?: StepperStep): boolean {
+	#complete(step: StepperStep): boolean {
 		this.#remember(step);
 		let target = this.#missing();
 		if (!target) {
@@ -489,7 +573,7 @@ export class StepperContext {
 			if (!target.isCurrent) this.#go(target, 'next');
 			return false;
 		}
-		this.#announce(localize(this.options.locale, STEPPER_ALL_COMPLETED));
+		this.#announce(this.text('all-completed', step));
 		this.options.onComplete();
 		return true;
 	}

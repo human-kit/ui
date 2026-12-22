@@ -26,9 +26,9 @@
 	onreset={() => (created = false)}
 >
 	<Stepper.Root>
-		<Stepper.List class="flex items-center gap-3">
+		<Stepper.List class="m-0 flex list-none items-center gap-3 p-0">
 			{#each steps as { value, title } (value)}
-				<Stepper.Item {value} class="flex items-center gap-3 not-last:flex-1">
+				<Stepper.Item {value} class="mt-0 flex items-center gap-3 not-last:flex-1">
 					<Stepper.Trigger
 						class="group flex items-center gap-2 text-sm text-neutral-500 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid data-[state=current]:font-medium data-[state=current]:text-neutral-900 dark:text-neutral-400 dark:focus-visible:outline-white dark:data-[state=current]:text-white"
 					>
@@ -75,7 +75,7 @@
 		</div>
 
 		<div class="flex items-center justify-between gap-2">
-			<p class="text-sm text-neutral-500 dark:text-neutral-400" role="status">
+			<p class="mt-0 text-sm text-neutral-500 dark:text-neutral-400" role="status">
 				{created ? 'Workspace created' : ''}
 			</p>
 			<div class="flex gap-2">
@@ -91,7 +91,7 @@
 </form>
 
 <style>
-	:global(.step-panel[data-direction]) {
+	:global(.step-panel[data-entering]) {
 		animation: step-in 180ms cubic-bezier(0.2, 0, 0, 1);
 	}
 	:global(.step-panel[data-direction='next']) {
@@ -113,7 +113,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		:global(.step-panel[data-direction]) {
+		:global(.step-panel[data-entering]) {
 			animation: none;
 		}
 	}

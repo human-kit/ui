@@ -1,7 +1,7 @@
 /** The value of the panel in view, from its text. */
 export function panelOf(container: Element): string | undefined {
 	return container
-		.querySelector('[data-stepper-content]:not([hidden])')
+		.querySelector('[data-stepper-content]:not([hidden], [data-exiting])')
 		?.textContent?.trim()
 		.replace(/^Panel /, '');
 }

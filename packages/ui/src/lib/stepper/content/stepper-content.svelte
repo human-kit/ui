@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { useStepperContext, type StepperValue } from '../root/context.svelte.js';
 
@@ -43,6 +44,13 @@
 	const step = $derived(ctx.stepOf(value));
 	const id = $derived(ctx.idOf(value));
 	const isCurrent = $derived(ctx.current === value);
+	// The panel that goes out stays visible until its CSS motion ends.
+	const presence = createPresence(
+		() => isCurrent,
+		() => element,
+		{ initiallyMounted: untrack(() => isCurrent) }
+	);
+	const isVisible = $derived(isCurrent || presence.isMounted);
 	let wasShown = $state(false);
 
 	$effect.pre(() => {
@@ -67,12 +75,15 @@
 		role="group"
 		aria-labelledby={step?.hasTitle ? `${id}-title` : `${id}-trigger`}
 		{tabindex}
-		hidden={!isCurrent}
+		hidden={!isVisible}
+		inert={presence.isExiting}
 		class={className}
 		data-stepper-content="true"
 		data-state={isCurrent ? 'current' : 'hidden'}
-		data-direction={(isCurrent && ctx.direction) || undefined}
-		data-error={step?.hasError || undefined}
+		data-entering={(presence.isEntering && ctx.direction !== null) || undefined}
+		data-exiting={presence.isExiting || undefined}
+		data-direction={(isVisible && ctx.direction) || undefined}
+		data-invalid={step?.isInvalid || undefined}
 		onkeydown={composeEventHandlers(ctx.handlePanelKeydown, onkeydown ?? undefined)}
 		oninput={composeEventHandlers(clearError, oninput ?? undefined)}
 	>

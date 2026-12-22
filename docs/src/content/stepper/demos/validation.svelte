@@ -18,17 +18,17 @@
 <Stepper.Root class="w-full max-w-sm" focusTarget="field">
 	{#snippet children({ index, count, error, isPending })}
 		<div class="flex items-baseline justify-between text-sm">
-			<Stepper.List class="contents">
+			<Stepper.List class="m-0 list-none p-0">
 				<Stepper.Item
 					value="address"
 					validate={checkAddress}
-					class="not-data-[state=current]:hidden"
+					class="mt-0 not-aria-[current=step]:hidden"
 				>
 					<Stepper.Title class="font-medium text-neutral-900 dark:text-white">
 						Choose an address
 					</Stepper.Title>
 				</Stepper.Item>
-				<Stepper.Item value="profile" class="not-data-[state=current]:hidden">
+				<Stepper.Item value="profile" class="mt-0 not-aria-[current=step]:hidden">
 					<Stepper.Title class="font-medium text-neutral-900 dark:text-white">
 						Your profile
 					</Stepper.Title>
@@ -61,8 +61,8 @@
 				</div>
 				<p
 					id="address-help"
-					class="mt-1.5 text-xs text-neutral-500 data-[error=true]:text-red-600 dark:text-neutral-400 dark:data-[error=true]:text-red-400"
-					data-error={error !== null}
+					class="mt-1.5 text-xs text-neutral-500 data-[invalid=true]:text-red-600 dark:text-neutral-400 dark:data-[invalid=true]:text-red-400"
+					data-invalid={error !== null}
 				>
 					{error ??
 						(isPending ? 'We look for the address…' : 'Try “ada”, and then a different one.')}

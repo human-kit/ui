@@ -29,9 +29,9 @@
 
 <Stepper.Root orientation="vertical" linear={false} class="w-full max-w-sm">
 	{#snippet children({ isComplete, reset })}
-		<Stepper.List>
+		<Stepper.List class="m-0 list-none p-0">
 			{#each steps as { value, title, description, optional, text } (value)}
-				<Stepper.Item {value} {optional} class="relative pb-6 last:pb-0">
+				<Stepper.Item {value} {optional} class="relative mt-0 pb-6 last:pb-0">
 					<Stepper.Trigger
 						class="flex w-full items-start gap-3 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid dark:focus-visible:outline-white"
 					>
@@ -51,7 +51,7 @@
 						class="absolute start-3 top-7 bottom-1 w-px bg-neutral-300 in-[li:last-child]:hidden dark:bg-neutral-700"
 					/>
 					<Stepper.Content {value} class="ps-9 pt-3 text-sm outline-none">
-						<p class="text-neutral-600 dark:text-neutral-300">{text}</p>
+						<p class="mt-0 text-neutral-600 dark:text-neutral-300">{text}</p>
 						<div class="mt-3 flex gap-2">
 							<Stepper.Next
 								class="{button} bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"

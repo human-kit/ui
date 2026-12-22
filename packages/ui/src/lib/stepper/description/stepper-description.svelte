@@ -15,10 +15,7 @@
 
 	const step = useStepperStep('Stepper.Description');
 	registerAtSetup(
-		() => {
-			step.hasDescription = true;
-			return () => (step.hasDescription = false);
-		},
+		() => step.mark('hasDescription'),
 		() => null
 	);
 </script>

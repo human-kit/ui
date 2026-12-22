@@ -10,8 +10,10 @@
 		type StepperFocusTarget,
 		type StepperHelpers,
 		type StepperOrientation,
+		type StepperTextDetails,
 		type StepperValue
 	} from './context.svelte.js';
+	import StepperSettle from './stepper-settle.svelte';
 
 	type StepperRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'id'> & {
 		/** The parts. The snippet gets the state and the functions of the stepper. */
@@ -50,6 +52,12 @@
 		 * @default 'panel'
 		 */
 		focusTarget?: StepperFocusTarget;
+		/**
+		 * Makes a text of the stepper for a screen reader, and the message of a check that returns
+		 * `false`. Return a string to use it, and null or an empty string for no text. Return undefined
+		 * for the default text, which is in the language of the page.
+		 */
+		getText?: (details: StepperTextDetails) => string | null | undefined;
 		/** Disables each trigger and each button. */
 		disabled?: boolean;
 		/** A bindable reference to the root element. */
@@ -75,6 +83,7 @@
 		linear = true,
 		orientation = 'horizontal',
 		focusTarget = 'panel',
+		getText,
 		disabled = false,
 		element = $bindable<HTMLDivElement | null>(null),
 		...restProps
@@ -107,6 +116,9 @@
 		},
 		get focusTarget() {
 			return focusTarget;
+		},
+		get getText() {
+			return getText;
 		},
 		setValue: (next) => (value = next),
 		setCompleted: (next) => (completed = next),
@@ -154,6 +166,12 @@
 		const root = element;
 		if (root) return untrack(() => ctx.mount(root));
 	});
+	$effect(() => {
+		const { current } = ctx;
+		untrack(() => ctx.track(current));
+	});
+
+	let isSettled: true | undefined = $state();
 </script>
 
 <div
@@ -169,4 +187,5 @@
 	data-complete={ctx.isComplete || undefined}
 >
 	{@render children?.(helpers)}
+	<StepperSettle bind:isSettled />
 </div>

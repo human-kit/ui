@@ -42,6 +42,8 @@ export type {
 	StepperHelpers,
 	StepperOrientation,
 	StepperStepState,
+	StepperTextDetails,
+	StepperTextKey,
 	StepperValidate,
 	StepperValidation,
 	StepperValue
