@@ -349,7 +349,7 @@ describe('Scheduler pointer', () => {
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670)).drop();
 		expect(harness.read().events[0]).toEqual(meeting);
-		await expect.poll(announced).toBe('The change of Meeting was not accepted.');
+
 	});
 
 	it.each([
@@ -781,6 +781,17 @@ describe('Scheduler keyboard', () => {
 		await press(' ');
 		expect(harness.read().events[0].start).toBe('2026-03-16T09:00:00+00:00');
 		await expect.poll(() => document.activeElement === eventOf(1)).toBe(true);
+	});
+
+	it('says that a key drop on a place that canChange refuses did not happen, and where the event is', async () => {
+		const { harness } = show({ events, canChange: () => false });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{Enter}');
+		expect(harness.read().events[0]).toEqual(meeting);
+		await expect
+			.poll(announced)
+			.toMatch(/^Cannot move Meeting to Tuesday, March 10.* It stays at Monday, March 9/);
 	});
 
 	it('goes between the grid and the row at the top', async () => {

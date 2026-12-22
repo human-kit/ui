@@ -31,7 +31,13 @@ import { Dropped } from '../../internal/timeline/dropped.svelte.js';
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
 import { startPointerDrag, type DragPoint } from '../../internal/timeline/pointer-drag.js';
-import { MOVED, NOT_AVAILABLE, NO_TITLE, REFUSED } from '../../internal/timeline/strings.js';
+import {
+	CANNOT_MOVE,
+	MOVED,
+	NOT_AVAILABLE,
+	NO_TITLE,
+	REFUSED
+} from '../../internal/timeline/strings.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
 import type {
 	SchedulerChange,
@@ -463,13 +469,15 @@ export class SchedulerState {
 		if (!draft || !this.timeZone) return;
 		const { source, entry } = draft;
 		const time = this.placeText(entry);
-		if (!draft.valid) return this.announce(this.text(NOT_AVAILABLE, { time }));
-		const change = this.#changeOf(draft);
 		if (!source) {
-			this.props.onCreate?.(change);
+			if (!draft.valid) return this.announce(this.text(NOT_AVAILABLE, { time }));
+			this.props.onCreate?.(this.#changeOf(draft));
 			return;
 		}
 		const item = this.titleOf(source);
+		const from = this.placeText(source);
+		if (!draft.valid) return this.announce(this.text(CANNOT_MOVE, { item, time, from }));
+		const change = this.#changeOf(draft);
 		const { id } = source.event!;
 		if (!isSamePlace(source, entry)) {
 			const answer = this.pending.settle(
@@ -481,7 +489,7 @@ export class SchedulerState {
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
 				this.dropped.clear();
-				return this.announce(this.text(REFUSED, { item }));
+				return this.announce(this.text(REFUSED, { item, from }));
 			}
 			if (!this.props.controlledEvents) this.#write(id, change);
 		}
