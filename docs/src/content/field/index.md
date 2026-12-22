@@ -100,7 +100,7 @@ The error takes the place of the description. Thus the page does not move, and a
 
 ## Accessibility
 
-- A native control gets its name from the label with `for`. All of the controls also get `aria-labelledby`, which gives a name to a group and to a button.
+- All of the controls get their name with `aria-labelledby`. The label also has `for` when the control is a labelable element. A group has no `for`.
 - `aria-describedby` points at the description or at the error, and never at a part that is not there. Your own `aria-describedby` stays in front.
 - The control gets `aria-invalid`, `required` or `aria-required`, and `disabled`.
 - `Field.Error` is a polite live region.

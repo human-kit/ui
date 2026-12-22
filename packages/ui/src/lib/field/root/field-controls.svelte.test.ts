@@ -10,6 +10,8 @@ const NAMES = Object.keys(CONTROLS) as ControlName[];
 // The controls that hold more than one focusable element: they get the name, not the states.
 const SETS: ControlName[] = ['DatePicker', 'DateRangePicker', 'TimePicker', 'TransferList'];
 
+const LABELABLE = 'button, input:not([type=hidden]), select, textarea';
+
 const controlOf = (name: ControlName) => document.querySelector<HTMLElement>(CONTROLS[name])!;
 const byId = (id: string) => page.getByTestId(id).element() as HTMLElement;
 
@@ -26,8 +28,9 @@ describe.each(NAMES)('%s in a field', (control) => {
 		const screen = render(FieldControlsTest, { control });
 		await tick();
 		const element = controlOf(control);
-		expect((byId('label') as HTMLLabelElement).htmlFor).toBe('control');
-		expect(document.getElementById('control')?.closest('[data-testid="field"]')).not.toBeNull();
+		const target = document.getElementById('control')!;
+		expect(target.closest('[data-testid="field"]')).not.toBeNull();
+		expect(byId('label').getAttribute('for')).toBe(target.matches(LABELABLE) ? 'control' : null);
 		expect(element.getAttribute('aria-labelledby')?.split(' ')).toContain(byId('label').id);
 		expect(element.getAttribute('aria-describedby')?.split(' ')).toEqual([byId('description').id]);
 		expect(await axeViolations(screen.container)).toBe('');
@@ -92,6 +95,8 @@ describe.each(NAMES)('%s in a field', (control) => {
 		expect(warn.mock.calls).toEqual([]);
 		warn.mockRestore();
 		expect(read()).toEqual(server);
+		const labelable = document.getElementById('control')!.matches(LABELABLE);
+		expect(byId('label').hasAttribute('for')).toBe(labelable);
 	});
 
 	it('works with no field', async () => {

@@ -50,7 +50,8 @@ export class FieldState implements FormField {
 	// The server writes the control before the parts below it. Until the parts are in, the names say
 	// what the server wrote.
 	#mounted = $state(false);
-	#controlId = $state<string>();
+	// The entry itself, because a control can replace one that had the same id.
+	#control = $state.raw<{ id: string }>();
 	// Plain, because a cleanup reads the value that a state had before the update: the new part of an
 	// `{#if}` mounts before the old one goes.
 	#controls: { id: string }[] = [];
@@ -94,7 +95,7 @@ export class FieldState implements FormField {
 
 	/** The id that the label points at. */
 	get controlId() {
-		return this.#controlId ?? this.id;
+		return this.#control?.id ?? this.id;
 	}
 	get labelledBy() {
 		return this.#mounted && !this.#hasLabel ? undefined : this.labelId;
@@ -203,7 +204,7 @@ export class FieldState implements FormField {
 		const field = this;
 		const count = this.#taken++;
 		const control = { id: count ? `${this.id}-${count + 1}` : this.id };
-		const publish = () => (this.#controlId = this.#controls[0]?.id);
+		const publish = () => (this.#control = this.#controls[0]);
 		this.#controls.push(control);
 		publish();
 		$effect(() => () => {
@@ -242,10 +243,7 @@ export class FieldState implements FormField {
 				return field.invalid;
 			},
 			claim(own) {
-				if (own) {
-					control.id = own;
-					publish();
-				}
+				if (own) control.id = own;
 				return control.id;
 			},
 			describe,

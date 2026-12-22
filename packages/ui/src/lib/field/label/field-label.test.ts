@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import FieldControlsTest from '../root/field-controls-test.svelte';
 import FieldTest from '../root/field-test.svelte';
 
 const element = (id: string) => page.getByTestId(id).element() as HTMLElement;
@@ -21,5 +22,19 @@ describe('Field.Label', () => {
 		await screen.rerender({ swap: true });
 		await tick();
 		expect((element('label') as HTMLLabelElement).htmlFor).toBe(element('swapped').id);
+	});
+
+	it('points at a native control with `for`', async () => {
+		render(FieldControlsTest, { control: 'Input' });
+		expect((element('label') as HTMLLabelElement).control?.id).toBe('control');
+	});
+
+	it('has no `for` in front of a set, and still moves the focus to it', async () => {
+		render(FieldControlsTest, { control: 'RadioGroup' });
+		await tick();
+		expect(element('label').hasAttribute('for')).toBe(false);
+		expect(document.getElementById('control')?.getAttribute('role')).toBe('radiogroup');
+		await userEvent.click(element('label'));
+		expect(document.activeElement?.getAttribute('role')).toBe('radio');
 	});
 });

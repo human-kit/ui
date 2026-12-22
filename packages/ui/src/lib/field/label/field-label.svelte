@@ -4,14 +4,14 @@
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { useField } from '../root/context.js';
 	import { fieldAttributes } from '../root/field-part.js';
-	import { focusFieldControl } from '../root/focus-control.js';
+	import { focusFieldControl, isLabelable } from '../root/focus-control.js';
 	import type { FieldLabelProps } from '../types.js';
 
 	/**
 	 * Field.Label — the name of the control. A press on it moves the focus to the control.
 	 *
-	 * A native control takes the name from `for`. A group or a button, such as the trigger of a
-	 * select, takes it from `aria-labelledby`.
+	 * A native control takes the name from `for`. A group has no `for`, because it is not a labelable
+	 * element: it takes the name from `aria-labelledby`, as all of the controls do.
 	 */
 	let {
 		element = $bindable(),
@@ -29,6 +29,14 @@
 		() => field
 	);
 
+	// The server writes the label before it knows the control. It writes `for`, thus a press on the
+	// label of a native control works with no JavaScript.
+	// eslint-disable-next-line svelte/prefer-writable-derived -- the element is in the page only after
+	let labelable = $state(true);
+	$effect(() => {
+		labelable = isLabelable(document.getElementById(field.controlId));
+	});
+
 	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLLabelElement }) {
 		onclick?.(event);
 		if (event.defaultPrevented) return;
@@ -45,7 +53,7 @@
 	{...props}
 	{...fieldAttributes(field)}
 	id={field.labelId}
-	for={field.controlId}
+	for={labelable ? field.controlId : undefined}
 	class={className}
 	data-field-label="true"
 	onclick={handleClick}
