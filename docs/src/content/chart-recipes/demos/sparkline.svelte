@@ -21,7 +21,6 @@
 				y="value"
 				xLabel="Day"
 				yScale={{ zero: false, nice: false }}
-				width={140}
 				height={32}
 				margin={{ top: 4, right: 4, bottom: 4, left: 4 }}
 				aria-label="{name}, last 10 days"
