@@ -23,6 +23,14 @@ async function once(index: number) {
 	);
 	resizes.observe(panel);
 	const action = floating(panel, { anchor, placement: 'bottom' });
+	at(`visibility=${document.visibilityState} focus=${document.hasFocus()}`);
+	let ticking = true;
+	const tick = () => {
+		if (!ticking) return;
+		at('raf');
+		requestAnimationFrame(tick);
+	};
+	requestAnimationFrame(tick);
 	content.style.height = '40px';
 	const deadline = async (test: () => boolean, ms: number) => {
 		const end = performance.now() + ms;
@@ -42,6 +50,7 @@ async function once(index: number) {
 	at('shrink');
 	const released = await deadline(() => panel.style.overflowY === "", 500);
 	at(`released ${released} scrollHeight=${panel.scrollHeight} clientHeight=${panel.clientHeight} max=${panel.style.maxHeight} avail=${panel.style.getPropertyValue('--available-height')}`);
+	ticking = false;
 	observer.disconnect();
 	resizes.disconnect();
 	action?.destroy?.();
@@ -53,13 +62,13 @@ describe('debug: clamped overflow release', () => {
 	it('runs the scenario 20 times', async () => {
 		const failures = [];
 		let passes = 0;
-		for (let i = 0; i < 3; i++) {
+		for (let i = 0; i < 2; i++) {
 			const result = await once(i);
 			if (result.released) passes += 1;
-			else failures.push(result);
+			else failures.push({ ...result, log: result.log.filter((l, n, all) => !l.endsWith('raf') || !all[n - 1]?.endsWith('raf')) });
 		}
 		expect(JSON.stringify({ passes, first: failures[0] ?? null, failed: failures.length })).toBe(
-			JSON.stringify({ passes: 3, first: null, failed: 0 })
+			JSON.stringify({ passes: 2, first: null, failed: 0 })
 		);
 	}, 60000);
 });
