@@ -50,7 +50,7 @@
 		column: columnSnippet,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		...restProps
 	}: ClockRootProps = $props();

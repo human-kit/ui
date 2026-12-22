@@ -28,7 +28,7 @@
 		textValue,
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeydownExternal,
 		onpointerenter: onPointerEnterExternal,

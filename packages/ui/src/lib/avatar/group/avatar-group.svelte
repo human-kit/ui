@@ -13,7 +13,7 @@
 		children,
 		class: className = '',
 		max,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: AvatarGroupProps = $props();
 

@@ -15,7 +15,7 @@
 	 */
 	let {
 		class: className = '',
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		oninput,
 		onkeydown,

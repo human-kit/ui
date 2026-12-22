@@ -40,7 +40,7 @@
 		boundaryElement = null,
 		followPointer,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		onpointerenter,
 		onpointerleave,
 		...restProps

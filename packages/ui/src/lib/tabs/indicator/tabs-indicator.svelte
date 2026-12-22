@@ -12,7 +12,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLSpanElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: TabsIndicatorProps = $props();
 
