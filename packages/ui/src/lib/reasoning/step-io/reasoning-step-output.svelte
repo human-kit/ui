@@ -11,7 +11,7 @@
 	 */
 	let {
 		open = $bindable(),
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningStepOutputProps = $props();
 </script>

@@ -29,7 +29,7 @@
 		children,
 		// `class` reaches the element with the other props (see `syncRest`).
 		id,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: TabsRootProps = $props();

@@ -79,7 +79,7 @@
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: PinInputRootProps = $props();

@@ -14,7 +14,7 @@
 		children,
 		class: className = '',
 		'aria-label': ariaLabelProp,
-		element = $bindable<HTMLSpanElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: AvatarCountProps = $props();
 

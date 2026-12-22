@@ -14,7 +14,7 @@
 	let {
 		forceMount = false,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningStepContentProps = $props();
 

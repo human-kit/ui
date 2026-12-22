@@ -3,7 +3,7 @@
 	import { getComposerContext } from '../root/context.svelte.js';
 	import type { ComposerToggleProps } from '../types.js';
 
-	let { mark, node, element = $bindable(null), ...rest }: ComposerToggleProps = $props();
+	let { mark, node, element = $bindable(), ...rest }: ComposerToggleProps = $props();
 
 	const composer = getComposerContext();
 	const name = $derived(mark ?? node);
