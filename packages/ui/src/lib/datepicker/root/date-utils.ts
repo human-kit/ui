@@ -32,6 +32,37 @@ const segmentsFormatterCache = new Map<string, Intl.DateTimeFormat>();
 const segmentTemplateCache = new Map<string, DatePickerSegmentTemplatePart[]>();
 const segmentLabelCache = new Map<string, Record<DatePickerEditableSegmentType, string>>();
 
+const defaultPlaceholders = ['dd', 'mm', 'yyyy'];
+
+// What an empty day, month and year segment shows, by language: the letters that the browsers
+// show in an empty date input. A language that is not here uses the English letters. A regional
+// variant (es-CO) uses the letters of its language (es).
+const placeholderGroups: Array<[languages: string, letters: string]> = [
+	['es pt ca gl', 'dd mm aaaa'],
+	['fr', 'jj mm aaaa'],
+	['de', 'TT MM JJJJ'],
+	['it', 'gg mm aaaa'],
+	['nl af', 'dd mm jjjj'],
+	['pl cs sk', 'dd mm rrrr'],
+	['ru bg be', 'дд мм гггг'],
+	['uk', 'дд мм рррр'],
+	['tr', 'gg aa yyyy'],
+	['sv da nb nn no', 'dd mm åååå'],
+	['fi', 'pp kk vvvv'],
+	['et', 'pp kk aaaa'],
+	['sl', 'dd mm llll'],
+	['hr bs', 'dd mm gggg'],
+	['hu', 'nn hh éééé'],
+	['el', 'ηη μμ εεεε'],
+	['th', 'วว ดด ปปปป'],
+	['cy', 'dd mm bbbb'],
+	['ar', 'يوم شهر سنة'],
+	['he', 'יום חודש שנה'],
+	['ja zh', '日 月 年'],
+	['ko', '일 월 연도']
+];
+let placeholderTable: Map<string, string[]> | undefined;
+
 const fallbackSegmentLabels: Record<DatePickerEditableSegmentType, string> = {
 	day: 'Day',
 	month: 'Month',
@@ -65,10 +96,17 @@ function getPartValue(type: DatePickerEditableSegmentType, value?: DatePickerDat
 	return year;
 }
 
-function getPlaceholder(type: DatePickerEditableSegmentType): string {
-	if (type === 'day') return 'dd';
-	if (type === 'month') return 'mm';
-	return 'yyyy';
+function getPlaceholder(type: DatePickerEditableSegmentType, locale: string): string {
+	if (!placeholderTable) {
+		placeholderTable = new Map();
+		for (const [languages, letters] of placeholderGroups) {
+			for (const language of languages.split(' '))
+				placeholderTable.set(language, letters.split(' '));
+		}
+	}
+	const letters =
+		placeholderTable.get(locale.split('-', 1)[0].toLowerCase()) ?? defaultPlaceholders;
+	return letters[type === 'day' ? 0 : type === 'month' ? 1 : 2];
 }
 
 function getFormatter(locale: string): Intl.DateTimeFormat {
@@ -112,7 +150,7 @@ function getSegmentTemplate(locale: string): DatePickerSegmentTemplatePart[] {
 			const type = part.type as DatePickerEditableSegmentType;
 			return {
 				type,
-				placeholder: getPlaceholder(type)
+				placeholder: getPlaceholder(type, locale)
 			};
 		});
 

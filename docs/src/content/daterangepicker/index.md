@@ -69,7 +69,7 @@ The `minValue` and `maxValue` props set the limits for the calendar and for the 
 - Use `open`, `defaultOpen`, and `onOpenChange` to control the popover. Use `closeOnSelect` to keep the popover open after the range is complete.
 - The `isDateUnavailable` prop makes specified days unavailable in the inputs and in the calendar.
 - Set `visibleMonths` on `DateRangePicker.Calendar` to show more than one month. More than one month makes the range selection easier.
-- Put the picker in a `LocaleProvider` to localize the sequence of the segments, the placeholders, and the names in the calendar.
+- Put the picker in a `LocaleProvider` to localize the sequence of the segments, the placeholders, and the names in the calendar. The placeholders of an empty segment have the letters of the language, for example `dd/mm/aaaa` for `es-CO`. A language that has no letters in the package shows `dd`, `mm`, and `yyyy`.
 
 ## Accessibility
 
