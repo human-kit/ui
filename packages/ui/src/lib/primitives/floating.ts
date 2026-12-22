@@ -262,6 +262,8 @@ export function floating(
 	// bound a tick later) left the panel unpositioned forever.
 	let currentOptions = options;
 	let cleanup: (() => void) | null = null;
+	// Whether the `size` step wrote `overflow-y` (see below), so that only that value is removed.
+	let ownsOverflow = false;
 
 	function buildSteps() {
 		const offset = currentOptions.offset ?? 8;
@@ -310,6 +312,24 @@ export function floating(
 					style.setProperty('--transform-origin', getTransformOrigin(placement));
 					style.maxWidth = `${clampedAvailableWidth}px`;
 					style.maxHeight = `${clampedAvailableHeight}px`;
+					// A panel that does not fit in the room it has must scroll. Without it, the content
+					// goes out of the box, over the trigger, for example the calendar of a date picker
+					// on a phone that is turned on its side. The measure is only made for a panel that
+					// is near its limit, and the value is the one of this step: a panel that has its
+					// own `overflow` keeps it.
+					if (rects.floating.height + 1 >= clampedAvailableHeight || ownsOverflow) {
+						const spills = floatingElement.scrollHeight > clampedAvailableHeight + 1;
+						if (spills && style.overflowY === '' && !ownsOverflow) {
+							const own = getComputedStyle(floatingElement).overflowY;
+							if (own === 'visible') {
+								style.overflowY = 'auto';
+								ownsOverflow = true;
+							}
+						} else if (!spills && ownsOverflow) {
+							style.overflowY = '';
+							ownsOverflow = false;
+						}
+					}
 				}
 			}),
 			...(currentOptions.arrow ? [arrowStep(currentOptions.arrow)] : [])
