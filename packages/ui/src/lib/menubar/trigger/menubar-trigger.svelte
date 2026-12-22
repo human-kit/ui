@@ -39,7 +39,7 @@
 		textValue,
 		children,
 		class: className,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		id,
 		onclick: onClickExternal,
 		onkeydown: onKeydownExternal,

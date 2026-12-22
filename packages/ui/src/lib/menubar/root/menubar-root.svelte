@@ -57,9 +57,12 @@
 		disabled = false,
 		children,
 		class: className,
-		element = $bindable<HTMLDivElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: MenubarRootProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLDivElement | null>(null);
 
 	let ownValue = $state(untrack(() => defaultValue));
 
@@ -79,7 +82,7 @@
 </script>
 
 <div
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	class={className}
 	role="menubar"
 	aria-orientation={orientation}
