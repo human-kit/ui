@@ -47,7 +47,7 @@
 		});
 
 	const button =
-		'border border-neutral-300 px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:hover:bg-neutral-800 dark:focus-visible:outline-white';
+		'border border-neutral-300 px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:hover:bg-neutral-800 dark:focus-visible:outline-white';
 </script>
 
 <div class="flex w-full max-w-xl flex-col gap-3 text-sm text-neutral-900 dark:text-white">
@@ -58,7 +58,7 @@
 			getAnnouncement={(message) => `${message.author}: ${message.text}`}
 			onReachStart={loadOlder}
 			aria-label="Team chat"
-			class="h-96 outline-none focus-visible:outline-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
+			class="h-96 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
 			contentClass="px-4 pb-4"
 		>
 			{#snippet header()}
@@ -77,7 +77,7 @@
 					</div>
 				{/if}
 				<MessageList.Item
-					class="flex flex-col items-start pt-1 outline-none data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
+					class="flex flex-col items-start pt-1 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
 				>
 					{#if isNewDay || previous?.author !== message.author}
 						<span class="mt-2 mb-1 text-xs text-neutral-500 dark:text-neutral-400"
@@ -93,7 +93,7 @@
 			{/snippet}
 		</MessageList.Viewport>
 		<MessageList.ScrollToLatest
-			class="absolute right-4 bottom-3 border border-neutral-300 bg-white px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+			class="absolute right-4 bottom-3 border border-neutral-300 bg-white px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
 		>
 			{#snippet children({ unread })}
 				{unread ? `${unread} new` : 'Latest'}

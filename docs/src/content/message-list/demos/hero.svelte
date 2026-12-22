@@ -76,12 +76,12 @@
 			anchor="start"
 			{streaming}
 			aria-label="Conversation"
-			class="h-96 outline-none focus-visible:outline-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
+			class="h-96 scroll-pt-4 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
 			contentClass="p-4"
 		>
 			{#snippet children(message)}
 				<MessageList.Item
-					class="group mb-6 flex flex-col outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-4 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
+					class="group mb-6 flex flex-col outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-4 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
 				>
 					{#if message.thought !== undefined}
 						<Reasoning.Root
@@ -89,7 +89,7 @@
 							class="text-neutral-500 dark:text-neutral-400"
 						>
 							<Reasoning.Trigger
-								class="mb-1 outline-none hover:text-neutral-900 data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:hover:text-white dark:data-focus-visible:outline-white"
+								class="mb-1 outline-none hover:text-neutral-900 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:hover:text-white dark:data-focus-visible:outline-white"
 							>
 								<Shimmer.Text>{message.text ? 'Thought for' : 'Thinking'}</Shimmer.Text>
 								<Shimmer.Elapsed />
@@ -111,7 +111,7 @@
 		</MessageList.Viewport>
 		<MessageList.ScrollToLatest
 			aria-label="Scroll to the latest message"
-			class="absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center border border-neutral-300 bg-white outline-none hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+			class="absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center border border-neutral-300 bg-white outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
 		>
 			<ArrowDown size={16} aria-hidden="true" />
 		</MessageList.ScrollToLatest>
@@ -130,7 +130,7 @@
 		type="button"
 		disabled={streaming}
 		onclick={() => ask('Make a plan for two days.')}
-		class="self-start border border-neutral-300 px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+		class="self-start border border-neutral-300 px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
 	>
 		Make a plan for two days
 	</button>
