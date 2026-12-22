@@ -1,0 +1,171 @@
+/**
+ * The pointer part of a drag, for the components that move bars on a time axis: when a press
+ * becomes a drag, what ends it, and the scroll near an edge. It knows nothing of bars or of time.
+ *
+ * It follows `Sortable`: a mouse moves a few pixels first, a finger stays for a moment first (a
+ * swipe still scrolls the page), `Escape` and the loss of the window cancel, and the click that
+ * comes after a drag goes nowhere.
+ */
+
+export type DragPoint = { x: number; y: number };
+
+export type PointerDragOptions = {
+	event: PointerEvent;
+	/** The element that was pressed. It must stay in the document for the length of the drag. */
+	source: HTMLElement;
+	/** The pixels that a mouse or a pen moves before the drag starts. */
+	threshold?: number;
+	/** How long a finger stays before the drag starts, in milliseconds. 0 starts as a mouse does. */
+	touchDelay?: number;
+	/** The box that scrolls when the pointer comes near one of its edges. */
+	scroller?: () => HTMLElement | null;
+	/** The headers that stay at the top and at the start of the scroller. They scroll nothing. */
+	insets?: () => { top: number; left: number; right: number };
+	onStart?: (point: DragPoint) => void;
+	/** Called for each move, and for each scroll under a pointer that stays. */
+	onMove: (point: DragPoint) => void;
+	onDrop: (point: DragPoint, event: PointerEvent) => void;
+	/** The drag stopped, or the press ended before it became a drag (`started` is false). */
+	onCancel?: (started: boolean) => void;
+};
+
+const TOUCH_TOLERANCE_PX = 8;
+const EDGE_PX = 40;
+const MAX_SPEED_PX = 14;
+
+/** The scroll of one frame along one axis: faster nearer to the edge. */
+export function edgeSpeed(position: number, start: number, end: number, inset = false): number {
+	const edge = Math.min(EDGE_PX, (end - start) / 4);
+	if (edge <= 0 || (inset && position < start)) return 0;
+	const before = start + edge - position;
+	const after = position - (end - edge);
+	if (before > 0) return -Math.ceil(MAX_SPEED_PX * Math.min(1, before / edge));
+	if (after > 0) return Math.ceil(MAX_SPEED_PX * Math.min(1, after / edge));
+	return 0;
+}
+
+/** Follows a press that can become a drag. Returns a function that stops it without a drop. */
+export function startPointerDrag(options: PointerDragOptions): () => void {
+	const { event: press, source, threshold = 5, touchDelay = 250, scroller } = options;
+	const doc = source.ownerDocument;
+	const view = doc.defaultView ?? window;
+	const waits = press.pointerType === 'touch' && touchDelay > 0;
+	const start: DragPoint = { x: press.clientX, y: press.clientY };
+	let last = start;
+	let started = false;
+	let frame = 0;
+	let timer = 0;
+
+	const controller = new AbortController();
+	const capture = { capture: true, signal: controller.signal };
+
+	function stop() {
+		controller.abort();
+		view.clearTimeout(timer);
+		view.cancelAnimationFrame(frame);
+	}
+
+	function cancel() {
+		stop();
+		options.onCancel?.(started);
+	}
+
+	function begin() {
+		started = true;
+		doc.getSelection()?.removeAllRanges();
+		options.onStart?.(start);
+	}
+
+	function scrollFrame() {
+		frame = 0;
+		const box = scroller?.();
+		if (!box) return;
+		const rect = box.getBoundingClientRect();
+		const { top = 0, left = 0, right = 0 } = options.insets?.() ?? {};
+		const { scrollTop, scrollLeft } = box;
+		box.scrollTop += edgeSpeed(
+			last.y,
+			Math.max(rect.top + top, 0),
+			Math.min(rect.bottom, view.innerHeight),
+			top > 0
+		);
+		box.scrollLeft += edgeSpeed(
+			last.x,
+			Math.max(rect.left + left, 0),
+			Math.min(rect.right - right, view.innerWidth)
+		);
+		if (box.scrollTop === scrollTop && box.scrollLeft === scrollLeft) return;
+		options.onMove(last);
+		frame = view.requestAnimationFrame(scrollFrame);
+	}
+
+	const isOther = (event: PointerEvent) => event.pointerId !== press.pointerId;
+	const prevent = (event: Event) => event.preventDefault();
+
+	view.addEventListener(
+		'pointermove',
+		(event) => {
+			if (isOther(event)) return;
+			// The button went up where the page could not see it.
+			if (event.pointerType === 'mouse' && event.buttons === 0) return cancel();
+			last = { x: event.clientX, y: event.clientY };
+			if (!started) {
+				const distance = Math.hypot(last.x - start.x, last.y - start.y);
+				if (waits) {
+					// The finger moved first: it is a scroll.
+					if (distance > TOUCH_TOLERANCE_PX) cancel();
+					return;
+				}
+				if (distance < threshold) return;
+				begin();
+			}
+			options.onMove(last);
+			frame ||= view.requestAnimationFrame(scrollFrame);
+		},
+		capture
+	);
+	view.addEventListener(
+		'pointerup',
+		(event) => {
+			if (isOther(event)) return;
+			if (!started) return cancel();
+			stop();
+			// The click of the release is not a click on the bar.
+			const swallow = (click: Event) => {
+				click.preventDefault();
+				click.stopPropagation();
+			};
+			view.addEventListener('click', swallow, true);
+			view.setTimeout(() => view.removeEventListener('click', swallow, true));
+			options.onDrop({ x: event.clientX, y: event.clientY }, event);
+		},
+		capture
+	);
+	view.addEventListener('pointercancel', (event) => isOther(event) || cancel(), capture);
+	view.addEventListener('blur', cancel, { signal: controller.signal });
+	view.addEventListener(
+		'keydown',
+		(event) => {
+			if (event.key !== 'Escape' || !started) return;
+			event.preventDefault();
+			event.stopPropagation();
+			cancel();
+		},
+		capture
+	);
+	for (const type of ['selectstart', 'contextmenu', 'dragstart']) {
+		doc.addEventListener(type, prevent, capture);
+	}
+	// A finger that drags must not scroll the page. Before the drag, it can.
+	source.addEventListener('touchmove', (event) => started && event.cancelable && prevent(event), {
+		passive: false,
+		signal: controller.signal
+	});
+	if (waits) {
+		timer = view.setTimeout(() => {
+			begin();
+			options.onMove(last);
+		}, touchDelay);
+	}
+	return cancel;
+}

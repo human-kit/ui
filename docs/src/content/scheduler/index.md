@@ -1,0 +1,164 @@
+---
+title: Scheduler
+description: An accessible event calendar for Svelte with day, week, month and agenda views. Drag, resize and create events with a mouse, a finger or the keyboard, with resources, blocked ranges and real time zones.
+---
+
+<script>
+	import { Demo, ApiReference } from '$lib/docs/components/index.js';
+	import Hero from './demos/hero.svelte';
+	import heroSource from './demos/hero.svelte?highlight';
+	import Resources from './demos/resources.svelte';
+	import resourcesSource from './demos/resources.svelte?highlight';
+	import api from './api.json';
+</script>
+
+# Scheduler
+
+`Scheduler` is an event calendar with a day, a week, a month and an agenda view. The user moves, resizes and creates events with a mouse, a finger or the keyboard.
+
+<Demo source={heroSource}><Hero /></Demo>
+
+## Anatomy
+
+Put the views that you want in the root. Each view draws only when it is the `view` of the root, thus you need no condition.
+
+```svelte
+<script>
+	import { Scheduler } from '@human-kit/ui';
+
+	let events = $state.raw([
+		{
+			id: 1,
+			title: 'Team sync',
+			start: '2026-03-09T14:00:00Z',
+			end: '2026-03-09T15:00:00Z'
+		}
+	]);
+	let view = $state('week');
+</script>
+
+<Scheduler.Root bind:events bind:view timeZone="America/Bogota">
+	<Scheduler.TriggerPrevious />
+	<Scheduler.TriggerToday />
+	<Scheduler.TriggerNext />
+	<Scheduler.Heading />
+
+	<Scheduler.TimeGrid class="h-96" />
+	<Scheduler.MonthGrid />
+	<Scheduler.Agenda />
+
+	{#snippet event(item)}
+		<Scheduler.Event {item} class="bg-blue-100">{item.event.title}</Scheduler.Event>
+	{/snippet}
+</Scheduler.Root>
+```
+
+- `Scheduler.Root` holds the events, the date and the view.
+- `Scheduler.TimeGrid` is the day view and the week view. Give it a height: it scrolls.
+- `Scheduler.MonthGrid` is the month view, and `Scheduler.Agenda` is the list.
+- `Scheduler.Event` is one event. The `event` snippet of the root gives its look in each view.
+- `Scheduler.Heading`, `Scheduler.TriggerPrevious`, `Scheduler.TriggerNext` and `Scheduler.TriggerToday` are optional.
+
+## Events
+
+An event has an `id`, a `start` and an `end`. Other fields are yours, and you get them back in each callback and snippet.
+
+- **With a time.** Give a date and a time with its zone: `2026-03-09T14:00:00Z` or `2026-03-09T09:00:00-05:00`.
+- **For full days.** Give two dates: `2026-03-09`. The `end` is the last day of the event.
+
+A time without a zone, such as `2026-03-09T09:00:00`, throws an error. It is a different moment on each computer, thus the component does not guess.
+
+Hold a long list in `$state.raw`. The component makes a new array for each change, and it reads only the events of the dates on the screen again.
+
+## Time zones
+
+`timeZone` is the zone of the screen. Each date that you get in a callback has the offset of this zone. Without the prop, the component uses the zone of the browser.
+
+A server does not know the zone of the user. Give `timeZone` for a page that a server renders, or the events come after the page starts.
+
+A day can have 23 or 25 hours. The grid always shows the 24 hours of a clock on the wall, and `data-scheduler-clock-change` marks the hour that goes or comes back. An event keeps its exact length when it moves over such a day.
+
+An event of full days has no zone. It stays on its dates in each zone.
+
+## Changes
+
+With `bind:events`, the component writes each change for you. Use these props to control the changes:
+
+- `canChange` runs while the user drags. Return `false` for a bad place. The preview gets `data-invalid`, and the drop does nothing.
+- `onEventChange` runs on the drop. Return `false` to refuse the change.
+- `onEventChange` can return a promise, for example a save on your server. The event stays at its new place with `data-pending`, and it goes back when the promise fails or gives `false`.
+- `controlledEvents` is for a state that you hold. The component writes nothing.
+
+```svelte
+<Scheduler.Root
+	bind:events
+	onEventChange={async ({ event, start, end }) => {
+		const response = await fetch(`/events/${event.id}`, {
+			method: 'PATCH',
+			body: JSON.stringify({ start, end })
+		});
+		return response.ok;
+	}}
+>
+```
+
+The user cannot select empty time until you give `onCreate`. Add the event to your data in it, or open a form first.
+
+Give `readonly` to stop all of the changes, or `disabled` to one event. The user can still press an event.
+
+## Resources
+
+Give `resources` for the people, rooms or machines. Each one gets its own columns, and `resourceId` puts an event in them. An event without a `resourceId` shows in each resource.
+
+`ranges` puts a color behind the events, and the user cannot put an event there. Give `blocked: false` for a color only.
+
+<Demo source={resourcesSource}><Resources /></Demo>
+
+Set `--scheduler-column-width` to give each column a smallest width. The grid then scrolls to the side, and the hours stay in place.
+
+## Dates and hours
+
+- `days` sets the number of days in the week view. Seven days start at the first day of the week. Use `days={3}` on a small screen.
+- `hiddenWeekdays` hides days, such as `['sat', 'sun']`.
+- `firstDayOfWeek` comes from the locale when you do not give it.
+- `dayStart` and `dayEnd` set the hours of the grid. `scrollTime` of the time grid sets the hour at the top.
+- `slotMinutes` sets the lines of the grid, and `snapMinutes` sets the step of a drag.
+- `onRangeChange` gives the first and the last date on the screen. Load your events there.
+
+The language of the dates and of the texts is the locale of `LocaleProvider`.
+
+## Styling
+
+Each part is plain. The views take a class for each element in them, and you can also use the data attributes. These CSS variables set the sizes:
+
+| Variable                       | Default    | Size                                                          |
+| ------------------------------ | ---------- | ------------------------------------------------------------- |
+| `--scheduler-slot-height`      | `1.5rem`   | The height of one slot in the time grid.                      |
+| `--scheduler-axis-width`       | `4rem`     | The width of the column of hours.                             |
+| `--scheduler-column-width`     | `0rem`     | The smallest width of a day in the time grid.                 |
+| `--scheduler-event-height`     | `1.5rem`   | The height of an event in the month view and the all-day row. |
+| `--scheduler-day-label-height` | `2rem`     | The room for the number of a day in the month view.           |
+| `--scheduler-event-gap`        | `1px`      | The space between two events.                                 |
+| `--scheduler-resize-size`      | `0.375rem` | The size of the edge that resizes an event. An event across days uses `0.5rem`.                   |
+
+## Usage guidelines
+
+- Give `title` to each event. A screen reader reads it with the day and the time.
+- Use `onEventPress` to open the details of an event. It gives you the element, for example to anchor a [Popover](/docs/popover).
+- Put no button in an event when you can put it in the details. A button in a small event is hard to press.
+- Do not show the change of a server as final before it is final. Return the promise from `onEventChange`.
+
+## Accessibility
+
+- All of the events are one tab stop. The arrow keys go to the next event, and `Home` and `End` go to the ends.
+- `Page Up` and `Page Down` go to a different day, week or month.
+- `Enter` opens an event. `Space` picks it up. The arrow keys then move it, and `Shift` with the arrow keys changes its end. `Space` drops the event, and `Escape` cancels.
+- `Page Up` and `Page Down` move a picked up event to a different page.
+- With `onCreate`, the empty time of the time grid is a second tab stop. The arrow keys move it, `Shift` with the arrow keys selects more, and `Enter` creates the event.
+- The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first.
+- A screen reader hears each move, each drop and each refused change.
+- A finger drags an event after a short press. A swipe before that scrolls the page.
+
+## API reference
+
+<ApiReference api={api} />
