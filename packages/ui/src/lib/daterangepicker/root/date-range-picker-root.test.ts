@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DateRangePickerTest from './date-range-picker-test.svelte';
 import DateRangePickerBindableTest from './date-range-picker-bindable-test.svelte';
+import DateRangePickerLocaleTest from './date-range-picker-locale-test.svelte';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 
 function getSegment(part: 'start' | 'end', type: 'day' | 'month' | 'year') {
@@ -522,5 +523,29 @@ describe('DateRangePicker.Root', () => {
 		);
 		await expect.poll(() => document.activeElement).toBe(first);
 		before.remove();
+	});
+});
+
+describe('DateRangePicker placeholders by locale', () => {
+	function allSegmentTexts(): string[] {
+		return Array.from(document.querySelectorAll<HTMLElement>('[role="spinbutton"][data-type]')).map(
+			(element) => element.textContent?.trim() ?? ''
+		);
+	}
+
+	it('shows the Spanish letters in the start and in the end input', async () => {
+		render(DateRangePickerLocaleTest, { locale: 'es-CO' });
+
+		expect(allSegmentTexts()).toEqual(['dd', 'mm', 'aaaa', 'dd', 'mm', 'aaaa']);
+		expect(getSegment('start', 'day').element()?.getAttribute('aria-valuetext')).toBe('Vacío');
+		expect(getSegment('end', 'year').element()?.getAttribute('aria-valuetext')).toBe('Vacío');
+	});
+
+	it('changes the letters of both inputs when the locale changes at runtime', async () => {
+		const screen = render(DateRangePickerLocaleTest, { locale: 'en-GB' });
+		expect(allSegmentTexts()).toEqual(['dd', 'mm', 'yyyy', 'dd', 'mm', 'yyyy']);
+
+		await screen.rerender({ locale: 'de' });
+		await expect.poll(allSegmentTexts).toEqual(['TT', 'MM', 'JJJJ', 'TT', 'MM', 'JJJJ']);
 	});
 });
