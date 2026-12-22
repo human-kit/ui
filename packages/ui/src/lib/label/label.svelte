@@ -18,7 +18,7 @@
 	let {
 		class: className,
 		children,
-		element = $bindable<HTMLLabelElement | null>(null),
+		element = $bindable(),
 		onmousedown: onMouseDownExternal,
 		...props
 	}: LabelProps = $props();

@@ -122,7 +122,7 @@
 		'aria-describedby': ariaDescribedBy,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		onkeydown,
 		onkeyup,
@@ -756,6 +756,10 @@
 		(node) => {
 			if (node) {
 				rootRef = element = node as HTMLDivElement;
+				// The server gives the two names, because it does not know if there is a label. The
+				// first sync writes the right one.
+				node.removeAttribute('aria-label');
+				node.removeAttribute('aria-labelledby');
 				return;
 			}
 			followRootFocusVisible(false);
@@ -772,7 +776,8 @@
 			id: rootId,
 			role: isRadioGroup ? 'radiogroup' : 'slider',
 			tabindex: sliderTabIndex,
-			'aria-labelledby': labelledBy,
+			// The server writes the root before its label: it gives the id that the label takes.
+			'aria-labelledby': labelledBy ?? (browser || ariaLabel ? undefined : `${rootId}-label`),
 			'aria-label': labelledBy ? undefined : (ariaLabel ?? defaultLabel),
 			'aria-describedby': ariaDescribedBy,
 			'aria-required': required || undefined,

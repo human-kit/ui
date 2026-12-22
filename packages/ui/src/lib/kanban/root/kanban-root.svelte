@@ -43,7 +43,7 @@
 		getAnnouncement,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: KanbanRootProps<C> = $props();

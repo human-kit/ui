@@ -172,6 +172,8 @@
 	function bindDialog(node: HTMLElement | null) {
 		dialogRef = node ?? undefined;
 		dialogCtx.setContentElement(node);
+		// The id that the server gave can have no title. The first sync writes the right one.
+		node?.removeAttribute('aria-labelledby');
 		part.connect(node);
 	}
 
@@ -220,11 +222,12 @@
 {/snippet}
 
 {#snippet serverDialog()}
+	<!-- The title comes after the panel: the panel gives the id that the title takes. -->
 	<div
 		class={className}
 		role="dialog"
 		aria-modal={isOpen ? 'true' : undefined}
-		aria-labelledby={dialogCtx.labelledBy}
+		aria-labelledby={restProps['aria-label'] ? undefined : dialogCtx.titleId}
 		aria-describedby={dialogCtx.describedBy}
 		inert={!isOpen}
 		data-dialog-content

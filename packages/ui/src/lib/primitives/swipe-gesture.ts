@@ -389,6 +389,17 @@ export function swipeGesture(node: HTMLElement, options: SwipeGestureOptions) {
 		current.onMove?.({ displacement, event });
 	}
 
+	/**
+	 * A touch that the page may scroll ends in `pointercancel`: the browser takes the finger for its
+	 * scroll, and the pointer events stop. That also happens at the edge of a scroller that
+	 * cannot scroll any more, so a swipe that starts in a list would never reach its end. The
+	 * claim is decided from the pointer events, which come first. Here the touch is told that
+	 * the page has no scroll to start, and the pointer events go on until the finger lifts.
+	 */
+	function handleTouchMove(event: TouchEvent) {
+		if (claimed && event.cancelable) event.preventDefault();
+	}
+
 	function handleUp(event: PointerEvent) {
 		if (pointerId === null || event.pointerId !== pointerId) return;
 
@@ -413,6 +424,7 @@ export function swipeGesture(node: HTMLElement, options: SwipeGestureOptions) {
 	}
 
 	node.addEventListener('pointerdown', handleDown);
+	node.addEventListener('touchmove', handleTouchMove, { passive: false });
 	applyTouchAction();
 
 	return {
@@ -425,6 +437,7 @@ export function swipeGesture(node: HTMLElement, options: SwipeGestureOptions) {
 		},
 		destroy() {
 			node.removeEventListener('pointerdown', handleDown);
+			node.removeEventListener('touchmove', handleTouchMove);
 			clearClickSuppression();
 			reset();
 		}

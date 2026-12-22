@@ -609,12 +609,13 @@
 {/snippet}
 
 {#snippet partServer()}
+	<!-- The label comes after the root: the root gives the id that the label takes. -->
 	<div
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
-		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
+		aria-label={ariaLabelledBy ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}

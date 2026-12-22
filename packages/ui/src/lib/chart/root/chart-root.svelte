@@ -51,7 +51,7 @@
 		children,
 		class: className = '',
 
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: ChartRootProps<T> = $props();

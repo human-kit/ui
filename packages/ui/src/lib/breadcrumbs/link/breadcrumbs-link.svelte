@@ -14,7 +14,7 @@
 		href,
 		current = false,
 		disabled = false,
-		element = $bindable<HTMLAnchorElement | HTMLSpanElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: BreadcrumbsLinkProps = $props();
 

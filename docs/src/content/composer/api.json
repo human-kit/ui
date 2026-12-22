@@ -157,7 +157,11 @@
 				},
 				{
 					"name": "data-empty",
-					"description": "Present when the document holds one empty paragraph."
+					"description": "Present when there is nothing to send: no text but spaces, no chip, no image and no attachment."
+				},
+				{
+					"name": "data-failed",
+					"description": "Present while an attachment has a failed upload. A retry or a remove clears it."
 				},
 				{
 					"name": "data-focused",

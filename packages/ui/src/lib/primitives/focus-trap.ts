@@ -6,6 +6,10 @@
 import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE } from './aria-hide-outside.js';
 import { focusWithModality, getInteractionModality } from './input-modality.js';
 
+// The panel can be taller than its box and scroll inside. A focus that scrolls would open it at
+// the place of its first control, which can be at the end of a long text.
+const FOCUS_WITHOUT_SCROLL: FocusOptions = { preventScroll: true };
+
 const FOCUSABLE_SELECTOR = [
 	'a[href]',
 	'area[href]',
@@ -74,6 +78,12 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
 			element.closest('[inert]') === null &&
 			getComputedStyle(element).visibility !== 'hidden'
 	);
+}
+
+/** Whether the focus is on nothing, or still in `container` that is closing. */
+function isFocusInsideOrLost(container: HTMLElement): boolean {
+	const active = document.activeElement;
+	return active === null || active === document.body || container.contains(active);
 }
 
 /**
@@ -155,17 +165,17 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			const initialFocusTarget = resolveInitialFocus(node, initialFocus);
 			const modality = getInteractionModality();
 			if (initialFocusTarget && initialFocusTarget.isConnected) {
-				focusWithModality(initialFocusTarget, modality);
+				focusWithModality(initialFocusTarget, modality, FOCUS_WITHOUT_SCROLL);
 				return;
 			}
 
 			const focusableElements = getFocusableElements(node);
 			if (focusableElements.length > 0) {
-				focusWithModality(focusableElements[0], modality);
+				focusWithModality(focusableElements[0], modality, FOCUS_WITHOUT_SCROLL);
 				return;
 			}
 
-			focusWithModality(node, modality);
+			focusWithModality(node, modality, FOCUS_WITHOUT_SCROLL);
 		});
 
 		document.addEventListener('keydown', handleKeydown, true);
@@ -187,16 +197,23 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		// Restore only as a fallback: if something else (e.g. the overlay's own
 		// close handler focusing its trigger) already moved focus outside the
 		// trapped subtree, restoring here would stomp that deliberate move.
-		const active = document.activeElement;
-		const focusStillInside = active === null || active === document.body || node.contains(active);
+		const focusStillInside = isFocusInsideOrLost(node);
 		if (
 			restoreFocus &&
 			focusStillInside &&
 			previousActiveElement &&
-			previousActiveElement.isConnected &&
-			previousActiveElement.focus
+			previousActiveElement.isConnected
 		) {
-			previousActiveElement.focus();
+			const target = previousActiveElement;
+			target.focus();
+			// A modal marks the page `inert` until its own cleanup runs, which can come after this
+			// one in the same update, and `focus()` on an inert element does nothing. The retry
+			// costs nothing when the first attempt worked.
+			if (document.activeElement !== target) {
+				queueMicrotask(() => {
+					if (target.isConnected && isFocusInsideOrLost(node)) target.focus();
+				});
+			}
 		}
 	}
 
