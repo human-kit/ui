@@ -19,4 +19,4 @@ Description: The names, the time scale, the bars and the dependencies.
 
 A row shows `data-expandable` and `data-expanded`. A unit and a column show `data-today` and `data-weekend`. A line shows `data-broken`. A name shows `data-focused` and `data-focus-visible`.
 
-`--gantt-row-height` and `--gantt-bar-height` set the two heights, and `--gantt-summary-height` sets the height of the bar of a group. The chart follows them when they change. The chart sets `--gantt-header-height`: the height of the box that stays at the top.
+`--gantt-row-height` and `--gantt-bar-height` set the two heights, and `--gantt-summary-height` sets the height of the bar of a group. The chart follows them when they change. The chart sets `--gantt-header-height`: the height of the box that stays at the top. The page of a server has the height of the time scale there, until the browser measures the box.

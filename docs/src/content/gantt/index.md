@@ -173,6 +173,8 @@ The chart sets these variables for your styles:
 - `--gantt-progress` on each bar with progress.
 - `--gantt-header-height` on the chart: the height of the box that stays at the top. Use it for a line or a shadow below that box.
 
+The page of a server has a first value for `--gantt-header-height`: the height of the time scale, without your borders and padding. The browser then measures the real height. Inside the chart, you do not need a fallback in `var()`.
+
 ### A milestone
 
 A milestone is a square with the height of a bar. To show a diamond, turn its `::before`. Your content in the bar then stays straight.
