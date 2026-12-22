@@ -119,6 +119,7 @@ const sched = (i, title) => `$schedulerState(${i}, ${j(title ?? '')})`;
 const ev = (i, title) => `js:$ev(${i}, ${j(title)})`;
 const handle = (i, title, side) => `js:$ev(${i}, ${j(title)}).querySelector('[data-scheduler-resize="${side}"]')`;
 const bar = (title) => `js:$bar(${j(title)})`;
+const centerBar = async (d, title) => { await d.eval(`(() => { const c = document.querySelector('[data-gantt-chart]'); const b = $bar(${j(title)}); const r = b.getBoundingClientRect(), g = c.getBoundingClientRect(); c.scrollLeft += r.left - g.left - g.width / 2 + r.width / 2; })()`); await d.wait(350); };
 
 /** Tooltip steps for a chart: `mark` is the selector of the elements that a finger can tap. */
 function tooltip(mark, count) {
@@ -260,6 +261,14 @@ const suite = {
 				await d.drag(viewport, [0, 120], { ms: 300 }); await d.wait(700);
 				return { before, after: await d.eval(carousel('vertical')) };
 			});
+			await step(snap, 'go back to the first slide and drag down (chain to the page)', async () => {
+				await show(d, viewport); await d.wait(300);
+				for (let i = 0; i < 5; i++) await d.tap(previous);
+				await d.wait(900);
+				const before = await d.eval(carousel('vertical'));
+				await d.drag(viewport, [0, 120], { ms: 300 }); await d.wait(800);
+				return { before, after: await d.eval(carousel('vertical')) };
+			});
 			await step(snap, 'go to the last slide', async () => {
 				await show(d, viewport); await d.wait(300);
 				for (let i = 0; i < 5; i++) await d.tap(next);
@@ -293,7 +302,13 @@ const suite = {
 				end: await d.eval(`$box($ev(0, "Lunch with Ana").querySelector('[data-scheduler-resize="end"]'))`)
 			}));
 			await step(snap, 'drag the end handle down', async () => { await d.drag(handle(0, 'Lunch with Ana', 'end'), [0, 44], { ms: 400 }); await d.wait(500); return d.eval(sched(0, 'Lunch with Ana')); });
-			await step(snap, 'drag the start handle up', async () => { await d.drag(handle(0, 'Lunch with Ana', 'start'), [0, -22], { ms: 400 }); await d.wait(500); return d.eval(sched(0, 'Lunch with Ana')); });
+			await step(snap, 'drag the start handle up', async () => {
+				await d.eval('window.__moves = 0; addEventListener("pointermove", () => { window.__moves++; }, true)');
+				await d.drag(handle(0, 'Lunch with Ana', 'start'), [0, -22], { ms: 400 }); await d.wait(500);
+				const first = await d.eval(sched(0, 'Lunch with Ana'));
+				return { first, moves: await d.eval('window.__moves'), handle: await d.eval('(() => { const r = $ev(0, "Lunch with Ana").querySelector(\'[data-scheduler-resize="start"]\').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })()') };
+			});
+			await step(snap, 'drag the start handle up again, further', async () => { await d.drag(handle(0, 'Lunch with Ana', 'start'), [0, -44], { ms: 600 }); await d.wait(500); return d.eval(sched(0, 'Lunch with Ana')); });
 			await step(snap, 'tap an empty slot (handles go away)', async () => {
 				const [x, y, w, h] = await d.rect(ev(0, 'Lunch with Ana'));
 				await d.tap([x + w / 2, y - 80]); await d.wait(300);
@@ -398,6 +413,18 @@ const suite = {
 				for (const [title, at] of [['Lunch', [0.1, 0.3]], ['Release notes', [0.5, 0.5]], ['Call with Leo', [0.9, 0.5]]]) { await d.tap(ev(2, title), at); titles.push((await d.eval(sched(2, title))).activeTitle); }
 				return titles;
 			});
+			await step(snap, 'what a tap on Release notes would hit while Lunch is active', async () => {
+				await d.tap(ev(2, 'Lunch'), [0.1, 0.3]);
+				const hit = await d.eval(`(() => { const r = $ev(2, 'Release notes').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('[data-scheduler-event]'); return { hit: e?.innerText.replace(/\\s+/g, ' ').slice(0, 20), active: $root(2).querySelector('[data-handles-active]')?.innerText.slice(0, 12) }; })()`);
+				await d.tap([8, 8]);
+				return hit;
+			});
+			await step(snap, 'tap empty time, then tap Release notes', async () => {
+				const [x, y, w, h] = await d.rect('js:$grid(2)');
+				await d.tap([x + w - 20, y + h - 10]); await d.wait(300);
+				await d.tap(ev(2, 'Release notes'), [0.5, 0.5]); await d.wait(300);
+				return d.eval(sched(2, 'Release notes'));
+			});
 			await step(snap, 'swipe up from an unselected event (the page scrolls)', async () => {
 				const before = await d.eval(sched(2, 'Budget'));
 				await d.drag(ev(2, 'Budget'), [0, -140], { ms: 350, at: [0.7, 0.85] }); await d.wait(500);
@@ -408,54 +435,6 @@ const suite = {
 				const before = await d.eval(sched(2, 'Design review'));
 				await d.drag(ev(2, 'Design review'), [0, 44], { hold: 350, ms: 500, at: [0.8, 0.5] }); await d.wait(700);
 				return { before, after: await d.eval(sched(2, 'Design review')) };
-			});
-		} },
-
-		// ---- 3. Gantt
-		{ name: 'gantt: tap, resize, hold and move', url: '/docs/gantt', fresh: true, async run(d, snap) {
-			await show(d, 'js:document.querySelector("[data-gantt-chart]")'); await d.wait(400);
-			await d.eval('(() => { const c = document.querySelector("[data-gantt-chart]"); const b = $bar("Wireframes"); const r = b.getBoundingClientRect(), g = c.getBoundingClientRect(); c.scrollLeft += r.left - g.left - g.width / 2 + r.width / 2; })()'); await d.wait(400);
-			await step(snap, 'before', () => d.eval('$ganttState("Wireframes")'));
-			await step(snap, 'tap a bar (handles appear)', async () => { await d.tap(bar('Wireframes')); await d.wait(300); return d.eval('$ganttState("Wireframes")'); });
-			await step(snap, 'the handles', async () => d.eval('[...$bar("Wireframes").querySelectorAll("[data-gantt-resize]")].map($box)'));
-			await step(snap, 'drag the end handle right', async () => {
-				const before = await d.eval('$ganttState("Wireframes")');
-				await d.drag('js:$bar("Wireframes").querySelectorAll("[data-gantt-resize]")[1]', [60, 0], { ms: 400 }); await d.wait(500);
-				return { before: before.box, after: await d.eval('$ganttState("Wireframes")') };
-			});
-			await step(snap, 'hold 350 ms, then move the bar right', async () => {
-				const before = await d.eval('$ganttState("Server")');
-				await d.drag(bar('Server'), [60, 0], { hold: 350, ms: 600 }); await d.wait(700);
-				return { before: before.box, after: await d.eval('$ganttState("Server")') };
-			});
-			await step(snap, 'swipe up from the edge of an unselected bar (scroll, no drag)', async () => {
-				const before = await d.eval('$ganttState("Interface")');
-				await d.drag(bar('Interface'), [0, -120], { ms: 350, at: [0.5, 0.85] }); await d.wait(500);
-				return { before, after: await d.eval('$ganttState("Interface")') };
-			});
-			await step(snap, 'long press on an unselected bar', async () => { await d.longPress(bar('Tests'), 800); return d.eval('$ganttState("Tests")'); });
-			await step(snap, 'double tap on a bar (no zoom)', async () => { await d.doubleTap(bar('Tests')); return d.eval('$ganttState("Tests")'); });
-		} },
-		{ name: 'gantt: scroll and toggle', url: '/docs/gantt', fresh: true, async run(d, snap) {
-			const chart = 'js:document.querySelector("[data-gantt-chart]")';
-			await show(d, chart); await d.wait(400);
-			await d.eval('(() => { const c = document.querySelector("[data-gantt-chart]"); c.scrollLeft = 0; c.scrollTop = 0; })()'); await d.wait(300);
-			await step(snap, 'before', () => d.eval('$ganttState("")'));
-			await step(snap, 'flick sideways on the chart (momentum)', async () => fling(d, chart, [-280, 0], { at: [0.7, 0.92], expr: 'document.querySelector("[data-gantt-chart]")', axis: 'x' }));
-			await step(snap, 'flick back', async () => fling(d, chart, [280, 0], { at: [0.7, 0.92], expr: 'document.querySelector("[data-gantt-chart]")', axis: 'x' }));
-			await step(snap, 'flick up on the chart', async () => fling(d, chart, [0, -250], { at: [0.7, 0.92], expr: 'document.querySelector("[data-gantt-chart]")' }));
-			await step(snap, 'tap a group toggle (rows go away)', async () => {
-				await show(d, chart);
-				const before = await d.eval('$ganttState("")');
-				await d.tap('[data-gantt-toggle]'); await d.wait(700);
-				return { before: { rows: before.rows, bars: before.bars }, after: await d.eval('$ganttState("")'), expanded: await d.eval('document.querySelector("[data-gantt-toggle]").getAttribute("aria-expanded")') };
-			});
-			await step(snap, 'tap the toggle again', async () => { await d.tap('[data-gantt-toggle]'); await d.wait(700); return d.eval('$ganttState("")'); });
-			await step(snap, 'zoom buttons', async () => {
-				const before = await d.eval('document.querySelector("[data-gantt-root]").innerText.slice(0, 20)');
-				await show(d, 'js:document.querySelector("[data-gantt-root] button")');
-				await d.tap('js:document.querySelector("[data-gantt-root] button")'); await d.wait(600);
-				return { before, after: await d.eval('$ganttState("")') };
 			});
 		} },
 
@@ -505,7 +484,9 @@ const suite = {
 			await step(snap, 'both: flick diagonal', async () => { await show(d, area(2)); await d.wait(300); return fling(d, area(2), [-150, -150], { ms: 90, at: [0.7, 0.7], expr: expr(2), axis: 'y', settle: 2000 }); });
 			await step(snap, 'both: sideways flick', async () => fling(d, area(2), [-200, 0], { ms: 90, at: [0.7, 0.5], expr: expr(2), axis: 'x', settle: 2000 }));
 			await step(snap, 'list (virtual): flick up', async () => { await show(d, area(3)); await d.wait(300); return fling(d, area(3), [0, -300], { ms: 80, at: [0.4, 0.8], expr: expr(3), settle: 2500 }); });
-			await step(snap, 'list: tap an item', async () => { await d.tap('js:document.querySelectorAll("[data-scroll-area-viewport]")[3].querySelector("[role=option]")'); await d.wait(400); return d.eval('({ selected: document.querySelectorAll("[data-scroll-area-viewport]")[3].querySelector("[role=option][aria-selected=true]")?.textContent?.trim(), page: $page() })'); });
+			await step(snap, 'list: tap an item', async () => { const option = 'js:[...document.querySelectorAll("[aria-label=Patients] [role=option]")].find((e) => e.getClientRects().length)';
+				await d.tap(option); await d.wait(400);
+				return d.eval('({ selected: document.querySelector("[aria-label=Patients] [role=option][aria-selected=true]")?.textContent?.trim(), page: $page() })'); });
 		} },
 
 		// ---- 5. Message list
@@ -582,6 +563,15 @@ const suite = {
 			});
 		} },
 
+		{ name: 'message list: slow scroll to the top', url: '/docs/message-list', fresh: true, async run(d, snap) {
+			const viewport = 'js:document.querySelectorAll("[data-message-list-viewport]")[1]';
+			const expr = 'document.querySelectorAll("[data-message-list-viewport]")[1]';
+			const view = () => d.eval(`(() => { const v = ${expr}; const t = v.getBoundingClientRect().top; const rows = [...v.querySelectorAll("[data-message-list-item]")].filter((e) => e.getBoundingClientRect().bottom > t); return { top: Math.round(v.scrollTop), head: v.innerText.slice(0, 24).replace(/\\s+/g, ' '), first: rows[0]?.innerText.replace(/\\s+/g, ' ').slice(0, 30), offset: rows[0] ? Math.round(rows[0].getBoundingClientRect().top - t) : null, n: v.querySelectorAll("[data-message-list-item]").length, height: v.scrollHeight }; })()`);
+			await show(d, viewport); await d.wait(600);
+			await step(snap, 'start', view);
+			for (let i = 1; i <= 8; i++) await step(snap, `slow drag down ${i}`, async () => { await d.drag(viewport, [0, 240], { ms: 1400, at: [0.5, 0.2] }); await d.wait(900); return view(); });
+		} },
+
 		// ---- 6. Chart tooltip
 		{ name: 'chart bar: tooltip', url: '/docs/chart-bar', fresh: true, run: tooltip('main [data-mark="bar"] [data-point]', 4) },
 		{ name: 'chart line: tooltip', url: '/docs/chart-line', fresh: true, run: tooltip('main [data-mark="line"] [data-point]', 3) },
@@ -598,6 +588,56 @@ const suite = {
 			await step(snap, 'vertical swipe from a link', async () => { await show(d, link(2)); const before = await d.eval('$page()'); await d.drag(link(2), [0, -200], { ms: 350 }); return { before, after: await d.eval('$tip()') }; });
 			await step(snap, 'double tap on a node', async () => { await show(d, node(0)); await d.doubleTap(node(0)); return d.eval('$tip()'); });
 			await step(snap, 'long press on a link', async () => { await d.longPress(link(2), 1000); return d.eval('$tip()'); });
+		} },
+
+		// ---- 3. Gantt
+		{ name: 'gantt: tap, resize, hold and move', url: '/docs/gantt', fresh: true, async run(d, snap) {
+			await show(d, 'js:document.querySelector("[data-gantt-chart]")'); await d.wait(400);
+			await d.eval('(() => { const c = document.querySelector("[data-gantt-chart]"); const b = $bar("Wireframes"); const r = b.getBoundingClientRect(), g = c.getBoundingClientRect(); c.scrollLeft += r.left - g.left - g.width / 2 + r.width / 2; })()'); await d.wait(400);
+			await step(snap, 'before', () => d.eval('$ganttState("Wireframes")'));
+			await step(snap, 'tap a bar (handles appear)', async () => { await d.tap(bar('Wireframes')); await d.wait(300); return d.eval('$ganttState("Wireframes")'); });
+			await step(snap, 'the handles', async () => d.eval('[...$bar("Wireframes").querySelectorAll("[data-gantt-resize]")].map($box)'));
+			await step(snap, 'drag the end handle right', async () => {
+				const before = await d.eval('$ganttState("Wireframes")');
+				await d.drag('js:$bar("Wireframes").querySelectorAll("[data-gantt-resize]")[1]', [60, 0], { ms: 400 }); await d.wait(500);
+				return { before: before.box, after: await d.eval('$ganttState("Wireframes")') };
+			});
+			await step(snap, 'hold 350 ms, then move the bar right', async () => {
+				await centerBar(d, 'Server');
+				const before = await d.eval('$ganttState("Server")');
+				await d.drag(bar('Server'), [60, 0], { hold: 350, ms: 600 }); await d.wait(700);
+				return { before: before.box, after: await d.eval('$ganttState("Server")') };
+			});
+			await step(snap, 'swipe up from the edge of an unselected bar (scroll, no drag)', async () => {
+				await centerBar(d, 'Interface');
+				const before = await d.eval('$ganttState("Interface")');
+				await d.drag(bar('Interface'), [0, -120], { ms: 350, at: [0.5, 0.85] }); await d.wait(500);
+				return { before, after: await d.eval('$ganttState("Interface")') };
+			});
+			await step(snap, 'long press on an unselected bar', async () => { await centerBar(d, 'Tests'); await d.longPress(bar('Tests'), 800); return d.eval('$ganttState("Tests")'); });
+			await step(snap, 'double tap on a bar (no zoom)', async () => { await centerBar(d, 'Tests'); await d.doubleTap(bar('Tests')); return d.eval('$ganttState("Tests")'); });
+		} },
+		{ name: 'gantt: scroll and toggle', url: '/docs/gantt', fresh: true, async run(d, snap) {
+			const chart = 'js:document.querySelector("[data-gantt-chart]")';
+			await show(d, chart); await d.wait(400);
+			await d.eval('(() => { const c = document.querySelector("[data-gantt-chart]"); c.scrollLeft = 0; c.scrollTop = 0; })()'); await d.wait(300);
+			await step(snap, 'before', () => d.eval('$ganttState("")'));
+			await step(snap, 'flick sideways on the chart (momentum)', async () => fling(d, chart, [-280, 0], { at: [0.7, 0.92], expr: 'document.querySelector("[data-gantt-chart]")', axis: 'x' }));
+			await step(snap, 'flick back', async () => fling(d, chart, [280, 0], { at: [0.7, 0.92], expr: 'document.querySelector("[data-gantt-chart]")', axis: 'x' }));
+			await step(snap, 'flick up on the chart', async () => fling(d, chart, [0, -250], { at: [0.7, 0.92], expr: 'document.querySelector("[data-gantt-chart]")' }));
+			await step(snap, 'tap a group toggle (rows go away)', async () => {
+				await show(d, chart);
+				const before = await d.eval('$ganttState("")');
+				await d.tap('[data-gantt-toggle]'); await d.wait(700);
+				return { before: { rows: before.rows, bars: before.bars }, after: await d.eval('$ganttState("")'), expanded: await d.eval('document.querySelector("[data-gantt-toggle]").getAttribute("aria-expanded")') };
+			});
+			await step(snap, 'tap the toggle again', async () => { await d.tap('[data-gantt-toggle]'); await d.wait(700); return d.eval('$ganttState("")'); });
+			await step(snap, 'zoom buttons', async () => {
+				const before = await d.eval('document.querySelector("[data-gantt-root]").innerText.slice(0, 20)');
+				await show(d, 'js:document.querySelector("[data-gantt-root] button")');
+				await d.tap('js:document.querySelector("[data-gantt-root] button")'); await d.wait(600);
+				return { before, after: await d.eval('$ganttState("")') };
+			});
 		} }
 	]
 };

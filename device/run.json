@@ -1,1 +1,1 @@
-{ "site": "docs", "scenarios": "device/scenarios/new-components.mjs", "platforms": ["ios-18", "android-36"] }
+{ "site": "docs", "scenarios": "device/scenarios/new-components.mjs", "platforms": ["ios-18", "android-36"], "only": "carousel vertical|scheduler week: tap|scheduler overlap|scroll area|message list|chart|gantt" }
