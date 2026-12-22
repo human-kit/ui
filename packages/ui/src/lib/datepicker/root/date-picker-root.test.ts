@@ -5,6 +5,7 @@ import DatePickerTest from './date-picker-test.svelte';
 import DatePickerBindableTest from './date-picker-bindable-test.svelte';
 import DatePickerBindableEmptyTest from './date-picker-bindable-empty-test.svelte';
 import DatePickerOpenCancelTest from './date-picker-open-cancel-test.svelte';
+import DatePickerLocaleTest from './date-picker-locale-test.svelte';
 import {
 	expectFocusVisibleImpliesFocusWithin,
 	expectNoFalseFocusAttributes
@@ -403,5 +404,45 @@ describe('DatePicker.Root', () => {
 		await userEvent.keyboard('{ArrowUp}');
 		await trigger.click();
 		expectNoFalseFocusAttributes(document);
+	});
+});
+
+describe('DatePicker placeholders by locale', () => {
+	function segmentTexts(): string[] {
+		return Array.from(document.querySelectorAll<HTMLElement>('[role="spinbutton"][data-type]')).map(
+			(element) => element.textContent?.trim() ?? ''
+		);
+	}
+
+	it('shows the Spanish letters for es-CO and keeps "Empty" for the screen reader', async () => {
+		render(DatePickerLocaleTest, { locale: 'es-CO' });
+
+		expect(segmentTexts()).toEqual(['dd', 'mm', 'aaaa']);
+		const day = document.querySelector<HTMLElement>('[role="spinbutton"][data-type="day"]');
+		expect(day?.getAttribute('data-placeholder')).toBe('true');
+		expect(day?.getAttribute('aria-valuetext')).toBe('Vacío');
+		expect(day?.getAttribute('aria-valuenow')).toBeNull();
+	});
+
+	it.each([
+		['pt-BR', ['dd', 'mm', 'aaaa']],
+		['fr', ['jj', 'mm', 'aaaa']],
+		['de', ['TT', 'MM', 'JJJJ']],
+		['en-GB', ['dd', 'mm', 'yyyy']],
+		['xx', ['mm', 'dd', 'yyyy']]
+	])('shows the letters of %s', async (locale, expected) => {
+		render(DatePickerLocaleTest, { locale });
+		expect(segmentTexts()).toEqual(expected);
+	});
+
+	it('changes the letters when the locale changes at runtime', async () => {
+		const screen = render(DatePickerLocaleTest, { locale: 'en-GB' });
+		expect(segmentTexts()).toEqual(['dd', 'mm', 'yyyy']);
+
+		await screen.rerender({ locale: 'fr' });
+		await expect.poll(segmentTexts).toEqual(['jj', 'mm', 'aaaa']);
+
+		await screen.rerender({ locale: 'de' });
+		await expect.poll(segmentTexts).toEqual(['TT', 'MM', 'JJJJ']);
 	});
 });
