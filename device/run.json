@@ -1,1 +1,1 @@
-{ "site": "docs", "scenarios": "device/scenarios/docs.mjs", "platforms": ["android-36", "ios-18", "ios-26"] }
+{ "site": "docs", "scenarios": "device/scenarios/new-components.mjs", "platforms": ["ios-18", "android-36"] }
