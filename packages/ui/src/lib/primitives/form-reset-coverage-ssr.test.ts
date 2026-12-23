@@ -7,7 +7,8 @@ const LIB = join(import.meta.dirname, '..');
 
 /** The folders with a native field that need no reset, and why. */
 const NO_VALUE: Record<string, string> = {
-	dropzone: 'its file input opens the picker, and the form does not send it'
+	dropzone: 'its file input opens the picker, and the form does not send it',
+	'file-upload': 'a test cannot read its files as text: file-upload.svelte.test.ts resets it'
 };
 
 const sources = readdirSync(LIB, { recursive: true, encoding: 'utf8' })

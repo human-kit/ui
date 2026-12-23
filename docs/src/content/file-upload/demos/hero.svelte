@@ -12,21 +12,29 @@
 			onProgress(step / 20);
 			if (step === 12 && file.name.endsWith('.pdf') && !failed.includes(file.name)) {
 				failed.push(file.name);
-				throw new Error('The connection stopped');
+				throw new Error('the connection stopped');
 			}
 		}
 	}
 
 	const buttonClass =
-		'inline-flex h-10 shrink-0 items-center justify-center border border-neutral-300 px-4 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
+		'inline-flex h-8 shrink-0 pointer-coarse:h-10 items-center justify-center border border-neutral-300 px-4 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
 	const iconClass =
-		'flex size-10 shrink-0 items-center justify-center text-neutral-600 outline-none hover:text-neutral-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:text-neutral-300 dark:hover:text-white dark:focus-visible:outline-white';
+		'flex size-8 shrink-0 items-center justify-center pointer-coarse:size-10 text-neutral-600 outline-none hover:text-neutral-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:text-neutral-300 dark:hover:text-white dark:focus-visible:outline-white';
 </script>
 
 {#snippet icon(path: string)}
 	<svg viewBox="0 0 16 16" class="size-4" fill="none" aria-hidden="true">
 		<path d={path} stroke="currentColor" stroke-width="1.5" />
 	</svg>
+{/snippet}
+
+{#snippet fileName(name: string)}
+	<!-- A long name is cut in the middle: the end and the extension stay. -->
+	<span class="inline-flex max-w-full align-bottom whitespace-pre" dir="auto" title={name}>
+		<span class="overflow-hidden text-ellipsis">{name.slice(0, -8)}</span>
+		<span class="shrink-0">{name.slice(-8)}</span>
+	</span>
 {/snippet}
 
 <FileUpload.Root
@@ -72,10 +80,16 @@
 					</span>
 				</FileUpload.Preview>
 				<span class="min-w-0 flex-1">
-					<span class="block truncate text-sm text-neutral-900 dark:text-white">{file.name}</span>
+					<span class="block text-sm text-neutral-900 dark:text-white">
+						{@render fileName(file.name)}
+					</span>
 					<FileUpload.ItemStatus
 						class="block text-xs text-neutral-600 data-[status=error]:text-red-600 dark:text-neutral-400 dark:data-[status=error]:text-red-400"
-					/>
+					>
+						{#snippet children({ text })}
+							{text}{file.error instanceof Error ? `: ${file.error.message}` : ''}
+						{/snippet}
+					</FileUpload.ItemStatus>
 				</span>
 				<FileUpload.Retry class={iconClass}>
 					{@render icon('M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3')}
