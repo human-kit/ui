@@ -28,7 +28,7 @@
 	<Chart.Plot {...plot}>
 		{#if round}
 			<Chart.Arc />
-			<Chart.Rule y={2} label="Target" />
+			<Chart.Rule value={2} label="Target" />
 		{:else}
 			<Chart.Grid />
 			<Chart.Axis position="bottom" />

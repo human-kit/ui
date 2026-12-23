@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import type { ChartSymbol } from '../internal/symbol.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartLegendProps } from '../types.js';
@@ -6,6 +7,7 @@
 	let { children, class: className = '', ...restProps }: ChartLegendProps = $props();
 
 	const ctx = useChartContext('Chart.Legend');
+	if (!browser) ctx.server?.list();
 	// The names in the order of the marks, without duplicates, with the shape of the first mark that
 	// gives the series one. One series without a name has nothing to show. A mark of parts of a
 	// whole gives its categories, in the order of its parts.

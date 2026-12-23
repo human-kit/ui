@@ -39,6 +39,12 @@ describe('the space for the labels on a server', () => {
 		expect(place(body, 'bottom')).toBe(47);
 	});
 
+	it('has the size of the ticks', () => {
+		const body = start({ names: ['TypeScript', 'Go'], tickSize: 0 });
+		expect(place(body, 'left')).toBe(69);
+		expect(place(body, 'bottom')).toBe(15);
+	});
+
 	it('is the smallest one without a guide', () => {
 		const body = start({ names: ['TypeScript', 'Go'], grid: false, axes: false });
 		expect(body).not.toContain('data-axis');

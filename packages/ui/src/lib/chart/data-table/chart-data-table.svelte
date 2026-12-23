@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import { channelName } from '../internal/channel.js';
 	import { inDataOrder, isValue } from '../internal/series.js';
 	import { useChartContext, type ChartContext, type ChartPoint } from '../root/context.js';
@@ -13,6 +14,7 @@
 	}: ChartDataTableProps = $props();
 
 	const ctx = useChartContext('Chart.DataTable');
+	if (!browser) ctx.server?.list();
 
 	/** A point, or a row of the data without one. */
 	type Item = Pick<ChartPoint, 'index' | 'series'> & { x: unknown; y: unknown };

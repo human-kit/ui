@@ -204,12 +204,14 @@ export type ChartContext = {
 	/** What only a server needs: the browser measures instead. */
 	readonly server?: {
 		/**
-		 * Guesses the space of the axes at these two sides, before a guide reads a scale. Only the
-		 * first call counts.
+		 * Tells that a guide will read a scale. An axis gives its side, the size of a tick with its
+		 * space, and its label. The chart then guesses the space for the labels.
 		 */
-		guessAxes(horizontal: keyof ChartMargin, vertical: keyof ChartMargin): void;
+		guide(side?: keyof ChartMargin, reach?: number, label?: string): void;
 		/** Tells that a mark needs even proportions, as a circle does. The SVG then keeps them. */
 		keepShape(): void;
+		/** Tells that a part lists the marks, thus it must not miss the ones that come after it. */
+		list(): void;
 		/** The `preserveAspectRatio` of the SVG. */
 		readonly aspect: 'none' | undefined;
 	};

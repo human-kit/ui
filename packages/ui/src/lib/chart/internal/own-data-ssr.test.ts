@@ -10,7 +10,8 @@ const data = [
 	{ s: 'a', k: 'z', v: 3 }
 ];
 
-// The axis before the mark reads the scales before they know the categories of the mark.
+// The axis before the mark reads the scales before they know the categories of the mark. The server
+// then renders the chart again.
 describe('Chart: a mark with its own rows after an axis, SSR', () => {
 	it.each([
 		{ mark: 'Bar' },
@@ -21,17 +22,19 @@ describe('Chart: a mark with its own rows after an axis, SSR', () => {
 		{ mark: 'Area' },
 		{ mark: 'Area', stacked: true },
 		{ mark: 'Dot' }
-	] as const)('has no shape without a place: %j', (props) => {
+	] as const)('has each point at its place: %j', (props) => {
 		const { body } = render(OwnDataTest, { props: { ...props, data } });
 		expect(body.match(/="[^"]*NaN[^"]*"/g) ?? []).toEqual([]);
 		expect(body).not.toContain('d="L');
 
 		const points = body.match(/<\w+ [^>]*data-point=""[^>]*>/g) ?? [];
 		expect(points).toHaveLength(3);
-		// Without a place it has no size and no path, and it is still a point.
+		const places = points.map((point) => point.match(/ (d|cx|cy|x|y)="[^"]+"/g)?.join());
+		expect(places).not.toContain(undefined);
+		expect(new Set(places).size).toBe(3);
 		for (const point of points) {
-			expect(point).not.toMatch(/ (d|r|cx|cy|x|y|width|height)="/);
-			expect(point).toMatch(/ id="[^"]+" role="img" tabindex="(0|-1)" aria-label="/);
+			expect(point).toMatch(/ id="chart-own-m0-[^"]+" role="img" tabindex="(0|-1)" aria-label="/);
 		}
+		expect(points.filter((point) => point.includes('tabindex="0"'))).toHaveLength(1);
 	});
 });

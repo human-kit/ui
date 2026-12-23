@@ -7,7 +7,7 @@
 
 	const ctx = useChartContext('Chart.Grid');
 	// The lines of a grid belong to labels, thus the chart has axes too.
-	if (!browser) ctx.server?.guessAxes('bottom', 'left');
+	if (!browser) ctx.server?.guide();
 	const ticks = $derived(axis === 'x' ? ctx.xTicks : ctx.yTicks);
 	// A grid line goes across the plot: the range of the other axis.
 	const across = $derived(axis === 'x' ? ctx.yScale.range : ctx.xScale.range);

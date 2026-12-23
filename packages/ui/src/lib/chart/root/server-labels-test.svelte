@@ -7,6 +7,7 @@
 		names,
 		grid = true,
 		axes = true,
+		tickSize,
 		xLabel,
 		yLabel,
 		margin
@@ -14,6 +15,7 @@
 		names: string[];
 		grid?: boolean;
 		axes?: boolean;
+		tickSize?: number;
 		xLabel?: string;
 		yLabel?: string;
 		margin?: Partial<ChartMargin>;
@@ -34,8 +36,8 @@
 	<Chart.Plot>
 		{#if grid}<Chart.Grid />{/if}
 		{#if axes}
-			<Chart.Axis position="bottom" />
-			<Chart.Axis position="left" />
+			<Chart.Axis position="bottom" {tickSize} />
+			<Chart.Axis position="left" {tickSize} />
 		{/if}
 		<Chart.Bar />
 	</Chart.Plot>

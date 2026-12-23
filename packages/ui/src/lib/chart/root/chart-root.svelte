@@ -101,6 +101,24 @@
 		};
 	}
 
+	// A server writes the parts in the order of the markup, and there a `$derived` keeps the value of
+	// its first read. Thus a grid before the marks makes the scales without the values of the marks.
+	// When a part changes them, the server renders the chart again with what all of the parts gave.
+	let turn = 0;
+	/** A `$derived` that depends on the parts. A server makes it again for the second render. */
+	function live<T>(make: () => T): () => T {
+		if (browser) {
+			const value = $derived.by(make);
+			return () => value;
+		}
+		let value: T;
+		let madeAt = -1;
+		return () => {
+			if (madeAt !== turn) [value, madeAt] = [make(), turn];
+			return value;
+		};
+	}
+
 	/** The width of the SVG before the first measure, on the server and at hydration. */
 	const DEFAULT_WIDTH = 640;
 	let measuredWidth = $state(0);
@@ -112,6 +130,10 @@
 	const MIN_MARGIN = 8;
 	/** The mean width of a character in the usual text of a chart, 12 px. Only a server uses it. */
 	const CHARACTER_WIDTH = 6.6;
+	/** The space of the label of an axis and its gap, for the same text. */
+	const LABEL_SIZE = 26;
+	/** The usual size of a tick and its space. */
+	const TICK_SIZE = 9;
 	const reserved = registry<object, number[]>();
 	// The needs that the axes measured in this pass of the start. They go in together: with a change
 	// between two axes, the second one would measure a page that still shows the last margins.
@@ -126,25 +148,24 @@
 	$effect(() => {
 		// The effects of the axes run before this one. Look again after their next pass.
 		for (const apply of waiting.splice(0)) apply();
-		if (pass) pass = seen === (seen = sizes) ? 0 : pass + 1;
+		if (pass) pass = seen === (seen = sizes()) ? 0 : pass + 1;
 	});
 	/** The needs of a part in the order of the sides. */
 	const listOf = (needs: Partial<ChartMargin>) => SIDES.map((side) => needs[side] ?? 0);
 	// The sizes are a text: a measure that moves no margin, as the second measure of an axis does,
 	// must not make the scales and the marks again. The boxes of the browser have the precision of a
 	// short float: without the 0.01, a need of 10 px can read 10.00001 and take 11 px.
-	const sizes = $derived(
-		SIDES.map(
+	const sizes = live(() => {
+		const needs = [...reserved.all.values()];
+		if (!browser) needs.push(guess());
+		return SIDES.map(
 			(side, i) =>
 				marginProp?.[side] ??
-				Math.max(
-					MIN_MARGIN,
-					...[...reserved.all.values()].map((needs) => Math.ceil(needs[i] - 0.01))
-				)
-		).join()
-	);
-	const margin = $derived.by((): ChartMargin => {
-		const [top, right, bottom, left] = sizes.split(',').map(Number);
+				Math.max(MIN_MARGIN, ...needs.map((need) => Math.ceil(need[i] - 0.01)))
+		).join();
+	});
+	const margin = live((): ChartMargin => {
+		const [top, right, bottom, left] = sizes().split(',').map(Number);
 		// In a box that is too small for the labels, the plot has no size. A larger margin would turn
 		// the ranges around, and the marks would go out of the chart.
 		return {
@@ -167,7 +188,7 @@
 	// the value of its first read, and the plot reads it before the rules in it start.
 	const ruleList = () => [...rules.all.keys()].filter((rule) => rule.text);
 
-	const entries = $derived.by(() => {
+	const entries = live(() => {
 		const out: ChartEntry[] = [];
 		for (const [mark, m] of marks.all) {
 			m.read().forEach(({ points }, series) => {
@@ -195,8 +216,8 @@
 
 	// The place of each point for the keyboard: its value along the series, then across it. It
 	// changes only with the data, thus a key press does not make it again.
-	const places = $derived(
-		entries.map((e) =>
+	const places = live(() =>
+		entries().map((e) =>
 			e.points.map((p) =>
 				e.horizontal ? ([toY(p.y), toX(p.x)] as const) : ([toX(p.x), toY(p.y)] as const)
 			)
@@ -210,8 +231,8 @@
 	function locate(id: string | null | undefined) {
 		// The instance id can have a hyphen, thus the place is read from the end.
 		const [index, s, mark] = (id ?? '').split('-').reverse();
-		const series = entries.findIndex((e) => e.mark === mark && e.series === +s);
-		const entry = entries[series];
+		const series = entries().findIndex((e) => e.mark === mark && e.series === +s);
+		const entry = entries()[series];
 		// The id made from the place again must be the id: "01" is not the index of a point.
 		return entry?.points[+index] && id === pointId(mark, +s, +index)
 			? { entry, series, index: +index }
@@ -235,7 +256,7 @@
 		}
 		return out;
 	});
-	const extents = $derived(
+	const extents = live(() =>
 		[...marks.all.values(), ...rules.all.keys()].flatMap((m) => (m.extent ? [m.extent()] : []))
 	);
 
@@ -264,27 +285,27 @@
 	): AxisState {
 		// Without values from the marks, the values are the array of the root itself: a mark that
 		// starts after the axes, and adds no value, must not make the scales and the ticks again.
-		const raw = $derived.by(() => {
+		const raw = live(() => {
 			const own = rootValues[field];
-			const more = extents.flatMap((e) => e[field] ?? []);
+			const more = extents().flatMap((e) => e[field] ?? []);
 			return more.length ? [...own, ...more] : own;
 		});
 		// The categories, in the order of their first appearance, and their indexes.
-		const categories = $derived.by(() => {
-			const names = [...new Set(raw.filter((v): v is string => typeof v === 'string'))];
+		const categories = live(() => {
+			const names = [...new Set(raw().filter((v): v is string => typeof v === 'string'))];
 			return { names, index: new Map(names.map((name, i) => [name, i])) };
 		});
 		// Only a category reads the categories: a mark calls this for each point, and a number must
 		// cost no signal read.
 		const toNumber = (value: ChartValue) =>
-			typeof value === 'string' ? (categories.index.get(value) ?? NaN) : +value;
+			typeof value === 'string' ? (categories().index.get(value) ?? NaN) : +value;
 		// A function, not a signal: only the scale and the format read these, when the chart makes
 		// them. To keep a second copy of the values is much of the memory of a long line.
-		const values = () => raw.map(toNumber);
+		const values = () => raw().map(toNumber);
 		const countOf = ([from, to]: readonly [number, number], space: number) =>
 			Math.max(2, Math.round(Math.abs(to - from) / space));
 
-		const scale = $derived.by(() => {
+		const scale = live(() => {
 			// Categories on y put the values on x.
 			const ofValues = (field === 'x') === yAxis.categorical;
 			const range = getRange();
@@ -296,11 +317,11 @@
 				nice = ofValues
 			} = getOptions() ?? {};
 			// Without values there is no domain, thus the axis has no ticks: a scale has none from NaN.
-			const all = raw.length ? values() : [NaN];
+			const all = raw().length ? values() : [NaN];
 			const domain: [number, number] = given
 				? [+given[0], +given[1]]
 				: [all.reduce((a, b) => Math.min(a, b)), all.reduce((a, b) => Math.max(a, b))];
-			const settings = { categories: categories.names, padding };
+			const settings = { categories: categories().names, padding };
 			let made = type(domain, range, settings);
 			// The zero of a time scale is the year 1970: only a consumer can ask for it.
 			if (!given && (zero ?? (ofValues && made.kind !== 'time'))) {
@@ -312,12 +333,12 @@
 		// The warnings are for development: a build for production has no effect for them.
 		if (dev) {
 			$effect(() => {
-				if (raw[0] instanceof Date && scale.kind !== 'time') {
+				if (raw()[0] instanceof Date && scale().kind !== 'time') {
 					console.warn(
 						`Chart.Root: the ${field} values are dates, but the ${field} scale is not a time scale. Import \`scaleTime\` from "@human-kit/ui/chart/scales/time" and give \`${field}Scale={{ type: scaleTime }}\`.`
 					);
 				}
-				if (typeof raw[0] === 'string' && scale.kind !== 'band') {
+				if (typeof raw()[0] === 'string' && scale().kind !== 'band') {
 					console.warn(
 						`Chart.Root: the ${field} values are categories, but the ${field} scale is not a band scale. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${field}Scale={{ type: scaleBand }}\`.`
 					);
@@ -327,13 +348,13 @@
 
 		// The range of a scale has no part in the format of its values: a change of the margins or of
 		// the width keeps the domain as text, thus the names of the points are not written again.
-		const domain = $derived(scale.domain.join());
-		const full = $derived.by((): AxisState['format'] => {
+		const domain = live(() => scale().domain.join());
+		const full = live((): AxisState['format'] => {
 			// The format depends on the domain and the type, not on the scale.
-			void [domain, getOptions()?.type];
-			const made = untrack(() => scale);
+			void [domain(), getOptions()?.type];
+			const made = untrack(scale);
 			const format = getFormat();
-			const { names } = categories;
+			const { names } = categories();
 			if (typeof format !== 'function') {
 				return made.valueFormat(values(), locale, format) as AxisState['format'];
 			}
@@ -347,29 +368,30 @@
 				);
 		});
 
-		const ticks = $derived.by(() => {
-			const count = countOf(scale.range, spacing);
+		const ticks = live(() => {
+			const made = scale();
+			const count = countOf(made.range, spacing);
 			// A format from the consumer is also the format of the ticks.
-			const label = getFormat() ? full : scale.tickFormat(count, locale);
+			const label = getFormat() ? full() : made.tickFormat(count, locale);
 			// A category is a name, not a step on a line: show each one while it has room. Across a
 			// vertical axis a name needs one line of text; along a horizontal one it needs its width.
-			return scale
-				.ticks(scale.kind === 'band' ? countOf(scale.range, spacing * 0.4) : count)
-				.map((value) => ({ value, position: scale(value), label: label(value) }));
+			return made
+				.ticks(made.kind === 'band' ? countOf(made.range, spacing * 0.4) : count)
+				.map((value) => ({ value, position: made(value), label: label(value) }));
 		});
 
 		return {
 			get categorical() {
-				return categories.names.length > 0;
+				return categories().names.length > 0;
 			},
 			get scale() {
-				return scale;
+				return scale();
 			},
 			get ticks() {
-				return ticks;
+				return ticks();
 			},
 			toNumber,
-			format: (value) => full(value)
+			format: (value) => full()(value)
 		};
 	}
 
@@ -380,7 +402,7 @@
 		'x',
 		() => xScaleOptions,
 		() => xFormat,
-		() => [margin.left, width - margin.right],
+		() => [margin().left, width - margin().right],
 		80
 	);
 	const yAxis: AxisState = makeAxis(
@@ -389,8 +411,8 @@
 		() => yFormat,
 		() =>
 			yAxis.categorical
-				? [margin.top, height - margin.bottom]
-				: [height - margin.bottom, margin.top],
+				? [margin().top, height - margin().bottom]
+				: [height - margin().bottom, margin().top],
 		40
 	);
 	const toX = xAxis.toNumber;
@@ -398,66 +420,87 @@
 	// The widths of the labels along x, from the axis. A band scale leaves out the labels that would
 	// touch. The ticks go out here, not in the axis, thus the grid has the same ones.
 	let labelWidths: ReadonlyMap<string, number> | undefined = $state.raw();
-	const xTicks = $derived(xAxis.scale.thin?.(xAxis.ticks, labelWidths) ?? xAxis.ticks);
+	const xTicks = live(() => xAxis.scale.thin?.(xAxis.ticks, labelWidths) ?? xAxis.ticks);
 
-	// The server does not know the width, and it cannot measure the labels. This is what it does for
-	// a chart that keeps its place at hydration. A build for a browser drops this code.
+	// The browser measures its container and the labels. A server cannot, but a chart from a server
+	// must not move at hydration, thus it gets as near as it can. A browser build drops this code.
+	/** The space of each axis without the labels of its ticks, by its side. */
+	const axes: Partial<ChartMargin> = {};
+	let guided = false;
 	let keepsShape = false;
+	let listed = false;
+
+	/** The needs of the axes, from the texts of their labels. */
+	function guess() {
+		const needs: ChartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
+		if (!guided) return listOf(needs);
+		const spaces = { ...axes };
+		// The first guide that reads a scale can come before the axes: they are the usual ones.
+		if (!turn) {
+			if (!('top' in axes)) spaces.bottom ??= TICK_SIZE + (xLabel ? LABEL_SIZE : 0);
+			if (!('right' in axes)) spaces.left ??= TICK_SIZE + (yLabel ? LABEL_SIZE : 0);
+		}
+		// The scales of the chart need the margins, thus the guess has scales of its own.
+		const [start, end, bottom] = [40, width - MIN_MARGIN, height - 21];
+		const widthOf = ({ label }: ChartTick) =>
+			Math.max(...label.split('\n').map((line) => line.length)) * CHARACTER_WIDTH;
+		for (const side of SIDES) {
+			const space = spaces[side];
+			if (space === undefined) continue;
+			if (side === 'left' || side === 'right') {
+				const { ticks } = makeAxis(
+					'y',
+					() => yScaleOptions,
+					() => yFormat,
+					() => (yAxis.categorical ? [MIN_MARGIN, bottom] : [bottom, MIN_MARGIN]),
+					40
+				);
+				// Without values, the axis has the space of a short label.
+				const size = ticks[0] ? Math.max(...ticks.map(widthOf)) : 31;
+				needs[side] = Math.max(needs[side], space + size);
+			} else {
+				const { ticks } = makeAxis(
+					'x',
+					() => xScaleOptions,
+					() => xFormat,
+					() => [start, end],
+					80
+				);
+				// A line of text is 12 px. The date of a time can have a second line.
+				needs[side] = space + 12 + (ticks.some(({ label }) => label.includes('\n')) ? 14 : 0);
+				// The middle of a label is at its tick, thus the last one can go out of the plot.
+				const last = ticks.at(-1);
+				if (last) needs.right = Math.max(needs.right, last.position + widthOf(last) / 2 - end);
+			}
+		}
+		return listOf(needs);
+	}
+
 	const server: ChartContext['server'] = browser
 		? undefined
 		: {
-				// The first part that reads a scale fixes the margins for all of the parts, and a grid
-				// comes before its axes. The server knows the texts of the labels: the first guide guesses
-				// the space of the two axes from them.
-				guessAxes(horizontal, vertical) {
-					if (reserved.all.size) return;
-					// The scales of the chart need the margins, thus the guess has scales of its own.
-					const [end, bottom] = [width - MIN_MARGIN, height - 21];
-					const xTicks = makeAxis(
-						'x',
-						() => xScaleOptions,
-						() => xFormat,
-						() => [40, end],
-						80
-					).ticks;
-					const yTicks = makeAxis(
-						'y',
-						() => yScaleOptions,
-						() => yFormat,
-						() => (yAxis.categorical ? [MIN_MARGIN, bottom] : [bottom, MIN_MARGIN]),
-						40
-					).ticks;
-					const widthOf = ({ label }: ChartTick) =>
-						Math.max(...label.split('\n').map((line) => line.length)) * CHARACTER_WIDTH;
-					const last = xTicks.at(-1);
-					reserved.set(
-						{},
-						listOf({
-							right: last && last.position + widthOf(last) / 2 - end,
-							// A tick and its space are 9 px, a line of text is 12 px, and a label of the axis takes 26 px.
-							[vertical]:
-								(yTicks[0] ? 9 + Math.max(...yTicks.map(widthOf)) : 40) + (yLabel ? 26 : 0),
-							[horizontal]:
-								21 + (xTicks.some(({ label }) => label.includes('\n')) ? 14 : 0) + (xLabel ? 26 : 0)
-						})
-					);
+				guide(side, reach = TICK_SIZE, label) {
+					guided = true;
+					if (side) axes[side] = reach + (label ? LABEL_SIZE : 0);
 				},
 				keepShape: () => (keepsShape = true),
+				list: () => (listed ||= !markCount),
 				get aspect() {
 					return fluid && !keepsShape ? 'none' : undefined;
 				}
 			};
-	/**
-	 * The children on a server. The tag of the SVG comes before the marks, thus a chart with a round
-	 * mark is rendered again: the default width goes to all of the box, but a circle stays a circle.
-	 */
+	/** The children on a server: one time, or two times when a part changed what comes before it. */
 	const twice = () =>
 		children &&
 		renderTwice(children, () => {
-			// The marks take the same ids again.
+			const known = () => [sizes(), xAxis.scale.domain, yAxis.scale.domain].join();
+			const first = known();
+			turn++;
+			const again = first !== known() || (fluid && keepsShape) || (listed && !!markCount);
+			// The parts register again. A mark takes the id, and the place, that it had.
 			markCount = 0;
 			rules.all.clear();
-			return fluid && keepsShape;
+			return again;
 		});
 
 	/** A value as text, after the label of its channel when there is one. */
@@ -483,8 +526,8 @@
 
 	// The point that has the tab stop. Without a valid one, the first point has it.
 	let activeId: string | null = $state(null);
-	const tabStopId = $derived.by(() => {
-		const [first] = entries;
+	const tabStopId = live(() => {
+		const [first] = entries();
 		return locate(activeId) ? activeId : first ? pointId(first.mark, first.series, 0) : null;
 	});
 	let focusedId: string | null = $state(null);
@@ -509,7 +552,7 @@
 	/** The state of a point, for `stateAttributes`. */
 	function pointState(id: string, point: ChartPoint) {
 		return (
-			(id === tabStopId ? 1 : 0) +
+			(id === tabStopId() ? 1 : 0) +
 			(id === focusedId ? (focusVisible ? 6 : 2) : 0) +
 			(isSelected(point) ? 8 : 0)
 		);
@@ -538,7 +581,7 @@
 			// below zero: the dot comes before the bar.
 			return d < 64 ? d / 64 - 1 : d;
 		};
-		for (const entry of entries) {
+		for (const entry of entries()) {
 			const mark = marks.all.get(entry.mark)!;
 			for (let index = 0; index < entry.points.length; index++) {
 				const d =
@@ -564,9 +607,11 @@
 	// makes the rows from the selection, each write gives new rows, and that does not end.
 	$effect(() => {
 		const selected = keptSelected.value;
-		if (!selected || !entries[0]) return;
+		if (!selected || !entries()[0]) return;
 		const text = (point: ChartPoint | null) => JSON.stringify(point, ['index', 'x', 'y']);
-		const found = entries.flatMap((entry) => entry.points).filter(isSelected);
+		const found = entries()
+			.flatMap((entry) => entry.points)
+			.filter(isSelected);
 		if (!found.some((point) => text(point) === text(selected))) {
 			keptSelected.value = (found[0] ?? null) as ChartPoint<T> | null;
 		}
@@ -579,15 +624,16 @@
 	let tab: Element | null = null;
 	let hadFocus = false;
 	$effect.pre(() => {
-		void entries;
+		void entries();
 		untrack(() => {
 			tab = document.getElementById(activeId ?? '');
 			hadFocus = !!focusedId;
 		});
 	});
 	$effect(() => {
-		void entries;
-		const element = tab && (document.getElementById(tab.id) ?? document.getElementById(tabStopId!));
+		void entries();
+		const element =
+			tab && (document.getElementById(tab.id) ?? document.getElementById(tabStopId()!));
 		tab = null;
 		if (!element) return;
 		activeId = element.id;
@@ -628,13 +674,13 @@
 			const position = locate(id)!;
 			const { horizontal, share } = position.entry;
 			const next = move(
-				places,
+				places(),
 				position,
 				(share ? /Down|Up/.test(key) : horizontal) ? (TURN[key] ?? key) : key
 			);
 			if (!next) return;
 			event.preventDefault();
-			const entry = entries[next.series];
+			const entry = entries()[next.series];
 			activeId = pointId(entry.mark, entry.series, next.index);
 			document.getElementById(activeId)?.focus();
 		},
@@ -709,7 +755,7 @@
 			return height;
 		},
 		get margin() {
-			return margin;
+			return margin();
 		},
 		get xScale() {
 			return xAxis.scale;
@@ -718,7 +764,7 @@
 			return yAxis.scale;
 		},
 		get xTicks() {
-			return xTicks;
+			return xTicks();
 		},
 		set labelWidths(value: ReadonlyMap<string, number> | undefined) {
 			labelWidths = value;
@@ -800,7 +846,7 @@
 			return ruleList();
 		},
 		get entries() {
-			return entries;
+			return entries();
 		},
 		pointId,
 		pointAt,

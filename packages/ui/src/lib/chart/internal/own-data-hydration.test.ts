@@ -33,7 +33,7 @@ async function drawing(start: (target: HTMLElement) => ReturnType<typeof mount>)
 	return out;
 }
 
-// The server leaves out the shapes without a place, and the browser must draw all of them.
+// The rows of the mark change the scales that the axis read.
 describe('Chart: a mark with its own rows after an axis, hydrated', () => {
 	it.each([
 		{ mark: 'Bar', labels: true },

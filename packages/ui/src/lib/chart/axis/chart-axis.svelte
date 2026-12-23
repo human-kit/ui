@@ -33,12 +33,10 @@
 	// The space for the labels before the first measure: on the server, and at the first frame.
 	// The measure replaces it, thus the first values of the props are enough.
 	const registration = untrack(() => {
-		// The guess of the server is better than the estimate. An axis seldom comes alone: the usual
-		// other one is at the bottom or at the left.
+		// The guess of the server is better than the estimate.
 		if (!browser) {
-			if (horizontal) ctx.server?.guessAxes(position, 'left');
-			else ctx.server?.guessAxes('bottom', position);
-			if (!label) return ctx.reserve({});
+			ctx.server?.guide(position, reach(), label);
+			return ctx.reserve({});
 		}
 		const estimate = horizontal ? 24 : 40;
 		return ctx.reserve({ [position]: label ? estimate + 18 : estimate });
