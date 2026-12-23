@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import CheckboxControlledTest from './checkbox-controlled-test.svelte';
 import CheckboxFormTest from './checkbox-form-test.svelte';
 import CheckboxLabelTest from './checkbox-label-test.svelte';
+import CheckboxSubmitTest from './checkbox-submit-test.svelte';
 import CheckboxTest from './checkbox-test.svelte';
 
 describe('Checkbox.Root', () => {
@@ -89,31 +90,41 @@ describe('Checkbox.Root', () => {
 		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('true');
 	});
 
-	it('toggles with the Enter key', async () => {
-		const screen = render(CheckboxTest);
-		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
-
-		checkbox.element()?.focus();
-		await userEvent.keyboard('{Enter}');
-
-		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('true');
-		expect(document.querySelector('[data-checked-state]')?.textContent).toBe('true');
-	});
-
-	it('sets data-pressed while Enter is held and toggles on release', async () => {
+	// A native checkbox does not toggle on Enter: the key submits the form.
+	it('does not toggle with the Enter key, and does not press', async () => {
 		const screen = render(CheckboxTest);
 		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
 
 		checkbox.element()?.focus();
 		await userEvent.keyboard('{Enter>}');
-
-		expect(checkbox.element()?.getAttribute('data-pressed')).toBe('true');
-		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('false');
-
+		expect(checkbox.element()?.getAttribute('data-pressed')).toBeNull();
 		await userEvent.keyboard('{/Enter}');
 
-		expect(checkbox.element()?.getAttribute('data-pressed')).toBeNull();
+		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('false');
+		expect(document.querySelector('[data-checked-state]')?.textContent).toBe('false');
+	});
+
+	it('submits the form on the Enter key, once, and leaves the state as it is', async () => {
+		let submitted = 0;
+		let prevented: boolean | null = null;
+		const screen = render(CheckboxSubmitTest, {
+			onSubmitted: () => (submitted += 1),
+			onKeydown: (event) => {
+				prevented = event.defaultPrevented;
+			}
+		});
+		const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
+
+		checkbox.element()?.focus();
+		await userEvent.keyboard('{Enter}');
+
+		expect(submitted).toBe(1);
+		expect(prevented).toBe(false);
+		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('false');
+
+		await userEvent.keyboard(' ');
 		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('true');
+		expect(submitted).toBe(1);
 	});
 
 	it('sets data-pressed while primary pointer is held', async () => {

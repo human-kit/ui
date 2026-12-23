@@ -52,7 +52,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user\nopens or closes the content during the run, the content stays as the user set it."
+					"description": "Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user\nopens or closes the content during the run, the content stays as the user set it. While the\nfocus is in the content, the close waits until the focus leaves."
 				},
 				{
 					"name": "collapseDelay",

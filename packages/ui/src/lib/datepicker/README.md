@@ -68,7 +68,7 @@
 - `DatePicker.Popover` forwards `Popover.Content` props (for example `placement`, `offset`, `shouldFlip`, `boundaryElement`, `nonModal`, and close behavior props).
 - The following are controlled internally by `DatePicker` and are not accepted on `DatePicker.Popover`: `open`, `triggerRef`, `onOpenChange`, `id`.
 - Defaults:
-  - `placement` defaults to `bottom-start`.
+  - `placement` defaults to `bottom-start`, against the input. Without an input, the anchor is the trigger. `anchorRef` sets another anchor.
   - `aria-label` defaults to `Calendar`.
   - `initialFocus` defaults to focusing the current active day cell in the calendar grid.
 
