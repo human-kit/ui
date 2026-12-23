@@ -327,9 +327,44 @@
 		viewportResizedAt = performance.now();
 	}
 
+	/** The place of the trigger on the screen at the open, or after the last scroll of the keyboard. */
+	let restingPlace: { x: number; y: number } | undefined;
+
+	function triggerPlace() {
+		const rect = triggerRef?.getBoundingClientRect();
+		// A page with a zoom can move only the visual viewport.
+		const viewport = window.visualViewport;
+		return (
+			rect && {
+				x: rect.left - (viewport?.offsetLeft ?? 0),
+				y: rect.top - (viewport?.offsetTop ?? 0)
+			}
+		);
+	}
+
+	/**
+	 * When content above changes its height, the browser scrolls to keep the page in its place. The
+	 * trigger does not move then, and the user did not scroll. A fixed or sticky trigger never moves,
+	 * thus its place says nothing.
+	 */
+	function keepsPlace(scroller: Node) {
+		const place = triggerPlace();
+		if (!place || !restingPlace) return false;
+		if (Math.abs(place.x - restingPlace.x) > 1 || Math.abs(place.y - restingPlace.y) > 1) {
+			return false;
+		}
+		for (let node = triggerRef; node && node !== scroller; node = node.parentElement) {
+			if (/fixed|sticky/.test(getComputedStyle(node).position)) return false;
+		}
+		return true;
+	}
+
 	function handleScroll(event: Event) {
 		if (!nonModal || !isOpen || !closesOnInteractOutside || !isTopmost()) return;
-		if (performance.now() - viewportResizedAt < KEYBOARD_SETTLE_MS) return;
+		if (performance.now() - viewportResizedAt < KEYBOARD_SETTLE_MS) {
+			restingPlace = triggerPlace();
+			return;
+		}
 
 		// Check if scroll is inside the popover or trigger
 		const target = event.target as Node;
@@ -340,7 +375,7 @@
 		// holds the trigger. A scroller elsewhere (a log that fills, a sidebar) does not move it.
 		const movesTrigger =
 			!triggerRef || target === document || (target instanceof Node && target.contains(triggerRef));
-		if (!isInsidePopover && !isInsideTrigger && movesTrigger) {
+		if (!isInsidePopover && !isInsideTrigger && movesTrigger && !keepsPlace(target)) {
 			close('scroll', event);
 		}
 	}
@@ -373,6 +408,7 @@
 		document.addEventListener('scroll', handleScroll, true);
 		const viewport = window.visualViewport;
 		viewportResizedAt = Number.NEGATIVE_INFINITY;
+		restingPlace = triggerPlace();
 		viewport?.addEventListener('resize', handleViewportResize);
 		return () => {
 			viewport?.removeEventListener('resize', handleViewportResize);
