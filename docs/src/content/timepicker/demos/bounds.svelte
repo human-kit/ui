@@ -22,7 +22,7 @@
 		{#snippet column(col)}
 			<TimePicker.WheelColumn
 				type={col.type}
-				class="z-20 h-44 w-16 pointer-coarse:h-55 pointer-coarse:w-20"
+				class="z-20 h-44 w-16 [scrollbar-width:none] pointer-coarse:h-55 pointer-coarse:w-20"
 			>
 				{#snippet children(option, selected)}
 					<TimePicker.WheelItem
