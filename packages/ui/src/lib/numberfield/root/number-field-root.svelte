@@ -141,6 +141,7 @@
 </script>
 
 <script lang="ts">
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser } from '../../internal/environment.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -597,7 +598,10 @@
 	const host = new RootPart(
 		restProps,
 		() => ({ name, value: numberFieldContext.formValue, disabled }),
-		(node) => (rootRef = node),
+		(node) => {
+			rootRef = node;
+			if (node) onFormReset(node, () => commitParsedValue(initialValue, true));
+		},
 		() => children
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes

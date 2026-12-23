@@ -14,6 +14,7 @@
 
 <script lang="ts" generics="T extends object = object">
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
@@ -106,7 +107,8 @@
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindRoot(node: HTMLDivElement | null) {
 		rootRef = node;
-		if (!node) stopRest(rest);
+		if (node) onFormReset(node, reset);
+		else stopRest(rest);
 	}
 
 	$effect(() => {
@@ -148,6 +150,9 @@
 	}
 
 	let selectedInternal = $state<Set<SelectKey>>(parseSelection(untrack(() => defaultValue)));
+	const initialSelection = untrack(() =>
+		parseSelection(value === undefined ? defaultValue : value)
+	);
 
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever it is supplied, and the internal state carries only the
@@ -199,6 +204,10 @@
 		if (a.size !== b.size) return false;
 		for (const key of a) if (!b.has(key)) return false;
 		return true;
+	}
+
+	function reset() {
+		if (!sameSelection(initialSelection, currentSelection)) applySelection(initialSelection);
 	}
 
 	function commitSelection(keys: Set<SelectKey>) {
@@ -339,6 +348,14 @@
 			return orderedKeys.map((key) => ({ key, label: getLabel(key) }));
 		}
 		return Array.from(currentSelection).map((key) => ({ key, label: getLabel(key) }));
+	});
+
+	// Svelte writes the attribute of each option. Firefox stops following the attribute of an option
+	// that it deselected itself, thus the third choice of a user sent an empty value.
+	$effect(() => {
+		void [formOptions, currentSelection];
+		const options = rootRef?.querySelectorAll<HTMLOptionElement>('[data-select-hidden] option');
+		for (const option of options ?? []) option.selected = option.defaultSelected;
 	});
 
 	// The browser autofill writes to the native control. That value has to reach the

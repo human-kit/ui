@@ -277,9 +277,6 @@ describe('PinInput', () => {
 		expect(hidden().value).toBe('123');
 
 		byTestId<HTMLButtonElement>('reset').click();
-		await new Promise((resolve) => queueMicrotask(() => resolve(null)));
-		await tick();
-
-		expect(hidden().value).toBe('12');
+		await expect.poll(() => hidden().value).toBe('12');
 	});
 });

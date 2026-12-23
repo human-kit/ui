@@ -1,0 +1,246 @@
+import { hydrate, mount, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { commands, page, userEvent } from 'vitest/browser';
+import { byId, CASES, EMPTY, read, role, settle, type } from '../test-utils/form-reset-cases.js';
+import FormResetTest, { CONTROLS, type Style } from './form-reset-test.svelte';
+
+const FIXTURE = 'src/lib/primitives/form-reset-test.svelte';
+
+let app: Record<string, unknown> | null = null;
+let serverPage: HTMLElement | null = null;
+afterEach(async () => {
+	if (app) await unmount(app);
+	app = null;
+	serverPage?.remove();
+	serverPage = null;
+});
+
+const STYLES: Style[] = ['default', 'bind'];
+const TABLE = CONTROLS.flatMap((control) => STYLES.map((style) => [control, style] as const));
+
+describe('the reset of a form', () => {
+	describe.each(TABLE)('%s, %s', (control, style) => {
+		const { first, sent, change } = CASES[control];
+
+		it('puts the first value back everywhere', async () => {
+			render(FormResetTest, { control, style, first });
+			await settle();
+			const before = read();
+			expect(before.sent).toEqual(sent);
+
+			await change();
+			await settle();
+			const changed = read();
+			expect(changed).not.toEqual(before);
+			if (style === 'bind') expect(changed.bound).not.toBe(before.bound);
+
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			expect(read()).toEqual(before);
+
+			// The control works after it, and resets a second time.
+			await change();
+			await settle();
+			expect(read().sent).toEqual(changed.sent);
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			expect(read()).toEqual(before);
+		});
+
+		it('changes nothing when a handler stops it', async () => {
+			const onreset = (event: Event) => event.preventDefault();
+			render(FormResetTest, { control, style, first, onreset });
+			await change();
+			await settle();
+			const changed = read();
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			expect(read()).toEqual(changed);
+		});
+	});
+
+	it.each(CONTROLS)('%s goes back to no value', async (control) => {
+		const first = EMPTY[control];
+		render(FormResetTest, { control, style: 'bind', first });
+		await settle();
+		const before = read();
+		await CASES[control].change();
+		await settle();
+		expect(read()).not.toEqual(before);
+		await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+		await settle();
+		expect(read()).toEqual(before);
+	});
+
+	it('sends the option of the select after each of many choices', async () => {
+		render(FormResetTest, { control: 'Select', style: 'bind', first: 'apple' });
+		for (const name of ['Pear', 'Apple', 'Pear', 'Apple']) {
+			await userEvent.click(role('combobox'));
+			await userEvent.click(page.getByRole('option', { name }));
+			await settle();
+			expect(read().sent).toEqual([name.toLowerCase()]);
+		}
+	});
+
+	it('follows a call to the method of the form', async () => {
+		render(FormResetTest, { control: 'NumberField', style: 'bind', first: 12 });
+		await settle();
+		const before = read();
+		await CASES.NumberField.change();
+		(byId('form') as HTMLFormElement).reset();
+		await settle();
+		expect(read()).toEqual(before);
+	});
+
+	it.each(['Input', 'NumberField', 'Checkbox'] as const)(
+		'%s keeps in step with a handler that writes the first value itself',
+		async (control) => {
+			const { first, change } = CASES[control];
+			const onreset = (_: Event, set: (value: unknown) => void) => set(first);
+			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await settle();
+			const before = read();
+			for (const reset of [
+				() => userEvent.click(page.getByRole('button', { name: 'Reset' })),
+				() => (byId('form') as HTMLFormElement).reset()
+			]) {
+				await change();
+				await settle();
+				expect(read().sent).not.toEqual(before.sent);
+				await reset();
+				await settle();
+				expect(read()).toEqual(before);
+			}
+		}
+	);
+
+	it.each(['RadioGroup', 'PinInput', 'Rating'] as const)(
+		'%s goes back outside of the form that it names',
+		async (control) => {
+			const { first, change } = CASES[control];
+			const more = { form: 'form' };
+			render(FormResetTest, { control, style: 'default', first, more, outside: true });
+			await settle();
+			const before = read();
+			expect(before.sent).toEqual(CASES[control].sent);
+			await change();
+			await settle();
+			expect(read().sent).not.toEqual(before.sent);
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			expect(read()).toEqual(before);
+		}
+	);
+
+	it.each([
+		['DatePicker', type(null, '03')],
+		['DateRangePicker', type('end', '03')],
+		['TimePicker', type(null, '11')]
+	] as const)('%s drops a value that is not complete', async (control, change) => {
+		render(FormResetTest, { control, style: 'default' });
+		await settle();
+		const before = read();
+		await change();
+		await settle();
+		expect(read().text).not.toBe(before.text);
+		await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+		await settle();
+		expect(read()).toEqual(before);
+	});
+
+	it.each(['CheckboxGroup', 'RadioGroup', 'Input', 'TimePicker'] as const)(
+		'%s goes back when it is disabled',
+		async (control) => {
+			const { first, change } = CASES[control];
+			const screen = render(FormResetTest, { control, style: 'bind', first });
+			await settle();
+			const before = read();
+			await change();
+			await screen.rerender({ disabled: true });
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			await screen.rerender({ disabled: false });
+			await settle();
+			expect(read()).toEqual(before);
+		}
+	);
+
+	it('reports the first value one time', async () => {
+		const onChange = vi.fn();
+		const { first, change } = CASES.CheckboxGroup;
+		render(FormResetTest, {
+			control: 'CheckboxGroup',
+			style: 'default',
+			first,
+			more: { onChange }
+		});
+		await change();
+		onChange.mockClear();
+		await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+		await settle();
+		expect(onChange.mock.calls).toEqual([[['apple']]]);
+		await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+		await settle();
+		expect(onChange).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves the other fields of the form to the browser', async () => {
+		render(FormResetTest, { control: 'Input', style: 'default', first: 'first' });
+		const native = document.createElement('input');
+		native.defaultValue = 'mine';
+		native.setAttribute('aria-label', 'Native');
+		byId('form').prepend(native);
+		await userEvent.fill(native, 'other');
+		await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+		await settle();
+		expect(native.value).toBe('mine');
+		expect(native.defaultValue).toBe('mine');
+	});
+
+	it('works in a shadow root', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const target = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+		app = mount(FormResetTest, {
+			target,
+			props: { control: 'Input', style: 'bind', first: 'first' }
+		});
+		await settle();
+		const input = target.querySelector('input')!;
+		await userEvent.fill(input, 'other');
+		await userEvent.click(target.querySelector('button')!);
+		await settle();
+		expect(input.value).toBe('first');
+		expect(target.querySelector('output')!.textContent).toBe('"first"');
+		host.remove();
+	});
+
+	// The first render on the server compiles all of the controls.
+	it.each(TABLE)(
+		'%s, %s, goes back after hydration',
+		{ timeout: 60_000 },
+		async (control, style) => {
+			const { first, change } = CASES[control];
+			const target = (serverPage = document.createElement('div'));
+			target.innerHTML = await commands.renderOnServer(FIXTURE, { control, style, first });
+			document.body.append(target);
+			// The server sends the first value too, for a page with no script.
+			expect(read().sent).toEqual(CASES[control].sent);
+			const warn = vi.spyOn(console, 'warn');
+			app = hydrate(FormResetTest, { target, props: { control, style, first } });
+			await settle();
+			const mismatches = warn.mock.calls.filter(([message]) => /hydrat/.test(String(message)));
+			warn.mockRestore();
+			expect(mismatches).toEqual([]);
+			const before = read();
+			expect(before.sent).toEqual(CASES[control].sent);
+			await change();
+			await settle();
+			expect(read()).not.toEqual(before);
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			expect(read()).toEqual(before);
+		}
+	);
+});
