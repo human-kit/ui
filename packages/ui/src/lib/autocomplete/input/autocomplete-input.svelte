@@ -39,7 +39,7 @@
 		onpointerdown: onPointerDownExternal,
 		onblur: onBlurExternal,
 		onkeydown: onKeyDownExternal,
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: AutocompleteInputProps & { element?: HTMLInputElement | null } = $props();
 

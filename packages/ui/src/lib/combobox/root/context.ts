@@ -90,6 +90,10 @@ export type ComboBoxContext<T extends object = object> = {
 	 * the DOM order otherwise, which is the same thing only while every option is mounted.
 	 */
 	setVirtualized: (virtualized: boolean) => void;
+	/** Whether a ComboBox.Empty is in the list. It takes the place of the default placeholder. */
+	hasEmptyPart: boolean;
+	/** Told by ComboBox.Empty that it is in the list. Returns the function that takes it back. */
+	registerEmptyPart: () => () => void;
 
 	// Methods
 	/** Set the input ref */

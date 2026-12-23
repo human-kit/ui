@@ -12,6 +12,7 @@
 		readonly = false,
 		maxLength,
 		submitOn = 'none',
+		hasSendButton = true,
 		onSubmit,
 		onValueChange,
 		upload,
@@ -21,9 +22,11 @@
 		plugins,
 		formatAnnouncement,
 		context = $bindable(),
-		element = $bindable(null),
+		element = $bindable(),
 		children,
 		class: className,
+		ondragover,
+		ondrop,
 		...rest
 	}: ComposerRootProps = $props();
 
@@ -37,6 +40,7 @@
 			readonly,
 			maxLength,
 			submitOn,
+			hasSendButton,
 			onSubmit,
 			upload,
 			attachmentMode,
@@ -75,6 +79,24 @@
 	});
 
 	onDestroy(() => composer.destroy());
+
+	// A file that falls outside the editor must not make the browser open it and leave the page.
+	// The editor takes a drop on itself first and cancels the event, so it is never taken twice.
+	const hasFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes('Files');
+
+	function handleDragOver(event: DragEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		ondragover?.(event);
+		if (event.defaultPrevented || !hasFiles(event)) return;
+		event.preventDefault();
+		if (event.dataTransfer && !composer.canUpload) event.dataTransfer.dropEffect = 'none';
+	}
+
+	function handleDrop(event: DragEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		ondrop?.(event);
+		if (event.defaultPrevented || !hasFiles(event)) return;
+		event.preventDefault();
+		composer.uploadFiles([...(event.dataTransfer?.files ?? [])]);
+	}
 </script>
 
 <div
@@ -87,6 +109,9 @@
 	data-empty={composer.isEmpty || undefined}
 	data-focused={composer.focused || undefined}
 	data-uploading={composer.uploading || undefined}
+	data-failed={composer.failed || undefined}
+	ondragover={handleDragOver}
+	ondrop={handleDrop}
 	data-limit-reached={composer.remaining !== undefined && composer.remaining <= 0
 		? true
 		: undefined}

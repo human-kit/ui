@@ -14,31 +14,13 @@
 		'data-focus-within',
 		'data-focus-visible'
 	]);
-
-	// The `reset` of a form does not bubble: one listener on the document, in the capture phase,
-	// serves every slider, and calls those whose inputs belong to the form.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the listener reads it
-	const resetHandlers = new Set<(form: EventTarget | null) => void>();
-
-	function handleDocumentReset(event: Event) {
-		for (const handler of resetHandlers) handler(event.target);
-	}
-
-	function watchFormReset(handler: (form: EventTarget | null) => void) {
-		if (resetHandlers.size === 0) document.addEventListener('reset', handleDocumentReset, true);
-		resetHandlers.add(handler);
-		return () => {
-			resetHandlers.delete(handler);
-			if (resetHandlers.size === 0) {
-				document.removeEventListener('reset', handleDocumentReset, true);
-			}
-		};
-	}
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { browser, dev } from '../../internal/environment.js';
@@ -107,7 +89,7 @@
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	let trackRef: HTMLElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	const labels = new IdRegistry();
 	let draggingIndex: number | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	// The thumb the user touched last. It draws above the others, thus two thumbs at the same
@@ -235,6 +217,10 @@
 	// A press on two or more thumbs at the same value does not say which one the user wants.
 	// The first move says it: up takes the highest of them, down takes the lowest.
 	let dragStack: number[] | null = null;
+	// How far the thumb sits from the pointer, in value units, at the press. A finger takes the
+	// thumb at its edge as often as at its center. Without this the thumb jumps to center itself
+	// under the finger at the first move.
+	let dragOffset = 0;
 
 	function valueFromPointer(event: PointerEvent): number | null {
 		if (!trackRef) return null;
@@ -268,6 +254,7 @@
 
 		let targetIndex = index;
 		let changed = false;
+		dragOffset = 0;
 		if (targetIndex === undefined) {
 			const rawValue = valueFromPointer(event);
 			if (rawValue === null) return;
@@ -276,6 +263,8 @@
 		} else {
 			const stack = getStackAt(targetIndex);
 			dragStack = stack.length > 1 ? stack : null;
+			const pressed = valueFromPointer(event);
+			if (pressed !== null) dragOffset = (currentValues[targetIndex] ?? pressed) - pressed;
 		}
 
 		const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : trackRef;
@@ -305,8 +294,9 @@
 
 	function handleDragMove(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId || draggingIndex === null) return;
-		const rawValue = valueFromPointer(event);
-		if (rawValue === null) return;
+		const pointerValue = valueFromPointer(event);
+		if (pointerValue === null) return;
+		const rawValue = pointerValue + dragOffset;
 
 		if (dragStack) {
 			const stackValue = currentValues[draggingIndex];
@@ -356,22 +346,17 @@
 		dragChanged = false;
 		dragRect = null;
 		dragStack = null;
+		dragOffset = 0;
 		draggingIndex = null;
 	}
 
-	// --- Form reset -------------------------------------------------------------------------
-
-	function handleFormReset(form: EventTarget | null) {
-		if (!form || thumbs.get(0)?.inputRef()?.form !== form) return;
-		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-		queueMicrotask(() => {
-			if (initialValues.every((initial, index) => initial === currentValues[index])) return;
-			publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
-		});
+	function reset() {
+		if (initialValues.every((initial, index) => initial === currentValues[index])) return;
+		publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
 	}
 
 	// One effect per slider: a disabled or read-only slider ends its drag, and a disabled one
-	// drops its focus; the slider follows the reset of its form; an unmount ends the drag.
+	// drops its focus; an unmount ends the drag.
 	$effect(() => {
 		if (disabled || readonly) {
 			untrack(stopDrag);
@@ -380,11 +365,7 @@
 				focusVisible = false;
 			}
 		}
-		const stopWatching = watchFormReset(handleFormReset);
-		return () => {
-			stopWatching();
-			stopDrag();
-		};
+		return stopDrag;
 	});
 
 	// --- Thumbs and focus -------------------------------------------------------------------
@@ -437,7 +418,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get values() {
 			return currentValues;
@@ -508,12 +489,7 @@
 		setTrackRef(el) {
 			trackRef = el;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerThumb(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -580,6 +556,7 @@
 		(node) => {
 			rootRef = node as HTMLDivElement | null;
 			element = rootRef;
+			if (node) onFormReset(node, reset);
 		},
 		() => children
 	);
@@ -592,8 +569,8 @@
 	<div
 		id={host.sync ?? rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
-		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		aria-labelledby={ariaLabelledBy ?? labels.last}
+		aria-label={(ariaLabelledBy ?? labels.last) ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}
@@ -609,12 +586,13 @@
 {/snippet}
 
 {#snippet partServer()}
+	<!-- The label comes after the root: the root gives the id that the label takes. -->
 	<div
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
-		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
+		aria-label={ariaLabelledBy ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}

@@ -36,7 +36,7 @@
 		onValueChange,
 		closeOnSelect,
 		disabled = false,
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: MenuRadioGroupProps = $props();
 

@@ -55,6 +55,9 @@ export class StepperPart extends ElementPart {
 	#repeatDelay: ReturnType<typeof setTimeout> | undefined;
 	#repeatInterval: ReturnType<typeof setInterval> | undefined;
 	#steppedOnPointerDown = false;
+	// The press is a finger or a pen: it steps when it ends (or when it has been held), not when it
+	// starts, and it leaves the focus where it is, so that the keyboard of the phone stays closed.
+	#touchPress = false;
 	#stopFocusVisible: (() => void) | null = null;
 	// The button of the hold, which listens for the pointer leaving it while the hold lasts.
 	#holdTarget: EventTarget | null = null;
@@ -125,18 +128,21 @@ export class StepperPart extends ElementPart {
 	// A cancelled pointer (a scroll that takes over a touch) gets no `click` after it.
 	#cancel = () => {
 		this.#steppedOnPointerDown = false;
+		this.#touchPress = false;
 		this.#stopRepeat();
 	};
 
-	#step(event: Event): boolean {
+	#step(event: Event, focusInput = true): boolean {
 		if (this.isStepDisabled) return false;
 		const field = this.field;
 		field.stepBy(this.direction, {
 			reason: this.direction === 1 ? 'increment-press' : 'decrement-press',
 			event
 		});
-		field.inputRef?.focus();
-		field.syncFocusWithin();
+		if (focusInput) {
+			field.inputRef?.focus();
+			field.syncFocusWithin();
+		}
 		return true;
 	}
 
@@ -153,10 +159,16 @@ export class StepperPart extends ElementPart {
 		this.#holdTarget?.addEventListener('pointerleave', this.#stopRepeat);
 		// A stepper that leaves the page during a hold ends the hold here, and not in an
 		// `onDestroy`: that would be one more effect in each stepper, for a hold that is rare.
+		const focusInput = !this.#touchPress;
 		this.#repeatDelay = setTimeout(() => {
 			if (!this.element?.isConnected) return this.#stopRepeat();
+			// A finger has not stepped yet: the hold is its first step, and its `click` is spent.
+			if (this.#touchPress) {
+				this.#steppedOnPointerDown = this.#step(event, false);
+				if (!this.#steppedOnPointerDown) return this.#stopRepeat();
+			}
 			this.#repeatInterval = setInterval(() => {
-				if (!this.element?.isConnected || !this.#step(event)) this.#stopRepeat();
+				if (!this.element?.isConnected || !this.#step(event, focusInput)) this.#stopRepeat();
 			}, 60);
 		}, 400);
 	}
@@ -166,10 +178,13 @@ export class StepperPart extends ElementPart {
 		const button = event.currentTarget as HTMLButtonElement;
 		const pointer = event as PointerEvent;
 		switch (event.type) {
-			case 'click':
-				if (!event.defaultPrevented && !this.#steppedOnPointerDown) this.#step(event);
+			case 'click': {
+				const touch = this.#touchPress;
+				this.#touchPress = false;
+				if (!event.defaultPrevented && !this.#steppedOnPointerDown) this.#step(event, !touch);
 				this.#steppedOnPointerDown = false;
 				break;
+			}
 			case 'mousedown':
 				trackInteractionModality(event, button);
 				// The focus stays on the input.
@@ -178,6 +193,14 @@ export class StepperPart extends ElementPart {
 			case 'pointerdown':
 				trackInteractionModality(event, button);
 				if (event.defaultPrevented || pointer.button !== 0) return;
+				if (pointer.pointerType === 'touch' || pointer.pointerType === 'pen') {
+					// A touch can be the start of a scroll: it steps at the `click`, which a scroll
+					// (a `pointercancel`) never gets, or at the end of a hold.
+					this.#touchPress = true;
+					this.#steppedOnPointerDown = false;
+					if (!this.isStepDisabled) this.#startRepeat(event);
+					break;
+				}
 				event.preventDefault();
 				this.#steppedOnPointerDown = this.#step(event);
 				if (this.#steppedOnPointerDown) this.#startRepeat(event);

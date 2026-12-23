@@ -54,6 +54,7 @@ export class MentionTextField implements MentionHostAdapter {
 	#writeValue: (value: string) => void;
 	/** The last value that this field wrote, to tell an outside change from its own echo. */
 	#emitted: string | undefined;
+	readonly #initial: string;
 	#pending: Pending | null = null;
 	#caretCache: {
 		value: string;
@@ -70,11 +71,11 @@ export class MentionTextField implements MentionHostAdapter {
 		this.#ctx = ctx;
 		this.#options = options;
 		this.#writeValue = writeValue;
-		const initial = untrack(() => {
+		this.#initial = untrack(() => {
 			const { value, defaultValue } = options();
 			return value ?? defaultValue ?? '';
 		});
-		this.#load(initial);
+		this.#load(this.#initial);
 	}
 
 	get #controller() {
@@ -115,6 +116,14 @@ export class MentionTextField implements MentionHostAdapter {
 	syncValue(value: string | undefined) {
 		if (value === undefined || value === this.#emitted) return;
 		untrack(() => this.#load(value));
+	}
+
+	/** Goes back to the first value, and tells the owner. */
+	reset() {
+		const emitted = this.#emitted;
+		this.#load(this.#initial);
+		this.#emitted = emitted;
+		this.#emit();
 	}
 
 	#emit() {

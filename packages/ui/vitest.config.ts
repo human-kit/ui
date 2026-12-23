@@ -4,18 +4,29 @@ import { playwright } from '@vitest/browser-playwright';
 import { resolve } from 'path';
 import { renderOnServer } from './vitest.commands';
 
+// `TEST_BROWSER=webkit` or `TEST_BROWSER=firefox` runs the tests in that browser. The default is
+// Chromium. CI runs the positioning parity tests in the other two (see ci.yml).
+const BROWSERS = ['chromium', 'firefox', 'webkit'] as const;
+const browser = process.env.TEST_BROWSER ?? 'chromium';
+if (!(BROWSERS as readonly string[]).includes(browser)) {
+	throw new Error(`TEST_BROWSER must be one of ${BROWSERS.join(', ')}, got "${browser}"`);
+}
+
 export default defineConfig({
 	plugins: [svelte({ hot: false })],
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		exclude: ['src/**/*-ssr.test.ts'],
 		globals: true,
+		provide: { chartWidths: process.env.CHART_WIDTHS ?? '' },
 		// One test file at a time. In parallel, each file runs in its own iframe, and the browser
 		// throttles the frames that are off screen and moves the focus between them: presence
 		// exits that wait for a frame stall, and a focus that lands on a trigger opens a tooltip
 		// nobody asked for. Serial runs cost a minute; the flakes cost a rerun each.
 		fileParallelism: false,
 		alias: {
+			// The demos of the docs import the package by its name.
+			'@human-kit/ui': resolve(__dirname, './src/lib'),
 			$lib: resolve(__dirname, './src/lib'),
 			'$app/environment': resolve(__dirname, './src/lib/test-mocks/app-environment.ts'),
 			'$app/navigation': resolve(__dirname, './src/lib/test-mocks/app-navigation.ts'),
@@ -29,6 +40,8 @@ export default defineConfig({
 				'src/lib/**/*-test.svelte',
 				'src/lib/**/*.d.ts',
 				'src/lib/test-utils/**',
+				// The helpers of the parity tests of the positioning code.
+				'src/lib/internal/floating/parity/**',
 				'src/lib/test-mocks/**'
 			],
 			reporter: ['text-summary', 'json-summary', 'lcov'],
@@ -48,8 +61,15 @@ export default defineConfig({
 			// The browser takes the locale and the time zone of the machine. The CI runners are en-US and
 			// UTC, and a machine set to en-GB wrote dates day first and the day period as 'am': the tests
 			// that type or read segments then failed on that machine only. Both are fixed to the CI values.
-			provider: playwright({ contextOptions: { locale: 'en-US', timezoneId: 'UTC' } }),
-			instances: [{ browser: 'chromium' }],
+			provider: playwright({
+				contextOptions: { locale: 'en-US', timezoneId: 'UTC' },
+				// Chromium hides the scrollbars of a headless run. `TEST_CLASSIC_SCROLLBARS=1` shows them, so
+				// that a right-to-left scroll container has its scrollbar on the left, as on a desktop.
+				launchOptions: process.env.TEST_CLASSIC_SCROLLBARS
+					? { ignoreDefaultArgs: ['--hide-scrollbars'] }
+					: {}
+			}),
+			instances: [{ browser: browser as (typeof BROWSERS)[number] }],
 			headless: true,
 			screenshotFailures: false,
 			commands: { renderOnServer }

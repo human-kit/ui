@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { isRtl } from '../../internal/rtl.js';
+	import { focusWithModality } from '../../primitives/input-modality.js';
 	import { setColorPickerSliderContext, useColorPickerContext } from '../root/context.js';
 	import type { ColorPickerSliderProps } from '../types.js';
 
@@ -15,7 +16,7 @@
 		orientation = 'horizontal',
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onpointerdown,
 		...restProps
@@ -131,7 +132,12 @@
 		onpointerdown?.(event);
 		if (event.defaultPrevented) return;
 		beginDrag(event, event.currentTarget);
-		if (dragging) applyPointer(event);
+		if (!dragging) return;
+		applyPointer(event);
+		// The press does not give the focus by itself (`beginDrag` stops it): the thumb takes it, with
+		// no focus ring, and the arrow keys then work.
+		const input = trackRef?.querySelector<HTMLInputElement>('[data-color-picker-slider-input]');
+		if (input && document.activeElement !== input) focusWithModality(input, 'pointer');
 	}
 
 	setColorPickerSliderContext({

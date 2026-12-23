@@ -18,6 +18,7 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `readonly`            | `boolean`                                     | `false`         | Stops the edits. The text stays selectable.                               |
 | `maxLength`           | `number`                                      | `undefined`     | The maximum number of characters.                                         |
 | `submitOn`            | `'enter' \| 'mod+enter' \| 'none'`            | `'none'`        | The key that sends the message.                                           |
+| `hasSendButton`       | `boolean`                                     | `true`          | Set it to `false` when there is no send button. See the notes.            |
 | `onSubmit`            | `(detail: ComposerSubmitDetail) => void`      | `undefined`     | Called when the user sends the message.                                   |
 | `upload`              | `ComposerUpload`                              | `undefined`     | Uploads a file and returns its URL.                                       |
 | `attachmentMode`      | `'inline' \| 'attachments'`                   | `'attachments'` | Where an uploaded image goes.                                             |
@@ -29,11 +30,21 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `children`            | `Snippet<[ComposerContext]>`                  | `undefined`     | The parts. The snippet gets the context.                                  |
 | `...restProps`        | `HTMLAttributes<HTMLDivElement>`              | `-`             | Other attributes of the element.                                          |
 
-Data attributes: `data-disabled`, `data-readonly`, `data-empty`, `data-focused`, `data-uploading`, `data-limit-reached`.
+Data attributes: `data-disabled`, `data-readonly`, `data-empty`, `data-focused`, `data-uploading`, `data-failed`, `data-limit-reached`.
+
+### Notes
+
+- With `submitOn="enter"`, Enter on a real keyboard sends, and Shift+Enter starts a new block. The Enter key of an on-screen keyboard starts a new block, because the page cannot see its Shift key.
+- With `hasSendButton={false}`, the Enter key of the on-screen keyboard sends too.
+- `Composer.Content` sets `enterkeyhint` to agree with this. `submitOn="mod+enter"` and `submitOn="none"` set nothing.
+- An Android keyboard can hide which keyboard a key comes from. An Enter that is the first key of a real keyboard then starts a new block.
 
 ### Context utilities
 
 - `getComposerContext()` returns the `ComposerContext` of the nearest root.
-- The context has `state`, `view`, `value`, `text`, `isEmpty`, `characterCount`, `remaining`, `link` and `attachments`.
+- The context has `state`, `view`, `value`, `text`, `isEmpty`, `characterCount`, `remaining`, `link`, `attachments`, `uploading` and `failed`.
+- `isEmpty` is `true` when there is no text but spaces, no chip, no image and no attachment.
+- `submit` returns `false` and calls nothing while an attachment uploads (`uploading`) or has failed (`failed`). A retry or a remove lets the message go.
+- A file that falls on the root, outside the editor, is taken as a file that falls on the editor. A root that cannot take files keeps the browser from opening them.
 - Its methods are `run`, `can`, `isActive`, `setLink`, `removeLink`, `insertImage`, `insertText`, `replaceRange`, `focus`, `clear` and `submit`.
 - For files, it has `uploadFiles`, `removeAttachment`, `retryAttachment` and `openFilePicker`.

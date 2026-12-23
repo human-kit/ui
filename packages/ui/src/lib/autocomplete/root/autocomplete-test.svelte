@@ -13,6 +13,8 @@
 		disabledKeys?: string[];
 		defaultValue?: string[];
 		onValueChange?: (value: (string | number)[]) => void;
+		/** Marks the items with `disabled`: without it only `disabledKeys` of the list knows. */
+		markDisabledItems?: boolean;
 	};
 
 	let {
@@ -24,7 +26,8 @@
 		selectionMode = 'single',
 		disabledKeys = [],
 		defaultValue,
-		onValueChange
+		onValueChange,
+		markDisabledItems = true
 	}: Props = $props();
 
 	let selectedValue = $state<(string | number)[]>([]);
@@ -54,7 +57,7 @@
 			<Autocomplete.Item
 				id={fruit.id}
 				textValue={fruit.name}
-				disabled={disabledKeys.includes(fruit.id)}
+				disabled={markDisabledItems ? disabledKeys.includes(fruit.id) : undefined}
 				class="fruit-option"
 				data-fruit={fruit.id}
 			>

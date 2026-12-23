@@ -96,6 +96,38 @@ jobs:
       # The MCP server has its own tests on `node:test`. They need no browser.
       - run: pnpm --filter @human-kit/mcp test
 
+  # The positioning code reads the geometry that each engine reports, so its parity tests (the
+  # old library against the new code, on the same DOM) run in WebKit and in Firefox too, as do the
+  # tests of the margins of a chart, which come from the size of its labels. The other tests run in
+  # Chromium only, in the job above.
+  positioning:
+    name: Positioning (${{ matrix.browser }})
+    # Pinned for the same reason as the Test job.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright ${{ matrix.browser }}
+        run: cd packages/ui && pnpm exec playwright install ${{ matrix.browser }} --with-deps
+
+      - name: Run the positioning tests
+        run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating src/lib/chart/root/widths src/lib/chart/root/reserve
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+
   coverage:
     name: Coverage
     # Pinned: when `ubuntu-latest` moved to 26.04 (October 2026), the browser tests began

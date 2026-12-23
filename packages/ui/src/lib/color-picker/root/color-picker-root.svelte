@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { readable } from 'svelte/store';
-	import { dev } from '../../internal/environment.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import {
 		COLOR_PICKER_ALPHA,
 		COLOR_PICKER_BLUE,
@@ -66,7 +68,7 @@
 		'aria-describedby': ariaDescribedBy,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		style,
 		...restProps
@@ -78,8 +80,8 @@
 	const rootId = `color-picker-${instanceId}`;
 
 	let rootRef: HTMLDivElement | null = $state(null);
-	let hiddenInputRef: HTMLInputElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 
 	const resolvedLocale = $derived($localeStore);
 
@@ -203,27 +205,14 @@
 		onChangeEnd?.(text, details);
 	}
 
-	// --- Form reset ---------------------------------------------------------------------------
-
-	$effect(() => {
-		const formElement = hiddenInputRef?.form;
-		if (!formElement) return;
-
-		const handleFormReset = () => {
-			// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-			queueMicrotask(() => {
-				if (colorsAreEqual(currentColor, initialColor)) return;
-				colorInternal = initialColor;
-				const initialText = formatColor(initialColor, format, alpha);
-				lastText = initialText;
-				if (!controlledValue) value = initialText;
-				onChange?.(initialText, { reason: 'form-reset' });
-			});
-		};
-
-		formElement.addEventListener('reset', handleFormReset);
-		return () => formElement.removeEventListener('reset', handleFormReset);
-	});
+	function reset() {
+		if (colorsAreEqual(currentColor, initialColor)) return;
+		colorInternal = initialColor;
+		const initialText = formatColor(initialColor, format, alpha);
+		lastText = initialText;
+		if (!controlledValue) value = initialText;
+		onChange?.(initialText, { reason: 'form-reset' });
+	}
 
 	// --- Text of the channels -------------------------------------------------------------------
 
@@ -264,7 +253,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get color() {
 			return currentColor;
@@ -302,12 +291,7 @@
 		get ariaDescribedBy() {
 			return ariaDescribedBy;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		getPartId(part) {
 			return `${rootId}-${part}`;
 		},
@@ -334,7 +318,9 @@
 	context = pickerContext;
 
 	const defaultLabel = $derived(localize(resolvedLocale, COLOR_PICKER_LABEL));
-	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+	const labelledBy = $derived(ariaLabelledBy ?? labels.last);
+	// The server writes the root before its label: it gives the id that the label takes.
+	const serverLabel = browser || untrack(() => ariaLabel) ? undefined : `${rootId}-label`;
 	const inlineStyle = $derived(
 		`--color-picker-value: ${cssColor}; --color-picker-hue: ${Math.round(currentColor.h)};` +
 			` --color-picker-hue-color: ${hueColor}; --color-picker-alpha: ${currentColor.a};` +
@@ -345,9 +331,10 @@
 <div
 	{...restProps}
 	bind:this={rootRef}
+	use:onFormReset={reset}
 	id={rootId}
 	role="group"
-	aria-labelledby={labelledBy}
+	aria-labelledby={labelledBy ?? serverLabel}
 	aria-label={labelledBy ? undefined : (ariaLabel ?? defaultLabel)}
 	aria-describedby={ariaDescribedBy}
 	aria-disabled={disabled || undefined}
@@ -361,14 +348,7 @@
 	data-invalid={invalid || undefined}
 >
 	{#if name}
-		<input
-			bind:this={hiddenInputRef}
-			type="hidden"
-			{name}
-			{form}
-			value={text}
-			data-color-picker-value="true"
-		/>
+		<input type="hidden" {name} {form} value={text} data-color-picker-value="true" />
 	{/if}
 	{@render children?.()}
 </div>

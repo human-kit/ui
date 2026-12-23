@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
+	import { isRtl } from '../../internal/rtl.js';
 	import { useMenuContext } from '../root/context.js';
 
 	/**
@@ -28,7 +29,7 @@
 		textValue,
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeydownExternal,
 		onpointerenter: onPointerEnterExternal,
@@ -114,14 +115,23 @@
 
 	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		if (disabled) return;
-		openSubmenu('pointer');
+		if (closesOnTap && submenuCtx.isOpen) submenuCtx.close('submenu-back', event);
+		else openSubmenu('pointer');
+		closesOnTap = false;
 		onClickExternal?.(event);
 	}
+
+	/**
+	 * A tap on the trigger of an open submenu is the way back of a finger. A touch enters the trigger
+	 * again at each tap. A mouse, or a pen that hovers, opened the submenu when it entered: its click
+	 * must not close it.
+	 */
+	let closesOnTap = false;
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		// Enter/Space bubble to the parent menu's keyboard navigation, whose onSelect already
 		// opens the submenu — handling them here too would open it twice.
-		if (!disabled && event.key === 'ArrowRight') {
+		if (!disabled && event.key === (isRtl(triggerRef) ? 'ArrowLeft' : 'ArrowRight')) {
 			event.preventDefault();
 			openSubmenu('first');
 		}
@@ -131,6 +141,7 @@
 	function handlePointerEnter(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
+		closesOnTap = event.pointerType !== 'mouse' && submenuCtx.isOpen;
 		if (!disabled) {
 			// Landing on the trigger resolves any deferred sibling highlight.
 			parentCtx.cancelPendingHighlight();

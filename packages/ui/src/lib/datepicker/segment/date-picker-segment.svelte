@@ -91,7 +91,7 @@
 	const valueText = $derived.by(() => {
 		if (segment.type === 'literal') return segment.text;
 		// An empty segment announces a localized "Empty" rather than the raw
-		// visual placeholder ("dd"/"mm"/"yyyy").
+		// visual placeholder (for example "dd"/"mm"/"yyyy").
 		if (segment.isPlaceholder) {
 			return localize(datePicker.locale, SEGMENT_EMPTY);
 		}
@@ -334,6 +334,7 @@
 		aria-label={segmentLabel}
 		aria-readonly={datePicker.isReadOnly || undefined}
 		aria-disabled={datePicker.isDisabled || undefined}
+		aria-invalid={datePicker.isRejectedDraft || undefined}
 		contenteditable={!datePicker.isDisabled && !datePicker.isReadOnly}
 		spellcheck="false"
 		enterkeyhint="next"

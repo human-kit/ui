@@ -485,11 +485,11 @@ describe('date range picker segments', () => {
 
 	it.each([
 		[
-			'the start month up, which swaps the ends to keep the order',
+			'the start month up, which puts the start after the end and publishes no value',
 			'start',
 			0,
 			'{ArrowUp}',
-			'2026-02-12/2026-03-10'
+			''
 		],
 		['the start day up', 'start', 1, '{ArrowUp}', '2026-02-11/2026-02-12'],
 		['the end day up', 'end', 1, '{ArrowUp}', '2026-02-10/2026-02-13'],

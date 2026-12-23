@@ -1,22 +1,19 @@
-import {
-	arrow as arrowMiddleware,
-	computePosition,
-	flip,
-	shift,
-	limitShift,
-	offset as offsetMiddleware,
-	size,
-	autoUpdate,
-	type Placement as FloatingPlacement,
-	type VirtualElement
-} from '@floating-ui/dom';
+import { arrow as arrowStep } from '../internal/floating/arrow.js';
+import { autoUpdate } from '../internal/floating/auto-update.js';
+import { computePosition } from '../internal/floating/compute.js';
+import { flip } from '../internal/floating/flip.js';
+import { offset as offsetStep, type Offset } from '../internal/floating/offset.js';
+import { limitShift, shift } from '../internal/floating/shift.js';
+import { size } from '../internal/floating/size.js';
+import type { Step, VirtualElement } from '../internal/floating/types.js';
+
+export type { VirtualElement };
 
 /**
  * What a floating panel can be positioned against: a real element, or a virtual
- * one — an object that only knows how to report a rect. Floating UI supports
- * both natively, in `computePosition` and in `autoUpdate` (which checks for a
- * real element before observing it for resizes, and falls back to the virtual
- * element's `contextElement` for the ancestor scroll listeners).
+ * one — an object that only knows how to report a rect. The position needs only
+ * the rect. The automatic updates observe a real element for resizes and moves,
+ * and use the `contextElement` of a virtual one for the ancestor scroll listeners.
  */
 export type FloatingAnchor = HTMLElement | VirtualElement | null;
 
@@ -36,7 +33,7 @@ export type FloatingAnchor = HTMLElement | VirtualElement | null;
  * Because the rect has no size, `--trigger-width` / `--trigger-height` resolve to
  * `0px` on the panel. Everything else (`flip`, `shift`, `size`, the
  * `--available-*` custom properties and `--transform-origin`) works unchanged,
- * which is the whole reason to go through Floating UI rather than assigning
+ * which is the whole reason to go through the positioning code rather than assigning
  * `left`/`top` by hand.
  */
 export function createPointAnchor(
@@ -96,8 +93,13 @@ export type ExtendedPlacement =
  * Options for the floating element positioning.
  */
 export type FloatingOptions = {
-	/** Offset along the main axis from the anchor. */
-	offset?: number;
+	/**
+	 * Offset along the main axis from the anchor. A function gives it for each placement, together
+	 * with an offset along the edge of the anchor.
+	 */
+	offset?: Offset;
+	/** A step that runs before the others, for a component with its own rule for the placement. */
+	firstStep?: Step;
 	/** The position against the anchor element. */
 	placement?: ExtendedPlacement;
 	/** Moves the panel to the opposite side when the space is not sufficient. */
@@ -118,17 +120,39 @@ export type FloatingOptions = {
 	 */
 	arrow?: HTMLElement | null;
 	/** Callback when position is updated. */
-	onPositionUpdate?: (x: number, y: number, placement: FloatingPlacement) => void;
+	onPositionUpdate?: (x: number, y: number, placement: Placement) => void;
 };
+
+/**
+ * Runs a step with the height that the content needs. The `size` step of an earlier pass limited
+ * the panel to the space of its side, and a measure would take that limit for the height of
+ * the panel: a panel that grew would stay on its side, squashed, and never flip. Only a panel
+ * that is as tall as its limit can have more content, so the others read nothing more. It
+ * reads the limit of an earlier pass: after the `size` step wrote its own, the height is right.
+ */
+function withContentHeight(step: Step, limit: () => number): Step {
+	return (state) => {
+		const { floating, rects } = state;
+		// The part that scrolls is the panel, or a part with its own use of the limit.
+		const part =
+			rects.floating.height >= limit() &&
+			(floating.querySelector<HTMLElement>('[style*="--available-height"]') ?? floating);
+		const extra = part && part.offsetHeight >= limit() ? part.scrollHeight - part.clientHeight : 0;
+		rects.floating.height += extra;
+		const result = step(state);
+		rects.floating.height -= extra;
+		return result;
+	};
+}
 
 /** Viewport gutter applied when no `collisionPadding` is given. */
 const DEFAULT_COLLISION_PADDING = 8;
 
 /**
- * Converts extended placement syntax to Floating UI placement.
+ * Converts extended placement syntax to a placement.
  */
-function normalizeExtendedPlacement(placement: ExtendedPlacement): FloatingPlacement {
-	const mappings: Record<string, FloatingPlacement> = {
+function normalizeExtendedPlacement(placement: ExtendedPlacement): Placement {
+	const mappings: Record<string, Placement> = {
 		bottom: 'bottom',
 		'bottom-start': 'bottom-start',
 		'bottom-end': 'bottom-end',
@@ -164,7 +188,7 @@ function normalizeExtendedPlacement(placement: ExtendedPlacement): FloatingPlace
  * Calculates the transform origin based on the final placement.
  * Used for animations that should originate from the anchor point.
  */
-function getTransformOrigin(placement: FloatingPlacement): string {
+function getTransformOrigin(placement: Placement): string {
 	const [side, align] = placement.split('-') as [string, string | undefined];
 
 	const sideMap: Record<string, string> = {
@@ -243,17 +267,23 @@ export function floating(
 	// bound a tick later) left the panel unpositioned forever.
 	let currentOptions = options;
 	let cleanup: (() => void) | null = null;
+	// Whether the `size` step wrote `overflow-y` (see below), so that only that value is removed.
+	let ownsOverflow = false;
 
-	function buildMiddleware() {
+	function buildSteps() {
 		const offset = currentOptions.offset ?? 8;
 		const shouldFlip = currentOptions.shouldFlip ?? true;
-		const boundaryElement = currentOptions.boundaryElement || null;
+		const boundary = currentOptions.boundaryElement || null;
 		const padding = currentOptions.collisionPadding ?? DEFAULT_COLLISION_PADDING;
 
+		// The limit that an earlier pass wrote. The `size` step of this pass ends its use (NaN).
+		let limit = parseFloat(floatingElement.style.getPropertyValue('--available-height')) - 1;
+
 		return [
-			offsetMiddleware(offset),
-			...(shouldFlip ? [flip({ boundary: boundaryElement || undefined, padding })] : []),
-			// `shift`'s main axis is the one running ALONG the placement edge, and its
+			...(currentOptions.firstStep ? [currentOptions.firstStep] : []),
+			offsetStep(offset),
+			...(shouldFlip ? [withContentHeight(flip({ boundary, padding }), () => limit)] : []),
+			// The main axis of `shift` is the one running ALONG the placement edge, and its
 			// cross axis is off by default. For `top`/`bottom` that main axis is x, so a
 			// dropdown too wide for the viewport is pulled back into view. For
 			// `left`/`right` it is y — nothing pulls it back horizontally, so a panel
@@ -266,35 +296,67 @@ export function floating(
 			// vertical and shifting there would slide a dropdown over its own trigger —
 			// which `flip` already handles better. `limitShift` keeps the panel from
 			// sliding so far that it detaches from its anchor.
-			shift((state) => ({
-				boundary: boundaryElement || undefined,
+			shift({
+				boundary,
 				padding,
-				crossAxis: state.placement.startsWith('left') || state.placement.startsWith('right'),
-				limiter: limitShift()
-			})),
+				crossAxis: (placement) => placement.startsWith('left') || placement.startsWith('right'),
+				limiter: limitShift
+			}),
+			// No boundary here: the available space is always the space that the ancestors
+			// which clip the panel leave.
 			size({
 				padding,
-				apply({ rects, availableWidth, availableHeight, elements, placement }) {
-					const floatingEl = elements.floating;
+				apply({ rects, availableWidth, availableHeight, placement }) {
+					limit = NaN;
 					const clampedAvailableWidth = Math.max(0, availableWidth);
 					const clampedAvailableHeight = Math.max(0, availableHeight);
-					floatingEl.style.setProperty('--trigger-width', `${rects.reference.width}px`);
-					floatingEl.style.setProperty('--trigger-height', `${rects.reference.height}px`);
-					floatingEl.style.setProperty('--available-width', `${clampedAvailableWidth}px`);
-					floatingEl.style.setProperty('--available-height', `${clampedAvailableHeight}px`);
-					floatingEl.style.setProperty('--transform-origin', getTransformOrigin(placement));
-					floatingEl.style.maxWidth = `${clampedAvailableWidth}px`;
-					floatingEl.style.maxHeight = `${clampedAvailableHeight}px`;
+					const style = floatingElement.style;
+					style.setProperty('--trigger-width', `${rects.reference.width}px`);
+					style.setProperty('--trigger-height', `${rects.reference.height}px`);
+					style.setProperty('--available-width', `${clampedAvailableWidth}px`);
+					style.setProperty('--available-height', `${clampedAvailableHeight}px`);
+					style.setProperty('--transform-origin', getTransformOrigin(placement));
+					style.maxWidth = `${clampedAvailableWidth}px`;
+					style.maxHeight = `${clampedAvailableHeight}px`;
+					// A panel that does not fit in the room it has must scroll. Without it, the content
+					// goes out of the box, over the trigger, for example the calendar of a date picker
+					// on a phone that is turned on its side. The measure is only made for a panel that
+					// is near its limit, and the value is the one of this step: a panel that has its
+					// own `overflow` keeps it.
+					if (rects.floating.height + 1 >= clampedAvailableHeight || ownsOverflow) {
+						// An arrow that sticks out under the box adds to `scrollHeight`, but it is not
+						// content: it must not start a scroll for a panel that fits.
+						const arrowElement = currentOptions.arrow;
+						const arrowOverhang = arrowElement
+							? Math.max(
+									0,
+									arrowElement.getBoundingClientRect().bottom -
+										floatingElement.getBoundingClientRect().bottom
+								)
+							: 0;
+						const spills =
+							floatingElement.scrollHeight - arrowOverhang > clampedAvailableHeight + 1;
+						if (spills && style.overflowY === '' && !ownsOverflow) {
+							const own = getComputedStyle(floatingElement).overflowY;
+							if (own === 'visible') {
+								style.overflowY = 'auto';
+								ownsOverflow = true;
+							}
+						} else if (!spills && ownsOverflow) {
+							style.overflowY = '';
+							ownsOverflow = false;
+						}
+					}
 				}
 			}),
-			...(currentOptions.arrow ? [arrowMiddleware({ element: currentOptions.arrow })] : [])
+			...(currentOptions.arrow ? [arrowStep(currentOptions.arrow)] : [])
 		];
 	}
 
 	function applyArrowPosition(
 		arrowElement: HTMLElement,
 		data: { x?: number; y?: number } | undefined,
-		finalPlacement: FloatingPlacement
+		finalPlacement: Placement
 	) {
 		const side = finalPlacement.split('-')[0];
 		arrowElement.dataset.placement = side;
@@ -302,7 +364,7 @@ export function floating(
 		arrowElement.style.top = data?.y !== undefined ? `${roundToDevicePixel(data.y)}px` : '';
 	}
 
-	async function updatePosition() {
+	function updatePosition() {
 		const anchor = currentOptions.anchor;
 		if (!anchor || !floatingElement) return;
 
@@ -310,23 +372,36 @@ export function floating(
 			x,
 			y,
 			placement: finalPlacement,
-			middlewareData
-		} = await computePosition(anchor, floatingElement, {
-			placement: normalizeExtendedPlacement(currentOptions.placement || 'bottom'),
-			middleware: buildMiddleware(),
-			strategy: 'fixed' // Use fixed strategy for portal-rendered elements
-		});
+			arrow
+		} = computePosition(
+			anchor,
+			floatingElement,
+			normalizeExtendedPlacement(currentOptions.placement || 'bottom'),
+			buildSteps()
+		);
 
-		Object.assign(floatingElement.style, {
-			left: `${roundToDevicePixel(x)}px`,
-			top: `${roundToDevicePixel(y)}px`
-		});
+		floatingElement.style.left = `${roundToDevicePixel(x)}px`;
+		floatingElement.style.top = `${roundToDevicePixel(y)}px`;
 
 		if (currentOptions.arrow) {
-			applyArrowPosition(currentOptions.arrow, middlewareData.arrow, finalPlacement);
+			applyArrowPosition(currentOptions.arrow, arrow, finalPlacement);
 		}
 
 		currentOptions.onPositionUpdate?.(x, y, finalPlacement);
+	}
+
+	// The position is computed in a microtask: all the changes that Svelte makes in one
+	// flush are in the DOM before the measurement, and the requests of one flush give one
+	// computation.
+	let queued = false;
+	let destroyed = false;
+	function requestUpdate() {
+		if (queued) return;
+		queued = true;
+		queueMicrotask(() => {
+			queued = false;
+			if (!destroyed) updatePosition();
+		});
 	}
 
 	function stop() {
@@ -338,7 +413,7 @@ export function floating(
 		stop();
 		const anchor = currentOptions.anchor;
 		if (!anchor) return;
-		cleanup = autoUpdate(anchor, floatingElement, updatePosition);
+		cleanup = autoUpdate(anchor, floatingElement, requestUpdate);
 	}
 
 	start();
@@ -362,10 +437,11 @@ export function floating(
 				start();
 			} else if (cleanup) {
 				// Same anchor, new placement/offset/boundary/arrow: reposition immediately.
-				void updatePosition();
+				requestUpdate();
 			}
 		},
 		destroy() {
+			destroyed = true;
 			stop();
 		}
 	};

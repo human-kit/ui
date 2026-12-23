@@ -10,14 +10,17 @@
 	// Registered during setup, so the bar has its name on its first render; `connect(null)`
 	// unregisters it, and `attributes` follows a new id. The root untracks what it writes.
 	class LabelPart extends ProgressPart {
-		readonly #generatedId: string;
+		#generatedId = '';
 		#id = '';
 		#unregister: (() => void) | null = null;
 
 		constructor(props: Record<string | symbol, unknown>, progress: ProgressContext, id: string) {
 			super(props, progress, OWN_PROPS, { 'data-progress-label': 'true' });
-			this.#generatedId = id;
-			untrack(() => this.#register());
+			untrack(() => {
+				// The first label takes the id that the server gave to the bar (see `Progress.Root`).
+				this.#generatedId = progress.labelledBy ? id : `${progress.id}-label`;
+				this.#register();
+			});
 		}
 
 		/** Registers the id of the label, again when it changed, and returns it. */

@@ -42,7 +42,7 @@
 		items={columns}
 		bind:value
 		name="columns"
-		class="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-4"
+		class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-4"
 	>
 		<TransferList.Source label="Available columns" class={listClass}>
 			{#snippet children(column: Column)}
