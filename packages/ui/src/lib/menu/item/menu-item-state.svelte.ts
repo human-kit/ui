@@ -1,48 +1,8 @@
-import { onMount, onDestroy, untrack } from 'svelte';
+import { untrack } from 'svelte';
 import type { MouseEventHandler } from 'svelte/elements';
 import { storeReader } from '../../internal/store-reader.js';
+import { followKeyPress, followPress, isPressKey } from '../../primitives/press.js';
 import { useMenuContext } from '../root/context.js';
-
-type PointerPressOwner = {
-	key: symbol;
-	pointerId: number | null;
-	/** Clears the owning item's pressed state (bound to that item's instance). */
-	release: () => void;
-};
-
-// Tracks which item currently "owns" a pointer press so that dragging the held pointer
-// onto a sibling doesn't light it up as pressed — the press belongs to the item it began on.
-let pointerPressOwner: PointerPressOwner | null = null;
-
-// The press can end anywhere on the page, so pointerup/pointercancel are observed on
-// `window` — but as a single module-level pair shared by ALL items (refcounted by mounted
-// instances), instead of two listeners per item.
-let pointerEndListenerRefCount = 0;
-
-function handleGlobalPointerEnd(event: PointerEvent) {
-	const owner = pointerPressOwner;
-	if (!owner) return;
-	if (owner.pointerId !== null && owner.pointerId !== event.pointerId) return;
-	owner.release();
-}
-
-function acquireGlobalPointerEndListeners() {
-	if (typeof window === 'undefined') return;
-	if (pointerEndListenerRefCount === 0) {
-		window.addEventListener('pointerup', handleGlobalPointerEnd);
-		window.addEventListener('pointercancel', handleGlobalPointerEnd);
-	}
-	pointerEndListenerRefCount += 1;
-}
-
-function releaseGlobalPointerEndListeners() {
-	if (typeof window === 'undefined') return;
-	pointerEndListenerRefCount = Math.max(0, pointerEndListenerRefCount - 1);
-	if (pointerEndListenerRefCount === 0) {
-		window.removeEventListener('pointerup', handleGlobalPointerEnd);
-		window.removeEventListener('pointercancel', handleGlobalPointerEnd);
-	}
-}
 
 export type MenuItemStateOptions = {
 	/** The public name of the part, for the error outside a Menu.Root. */
@@ -77,12 +37,17 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 	});
 
 	let isPressed = $state(false);
-	const pointerPressOwnerKey = Symbol('menu-item-press');
+	// The pointer went down on this item and is still down. Not state: only the handlers read it.
+	let holdsPointer = false;
 	const isPressedComputed = $derived(isPressed && !options.getDisabled());
+
+	function endPress() {
+		isPressed = holdsPointer = false;
+	}
 
 	// A disabled item can never be pressed; drop any lingering press state.
 	$effect(() => {
-		if (options.getDisabled()) clearPressedState();
+		if (options.getDisabled()) endPress();
 	});
 
 	// Register (and keep updated) this item with the menu context.
@@ -101,40 +66,6 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 			untrack(() => ctx.unregisterItem(id));
 		};
 	});
-
-	onMount(() => {
-		acquireGlobalPointerEndListeners();
-	});
-
-	onDestroy(() => {
-		releaseGlobalPointerEndListeners();
-		clearOwnedPointerPress();
-	});
-
-	function getEventPointerId(event: PointerEvent | MouseEvent) {
-		return 'pointerId' in event ? event.pointerId : null;
-	}
-
-	function ownsPointerPress(event: PointerEvent | MouseEvent) {
-		if (pointerPressOwner?.key !== pointerPressOwnerKey) return false;
-		const pointerId = getEventPointerId(event);
-		return (
-			pointerPressOwner.pointerId === null ||
-			pointerId === null ||
-			pointerPressOwner.pointerId === pointerId
-		);
-	}
-
-	function clearOwnedPointerPress() {
-		if (pointerPressOwner?.key === pointerPressOwnerKey) {
-			pointerPressOwner = null;
-		}
-	}
-
-	function clearPressedState() {
-		isPressed = false;
-		clearOwnedPointerPress();
-	}
 
 	return {
 		get itemId() {
@@ -156,16 +87,15 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 		},
 		handlePointerDown(event: PointerEvent) {
 			if (options.getDisabled() || event.button !== 0) return;
-			pointerPressOwner = {
-				key: pointerPressOwnerKey,
-				pointerId: event.pointerId,
-				release: clearPressedState
-			};
-			isPressed = true;
+			isPressed = holdsPointer = true;
+			followPress(event, endPress);
 		},
-		handlePointerUp(event: PointerEvent) {
-			if (event.button !== 0) return;
-			clearPressedState();
+		/** The menu acts on the key: this is only how the item looks while the key is down. */
+		handleKeyDown(event: KeyboardEvent) {
+			if (options.getDisabled() || event.repeat || event.target !== event.currentTarget) return;
+			if (!isPressKey(event)) return;
+			isPressed = true;
+			followKeyPress(event, endPress);
 		},
 		handlePointerEnter(event: PointerEvent) {
 			if (options.getDisabled()) return;
@@ -175,11 +105,7 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 
 			// Re-entering the item that started the press (button still held) restores its
 			// pressed look; arriving on an item that didn't start the press leaves it alone.
-			if ((event.buttons & 1) === 1) {
-				isPressed = ownsPointerPress(event);
-			} else {
-				clearOwnedPointerPress();
-			}
+			isPressed = holdsPointer && (event.buttons & 1) === 1;
 		},
 		handlePointerLeave() {
 			isPressed = false;

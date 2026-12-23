@@ -94,7 +94,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, state.disabled, handleEvent);
+		interaction.update(event, state.disabled);
 		const allowed = !event.defaultPrevented;
 		switch (event.type) {
 			case 'click':

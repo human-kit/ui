@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
 	import { isRtl } from '../../internal/rtl.js';
+	import { followPress, showPress } from '../../primitives/press.js';
 	import { useMenuContext } from '../root/context.js';
 
 	/**
@@ -32,6 +33,7 @@
 		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeydownExternal,
+		onpointerdown: onPointerDownExternal,
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		...restProps
@@ -129,6 +131,7 @@
 	let closesOnTap = false;
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		showPress(event, followPress);
 		// Enter/Space bubble to the parent menu's keyboard navigation, whose onSelect already
 		// opens the submenu — handling them here too would open it twice.
 		if (!disabled && event.key === (isRtl(triggerRef) ? 'ArrowLeft' : 'ArrowRight')) {
@@ -185,6 +188,10 @@
 	data-submenu-trigger="true"
 	onclick={handleClick}
 	onkeydown={handleKeydown}
+	onpointerdown={(event) => {
+		showPress(event, followPress);
+		onPointerDownExternal?.(event);
+	}}
 	onpointerenter={handlePointerEnter}
 	onpointerleave={handlePointerLeave}
 	{...restProps}

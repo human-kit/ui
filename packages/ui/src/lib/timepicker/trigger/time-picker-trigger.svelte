@@ -120,7 +120,7 @@
 	};
 
 	function handleEvent(event: Event) {
-		interaction.update(event, timePicker.isDisabled, handleEvent);
+		interaction.update(event, timePicker.isDisabled);
 		forwardButtonEvent(`on${event.type}` in ownHandlers ? ownHandlers : restProps, event);
 	}
 </script>

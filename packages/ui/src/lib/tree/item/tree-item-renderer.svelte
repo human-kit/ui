@@ -5,6 +5,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { followPress } from '../../primitives/press.js';
 	import { setTreeItemContext } from './context.js';
 	import { setTreeItemBuildContext } from './build-context.js';
 	import { setTreeRenderMode } from '../root/render-mode.js';
@@ -208,15 +209,9 @@
 		if (event.button !== 0) return;
 		isPressed = true;
 		pressedKey = null;
-	}
-
-	function handlePointerUp(event: PointerEvent) {
-		if (event.button !== 0 || pressedKey !== null) return;
-		clearPressedState();
-	}
-
-	function handlePointerCancel() {
-		clearPressedState();
+		followPress(event, () => {
+			if (pressedKey === null) isPressed = false;
+		});
 	}
 
 	function handlePointerEnter(event: PointerEvent) {
@@ -347,8 +342,6 @@
 		'data-selection-state': selectionMode !== 'none' ? selectionState : undefined,
 		style: `padding-inline-start: calc((${nodeLevel} - 1) * var(--tree-indent-size, 1rem));`,
 		onpointerdown: handlePointerDown,
-		onpointerup: handlePointerUp,
-		onpointercancel: handlePointerCancel,
 		onpointerenter: handlePointerEnter,
 		onpointerleave: handlePointerLeave,
 		onmouseenter: handleMouseEnter,

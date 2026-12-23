@@ -1,13 +1,4 @@
 <script lang="ts" module>
-	type PointerPressOwner = {
-		key: symbol;
-		pointerId: number | null;
-		/** Clears the pressed state of the owning item. */
-		release: () => void;
-	};
-
-	let pointerPressOwner: PointerPressOwner | null = null;
-
 	// The attributes that the item renders itself. A prop of the same name replaces one, as the
 	// spread after them did (see `syncOver`). A handler of the consumer runs as a listener of its
 	// own, next to the one of the item.
@@ -28,40 +19,6 @@
 		'data-hovered',
 		'data-pressed'
 	]);
-
-	// A press can end anywhere on the page, so the end of the press is seen on `window`. One
-	// handler, shared by all the items and counted by the mounted items, serves them all. Before,
-	// each item added three listeners, and a list of 1000 items ran 3000 handlers on every
-	// pointer end.
-	let pointerEndListenerRefCount = 0;
-
-	function handleGlobalPointerEnd(event: PointerEvent | MouseEvent) {
-		const owner = pointerPressOwner;
-		if (!owner) return;
-		const pointerId = 'pointerId' in event ? event.pointerId : null;
-		if (owner.pointerId !== null && pointerId !== null && owner.pointerId !== pointerId) return;
-		owner.release();
-	}
-
-	function acquireGlobalPointerEndListeners() {
-		if (typeof window === 'undefined') return;
-		if (pointerEndListenerRefCount === 0) {
-			window.addEventListener('pointerup', handleGlobalPointerEnd);
-			window.addEventListener('pointercancel', handleGlobalPointerEnd);
-			window.addEventListener('mouseup', handleGlobalPointerEnd);
-		}
-		pointerEndListenerRefCount += 1;
-	}
-
-	function releaseGlobalPointerEndListeners() {
-		if (typeof window === 'undefined') return;
-		pointerEndListenerRefCount = Math.max(0, pointerEndListenerRefCount - 1);
-		if (pointerEndListenerRefCount === 0) {
-			window.removeEventListener('pointerup', handleGlobalPointerEnd);
-			window.removeEventListener('pointercancel', handleGlobalPointerEnd);
-			window.removeEventListener('mouseup', handleGlobalPointerEnd);
-		}
-	}
 </script>
 
 <script lang="ts">
@@ -70,6 +27,7 @@
 	import { useListBoxContext } from '../root/context.js';
 	import { onMount, untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { followPress } from '../../primitives/press.js';
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
 	import {
@@ -254,7 +212,8 @@
 		}
 	};
 
-	const pointerPressOwnerKey = Symbol('listbox-item-press');
+	// The pointer went down on this item and is still down. Not state: only the handlers read it.
+	let holdsPointer = false;
 
 	let unsubscribeSelection: (() => void) | null = null;
 	let unsubscribeFocus: (() => void) | null = null;
@@ -290,12 +249,8 @@
 			listboxCtx.keyboardNav.updateItems();
 		}
 
-		acquireGlobalPointerEndListeners();
-
 		// The cleanup of the mount rather than an `onDestroy`, which is one more effect per item.
 		return () => {
-			releaseGlobalPointerEndListeners();
-			clearOwnedPointerPress();
 			listboxCtx.unregisterItem(id);
 			unsubscribeSelection?.();
 			unsubscribeFocus?.();
@@ -343,40 +298,21 @@
 		}
 	});
 
-	function getEventPointerId(event: PointerEvent | MouseEvent) {
-		return 'pointerId' in event ? event.pointerId : null;
-	}
-
-	function ownsPointerPress(event: PointerEvent | MouseEvent) {
-		if (pointerPressOwner?.key !== pointerPressOwnerKey) {
-			return false;
-		}
-
-		const pointerId = getEventPointerId(event);
-
-		return (
-			pointerPressOwner.pointerId === null ||
-			pointerId === null ||
-			pointerPressOwner.pointerId === pointerId
-		);
-	}
-
-	function clearOwnedPointerPress() {
-		if (pointerPressOwner?.key === pointerPressOwnerKey) {
-			pointerPressOwner = null;
-		}
-	}
-
-	function startPointerPress(pointerId: number | null) {
-		pointerPressOwner = { key: pointerPressOwnerKey, pointerId, release: clearPressedState };
-		isPressed = true;
+	function startPointerPress() {
+		isPressed = holdsPointer = true;
 		pressedKey = null;
+	}
+
+	// A mouse that comes back to the item it pressed, with its button down, presses it again. A
+	// press that started on another item does not follow the mouse here.
+	function restorePress(event: MouseEvent) {
+		if ((event.buttons & 1) !== 1) holdsPointer = false;
+		else if (pressedKey === null) isPressed = holdsPointer;
 	}
 
 	function clearPressedState() {
-		isPressed = false;
+		isPressed = holdsPointer = false;
 		pressedKey = null;
-		clearOwnedPointerPress();
 	}
 
 	function listboxHasDomFocus() {
@@ -480,7 +416,8 @@
 		}
 
 		if (event.button !== 0) return;
-		startPointerPress(event.pointerId);
+		startPointerPress();
+		followPress(event, clearPressedState);
 	}
 
 	function handlePointerUp(event: PointerEvent) {
@@ -490,7 +427,6 @@
 
 	// `enter`/`leave` and `focus`/`blur` are read from `over`/`out` and `focusin`/`focusout`, which
 	// Svelte delegates to one listener at the root of the app: an item adds no listener of its own.
-	// The `pointercancel` that ends a press is seen on `window` (see `handleGlobalPointerEnd`).
 	type Handler = ((event: Event) => void) | null | undefined;
 
 	function crossesBoundary(event: MouseEvent) {
@@ -537,11 +473,7 @@
 		}
 		transferHoverFocus();
 
-		if ((event.buttons & 1) === 1 && pressedKey === null) {
-			isPressed = ownsPointerPress(event);
-		} else {
-			clearOwnedPointerPress();
-		}
+		restorePress(event);
 	}
 
 	function handlePointerLeave() {
@@ -560,11 +492,7 @@
 				transferHoverFocus();
 			}
 
-			if ((event.buttons & 1) === 1 && pressedKey === null) {
-				isPressed = ownsPointerPress(event);
-			} else {
-				clearOwnedPointerPress();
-			}
+			restorePress(event);
 		}
 	}
 
@@ -647,7 +575,7 @@
 		}
 
 		if (event.button === 0) {
-			startPointerPress(null);
+			startPointerPress();
 		}
 
 		if (disableFocusHandling) {
