@@ -35,7 +35,10 @@ export type TagsInputRejection = {
 	/** The text that the field did not accept. */
 	tag: string;
 	reason: TagsInputRejectReason;
-	/** The text for the user: the one of `validate`, or a default text in the language of the page. */
+	/**
+	 * The text for the user: the one of `validate`, or a default text in the language of
+	 * `LocaleProvider`, or in English without it.
+	 */
 	message: string;
 };
 

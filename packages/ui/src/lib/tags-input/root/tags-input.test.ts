@@ -426,7 +426,7 @@ describe('TagsInput: state', () => {
 		expect(container.querySelectorAll('input[type=hidden]')).toHaveLength(0);
 	});
 
-	it('uses the language of the page', async () => {
+	it('uses the language of LocaleProvider', async () => {
 		const { field, getByRole } = renderTagsInput({ initial: ['a'], locale: 'es-CO' });
 		await expect.element(getByRole('button', { name: 'Quitar a' })).toBeInTheDocument();
 		await userEvent.click(field);

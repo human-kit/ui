@@ -60,7 +60,7 @@ The component does not use the keys of an input method editor (IME), such as the
 
 A tag that is already in the list is not accepted, unless you set `allowDuplicates`. `max` is the largest number of tags. `validate` is a regular expression, or a function that returns `true`, `false` or a message.
 
-When the field does not accept a text, the text stays there and the user can correct it. The snippet of `TagsInput.Root` gets the `rejection`, with a `message` in the language of the page. `onReject` gives you the same for each tag of a paste.
+When the field does not accept a text, the text stays there and the user can correct it. The snippet of `TagsInput.Root` gets the `rejection`, with a `message` in the language of `LocaleProvider`, or in English without it. `onReject` gives you the same for each tag of a paste.
 
 In this demo, the user can also change a tag: a double click on it, or `Enter` when the arrow keys are on it.
 
@@ -108,7 +108,7 @@ When the user can choose only from a list, use a [ComboBox](/docs/combobox) with
 - The tags are a list with a name. The focus stays in the text field, and `aria-activedescendant` points at the tag that the arrow keys are on.
 - The component announces each tag that it adds, changes, removes or does not accept.
 - The text field has `aria-invalid` while its text is not correct.
-- The names and the messages are in the language of the `LocaleProvider`.
+- The names and the messages are in the language of `LocaleProvider`, or in English without it.
 
 ## API reference
 

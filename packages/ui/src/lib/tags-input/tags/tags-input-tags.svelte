@@ -10,7 +10,10 @@
 		children: Snippet<[{ item: { value: string; label: string }; index: number }]>;
 		/** The CSS class names of the element. */
 		class?: string;
-		/** The accessible name of the list. The default is `Tags`, in the language of the page. */
+		/**
+		 * The accessible name of the list. The default is `Tags`, in the language of `LocaleProvider`,
+		 * or in English without it.
+		 */
 		'aria-label'?: string;
 		/** A bindable reference to the element. */
 		element?: HTMLDivElement | null;

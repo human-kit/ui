@@ -46,4 +46,4 @@
 - The component announces each tag that it adds, changes, removes or does not accept.
 - The text field has `aria-invalid` while its text is not correct.
 - The buttons to remove tags are not in the tab order, because the keys do the same operation in the text field.
-- The names and the messages are in the language of the `LocaleProvider`.
+- The names and the messages are in the language of `LocaleProvider`, or in English without it.
