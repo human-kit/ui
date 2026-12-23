@@ -15,8 +15,9 @@
 	];
 	const data = waterfall(rows, { value: 'amount', total: 'total' });
 	const change = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero' });
+	// The first bar starts at zero, as a total does.
 	const kind = (row: (typeof data)[number]) =>
-		row.total ? 'Total' : row.end < row.start ? 'Decrease' : 'Increase';
+		row.start === 0 ? 'Total' : row.end < row.start ? 'Decrease' : 'Increase';
 </script>
 
 <Chart.Root xScale={{ type: scaleBand }} class="demo-chart">

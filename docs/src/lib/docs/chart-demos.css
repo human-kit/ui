@@ -76,9 +76,20 @@
 }
 
 /* A color scale: the place of a value in the domain is the part of the color. The legend uses the
-   same rule, thus its swatches have the colors of the cells. */
+   same rule, thus its swatches have the colors of the cells. On a dark page the first colors are
+   too near to the page, thus the scale starts later. */
+.demo-chart {
+	--ramp: 8%;
+}
+.dark .demo-chart {
+	--ramp: 25%;
+}
 .demo-chart :is([data-mark='cell'] [data-point], [data-color-legend] [data-swatch]) {
-	--series: color-mix(in oklab, var(--chart-1) calc(8% + var(--value) * 62%), var(--background));
+	--series: color-mix(
+		in oklab,
+		var(--chart-1) calc(var(--ramp) + var(--value) * (70% - var(--ramp))),
+		var(--background)
+	);
 	color: var(--series);
 }
 
@@ -263,7 +274,11 @@
 	stroke-width: 2;
 }
 .demo-chart :is([data-mark='hexbin'], [data-mark='contour']) [data-point] {
-	color: color-mix(in oklab, var(--chart-1) calc(8% + var(--value) * 62%), var(--background));
+	color: color-mix(
+		in oklab,
+		var(--chart-1) calc(var(--ramp) + var(--value) * (70% - var(--ramp))),
+		var(--background)
+	);
 }
 .demo-chart [data-mark='hexbin'] [data-point]:not([data-focus-visible], [data-selected]) {
 	stroke: var(--background);
@@ -306,7 +321,11 @@
 	font-weight: 500;
 }
 .demo-chart [data-mark='geo'] [data-point] {
-	color: color-mix(in oklab, var(--chart-1) calc(8% + var(--value, 0) * 62%), var(--background));
+	color: color-mix(
+		in oklab,
+		var(--chart-1) calc(var(--ramp) + var(--value, 0) * (70% - var(--ramp))),
+		var(--background)
+	);
 	stroke: var(--background);
 }
 .demo-chart [data-mark='geo'] [data-empty] {
