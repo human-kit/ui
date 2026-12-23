@@ -462,6 +462,13 @@
 					"description": "Your own content for each column. It receives { type, label? } for each column. If you give none, the component makes the default columns."
 				},
 				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Rendered after the columns, for example `TimePicker.Axis`."
+				},
+				{
 					"name": "class",
 					"type": "string",
 					"required": false,
@@ -592,6 +599,32 @@
 				{
 					"name": "data-wheel-item",
 					"description": "Identifies a wheel item element."
+				}
+			]
+		},
+		{
+			"name": "Axis",
+			"description": "An overlay on the root, across all of the columns, for example a band at the center on the selected items.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": ""
+				},
+				{
+					"name": "height",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The height of the axis band, in pixels. The default is the height of an item."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-clock-axis",
+					"description": "Identifies the axis overlay element."
 				}
 			]
 		}
