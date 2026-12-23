@@ -1,4 +1,4 @@
-import { hydrate, mount, unmount } from 'svelte';
+import { hydrate, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -84,14 +84,153 @@ describe('the reset of a form', () => {
 		}
 	});
 
-	it('follows a call to the method of the form', async () => {
-		render(FormResetTest, { control: 'NumberField', style: 'bind', first: 12 });
+	// Code reads the values in the line after the call, as it can with a native field.
+	it.each(TABLE)('%s, %s, is at its first value when `reset()` returns', async (control, style) => {
+		const { first, change } = CASES[control];
+		render(FormResetTest, { control, style, first });
 		await settle();
 		const before = read();
-		await CASES.NumberField.change();
-		(byId('form') as HTMLFormElement).reset();
+		await change();
+		await settle();
+		const form = byId('form') as HTMLFormElement;
+		form.reset();
+		const { sent, native } = read();
+		expect({ sent, native }).toEqual({ sent: before.sent, native: before.native });
+		await tick();
+		expect(read()).toEqual(before);
 		await settle();
 		expect(read()).toEqual(before);
+	});
+
+	const defaults = () =>
+		Array.from(
+			byId('control').querySelectorAll<HTMLInputElement>('input:not([type=hidden]), textarea'),
+			(field) => [field.defaultValue, field.defaultChecked]
+		);
+
+	it.each(TABLE)('%s, %s, keeps the native defaults after two resets', async (control, style) => {
+		const { first, change } = CASES[control];
+		render(FormResetTest, { control, style, first });
+		await settle();
+		const before = read();
+		const native = defaults();
+		const form = byId('form') as HTMLFormElement;
+		for (let round = 0; round < 2; round++) {
+			await change();
+			await settle();
+			form.reset();
+			form.reset();
+			await settle();
+			expect(read()).toEqual(before);
+			expect(defaults()).toEqual(native);
+		}
+	});
+
+	it.each(['Input', 'Checkbox', 'PinInput'] as const)(
+		'%s goes back after a reset that a handler stopped, in the same task',
+		async (control) => {
+			const { first, change } = CASES[control];
+			let stop = true;
+			const onreset = (event: Event) => stop && event.preventDefault();
+			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await settle();
+			const before = read();
+			const native = defaults();
+			await change();
+			await settle();
+			const changed = read();
+			const form = byId('form') as HTMLFormElement;
+			form.reset();
+			expect(read()).toEqual(changed);
+			stop = false;
+			form.reset();
+			await settle();
+			expect(read()).toEqual(before);
+			expect(defaults()).toEqual(native);
+		}
+	);
+
+	it.each(['Input', 'Checkbox', 'PinInput', 'Select'] as const)(
+		'%s goes back when a handler stops the event before the window',
+		async (control) => {
+			const { first, change } = CASES[control];
+			const onreset = (event: Event) => event.stopPropagation();
+			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await settle();
+			const before = read();
+			await change();
+			await settle();
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			expect(read()).toEqual(before);
+		}
+	);
+
+	describe('in an effect', () => {
+		const form = () => byId('form') as HTMLFormElement;
+		let stop = () => {};
+		afterEach(() => stop());
+
+		/** Changes a NumberField, then runs `effect`, which has to reset the form one time. */
+		async function run(effect: () => void, onChange?: (value: unknown) => void) {
+			const { first, change } = CASES.NumberField;
+			render(FormResetTest, {
+				control: 'NumberField',
+				style: 'default',
+				first,
+				more: { onChange }
+			});
+			await settle();
+			const before = read();
+			await change();
+			await settle();
+			stop = $effect.root(() => {
+				$effect(effect);
+			});
+			await settle();
+			expect(read()).toEqual(before);
+		}
+
+		it('has the values when `reset()` returns, and does not run again after a change', async () => {
+			let sent: unknown[] = [];
+			const effect = vi.fn(() => {
+				form().reset();
+				sent = [...new FormData(form()).values()];
+			});
+			await run(effect);
+			expect(sent).toEqual(CASES.NumberField.sent);
+			await CASES.NumberField.change();
+			await settle();
+			expect(effect).toHaveBeenCalledTimes(1);
+			expect(read().sent).not.toEqual(CASES.NumberField.sent);
+		});
+
+		it.each(['before', 'after'])('can write the state that it reads %s the reset', async (when) => {
+			let done = $state(false);
+			const seen: boolean[] = [];
+			await run(() => {
+				seen.push(done);
+				if (done) return;
+				if (when === 'before') done = true;
+				form().reset();
+				done = true;
+			});
+			expect(seen).toEqual([false, true]);
+		});
+
+		it('can read the value that the reset changes', async () => {
+			let value = $state<unknown>('none');
+			const seen: unknown[] = [];
+			await run(
+				() => {
+					seen.push(value);
+					form().reset();
+				},
+				(next) => (value = next)
+			);
+			// The change before the effect, and then the first value.
+			expect(seen).toEqual([40, CASES.NumberField.first]);
+		});
 	});
 
 	it.each(['Input', 'NumberField', 'Checkbox'] as const)(
@@ -149,6 +288,36 @@ describe('the reset of a form', () => {
 		await settle();
 		expect(read()).toEqual(before);
 	});
+
+	// The page owns a time outside the limits: it is shown and invalid, and its binding keeps it.
+	it.each(STYLES.flatMap((style) => ['1145AM', '1145PM'].map((typed) => [style, typed] as const)))(
+		'TimePicker, %s, goes back from %s to a first time outside the limits',
+		async (style, typed) => {
+			const onChange = vi.fn();
+			const more = { minValue: '10:00', maxValue: '18:00', onChange };
+			render(FormResetTest, { control: 'TimePicker', style, first: '20:15', more });
+			await settle();
+			const before = read();
+			expect(before.text).toMatch(/0?8\s*:\s*15/);
+			if (style === 'bind') expect(before.bound).toBe('"20:15"');
+			await type(null, typed)();
+			await settle();
+			expect(read().text).not.toBe(before.text);
+
+			(byId('form') as HTMLFormElement).reset();
+			await tick();
+			expect(read()).toEqual(before);
+			await settle();
+			expect(read()).toEqual(before);
+			expect(onChange).toHaveBeenLastCalledWith('20:15');
+
+			onChange.mockClear();
+			(byId('form') as HTMLFormElement).reset();
+			await settle();
+			expect(read()).toEqual(before);
+			expect(onChange).not.toHaveBeenCalled();
+		}
+	);
 
 	it.each(['CheckboxGroup', 'RadioGroup', 'Input', 'TimePicker'] as const)(
 		'%s goes back when it is disabled',

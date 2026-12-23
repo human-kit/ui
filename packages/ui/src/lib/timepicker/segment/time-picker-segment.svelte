@@ -274,13 +274,15 @@
 		if (event.key === 'Home') {
 			event.preventDefault();
 			if (segment.type === 'hour') {
-				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '1' : '0');
+				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '1' : '0', {
+					clamp: true
+				});
 			} else if (segment.type === 'minute') {
-				timePicker.setSegmentValue('minute', '0');
+				timePicker.setSegmentValue('minute', '0', { clamp: true });
 			} else if (segment.type === 'second') {
-				timePicker.setSegmentValue('second', '0');
+				timePicker.setSegmentValue('second', '0', { clamp: true });
 			} else {
-				timePicker.setSegmentValue('dayPeriod', 'AM');
+				timePicker.setSegmentValue('dayPeriod', 'AM', { clamp: true });
 			}
 			return;
 		}
@@ -288,13 +290,15 @@
 		if (event.key === 'End') {
 			event.preventDefault();
 			if (segment.type === 'hour') {
-				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '12' : '23');
+				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '12' : '23', {
+					clamp: true
+				});
 			} else if (segment.type === 'minute') {
-				timePicker.setSegmentValue('minute', '59');
+				timePicker.setSegmentValue('minute', '59', { clamp: true });
 			} else if (segment.type === 'second') {
-				timePicker.setSegmentValue('second', '59');
+				timePicker.setSegmentValue('second', '59', { clamp: true });
 			} else {
-				timePicker.setSegmentValue('dayPeriod', 'PM');
+				timePicker.setSegmentValue('dayPeriod', 'PM', { clamp: true });
 			}
 			return;
 		}
@@ -308,8 +312,8 @@
 				}
 				return;
 			}
-			// Erasing is on the way to typing: held to min/max once the segment is left.
-			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1), { clamp: false });
+			// Erasing is on the way to typing: the limits do not hold it.
+			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
 			return;
 		}
 
@@ -370,6 +374,7 @@
 			aria-valuenow={valueNow}
 			aria-label={segmentLabel}
 			aria-readonly={timePicker.isReadOnly || undefined}
+			aria-invalid={timePicker.isInvalidDraft || undefined}
 			aria-required={timePicker.isRequired || undefined}
 			aria-invalid={timePicker.field?.invalid || undefined}
 			aria-disabled={timePicker.isDisabled || undefined}

@@ -208,7 +208,6 @@
 		if (!nextWithin && activeSegment !== null) {
 			activeSegment = null;
 			segmentTypeBuffer = createEmptyTimePickerDraft();
-			timeSelection.clampDraft();
 		}
 		if (focusWithin === nextWithin) return;
 		focusWithin = nextWithin;
@@ -218,8 +217,6 @@
 		if (activeSegment === segment) return;
 		activeSegment = segment;
 		segmentTypeBuffer = createEmptyTimePickerDraft();
-		// A digit left waiting, or one erased, is held to min/max once the segment is left.
-		timeSelection.clampDraft();
 	}
 
 	function openPopover(reason: TimePickerOpenChangeReason = 'imperative-action', event?: Event) {
@@ -260,9 +257,8 @@
 
 		const threshold = getTypingThreshold(type);
 		if (candidate.length === 1) {
-			// A digit that waits for its pair is not held to min/max yet: `1` on the way to `19`.
 			const completes = Number(candidate) >= threshold;
-			timeSelection.setSegmentValue(type, candidate, { clamp: completes });
+			timeSelection.setSegmentValue(type, candidate);
 			segmentTypeBuffer[type] = completes ? '' : candidate;
 			return completes;
 		}
@@ -283,7 +279,7 @@
 		if (numericCandidate < min || numericCandidate > max) {
 			candidate = digit;
 			const completes = Number(candidate) >= threshold;
-			timeSelection.setSegmentValue(type, candidate, { clamp: completes });
+			timeSelection.setSegmentValue(type, candidate);
 			segmentTypeBuffer[type] = completes ? '' : candidate;
 			return completes;
 		}
@@ -309,7 +305,8 @@
 			secondStep
 		});
 
-		timeSelection.setSegmentValue(type, next);
+		// A step keeps the limits: an arrow never leaves the range.
+		timeSelection.setSegmentValue(type, next, { clamp: true });
 	}
 
 	function registerSegmentRef(type: TimePickerEditableSegmentType, node: HTMLElement | null) {
