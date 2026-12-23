@@ -23,7 +23,7 @@
 			class="flex size-5 items-center justify-center text-neutral-500 data-[empty=true]:invisible"
 		/>
 	</SearchField.Root>
-	<ul class="min-h-20 text-xs text-neutral-500">
+	<ul class="min-h-20 text-xs text-neutral-500 dark:text-neutral-400">
 		{#each log as entry, index (index)}
 			<li>{entry}</li>
 		{/each}

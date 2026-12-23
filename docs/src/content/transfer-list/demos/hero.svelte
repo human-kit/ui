@@ -43,7 +43,8 @@
 		'dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
 		'dark:focus-visible:outline-white';
 
-	const headingClass = 'mb-2 text-xs font-medium tracking-wide text-neutral-500 uppercase';
+	const headingClass =
+		'mb-2 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400';
 </script>
 
 <div class="w-full">
