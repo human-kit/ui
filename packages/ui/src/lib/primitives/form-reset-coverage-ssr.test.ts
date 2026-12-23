@@ -8,7 +8,8 @@ const LIB = join(import.meta.dirname, '..');
 /** The folders with a native field that need no reset, and why. */
 const NO_VALUE: Record<string, string> = {
 	dropzone: 'its file input opens the picker, and the form does not send it',
-	field: 'its hidden input sends the value that the page gives, and the page owns it'
+	field: 'its hidden input sends the value that the page gives, and the page owns it',
+	primitives: 'the select of `required-select.svelte` only refuses a submit, and has no value'
 };
 
 const sources = readdirSync(LIB, { recursive: true, encoding: 'utf8' })

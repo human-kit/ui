@@ -64,6 +64,7 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import RequiredSelect from '../../primitives/required-select.svelte';
 	import { browser, dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -530,6 +531,11 @@
 		focusWithModality(node, modality);
 	}
 
+	/** The element with the tab stop. */
+	function tabStop() {
+		return isRadioGroup ? items.get(tabIndexValue - 1)?.elementRef() : rootRef;
+	}
+
 	// The focus ring must appear when a pointer press is followed by a key press, and the
 	// modality alone changes there: no focus event fires to re-read it. In a radio group the
 	// focus is on an item, and the item watches its own.
@@ -847,4 +853,13 @@ stop of the rating. -->
 	{@render children?.()}
 {/snippet}
 
+{#if required && !readonly}
+	<RequiredSelect
+		missing={!currentValue}
+		{form}
+		{disabled}
+		control={() => rootRef}
+		target={tabStop}
+	/>
+{/if}
 {@render render(part)}

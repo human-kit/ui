@@ -49,7 +49,7 @@ Put one control of the library in the field, as it is. These controls take the f
 
 The control keeps its own props. An `id`, a `name`, an `aria-label` or an `aria-labelledby` on the control wins over the one of the field. The control is disabled, required or not valid when the control or the field says so.
 
-A `<form>` with no `Form.Root` refuses a submit while a required field is empty. `CheckboxGroup`, `Rating` and `TransferList` are different: they only tell a screen reader that they are required, and `Form.Root` does the check.
+A `<form>` with no `Form.Root` refuses a submit while a required field is empty. `TransferList` is different: it has no `required` of its own, and only `Form.Root` does the check.
 
 `Autocomplete` is a text input with suggestions, thus the field submits its text, also when an option of the list is selected. The selection of the list is not the value of the field. Use `ComboBox` when the form needs the id of an option.
 

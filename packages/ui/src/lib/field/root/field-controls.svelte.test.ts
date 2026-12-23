@@ -176,19 +176,21 @@ const FILL: Partial<Record<ControlName, () => Promise<void>>> = {
 };
 
 describe.each(Object.keys(FILL) as ControlName[])('%s in a form', (control) => {
-	// The other ones have no native input that can be invalid: only `Form.Root` checks them.
-	const isNative = !['CheckboxGroup', 'Rating', 'TransferList'].includes(control);
-	it.runIf(isNative)('stops a form with no Form.Root while it is empty', async () => {
-		render(FieldControlsTest, { control, required: true });
-		const field = byId('field');
-		const form = document.createElement('form');
-		field.replaceWith(form);
-		form.append(field);
-		await tick();
-		expect(form.checkValidity()).toBe(false);
-		await FILL[control]!();
-		await expect.poll(() => form.checkValidity()).toBe(true);
-	});
+	// A TransferList has no `required` of its own: only `Form.Root` checks it.
+	it.runIf(control !== 'TransferList')(
+		'stops a form with no Form.Root while it is empty',
+		async () => {
+			render(FieldControlsTest, { control, required: true });
+			const field = byId('field');
+			const form = document.createElement('form');
+			field.replaceWith(form);
+			form.append(field);
+			await tick();
+			expect(form.checkValidity()).toBe(false);
+			await FILL[control]!();
+			await expect.poll(() => form.checkValidity()).toBe(true);
+		}
+	);
 
 	it('is required, submits its value, and goes back on a reset', async () => {
 		render(FieldControlsTest, { control, inForm: true, required: true });
