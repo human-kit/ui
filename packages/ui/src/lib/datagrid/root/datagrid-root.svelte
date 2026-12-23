@@ -34,6 +34,7 @@
 		type DataGridSortDescriptor
 	} from './context.svelte.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	let {
 		selectionMode = 'none',
@@ -72,25 +73,29 @@
 		() => [restProps.valueOf(), restProps],
 		'hiddenColumns',
 		() => hiddenColumnsProp,
-		(next) => (hiddenColumnsProp = next)
+		(next) => (hiddenColumnsProp = next),
+		sameContent
 	);
 	const keptSelectedKeys = keptProp(
 		() => [restProps.valueOf(), restProps],
 		'selectedKeys',
 		() => selectedKeysProp,
-		(next) => (selectedKeysProp = next)
+		(next) => (selectedKeysProp = next),
+		sameContent
 	);
 	const keptSortDescriptor = keptProp(
 		() => [restProps.valueOf(), restProps],
 		'sortDescriptor',
 		() => sortDescriptorProp,
-		(next) => (sortDescriptorProp = next)
+		(next) => (sortDescriptorProp = next),
+		sameContent
 	);
 	const keptColumnWidths = keptProp(
 		() => [restProps.valueOf(), restProps],
 		'columnWidths',
 		() => columnWidthsProp,
-		(next) => (columnWidthsProp = next)
+		(next) => (columnWidthsProp = next),
+		sameContent
 	);
 
 	const localeContext = useLocaleContextOptional();

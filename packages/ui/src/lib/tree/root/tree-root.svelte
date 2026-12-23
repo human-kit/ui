@@ -15,6 +15,7 @@
 	import { setTreeRenderMode } from './render-mode.js';
 	import type { TreeEmptyStateRenderProps, TreeRootProps } from '../types.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	// Per-instance uid threaded into the context so generated DOM ids
 	// (`tree-item-*`, labels, headers) never collide across tree instances.
@@ -52,13 +53,15 @@
 		() => [restProps.valueOf(), restProps],
 		'expandedKeys',
 		() => expandedKeysProp,
-		(next) => (expandedKeysProp = next)
+		(next) => (expandedKeysProp = next),
+		sameContent
 	);
 	const keptSelectedKeys = keptProp(
 		() => [restProps.valueOf(), restProps],
 		'selectedKeys',
 		() => selectedKeysProp,
-		(next) => (selectedKeysProp = next)
+		(next) => (selectedKeysProp = next),
+		sameContent
 	);
 
 	let treeElement = $state<HTMLElement>();
