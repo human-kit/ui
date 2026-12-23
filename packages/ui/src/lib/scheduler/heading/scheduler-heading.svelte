@@ -4,21 +4,27 @@
 	import type { SchedulerHeadingProps } from '../types.js';
 
 	/** Scheduler.Heading — the dates on the screen. A screen reader reads each change. */
-	let { class: className = '', ...restProps }: SchedulerHeadingProps = $props();
+	let { format, class: className = '', ...restProps }: SchedulerHeadingProps = $props();
 
 	const scheduler = useSchedulerContext('Scheduler.Heading');
 
 	const heading = $derived.by(() => {
 		const { view } = scheduler.props;
+		const own = format?.[view];
 		if (view === 'month') {
-			return scheduler.formatDay(monthStart(scheduler.day), { month: 'long', year: 'numeric' });
+			return scheduler.formatDay(
+				monthStart(scheduler.day),
+				own ?? { month: 'long', year: 'numeric' }
+			);
 		}
-		if (view === 'day') return scheduler.formatDay(scheduler.day, { dateStyle: 'full' });
-		return scheduler.formatDays(scheduler.firstDay, scheduler.lastDay, {
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric'
-		});
+		if (view === 'day') {
+			return scheduler.formatDay(scheduler.day, own ?? { dateStyle: 'full' });
+		}
+		return scheduler.formatDays(
+			scheduler.firstDay,
+			scheduler.lastDay,
+			own ?? { month: 'short', day: 'numeric', year: 'numeric' }
+		);
 	});
 </script>
 

@@ -235,7 +235,15 @@
 		{
 			"name": "Heading",
 			"description": "The dates on the screen, in an h2. A screen reader reads each change.",
-			"props": [],
+			"props": [
+				{
+					"name": "format",
+					"type": "Partial<Record<SchedulerView, Intl.DateTimeFormatOptions>>",
+					"required": false,
+					"default": null,
+					"description": "How to write the dates, for each view. Each value is the options of `Intl.DateTimeFormat`.\nGive a short form to a heading that has little room, such as `{ month: 'short', day: 'numeric' }`.\nA view with no value uses its own default."
+				}
+			],
 			"dataAttributes": [
 				{
 					"name": "data-scheduler-heading",

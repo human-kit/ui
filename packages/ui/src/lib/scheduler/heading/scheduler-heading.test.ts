@@ -17,6 +17,20 @@ describe('Scheduler.Heading', () => {
 		expect(get('heading').getAttribute('aria-live')).toBe('polite');
 	});
 
+	// A view with no format keeps its own: the month has none here.
+	it.each([
+		['day', /^Wed, Mar 11$/],
+		['week', /^Mar 9\s–\s15$/],
+		['month', /^March 2026$/]
+	])('writes the dates of the %s view in the format that the page gives', async (view, text) => {
+		const format = {
+			day: { weekday: 'short', month: 'short', day: 'numeric' },
+			week: { month: 'short', day: 'numeric' }
+		};
+		show({ view, heading: { format } });
+		await expect.poll(() => get('heading').textContent?.trim()).toMatch(text);
+	});
+
 	it('uses the language of the page', async () => {
 		show({ view: 'month', locale: 'es' });
 		await expect.poll(() => get('heading').textContent?.trim()).toBe('marzo de 2026');
