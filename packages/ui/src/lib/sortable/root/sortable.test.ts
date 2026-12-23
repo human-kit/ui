@@ -16,6 +16,7 @@ import {
 	startDragAt,
 	wait
 } from '../../test-utils/sortable.js';
+import { createTouchMove } from '../../test-utils/touch.js';
 import type {
 	SortableAnnouncementDetails,
 	SortableDragEndDetails,
@@ -494,7 +495,7 @@ describe('Sortable touch', () => {
 		expect(onDragStart).toHaveBeenCalledTimes(1);
 		expect(item.getAttribute('data-dragging')).toBe('true');
 
-		const touchMove = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
+		const touchMove = createTouchMove();
 		item.dispatchEvent(touchMove);
 		// The finger drags the item, thus the page does not scroll.
 		expect(touchMove.defaultPrevented).toBe(true);
@@ -516,7 +517,7 @@ describe('Sortable touch', () => {
 		const start = center(item);
 		firePointer(item, 'pointerdown', start, options);
 		firePointer(item, 'pointermove', { x: start.x, y: start.y + 30 }, options);
-		const touchMove = new TouchEvent('touchmove', { bubbles: true, cancelable: true });
+		const touchMove = createTouchMove();
 		item.dispatchEvent(touchMove);
 		expect(touchMove.defaultPrevented).toBe(false);
 

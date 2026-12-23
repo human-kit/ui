@@ -20,6 +20,7 @@
 		resolveSnapOffsets,
 		resolveSnapPointSize,
 		findNearestSnapIndex,
+		getReleaseStrength,
 		resolveSnapOnRelease
 	} from '../root/snap-points.js';
 	import {
@@ -134,7 +135,6 @@
 	let overdrag = $state(0);
 	let isSwiping = $state(false);
 	let dismissedBySwipe = $state(false);
-	let releaseStrength = $state(1);
 
 	let panelWidth = $state(0);
 	let panelHeight = $state(0);
@@ -205,6 +205,11 @@
 		return offset;
 	});
 
+	// The root keeps the strength for the overlay too, thus an open drops what the last swipe left.
+	$effect(() => {
+		if (isOpen) ctx.swipeStrength = 1;
+	});
+
 	const isDragging = $derived(isSwiping || ctx.swipeOpenDistance !== null);
 
 	/**
@@ -264,9 +269,24 @@
 	const nestedDrawerSwiping = $derived(stackId ? hasSwipingDrawerAbove(stackId) : false);
 	const depthFromFront = $derived(stackId ? getDepthFromFront(stackId) : 0);
 
+	let settleFrame = 0;
+
 	function handleSwipeStart() {
+		cancelAnimationFrame(settleFrame);
 		isSwiping = true;
-		releaseStrength = 1;
+		ctx.swipeStrength = 1;
+	}
+
+	/**
+	 * Puts the panel back at a snap point, at the speed of the release. A transition keeps the
+	 * duration it started with, so the strength can go once it runs: a move that no swipe started,
+	 * such as a snap point set from a button, then has a time of its own.
+	 */
+	function settle() {
+		offset = 0;
+		settleFrame = requestAnimationFrame(() => {
+			settleFrame = requestAnimationFrame(() => (ctx.swipeStrength = 1));
+		});
 	}
 
 	/** Displacement range the drag may cover freely, before resistance kicks in. */
@@ -307,11 +327,11 @@
 	function handleSwipeEnd(displacement: number, velocity: number, event: PointerEvent) {
 		isSwiping = false;
 		overdrag = 0;
+		// Before the close, and not in the effect after it: the overlay would get its closed state
+		// while it still shows `data-swiping`, where it has no transition, and vanish in one frame.
+		ctx.setSwipeState(swipeProgress, false);
 
-		// 1 for a still release (the panel eases back over its full transition), down to
-		// 0.1 for a hard flick, which should land almost immediately.
-		const normalized = Math.min(Math.abs(velocity) / FLICK_VELOCITY, 1);
-		releaseStrength = Number.isFinite(normalized) ? 1 - normalized * 0.9 : 0.1;
+		ctx.swipeStrength = getReleaseStrength(velocity);
 
 		if (hasSnapPoints) {
 			const release = resolveSnapOnRelease({
@@ -331,7 +351,7 @@
 			}
 
 			ctx.setSnapPoint(snapPointAt(release.index), event);
-			offset = 0;
+			settle();
 			return;
 		}
 
@@ -347,7 +367,7 @@
 			return;
 		}
 
-		offset = 0;
+		settle();
 	}
 
 	function handleSwipeCancel() {
@@ -438,7 +458,7 @@
 			`--drawer-swipe-movement-x: ${axis === 'x' ? movement * outwardSign : 0}px;`,
 			`--drawer-swipe-movement-y: ${axis === 'y' ? movement * outwardSign : 0}px;`,
 			`--drawer-swipe-progress: ${swipeProgress};`,
-			`--drawer-swipe-strength: ${releaseStrength};`,
+			`--drawer-swipe-strength: ${ctx.swipeStrength};`,
 			`--drawer-overdrag: ${overdrag}px;`,
 			`--drawer-snap-point-offset: ${restingOffset * outwardSign}px;`,
 			`--drawer-width: ${panelWidth}px;`,
@@ -549,6 +569,7 @@
 
 	onDestroy(() => {
 		if (!browser) return;
+		cancelAnimationFrame(settleFrame);
 		unsubscribeStack?.();
 		unsubscribeStack = null;
 		if (layerId) removeLayer(layerId);
@@ -592,7 +613,7 @@
 		// A non-modal drawer lets the user operate the page, thus the press goes through.
 		consumePress: ctx.modal !== false
 	}}
-	use:focusTrap={{ enabled: shouldTrapFocus, initialFocus }}
+	use:focusTrap={{ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }}
 	use:scrollLock={shouldLockScroll}
 	use:ariaHideOutside={isOpen && isModal}
 	use:swipeGesture={swipeOptions}
