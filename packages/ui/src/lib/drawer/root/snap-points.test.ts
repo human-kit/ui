@@ -3,6 +3,7 @@ import {
 	resolveSnapPointSize,
 	resolveSnapOffsets,
 	findNearestSnapIndex,
+	getReleaseStrength,
 	resolveSnapOnRelease
 } from './snap-points.js';
 
@@ -164,5 +165,40 @@ describe('resolveSnapOnRelease', () => {
 			index: -1,
 			dismiss: false
 		});
+	});
+});
+
+describe('getReleaseStrength', () => {
+	it('gives 1 to a still release, and keeps its values for a slow one', () => {
+		expect(getReleaseStrength(0)).toBe(1);
+		expect(getReleaseStrength(0.1)).toBeCloseTo(0.775);
+		expect(getReleaseStrength(0.19)).toBeCloseTo(0.5725);
+	});
+
+	it('tells a light flick from a hard one', () => {
+		expect(getReleaseStrength(0.4)).toBeCloseTo(0.53, 2);
+		expect(getReleaseStrength(1)).toBeCloseTo(0.475, 2);
+		expect(getReleaseStrength(3)).toBeCloseTo(0.29, 2);
+	});
+
+	it('falls with the speed, with no jump, down to 0.1', () => {
+		let before = getReleaseStrength(0);
+		for (let speed = 0.01; speed < 6; speed += 0.01) {
+			const strength = getReleaseStrength(speed);
+			expect(strength).toBeLessThanOrEqual(before);
+			expect(before - strength).toBeLessThan(0.03);
+			before = strength;
+		}
+		expect(getReleaseStrength(5)).toBeCloseTo(0.1);
+		expect(getReleaseStrength(Infinity)).toBe(0.1);
+	});
+
+	it('gives a number for a speed that is not one', () => {
+		expect(getReleaseStrength(NaN)).toBe(1);
+		expect(getReleaseStrength(-Infinity)).toBe(0.1);
+	});
+
+	it('gives the same value in the two directions', () => {
+		expect(getReleaseStrength(-1)).toBe(getReleaseStrength(1));
 	});
 });
