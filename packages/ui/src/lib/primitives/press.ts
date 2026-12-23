@@ -71,7 +71,11 @@ export function trackPress(
 	if (isTouch) hold?.(element, event.target as HTMLElement, id);
 
 	const listening = new AbortController();
-	signal?.addEventListener('abort', () => listening.abort(), { once: true });
+	// The listener on the long-lived signal goes with the press, thus presses do not pile up on it.
+	signal?.addEventListener('abort', () => listening.abort(), {
+		once: true,
+		signal: listening.signal
+	});
 	const handle = (next: PointerEvent) => {
 		const { clientX: x, clientY: y } = next;
 		if (
