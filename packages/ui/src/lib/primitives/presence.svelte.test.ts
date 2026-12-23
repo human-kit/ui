@@ -228,6 +228,17 @@ describe('an exit with no motion', () => {
 		expect(get('part').textContent).toBe('A');
 	});
 
+	// `transition-none` of Tailwind takes the property away and leaves the duration.
+	for (const [name, exit] of [
+		['a transition', 'transition-property:none;transition-duration:600ms'],
+		['an animation', 'animation-name:none;animation-duration:600ms']
+	]) {
+		it(`does not wait for the duration of ${name} that is none`, async () => {
+			render(PresenceSwapTest, { exit });
+			expect(await framesAfterSwap(4)).toEqual([1, 1, 1, 1]);
+		});
+	}
+
 	it('keeps the part that goes out until its motion ends', async () => {
 		render(PresenceSwapTest, { exit: 'opacity:0;transition:opacity 600ms' });
 		expect((await framesAfterSwap(2)).at(-1)).toBe(2);
