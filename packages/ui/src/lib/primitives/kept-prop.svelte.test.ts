@@ -19,6 +19,7 @@ type Case = {
 
 const CASES: Record<StateName, Case> = {
 	Accordion: { prop: 'value', given: ['one'], other: [], change: () => press('two') },
+	AlertDialog: { prop: 'open', given: false, change: () => press('one') },
 	Breadcrumbs: {
 		prop: 'expanded',
 		given: false,
