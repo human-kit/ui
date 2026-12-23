@@ -1,4 +1,4 @@
-import { FOCUSABLE_SELECTOR } from './focus-trap.js';
+import { hasLayerOpenedSince } from './layer-stack.js';
 import { focusWithModality, resolveCloseInteractionModality } from './input-modality.js';
 
 /**
@@ -44,17 +44,6 @@ export function canReturnFocusTo(trigger: HTMLElement): boolean {
 	return active instanceof Node && trigger.contains(active);
 }
 
-/**
- * Whether a press is on a control. Safari gives the focus to no button and no link on a press, thus
- * the body has it there, as after a press on nothing. The focus stays there too: a return to the
- * trigger one frame later closed the non-modal popover that the same press had just opened.
- */
-function isPressOnControl(event: Event | undefined): boolean {
-	const target = event?.target;
-	const control = target instanceof Element && target.closest(FOCUSABLE_SELECTOR);
-	return !!control && !control.matches(':disabled');
-}
-
 export type ApplyTriggerCloseFocusStateOptions = {
 	/**
 	 * Whether the close reason returns the focus to the trigger on its own. An outside press
@@ -72,8 +61,10 @@ export function applyTriggerCloseFocusState(
 ) {
 	const closeModality = resolveCloseInteractionModality(reason, event);
 	// An outside press returns the focus only when it fell to the body, which `canReturnFocusTo`
-	// already requires, and the press was on nothing.
-	const returns = reason === 'outside-press' ? !isPressOnControl(event) : options.refocus;
+	// already requires. Safari focuses no pressed button: when the press opened another layer, a
+	// return to this trigger one frame later closed that layer at once.
+	const returns =
+		options.refocus || (reason === 'outside-press' && !(event && hasLayerOpenedSince(event)));
 	if (returns && canReturnFocusTo(trigger)) {
 		focusWithModality(trigger, closeModality);
 	}

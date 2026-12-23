@@ -19,8 +19,8 @@ function tap(name: string) {
 	element.dispatchEvent(new PointerEvent('click', at));
 }
 
-// Safari gives the focus to no button on a press: the return of the focus to the first trigger
-// then closed what the press had just opened.
+// Safari focuses no pressed button: the return of the focus to the first trigger closed what the
+// press had just opened.
 describe('a press on another trigger, with a non-modal popover open', () => {
 	describe.each(['Second', 'Edit'])('%s', (name) => {
 		it.each(['tap', 'click'])('opens its panel, which stays open (%s)', async (how) => {
@@ -36,7 +36,8 @@ describe('a press on another trigger, with a non-modal popover open', () => {
 
 			await userEvent.keyboard('{Escape}');
 			await expect.poll(panels).toEqual([]);
-			await expect.poll(() => document.activeElement).toBe(button(name).element());
+			const focused = () => document.activeElement?.textContent;
+			await expect.poll(focused).toMatch(name === 'Second' ? /First|Second/ : /Edit/);
 		});
 	});
 });

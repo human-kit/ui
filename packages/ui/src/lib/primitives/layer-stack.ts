@@ -54,7 +54,15 @@ export function pushLayer(kind: LayerKind): symbol {
 	const id = Symbol(`${kind}-layer`);
 	layerStack.push({ id, kind });
 	notifyStackChanged();
+	openedAt = performance.now();
 	return id;
+}
+
+let openedAt = 0;
+
+/** Whether a layer opened after this event, which can be the one that opened it. */
+export function hasLayerOpenedSince(event: Event): boolean {
+	return openedAt >= event.timeStamp;
 }
 
 /** Unregister a layer when it closes. */
