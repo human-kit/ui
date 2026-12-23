@@ -21,5 +21,6 @@ CSS variables that you can set here: `--carousel-slides-per-view`, `--carousel-g
 ## Notes
 
 - The browser scrolls it, thus it works before the script runs.
+- A swipe or a mouse flick moves by one stop when the slides of a stop fill more than half of the viewport. Smaller slides move freely.
 - `padding` with the same `scroll-padding` keeps a space around the slides.
 - It is a polite live region, and it is off while the autoplay runs.

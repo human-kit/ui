@@ -64,6 +64,38 @@ describe('the stops of a track', () => {
 	});
 });
 
+describe('the stops that hold a swipe', () => {
+	const holds = (sizes: number[], options?: Partial<TrackOptions>) => {
+		const made = track(sizes, options);
+		return made.stops.map((stop) => made.holds(stop));
+	};
+
+	it('is each one when its slides fill more than half of the viewport', () => {
+		// The last stop is the end: it needs no mark.
+		expect(holds(equal(3, 300))).toEqual([true, true, false]);
+		// 1.5 slides in view, and a page of three slides.
+		expect(holds(equal(4, 200), { gap: 10 })).toEqual([true, true, true, false]);
+		expect(holds(equal(9, 100), { moveBy: 'page' })).toEqual([true, true, false]);
+		expect(new Set(holds(equal(6, 200), { loop: true }))).toEqual(new Set([true]));
+	});
+
+	it('is none when two of them fit', () => {
+		expect(new Set(holds(equal(9, 100)))).toEqual(new Set([false]));
+		expect(new Set(holds(equal(6, 150), { loop: true }))).toEqual(new Set([false]));
+		expect(new Set(holds(equal(6, 145), { gap: 10, loop: true }))).toEqual(new Set([false]));
+		expect(new Set(holds(equal(12, 80), { loop: true }))).toEqual(new Set([false]));
+	});
+
+	it('ends a swipe at the first one on its way, in the two directions', () => {
+		const large = track(equal(6, 300));
+		expect([large.reach(100, 4), large.reach(1100, 0), large.reach(100, 0)]).toEqual([1, 3, 0]);
+		expect(track(equal(20, 100)).reach(50, 9)).toBe(9);
+		// A large slide between small ones.
+		expect(track([80, 80, 80, 250, 80, 80, 80, 80, 80, 80]).reach(20, 5)).toBe(3);
+		expect(track(equal(4, 300), { loop: true }).reach(1000, 9)).toBe(4);
+	});
+});
+
 describe('the positions of a track', () => {
 	it('aligns the start, the center and the end, inside the scroll padding', () => {
 		const options = { gap: 10, scrollPaddingStart: 20, scrollPaddingEnd: 40 };

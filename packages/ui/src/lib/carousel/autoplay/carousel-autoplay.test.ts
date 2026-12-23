@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
@@ -144,6 +145,29 @@ describe('Carousel.Autoplay', () => {
 		byTestId('next').click();
 		const { length } = log.changes;
 		await expect.poll(() => log.changes.length, { timeout: 8000 }).toBeGreaterThan(length + 1);
+	});
+
+	it('waits while a finger holds the slides, and keeps the time that is left', async () => {
+		let now = 0;
+		const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+		render(CarouselTest, { autoplay: { interval: 60_000 } });
+		await atRest();
+		const touch = async (type: string, count: number) => {
+			const event = new Event(type, { bubbles: true });
+			Object.defineProperty(event, 'touches', { value: Array.from({ length: count }) });
+			viewport().dispatchEvent(event);
+			await tick();
+			return [rotates(), byTestId('root').hasAttribute('data-waiting')];
+		};
+		now = 20_000;
+		expect(await touch('touchstart', 1)).toEqual([false, true]);
+		now = 50_000;
+		const timeouts = vi.spyOn(window, 'setTimeout');
+		expect(await touch('touchend', 0)).toEqual([true, false]);
+		const times = timeouts.mock.calls.map(([, time]) => time);
+		timeouts.mockRestore();
+		clock.mockRestore();
+		expect(times).toContain(40_000);
 	});
 
 	it('waits in a hidden tab', async () => {

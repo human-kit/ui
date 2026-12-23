@@ -113,6 +113,8 @@ export class CarouselState implements CarouselContext {
 	#edges = $state(0);
 	dragging = $state(false);
 	autoplaying = $state(false);
+	/** The autoplay is on, but something holds the slides. */
+	autoplayWaiting = $state(false);
 	/** The time that each slide stays, while there is a `Carousel.Autoplay`. */
 	autoplayInterval = $state<number>();
 	/** The slide triggers are a `tablist`, and the slides are its panels. */
@@ -164,8 +166,8 @@ export class CarouselState implements CarouselContext {
 	#motion: Motion | null = null;
 	/** The user scrolls, or a movement stopped between two stops. */
 	#moving = false;
-	#touching = false;
-	#pressed = false;
+	#touching = $state(false);
+	#pressed = $state(false);
 	#dragOrigin = 0;
 	#lastScroll = 0;
 	#timer: ReturnType<typeof setTimeout> | undefined;
@@ -819,6 +821,7 @@ export class CarouselState implements CarouselContext {
 			if (this.virtual) styles.set(sizeName, '');
 			const stop = !stacked && !spaced && track.stopOf(slot) === slot;
 			styles.set('scroll-snap-align', stop ? this.#align : 'none');
+			styles.set('scroll-snap-stop', stop && track.holds(slot) ? 'always' : '');
 			end = track.start(slot + 1);
 		}
 		this.virtual?.placePinned(track, this.#position, this.#base, RANGE, vertical);
@@ -860,6 +863,7 @@ export class CarouselState implements CarouselContext {
 			const start = this.#base + track.options.paddingStart + track.start(target.slot);
 			const style =
 				`pointer-events:none;position:absolute;scroll-snap-align:${this.#align};` +
+				(track.holds(target.slot) ? 'scroll-snap-stop:always;' : '') +
 				`${vertical ? 'inset-block-start' : 'inset-inline-start'}:${start}px;` +
 				`${vertical ? 'height' : 'width'}:${track.size(target.slot)}px;` +
 				`${vertical ? 'width' : 'height'}:1px`;
@@ -1397,9 +1401,14 @@ export class CarouselState implements CarouselContext {
 		this.#timer = setTimeout(check, IDLE_MS);
 	}
 
+	/** A finger or the button of the mouse is down on the slides. */
+	get held() {
+		return this.#touching || this.#pressed || this.dragging;
+	}
+
 	/** The user has the slides, or they are in movement. */
 	get busy() {
-		return this.#touching || this.#pressed || this.#moving || this.#motion !== null;
+		return this.held || this.#moving || this.#motion !== null;
 	}
 
 	// --- Drag of a mouse ----------------------------------------------------------------------
@@ -1464,7 +1473,9 @@ export class CarouselState implements CarouselContext {
 			const next = track.stopFrom(this.#position, speed > 0 ? 1 : -1);
 			if (next !== null && (stop - next) * speed < 0) stop = next;
 		}
-		this.#request(this.#within(stop), { reason: 'drag', event }, { velocity: speed });
+		// The same end as the one of a finger, for which the browser reads `scroll-snap-stop`.
+		stop = this.#within(track.reach(this.#position, stop));
+		this.#request(stop, { reason: 'drag', event }, { velocity: speed });
 	}
 }
 

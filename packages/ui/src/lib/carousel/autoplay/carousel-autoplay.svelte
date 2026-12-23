@@ -38,14 +38,9 @@
 	// Starts the timer again when the parent refused the change, or when the user has the slides.
 	let turns = $state(0);
 
+	const active = $derived(isPlaying && !carousel.disabled && carousel.count > 1);
 	const rotating = $derived(
-		isPlaying &&
-			!hidden &&
-			!focusHeld &&
-			!(pauseOnHover && hovered) &&
-			!carousel.disabled &&
-			!carousel.dragging &&
-			carousel.count > 1
+		active && !hidden && !focusHeld && !(pauseOnHover && hovered) && !carousel.held
 	);
 
 	function setPlaying(next: boolean) {
@@ -62,15 +57,25 @@
 		turns += 1;
 	}
 
+	// The time that the slide still has. A wait keeps it, and each new slide gets the whole interval.
+	let left = 0;
+	let timed: string | undefined;
 	$effect(() => {
+		const slide = [active, carousel.index, turns, interval].join();
+		if (slide !== timed) left = interval;
+		timed = slide;
 		if (!rotating) return;
-		void [carousel.index, turns];
-		const timer = setTimeout(turn, Math.max(0, interval));
-		return () => clearTimeout(timer);
+		const start = performance.now();
+		const timer = setTimeout(turn, Math.max(0, left));
+		return () => {
+			clearTimeout(timer);
+			left -= performance.now() - start;
+		};
 	});
 	$effect(() => {
 		carousel.autoplaying = rotating;
-		return () => (carousel.autoplaying = false);
+		carousel.autoplayWaiting = active && !rotating;
+		return () => (carousel.autoplaying = carousel.autoplayWaiting = false);
 	});
 	$effect(() => {
 		carousel.autoplayInterval = interval;
@@ -145,6 +150,7 @@
 	data-carousel-autoplay="true"
 	data-playing={isPlaying || undefined}
 	data-rotating={rotating || undefined}
+	data-waiting={(active && !rotating) || undefined}
 	onclick={handleClick}
 >
 	{@render children?.({ playing: isPlaying })}

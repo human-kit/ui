@@ -73,6 +73,8 @@ With `moveBy="page"`, the controls go to the next slides that are not in view. G
 
 A stop is a place where the slides come to rest. Without a loop, the last slides share one stop. With 9 slides and 3 in view, the last stop shows the slides 7, 8 and 9. The current slide is always the first slide of the current stop, here slide 7. It is the same after a button, a key, a slide trigger, a swipe and a change of `index`. Thus the last value of `Carousel.Status` can be less than the number of slides. In a loop that moves by one slide, each slide is a stop.
 
+A swipe moves by one stop when the slides of a stop fill more than half of the viewport. This is one large slide or one page at a time. Smaller slides move freely, and a fast swipe goes over many of them. A flick of the mouse has the same rule, and no prop is necessary.
+
 <Demo source={pagesSource}><Pages /></Demo>
 
 ## Slides of different sizes
@@ -118,9 +120,9 @@ Give `count` when a part of the last slide shows before the first one. The serve
 
 <Demo source={autoplaySource}><Autoplay /></Demo>
 
-The slides wait while the mouse is over the carousel, while the user drags them, and while the browser tab is hidden. The autoplay stops when the user moves the slides, or when the keyboard focus comes to them. Give `stopOnInteraction={false}` to continue after that. It does not start for a user who asks for less motion.
+The slides wait while the mouse is over the carousel, while a finger or the mouse holds them, and while the browser tab is hidden. After the wait, the slide keeps the time that it still had. The autoplay stops when the user moves the slides, or when the keyboard focus comes to them. Give `stopOnInteraction={false}` to continue after that. It does not start for a user who asks for less motion.
 
-The root has `data-rotating` while the slides change by themselves, and `--carousel-autoplay-interval` is the time of each slide. The current dot of this demo fills during that time, with an animation in CSS.
+The root has `data-rotating` while the slides change by themselves, and `--carousel-autoplay-interval` is the time of each slide. The current dot of this demo fills during that time, with an animation in CSS. The root has `data-waiting` while something holds the slides, and the animation pauses.
 
 ## Progress
 

@@ -195,6 +195,30 @@ export class Track {
 		return stop;
 	}
 
+	/**
+	 * Whether a swipe must not go past a stop: its slides fill more than half of the viewport. With
+	 * one slide in view, or a page, a swipe moves by one. A row of small slides moves freely.
+	 */
+	holds(stop: number): boolean {
+		const { gap, view, scrollPaddingStart, scrollPaddingEnd } = this.options;
+		const next = this.step(stop, 1);
+		// The slides end there, thus nothing goes past it.
+		if (next === null) return false;
+		const length = this.start(next) - gap - this.start(stop);
+		return length * 2 > view - scrollPaddingStart - scrollPaddingEnd + 2 * EPSILON;
+	}
+
+	/** The end of a swipe that starts at a position: a stop, or the first one that holds before it. */
+	reach(position: number, stop: number): number {
+		const direction = this.position(stop) < position ? -1 : 1;
+		let next = this.stopFrom(position, direction);
+		while (next !== null && (stop - next) * direction > 0) {
+			if (this.holds(next)) return next;
+			next = this.step(next, direction);
+		}
+		return stop;
+	}
+
 	/** The slot of a slide that is closest to a scroll position. */
 	nearestSlot(index: number, position: number): number {
 		if (!this.loops) return index;

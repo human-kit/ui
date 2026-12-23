@@ -126,6 +126,7 @@
 				...carousel.overflow,
 				'data-dragging': carousel.dragging || undefined,
 				'data-rotating': carousel.autoplaying || undefined,
+				'data-waiting': carousel.autoplayWaiting || undefined,
 				'data-disabled': carousel.disabled || undefined,
 				'data-focus-within': focusWithin || undefined,
 				'data-focus-visible': focusVisible || undefined

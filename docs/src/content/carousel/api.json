@@ -541,6 +541,10 @@
 				{
 					"name": "data-rotating",
 					"description": ""
+				},
+				{
+					"name": "data-waiting",
+					"description": ""
 				}
 			]
 		},

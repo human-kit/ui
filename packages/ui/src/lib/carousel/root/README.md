@@ -39,6 +39,7 @@ Data attributes:
 - `data-has-overflow-x`, `data-has-overflow-y`: present while the slides do not all fit.
 - `data-overflow-x-start`, `data-overflow-x-end`, `data-overflow-y-start`, `data-overflow-y-end`: present while slides are hidden at that edge. A loop always has the two edges.
 - `data-rotating`: present while the autoplay runs.
+- `data-waiting`: present while the autoplay is on, but something holds the slides.
 
 CSS variables:
 

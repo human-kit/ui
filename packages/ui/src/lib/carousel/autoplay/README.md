@@ -20,12 +20,13 @@ Description: The button that starts and stops the autoplay. Its presence turns t
 | `element`           | `HTMLButtonElement \| null`         | `undefined` | The element. Use `bind:element` to read it.                             |
 | `...restProps`      | `HTMLAttributes<HTMLButtonElement>` | `-`         | Other attributes go to the `<button>`.                                  |
 
-Data attributes: `data-playing` (the user wants the autoplay) and `data-rotating` (it runs at this moment).
+Data attributes: `data-playing` (the user wants the autoplay), `data-rotating` (it runs at this moment) and `data-waiting` (it is on, but something holds the slides).
 
-The root also has `data-rotating`, with `--carousel-autoplay-interval` for an animation of the time.
+The root also has `data-rotating` and `data-waiting`, with `--carousel-autoplay-interval` for an animation of the time.
 
 ## Notes
 
 - Put it before the viewport: a keyboard user must find it before the slides that move.
 - It does not start when the user asks for less motion.
+- It waits for the mouse, a finger, the focus and a hidden tab. After the wait, the slide keeps the time that it still had.
 - At the last slide without a loop, it goes back to the first one.

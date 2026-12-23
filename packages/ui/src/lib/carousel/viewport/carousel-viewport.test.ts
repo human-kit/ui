@@ -117,6 +117,43 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 		expect(Number(slide(current()!).dataset.index)).toBeGreaterThan(2);
 	});
 
+	it.each([
+		['one slide', {}],
+		['one slide and a half', { slidesPerView: 1.5 }],
+		['a loop', { loop: true }],
+		['a virtual list', { virtual: true, slides: 30 }]
+	])('goes to the next slide only after a hard flick, with %s in view', async (_, props) => {
+		render(CarouselTest, { slides: 8, ...props });
+		await atRest();
+		flick(-140);
+		await expectAt('s1');
+		flick(-140);
+		await expectAt('s2');
+		flick(140);
+		await expectAt('s1');
+	});
+
+	it('tells the browser where a swipe must stop', async () => {
+		// Without the last one, which is the end when there is no loop.
+		const stops = () =>
+			new Set(
+				[...viewport().children]
+					.filter((element) => getComputedStyle(element).scrollSnapAlign !== 'none')
+					.slice(0, -1)
+					.map((element) => getComputedStyle(element).scrollSnapStop)
+			);
+		const screen = render(CarouselTest, { slides: 12 });
+		await atRest();
+		for (const loop of [false, true]) {
+			await screen.rerender({ loop, slidesPerView: 1.2 });
+			await atRest();
+			expect(stops()).toEqual(new Set(['always']));
+			await screen.rerender({ slidesPerView: 3 });
+			await atRest();
+			expect(stops()).toEqual(new Set(['normal']));
+		}
+	});
+
 	it('stays where the movement ends without snap', async () => {
 		const log = newLog();
 		render(CarouselTest, { log, snap: false });

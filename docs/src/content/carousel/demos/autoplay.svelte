@@ -46,7 +46,7 @@
 						class="h-1.5 w-5 scale-x-30 bg-neutral-300 transition-[scale,background-color] duration-200 group-data-current:scale-x-100 group-data-pressed:bg-neutral-500 motion-reduce:transition-none dark:bg-neutral-700 dark:group-data-pressed:bg-neutral-400"
 					>
 						<span
-							class="hidden h-full origin-left bg-neutral-900 group-data-current:block group-data-pressed:bg-neutral-600 in-data-rotating:animate-[autoplay-fill_var(--carousel-autoplay-interval)_linear] dark:bg-white dark:group-data-pressed:bg-neutral-300"
+							class="hidden h-full origin-left bg-neutral-900 group-data-current:block group-data-pressed:bg-neutral-600 in-data-rotating:animate-[autoplay-fill_var(--carousel-autoplay-interval)_linear] in-data-waiting:animate-[autoplay-fill_var(--carousel-autoplay-interval)_linear_paused] dark:bg-white dark:group-data-pressed:bg-neutral-300"
 						></span>
 					</span>
 				</Carousel.SlideTrigger>
