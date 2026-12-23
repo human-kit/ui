@@ -122,6 +122,8 @@ A grid that scrolls to the side shows the date of the root at its start. This is
 
 Use the width of the root to size the columns, thus the same page works on each screen. For one day at a time, give `calc(100cqw - var(--scheduler-axis-width) - 1.5rem)` to `--scheduler-column-width`. The rest of the next day stays at the edge, and it tells the user that the grid scrolls. A script that sets the `view` or `days` after the page opens makes the page jump, and it cannot run on the server.
 
+For a swipe that stops at the start of a day, give the grid `scroll-snap-type: x mandatory` and `scroll-padding-inline-start: var(--scheduler-axis-width)`. Give each column `scroll-snap-align: start`. The first demo does this on a small screen.
+
 ## Dates and hours
 
 - `days` sets the number of days in the week view. Seven days start at the first day of the week. Use `days={3}` on a small screen.
@@ -363,6 +365,8 @@ With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is 
 ### The time of an event
 
 `item.timeText` is short. When an event goes over midnight, the side on a different day has its weekday: `10:00 PM – Thu 6:00 AM` on Wednesday, and `Wed 10:00 PM – 6:00 AM` on Thursday. A day that is a week away has its date. The accessible name always has the two full days.
+
+A narrow event has no room for the whole time. Each event of the time grid is a size container with the name `scheduler-event`. Use a container query to show only the start time when it is narrow, and no time when it is short or very narrow. Then no time is cut in the middle of a letter. The demos do this.
 
 ### The current time
 
