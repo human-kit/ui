@@ -98,7 +98,8 @@ jobs:
 
   # The positioning code reads the geometry that each engine reports, so its parity tests (the
   # old library against the new code, on the same DOM) run in WebKit and in Firefox too. The
-  # other tests run in Chromium only, in the job above.
+  # other tests run in Chromium only, in the job above. The Gantt and the Scheduler read scroll and
+  # sticky boxes, and they take touch and pointer drags, thus they run here too.
   positioning:
     name: Positioning (${{ matrix.browser }})
     # Pinned for the same reason as the Test job.
@@ -124,6 +125,11 @@ jobs:
 
       - name: Run the positioning tests
         run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+
+      - name: Run the Gantt and the Scheduler tests
+        run: cd packages/ui && pnpm exec vitest run src/lib/gantt src/lib/scheduler src/lib/internal/timeline
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 

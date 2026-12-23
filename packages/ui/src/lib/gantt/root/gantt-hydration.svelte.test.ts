@@ -76,7 +76,8 @@ describe('Gantt, hydrated', () => {
 		expect(after.slice(0, -1)).toEqual(places.slice(0, -1));
 		// The server stretches the lines to your height of a row, and the arrow with them.
 		const [server, client] = [places.at(-1)!, after.at(-1)!];
-		expect(client[0]).toBe(server[0]);
+		// The top of a stretched arrow can fall on a half pixel, and a browser then rounds it either way.
+		expect(Math.abs(client[0] - server[0])).toBeLessThanOrEqual(1);
 		expect(Math.abs(client[1] - server[1])).toBeLessThan(4);
 	});
 

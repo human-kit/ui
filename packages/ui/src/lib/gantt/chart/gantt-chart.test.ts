@@ -104,7 +104,8 @@ describe('Gantt.Chart', () => {
 		show({ tasks: [...many, { id: 'late', title: 'Late', start: '2027-03-02' }] });
 		const chart = get('chart');
 		chart.scrollTo(2000, 400);
-		await expect.poll(() => chart.scrollLeft).toBe(2000);
+		// A browser puts the scroll on a pixel of the device, thus it can stop a little short of 2000.
+		await expect.poll(() => Math.round(chart.scrollLeft)).toBe(2000);
 		const box = chart.getBoundingClientRect();
 		const label = document.querySelector('[data-gantt-label]')!.getBoundingClientRect();
 		const header = document.querySelector('[data-gantt-header]')!.getBoundingClientRect();
