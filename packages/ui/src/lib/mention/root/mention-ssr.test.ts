@@ -31,4 +31,9 @@ describe('Mention SSR', () => {
 		expect(body).toMatch(/<input[^>]*data-mention-field/);
 		expect(body).toContain('value="@A"');
 	});
+
+	it('hides the highlight layer until it has the styles of the field', () => {
+		const { body } = render(MentionTest, { props: { defaultValue: 'Hi', highlight: true } });
+		expect(body).toMatch(/data-mention-highlight=""[^>]*visibility: hidden/);
+	});
 });

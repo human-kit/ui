@@ -136,7 +136,9 @@ export function getLocalizedDayPeriod(locale: string, period: 'AM' | 'PM'): stri
 		.formatToParts(sampleDate)
 		.find((part) => part.type === 'dayPeriod')
 		?.value?.trim();
-	return dayPeriod && dayPeriod.length > 0 ? dayPeriod : period;
+	// The space in `a. m.` is a no-break space in some versions of ICU: the server and the browser
+	// must write the same one.
+	return dayPeriod ? dayPeriod.replace(/\s+/g, ' ') : period;
 }
 
 function getDayPeriodPlaceholder(locale: string): string {
@@ -391,7 +393,8 @@ export function buildTimePickerSegments(params: {
 			if (part.type === 'literal') {
 				return {
 					type: 'literal',
-					text: part.value,
+					// The server and the browser can have two different spaces before the day period.
+					text: part.value.replace(/\s+/g, ' '),
 					isPlaceholder: false
 				};
 			}
