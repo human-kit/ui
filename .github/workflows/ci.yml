@@ -97,8 +97,9 @@ jobs:
       - run: pnpm --filter @human-kit/mcp test
 
   # The positioning code reads the geometry that each engine reports, so its parity tests (the
-  # old library against the new code, on the same DOM) run in WebKit and in Firefox too. The
-  # other tests run in Chromium only, in the job above.
+  # old library against the new code, on the same DOM) run in WebKit and in Firefox too, as do the
+  # tests of the margins of a chart, which come from the size of its labels. The other tests run in
+  # Chromium only, in the job above.
   positioning:
     name: Positioning (${{ matrix.browser }})
     # Pinned for the same reason as the Test job.
@@ -123,7 +124,7 @@ jobs:
         run: cd packages/ui && pnpm exec playwright install ${{ matrix.browser }} --with-deps
 
       - name: Run the positioning tests
-        run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating
+        run: cd packages/ui && pnpm exec vitest run src/lib/internal/floating src/lib/primitives/floating src/lib/chart/root/widths src/lib/chart/root/reserve
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 
