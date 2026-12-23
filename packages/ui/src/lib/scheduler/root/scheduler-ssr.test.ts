@@ -40,6 +40,28 @@ describe('Scheduler on the server', () => {
 		}
 	});
 
+	it('writes a script after the grid that scrolls it before the first paint', () => {
+		const body = html({ timeZone: 'UTC', date: '2026-03-10' });
+		const script = body.match(
+			/<script>\(function \(script, from[^]*?\}\)\(document\.currentScript, ([^)]*)\);<\/script>/
+		);
+		expect(script).not.toBeNull();
+		// The first minute on screen, the day start, the minutes of the day, and the date.
+		expect(script![1]).toMatch(/^\d+,\d+,\d+,"2026-03-10"$/);
+		// The grid is the element right before the script, as the script reads it.
+		const before = body.slice(0, body.indexOf(script![0]));
+		expect(
+			before
+				.replace(/<!--[^]*?-->/g, '')
+				.trimEnd()
+				.endsWith('</div>')
+		).toBe(true);
+	});
+
+	it('writes no such script for the month view', () => {
+		expect(html({ view: 'month', timeZone: 'UTC' })).not.toContain('document.currentScript');
+	});
+
 	it.each([
 		['month', 'data-scheduler-month-grid', 1],
 		['agenda', 'data-scheduler-agenda', 3]

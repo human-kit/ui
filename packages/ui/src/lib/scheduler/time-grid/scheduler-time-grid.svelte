@@ -1,4 +1,5 @@
 <script lang="ts" generics="R extends SchedulerResource = SchedulerResource">
+	import { onMount } from 'svelte';
 	import type { Entry } from '../../internal/timeline/entries.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import type { ColumnSlot } from '../../internal/timeline/lanes.js';
@@ -21,6 +22,7 @@
 		type PlacedBlock
 	} from '../root/model.js';
 	import RenderItem from '../root/render-item.svelte';
+	import { scrollScript } from './pre-paint.js';
 	import type { Column } from '../root/state.svelte.js';
 	import { ALL_DAY, CREATE_INSTRUCTIONS, EMPTY_TIME } from '../root/strings.js';
 	import type {
@@ -63,6 +65,11 @@
 	let headerRef: HTMLDivElement | null = $state(null);
 	let bodyRef: HTMLDivElement | null = $state(null);
 	let headerHeight = $state(0);
+	// The script of the server's HTML sets the scroll before the first paint. It goes at the mount.
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
 
 	const percent = (minutes: number) => `${((minutes - dayStart) / length) * 100}%`;
 	const box = (start: number, end: number, gap?: string) => {
@@ -667,4 +674,8 @@
 			<div id="{id}-create" hidden>{scheduler.text(CREATE_INSTRUCTIONS)}</div>
 		{/if}
 	</div>
+	{#if !mounted}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+		{@html scrollScript(parseClock(scrollTime), dayStart, length, formatDay(scheduler.day))}
+	{/if}
 {/if}
