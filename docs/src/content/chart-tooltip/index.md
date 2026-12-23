@@ -9,6 +9,8 @@ description: Chart.Tooltip shows the values of the hovered or keyboard-focused p
 	import heroSource from './demos/hero.svelte?highlight';
 	import Custom from './demos/custom.svelte';
 	import customSource from './demos/custom.svelte?highlight';
+	import Row from './demos/row.svelte';
+	import rowSource from './demos/row.svelte?highlight';
 	import api from './api.json';
 </script>
 
@@ -42,6 +44,23 @@ The tooltip is HTML, thus it goes in `Chart.Root` and not in `Chart.Plot`. It ma
 - `Escape` closes the tooltip, also when the focus is not in the chart. In a dialog, the first `Escape` closes the tooltip and the next one closes the dialog.
 - After `Escape`, the tooltip stays closed while the pointer is at the same point. It opens at another point, or when the pointer leaves the point and comes back.
 
+## All of the series at one x
+
+With `mode="x"`, the tooltip shows all of the series at the x value that is nearest to the pointer. Use it for lines and areas: the user compares the series, and does not have to be near a line.
+
+<Demo source={rowSource}><Row /></Demo>
+
+- The pointer can be at any height in the plot. A vertical rule shows the x value.
+- The box has the row of the data table for that x value. The series are in the order of the legend, which is also the order of a stack from the top down. A series without a value there is not in the box.
+- The box is beside the rule, at the top of the plot. It does not move until the pointer comes to another x value.
+- The keyboard focus shows the row of the focused point, and the line of its series has `data-active`.
+- A click selects the point nearest to the pointer, within 40 pixels. The pointer does not change `focused`.
+- Bars have no rule: the box is beside the column. For horizontal bars, it goes along the categories.
+
+A mark without a common x value, as `Chart.Dot` and `Chart.Arc`, shows the nearest point in the two modes.
+
+The rule is behind the lines and their points, and over the fills of the areas.
+
 ## Position
 
 The tooltip is above the point, and its middle is at the x position of the point. `offset` is the distance between the two, in pixels.
@@ -66,6 +85,8 @@ Without children, the tooltip shows the category or the x value, then the name o
 <Demo source={customSource}><Custom /></Demo>
 
 `point.datum` is the row. The tooltip does not know the type of your data, thus give the type to the row in the snippet.
+
+With `mode="x"`, `points` has the points of all of the series, each with its `text`, and `point` is the nearest one.
 
 ## Accessibility
 
@@ -92,8 +113,11 @@ Without children, the tooltip shows the category or the x value, then the name o
 | Line of the x value | `data-tooltip-key`    | Empty.                               |
 | Line of the value   | `data-tooltip-value`  | Empty.                               |
 | Name of the series  | `data-tooltip-series` | Empty.                               |
+| Rule of the x value | `data-tooltip-rule`   | Empty. Only with `mode="x"`.         |
 
-The last three attributes are on the default content only.
+The three attributes of the lines and the name are on the default content only.
+
+With `mode="x"`, there is one line of a value for each series. Each line has `data-series`, and `data-active` when its point has the keyboard focus. It starts with an empty `data-swatch`, as the items of the legend do, thus the same CSS gives it the color of the series. The box itself has no `data-series`.
 
 ### Animation
 

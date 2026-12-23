@@ -71,7 +71,8 @@
 			x: own ? inDataOrder(groups).map((p) => p.x) : undefined,
 			y: stacked || own ? spans.flat(2).filter(isFinite) : undefined
 		}),
-		anchor: (si, i, { x, y } = tops[si]) => [x[i], y[i]]
+		anchor: (si, i, { x, y } = tops[si]) => [x[i], y[i]],
+		row: 'rule'
 	});
 	$effect(() => registration.unregister);
 	// In a chart that starts in the browser, the series wait for the margins to settle.

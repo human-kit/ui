@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { onResize } from '../internal/resize.js';
-	import { useChartContext } from '../root/context.js';
+	import { useChartContext, type ChartPoint, type ChartTooltipPoint } from '../root/context.js';
 	import type { ChartTooltipProps } from '../types.js';
 
 	let {
 		children,
+		mode = 'point',
 		offset = 8,
 		follow = false,
 		class: className = '',
@@ -24,11 +25,47 @@
 	// The tooltip shows the point under the pointer, or the point that has the keyboard focus.
 	const id = $derived(dismissed ? null : (hoveredId ?? (ctx.focus.visible ? ctx.focus.id : null)));
 
+	// `mode="x"` shows one row of the data table, for a first mark that has rows.
+	const first = $derived(ctx.marks[0]);
+	const row = $derived(mode === 'x' && !!first?.row);
+	// Horizontal bars have their categories on the y axis.
+	const flat = $derived(row && !!first.horizontal?.());
+	const scale = $derived(flat ? ctx.yScale : ctx.xScale);
+	/** The value of a point on the axis of the rows. */
+	const keyOf = (point: ChartPoint) => (flat ? ctx.toY(point.y) : ctx.toX(point.x));
+
+	/** The id of a point of the nearest row, at any distance: the nearest point in that row. */
+	function nearestInRow(px: number, py: number) {
+		let best: string | null = null;
+		let least = Infinity;
+		for (const { mark, series, points } of ctx.entries) {
+			points.forEach((point, index) => {
+				const [x, y] = ctx.anchor(mark, series, index)!;
+				const [along, across] = flat ? [py, x - px] : [px, y - py];
+				// The distance across the axis is so small that it decides only in one row.
+				const distance = Math.abs(scale(keyOf(point)) - along) + Math.abs(across) / 1e6;
+				if (distance < least) [best, least] = [ctx.pointId(mark, series, index), distance];
+			});
+		}
+		return best;
+	}
+
 	const tip = $derived.by(() => {
 		const found = ctx.locate(id);
 		if (!found) return null;
 		const { mark, series, points, horizontal } = found.entry;
 		const point = points[found.index];
+		// The points of the row, one for each series, in the order of the legend. Two marks can have
+		// one series, as a line on an area: the first one gives the value.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
+		const inRow = new Map<string, ChartPoint>();
+		for (const p of row ? ctx.entries.flatMap((entry) => entry.points) : [point]) {
+			if (p === point || (keyOf(p) === keyOf(point) && !inRow.has(p.series))) {
+				inRow.set(p.series, p);
+			}
+		}
+		const textsOf = ({ x, y }: ChartPoint) => [ctx.formatX(ctx.toX(x)), ctx.formatY(ctx.toY(y))];
+		const [xText, yText] = textsOf(point);
 		const [left, y] = ctx.anchor(mark, series, found.index)!;
 		// A tooltip that follows the pointer goes along with it, at the height of the point under it.
 		// The point that has the keyboard focus has no pointer, thus its tooltip stays at the point.
@@ -37,10 +74,42 @@
 			point,
 			x,
 			y,
-			xText: ctx.formatX(ctx.toX(point.x)),
-			yText: ctx.formatY(ctx.toY(point.y)),
-			horizontal
+			xText,
+			yText,
+			horizontal,
+			points: [...inRow.values()].map((p): ChartTooltipPoint => ({
+				point: p,
+				text: textsOf(p)[+!horizontal],
+				active: p === point && !hoveredId
+			}))
 		};
+	});
+
+	const rule = $derived(
+		tip && row && !ctx.marks.some((mark) => mark.row === 'bar') ? scale(keyOf(tip.point)) : null
+	);
+	$effect(() => {
+		const plot = ctx.plotElement;
+		if (rule === null || !plot) return;
+		const line = document.createElementNS(plot.namespaceURI, 'line');
+		const [y1, y2] = ctx.yScale.range;
+		for (const [name, value] of Object.entries({
+			'data-tooltip-rule': '',
+			'aria-hidden': true,
+			stroke: 'currentColor',
+			'pointer-events': 'none',
+			x1: rule,
+			x2: rule,
+			y1,
+			y2
+		})) {
+			line.setAttribute(name, `${value}`);
+		}
+		// Behind the marks, but over the fills of an area: a fill hides what is behind it.
+		const fill = [...plot.querySelectorAll('[data-area]')].pop();
+		if (fill) fill.after(line);
+		else plot.prepend(line);
+		return () => line.remove();
 	});
 
 	// A tooltip that closes shows its last point until its animations end. The `out:` directive of
@@ -59,9 +128,14 @@
 		dismissed = false;
 	});
 
-	// The point under the pointer when Escape closed the tooltip. The tooltip stays closed there: it
+	// What the box under the pointer showed when Escape closed it. The box stays closed there: it
 	// opens at another point, or when the pointer comes back.
-	let closedAt: string | null = null;
+	let closedAt: number | string | null = null;
+	/** What the box of a point shows: the point, or its row. */
+	function contentOf(id: string | null) {
+		const found = row && ctx.locate(id);
+		return found ? keyOf(found.entry.points[found.index]) : id;
+	}
 
 	/**
 	 * Closes the open tooltip, wherever the focus is. One Escape dismisses one thing: the tooltip
@@ -71,7 +145,7 @@
 		if (event.key !== 'Escape' || event.defaultPrevented || !tip) return;
 		if (ctx.plotElement!.closest('[inert]')) return;
 		event.preventDefault();
-		closedAt = hoveredId;
+		closedAt = contentOf(hoveredId);
 		dismissed = true;
 		hoveredId = null;
 	}
@@ -87,12 +161,15 @@
 		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>
 			target.addEventListener(type, handler as (event: Event) => void, controller);
 		const onPointer = (event: PointerEvent) => {
-			const next = ctx.nearest(event.clientX, event.clientY);
-			if (closedAt !== null && next === closedAt) return;
+			const { left, top } = plot.getBoundingClientRect();
+			const next = row
+				? nearestInRow(event.clientX - left, event.clientY - top)
+				: ctx.nearest(event.clientX, event.clientY);
+			if (closedAt !== null && contentOf(next) === closedAt) return;
 			closedAt = null;
 			if (next !== hoveredId) dismissed = false;
 			hoveredId = next;
-			pointerX = event.clientX - plot.getBoundingClientRect().left;
+			pointerX = event.clientX - left;
 			finger = event.pointerType === 'touch' ? event : null;
 		};
 		// Each tap enters too, thus a second tap at a point opens its box again.
@@ -185,7 +262,15 @@
 		}
 		// Each box is four distances from the point: to its top, bottom, right and left.
 		const origin = plot.getBoundingClientRect();
-		const [x, y] = [origin.left + tip.x, origin.top + tip.y];
+		// The box of a row is at one height: at the top of the plot, beside the rule. The one of
+		// horizontal bars is below the bars, at the end of the plot.
+		const middle = scale(keyOf(tip.point));
+		const [px, py] = !row
+			? [tip.x, tip.y]
+			: flat
+				? [Math.max(...ctx.xScale.range), middle]
+				: [follow && hoveredId ? tip.x : middle, Math.min(...ctx.yScale.range)];
+		const [x, y] = [origin.left + px, origin.top + py];
 		const from = (left: number, top: number, right: number, bottom: number) => [
 			y - top,
 			bottom - y,
@@ -207,12 +292,11 @@
 		const own = document.getElementById(id!)?.getBoundingClientRect();
 		const shape = own && own.width + own.height ? own : new DOMRect(x, y);
 		const down = shape.bottom - y < 2;
-		const mark = from(
-			shape.left,
-			tip.horizontal || down ? shape.top : y,
-			shape.right,
-			shape.bottom
-		);
+		// A row keeps the band of its category free.
+		const band = [scale.bandwidth / 2, 0];
+		const mark = row
+			? [0, 0, 1, 1].map((i) => band[flat ? i : 1 - i])
+			: from(shape.left, tip.horizontal || down ? shape.top : y, shape.right, shape.bottom);
 		const hand =
 			hoveredId && finger
 				? from(finger.clientX - 24, finger.clientY - 24, finger.clientX + 24, finger.clientY + 48)
@@ -235,9 +319,10 @@
 		// the point. It goes back above only with room to spare: the points under a pointer that moves
 		// can be at the limit, and the tooltip must not jump at each one.
 		// Above also wins by one pixel: the place of a shape has a rounding error.
-		if (!side || free[side] < 0 || free[0] >= height) {
+		// A row has its box on the right, or else on the left, and it stays there while it fits.
+		if (!side || free[side] < 0 || (!row && free[0] >= height)) {
 			const cost = free.map((space, i) =>
-				space < 0 ? 1e5 - space : i ? gap[i] : down ? gap[0] - 1 : 0
+				space < 0 ? 1e5 - space : row ? i ^ (flat ? 1 : 2) : i ? gap[i] : down ? gap[0] - 1 : 0
 			);
 			side = cost.indexOf(Math.min(...cost));
 		}
@@ -245,7 +330,7 @@
 		const [along, end] =
 			side < 2
 				? [0, side ? far + height : -far]
-				: [(far + width / 2) * (side > 2 ? -1 : 1), height / 2];
+				: [(far + width / 2) * (side > 2 ? -1 : 1), row ? height : height / 2];
 		return (spot = [
 			frame[3] + Math.max(width / 2 - room[3], Math.min(along, room[2] - width / 2)),
 			frame[0] + Math.max(height - room[0], Math.min(end, room[1]))
@@ -263,7 +348,7 @@
 		{@attach mounted}
 		aria-hidden="true"
 		data-tooltip=""
-		data-series={shown.point.series || undefined}
+		data-series={(!row && shown.point.series) || undefined}
 		style:position="absolute"
 		style:left="{place[0]}px"
 		style:top="{place[1]}px"
@@ -281,10 +366,24 @@
 			].map((part) => part.join(' ').trim())}
 			<!-- The category or the x value first, then the series and the value. -->
 			<div data-tooltip-key="">{texts[+shown.horizontal]}</div>
-			<div data-tooltip-value="">
-				{#if shown.point.series}<span data-tooltip-series="">{shown.point.series}</span>{/if}
-				{texts[+!shown.horizontal]}
-			</div>
+			<!-- In a row, the names are at the start and the values at the end. -->
+			{#each shown.points as { point, text, active }, i (i)}
+				{@const name = point.series || (row && (flat ? ctx.xLabel : ctx.yLabel))}
+				<div
+					data-tooltip-value=""
+					data-series={(row && point.series) || undefined}
+					data-active={(row && active) || undefined}
+					style={row
+						? 'display:flex;align-items:center;gap:.5em;font-variant-numeric:tabular-nums'
+						: undefined}
+				>
+					{#if row && point.series}<span data-swatch=""></span>{/if}
+					{#if name}<span data-tooltip-series="" style={row ? 'margin-inline-end:auto' : undefined}
+							>{name}</span
+						>{/if}
+					{row ? text : texts[+!shown.horizontal]}
+				</div>
+			{/each}
 		{/if}
 	</div>
 {/if}

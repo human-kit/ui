@@ -28,6 +28,15 @@ export type ChartPoint<T = unknown> = {
 /** The values that a mark adds to the domains of the scales. */
 export type ChartExtent = { x?: ChartValue[]; y?: ChartValue[] };
 
+/** One series in a tooltip with `mode="x"`. */
+export type ChartTooltipPoint<T = unknown> = {
+	point: ChartPoint<T>;
+	/** The value as text. */
+	text: string;
+	/** Whether the point has the keyboard focus. */
+	active: boolean;
+};
+
 /** The state of the tooltip. */
 export type ChartTooltipState<T = unknown> = {
 	point: ChartPoint<T>;
@@ -43,6 +52,11 @@ export type ChartTooltipState<T = unknown> = {
 	 * `yText` names the category and `xText` is the value.
 	 */
 	horizontal: boolean;
+	/**
+	 * With `mode="x"`, the points of all of the series at the x value, in the order of the legend.
+	 * `point` is the one nearest to the pointer. In the other mode, it has only `point`.
+	 */
+	points: ChartTooltipPoint<T>[];
 };
 
 /** The points of one series of a mark. */
@@ -88,6 +102,12 @@ export type ChartMark = {
 	 * series, and the data table has one row per point.
 	 */
 	list?: boolean;
+	/**
+	 * For a mark whose points with the same category or x value are at one place on that axis: a
+	 * tooltip with `mode="x"` shows them together. It draws a rule at that place for `rule`, but not
+	 * for `bar`, which shows the place itself. Without it, the tooltip shows the nearest point.
+	 */
+	row?: 'rule' | 'bar';
 	/**
 	 * The shape of the dots of a series, for the legend: its name, and the `d` attribute of a path
 	 * with its center at 0,0 that fits in 12 pixels.

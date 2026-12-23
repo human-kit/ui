@@ -46,7 +46,8 @@
 					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
 				}
 			: undefined,
-		anchor: (si, i, { x, y } = layouts[si]) => [x[i], y[i]]
+		anchor: (si, i, { x, y } = layouts[si]) => [x[i], y[i]],
+		row: 'rule'
 	});
 	$effect(() => registration.unregister);
 	// In a chart that starts in the browser, the series wait for the margins to settle.

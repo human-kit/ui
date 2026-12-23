@@ -86,7 +86,8 @@
 			const dy = Math.max(box.y - py, 0, py - box.y - box.height);
 			return dx * dx + dy * dy;
 		},
-		horizontal: () => horizontal
+		horizontal: () => horizontal,
+		row: 'bar'
 	});
 	$effect(() => registration.unregister);
 	// In a chart that starts in the browser, the series wait for the margins to settle.
