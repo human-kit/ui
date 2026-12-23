@@ -108,6 +108,46 @@ describe('Menubar.Content keyboard', () => {
 		}
 	});
 
+	it('changes the menu with no motion, and the last one goes out with its transition', async () => {
+		const styles = document.createElement('style');
+		styles.textContent = `
+			[data-menubar-content] { transition: opacity 300ms; }
+			[data-menubar-content][data-ending-style] { opacity: 0; }
+			[data-menubar-content][data-instant] { transition: none; }`;
+		document.head.append(styles);
+		const names = () =>
+			[...document.querySelectorAll('[data-menubar-content]')].map((panel) =>
+				panel.querySelector('[role="menuitem"]')?.textContent?.trim()
+			);
+		try {
+			render(MenubarTest);
+			trigger('Edit').focus();
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(focusedText).toBe('Undo');
+			let most = 0;
+			let live = true;
+			const count = () => {
+				most = Math.max(most, names().length);
+				if (live) requestAnimationFrame(count);
+			};
+			requestAnimationFrame(count);
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(focusedText).toBe('New');
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			live = false;
+			expect(most).toBe(1);
+			expect(names()).toEqual(['New']);
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(openNames).toEqual([]);
+			const panel = document.querySelector('[data-menubar-content]')!;
+			expect(panel.hasAttribute('data-ending-style')).toBe(true);
+			expect(panel.hasAttribute('data-instant')).toBe(false);
+			await expect.poll(names).toEqual([]);
+		} finally {
+			styles.remove();
+		}
+	});
+
 	it('keeps the menu open at the ends without loop', async () => {
 		render(MenubarTest, { loop: false });
 		trigger('File').focus();

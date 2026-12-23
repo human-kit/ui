@@ -14,13 +14,16 @@
 	const bar = useMenubarContext('Menubar.Content');
 	const item = useMenubarMenuContext('Menubar.Content');
 	const menu = useMenuContext('Menubar.Content');
+	// A move between two menus shows no motion: two fades would show two panels at the same time.
+	const isSwitching = $derived(bar.isSwitching(item.value, menu.parent !== null) || undefined);
 </script>
 
 <MenuContent
 	aria-labelledby={menu.parent ? undefined : item.triggerId}
 	{...restProps}
 	data-menubar-content="true"
-	data-switching={bar.isSwitching(item.value, menu.parent !== null) || undefined}
+	data-switching={isSwitching}
+	data-instant={isSwitching}
 	onkeydowncapture={(event) => {
 		bar.handleContentKeydown(event, menu);
 		onKeydownCaptureExternal?.(event);
