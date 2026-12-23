@@ -37,7 +37,8 @@ describe('buildSearchIndex', () => {
 
 	it('keeps the frontmatter, the script block and the code fences out of the text', () => {
 		for (const record of records) {
-			expect(record.text).not.toContain('import ');
+			// A statement, and not the word: a guide can tell the reader to change an import.
+			expect(record.text).not.toMatch(/\bimport\s[^;]*?['"][^'"\s]+['"]/);
 			expect(record.text).not.toContain('</script>');
 			expect(record.text).not.toContain('```');
 			expect(record.text).not.toMatch(/^title:/m);
