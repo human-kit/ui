@@ -1561,3 +1561,30 @@ describe('Gantt, the edges on demand', () => {
 		expect(read().tasks[1].start).toBe('2026-03-02');
 	});
 });
+
+describe('Gantt, the text of a time', () => {
+	it('formats the dates of a task once, not again at each change of scale', async () => {
+		const tasks = Array.from({ length: 6 }, (_, id) =>
+			task(id + 1, `2026-03-0${id + 1}`, `2026-03-0${id + 3}`)
+		);
+		const { setScale } = show({ tasks });
+		await ready();
+		const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatRange');
+		setScale('week');
+		await expect.poll(() => document.querySelector('[data-gantt-unit]')!.textContent).not.toBe('');
+		await tick();
+		setScale('day');
+		await tick();
+		await tick();
+		expect(format).not.toHaveBeenCalled();
+		expect(bar(1).getAttribute('aria-label')).toMatch(/^Task 1, Mar 1\s–\s3, 2026/);
+	});
+
+	it('formats a task again when its dates change', async () => {
+		const { setTasks } = show({ tasks: [task(1, '2026-03-02', '2026-03-04')], locale: 'en-US' });
+		await ready();
+		expect(bar(1).getAttribute('aria-label')).toMatch(/Mar 2/);
+		setTasks([task(1, '2026-03-02', '2026-03-05')]);
+		await expect.poll(() => bar(1).getAttribute('aria-label')).toMatch(/Mar 2\s–\s5/);
+	});
+});

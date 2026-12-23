@@ -382,14 +382,28 @@ export class GanttState {
 		);
 	});
 
+	// A change of scale builds the items again from the same tasks: the text of a time stays here until
+	// the language or the time zone changes. `Intl` is slow, and it was a third of the time of a change
+	// of scale with many bars.
+	readonly #times = $derived.by(() => {
+		void [this.#dayFormat, this.#timeFormat];
+		return new Map<string, string>();
+	});
+
 	timeText({ allDay, startDay, endDay, from, to }: Entry<unknown>, milestone = false) {
-		if (allDay) {
-			return this.#dayFormat.formatRange(
-				startDay * DAY_MS,
-				(milestone ? startDay : endDay) * DAY_MS
-			);
+		const last = allDay ? (milestone ? startDay : endDay) : milestone ? from : to;
+		const key = `${allDay ? startDay : from}|${last}|${allDay}`;
+		const times = this.#times;
+		let text = times.get(key);
+		if (text === undefined) {
+			text = allDay
+				? this.#dayFormat.formatRange(startDay * DAY_MS, last * DAY_MS)
+				: this.#timeFormat.formatRange(from, last);
+			// A drag makes a new time for each step: the cache does not grow without a limit.
+			if (times.size >= 5000) times.clear();
+			times.set(key, text);
 		}
-		return this.#timeFormat.formatRange(from, milestone ? from : to);
+		return text;
 	}
 
 	titleOf({ title }: { title?: string }) {
