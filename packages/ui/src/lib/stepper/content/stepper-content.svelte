@@ -64,6 +64,11 @@
 		if (element) return ctx.registerPanel(value, element);
 	});
 
+	// Two panels in the layout would move the page below them, there and back.
+	$effect(() => {
+		if (element && presence.isExiting) return untrack(() => ctx.leaveLayout(element!));
+	});
+
 	function clearError() {
 		if (step) step.error = null;
 	}

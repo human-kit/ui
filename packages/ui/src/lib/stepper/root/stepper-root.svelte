@@ -169,6 +169,10 @@
 		const root = element;
 		if (root) return untrack(() => ctx.mount(root));
 	});
+	$effect.pre(() => {
+		void ctx.current;
+		untrack(() => ctx.measureExit());
+	});
 	$effect(() => {
 		const { current } = ctx;
 		untrack(() => ctx.track(current));

@@ -15,6 +15,7 @@ import { announcePolite } from '../../primitives/live-announcer.js';
 
 const ROOT_KEY = Symbol('stepper');
 const STEP_KEY = Symbol('stepper-step');
+const EXIT_STYLES = ['position', 'boxSizing', 'width', 'marginLeft', 'marginTop'] as const;
 const INVALID_FIELD = ':invalid:not(fieldset, form)';
 
 export type StepperValue = string | number;
@@ -213,6 +214,8 @@ export class StepperStep {
 	}
 }
 
+type ExitPlace = { panel: HTMLElement; left: number; top: number; width: number };
+
 export class StepperContext {
 	readonly options: RootOptions;
 	root: HTMLElement | null = null;
@@ -221,6 +224,8 @@ export class StepperContext {
 	/** Where the last change went. */
 	direction = $state<'next' | 'previous' | null>(null);
 	#lastValue: StepperValue | null = null;
+	/** The place in the page of the panel that goes out, from before the change. */
+	#exitPlace: ExitPlace | null = null;
 	readonly #steps: StepperStep[] = [];
 	/** On the server: the place of the next step that registers in the second render. */
 	#cursor: number | null = null;
@@ -309,6 +314,34 @@ export class StepperContext {
 	settle() {
 		if (this.#cursor !== null) this.#steps.length = this.#cursor;
 		this.#cursor = 0;
+	}
+
+	/** Runs before the page changes: the new panel moves the one that goes out. */
+	measureExit() {
+		const panel = this.#lastValue === null ? undefined : this.#panels.get(this.#lastValue);
+		this.#exitPlace = panel
+			? { panel, left: panel.offsetLeft, top: panel.offsetTop, width: panel.offsetWidth }
+			: null;
+	}
+
+	/**
+	 * Takes a panel that goes out from the layout, and keeps it at its place: the page has only the
+	 * size of the new panel. It returns the function that puts the panel back.
+	 */
+	leaveLayout(panel: HTMLElement): (() => void) | undefined {
+		const place = this.#exitPlace;
+		if (place?.panel !== panel || /absolute|fixed/.test(getComputedStyle(panel).position)) return;
+		const { style } = panel;
+		const before = EXIT_STYLES.map((name) => style[name]);
+		style.position = 'absolute';
+		style.boxSizing = 'border-box';
+		style.width = `${place.width}px`;
+		// The margins move it, not `left` and `top`: they do not depend on the element that the
+		// position starts from.
+		const { marginLeft, marginTop } = getComputedStyle(panel);
+		style.marginLeft = `${parseFloat(marginLeft) + place.left - panel.offsetLeft}px`;
+		style.marginTop = `${parseFloat(marginTop) + place.top - panel.offsetTop}px`;
+		return () => EXIT_STYLES.forEach((name, index) => (style[name] = before[index]));
 	}
 
 	/** Follows the current step, for the direction of the change. */
@@ -537,6 +570,8 @@ export class StepperContext {
 		if (field) {
 			step.error = field.validationMessage;
 			field.reportValidity();
+			// The browser does not do it when the application cancels `invalid`, to show its own message.
+			field.focus();
 			return false;
 		}
 
