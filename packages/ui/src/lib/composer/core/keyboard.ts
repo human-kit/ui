@@ -2,6 +2,8 @@
 const KEYBOARD_HEIGHT = 120;
 /** The longest time, in ms, from the release of a real key to the press that Android sends for it. */
 const LATE = 500;
+/** The longest time, in ms, between two presses that an input method sends for one key. */
+const BURST = 50;
 
 type Page = Pick<Window, 'navigator' | 'visualViewport' | 'innerHeight' | 'innerWidth'> &
 	Partial<Pick<Window, 'document' | 'matchMedia' | 'addEventListener' | 'removeEventListener'>> & {
@@ -43,8 +45,10 @@ export function watchKeyboard(page: Page = globalThis as unknown as Page) {
 	let shift = false;
 	// The Shift of the last press: on iOS, the editor gets Enter when Shift can be up already.
 	let pressed = false;
-	// The key presses with no `code` since the last proof of a real key. One Enter can give two.
+	// The key presses with no `code` since the last proof of a real key. One Enter can give many at
+	// once, when the input method also corrects the word: they count as one.
 	let loose = 0;
+	let loosened = -BURST;
 	// The real releases of Enter whose press did not come yet, each with its Shift.
 	let early: { shift: boolean; time: number; real: boolean }[] = [];
 	// The keys that are down and had a `code` in their press.
@@ -107,7 +111,9 @@ export function watchKeyboard(page: Page = globalThis as unknown as Page) {
 			} else if (down) {
 				composing = event.isComposing;
 				if (composing) early = [];
-				if (++loose > 2) real = false;
+				if (loose === 0 || time - loosened > BURST) loose++;
+				loosened = time;
+				if (loose > 1) real = false;
 				if (enter) {
 					early = early.filter((release) => time - release.time < LATE);
 					const release = early.shift();

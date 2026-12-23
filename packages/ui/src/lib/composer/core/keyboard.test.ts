@@ -48,9 +48,16 @@ function watch(options: Options) {
 			resize();
 			page.document.activeElement = {};
 		},
-		/** Plays events as `down|up key code [shift|composing]`, with `-` for an empty `code`. */
+		/**
+		 * Plays events as `down|up key code [shift|composing]`, with `-` for an empty `code`. `next`
+		 * is the time to the next key of the user.
+		 */
 		play(...events: string[]) {
 			for (const event of events) {
+				if (event === 'next') {
+					now += 120;
+					continue;
+				}
 				const [type, key, code, state] = event.split(' ');
 				keyboard.see({
 					type: `key${type}`,
@@ -58,7 +65,7 @@ function watch(options: Options) {
 					code: code === '-' ? '' : code,
 					shiftKey: state === 'shift',
 					isComposing: state === 'composing',
-					timeStamp: (now += 20)
+					timeStamp: (now += 4)
 				});
 			}
 			return keyboard.isOnScreen();
@@ -73,8 +80,14 @@ function watch(options: Options) {
 }
 
 // Recorded with Chrome and Gboard on Android 14 and 16, and with Safari on iOS 18.
-const ANDROID_LETTER = ['down Unidentified -', 'up Unidentified -'];
-const ANDROID_ENTER = ['down Unidentified -', 'up Unidentified -', 'down Enter -'];
+const ANDROID_LETTER = ['next', 'down Unidentified -', 'up Unidentified -'];
+const ANDROID_ENTER = ['next', 'down Unidentified -', 'up Unidentified -', 'down Enter -'];
+/** The input method also corrects the word: it deletes the old one and writes the new one. */
+const ANDROID_CORRECTION = ['down Unidentified -', 'up Unidentified -'];
+const ANDROID_CORRECTED_ENTER = [
+	...['next', ...ANDROID_CORRECTION, ...ANDROID_CORRECTION],
+	...ANDROID_ENTER.slice(1)
+];
 /** Android 16: the input method takes the real key and sends it again. */
 const ANDROID_FORWARDED_LETTER = [...ANDROID_LETTER, 'up a KeyA'];
 const ANDROID_SHIFT = 'down Shift ShiftLeft shift';
@@ -190,9 +203,8 @@ describe('watchKeyboard', () => {
 			const { play } = watch({ ...android, frame: true });
 			expect(play(...ANDROID_FORWARDED_LETTER, ...ANDROID_ENTER)).toBe(false);
 			expect(play('up Enter Enter', ...ANDROID_LETTER, ...ANDROID_LETTER, 'down Enter Enter')).toBe(
-				false
+				true
 			);
-			expect(play('up Enter Enter', ...ANDROID_LETTER, 'down Enter Enter')).toBe(true);
 		});
 
 		it('finds a real keyboard whose keys the input method sends again', () => {
@@ -203,6 +215,18 @@ describe('watchKeyboard', () => {
 			expect(keyboard.isShift()).toBe(true);
 			play('up Enter Enter shift', 'up Shift ShiftLeft', ...ANDROID_ENTER);
 			expect(keyboard.isShift()).toBe(false);
+		});
+
+		it('finds a real keyboard when the input method corrects the word at Enter', () => {
+			const { play, result } = watch(android);
+			for (let i = 0; i < 3; i++) {
+				play(...ANDROID_FORWARDED_LETTER, ...ANDROID_CORRECTED_ENTER);
+				expect(result()).toBe('Enter');
+				play('up Enter -', 'up Enter Enter');
+			}
+			// The same presses, one after the other, are letters on the screen.
+			play(...ANDROID_LETTER, ...ANDROID_LETTER, ...ANDROID_ENTER);
+			expect(result()).toBe('on-screen');
 		});
 
 		it('is in doubt with the first key of such a keyboard, and says on-screen', () => {
