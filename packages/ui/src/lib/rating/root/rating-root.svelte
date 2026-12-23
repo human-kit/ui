@@ -63,6 +63,7 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -522,6 +523,13 @@
 		focusWithModality(node, modality);
 	}
 
+	// The browser focuses the native control when the form refuses a submit.
+	function handleNativeFocus(event: FocusEvent) {
+		if (isClosingRefusalMessage() || !rootRef) return;
+		placeRefusalMessage(event.currentTarget as HTMLSelectElement, rootRef);
+		(isRadioGroup ? items.get(tabIndexValue - 1)?.elementRef() : rootRef)?.focus();
+	}
+
 	// The focus ring must appear when a pointer press is followed by a key press, and the
 	// modality alone changes there: no focus event fires to re-read it. In a radio group the
 	// focus is on an item, and the item watches its own.
@@ -838,4 +846,21 @@ stop of the rating. -->
 	{@render children?.()}
 {/snippet}
 
+<!-- Makes the form refuse a submit with no value. It has no name: the hidden input sends the value.
+It is out of the root, because a slider cannot have a control in it. A select, and not a text input:
+a second text input stops the submit with Enter of a form that has no button. The value changes
+`required` and not the option, because Safari does not validate again for an option. -->
+{#if required && !readonly}
+	<select
+		required={!currentValue}
+		{form}
+		{disabled}
+		tabindex="-1"
+		aria-hidden="true"
+		onfocus={handleNativeFocus}
+		style="position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden;pointer-events:none;"
+	>
+		<option value=""></option>
+	</select>
+{/if}
 {@render render(part)}

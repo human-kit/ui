@@ -57,6 +57,10 @@ describe('one press submits after a refused submit and a correction', () => {
 			'a press on the last item',
 			() => userEvent.click(part('[role="radio"]:last-of-type'))
 		],
+		['rating', 'an arrow key', keys('{ArrowRight}')],
+		['rating', 'a press', () => userEvent.click(part('[role="radio"]:last-of-type'))],
+		['half-rating', 'an arrow key', keys('{ArrowRight}')],
+		['half-rating', 'a press', () => userEvent.click(part('[data-rating-item]:last-of-type'))],
 		['pin-input', 'the keys', keys('12')],
 		['combobox', 'the text', keys('Apple{ArrowDown}{Enter}')],
 		[
@@ -91,22 +95,29 @@ describe('one press submits after a refused submit and a correction', () => {
 		await expect.poll(() => count('submitted')).toBe('1');
 	});
 
-	it.each(['select', 'checkbox', 'switch', 'radio', 'pin-input', 'combobox', 'number'] as const)(
-		'%s: the message goes when the user leaves with no correction',
-		async (kind) => {
-			render(RefusedSubmitTest, { kind });
-			await userEvent.click(submit());
-			await expect.poll(() => Number(count('refused'))).toBeGreaterThan(0);
-			const first = Number(count('refused'));
-			await new Promise((resolve) => setTimeout(resolve, 300));
+	it.each([
+		'select',
+		'checkbox',
+		'switch',
+		'radio',
+		'rating',
+		'half-rating',
+		'pin-input',
+		'combobox',
+		'number'
+	] as const)('%s: the message goes when the user leaves with no correction', async (kind) => {
+		render(RefusedSubmitTest, { kind });
+		await userEvent.click(submit());
+		await expect.poll(() => Number(count('refused'))).toBeGreaterThan(0);
+		const first = Number(count('refused'));
+		await new Promise((resolve) => setTimeout(resolve, 300));
 
-			submit().focus();
-			await userEvent.keyboard('{Shift}');
-			// The press gets to the button, and the form refuses again.
-			await userEvent.click(submit());
-			await expect.poll(() => Number(count('refused'))).toBe(first * 2);
-		}
-	);
+		submit().focus();
+		await userEvent.keyboard('{Shift}');
+		// The press gets to the button, and the form refuses again.
+		await userEvent.click(submit());
+		await expect.poll(() => Number(count('refused'))).toBe(first * 2);
+	});
 
 	it('does not tell the consumer about the blur that removes the message', async () => {
 		const events: string[] = [];
