@@ -32,7 +32,7 @@
 
 - Give `count`, or `total` with `pageSize`, or only `hasNext` when nobody knows the total.
 - Give `href` when each page has an address. The page then comes from the address.
-- Use `siblings={0}` on a phone: the row then has five places and two steps.
+- Use `siblings={0}` on a phone: the row then has five places and two steps. Do not take the value from a media query in JavaScript. The server does not know the width, thus the row moves after the first paint.
 - Give a different `aria-label` to each pagination when a page has two.
 - Turn the icons of the steps in a page from right to left.
 

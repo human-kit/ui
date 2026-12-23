@@ -45,7 +45,7 @@ description: Accessible pagination for Svelte. A row of pages that does not move
 - `Pagination.First`, `Previous`, `Next` and `Last` go one step, or to an end.
 - `Pagination.Status` says "Page 2 of 20".
 
-`siblings` sets how many pages show on each side of the current one. The row then has `5 + 2 * siblings` places. Use 0 on a phone.
+`siblings` sets how many pages show on each side of the current one. The row then has `5 + 2 * siblings` places. Use 0 on a phone. The server does not know the width of the screen. Thus, with a value from a media query in JavaScript, the row moves after the first paint. Use one value that fits all of your screens.
 
 ## Links
 
