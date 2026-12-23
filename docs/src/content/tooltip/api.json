@@ -238,6 +238,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation plays."
 				},
@@ -246,8 +250,16 @@
 					"description": "Present while the exit animation plays."
 				},
 				{
+					"name": "data-instant",
+					"description": "Present when the tooltip shows with no delay: the keyboard opened it, or another tooltip of the group was open a moment before. It is also on a tooltip that the next one replaces. Remove the motion under it."
+				},
+				{
 					"name": "data-placement",
 					"description": "The side of the trigger where the panel is: \"top\", \"bottom\", \"left\" or \"right\"."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-state",

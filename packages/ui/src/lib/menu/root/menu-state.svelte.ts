@@ -313,6 +313,11 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		);
 	}
 
+	function clearHighlightFromPointer(id: string | number) {
+		submenuIntent.cancel();
+		if (isHighlighted(id)) keyboardNav.setCurrentId(null);
+	}
+
 	function cancelPendingHighlight() {
 		submenuIntent.cancel();
 	}
@@ -376,6 +381,7 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		closeActiveChild,
 		trackPointer,
 		highlightItemFromPointer,
+		clearHighlightFromPointer,
 		cancelPendingHighlight
 	};
 

@@ -268,6 +268,8 @@ describe('Menu: a submenu with no room at the sides', () => {
 		await expect.poll(() => !!part('row')).toBe(true);
 		const init = { bubbles: true, pointerType: 'pen' };
 		part('row').dispatchEvent(new PointerEvent('pointerenter', init));
+		// The pen moves on the row: its first event alone can come from a pointer at rest.
+		part('row').dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: 1 }));
 		await expect.poll(() => part('row').getAttribute('aria-expanded')).toBe('true');
 		part('row').dispatchEvent(new PointerEvent('pointerdown', init));
 		part('row').dispatchEvent(new PointerEvent('click', init));

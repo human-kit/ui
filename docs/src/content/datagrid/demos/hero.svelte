@@ -61,7 +61,7 @@
 			</DataGrid.EmptyState>
 		</DataGrid.Body>
 		<DataGrid.Footer>
-			<DataGrid.Row>
+			<DataGrid.Row class="bg-neutral-50 dark:bg-neutral-800/50">
 				<DataGrid.Cell class="px-3 py-1.5 text-sm font-medium text-neutral-900 dark:text-white">
 					Total
 				</DataGrid.Cell>

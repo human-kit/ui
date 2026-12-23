@@ -22,7 +22,9 @@ describe('measureCaret', () => {
 		const zero = measureCaret(field, 0)!;
 		const three = measureCaret(field, 3)!;
 		expect(zero.left).toBeCloseTo(6, 0);
-		expect(zero.top).toBeCloseTo(6, 0);
+		// The height of the caret depends on the font and the engine. Its middle is, to the pixel, the
+		// middle of the line.
+		expect(Math.abs(zero.top + zero.height / 2 - (2 + 4 + 10))).toBeLessThanOrEqual(1);
 		expect(three.left - zero.left).toBeGreaterThan(20);
 		expect(three.top).toBe(zero.top);
 		expect(zero.height).toBeGreaterThan(0);
