@@ -71,7 +71,7 @@ The resting transform is the sum of the snap point and the drag:
 ```css
 .DrawerContent {
 	transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
-	transition: transform calc(300ms * var(--drawer-swipe-strength));
+	transition: transform max(120ms, calc(300ms * var(--drawer-swipe-strength)));
 }
 .DrawerContent[data-swiping] {
 	transition: none;
