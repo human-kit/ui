@@ -9,6 +9,7 @@
 	import { formatDay, parseDay } from '../../internal/timeline/zoned-time.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { trackPress } from '../../primitives/press.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
@@ -171,6 +172,8 @@
 	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
+	// The press of an event ends with the root: no listener stays on the window.
+	const leaving = new AbortController();
 	const instructionsId = `scheduler-${generatedId}-instructions`;
 	scheduler.instructionsId = instructionsId;
 
@@ -184,6 +187,7 @@
 		const stop = followClock((now) => (scheduler.now = now));
 		return () => {
 			stop();
+			leaving.abort();
 			untrack(() => scheduler.destroy());
 		};
 	});
@@ -240,6 +244,7 @@
 		scheduler.finger = scheduler.edges.fingerPress(event, id);
 		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
 		if (target) {
+			showPress(event, target);
 			const entry = scheduler.entryOf(target);
 			if (!entry || !scheduler.canEdit(entry)) return;
 			let edge = (
@@ -277,6 +282,14 @@
 	$effect(() => {
 		if (!scheduler.draft) scheduler.edges.settle();
 	});
+
+	// A finger has no hover: the event shows `data-pressed` from the touch down to the lift, and it
+	// goes at once when the browser takes the touch for a scroll.
+	function showPress(event: PointerEvent, target: HTMLElement) {
+		if (target.dataset.disabled) return;
+		target.setAttribute('data-pressed', 'true');
+		trackPress(event, () => target.removeAttribute('data-pressed'), undefined, leaving.signal);
+	}
 
 	function press(target: HTMLElement, nativeEvent: Event, reason: 'pointer' | 'keyboard') {
 		const entry = scheduler.entryOf(target);

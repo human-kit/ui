@@ -311,6 +311,24 @@ describe('Scheduler pointer', () => {
 		});
 	});
 
+	it('marks an event as pressed from the press to the lift, and not after a cancel', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const { left, top } = eventOf(1).getBoundingClientRect();
+		const point = { x: left + 10, y: top + 10 };
+		fire(eventOf(1), 'pointerdown', point);
+		expect(eventOf(1).dataset.pressed).toBe('true');
+		fire(eventOf(1), 'pointerup', point);
+		expect(eventOf(1).dataset.pressed).toBeUndefined();
+
+		// A touch that becomes a scroll: the browser cancels the pointer.
+		const touch = { pointerType: 'touch' };
+		fire(eventOf(1), 'pointerdown', point, touch);
+		expect(eventOf(1).dataset.pressed).toBe('true');
+		fire(eventOf(1), 'pointercancel', point, touch);
+		expect(eventOf(1).dataset.pressed).toBeUndefined();
+	});
+
 	it('resizes an event at its end and at its start', async () => {
 		const { harness } = show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
