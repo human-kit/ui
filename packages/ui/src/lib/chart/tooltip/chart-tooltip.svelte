@@ -48,6 +48,8 @@
 	let last: typeof tip = null;
 	let closed: typeof tip = $state.raw(null);
 	const shown = $derived(tip ? (last = tip) : last === closed ? null : last);
+	// The next point is another `tip`, but the tooltip is still open.
+	const open = $derived(!!tip);
 
 	// A move of the focus to another point opens the tooltip again. Escape after a tap only makes the
 	// focus visible, and that is not a move: this looks at the id alone.
@@ -56,6 +58,23 @@
 		void focusId;
 		dismissed = false;
 	});
+
+	// The point under the pointer when Escape closed the tooltip. The tooltip stays closed there: it
+	// opens at another point, or when the pointer comes back.
+	let closedAt: string | null = null;
+
+	/**
+	 * Closes the open tooltip, wherever the focus is. One Escape dismisses one thing: the tooltip
+	 * goes before the layers under it, but not when a dialog covers the chart.
+	 */
+	function onEscape(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || event.defaultPrevented || !tip) return;
+		if (ctx.plotElement!.closest('[inert]')) return;
+		event.preventDefault();
+		closedAt = hoveredId;
+		dismissed = true;
+		hoveredId = null;
+	}
 
 	$effect(() => {
 		const plot = ctx.plotElement;
@@ -67,9 +86,6 @@
 		const controller = new AbortController();
 		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>
 			target.addEventListener(type, handler as (event: Event) => void, controller);
-		// The point under the pointer when Escape closed its box. The box stays closed there: it
-		// opens at another point, or when the pointer comes back.
-		let closedAt: string | null = null;
 		const onPointer = (event: PointerEvent) => {
 			const next = ctx.nearest(event.clientX, event.clientY);
 			if (closedAt !== null && next === closedAt) return;
@@ -89,14 +105,6 @@
 		});
 		// A finger that scrolls the page cancels its pointer: that is not a tap.
 		on('pointercancel', () => (hoveredId = null));
-		on<KeyboardEvent>('keydown', (event) => {
-			// Only a visible tooltip uses the key; otherwise a dialog around the chart gets it.
-			if (event.key !== 'Escape' || !tip) return;
-			event.preventDefault();
-			closedAt = hoveredId;
-			dismissed = true;
-			hoveredId = null;
-		});
 		// A tap out of the plot closes the tooltip of a tap.
 		on(
 			'pointerdown',
@@ -134,7 +142,10 @@
 		const entered = () => node.removeAttribute('data-entering');
 		animate(node, 'data-entering', entered);
 		$effect(() => {
-			if (tip) return;
+			if (open) {
+				document.addEventListener('keydown', onEscape, true);
+				return () => document.removeEventListener('keydown', onEscape, true);
+			}
 			const point = last;
 			entered();
 			animate(node, 'data-exiting', () => (closed = point));
