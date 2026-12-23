@@ -5,6 +5,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 	import { setTreeItemContext } from './context.js';
 	import { setTreeItemBuildContext } from './build-context.js';
 	import { setTreeRenderMode } from '../root/render-mode.js';
@@ -43,6 +44,8 @@
 	let pressedKey: 'Enter' | 'Space' | null = $state(null);
 	let suppressNextFocusVisible = $state(false);
 	const nodeId = untrack(() => node.id);
+	// Not the id: two trees can have the same one.
+	const rowKey = {};
 	// Rows are keyed by `node.id`, so this component instance is reused across
 	// re-registrations of the same node: `level`/`disabled` must stay reactive.
 	const nodeLevel = $derived(node.level);
@@ -219,32 +222,30 @@
 		clearPressedState();
 	}
 
-	function handlePointerEnter(event: PointerEvent) {
-		if (isDisabled) return;
+	/** Starts the hover, but not for a pointer that is still after a key press. */
+	function startHover(event: MouseEvent) {
+		const starts = enterHoverRow(event, {
+			key: rowKey,
+			start: startHover,
+			stop: () => {
+				isHovered = false;
+			}
+		});
+		if (!starts || isDisabled) return;
 		trackInteractionModality(event, elementRef);
 		tree.setFocusVisible(false);
 		isHovered = true;
+	}
 
-		if ((event.buttons & 1) === 1 && pressedKey === null) {
+	function handlePointerEnter(event: PointerEvent) {
+		startHover(event);
+		if (isHovered && (event.buttons & 1) === 1 && pressedKey === null) {
 			isPressed = true;
 		}
 	}
 
 	function handlePointerLeave() {
-		isHovered = false;
-		if (pressedKey === null) {
-			isPressed = false;
-		}
-	}
-
-	function handleMouseEnter(event: MouseEvent) {
-		if (isDisabled) return;
-		trackInteractionModality(event, elementRef);
-		tree.setFocusVisible(false);
-		isHovered = true;
-	}
-
-	function handleMouseLeave() {
+		leaveHoverRow(rowKey);
 		isHovered = false;
 		if (pressedKey === null) {
 			isPressed = false;
@@ -308,6 +309,7 @@
 
 	onDestroy(() => {
 		rowDestroyed = true;
+		leaveHoverRow(rowKey);
 		tree.setNodeElement(nodeId, undefined);
 		if (tree.getFocusedElement() === elementRef) {
 			tree.setFocusedElement(null);
@@ -351,8 +353,8 @@
 		onpointercancel: handlePointerCancel,
 		onpointerenter: handlePointerEnter,
 		onpointerleave: handlePointerLeave,
-		onmouseenter: handleMouseEnter,
-		onmouseleave: handleMouseLeave,
+		onmouseenter: startHover,
+		onmouseleave: handlePointerLeave,
 		onfocus: handleFocus,
 		onblur: handleBlur,
 		onclick: handleClick,

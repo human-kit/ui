@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, tick } from 'svelte';
 import { DOMParser as ProseMirrorDOMParser } from 'prosemirror-model';
 import type { Node as ProseMirrorNode, Schema } from 'prosemirror-model';
 import { history } from 'prosemirror-history';
@@ -33,6 +33,7 @@ import {
 } from '../core/plugins.js';
 import { isDocBlank } from '../core/blank.js';
 import { cleanPastedHTML } from '../core/clean-html.js';
+import { watchEnd } from '../core/reveal.js';
 import { getDefaultComposerSchema } from '../core/schema.js';
 
 /** A ProseMirror document as JSON (`node.toJSON()`): the value of the composer. */
@@ -165,6 +166,7 @@ export class ComposerContext {
 
 	#state: EditorState = $state.raw() as unknown as EditorState;
 	#view: EditorView | null = $state.raw(null);
+	#end: ReturnType<typeof watchEnd> | null = null;
 	#attachments: ComposerAttachment[] = $state.raw([]);
 	#focused = $state(false);
 	// Not state: nothing renders the abort controllers of the running uploads.
@@ -327,6 +329,7 @@ export class ComposerContext {
 		if (next === this.#state) return;
 		this.#state = next;
 		this.#view?.updateState(next);
+		if (tr.docChanged && tr.scrolledIntoView) this.#end?.reveal();
 		if (tr.docChanged && !tr.getMeta(EXTERNAL_CHANGE)) {
 			this.#options().onValueChange?.(next.doc.toJSON() as ComposerValue);
 		}
@@ -559,6 +562,7 @@ export class ComposerContext {
 			}
 		);
 		this.#view = view;
+		const end = (this.#end = watchEnd(view));
 		if (early || focused) {
 			const tr = this.#state.tr;
 			const before = this.#state.doc.content;
@@ -577,8 +581,9 @@ export class ComposerContext {
 			}
 		}
 		return () => {
+			end.destroy();
 			view.destroy();
-			if (this.#view === view) this.#view = null;
+			if (this.#view === view) this.#view = this.#end = null;
 			this.#focused = false;
 		};
 	}
@@ -674,6 +679,7 @@ export class ComposerContext {
 			if (attachment.inline) this.#placeWidget(attachment, at);
 			this.#start(attachment);
 		}
+		tick().then(() => this.#end?.reveal());
 		return added;
 	}
 
