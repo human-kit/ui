@@ -38,6 +38,47 @@ describe('MessageList.ScrollToLatest', () => {
 		expect(Number(byId('latest').dataset.unread)).toBeLessThan(6);
 	});
 
+	it('shows its press, and ends it when the browser takes the finger for a scroll', async () => {
+		render(MessageListTest, { items: makeMessages(60) });
+		await frames();
+		await scrollTo(400);
+		const button = byId('latest');
+		const init = { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true };
+		button.dispatchEvent(new PointerEvent('pointerdown', init));
+		expect(button.hasAttribute('data-pressed')).toBe(true);
+		button.dispatchEvent(new PointerEvent('pointercancel', init));
+		expect(button.hasAttribute('data-pressed')).toBe(false);
+	});
+
+	it('starts a CSS transition from `data-starting-style`, and ends it at `data-ending-style`', async () => {
+		const style = document.createElement('style');
+		style.textContent =
+			'[data-testid=latest] { transition: opacity 200ms }' +
+			'[data-testid=latest]:is([data-starting-style], [data-ending-style]) { opacity: 0 }';
+		document.head.append(style);
+		// The start lasts one frame: a poll can miss it.
+		let started = 0;
+		const observer = new MutationObserver(() => {
+			if (byId('latest')?.hasAttribute('data-starting-style')) started++;
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		try {
+			render(MessageListTest, { items: makeMessages(60) });
+			await frames();
+			byId('viewport').scrollTop = -400;
+			await expect.poll(() => byId('latest')).not.toBeNull();
+			await expect.poll(() => byId('latest').getAnimations().length).toBe(1);
+			expect(started).toBeGreaterThan(0);
+			await expect.poll(() => getComputedStyle(byId('latest')).opacity).toBe('1');
+			byId('viewport').scrollTop = 0;
+			await expect.poll(() => byId('latest').hasAttribute('data-ending-style')).toBe(true);
+			await expect.poll(() => byId('latest')).toBeNull();
+		} finally {
+			observer.disconnect();
+			style.remove();
+		}
+	});
+
 	it('gives the focus to the viewport when it goes', async () => {
 		render(MessageListTest, { items: makeMessages(60) });
 		await frames();

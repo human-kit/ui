@@ -35,6 +35,7 @@
 	data-own={row.own || undefined}
 	data-streaming={row.streaming || undefined}
 	data-entering={row.entering || undefined}
+	data-starting-style={row.starting || undefined}
 	data-focused={focused || undefined}
 	data-focus-visible={(focused && focusVisible) || undefined}
 	onfocus={(event) => {

@@ -64,7 +64,7 @@ type Phase = 'enter' | 'turn-back' | 'exit';
  * Only an `enter` has start values. A `turn-back` is an open in the middle of an exit: the element
  * goes back from where it is, in the same frame.
  */
-function trackPhase(
+export function trackPhase(
 	element: HTMLElement,
 	phase: Phase,
 	release: () => void,

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { useMessageListContext } from '../root/context.js';
 	import type { MessageListScrollToLatestProps } from '../types.js';
 
@@ -46,12 +47,15 @@
 	<button
 		{...restProps}
 		bind:this={() => node, (next) => (element = node = next)}
+		use:pressable={followPress}
 		type="button"
 		onclick={handleClick}
 		data-message-list-scroll-to-latest="true"
 		inert={list.atBottom || undefined}
 		data-unread={unread || undefined}
 		data-entering={presence.isEntering || undefined}
-		data-exiting={presence.isExiting || undefined}>{@render children?.({ unread })}</button
+		data-exiting={presence.isExiting || undefined}
+		data-starting-style={presence.isStarting || undefined}
+		data-ending-style={presence.isExiting || undefined}>{@render children?.({ unread })}</button
 	>
 {/if}

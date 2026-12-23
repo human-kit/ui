@@ -21,5 +21,6 @@ Data attributes:
 - `data-own`: present on a message of the user (see `isOwn`).
 - `data-streaming`: present on the last message while it grows.
 - `data-entering`: present on a message that came live, until its enter animation ends. The first messages, the older ones and a message that comes back into the page do not have it.
+- `data-starting-style`: present for the first painted frame of a message that came live. A CSS transition starts from the styles that you give it.
 - `data-focused`: present while the message has the focus.
 - `data-focus-visible`: present while the message has the focus and the user moves with the keyboard.

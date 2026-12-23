@@ -1,6 +1,6 @@
 import { tick, untrack } from 'svelte';
 import { announcePolite } from '../../primitives/live-announcer.js';
-import { trackMotionEnd } from '../../primitives/motion.js';
+import { trackPhase } from '../../primitives/presence.svelte.js';
 import type {
 	MessageAlign,
 	MessageKey,
@@ -13,7 +13,7 @@ import type { MessageListContext } from './context.js';
 export type MessageListView = { indexes: number[]; spaces: number[] };
 
 /** The state of a row that the list needs. */
-type Row = { readonly index: number; entering: boolean };
+type Row = { readonly index: number; starting: boolean; entering: boolean };
 
 /** The props of the viewport that the state reads, on each use. */
 export type MessageListOptions = Pick<
@@ -362,13 +362,30 @@ export class MessageListState implements MessageListContext {
 		};
 	}
 
-	/** Marks the item of a new message, until its enter animation ends. */
+	/**
+	 * Whether the message whose row renders now came live. The row has its enter state from its first
+	 * render: the list reads the layout before the paint, and a style that comes after that read
+	 * would play the enter backwards first.
+	 */
+	arrives(index: number) {
+		if (this.#settled === 'empty') return this.#keys.length <= 2;
+		return (
+			this.#settled === 'yes' &&
+			(this.#appended.includes(index) || this.#arriving.has(this.#keys[index]))
+		);
+	}
+
+	/** Follows the enter of a new message, and ends its state. */
 	#enter(element: Element, row: Row) {
 		if (!this.#arriving.delete(this.#keys[row.index])) return;
 		const item = element.querySelector<HTMLElement>('[data-message-list-item]');
 		if (!item) return;
-		row.entering = true;
-		trackMotionEnd(item, () => (row.entering = false));
+		trackPhase(
+			item,
+			'enter',
+			() => (row.starting = false),
+			() => (row.entering = false)
+		);
 	}
 
 	/** New sizes. The observer runs after the layout and before the paint. */

@@ -30,6 +30,8 @@ export type MessageListRow = {
 	readonly count: number;
 	readonly own: boolean;
 	readonly streaming: boolean;
+	/** The message came live, and the browser did not paint it yet. */
+	readonly starting: boolean;
 	/** The message came live, and its enter animation did not end. */
 	readonly entering: boolean;
 };

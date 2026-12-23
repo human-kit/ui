@@ -257,6 +257,10 @@
 					"description": "Present on a message of the user (see `isOwn`)."
 				},
 				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of a message that came live. A CSS transition starts from the styles that you give it."
+				},
+				{
 					"name": "data-streaming",
 					"description": "Present on the last message while it grows."
 				}
@@ -297,6 +301,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation plays."
 				},
@@ -307,6 +315,14 @@
 				{
 					"name": "data-message-list-scroll-to-latest",
 					"description": "Always present."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while the button is pressed."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-unread",

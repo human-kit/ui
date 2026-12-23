@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { setMessageListRow } from '../root/context.js';
 	import type { MessageListState } from '../root/state.svelte.js';
 
@@ -21,7 +21,8 @@
 
 	let element: HTMLElement;
 	const own = $derived(list.isOwn(item));
-	let entering = $state(false);
+	let starting = $state(untrack(() => list.arrives(index)));
+	let entering = $state(untrack(() => starting));
 	const row = {
 		get index() {
 			return index;
@@ -34,6 +35,12 @@
 		},
 		get streaming() {
 			return streaming && index === count - 1;
+		},
+		get starting() {
+			return starting;
+		},
+		set starting(next) {
+			starting = next;
 		},
 		get entering() {
 			return entering;

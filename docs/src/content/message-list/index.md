@@ -116,24 +116,24 @@ For a date that stays at the top, read `firstVisibleKey` of the context. It is t
 
 ## Animations
 
-A message that comes live has `data-entering` until its animation ends. The first messages, the older messages and a message that comes back into the page with a scroll do not get it. Without an animation in your CSS, the attribute goes in the next frame.
+A message that comes live has `data-starting-style` for its first painted frame. Give it the styles that a CSS transition starts from. For a keyframe animation, use `data-entering`, which stays until the animation ends. The first messages, the older messages and a message that comes back into the page with a scroll do not get them.
 
 ```css
-[data-message-list-item][data-entering] {
-	animation: message-in 200ms ease-out;
+[data-message-list-item] {
+	transition:
+		opacity 200ms ease-out,
+		translate 200ms ease-out;
 }
 
-@keyframes message-in {
-	from {
-		opacity: 0;
-		translate: 0 8px;
-	}
+[data-message-list-item][data-starting-style] {
+	opacity: 0;
+	translate: 0 8px;
 }
 ```
 
 Move the message with `translate`, and do not animate its height: the list measures it.
 
-`MessageList.ScrollToLatest` has `data-entering` and `data-exiting`, and it stays in the page until its exit ends. While it leaves, it takes no focus and no clicks.
+`MessageList.ScrollToLatest` stays in the page until its exit ends. For a CSS transition, give the styles of `data-starting-style` and `data-ending-style`. While it leaves, it takes no focus and no clicks.
 
 ## Scroll to a message
 

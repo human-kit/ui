@@ -82,6 +82,31 @@ describe('MessageList.Item', () => {
 		}
 	});
 
+	it('starts a CSS transition from `data-starting-style`, for a message that came live only', async () => {
+		const style = document.createElement('style');
+		style.textContent =
+			'article { transition: opacity 200ms } article[data-starting-style] { opacity: 0 }';
+		document.head.append(style);
+		const started = new Set<string | undefined>();
+		const onStart = (event: Event) => started.add((event.target as HTMLElement).dataset.testid);
+		document.addEventListener('transitionrun', onStart);
+		try {
+			const all = makeMessages(61);
+			const { rerender } = render(MessageListTest, { items: all.slice(0, 60), isOwn: () => false });
+			await frames();
+			await rerender({ items: all });
+			expect(byId('m60').hasAttribute('data-starting-style')).toBe(true);
+			expect(getComputedStyle(byId('m60')).opacity).toBe('0');
+			await expect.poll(() => byId('m60').hasAttribute('data-starting-style')).toBe(false);
+			await expect.poll(() => [...started]).toEqual(['m60']);
+			await expect.poll(entering).toEqual([]);
+			expect(getComputedStyle(byId('m60')).opacity).toBe('1');
+		} finally {
+			document.removeEventListener('transitionrun', onStart);
+			style.remove();
+		}
+	});
+
 	it('enters when the user sends it from an older place, and in an empty chat', async () => {
 		const seen = new Set<string | undefined>();
 		const observer = new MutationObserver(() => entering().forEach((id) => seen.add(id)));

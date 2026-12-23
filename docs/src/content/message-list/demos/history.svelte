@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MessageList, type MessageListContext } from '@human-kit/ui';
+	import { Button, MessageList, type MessageListContext } from '@human-kit/ui';
 
 	type Message = { id: number; author: string; day: number; text: string };
 
@@ -57,7 +57,7 @@
 		});
 
 	const button =
-		'border border-neutral-300 px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:hover:bg-neutral-800 dark:focus-visible:outline-white';
+		'h-8 border border-neutral-300 bg-white px-3 text-sm text-neutral-900 transition-colors duration-100 outline-none hover:bg-neutral-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-pressed:bg-neutral-100 data-pressed:duration-0 pointer-coarse:h-10 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-800 dark:focus-visible:outline-white dark:data-pressed:bg-neutral-700';
 </script>
 
 <div class="flex w-full max-w-xl flex-col gap-3 text-sm text-neutral-900 dark:text-white">
@@ -72,7 +72,7 @@
 			contentClass="px-4 pb-4"
 		>
 			{#snippet header()}
-				<p class="m-0! h-10 py-2 text-center text-neutral-500 dark:text-neutral-400">
+				<p class="h-10 py-2 text-center text-neutral-500 dark:text-neutral-400">
 					{loading ? 'Loading older messages' : ''}
 				</p>
 			{/snippet}
@@ -94,7 +94,7 @@
 					</div>
 				{/if}
 				<MessageList.Item
-					class="flex flex-col items-start pt-1 outline-none motion-safe:data-entering:animate-[message-in_200ms_ease-out] data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
+					class="flex flex-col items-start pt-1 outline-none transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:translate-y-2 data-starting-style:opacity-0 motion-reduce:transition-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 data-own:items-end dark:data-focus-visible:outline-white"
 				>
 					{#if isNewDay || previous?.author !== message.author}
 						<span class="mt-2 mb-1 text-xs text-neutral-500 dark:text-neutral-400"
@@ -103,7 +103,7 @@
 					{:else}
 						<span class="sr-only">{message.author}</span>
 					{/if}
-					<p class="m-0! max-w-[80%] bg-neutral-100 px-3 py-2 leading-5 dark:bg-neutral-800">
+					<p class="max-w-[80%] bg-neutral-100 px-3 py-2 leading-5 dark:bg-neutral-800">
 						{message.text}
 					</p>
 				</MessageList.Item>
@@ -122,7 +122,7 @@
 			</div>
 		{/if}
 		<MessageList.ScrollToLatest
-			class="absolute right-4 bottom-3 border transition-opacity duration-150 data-exiting:opacity-0 motion-reduce:transition-none starting:opacity-0 border-neutral-300 bg-white px-3 py-1.5 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+			class="absolute right-4 bottom-3 h-8 px-3 pointer-coarse:h-10 transition-[opacity,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 data-pressed:duration-0 motion-reduce:transition-none border border-neutral-300 bg-white outline-none hover:bg-neutral-50 data-pressed:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:focus-visible:outline-white"
 		>
 			{#snippet children({ unread })}
 				{unread ? `${unread} new` : 'Latest'}
@@ -130,22 +130,12 @@
 		</MessageList.ScrollToLatest>
 	</MessageList.Root>
 	<div class="flex flex-wrap gap-2">
-		<button type="button" class={button} onclick={receive}>Receive a message</button>
-		<button
-			type="button"
+		<Button.Root class={button} onclick={receive}>Receive a message</Button.Root>
+		<Button.Root
 			class={button}
 			onclick={() => list?.scrollToMessage(9950, { align: 'center', focus: true })}
 		>
 			Go to an older message
-		</button>
+		</Button.Root>
 	</div>
 </div>
-
-<style>
-	@keyframes -global-message-in {
-		from {
-			opacity: 0;
-			translate: 0 8px;
-		}
-	}
-</style>

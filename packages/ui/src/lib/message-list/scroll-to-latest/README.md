@@ -20,5 +20,8 @@ Data attributes:
 - `data-message-list-scroll-to-latest`: always present.
 - `data-unread`: the number of new messages that the user did not see. It is not present for 0.
 - `data-entering`, `data-exiting`: present while the enter or the exit animation plays.
+- `data-starting-style`: present for the first painted frame of an enter. A CSS transition starts from the styles that you give it.
+- `data-ending-style`: present during the exit. A CSS transition goes to the styles that you give it.
+- `data-pressed`: present while the button is pressed.
 
 The button stays in the page until its exit animation ends. It is `inert` while it leaves, thus it takes no focus and no clicks. When it goes and it has the focus, the focus goes to the viewport. An `onclick` that calls `preventDefault()` stops the scroll.
