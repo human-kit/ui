@@ -1,0 +1,89 @@
+# Throwaway: tests on the iOS Simulator, the Android emulator and desktop Safari. It runs only on
+# these branches and must not be merged. `device/run.json` says what to run, see `device/README.md`.
+name: Devices
+on:
+  push:
+    branches: ['throwaway/editor-devices*', 'throwaway/devices-*']
+permissions:
+  contents: read
+concurrency:
+  group: devices-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  OLD_REF: 85dc9ba9
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      scenarios: ${{ steps.plan.outputs.scenarios }}
+      only: ${{ steps.plan.outputs.only }}
+      variants: ${{ steps.plan.outputs.variants }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: plan
+        run: |
+          node -e '
+          const run = JSON.parse(require("fs").readFileSync("device/run.json", "utf8"));
+          const os = { "ios-18": "macos-15-intel", "ios-26": "macos-26-intel", "android-36": "ubuntu-24.04", "android-34": "ubuntu-24.04", "macos-15": "macos-15", "macos-26": "macos-26" };
+          const include = run.platforms.map((name) => ({ name, os: os[name], kind: name.split("-")[0], version: name.split("-")[1] }));
+          console.log(`matrix=${JSON.stringify({ include })}\nsite=${run.site}\nscenarios=${run.scenarios}\nonly=${run.only ?? ""}\nvariants=${run.variants ?? ""}`);
+          ' >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: bash device/build.sh "${{ steps.plan.outputs.site }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: site, retention-days: 3 }
+  device:
+    name: ${{ matrix.name }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    env:
+      VERSION: ${{ matrix.version }}
+      ONLY: ${{ needs.build.outputs.only }}
+      VARIANTS: ${{ needs.build.outputs.variants }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site }
+      - run: bash device/platforms/${{ matrix.kind }}.sh "${{ needs.build.outputs.scenarios }}"
+      - name: Make the screenshots small
+        if: always()
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          for path in glob.glob('out/**/*.png', recursive=True):
+              image = Image.open(path).convert('RGB')
+              image.thumbnail((1024, 1200))
+              image.save(path[:-4] + '.jpg', quality=70)
+              os.remove(path)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-results
+          retention-days: 14
+          path: out/*.*
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}-screens", retention-days: 14, path: "out/**/*.jpg" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-videos
+          retention-days: 14
+          path: |
+            out/**/*.mov
+            out/**/*.mp4

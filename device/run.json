@@ -1,0 +1,1 @@
+{ "site": "docs", "scenarios": "device/scenarios/message-list-load.mjs", "platforms": ["macos-15", "ios-18", "ios-26"] }

@@ -25,14 +25,18 @@
 
 	let messages = $state.raw(range(9940, 10_000));
 	let loading = $state(false);
+	let hasMore = $state(true);
 	let list = $state.raw<MessageListContext>();
 
 	// A fake server: older messages come after a short time.
 	async function loadOlder() {
 		loading = true;
-		await new Promise((resolve) => setTimeout(resolve, 600));
+		// The device tests set the time and the number of the loads.
+		const test = window as unknown as { __loadMs?: number; __maxLoads?: number };
+		await new Promise((resolve) => setTimeout(resolve, test.__loadMs ?? 600));
 		messages = [...range(messages[0].id - 40, messages[0].id), ...messages];
 		loading = false;
+		hasMore = messages[0].id > 9940 - 40 * (test.__maxLoads ?? 6);
 	}
 
 	function receive() {
@@ -66,7 +70,7 @@
 			items={messages}
 			isOwn={(message) => message.author === 'You'}
 			getAnnouncement={(message) => `${message.author}: ${message.text}`}
-			onReachStart={loadOlder}
+			onReachStart={hasMore ? loadOlder : undefined}
 			aria-label="Team chat"
 			class="h-96 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
 			contentClass="px-4 pb-4"
