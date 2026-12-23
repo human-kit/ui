@@ -98,7 +98,7 @@
 		'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
 		'dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =
-		'min-w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900';
+		'min-w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0';
 	const menuItemClass =
 		'flex cursor-default items-center rounded-md px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
 		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +

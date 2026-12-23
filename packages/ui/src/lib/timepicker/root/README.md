@@ -24,7 +24,7 @@ Description: State container for segmented time input, popover lifecycle, wheel 
 | `maxValue`     | `string`                           | `undefined` | Optional upper bound for valid values.                       |
 | `disabled`     | `boolean`                          | `false`     | Disables user interaction.                                   |
 | `readonly`     | `boolean`                          | `false`     | Prevents value changes while keeping focus/navigation.       |
-| `required`     | `boolean`                          | `false`     | Propagates required state to input accessibility attributes. |
+| `required`     | `boolean`                          | `false`     | A form refuses a submit while this picker has no valid time. |
 | `children`     | `Snippet`                          | `undefined` | Composed `TimePicker` parts.                                 |
 | `class`        | `string`                           | `''`        | The CSS class names of the root element.                     |
 | `element`      | `HTMLDivElement \| null`           | `bindable`  | Reference to the root DOM element.                           |

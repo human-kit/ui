@@ -108,7 +108,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Makes the time picker required for the form validation."
+					"description": "Makes a form refuse a submit while the picker has no time. The message is at the input, and\nthe focus goes to the first empty segment. A picker that is disabled or read-only is never\nrefused."
 				},
 				{
 					"name": "open",

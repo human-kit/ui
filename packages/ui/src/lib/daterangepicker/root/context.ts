@@ -29,11 +29,14 @@ export type DateRangePickerContext = {
 	id: string;
 	isDisabled: boolean;
 	isReadOnly: boolean;
+	isRequired: boolean;
 	open: boolean;
 	focusVisible: boolean;
 	focusWithin: boolean;
 	isInvalidDraft: boolean;
 	isPartInvalid: (part: DateRangePickerRangePart) => boolean;
+	/** Whether a form refuses a submit while this part has no date in the value. */
+	isPartRequired: (part: DateRangePickerRangePart) => boolean;
 	activeSegment: DateRangePickerActiveSegment | null;
 	value: DateRangePickerRangeValue | null;
 	locale: string;

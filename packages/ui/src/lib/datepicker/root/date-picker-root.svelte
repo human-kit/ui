@@ -47,6 +47,12 @@
 		onChange?: (value: DatePickerDateValue | null) => void;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no date. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
+		required?: boolean;
 		minValue?: DatePickerDateValue;
 		maxValue?: DatePickerDateValue;
 		isDateUnavailable?: (date: DatePickerDateValue) => boolean;
@@ -77,6 +83,7 @@
 		onChange,
 		disabled = false,
 		readonly = false,
+		required = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
@@ -425,6 +432,9 @@
 		},
 		get isReadOnly() {
 			return readonly;
+		},
+		get isRequired() {
+			return required;
 		},
 		get open() {
 			return openInternal;
