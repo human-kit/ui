@@ -7,6 +7,9 @@
 	 * Gantt.Bar — one task on the screen. Put it in the `bar` snippet of the chart. The chart gives it
 	 * its place, and it listens for its pointer and its keys.
 	 */
+	/** Under this width the edges that resize leave no body to move the bar. */
+	const MIN_WIDTH_PX = 24;
+
 	let { item, children, class: className = '', style = '', ...restProps }: GanttBarProps = $props();
 
 	const gantt = useGanttContext('Gantt.Bar');
@@ -14,6 +17,8 @@
 
 	const id = $derived(item.task.id);
 	const pending = $derived(gantt.pending.has(id));
+	// A narrow bar is all body: two edges would leave nothing to grab. A key or a zoom still resizes it.
+	const narrow = $derived(item.width < MIN_WIDTH_PX);
 	const editable = $derived(
 		!gantt.props.readonly && !item.summary && !item.task.disabled && !pending
 	);
@@ -28,11 +33,12 @@
 	);
 	// A finger taps or holds a bar to select it. Until then its edges are part of its body, and a
 	// swipe on them scrolls. A mouse and a pen do not wait.
-	const active = $derived(editable && !item.preview && !item.milestone && gantt.handlesId === id);
+	const resizable = $derived(editable && !item.preview && !item.milestone && !narrow);
+	const active = $derived(resizable && gantt.handlesId === id);
 	// An active handle is 1.5rem, but no more than a third of the bar: the body stays free to move it.
 	const handle = $derived(
 		`position:absolute;inset-block:0;cursor:ew-resize;${active || gantt.pointer === 'pen' ? 'touch-action:none;' : ''}` +
-			`width:${active ? 'min(1.5rem,33.34%)' : 'var(--gantt-resize-size,0.5rem)'};`
+			`width:${active ? 'min(1.5rem,33.34%)' : 'min(var(--gantt-resize-size,0.5rem),25%)'};`
 	);
 	// A long press must not select the text of a bar, or open the menu of the system. The mouse keeps
 	// the text that it can select.
@@ -69,7 +75,7 @@
 	{:else if !item.milestone}
 		<span class={classes.barTitle} data-gantt-bar-title>{item.task.title}</span>
 	{/if}
-	{#if editable && !item.preview && !item.milestone}
+	{#if resizable}
 		<span
 			class={classes.resizeHandle}
 			data-gantt-resize="start"

@@ -421,6 +421,7 @@ export class GanttState {
 			summary,
 			progress,
 			preview,
+			width: milestone ? this.barHeight : right - left,
 			style:
 				`position:absolute;${sides}height:${height};` +
 				`top:calc(${ROW_HEIGHT} * ${lane + 0.5} - ${height} / 2);`
@@ -603,9 +604,9 @@ export class GanttState {
 		this.#aim({ kind: 'move', reason: 'keyboard', source: bar, entry });
 		this.announce(this.text(SORTABLE_PICKED_UP, { item }));
 		const focusBack = () => tick().then(() => this.surface?.focus());
-		this.#stopDrag = startKeyboardDrag({
 		// The keys can page far from the task. Escape goes back to the view of the pick-up.
 		const look = this.surface?.look();
+		this.#stopDrag = startKeyboardDrag({
 			view: this.rootElement?.ownerDocument.defaultView ?? window,
 			onKey: (key, shift) => this.#step(key, shift, isRtl),
 			onDrop: () => {

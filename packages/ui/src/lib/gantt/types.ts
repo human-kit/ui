@@ -76,6 +76,8 @@ export type GanttItem<T extends GanttTask = GanttTask> = {
 	progress: number | undefined;
 	/** The copy that shows where the bar goes during a drag. */
 	preview: boolean;
+	/** The width of the bar in pixels. A bar under 24 px has no edges that resize it. */
+	width: number;
 	/** The place of the bar. `Gantt.Bar` uses it. */
 	style: string;
 };

@@ -156,7 +156,9 @@ These CSS variables set the sizes:
 | `--gantt-label-width` | `14rem`   | The width of the column of names.                 |
 | `--gantt-unit-height` | `1.75rem` | The height of one row of the time scale.          |
 | `--gantt-indent`      | `1rem`    | The space before a name for each level.           |
-| `--gantt-resize-size` | `0.5rem`  | The width of the edge that resizes a bar.         |
+| `--gantt-resize-size` | `0.5rem`  | The width of the edge that resizes a bar. An edge is a quarter of the bar at the most. |
+
+A bar that is narrower than 24 px has no edges, because the two edges would cover the whole bar. The user can then only move it with the pointer. The keyboard and a zoom still resize it. `item.width` gives the width of a bar in pixels.
 
 Set the two heights on the chart or around it, in a length such as `rem` or `px`. A media query or a density class can change them at any time. The row at the top of the screen stays in place, and the page of a server already has the correct sizes.
 

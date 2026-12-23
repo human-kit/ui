@@ -1002,6 +1002,38 @@ describe('Gantt from right to left, at the edge of the chart', () => {
 	});
 });
 
+describe('Gantt, the edges of a narrow bar', () => {
+	it.each(['quarter', 'year'])(
+		'gives no edges to a bar under 24 px, and the middle moves it, with the %s scale',
+		async (scale) => {
+			const { read } = show({ tasks: TASKS, scale });
+			await ready();
+			expect(bar(1).getBoundingClientRect().width).toBeLessThan(24);
+			expect(bar(1).querySelector('[data-gantt-resize]')).toBeNull();
+			const box = bar(1).getBoundingClientRect();
+			const x = box.left + box.width / 2;
+			const y = box.top + box.height / 2;
+			bar(1).dispatchEvent(pointer('pointerdown', x, y));
+			window.dispatchEvent(pointer('pointermove', x + 39, y));
+			window.dispatchEvent(pointer('pointerup', x + 39, y));
+			await expect.poll(() => read().tasks[1].start).not.toBe('2026-03-02');
+			const { start, end } = read().tasks[1];
+			expect(Date.parse(end!) - Date.parse(start!)).toBe(2 * 86_400_000);
+		}
+	);
+
+	it('keeps half of a bar for the move: each edge is a quarter of it at the most', async () => {
+		show({ tasks: [task(1, '2026-03-02', '2026-03-03')], scale: 'week' });
+		await ready();
+		const width = bar(1).getBoundingClientRect().width;
+		expect(width).toBeGreaterThanOrEqual(24);
+		for (const side of ['start', 'end']) {
+			const edge = bar(1).querySelector<HTMLElement>(`[data-gantt-resize="${side}"]`)!;
+			expect(edge.getBoundingClientRect().width).toBeLessThanOrEqual(width / 4 + 0.01);
+		}
+	});
+});
+
 describe('Gantt, direction changed after the mount', () => {
 	const turn = () => get('chart').closest('[dir]')!.setAttribute('dir', 'rtl');
 
