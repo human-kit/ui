@@ -102,7 +102,7 @@ On a phone, the Enter key of the virtual keyboard also sends with `'enter'`. Use
 
 ## Toolbar
 
-The toolbar has one tab stop. The arrow keys move the focus between its controls, and the `Home` and `End` keys go to the first and the last control. A click on a control does not take the focus from the editor.
+The toolbar has one tab stop. The arrow keys move the focus between its controls, and the `Home` and `End` keys go to the first and the last control. In a right-to-left page, the left arrow goes to the next control. A click on a control does not take the focus from the editor.
 
 A toggle has `aria-pressed` and `data-active`. A control that does not apply at the selection has `aria-disabled="true"` and `data-disabled`. It stays in the toolbar, so the user can find it.
 

@@ -172,13 +172,14 @@ describe('the reset of a form', () => {
 		afterEach(() => stop());
 
 		/** Changes a NumberField, then runs `effect`, which has to reset the form one time. */
-		async function run(
-			effect: () => void,
-			onChange?: (value: unknown) => void,
-			start?: () => void
-		) {
+		async function run(effect: () => void, onChange?: (value: unknown) => void) {
 			const { first, change } = CASES.NumberField;
-			render(FormResetTest, { control: 'NumberField', style: 'bind', first, more: { onChange } });
+			render(FormResetTest, {
+				control: 'NumberField',
+				style: 'default',
+				first,
+				more: { onChange }
+			});
 			await settle();
 			const before = read();
 			await change();
@@ -186,8 +187,6 @@ describe('the reset of a form', () => {
 			stop = $effect.root(() => {
 				$effect(effect);
 			});
-			await settle();
-			start?.();
 			await settle();
 			expect(read()).toEqual(before);
 		}
@@ -221,17 +220,16 @@ describe('the reset of a form', () => {
 
 		it('can read the value that the reset changes', async () => {
 			let value = $state<unknown>('none');
-			let sent = $state(false);
 			const seen: unknown[] = [];
 			await run(
 				() => {
 					seen.push(value);
-					if (sent) form().reset();
+					form().reset();
 				},
-				(next) => (value = next),
-				() => (sent = true)
+				(next) => (value = next)
 			);
-			expect(seen).toEqual(['none', 'none', CASES.NumberField.first]);
+			// The change before the effect, and then the first value.
+			expect(seen).toEqual([40, CASES.NumberField.first]);
 		});
 	});
 
@@ -290,6 +288,36 @@ describe('the reset of a form', () => {
 		await settle();
 		expect(read()).toEqual(before);
 	});
+
+	// The page owns a time outside the limits: it is shown and invalid, and its binding keeps it.
+	it.each(STYLES.flatMap((style) => ['1145AM', '1145PM'].map((typed) => [style, typed] as const)))(
+		'TimePicker, %s, goes back from %s to a first time outside the limits',
+		async (style, typed) => {
+			const onChange = vi.fn();
+			const more = { minValue: '10:00', maxValue: '18:00', onChange };
+			render(FormResetTest, { control: 'TimePicker', style, first: '20:15', more });
+			await settle();
+			const before = read();
+			expect(before.text).toMatch(/0?8\s*:\s*15/);
+			if (style === 'bind') expect(before.bound).toBe('"20:15"');
+			await type(null, typed)();
+			await settle();
+			expect(read().text).not.toBe(before.text);
+
+			(byId('form') as HTMLFormElement).reset();
+			await tick();
+			expect(read()).toEqual(before);
+			await settle();
+			expect(read()).toEqual(before);
+			expect(onChange).toHaveBeenLastCalledWith('20:15');
+
+			onChange.mockClear();
+			(byId('form') as HTMLFormElement).reset();
+			await settle();
+			expect(read()).toEqual(before);
+			expect(onChange).not.toHaveBeenCalled();
+		}
+	);
 
 	it.each(['CheckboxGroup', 'RadioGroup', 'Input', 'TimePicker'] as const)(
 		'%s goes back when it is disabled',

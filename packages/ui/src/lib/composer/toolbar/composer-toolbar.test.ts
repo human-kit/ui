@@ -50,6 +50,17 @@ describe('Composer.Toolbar', () => {
 		expect(byTestId('bold').getAttribute('data-focus-visible')).toBe('true');
 	});
 
+	it('mirrors the left and right arrow keys in a right-to-left page', async () => {
+		await setupComposer(ComposerTest, { dir: 'rtl' });
+		byTestId('bold').focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(document.activeElement).toBe(byTestId('italic'));
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+		expect(document.activeElement).toBe(byTestId('attach'));
+		await userEvent.keyboard('{Home}');
+		expect(document.activeElement).toBe(byTestId('bold'));
+	});
+
 	it('keeps the tab stop where the focus left it', async () => {
 		const { content } = await setupComposer(ComposerTest);
 		byTestId('bold').focus();

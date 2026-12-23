@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte';
 
-let flushes = $state.raw(0);
+let _flushes = $state.raw(0);
 
 /**
  * `flushSync` for code that an effect of the page can call. After a flush in an effect, Svelte
@@ -9,5 +9,5 @@ let flushes = $state.raw(0);
  */
 export function flushNow() {
 	flushSync();
-	flushes++;
+	_flushes++;
 }

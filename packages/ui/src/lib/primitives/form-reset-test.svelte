@@ -229,7 +229,9 @@
 			{:else}<DateRangePicker.Root {...uncontrolled} children={range} />{/if}
 		{:else if control === 'TimePicker'}
 			{#if bound}
-				<TimePicker.Root bind:value {disabled}>{@render dates(TimePicker)}</TimePicker.Root>
+				<TimePicker.Root bind:value {disabled} {...more}>
+					{@render dates(TimePicker)}
+				</TimePicker.Root>
 			{:else}
 				<TimePicker.Root {...uncontrolled}>{@render dates(TimePicker)}</TimePicker.Root>
 			{/if}
