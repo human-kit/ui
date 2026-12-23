@@ -46,15 +46,25 @@ export function createLabelSize(group: () => SVGGElement | null, texts: () => re
 			if (text.length > all[longest].length) longest = i;
 		});
 		const element = group()?.querySelectorAll('text')[longest];
-		const length = all[longest]?.length;
+		// The label on the page can be a cut one.
+		const length = element?.textContent?.length;
 		if (!element || !length) return;
 		const box = element.getBBox();
 		if (!box.width) return;
 		[character, height] = [box.width / length, box.height];
 	});
+	/** The width of a text. Some letters are wide, thus the width has a reserve. */
+	const width = (text: string) => text.length * character * 1.15;
 	return {
-		/** Whether a text has room in a space. Some letters are wide, thus the width has a reserve. */
-		fits: (text: string, width: number, space: number) =>
-			text.length * character * 1.15 <= width && height <= space
+		width,
+		/** Whether a text has room in a space. */
+		fits: (text: string, space: number, across: number) => width(text) <= space && height <= across,
+		/** A text for a space: the text, its start with an ellipsis, or nothing for a small space. */
+		cut(text: string, space: number, across: number) {
+			if (height > across) return '';
+			if (width(text) <= space) return text;
+			const count = Math.floor(space / width(' ')) - 1;
+			return count < 3 ? '' : [...text].slice(0, count).join('').trimEnd() + '…';
+		}
 	};
 }

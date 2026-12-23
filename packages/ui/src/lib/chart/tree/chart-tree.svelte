@@ -39,8 +39,30 @@
 		return across.map((at) => at / leaves);
 	});
 
-	/** The part of the plot after the last level, for the names of the nodes there. */
-	const END = 0.2;
+	const labelTexts = $derived(
+		labels
+			? tree.points.map((p, i) =>
+					typeof labels === 'function' ? labels(p as ChartPoint<T>) : tree.nodes[i].name
+				)
+			: []
+	);
+	let labelsGroup: SVGGElement | null = $state(null);
+	const labelSize = createLabelSize(
+		() => labelsGroup,
+		() => labelTexts
+	);
+
+	/** The most of the width that the names of the last level take. The links need the rest. */
+	const MOST = 0.4;
+	/** The space from the center of a node to the end of its name, without the name. */
+	const beside = $derived(r + 6);
+	const longest = $derived(
+		tree.nodes.reduce(
+			(most, node, i) =>
+				node.depth === levels ? Math.max(most, labelSize.width(labelTexts[i] ?? '')) : most,
+			0
+		)
+	);
 	const spots = $derived.by(() => {
 		const { left, right, top, bottom } = ctx.margin;
 		const [width, height] = [ctx.width - left - right, ctx.height - top - bottom].map((size) =>
@@ -48,7 +70,11 @@
 		);
 		const inset = Math.max(r, 0) + 2;
 		// The names are after the last level of a horizontal tree, and around a vertical one.
-		const [before, after] = !labels ? [0, 0] : horizontal ? [0, width * END] : [16, 20];
+		const [before, after] = !labels
+			? [0, 0]
+			: horizontal
+				? [0, Math.min(longest + beside, width * MOST)]
+				: [16, 20];
 		const along = horizontal ? width : height;
 		const room = Math.max(0, along - before - after - 2 * inset);
 		const start = Math.min(before + inset, along / 2);
@@ -88,31 +114,23 @@
 		return out;
 	});
 
-	const labelTexts = $derived(
-		labels
-			? tree.points.map((p, i) =>
-					typeof labels === 'function' ? labels(p as ChartPoint<T>) : tree.nodes[i].name
-				)
-			: []
-	);
-	let labelsGroup: SVGGElement | null = $state(null);
-	const labelSize = createLabelSize(
-		() => labelsGroup,
-		() => labelTexts
-	);
-	/** A label is after its node, or above it for a parent, and it does not go over the next one. */
-	function shows(i: number) {
+	/**
+	 * The names that have room. A name is after its node, or above it for a parent, and it does not
+	 * go over the next node. A long name in a horizontal tree is cut, with an ellipsis.
+	 */
+	const shown = $derived.by(() => {
 		const [plotWidth, plotHeight] = [
 			ctx.width - ctx.margin.left - ctx.margin.right,
 			ctx.height - ctx.margin.top - ctx.margin.bottom
 		];
 		const leaves = tree.nodes.reduce((sum, node) => sum + (node.children.length ? 0 : 1), 0) || 1;
-		if (!horizontal) return labelSize.fits(labelTexts[i], plotWidth / leaves - 4, 16);
-		const end = ctx.width - ctx.margin.right - spots[i][0];
-		const next = (plotWidth * (1 - END)) / Math.max(levels, 1);
-		const width = tree.nodes[i].children.length ? Math.min(next, end) : end;
-		return labelSize.fits(labelTexts[i], width - r - 6, (plotHeight / leaves) * 1.2);
-	}
+		return labelTexts.map((text, i) => {
+			if (!horizontal) return labelSize.fits(text, plotWidth / leaves - 4, 16) ? text : '';
+			const { children } = tree.nodes[i];
+			const end = children.length ? spots[children[0]][0] : ctx.width - ctx.margin.right;
+			return labelSize.cut(text, end - spots[i][0] - beside, (plotHeight / leaves) * 1.2);
+		});
+	});
 </script>
 
 <!-- The arrows go to the parent, to a child and to a sibling. The nodes are the focus targets. -->
@@ -144,7 +162,7 @@
 					text-anchor={horizontal ? undefined : 'middle'}
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}
-					visibility={shows(i) ? undefined : 'hidden'}>{labelTexts[i]}</text
+					visibility={shown[i] ? undefined : 'hidden'}>{shown[i] || labelTexts[i]}</text
 				>
 			{/each}
 		</g>

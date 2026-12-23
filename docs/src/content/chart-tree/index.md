@@ -34,9 +34,9 @@ Each row is a node, with a key and the key of its parent. A row without a parent
 
 ## Direction
 
-`orientation="vertical"` puts the levels from the top down. The nodes without children then share the width of the plot, thus only short names fit. In a horizontal tree, the names of the last level have one fifth of the width.
+`orientation="vertical"` puts the levels from the top down. The nodes without children then share the width of the plot, thus only short names fit. In a horizontal tree, the names of the last level have the space of the longest one, up to 40% of the width.
 
-A name without room is hidden. The tooltip and the accessible name always have it.
+In a horizontal tree, a name that is longer than its space ends with "…". A name with no room for four letters is hidden, and so is each name without room in a vertical tree. The tooltip and the accessible name always have the full name.
 
 ## Keyboard
 
@@ -48,14 +48,14 @@ The name of a node has its path: "Museum / Collection / Drawings". The links and
 
 ## Styles
 
-| Element | Attribute | When |
-| --- | --- | --- |
-| Group of the mark | `data-mark` | Always. The value is `tree`. |
-| Group of the mark | `data-orientation` | Always: `horizontal` or `vertical`. |
-| Node | `data-category` | Always. The value is the name of its top level node. |
-| Node | `data-depth` | Always. The value is its level, from 0. |
-| Group of the links | `data-tree-links` | Always. Each path has the `data-category` of its branch. |
-| Group of the labels | `data-tree-labels` | `labels` is not `false`. |
+| Element             | Attribute          | When                                                     |
+| ------------------- | ------------------ | -------------------------------------------------------- |
+| Group of the mark   | `data-mark`        | Always. The value is `tree`.                             |
+| Group of the mark   | `data-orientation` | Always: `horizontal` or `vertical`.                      |
+| Node                | `data-category`    | Always. The value is the name of its top level node.     |
+| Node                | `data-depth`       | Always. The value is its level, from 0.                  |
+| Group of the links  | `data-tree-links`  | Always. Each path has the `data-category` of its branch. |
+| Group of the labels | `data-tree-labels` | `labels` is not `false`.                                 |
 
 The nodes have a fill, and the links have a stroke.
 

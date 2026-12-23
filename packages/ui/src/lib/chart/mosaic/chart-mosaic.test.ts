@@ -75,9 +75,37 @@ describe('Chart.Mosaic', () => {
 		expect(texts('[data-mosaic-labels] text')).toEqual(['a', 'b']);
 	});
 
-	it('hides a name that does not fit', () => {
+	it('puts a name that is wider than its column on a second line, in the chart', async () => {
 		const rows = [
-			{ k: 'a long name', v: 1, s: 'one' },
+			{ k: 'Europe', v: 60, s: 'one' },
+			{ k: 'Antarctica', v: 2, s: 'one' },
+			{ k: 'Asia', v: 36, s: 'one' },
+			{ k: 'Australia', v: 2, s: 'one' }
+		];
+		render(MarkTest, {
+			...base,
+			root: { data: [], margin: undefined },
+			markProps: { ...base.markProps, data: rows },
+			width: 400
+		});
+		const labels = [...document.querySelectorAll('[data-mosaic-labels] text')];
+		const boxes = () => labels.map((label) => label.getBoundingClientRect());
+		await expect.poll(() => boxes()[1].top).toBeGreaterThan(boxes()[0].bottom - 4);
+		expect(labels.map((label) => label.getAttribute('visibility'))).toEqual(Array(4).fill(null));
+		const [europe, antarctica, asia, australia] = boxes();
+		expect(asia.top).toBe(europe.top);
+		expect(australia.top).toBe(antarctica.top);
+		expect(australia.left).toBeGreaterThan(antarctica.right);
+		const chart = document.querySelector('svg')!.getBoundingClientRect();
+		for (const box of boxes()) {
+			expect(box.bottom).toBeLessThanOrEqual(chart.bottom + 0.5);
+			expect(box.right).toBeLessThanOrEqual(chart.right + 0.5);
+		}
+	});
+
+	it('hides a name that has no room on the two lines', () => {
+		const rows = [
+			{ k: 'a name that is longer than the whole width of the chart', v: 1, s: 'one' },
 			{ k: 'b', v: 99, s: 'one' }
 		];
 		render(MarkTest, { ...base, markProps: { ...base.markProps, data: rows } });

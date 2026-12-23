@@ -170,16 +170,39 @@
 	const paths = $derived(boxes.map((s) => s.map((box) => rectPath(box))));
 
 	// The names of the categories are below the columns: an x axis has bands of one width.
-	const needs = () => ({ bottom: labels ? 24 : 0 });
-	const reservation = untrack(() => ctx.reserve(needs()));
-	$effect(() => reservation.unregister);
-	$effect(() => reservation.update(needs()));
 	const labelTexts = $derived([...columns.keys()].map((index) => ctx.formatX(index)));
 	let labelsGroup: SVGGElement | null = $state(null);
 	const size = createLabelSize(
 		() => labelsGroup,
 		() => labelTexts
 	);
+	const LINE = 16;
+	/**
+	 * The place of each name: its middle, and its line. A name that is wider than its column is on a
+	 * second line, where it can go below the next columns. A name without room there is hidden.
+	 */
+	const labelPlaces = $derived.by(() => {
+		const { left, right } = ctx.margin;
+		let end = left;
+		return [...columns.values()].map((column, i) => {
+			const x = column.x + column.width / 2;
+			if (size.fits(labelTexts[i], column.width, 24)) return { x, line: 0 };
+			const half = size.width(labelTexts[i]) / 2;
+			const from = Math.max(end, Math.min(x, ctx.width - right - half) - half);
+			// The name must stay below its column.
+			if (from + half * 2 > ctx.width - right || from > column.x + column.width) {
+				return { x, line: -1 };
+			}
+			end = from + half * 2;
+			return { x: from + half, line: 1 };
+		});
+	});
+	const needs = () => ({
+		bottom: labels ? 24 + (labelPlaces.some(({ line }) => line === 1) ? LINE : 0) : 0
+	});
+	const reservation = untrack(() => ctx.reserve({ bottom: labels ? 24 : 0 }));
+	$effect(() => reservation.unregister);
+	$effect(() => reservation.update(needs()));
 </script>
 
 <g class={className} data-mark="mosaic" fill="currentColor">
@@ -199,12 +222,11 @@
 	{#if labels}
 		<!-- The names of the points already have the categories. -->
 		<g bind:this={labelsGroup} aria-hidden="true" data-mosaic-labels="" text-anchor="middle">
-			{#each columns.values() as column, i (i)}
+			{#each labelPlaces as { x, line }, i (i)}
 				<text
-					x={round(column.x + column.width / 2)}
-					y={round(ctx.height - ctx.margin.bottom + 16)}
-					visibility={size.fits(labelTexts[i], column.width, 24) ? undefined : 'hidden'}
-					>{labelTexts[i]}</text
+					x={round(x)}
+					y={round(ctx.height - ctx.margin.bottom + LINE * (1 + Math.max(line, 0)))}
+					visibility={line < 0 ? 'hidden' : undefined}>{labelTexts[i]}</text
 				>
 			{/each}
 		</g>
