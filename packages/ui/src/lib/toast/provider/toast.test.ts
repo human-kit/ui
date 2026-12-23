@@ -569,6 +569,36 @@ describe('Toast', () => {
 			expect(document.activeElement).toBe(second);
 		});
 
+		it('Tab past the last button leaves the toast when the focus was on the page body', async () => {
+			await setup();
+
+			await press('add');
+			(document.activeElement as HTMLElement | null)?.blur();
+			expect(document.activeElement).toBe(document.body);
+			await userEvent.keyboard('{F6}');
+			await userEvent.keyboard('{Tab}');
+			await tick();
+			expect(document.activeElement).toBe(byTestId('close'));
+
+			await userEvent.keyboard('{Tab}');
+			await tick();
+			expect(byTestId('close').matches(':focus')).toBe(false);
+			expect(document.activeElement).toBe(document.body);
+		});
+
+		it('F6 from the toast leaves it when the focus was on the page body', async () => {
+			await setup();
+
+			await press('add');
+			(document.activeElement as HTMLElement | null)?.blur();
+			await userEvent.keyboard('{F6}');
+			expect(document.activeElement?.closest('[data-toast-root]')).not.toBeNull();
+
+			await userEvent.keyboard('{F6}');
+			await tick();
+			expect(document.activeElement).toBe(document.body);
+		});
+
 		it('Tab past the last button goes back to where the focus was', async () => {
 			await setup();
 

@@ -17,7 +17,7 @@
 		max={90}
 		aria-label="Resize the file list"
 		aria-controls="splitter-pane"
-		class="w-1 shrink-0 cursor-col-resize bg-neutral-200 outline-none hover:bg-neutral-400 data-[dragging=true]:bg-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:bg-neutral-800 dark:hover:bg-neutral-600 dark:data-[dragging=true]:bg-white dark:data-[focus-visible=true]:outline-white"
+		class="touch-target w-1 shrink-0 cursor-col-resize bg-neutral-200 outline-none hover:bg-neutral-400 data-[dragging=true]:bg-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:bg-neutral-800 dark:hover:bg-neutral-600 dark:data-[dragging=true]:bg-white dark:data-[focus-visible=true]:outline-white"
 	/>
 	<div class="flex-1 p-3">
 		<p>Preview</p>

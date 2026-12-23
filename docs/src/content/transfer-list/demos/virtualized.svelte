@@ -42,7 +42,7 @@
 	<TransferList.Root
 		items={rows}
 		bind:value
-		class="grid grid-cols-[1fr_auto_1fr] items-center gap-4"
+		class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4"
 	>
 		<TransferList.Source label="All records" {virtualizer} class={listClass}>
 			{#snippet children(row: Row)}

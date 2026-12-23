@@ -92,6 +92,7 @@
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
@@ -169,6 +170,9 @@
 		})
 	);
 	const isInvalidDraft = $derived(draftEvaluation.isInvalid);
+	// A full date that the picker rejects: it does not exist, or the bounds or the rule of the
+	// consumer exclude it. A date that the user has not finished typing is not rejected yet.
+	const isRejectedDraft = $derived(isInvalidDraft && draftEvaluation.status !== 'incomplete');
 
 	function publishCommittedValue(
 		nextValue: DatePickerDateValue | null,
@@ -278,6 +282,11 @@
 	function togglePopover(reason: DatePickerOpenChangeReason = 'trigger-press', event?: Event) {
 		if (disabled || readonly) return;
 		setOpen(!openInternal, { reason, event });
+	}
+
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -406,6 +415,9 @@
 		get isInvalidDraft() {
 			return isInvalidDraft;
 		},
+		get isRejectedDraft() {
+			return isRejectedDraft;
+		},
 		get activeSegment() {
 			return activeSegment;
 		},
@@ -425,6 +437,10 @@
 			return triggerRef;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
