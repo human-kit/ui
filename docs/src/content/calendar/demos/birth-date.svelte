@@ -12,7 +12,7 @@
 	const nav =
 		'inline-flex size-10 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-disabled:opacity-40 dark:text-neutral-300';
 	const heading =
-		'group inline-flex h-10 items-center gap-1 px-2 text-sm font-medium text-neutral-900 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:text-white';
+		'group inline-flex h-10 items-center gap-1 px-1 sm:px-2 text-sm font-medium text-neutral-900 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:text-white';
 	// Three marks that do not hide each other: the filled cell is the selected one, the outline is the
 	// month or the year that the heading shows, and the underline is today.
 	const cell =
@@ -26,11 +26,11 @@
 		aria-label="Birth date"
 		class="group/calendar w-full max-w-[20.625rem] border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 	>
-		<div class="flex items-center justify-between gap-1 p-2">
+		<div class="flex items-center justify-between py-2 sm:gap-1 sm:px-2">
 			<Calendar.TriggerPrevious class={nav}
 				><ChevronLeft class="size-4 rtl:-scale-x-100" /></Calendar.TriggerPrevious
 			>
-			<div class="flex items-center">
+			<div class="flex min-w-0 flex-wrap items-center justify-center">
 				<Calendar.ViewTrigger target="month" class={heading}>
 					{#snippet children({ label })}
 						{label}

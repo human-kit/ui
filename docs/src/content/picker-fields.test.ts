@@ -12,6 +12,7 @@ import TwelveHour from './timepicker/demos/twelve-hour.svelte';
 import CalendarHero from './calendar/demos/hero.svelte';
 import CalendarRange from './calendar/demos/range.svelte';
 import CalendarLocale from './calendar/demos/locale.svelte';
+import CalendarBirthDate from './calendar/demos/birth-date.svelte';
 import '../app.css';
 
 // The room of a demo on phones of 320 to 430 px. A phone makes the text up to 30 % larger, and the
@@ -73,7 +74,7 @@ describe('the field of a picker on a phone', () => {
 });
 
 describe('the calendar demos on a phone', () => {
-	it.each(Object.entries({ CalendarHero, CalendarRange, CalendarLocale }))(
+	it.each(Object.entries({ CalendarHero, CalendarRange, CalendarLocale, CalendarBirthDate }))(
 		'%s: the month has no more width than the demo',
 		async (_, demo) => {
 			for (const width of widths) {

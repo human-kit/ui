@@ -18,11 +18,11 @@
 
 <div class="flex w-full flex-col items-center gap-3">
 	<Select.Root
+		aria-label="Language"
 		bind:value={() => locale, (next) => (locale = String(next ?? locale))}
 		items={locales}
 	>
 		<Select.Trigger
-			aria-label="Locale"
 			class="flex h-8 w-44 items-center justify-between gap-2 border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 pointer-coarse:h-10 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:data-focus-visible:outline-white"
 		>
 			<Select.Value class="truncate" />
