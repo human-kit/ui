@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import {
 	bar,
 	focusedText,
@@ -280,6 +280,30 @@ describe('Menubar vertical', () => {
 			expect(top(firstRow(1))).toBeCloseTo(top(share), 0);
 		} finally {
 			css.remove();
+		}
+	});
+
+	it('opens under the row when no side has room, and hides no part of the row', async () => {
+		await page.viewport(260, 700);
+		try {
+			render(MenubarTest, { orientation: 'vertical' });
+			const css = document.createElement('style');
+			css.textContent = '[role="menu"] { width: 200px; }';
+			document.head.append(css);
+			await userEvent.click(trigger('File'));
+			await expect.poll(() => panels()[0]?.getAttribute('data-placement')).toBe('bottom');
+			const panel = panels()[0].getBoundingClientRect();
+			expect(panel.top).toBeGreaterThanOrEqual(trigger('File').getBoundingClientRect().bottom - 1);
+			expect(panel.left).toBeCloseTo(bar().getBoundingClientRect().left, 0);
+			for (const name of ['Edit', 'View']) {
+				const row = trigger(name).getBoundingClientRect();
+				expect(row.bottom <= panel.bottom + 1 || row.top >= panel.bottom - 1).toBe(true);
+			}
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(openNames).toEqual([]);
+			css.remove();
+		} finally {
+			await page.viewport(414, 896);
 		}
 	});
 

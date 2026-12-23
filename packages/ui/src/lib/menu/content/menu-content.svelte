@@ -95,8 +95,13 @@
 		if (ctx.isOpen) shownRtl = isRtl(triggerRef);
 		return shownRtl;
 	});
+	// The menus of a vertical menu bar open at the side of their row, the same as a submenu.
+	const verticalBar = $derived(
+		triggerRef?.closest<HTMLElement>('[role="menubar"][aria-orientation="vertical"]')
+	);
+	const opensAtSide = $derived(!!ctx.parent || !!verticalBar);
 	const resolvedPlacementProp = $derived(
-		placement ?? (ctx.parent ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')
+		placement ?? (opensAtSide ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')
 	);
 	// A context menu opens AT the pointer, so the anchor is a zero-size point rather than
 	// the surface, and it sits flush against it — the 4px gap a dropdown keeps from its
@@ -104,11 +109,11 @@
 	// (`bottom-start`) already matches how a native context menu unfolds down and to the
 	// right, and `flip`/`shift` handle the viewport edges.
 	const resolvedOffset = $derived(offset ?? (ctx.isContextMenu ? 0 : 4));
-	const dropsWithoutRoom = $derived(!!ctx.parent && !placement && shouldFlip);
+	const dropsWithoutRoom = $derived(opensAtSide && !placement && shouldFlip);
 	const dropStep = dropWithoutRoom(() => ({
 		gap: resolvedOffset,
 		boundary: boundaryElement,
-		parent: ctx.parent?.contentRef
+		parent: ctx.parent?.contentRef ?? verticalBar
 	}));
 	// The point the menu is shown at, held through its exit: the state drops the point as soon as
 	// the menu closes (a later keyboard open must land on the trigger), and following it then
@@ -440,7 +445,7 @@
 			offset: (state) => {
 				// Under its row the panel touches it: with a gap, a part of the next row shows.
 				if (dropsWithoutRoom && isUnderRow(state.placement)) {
-					return [0, rowOffset(state, ctx.parent!.contentRef)];
+					return [0, rowOffset(state, ctx.parent?.contentRef ?? verticalBar)];
 				}
 				// The trigger is a row of a menu, or of a menu bar. Another trigger has no line of text
 				// to share with the panel.

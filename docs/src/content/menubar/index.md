@@ -123,7 +123,7 @@ In a panel:
 - `Escape` closes the menu, and the focus goes back to the trigger. In a submenu, it closes only the submenu.
 - `Tab` closes the menu and leaves the bar.
 
-In a right-to-left page, `ArrowRight` and `ArrowLeft` change places, and the submenus open to the left. In a vertical bar, `ArrowRight` opens a menu, and `ArrowLeft` in its panel closes it.
+In a right-to-left page, `ArrowRight` and `ArrowLeft` change places, and the submenus open to the left. In a vertical bar, `ArrowRight` opens a menu, and `ArrowLeft` in its panel closes it. A menu of a vertical bar opens at the side of its trigger, or under it when the page has no room.
 
 ## Accessibility
 
