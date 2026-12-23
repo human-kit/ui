@@ -90,6 +90,13 @@
 					"description": "Vibrates the device for a short time when a finger picks up a card. The default is off."
 				},
 				{
+					"name": "dropAnimation",
+					"type": "boolean | SortableDropAnimationOptions",
+					"required": false,
+					"default": null,
+					"description": "Slides the cards and the columns to their new places after a drop. The default is off."
+				},
+				{
 					"name": "instructions",
 					"type": "string",
 					"required": false,

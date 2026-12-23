@@ -40,6 +40,7 @@
 		touchDelay,
 		autoScroll,
 		haptics,
+		dropAnimation,
 		instructions,
 		getAnnouncement,
 		children,
@@ -151,6 +152,7 @@
 	{touchDelay}
 	{autoScroll}
 	{haptics}
+	{dropAnimation}
 	{instructions}
 	{getAnnouncement}
 	onMove={handleMove}
