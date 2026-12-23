@@ -11,7 +11,7 @@
 	let pageSize = $state(5);
 	const rows = $derived(orders.slice((page - 1) * pageSize, page * pageSize));
 
-	const cellClass = 'h-10 px-3 text-sm font-normal text-neutral-900 dark:text-white';
+	const cellClass = 'h-10 border-0! px-3 text-sm font-normal text-neutral-900 dark:text-white';
 	const stepClass =
 		'inline-flex h-8 pointer-coarse:h-10 items-center border border-neutral-300 px-3 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
 </script>
@@ -21,7 +21,7 @@
 		<!-- The last page has fewer rows. The box keeps the height, so Next stays under the pointer. -->
 		<div
 			class="border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
-			style:min-height="calc({pageSize + 1} * 2.5rem + 2px)"
+			style:min-height="calc({pageSize + 1} * 2.5rem + 3px)"
 		>
 			<Table.Root aria-label="Orders" class="w-full">
 				<Table.Header>
