@@ -52,6 +52,14 @@ The components are **headless**. Each component shows its state in `data-*` attr
 
 These data attributes are common: `data-pressed`, `data-disabled`, `data-focus-visible`, and `data-pending`. The page for each component gives the full list of its data attributes.
 
+### The press
+
+Each control has `data-pressed` while a mouse, a finger or the keyboard presses it. A finger that leaves the control or starts a scroll ends the press. Use it for the feedback of a touch: a touch screen has no hover.
+
+While a finger is on a control, a long press does not select its label or open the callout of iOS. A double tap does not zoom. Thus you do not write `user-select` or `touch-action` on your buttons. Links, inputs and the text around a control stay as they are. The rule has no specificity, so a class of yours wins. Give `select-text` to the part of a label that a person copies, for example an order number.
+
+The rule is one `<style>` element that the library adds at the first touch. With a strict content security policy, it takes the nonce of the page. Without a nonce, the browser refuses the style. Then a long press selects the label as usual, and all other functions stay the same.
+
 ## Next steps
 
 - Look at the components in the side bar. Each component has a live demo, an anatomy section, and a full API reference.

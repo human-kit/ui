@@ -6,7 +6,12 @@
 	import { dev } from '../../internal/environment.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
-	import { oppositeSide, type TransferListKey, type TransferListMoveDetails } from './types.js';
+	import {
+		oppositeSide,
+		type TransferListKey,
+		type TransferListMoved,
+		type TransferListMoveDetails
+	} from './types.js';
 
 	/**
 	 * TransferList.Root - Owns which side each item is on and shares it with the two
@@ -140,6 +145,11 @@
 	let targetListElement = $state<HTMLElement | null>(null);
 	let lastMove = $state<TransferListMoveDetails | null>(null);
 	/**
+	 * The rows of the last move, until the next one or a change of the selection. A row shows it
+	 * only at the side it went to, thus a move that the parent refuses marks nothing.
+	 */
+	let moved = $state.raw<TransferListMoved | null>(null);
+	/**
 	 * The keys each list is actually showing, once its `filter` has run.
 	 *
 	 * `null` until a list registers — which on the server is never, since effects do not run
@@ -207,6 +217,7 @@
 
 	function commit(next: TransferListKey[], details: TransferListMoveDetails) {
 		lastMove = details;
+		moved = details.type === 'move' ? { to: details.to, keys: new Set(details.keys) } : null;
 
 		if (!isControlled) {
 			internalValue = next;
@@ -289,6 +300,7 @@
 		},
 		getSelection: (side) => (side === 'source' ? sourceSelection : targetSelection),
 		setSelection: (side, keys) => {
+			moved = null;
 			if (side === 'source') sourceSelection = keys;
 			else targetSelection = keys;
 		},
@@ -319,6 +331,9 @@
 		},
 		get lastMove() {
 			return lastMove;
+		},
+		get moved() {
+			return moved;
 		},
 		focusItemAt: (side, index) => {
 			const list = itemsOf(side);

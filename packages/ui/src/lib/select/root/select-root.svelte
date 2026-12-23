@@ -235,6 +235,8 @@
 
 	let openFocusIntent: SelectOpenFocusIntent = 'selected';
 	let pendingTypeahead: string | null = null;
+	/** The native control that the last report of the form focused. */
+	let reportedControl: HTMLSelectElement | null = null;
 
 	function createDetails(reason: SelectChangeReason, event?: Event): SelectOpenChangeDetails {
 		let canceled = false;
@@ -269,6 +271,10 @@
 	) {
 		if (disabled || readonly) return;
 		openFocusIntent = focus;
+		// Firefox closes its message only when the control loses the focus, and the control lost it
+		// before the message opened. Without this, the message stays over the page after a selection.
+		reportedControl?.focus();
+		reportedControl = null;
 		setOpen(true, reason, event);
 	}
 
@@ -292,13 +298,19 @@
 		const wasInList = focusIsInList();
 		if (!setOpen(false, reason, event)) return false;
 		pendingTypeahead = null;
-		if (!triggerRef || !wasInList) return true;
+		if (!triggerRef) return true;
 		const trigger = triggerRef;
 		// The focus goes back to the trigger only after a deliberate close. After a scroll or a
 		// Tab it stays where the user put it, and after an outside press `Popover.Root` returns
 		// it only when the press left it on nothing. Here it moves before the list leaves the
 		// DOM, thus the focus never falls on the body in between.
-		if (!TRIGGER_REFOCUS_REASONS.has(reason)) return true;
+		// Safari gives no focus to a button that the user presses: after a press of the trigger, the
+		// focus is on the body, and the keys do nothing.
+		const returns =
+			reason === 'trigger-press'
+				? document.activeElement !== trigger
+				: wasInList && TRIGGER_REFOCUS_REASONS.has(reason);
+		if (!returns) return true;
 		const closeModality =
 			modality ??
 			(reason === 'escape-key' || event instanceof KeyboardEvent
@@ -377,7 +389,8 @@
 
 	// A form that reports its validity focuses the first invalid control. The native select
 	// is that control, and it is not the one the user can operate.
-	function handleNativeFocus() {
+	function handleNativeFocus(event: FocusEvent) {
+		reportedControl = event.currentTarget as HTMLSelectElement;
 		triggerRef?.focus();
 	}
 

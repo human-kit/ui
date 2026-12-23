@@ -38,6 +38,19 @@ describe('Composer.Button', () => {
 		expect(byTestId('custom').tabIndex).toBe(0);
 	});
 
+	it('keeps the focus in the editor when it is pressed, so that a send button keeps the keyboard up', async () => {
+		const onPress = vi.fn();
+		await setupComposer(ButtonTest, { onPress });
+		const content = byTestId('content');
+		content.focus();
+		expect(document.activeElement).toBe(content);
+
+		await userEvent.click(byTestId('custom'));
+
+		expect(onPress).toHaveBeenCalledTimes(1);
+		expect(document.activeElement).toBe(content);
+	});
+
 	it('does nothing when disabled', async () => {
 		const onPress = vi.fn();
 		await setupComposer(ButtonTest, { onPress, disabled: true });
