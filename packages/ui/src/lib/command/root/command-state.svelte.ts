@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { onFormReset } from '../../primitives/form-reset.js';
 import { commandScore } from '../rank.js';
 import type { CommandContext, CommandItem, CommandLoad, CommandRootProps } from '../types.js';
 
@@ -40,6 +41,7 @@ function sectionsOf(items: CommandItem[]): CommandSection[] {
 export class CommandState implements CommandContext {
 	readonly id: string;
 	readonly #source: CommandSource;
+	readonly #firstQuery: string;
 
 	#pages = $state.raw<Page[]>([]);
 	#active = $state<CommandItem['id'] | null>(null);
@@ -61,6 +63,7 @@ export class CommandState implements CommandContext {
 	constructor(id: string, source: CommandSource) {
 		this.id = id;
 		this.#source = source;
+		this.#firstQuery = untrack(() => source.query);
 	}
 
 	get query() {
@@ -207,8 +210,19 @@ export class CommandState implements CommandContext {
 		this.#show('', null);
 	}
 
+	/** The form of the field goes back to its first values. */
+	#resetWithForm = () => {
+		const query = this.#firstQuery;
+		if (this.page) {
+			this.#pages = [];
+			this.#show(query, null);
+		} else this.setQuery(query);
+		this.#active = null;
+	};
+
 	connectInput(input: HTMLInputElement) {
 		this.input = input;
+		onFormReset(input, this.#resetWithForm);
 		return () => {
 			this.input = null;
 			// The panel is gone: a reset at the close would change its content while it goes.

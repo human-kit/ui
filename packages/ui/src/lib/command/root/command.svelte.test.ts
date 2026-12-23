@@ -206,6 +206,45 @@ describe('Command', () => {
 		});
 	});
 
+	describe('the reset of a form', () => {
+		const inForm = (props: Record<string, unknown>) => {
+			const form = document.createElement('form');
+			document.body.append(form);
+			render(CommandTest, { target: form, props });
+			return form;
+		};
+
+		it('puts back the first query and the first page', async () => {
+			const onQueryChange = vi.fn();
+			const form = inForm({ query: 'settings', onQueryChange });
+			await userEvent.click(input());
+			await userEvent.keyboard('{Enter}');
+			await type('dark');
+			expect(labels()).toEqual(['Dark']);
+			form.reset();
+			expect(input().value).toBe('settings');
+			await tick();
+			expect(labels()).toEqual(['Change theme', 'Locked', 'Profile']);
+			expect(activeLabel()).toBe('Change theme');
+			expect(onQueryChange).toHaveBeenLastCalledWith('settings');
+			await wait(20);
+			expect(input().value).toBe('settings');
+			form.remove();
+		});
+
+		it('keeps the results from the server when the query is the first one', async () => {
+			const load = vi.fn(async () => [{ id: 'a', label: 'a' }]);
+			const form = inForm({ items: [], load, loadDelay: 0 });
+			await vi.waitFor(() => expect(labels()).toEqual(['a']));
+			form.reset();
+			await wait(30);
+			expect(labels()).toEqual(['a']);
+			expect(input().getAttribute('aria-busy')).toBeNull();
+			expect(load).toHaveBeenCalledTimes(1);
+			form.remove();
+		});
+	});
+
 	describe('load', () => {
 		type Call = {
 			query: string;

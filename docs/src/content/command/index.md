@@ -81,6 +81,8 @@ Each word of the query must agree with the label, a keyword, the group or the de
 
 The best match comes first, and its group comes first too. Give your own `filter` for a different order. It returns 0 to hide an item, and a greater number for a better match. `filter={null}` shows all of the items.
 
+In a form, the reset puts back the first query and the first page.
+
 ## Pages
 
 An item with `items` or `load` opens a page and does not run. `Command.Back` goes back, and it shows only in such a page. `Backspace` in an empty field does the same. The menu then has the same query and the same row as before. With `escape="clear"`, `Escape` goes back too.

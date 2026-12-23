@@ -71,6 +71,7 @@ export const CASES: Record<ControlName, Case> = {
 			await userEvent.click(role('option', { name: 'Pear' }));
 		}
 	},
+	Command: { first: 'first', sent: ['first'], change: fill('other') },
 	Checkbox: { first: true, sent: ['on'], change: () => userEvent.click(role('checkbox')) },
 	Switch: { first: true, sent: ['on'], change: () => userEvent.click(role('switch')) },
 	CheckboxGroup: {
@@ -136,6 +137,7 @@ export const CASES: Record<ControlName, Case> = {
 export const EMPTY: Partial<Record<ControlName, unknown>> = {
 	ComboBoxMultiple: [],
 	Autocomplete: { text: '', keys: [] },
+	Command: '',
 	CheckboxGroup: [],
 	TransferList: [],
 	Mention: ''
