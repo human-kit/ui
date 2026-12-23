@@ -115,7 +115,7 @@ export function autoUpdate(
 	};
 	if (view) {
 		view.addEventListener('resize', wake);
-		document.addEventListener('focusin', wake, true);
+		floating.ownerDocument.addEventListener('focusin', wake, true);
 		wake();
 	}
 
@@ -147,7 +147,7 @@ export function autoUpdate(
 			target.removeEventListener('resize', update);
 		}
 		view?.removeEventListener('resize', wake);
-		document.removeEventListener('focusin', wake, true);
+		floating.ownerDocument.removeEventListener('focusin', wake, true);
 		clearTimeout(timer);
 		stopMove?.();
 		cancelAnimationFrame(frame);
