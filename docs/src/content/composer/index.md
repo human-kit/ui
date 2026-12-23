@@ -7,6 +7,8 @@ description: A headless rich-text composer on ProseMirror, with a toolbar, Markd
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
 	import Hero from './demos/hero.svelte';
 	import heroSource from './demos/hero.svelte?highlight';
+	import InlineImages from './demos/inline-images.svelte';
+	import inlineImagesSource from './demos/inline-images.svelte?highlight';
 	import MarkdownDemo from './demos/markdown.svelte';
 	import markdownSource from './demos/markdown.svelte?highlight';
 	import MentionsDemo from './demos/mentions.svelte';
@@ -21,6 +23,8 @@ description: A headless rich-text composer on ProseMirror, with a toolbar, Markd
 <Demo source={heroSource}><Hero /></Demo>
 
 The upload in this demo is a fake. It takes about one second, and a file with "fail" in its name fails.
+
+The tools stay on one line. When they do not fit, the line scrolls sideways. A tap on a tool does not close the keyboard of a phone. The counter shows only for the last 50 characters.
 
 ## Installation
 
@@ -94,13 +98,33 @@ The Enter that ends an input method composition never sends. `onSubmit` gets the
 
 The composer does not send while an attachment uploads or has failed, because the file would be lost. `submit()` returns `false`, and `composer.uploading` and `composer.failed` tell why: use them to disable a send button and to show the reason. A retry or a remove lets the message go. Use `isEmpty` to disable the send button for a message with no text, no chip, no image and no attachment.
 
-On a phone, the Enter key of the virtual keyboard also sends with `'enter'`. Use `'mod+enter'` or `'none'` on touch devices when a new line is more useful.
+### Enter on a phone
+
+An on-screen keyboard has no Shift+Enter that a page can see. Thus, with `submitOn="enter"`, its Enter key starts a new line, and your send button calls `submit()`. Enter on a real keyboard still sends, also when the keyboard is connected to a phone or a tablet. You do not write code for this.
+
+When your application has no send button, set `hasSendButton={false}`. The Enter key of the on-screen keyboard then sends, because the user has no other way to send.
+
+```svelte
+<Composer.Root submitOn="enter" hasSendButton={false} {onSubmit}>
+```
+
+The key shows what it does: `Composer.Content` sets `enterkeyhint` to `enter` or to `send`. Your own `enterkeyhint` wins.
+
+The browser does not say which keyboard a key comes from, thus the composer finds it out. In doubt, Enter starts a new line and does not send. This occurs with a real keyboard on Android when Enter is the first key, and on iOS in an `iframe`.
+
+A placeholder such as "Press Enter to send" is wrong on a phone. Put this text where only the users of a real keyboard see it, or do not use it.
 
 ## Toolbar
 
-The toolbar has one tab stop. The arrow keys move the focus between its controls, and the `Home` and `End` keys go to the first and the last control. A click on a control does not take the focus from the editor.
+The toolbar has one tab stop. The arrow keys move the focus between its controls, and the `Home` and `End` keys go to the first and the last control. In a right-to-left page, the left arrow goes to the next control. A click on a control does not take the focus from the editor.
 
 A toggle has `aria-pressed` and `data-active`. A control that does not apply at the selection has `aria-disabled="true"` and `data-disabled`. It stays in the toolbar, so the user can find it.
+
+`Composer.Button` and `Composer.UploadTrigger` also work outside the toolbar. There, each one is a tab stop of its own. Use a `Composer.Button` to send the message, because a press on it keeps the focus in the editor:
+
+```svelte
+<Composer.Button aria-label="Send" onPress={(composer) => composer.submit()}>Send</Composer.Button>
+```
 
 For a custom control, use the context. It has `isActive(name)`, `can(name)` and `run(name)` for the commands, and the editor state.
 
@@ -125,6 +149,8 @@ The composer has no link dialog. `composer.link` gives the link at the selection
 - A text that clearly is a domain, such as `example.com/docs`, gets `https://`. A relative path, an anchor, `mailto:`, `tel:` and a URL with a protocol stay as they are.
 - An unsafe URL, such as `javascript:`, does nothing, and `setLink` returns `false`.
 
+`<Composer.Button command="unlink">` removes the link. The first demo shows it only when `composer.link.active` is true.
+
 ## Attachments
 
 Give `upload` to accept images from a paste, a drop or `Composer.UploadTrigger`. The function gets the file, an `onProgress` callback and an abort `signal`, and it returns the URL of the uploaded file.
@@ -143,6 +169,10 @@ async function upload(file: File, { onProgress, signal }: ComposerUploadOptions)
 - A file that falls on the composer, outside the editor, is taken too. The browser does not open it.
 - A remove aborts the upload. The composer revokes each `blob:` preview URL when the upload ends, on remove and on destroy.
 - `accept` sets the files that the composer takes. The default is `'image/*'`.
+
+The switch in this demo changes `attachmentMode`:
+
+<Demo source={inlineImagesSource}><InlineImages /></Demo>
 
 ## Character limit
 

@@ -106,6 +106,7 @@ export type ComposerOptions = {
 	readonly?: boolean;
 	maxLength?: number;
 	submitOn?: ComposerSubmitOn;
+	hasSendButton?: boolean;
 	onSubmit?: (detail: ComposerSubmitDetail) => void;
 	onValueChange?: (value: ComposerValue) => void;
 	upload?: ComposerUpload;
@@ -191,7 +192,14 @@ export class ComposerContext {
 			...extra,
 			submitPlugin({
 				submitOn: () => options().submitOn ?? 'none',
-				submit: () => this.submit()
+				sendsOnScreen: () => options().hasSendButton === false,
+				submit: () => {
+					// Read first: `onSubmit` can change them.
+					const sends = !!options().onSubmit && !this.disabled;
+					this.submit();
+					// An upload can stop the send. The key is still the send key, not a new block.
+					return sends;
+				}
 			}),
 			...composerKeymap(this.schema, { run: (name) => this.run(name, { announce: true }) }),
 			composerInputRules(this.schema),
@@ -280,6 +288,13 @@ export class ComposerContext {
 
 	get placeholder(): string | undefined {
 		return this.#options().placeholder;
+	}
+
+	/** What the Enter key of an on-screen keyboard shows: it must agree with what the key does. */
+	get enterKeyHint(): 'enter' | 'send' | undefined {
+		const { submitOn, hasSendButton, onSubmit } = this.#options();
+		if (submitOn !== 'enter') return undefined;
+		return hasSendButton === false && onSubmit ? 'send' : 'enter';
 	}
 
 	get focused(): boolean {

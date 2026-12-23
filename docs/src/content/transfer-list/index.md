@@ -117,8 +117,8 @@ The `disabledKeys` prop keeps an item at its side. The "move all" button does no
 
 The rows that the user worked with go away. Thus the component must put the focus at a specified position, or the focus goes to the `<body>` element:
 
-- After the user pushes a button, the focus stays on the button while the button still has something to move. A move removes the selection, thus that button usually becomes disabled. Then the focus goes with the items to the destination list.
-- After a double click, the focus goes to the row that takes the position of the moved row. If the moved row was the last row, the focus goes to the new last row. If the side becomes empty, the focus goes with the items.
+- After the user pushes a button, the focus stays on the button. A move removes the selection, thus that button usually has nothing more to move. It has `aria-disabled` and not the native `disabled` attribute, thus it keeps the focus.
+- After a double click or the keyboard shortcut, the focus goes to the row that takes the position of the moved row. If the moved row was the last row, the focus goes to the new last row. If the side becomes empty, the focus goes with the items.
 
 ## Usage guidelines
 
