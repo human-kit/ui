@@ -7,7 +7,7 @@
 <div class="flex flex-col items-center gap-3 text-sm text-neutral-900 dark:text-white">
 	<Link.Root
 		onclick={() => count++}
-		class="cursor-pointer underline outline-none data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-neutral-900 dark:data-[focus-visible=true]:ring-white"
+		class="cursor-pointer underline transition-[color,opacity] duration-100 data-[pressed=true]:opacity-60 data-[pressed=true]:duration-0 outline-none data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:data-[focus-visible=true]:outline-white"
 	>
 		Open the order
 	</Link.Root>

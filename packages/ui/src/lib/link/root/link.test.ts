@@ -116,6 +116,23 @@ describe('Link.Root states', () => {
 		await userEvent.keyboard('{/ }');
 	});
 
+	it.each(['#target', null])(
+		'ends the press of a finger when the browser takes it, with the address %s',
+		async (href) => {
+			render(LinkTest, { href });
+			const touch = (type: string, target: EventTarget) =>
+				target.dispatchEvent(
+					new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 })
+				);
+			touch('pointerdown', link());
+			await expect.poll(() => has('data-pressed')).toBe(true);
+			// A long press on an address opens the menu of the browser: nothing stops it.
+			expect(has('data-touch-press')).toBe(href === null);
+			touch('pointercancel', window);
+			await expect.poll(() => has('data-pressed')).toBe(false);
+		}
+	);
+
 	it('shows the focus, and the ring only for the keyboard', async () => {
 		render(LinkTest, { onclick: (event: MouseEvent) => event.preventDefault() });
 		await userEvent.click(link());

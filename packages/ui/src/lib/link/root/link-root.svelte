@@ -114,7 +114,7 @@
 		if (!link) return;
 		const { key, repeat } = event as KeyboardEvent;
 		// `Space` scrolls the page: it does not press a link, as it does a button.
-		if (key !== ' ') link.interaction.update(event, link.disabled, handleEvent);
+		if (key !== ' ') link.interaction.update(event, link.disabled);
 		forwardButtonEvent(link.props, event);
 		// The browser clicks an anchor on `Enter` only when it has an address.
 		if (
