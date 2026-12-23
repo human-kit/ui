@@ -63,6 +63,19 @@ describe('Accordion: the height of the list while the open item changes', () => 
 		expect(Math.max(...samples), JSON.stringify(samples)).toBeLessThanOrEqual(start + 1);
 	});
 
+	it('stays constant with no motion', async () => {
+		render(AccordionTest, { defaultValue: ['overview'], selectionMode: 'single' });
+		const root = element('accordion-root');
+		await expectSettledOpen(element('panel-overview'));
+		await nextFrame();
+		const start = root.getBoundingClientRect().height;
+		element('trigger-billing').click();
+		const samples = await sampleFrames(100, () => root.getBoundingClientRect().height);
+		await expectSettledClosed(element('panel-overview'));
+		expect(Math.max(...samples), JSON.stringify(samples)).toBeLessThanOrEqual(start + 1);
+		expect(Math.min(...samples), JSON.stringify(samples)).toBeGreaterThanOrEqual(start - 1);
+	});
+
 	it('never goes below the smaller of its start and end height', async () => {
 		for (const heights of [
 			[120, 60],

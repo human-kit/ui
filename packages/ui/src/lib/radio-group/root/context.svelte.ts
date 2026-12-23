@@ -1,4 +1,5 @@
-import { getContext, setContext, untrack } from 'svelte';
+import { getContext, setContext } from 'svelte';
+import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 import { asCommand } from '../../internal/as-command.js';
 
 // Strings only. A radio carries its value on a native `<input>`, which stores it as a string,
@@ -82,7 +83,7 @@ export function createRadioGroupContext(
 	let isReadOnly = $state(options.isReadOnly ?? false);
 	let isRequired = $state(options.isRequired ?? false);
 	let orientation = $state(options.orientation ?? 'vertical');
-	let labelIds = $state.raw<string[]>([]);
+	const labels = new IdRegistry();
 	let selectedValue = $state<RadioGroupValue | null>(options.initialValue ?? null);
 	let focusedValue = $state<RadioGroupValue | null>(null);
 	let focusVisible = $state(false);
@@ -354,7 +355,7 @@ export function createRadioGroupContext(
 		},
 		id: options.id,
 		get labelledBy() {
-			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
+			return labels.list;
 		},
 		get orientation() {
 			return orientation;
@@ -378,17 +379,7 @@ export function createRadioGroupContext(
 		setFocusedValue: asCommand(setFocusedValue),
 		focusValue: asCommand(focusValue),
 		setFocusVisible: asCommand(setFocusVisible),
-		// `untrack` because the caller registers from an effect: reading `labelIds` here would
-		// make that effect depend on what it writes, and the pair would run without end.
-		registerLabel(id: string) {
-			untrack(() => {
-				labelIds = [...labelIds, id];
-			});
-			return () =>
-				untrack(() => {
-					labelIds = labelIds.filter((candidate) => candidate !== id);
-				});
-		},
+		registerLabel: labels.register,
 		isSelected,
 		isFocused,
 		isFocusVisible,
