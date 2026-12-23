@@ -66,8 +66,9 @@ describe('Popover.Content', () => {
 		it('closes on an outside click of a focusable element and leaves the focus there', async () => {
 			const screen = render(PopoverContentTest, { nonModal: true });
 			const trigger = screen.getByRole('button', { name: 'Open Popover' });
-			const outside = document.createElement('button');
-			outside.textContent = 'Outside';
+			// A field, and not a button: Safari does not give the focus to a button that is pressed.
+			const outside = document.createElement('input');
+			outside.setAttribute('aria-label', 'Outside field');
 			// Away from the popover, which floats under the trigger.
 			outside.style.cssText = 'position: fixed; right: 0; bottom: 0;';
 			document.body.appendChild(outside);
