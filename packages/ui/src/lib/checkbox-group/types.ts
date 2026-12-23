@@ -17,9 +17,9 @@ export type CheckboxGroupRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'child
 	 * The selected values. When you give this prop, it is the source of truth, with `bind:value` or
 	 * without it. The component writes each change here and reports it through `onChange`.
 	 *
-	 * Without a binding, that write stays local. Thus a parent that hears `onChange` and refuses the
-	 * change — it sends no new `value` down — sees the group move. The group then goes back to the
-	 * value of the parent at the next render.
+	 * Without a binding, that write stays local, and the group follows the parent when it sends a
+	 * different content. A new array with the same content is no change. To refuse a change of the
+	 * user, use `bind:value` and write the old value back.
 	 */
 	value?: CheckboxGroupValue[];
 	/** The selected values at the start, for when you give no `value`. */

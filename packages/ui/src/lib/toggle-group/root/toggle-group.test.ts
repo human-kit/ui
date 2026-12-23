@@ -154,7 +154,7 @@ describe('ToggleGroup.Root', () => {
 		expect(changes).toEqual([['bold']]);
 	});
 
-	it('takes the selection back when a parent that rejected a change renders again', async () => {
+	it('keeps the selection when a parent without a binding gives the same content again', async () => {
 		const changes: unknown[] = [];
 		render(ToggleGroupRejectingParentTest, { onChange: (value) => changes.push(value) });
 		const bold = getToggle('toggle-bold');
@@ -170,9 +170,10 @@ describe('ToggleGroup.Root', () => {
 
 		await userEvent.click(rerenderParent as HTMLButtonElement);
 
-		// The supplied `value` is the source of truth, so the parent's next render wins.
-		expect(bold.getAttribute('aria-pressed')).toBe('true');
-		expect(italic.getAttribute('aria-pressed')).toBe('false');
+		// A new array with the content of the last one is no change. A parent with a binding can
+		// refuse: see `kept-content.svelte.test.ts`.
+		expect(bold.getAttribute('aria-pressed')).toBe('false');
+		expect(italic.getAttribute('aria-pressed')).toBe('true');
 		expect(changes).toEqual([['italic']]);
 	});
 
