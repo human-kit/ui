@@ -14,7 +14,7 @@
 		aria-label="Multiplication table"
 		class="h-64 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
 	>
-		<table class="mr-2.5 mb-2.5 w-max text-sm tabular-nums text-neutral-900 dark:text-white">
+		<table class="mr-4 mb-4 w-max text-sm tabular-nums text-neutral-900 dark:text-white">
 			<tbody>
 				{#each rows as row (row)}
 					<tr class="border-b border-neutral-200 last:border-0 dark:border-neutral-800">
@@ -26,13 +26,14 @@
 			</tbody>
 		</table>
 	</ScrollArea.Viewport>
+	<!-- The bar stays thin on a touch screen. The `after` of the thumb makes only the press area larger. -->
 	{#each ['vertical', 'horizontal'] as const as orientation (orientation)}
 		<ScrollArea.Scrollbar
 			{orientation}
-			class="bg-neutral-100 p-0.5 data-[orientation=horizontal]:h-2.5 data-[orientation=vertical]:w-2.5 pointer-coarse:data-[orientation=horizontal]:h-5 pointer-coarse:data-[orientation=vertical]:w-5 dark:bg-neutral-900"
+			class="bg-neutral-100 p-0.5 data-[orientation=horizontal]:h-2.5 data-[orientation=vertical]:w-2.5 dark:bg-neutral-900"
 		>
 			<ScrollArea.Thumb
-				class="bg-neutral-400 transition-opacity duration-200 dark:bg-neutral-600"
+				class="relative rounded-full bg-neutral-400 transition-opacity duration-200 pointer-coarse:after:absolute pointer-coarse:after:-inset-0.5 pointer-coarse:data-[orientation=horizontal]:after:-top-5 pointer-coarse:data-[orientation=vertical]:after:-start-5 dark:bg-neutral-600"
 			/>
 		</ScrollArea.Scrollbar>
 	{/each}

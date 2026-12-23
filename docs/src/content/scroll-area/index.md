@@ -113,6 +113,7 @@ Without scripting, nothing draws the scrollbars. The server then writes a rule i
 - A wheel over a scrollbar scrolls the content.
 - A touch on the content scrolls it as on any page. The component does not change the touch.
 - With a finger, only the thumb takes the touch. A touch on the rest of the track scrolls the content, and it does not move it by a page.
+- Keep the scrollbar thin on a touch screen. To make the thumb easy to take, give it a pseudo-element that is larger than the bar, as the demos do. The press area is then larger, and the bar looks the same.
 
 ## Keyboard
 

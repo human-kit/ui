@@ -33,7 +33,9 @@
 			</ListBox.Item>
 		{/snippet}
 	</ListBox.Root>
-	<ScrollArea.Scrollbar class="w-2.5 p-0.5 transition-opacity duration-200 pointer-coarse:w-5">
-		<ScrollArea.Thumb class="rounded-full bg-neutral-400 dark:bg-neutral-600" />
+	<ScrollArea.Scrollbar class="w-2.5 p-0.5 transition-opacity duration-200">
+		<ScrollArea.Thumb
+			class="relative pointer-coarse:after:absolute pointer-coarse:after:inset-y-0 pointer-coarse:after:-start-5 pointer-coarse:after:-end-0.5 rounded-full bg-neutral-400 dark:bg-neutral-600"
+		/>
 	</ScrollArea.Scrollbar>
 </ScrollArea.Root>

@@ -17,9 +17,10 @@
 			{/each}
 		</ul>
 	</ScrollArea.Viewport>
-	<ScrollArea.Scrollbar class="w-2.5 p-0.5 transition-opacity duration-200 pointer-coarse:w-5">
+	<!-- The bar stays thin on a touch screen. The `after` of the thumb makes only the press area larger. -->
+	<ScrollArea.Scrollbar class="w-2.5 p-0.5 transition-opacity duration-200">
 		<ScrollArea.Thumb
-			class="rounded-full bg-neutral-400 transition-colors duration-100 hover:bg-neutral-500 data-[dragging=true]:bg-neutral-600 data-[dragging=true]:duration-0 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:data-[dragging=true]:bg-neutral-400"
+			class="relative pointer-coarse:after:absolute pointer-coarse:after:inset-y-0 pointer-coarse:after:-start-5 pointer-coarse:after:-end-0.5 rounded-full bg-neutral-400 transition-colors duration-100 hover:bg-neutral-500 data-[dragging=true]:bg-neutral-600 data-[dragging=true]:duration-0 dark:bg-neutral-600 dark:hover:bg-neutral-500 dark:data-[dragging=true]:bg-neutral-400"
 		/>
 	</ScrollArea.Scrollbar>
 </ScrollArea.Root>
