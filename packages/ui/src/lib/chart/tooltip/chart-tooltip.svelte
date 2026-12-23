@@ -52,6 +52,9 @@
 	$effect(() => {
 		const plot = ctx.plotElement;
 		if (!plot) return;
+		// A finger that slides to the side goes through the points, and one that slides up or down
+		// scrolls the page. Without this, Android takes each slide for the page.
+		plot.style.touchAction ||= 'pan-y pinch-zoom';
 		const onPointerMove = (event: PointerEvent) => {
 			const next = ctx.nearest(event.clientX, event.clientY);
 			if (next !== hoveredId) dismissed = false;

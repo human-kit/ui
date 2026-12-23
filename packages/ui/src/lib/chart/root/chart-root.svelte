@@ -381,11 +381,16 @@
 			const mark = marks.get(entry.mark);
 			entry.points.forEach((_, index) => {
 				if (!mark) return;
-				const anchor = mark.distance ? null : mark.anchor(entry.series, index);
-				const d = anchor
-					? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
-					: mark.distance!(entry.series, index, px, py);
-				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
+				let d = mark.distance?.(entry.series, index, px, py);
+				if (d === undefined) {
+					const anchor = mark.anchor(entry.series, index);
+					d = (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2;
+					// A dot on a bar is a small part of it. Less than 8 pixels from the dot, the distance
+					// is below zero: the dot comes before the bar.
+					if (d < 64) d = d / 64 - 1;
+				}
+				// The pointer can be in two marks. The last one is on top.
+				if (d <= distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			});
 		}
 		return best;
@@ -442,6 +447,9 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
+	// A handler in `plotHandlers` would replace the one that the consumer gives to the plot.
+	let lifted: MouseEvent | null = null;
+	$effect(() => plotElement?.addEventListener('pointerup', (event) => (lifted = event)));
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
 			const id = targetId(event);
@@ -484,7 +492,13 @@
 			keptFocused.value = null;
 		},
 		onclick(event) {
-			const id = targetId(event) ?? nearest(event.clientX, event.clientY);
+			// A pointer selects the point of the tooltip. A browser can move the click of a tap to an
+			// element near the finger, thus the place is the one where the finger lifted. A click
+			// without a pointer, as from a screen reader, is for its element.
+			const { clientX, clientY } = (event.detail && lifted) || event;
+			lifted = null;
+			const [at, target] = [nearest(clientX, clientY), targetId(event)];
+			const id = event.detail ? (at ?? target) : (target ?? at);
 			if (id) select(id);
 		}
 	};
