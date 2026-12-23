@@ -52,3 +52,19 @@
 		</AlertDialog.Portal>
 	{/snippet}
 </AlertDialog.Root>
+
+<style>
+	:global(.slow) {
+		transition: opacity 300ms;
+	}
+
+	:global(.slow[data-exiting]) {
+		opacity: 0;
+	}
+
+	@starting-style {
+		:global(.slow) {
+			opacity: 0;
+		}
+	}
+</style>

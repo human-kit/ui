@@ -221,6 +221,48 @@ describe('AlertDialog', () => {
 		await expect.poll(dialog).toBeNull();
 	});
 
+	describe('with motion', () => {
+		const slow = { content: { class: 'slow' } };
+		const locked = () => getComputedStyle(document.body).overflow === 'hidden';
+
+		it('gives the focus back at the start of the exit, and the scroll at its end', async () => {
+			render(AlertDialogTest, slow);
+			await openDialog();
+			expect(locked()).toBe(true);
+			await userEvent.keyboard('{Escape}');
+			await tick();
+			expect(dialog()?.hasAttribute('data-exiting')).toBe(true);
+			expect(dialog()?.inert).toBe(true);
+			expect(focused()).toBe('Delete');
+			expect(locked()).toBe(true);
+			await expect.poll(dialog).toBeNull();
+			expect(focused()).toBe('Delete');
+			expect(locked()).toBe(false);
+		});
+
+		it('turns back when it opens during the exit, and closes during the entry', async () => {
+			render(AlertDialogTest, slow);
+			const trigger = button('Delete').element() as HTMLElement;
+			trigger.focus();
+			await userEvent.keyboard('{Enter}');
+			await frame();
+			const panel = dialog();
+			for (let round = 0; round < 3; round++) {
+				await userEvent.keyboard('{Escape}');
+				await expect.poll(() => document.activeElement).toBe(trigger);
+				await userEvent.keyboard('{Enter}');
+				await expect.poll(focused).toBe('Cancel');
+				expect(dialog()).toBe(panel);
+				expect(panel?.inert).toBe(false);
+				expect(locked()).toBe(true);
+			}
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(dialog).toBeNull();
+			expect(document.activeElement).toBe(trigger);
+			expect(locked()).toBe(false);
+		});
+	});
+
 	it('works by touch', async () => {
 		const onAction = vi.fn();
 		render(AlertDialogTest, { onAction });

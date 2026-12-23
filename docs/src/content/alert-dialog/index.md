@@ -69,6 +69,14 @@ When the dialog closes, the focus goes back to the trigger. If there is no trigg
 
 `AlertDialog.Content` is in a grid that fills the screen. Use `align-self: end` and a full width to put it at the bottom of a phone, as in the first demo. There is no swipe that closes it.
 
+## Motion
+
+The panel and the overlay stay in the page until their exit transition ends. Write the start of the entry in `@starting-style`, and the end of the exit under `[data-exiting]`. Use a transition and not a keyframe animation: it turns back from its place when the user closes the dialog during the entry.
+
+Make the exit shorter than the entry. With reduced motion, keep only the opacity. During the exit, the focus is already on the trigger, and the page does not scroll.
+
+Keep the place of the error text when there is no error, and give the action a minimum width. The buttons then stay under the pointer.
+
 ## Accessibility
 
 - The panel has `role="alertdialog"`. A screen reader reads the title and the description when it opens.
