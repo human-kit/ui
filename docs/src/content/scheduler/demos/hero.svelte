@@ -40,6 +40,27 @@
 		last = added = null;
 	}
 
+	// A tap on an event opens its details under the toolbar. A phone has no room for a panel next to it.
+	let picked = $state.raw<(typeof events)[number] | null>(null);
+	const when = new Intl.DateTimeFormat('en-US', {
+		weekday: 'short',
+		month: 'short',
+		day: 'numeric',
+		hour: 'numeric',
+		minute: '2-digit',
+		timeZone: 'UTC'
+	});
+	const day = new Intl.DateTimeFormat('en-US', {
+		weekday: 'short',
+		month: 'short',
+		day: 'numeric',
+		timeZone: 'UTC'
+	});
+	const describe = (event: (typeof events)[number]) =>
+		event.start.includes('T')
+			? when.format(new Date(event.start))
+			: `${day.format(new Date(event.start))}, all day`;
+
 	const views: SchedulerView[] = ['day', 'week', 'month', 'agenda'];
 	// A heading that stays on one line, also in a small box.
 	const format = {
@@ -79,6 +100,7 @@
 		timeZone="UTC"
 		firstDayOfWeek="mon"
 		onCreate={add}
+		onEventPress={(event) => (picked = event)}
 		onEventChange={() => {
 			last = { events, text: 'Event changed.' };
 			added = null;
@@ -148,6 +170,15 @@
 					>
 						Undo
 					</Button.Root>
+				</div>
+			{/if}
+			{#if picked}
+				<div class="flex items-center gap-2 border-b ps-2 text-xs {line}">
+					<span class="min-w-0 flex-1 truncate">
+						<span class="font-medium">{picked.title}</span>
+						{describe(picked)}
+					</span>
+					<Button.Root class={control} onclick={() => (picked = null)}>Close</Button.Root>
 				</div>
 			{/if}
 		</div>
