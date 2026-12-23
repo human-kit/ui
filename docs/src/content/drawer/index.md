@@ -61,7 +61,7 @@ The drawer never writes a transform of its own. It publishes the numbers, and yo
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `--drawer-swipe-movement-x` / `-y`   | The drag distance in px, with a sign. Use it directly in a translation.      |
 | `--drawer-swipe-progress`            | From `0` to `1`, toward **dismissal**. Also on `Drawer.Overlay`.             |
-| `--drawer-swipe-strength`            | `1` for a release without speed, down to `0.1` for a very hard throw.        |
+| `--drawer-swipe-strength`            | `1` for a release without speed, down to `0.1` for a very hard throw. Also on `Drawer.Overlay`. |
 | `--drawer-overdrag`                  | The pull past the open position, in px, with resistance. At other times, 0.  |
 | `--drawer-snap-point-offset`         | The translation of the current snap point, in px.                            |
 | `--drawer-width` / `--drawer-height` | The measured size of the panel.                                              |

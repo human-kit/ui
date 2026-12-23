@@ -135,7 +135,6 @@
 	let overdrag = $state(0);
 	let isSwiping = $state(false);
 	let dismissedBySwipe = $state(false);
-	let releaseStrength = $state(1);
 
 	let panelWidth = $state(0);
 	let panelHeight = $state(0);
@@ -206,6 +205,11 @@
 		return offset;
 	});
 
+	// The root keeps the strength for the overlay too, thus an open drops what the last swipe left.
+	$effect(() => {
+		if (isOpen) ctx.swipeStrength = 1;
+	});
+
 	const isDragging = $derived(isSwiping || ctx.swipeOpenDistance !== null);
 
 	/**
@@ -270,7 +274,7 @@
 	function handleSwipeStart() {
 		cancelAnimationFrame(settleFrame);
 		isSwiping = true;
-		releaseStrength = 1;
+		ctx.swipeStrength = 1;
 	}
 
 	/**
@@ -281,7 +285,7 @@
 	function settle() {
 		offset = 0;
 		settleFrame = requestAnimationFrame(() => {
-			settleFrame = requestAnimationFrame(() => (releaseStrength = 1));
+			settleFrame = requestAnimationFrame(() => (ctx.swipeStrength = 1));
 		});
 	}
 
@@ -323,8 +327,11 @@
 	function handleSwipeEnd(displacement: number, velocity: number, event: PointerEvent) {
 		isSwiping = false;
 		overdrag = 0;
+		// Before the close, and not in the effect after it: the overlay would get its closed state
+		// while it still shows `data-swiping`, where it has no transition, and vanish in one frame.
+		ctx.setSwipeState(swipeProgress, false);
 
-		releaseStrength = getReleaseStrength(velocity);
+		ctx.swipeStrength = getReleaseStrength(velocity);
 
 		if (hasSnapPoints) {
 			const release = resolveSnapOnRelease({
@@ -451,7 +458,7 @@
 			`--drawer-swipe-movement-x: ${axis === 'x' ? movement * outwardSign : 0}px;`,
 			`--drawer-swipe-movement-y: ${axis === 'y' ? movement * outwardSign : 0}px;`,
 			`--drawer-swipe-progress: ${swipeProgress};`,
-			`--drawer-swipe-strength: ${releaseStrength};`,
+			`--drawer-swipe-strength: ${ctx.swipeStrength};`,
 			`--drawer-overdrag: ${overdrag}px;`,
 			`--drawer-snap-point-offset: ${restingOffset * outwardSign}px;`,
 			`--drawer-width: ${panelWidth}px;`,
