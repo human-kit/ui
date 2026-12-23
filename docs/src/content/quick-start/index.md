@@ -15,9 +15,9 @@ description: Install @human-kit/ui and render your first accessible component in
 
 <InstallCommand pkg="@human-kit/ui" />
 
-Svelte 5 is a peer dependency. Install it in your project:
+Svelte 5.31 or a later 5.x version is a peer dependency. Install it in your project:
 
-<InstallCommand pkg="svelte@^5" />
+<InstallCommand pkg="svelte@^5.31" />
 
 The package is native ESM, and each component has a subpath export. Thus your bundler includes only the components that you import.
 

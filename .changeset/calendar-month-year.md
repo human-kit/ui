@@ -10,5 +10,5 @@ Let the user select a month and a year in `Calendar`, `DatePicker`, and `DateRan
 - A pick moves the visible month and the focused day. It never changes the value and never closes the picker.
 - `Escape` goes back to the day view. A second `Escape` closes the popover.
 - The calendar localizes the new labels in all six languages.
-- A year cell and a month cell have `data-hovered` and `data-pressed`. A key that stays down picks one time.
+- A year cell and a month cell have `data-hovered` and `data-pressed`. A key that stays down picks one time, also on a day.
 - In a year that `minValue` or `maxValue` cuts, the focus goes to the nearest month in the bounds.

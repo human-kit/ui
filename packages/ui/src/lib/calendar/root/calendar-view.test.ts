@@ -171,6 +171,21 @@ describe('Calendar view', () => {
 		await expect.poll(() => dayCell('2026-02-03').hasAttribute('data-range-start')).toBe(true);
 	});
 
+	it('keeps the start of a range through the views, with the pointer on an earlier day', async () => {
+		render(CalendarViewTest, {
+			selectionMode: 'range',
+			defaultValue: { start: '2026-05-03', end: '2026-05-06' }
+		});
+		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
+		await userEvent.click(dayCell('2026-05-12'));
+		await userEvent.hover(dayCell('2026-05-05'));
+		await expect.poll(() => dayCell('2026-05-05').hasAttribute('data-range-start')).toBe(true);
+		trigger().focus();
+		await userEvent.keyboard('{Enter}{Enter}{Enter}');
+		await expect.poll(() => dayCell('2026-05-12')?.hasAttribute('data-range-start')).toBe(true);
+		expect(dayCell('2026-05-05').hasAttribute('data-range-start')).toBe(false);
+	});
+
 	it('takes a range across the years with the view', async () => {
 		const onChange = vi.fn();
 		render(CalendarViewTest, {
