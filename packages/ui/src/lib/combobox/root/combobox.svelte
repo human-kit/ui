@@ -120,19 +120,19 @@
 	}: ComboBoxProps<T> = $props();
 
 	const keptValue = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
 		(next) => (valueProp = next)
 	);
 	const keptInputValue = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'inputValue',
 		() => inputValueProp,
 		(next) => (inputValueProp = next)
 	);
 	const keptOpen = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'open',
 		() => openProp,
 		(next) => (openProp = next)

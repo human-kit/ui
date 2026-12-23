@@ -49,7 +49,7 @@
 	}: DialogRootProps = $props();
 
 	const keptOpen = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'open',
 		() => openProp,
 		(next) => (openProp = next)

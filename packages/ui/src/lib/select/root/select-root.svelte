@@ -79,13 +79,13 @@
 	}: SelectRootProps<T> = $props();
 
 	const keptValue = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'value',
 		() => valueProp,
 		(next) => (valueProp = next)
 	);
 	const keptOpen = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'open',
 		() => openProp,
 		(next) => (openProp = next)

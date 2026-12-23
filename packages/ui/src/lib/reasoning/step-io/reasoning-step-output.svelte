@@ -17,7 +17,7 @@
 	}: ReasoningStepOutputProps = $props();
 
 	const keptOpen = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'open',
 		() => openProp,
 		(next) => (openProp = next)

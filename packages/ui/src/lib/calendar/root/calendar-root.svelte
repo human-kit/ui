@@ -103,7 +103,7 @@
 	}: CalendarRootTypedProps = $props();
 
 	const keptValue = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
 		(next) => (valueProp = next)

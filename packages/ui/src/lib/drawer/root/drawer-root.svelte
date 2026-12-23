@@ -103,13 +103,13 @@
 	}: DrawerRootProps = $props();
 
 	const keptOpen = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'open',
 		() => openProp,
 		(next) => (openProp = next)
 	);
 	const keptSnapPoint = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'snapPoint',
 		() => snapPointProp,
 		(next) => (snapPointProp = next)

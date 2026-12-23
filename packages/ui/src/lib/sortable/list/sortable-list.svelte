@@ -41,7 +41,7 @@
 	}: SortableListProps<T> = $props();
 
 	const keptItems = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'items',
 		() => itemsProp,
 		(next) => (itemsProp = next)

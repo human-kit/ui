@@ -70,7 +70,7 @@
 	}: AutocompleteProps & { element?: HTMLElement } = $props();
 
 	const keptInputValue = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'inputValue',
 		() => inputValueProp,
 		(next) => (inputValueProp = next)

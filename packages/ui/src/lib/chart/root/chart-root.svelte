@@ -58,13 +58,13 @@
 	}: ChartRootProps<T> = $props();
 
 	const keptFocused = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'focused',
 		() => focusedProp,
 		(next) => (focusedProp = next)
 	);
 	const keptSelected = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'selected',
 		() => selectedProp,
 		(next) => (selectedProp = next)

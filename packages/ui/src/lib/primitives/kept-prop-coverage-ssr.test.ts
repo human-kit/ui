@@ -25,7 +25,9 @@ describe('the bindable props, in all of the library', () => {
 			for (const [, prop, alias] of code.matchAll(/^\s*(\w+)(?:: (\w+))? = \$bindable/gm)) {
 				if (OUTPUTS.has(prop) || EXEMPT[`${file} ${prop}`]) continue;
 				count++;
-				const kept = new RegExp(`keptProp\\(\\s*\\(\\) => \\w+\\.valueOf\\(\\),\\s*'${prop}'`);
+				const kept = new RegExp(
+					`keptProp\\(\\s*\\(\\) => \\[(\\w+)\\.valueOf\\(\\), \\1\\],\\s*'${prop}'`
+				);
 				// A part that writes the binding itself never assigns the prop (see `writeBindable`).
 				const assigned = new RegExp(`(?<![\\w.])${alias ?? prop} = (?!\\$bindable)`).test(
 					code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')

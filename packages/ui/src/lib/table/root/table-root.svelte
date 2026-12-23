@@ -67,25 +67,25 @@
 	}: TableRootProps = $props();
 
 	const keptHiddenColumns = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'hiddenColumns',
 		() => hiddenColumnsProp,
 		(next) => (hiddenColumnsProp = next)
 	);
 	const keptSelectedKeys = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'selectedKeys',
 		() => selectedKeysProp,
 		(next) => (selectedKeysProp = next)
 	);
 	const keptSortDescriptor = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'sortDescriptor',
 		() => sortDescriptorProp,
 		(next) => (sortDescriptorProp = next)
 	);
 	const keptColumnWidths = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'columnWidths',
 		() => columnWidthsProp,
 		(next) => (columnWidthsProp = next)

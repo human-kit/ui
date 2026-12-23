@@ -49,13 +49,13 @@
 	}: TreeRootProps<T> = $props();
 
 	const keptExpandedKeys = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'expandedKeys',
 		() => expandedKeysProp,
 		(next) => (expandedKeysProp = next)
 	);
 	const keptSelectedKeys = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'selectedKeys',
 		() => selectedKeysProp,
 		(next) => (selectedKeysProp = next)

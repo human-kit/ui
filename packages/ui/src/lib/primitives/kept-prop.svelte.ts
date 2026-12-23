@@ -12,19 +12,25 @@ import { browser } from '../internal/environment.js';
 export type KeptProp<T> = { value: T };
 
 /**
- * @param props The props object of the component, not its rest proxy (`rest.valueOf()`).
+ * @param objects `[rest.valueOf(), rest]`. The compiler of Svelte writes the props object of the
+ * component for the first one, and the rest proxy, which hides the props that the component names,
+ * for the second one.
  * @param key The name of the prop.
  * @param get Reads the prop that the component destructured.
  * @param set Writes that prop.
  */
 export function keptProp<T>(
-	props: () => object,
+	objects: () => [props: object, rest: object],
 	key: string,
 	get: () => T,
 	set: (value: T) => unknown
 ): KeptProp<T> {
-	// The server makes one pass, and it remembers a derived from its first read.
-	const isDirect = !browser || untrack(() => !!Object.getOwnPropertyDescriptor(props(), key)?.set);
+	const [props, rest] = objects();
+	// The server makes one pass, and it remembers a derived from its first read. And if a version of
+	// Svelte gives the rest proxy for the two objects, the parent cannot be read apart: a component
+	// that forgets a write is better than one that ignores its parent.
+	const isDirect =
+		!browser || props === rest || untrack(() => !!Object.getOwnPropertyDescriptor(props, key)?.set);
 	if (isDirect) {
 		return {
 			get value() {
@@ -37,7 +43,7 @@ export function keptProp<T>(
 	}
 
 	// The first derived stops a change that gives the same value.
-	const given = $derived((props() as Record<string, T | undefined>)[key]);
+	const given = $derived((props as Record<string, T | undefined>)[key]);
 	let own = $derived(given === undefined ? untrack(get) : given);
 	return {
 		get value() {

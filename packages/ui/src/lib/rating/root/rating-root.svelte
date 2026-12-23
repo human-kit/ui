@@ -135,7 +135,7 @@
 	}: RatingRootProps = $props();
 
 	const keptValue = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'value',
 		() => valueProp,
 		(next) => (valueProp = next)

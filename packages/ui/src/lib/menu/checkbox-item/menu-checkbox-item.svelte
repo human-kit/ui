@@ -60,7 +60,7 @@
 	}: MenuCheckboxItemProps = $props();
 
 	const keptChecked = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'checked',
 		() => checkedProp,
 		(next) => (checkedProp = next)

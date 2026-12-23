@@ -51,7 +51,7 @@
 	}: KanbanRootProps<C> = $props();
 
 	const keptColumns = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'columns',
 		() => columnsProp,
 		(next) => (columnsProp = next)

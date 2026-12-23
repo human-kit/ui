@@ -77,13 +77,13 @@
 	}: TimePickerRootProps = $props();
 
 	const keptValue = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
 		(next) => (valueProp = next)
 	);
 	const keptOpen = keptProp(
-		() => rest.valueOf(),
+		() => [rest.valueOf(), rest],
 		'open',
 		() => openProp,
 		(next) => (openProp = next)

@@ -30,7 +30,7 @@
 	}: BreadcrumbsRootProps = $props();
 
 	const keptExpanded = keptProp(
-		() => restProps.valueOf(),
+		() => [restProps.valueOf(), restProps],
 		'expanded',
 		() => expandedProp,
 		(next) => (expandedProp = next)

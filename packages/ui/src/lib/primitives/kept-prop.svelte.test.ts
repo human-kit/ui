@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import KeptPropObjectsTest from './kept-prop-objects-test.svelte';
 import KeptPropParentTest from './kept-prop-parent-test.svelte';
 import KeptPropTest, { STATES, type StateName } from './kept-prop-test.svelte';
 
@@ -83,6 +84,50 @@ const read = () => ({
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+describe('the objects of `keptProp`', () => {
+	const value = () => page.getByRole('button').element().textContent;
+
+	// A detail of the compiler, not of its documentation. When a new version of Svelte fails here,
+	// `keptProp` needs another way to the props object: without it, a spread forgets the state.
+	it('are the props object and the rest proxy', async () => {
+		const objects: object[] = [];
+		render(KeptPropObjectsTest, { value: 'a', onObjects: (...all) => objects.push(...all) });
+		expect(objects[0]).not.toBe(objects[1]);
+		expect('value' in objects[0]).toBe(true);
+		expect('value' in objects[1]).toBe(false);
+	});
+
+	it.each(['a', undefined])('follow the parent with two rest proxies, from %s', async (first) => {
+		const { rerender } = render(KeptPropObjectsTest, { value: first, onlyRest: true });
+		await press('Write');
+		await expect.poll(value).toBe('written');
+		for (const next of ['b', 'c', 'b']) {
+			await rerender({ value: next });
+			await expect.poll(value).toBe(next);
+			await press('Write');
+			await expect.poll(value).toBe('written');
+		}
+	});
+
+	it('write the binding of the parent with two rest proxies', async () => {
+		let bound = $state('a');
+		render(KeptPropObjectsTest, {
+			onlyRest: true,
+			get value() {
+				return bound;
+			},
+			set value(next) {
+				bound = next;
+			}
+		});
+		await press('Write');
+		await expect.poll(value).toBe('written');
+		expect(bound).toBe('written');
+		bound = 'b';
+		await expect.poll(value).toBe('b');
+	});
+});
 
 it('follows a parent that writes its own state in the callback, each time', async () => {
 	render(KeptPropParentTest);
