@@ -19,10 +19,12 @@
 	const bankName = $derived(banks.find((item) => item.id === bank[0])?.name ?? 'none');
 
 	const itemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
+		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
 		'pointer-coarse:py-2.5 ' +
-		'data-highlighted:bg-neutral-900 data-highlighted:text-white dark:text-neutral-200 ' +
-		'dark:data-highlighted:bg-white dark:data-highlighted:text-neutral-900';
+		'data-highlighted:bg-neutral-100 ' +
+		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 	const contentClass =
 		'min-w-44 border border-neutral-200 bg-white p-1 shadow-md ' +
 		'dark:border-neutral-800 dark:bg-neutral-900';
@@ -31,7 +33,7 @@
 <div class="flex flex-col items-start gap-3">
 	<Menu.Root>
 		<Menu.Trigger
-			class="inline-flex h-8 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:focus-visible:outline-white"
+			class="inline-flex h-8 pointer-coarse:h-10 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-700 data-pressed:bg-neutral-600 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-pressed:bg-neutral-300 dark:focus-visible:outline-white"
 		>
 			Account
 		</Menu.Trigger>
@@ -51,7 +53,7 @@
 						<Autocomplete.Input
 							placeholder="Search banks..."
 							aria-label="Search banks"
-							class="h-9 w-full border-b border-neutral-200 bg-transparent px-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:border-neutral-800 dark:text-white dark:placeholder:text-neutral-500"
+							class="h-9 w-full border-b border-neutral-200 bg-transparent px-2 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:border-neutral-800 dark:text-white dark:placeholder:text-neutral-400"
 						/>
 						<Autocomplete.List
 							aria-label="Banks"
@@ -65,10 +67,10 @@
 								<Autocomplete.Item
 									id={item.id}
 									textValue={item.name}
-									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-700 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-200 dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800"
+									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 dark:text-white dark:data-[focused=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
 								>
 									{item.name}
-									<Autocomplete.ItemIndicator class="text-current" />
+									<Autocomplete.ItemIndicator />
 								</Autocomplete.Item>
 							{/each}
 							<Autocomplete.Empty

@@ -389,7 +389,7 @@
 		sayPosition('drop', itemId, label, destination, reason);
 		commitMove(itemId, from, destination, reason);
 		onDragEnd?.({ itemId, from, to: destination, reason, outcome: 'drop', dropRect: null });
-		void playMotions(before);
+		void playMotions(before, null, itemId);
 		// A menu keeps the modality of the click or of the key that chose the target.
 		const modality =
 			reason === 'pointer' ? 'pointer' : reason === 'menu' ? getInteractionModality() : 'keyboard';
@@ -440,10 +440,14 @@
 		return shown;
 	}
 
-	/** Slides the items from the places that `before` has to the places where they are now. */
+	/**
+	 * Slides the items from the places that `before` has to the places where they are now. The item
+	 * `lifted` slides over the others.
+	 */
 	async function playMotions(
 		before: Map<SortableKey, Shown> | null,
-		placeholder: HTMLElement | null = null
+		placeholder: HTMLElement | null = null,
+		lifted: SortableKey | null = null
 	) {
 		if (!before) return;
 		await tick();
@@ -451,7 +455,7 @@
 		const now = readShown();
 		if (!now) return;
 		let count = 0;
-		const moves: Array<{ element: HTMLElement; dx: number; dy: number }> = [];
+		const moves: Array<{ element: HTMLElement; dx: number; dy: number; over: boolean }> = [];
 		for (const [itemId, to] of now) {
 			const from = before.get(itemId);
 			if (!from) continue;
@@ -459,12 +463,13 @@
 			if (placeholder?.contains(to.element) && to.element !== placeholder) continue;
 			const dx = from.rect.left - to.rect.left;
 			const dy = from.rect.top - to.rect.top;
-			if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) moves.push({ element: to.element, dx, dy });
+			if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)
+				moves.push({ element: to.element, dx, dy, over: itemId === lifted });
 		}
 		// An item inside another item, as a card in a column, moves with its ancestor: it slides only
 		// the difference.
 		const byElement = new Map(moves.map((move) => [move.element, move]));
-		for (const { element, dx, dy } of moves) {
+		for (const { element, dx, dy, over } of moves) {
 			if (count >= MAX_MOTIONS) break;
 			let parent = element.parentElement;
 			while (parent && !byElement.has(parent)) parent = parent.parentElement;
@@ -473,8 +478,12 @@
 			const y = dy - (outer?.dy ?? 0);
 			if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
 			count++;
+			const z = over ? { zIndex: '1' } : {};
 			const motion = element.animate(
-				[{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }],
+				[
+					{ transform: `translate(${x}px, ${y}px)`, ...z },
+					{ transform: 'none', ...z }
+				],
 				{
 					duration: options.duration ?? 200,
 					easing: options.easing ?? 'cubic-bezier(0.23, 1, 0.32, 1)'
@@ -535,7 +544,7 @@
 		// A keyboard drag keeps the focus on the item. A pointer drag gives the item the focus
 		// without a ring, thus the keyboard goes on from the item.
 		if (to || wasPointer) requestFocus(current.itemId, wasPointer ? 'pointer' : 'keyboard');
-		void playMotions(before, shown !== node ? (node ?? null) : null);
+		void playMotions(before, shown !== node ? (node ?? null) : null, current.itemId);
 	}
 
 	function begin(located: Located, reason: SortableMoveReason, event?: Event) {

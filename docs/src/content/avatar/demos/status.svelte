@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Avatar, type AvatarStatus } from '@human-kit/ui';
+	import { Button, Avatar, type AvatarStatus } from '@human-kit/ui';
 
 	const portrait =
 		'data:image/svg+xml;utf8,' +
@@ -11,7 +11,7 @@
 	let src = $state<string | null>(portrait);
 
 	const buttonClass =
-		'border border-neutral-300 px-3 py-1 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
+		'border border-neutral-300 px-3 py-1 transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 dark:border-neutral-700 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700';
 </script>
 
 <div class="flex flex-wrap items-center gap-4 text-sm text-neutral-900 dark:text-white">
@@ -25,8 +25,8 @@
 		</Avatar.Fallback>
 	</Avatar.Root>
 	<span class="w-28 tabular-nums">status: {status}</span>
-	<button type="button" class={buttonClass} onclick={() => (src = portrait)}>Good source</button>
-	<button type="button" class={buttonClass} onclick={() => (src = '/no-such-portrait.jpg')}>
+	<Button.Root class={buttonClass} onclick={() => (src = portrait)}>Good source</Button.Root>
+	<Button.Root class={buttonClass} onclick={() => (src = '/no-such-portrait.jpg')}>
 		Bad source
-	</button>
+	</Button.Root>
 </div>

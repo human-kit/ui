@@ -4,17 +4,18 @@
 	let lastAction = $state('—');
 
 	const itemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
+		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
 		'pointer-coarse:py-2.5 ' +
-		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
-		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
-		'dark:data-highlighted:text-neutral-900';
+		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
+		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 </script>
 
 <div class="flex flex-col items-center gap-3">
 	<Menu.Root>
 		<Menu.ContextTrigger
-			class="flex h-40 w-full max-w-sm items-center justify-center border border-dashed border-neutral-300 px-6 text-center text-sm text-neutral-500 outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-[state=open]:border-neutral-900 dark:border-neutral-700 dark:text-neutral-400 dark:focus-visible:outline-white dark:data-[state=open]:border-white"
+			class="flex h-40 w-full max-w-sm items-center justify-center border border-dashed border-neutral-300 px-6 text-center text-sm text-neutral-500 outline-none select-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-[state=open]:border-neutral-900 dark:border-neutral-700 dark:text-neutral-400 dark:focus-visible:outline-white dark:data-[state=open]:border-white"
 		>
 			Right click, long press, or press Shift+F10
 		</Menu.ContextTrigger>
