@@ -129,7 +129,7 @@
 {:else if state === 'Stepper'}
 	<Stepper.Root linear={false} {...more}>
 		{#snippet children({ value })}
-			<div role="status" aria-valuetext={String(value)}></div>
+			<div role="progressbar" aria-valuetext={String(value)}></div>
 			<Stepper.List aria-label="Names">
 				{#each names as name (name)}
 					<Stepper.Item value={name}><Stepper.Trigger>{name}</Stepper.Trigger></Stepper.Item>
@@ -141,7 +141,7 @@
 {:else if state === 'StepperCompleted'}
 	<Stepper.Root linear={false} {...more}>
 		{#snippet children({ progress })}
-			<div role="status" aria-valuetext={String(progress)}></div>
+			<div role="progressbar" aria-valuetext={String(progress)}></div>
 			<Stepper.List aria-label="Names">
 				{#each names as name (name)}
 					<Stepper.Item value={name}><Stepper.Trigger>{name}</Stepper.Trigger></Stepper.Item>
