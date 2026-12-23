@@ -19,6 +19,7 @@
 	{data}
 	x="month"
 	y="sales"
+	xLabel="Month"
 	yLabel="Sales"
 	xScale={{ type: scaleBand }}
 	yFormat={{ maximumFractionDigits: 0 }}
