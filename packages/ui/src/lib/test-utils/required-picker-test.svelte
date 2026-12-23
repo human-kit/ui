@@ -23,7 +23,7 @@
 
 	let refused = $state(0);
 	let submitted = $state<string[]>([]);
-	const state = $derived({ required, disabled, readonly });
+	const shared = $derived({ required, disabled, readonly });
 	const name = (value: string) => (named ? value : undefined);
 </script>
 
@@ -37,19 +37,19 @@
 >
 	<div data-testid="control">
 		{#if kind === 'date'}
-			<DatePicker.Root {...state} defaultValue={filled ? '2026-03-14' : undefined}>
+			<DatePicker.Root {...shared} defaultValue={filled ? '2026-03-14' : undefined}>
 				<DatePicker.Input name={name('field')} aria-label="Date" />
 			</DatePicker.Root>
 		{:else if kind === 'date-range'}
 			<DateRangePicker.Root
-				{...state}
+				{...shared}
 				defaultValue={filled ? { start: '2026-03-14', end: '2026-03-16' } : undefined}
 			>
 				<DateRangePicker.Input part="start" name={name('start')} aria-label="Start" />
 				<DateRangePicker.Input part="end" name={name('end')} aria-label="End" />
 			</DateRangePicker.Root>
 		{:else}
-			<TimePicker.Root {...state} hourCycle={24} defaultValue={filled ? '10:30' : undefined}>
+			<TimePicker.Root {...shared} hourCycle={24} defaultValue={filled ? '10:30' : undefined}>
 				<TimePicker.Input name={name('field')} aria-label="Time" />
 			</TimePicker.Root>
 		{/if}
