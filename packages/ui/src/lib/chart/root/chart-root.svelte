@@ -21,6 +21,7 @@
 		type ChartTick,
 		type ChartValue
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
@@ -37,8 +38,8 @@
 		height = 300,
 		margin: marginProp,
 
-		focused = $bindable(null),
-		selected = $bindable(null),
+		focused: focusedProp = $bindable(null),
+		selected: selectedProp = $bindable(null),
 		onSelect,
 		locale,
 		xFormat,
@@ -55,6 +56,19 @@
 		context = $bindable(),
 		...restProps
 	}: ChartRootProps<T> = $props();
+
+	const keptFocused = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'focused',
+		() => focusedProp,
+		(next) => (focusedProp = next)
+	);
+	const keptSelected = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'selected',
+		() => selectedProp,
+		(next) => (selectedProp = next)
+	);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 
@@ -340,7 +354,11 @@
 	 * and a proxy is not equal to its row.
 	 */
 	function isSelected(point: ChartPoint) {
-		return !!selected && selected.key === point.key && selected.series === point.series;
+		return (
+			!!keptSelected.value &&
+			keptSelected.value.key === point.key &&
+			keptSelected.value.series === point.series
+		);
 	}
 
 	function targetId(event: Event) {
@@ -377,7 +395,7 @@
 	function select(id: string) {
 		const point = pointAt(id) as ChartPoint<T> | null;
 		if (!point) return;
-		selected = isSelected(point) ? null : point;
+		keptSelected.value = isSelected(point) ? null : point;
 		onSelect?.(point);
 	}
 
@@ -402,7 +420,7 @@
 		activeId = element.id;
 		if (hadFocus) {
 			focusedId = element.id;
-			focused = pointAt(element.id) as ChartPoint<T> | null;
+			keptFocused.value = pointAt(element.id) as ChartPoint<T> | null;
 			(element as HTMLElement).focus();
 		}
 	});
@@ -455,7 +473,7 @@
 			activeId = id;
 			focusedId = id;
 			focusVisible = isFocusVisible(event.target as Element);
-			focused = pointAt(id) as ChartPoint<T> | null;
+			keptFocused.value = pointAt(id) as ChartPoint<T> | null;
 		},
 		onfocusout(event) {
 			// A move to another point keeps the state, and focusin changes it. A move to another
@@ -463,7 +481,7 @@
 			if (positions.has((event.relatedTarget as Element | null)?.id ?? '')) return;
 			focusedId = null;
 			focusVisible = false;
-			focused = null;
+			keptFocused.value = null;
 		},
 		onclick(event) {
 			const id = targetId(event) ?? nearest(event.clientX, event.clientY);
@@ -675,7 +693,7 @@
 			return focusVisible ? focusedId : null;
 		},
 		get selected() {
-			return selected ?? none;
+			return keptSelected.value ?? none;
 		},
 		label: (mark, point) => pointLabel(point, marks.get(mark))
 	});
