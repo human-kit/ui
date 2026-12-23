@@ -31,6 +31,11 @@
 		maxValue?: TimePickerTimeValue;
 		hourCycle?: TimePickerHourCycle;
 		granularity?: TimePickerGranularity;
+		/**
+		 * The time that the wheels show while there is no value. It is never the value: the first
+		 * change of a wheel takes the other units from it. It must be on the steps of the wheels.
+		 */
+		placeholderValue?: string;
 		hourStep?: number;
 		minuteStep?: number;
 		secondStep?: number;
@@ -71,6 +76,7 @@
 		maxValue,
 		hourCycle,
 		granularity = 'minute',
+		placeholderValue,
 		hourStep = 1,
 		minuteStep = 1,
 		secondStep = 1,
@@ -142,6 +148,7 @@
 		maxValue: () => maxValue,
 		hourCycle: () => hourCycle,
 		granularity: () => granularity,
+		placeholderValue: () => placeholderValue,
 		hourStep: () => hourStep,
 		minuteStep: () => minuteStep,
 		secondStep: () => secondStep,

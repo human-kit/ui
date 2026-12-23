@@ -7,10 +7,12 @@
 		title: string;
 		/** The button that gets the focus when the sheet closes. */
 		trigger: HTMLElement | null;
+		/** Called before the sheet closes with the Done button. */
+		onDone?: () => void;
 		children: Snippet;
 	};
 
-	let { open = $bindable(false), title, trigger, children }: Props = $props();
+	let { open = $bindable(false), title, trigger, onDone, children }: Props = $props();
 </script>
 
 <Drawer.Root bind:open triggerRef={trigger}>
@@ -33,6 +35,7 @@
 					{title}
 				</Drawer.Title>
 				<Drawer.Close
+					onclick={onDone}
 					class="inline-flex h-11 min-w-11 items-center justify-center px-3 text-base font-medium text-neutral-900 outline-none transition-colors duration-100 data-pressed:bg-neutral-100 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 dark:text-white dark:data-pressed:bg-neutral-800 dark:focus-visible:outline-white"
 				>
 					Done

@@ -117,6 +117,15 @@
 		return options.findIndex((option) => option.value === selectedValue);
 	});
 
+	// The place of the wheel while its segment is empty. -1: no placeholder, or there is a value.
+	const placeholderIndex = $derived.by(() => {
+		if (selectedValue !== null) return -1;
+		const placeholder = clock.getPlaceholderWheelValue(type);
+		return placeholder === null
+			? -1
+			: options.findIndex((option) => option.value === placeholder && !option.disabled);
+	});
+
 	const selectedOption = $derived.by(() => {
 		if (selectedIndex < 0) return null;
 		return options[selectedIndex] ?? null;
@@ -229,6 +238,9 @@
 
 		lastCenteredIndex = nextIndex;
 
+		// A wheel that rests on the placeholder did not change, so there is still no value.
+		if (nextIndex === placeholderIndex) return nextIndex;
+
 		if (selectedValue !== option.value) {
 			clock.selectWheelValue(type, option.value);
 		}
@@ -243,9 +255,9 @@
 		const nextIndex =
 			selectedIndex >= 0
 				? selectedIndex
-				: enabledOptionIndexes[0] !== undefined
-					? enabledOptionIndexes[0]
-					: 0;
+				: placeholderIndex >= 0
+					? placeholderIndex
+					: (enabledOptionIndexes[0] ?? 0);
 
 		if (nextIndex < 0) return;
 		lastCenteredIndex = nextIndex;
@@ -450,10 +462,11 @@
 
 	$effect(() => {
 		if (!clock.open || !wheelApi) return;
-		if (selectedIndex < 0) return;
-		if (selectedIndex === lastCenteredIndex) return;
-		lastCenteredIndex = selectedIndex;
-		wheelApi.scrollToIndex(selectedIndex, 'instant');
+		const index = selectedIndex >= 0 ? selectedIndex : placeholderIndex;
+		if (index < 0) return;
+		if (index === lastCenteredIndex) return;
+		lastCenteredIndex = index;
+		wheelApi.scrollToIndex(index, 'instant');
 	});
 
 	$effect(() => {

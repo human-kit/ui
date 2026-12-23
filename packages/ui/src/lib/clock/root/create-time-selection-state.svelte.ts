@@ -39,6 +39,8 @@ export type TimeSelectionStateOptions = {
 	hourCycle: () => TimePickerHourCycle | undefined;
 	/** Reactive getter for the `granularity` prop. */
 	granularity: () => TimePickerGranularity;
+	/** Reactive getter for the `placeholderValue` prop. Only the wheel reads it. */
+	placeholderValue: () => TimePickerTimeValue | undefined;
 	/** Reactive getter for the `hourStep` prop. */
 	hourStep: () => number;
 	/** Reactive getter for the `minuteStep` prop. */

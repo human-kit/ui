@@ -12,6 +12,9 @@
 	const phone = new MediaQuery(
 		'(pointer: coarse) and (max-width: 40rem), (pointer: coarse) and (max-height: 30rem)'
 	);
+	// The wheels of the sheet show this time while there is no value. Only Done, or a change of a
+	// wheel, makes a value of it.
+	const start = '12:00';
 	let open = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 </script>
@@ -41,14 +44,10 @@
 
 <div class="w-full max-w-xs">
 	<LocaleProvider locale="es-AR">
-		<!-- The wheels of the sheet always show a time, so an empty picker starts at noon there: Done keeps
-     what the user sees. -->
 		<TimePicker.Root
 			bind:open
 			openOnTouch
-			onOpenChange={(next) => {
-				if (next && phone.current) value ??= '12:00';
-			}}
+			placeholderValue={phone.current ? start : undefined}
 			bind:value
 			class="group space-y-2"
 		>
@@ -74,7 +73,7 @@
 				</TimePicker.Trigger>
 			</div>
 			{#if phone.current}
-				<PickerSheet bind:open {trigger} title="Time">
+				<PickerSheet bind:open {trigger} title="Time" onDone={() => (value ??= start)}>
 					<TimePicker.Popover positioning={false} role="group">{@render panel()}</TimePicker.Popover
 					>
 				</PickerSheet>

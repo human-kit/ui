@@ -69,6 +69,13 @@
 					"description": "The smallest unit that the user can edit: 'hour', 'minute', or 'second'. With 'hour', the value is HH:00."
 				},
 				{
+					"name": "placeholderValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The time that the wheels show while there is no value. It is never the value: the first\nchange of a wheel takes the other units from it. It must be on the steps of the wheels."
+				},
+				{
 					"name": "hourStep",
 					"type": "number",
 					"required": false,

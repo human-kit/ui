@@ -85,7 +85,7 @@ Set `openOnTouch` on the root. A press of a finger on the input then opens the s
 
 The panel is closed when the page loads, so the page does not move when the browser finds the size of the screen. Give the `element` of the trigger to the `triggerRef` of the drawer. The focus then goes back to the trigger when the sheet closes.
 
-The wheels always show a time, also while the value is `null`. In a sheet, give an empty picker a first value in `onOpenChange`. Then the `Done` button keeps the time that the user sees. A drag on a wheel turns the wheel, and it never moves the sheet.
+The wheels always show a time, also while the value is `null`. Use `placeholderValue` to select that time. It is not the value: a sheet that closes with no change leaves the picker empty. The first change of a wheel takes the other units from it. In your `Done` button, set the value to the same time if it is `null`, because the user sees that time. A drag on a wheel turns the wheel, and it never moves the sheet.
 
 ## Minimum and maximum
 

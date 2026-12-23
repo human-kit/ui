@@ -1,14 +1,24 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import DatePicker from '../datepicker/index.js';
 	import DateRangePicker from '../daterangepicker/index.js';
 	import Drawer from '../drawer/index.js';
 	import TimePicker from '../timepicker/index.js';
 
-	let { kind }: { kind: 'date' | 'range' | 'time' } = $props();
+	type Props = {
+		kind: 'date' | 'range' | 'time';
+		/** The time picker starts empty, and its wheels start at this time. */
+		placeholderValue?: string;
+		minValue?: string;
+		onTimeChange?: (value: string | null) => void;
+		initialRange?: { start: string; end: string } | null;
+	};
+	let { kind, placeholderValue, minValue, onTimeChange, initialRange = null }: Props = $props();
 	let open = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 	let value = $state<string | null>('2026-06-15');
-	let range = $state<{ start: string; end: string } | null>(null);
+	let time = $state(untrack(() => (placeholderValue ? null : '09:30')));
+	let range = $state(untrack(() => initialRange));
 </script>
 
 {#snippet datePanel()}
@@ -33,7 +43,9 @@
 {/snippet}
 
 {#snippet timePanel()}
-	<TimePicker.Popover positioning={false} role="group"><TimePicker.Clock /></TimePicker.Popover>
+	<TimePicker.Popover positioning={false} role="group"
+		><TimePicker.Clock class="wheels" /></TimePicker.Popover
+	>
 {/snippet}
 
 {#snippet sheet(content: import('svelte').Snippet)}
@@ -65,9 +77,28 @@
 	</DateRangePicker.Root>
 	<output>{range ? `${range.start}/${range.end}` : 'null'}</output>
 {:else}
-	<TimePicker.Root bind:open defaultValue="09:30" openOnTouch>
-		<TimePicker.Input aria-label="Time" />
-		<TimePicker.Trigger bind:element={trigger}>Open</TimePicker.Trigger>
-		{@render sheet(timePanel)}
-	</TimePicker.Root>
+	<form>
+		<TimePicker.Root
+			bind:open
+			bind:value={time}
+			{placeholderValue}
+			{minValue}
+			onChange={onTimeChange}
+			openOnTouch
+		>
+			<TimePicker.Input aria-label="Time" name="time" />
+			<TimePicker.Trigger bind:element={trigger}>Open</TimePicker.Trigger>
+			{@render sheet(timePanel)}
+		</TimePicker.Root>
+	</form>
+	<output>{time ?? 'null'}</output>
 {/if}
+
+<style>
+	:global(.wheels [role='spinbutton']) {
+		height: 120px;
+	}
+	:global(.wheels [data-wheel-item]) {
+		height: 40px;
+	}
+</style>

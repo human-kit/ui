@@ -159,3 +159,108 @@ it('keeps the sheet open when a finger drags a wheel past its first item', async
 	await new Promise((resolve) => setTimeout(resolve, 500));
 	expect(dialog()).not.toBeNull();
 });
+
+it.each([null, { start: '2026-06-03', end: '2026-06-05' }])(
+	'keeps the value before it when the range has only its start: %o',
+	async (initialRange) => {
+		render(PickerInSheetTest, { kind: 'range', initialRange });
+		const before = document.querySelector('output')!.textContent;
+		const field = segments().map((segment) => segment.textContent);
+		const open = async () => {
+			press(segments()[0], finger);
+			await expect.poll(() => !!dialog()?.contains(document.activeElement)).toBe(true);
+		};
+		const state = () => document.querySelector('[data-testid="state"]')!.textContent;
+		const done = () =>
+			[...document.querySelectorAll('button')].find((button) => button.textContent === 'Done')!;
+		await open();
+		const atOpen = state();
+		press(
+			document.querySelectorAll<HTMLElement>('[role="button"][data-date]:not([data-disabled])')[9],
+			finger
+		);
+		await expect.poll(state).toMatch(/true$/);
+		press(done(), finger);
+		await expect.poll(dialog).toBeNull();
+		expect(document.querySelector('output')!.textContent).toBe(before);
+		expect(segments().map((segment) => segment.textContent)).toEqual(field);
+		// The half range is gone: the sheet starts again from the value.
+		await open();
+		expect(state()).toBe(atOpen);
+	}
+);
+
+describe('an empty time picker with a placeholder time', () => {
+	const output = () => document.querySelector('output')!.textContent;
+	const field = () =>
+		segments()
+			.filter((segment) => !segment.closest('[role="dialog"]'))
+			.map((segment) => segment.textContent!.trim());
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 400));
+	/** The item in the middle of each wheel. */
+	const shown = () =>
+		[...dialog()!.querySelectorAll<HTMLElement>('[role="spinbutton"]')].map((wheel) => {
+			const middle = wheel.getBoundingClientRect().top + wheel.clientHeight / 2;
+			return [...wheel.querySelectorAll<HTMLElement>('[data-wheel-item]')].find((item) => {
+				const box = item.getBoundingClientRect();
+				return box.top <= middle && box.bottom > middle;
+			})?.dataset.value;
+		});
+	const open = async (props: { minValue?: string; onTimeChange?: () => void } = {}) => {
+		render(PickerInSheetTest, { kind: 'time', placeholderValue: '12:00', ...props });
+		press(segments()[0], finger);
+		await expect.poll(() => !!dialog()?.contains(document.activeElement)).toBe(true);
+		await settle();
+	};
+
+	it.each(['Escape', 'overlay', 'Done'])(
+		'has no value after a close with no change: %s',
+		async (how) => {
+			const onTimeChange = vi.fn();
+			await open({ onTimeChange });
+			const empty = field();
+			expect(shown().slice(0, 2)).toEqual(['12', '0']);
+			if (how === 'Escape') await userEvent.keyboard('{Escape}');
+			else if (how === 'Done')
+				press(
+					[...document.querySelectorAll('button')].find((b) => b.textContent === 'Done')!,
+					finger
+				);
+			else press(document.querySelector<HTMLElement>('[data-testid="overlay"]')!, finger);
+			await expect.poll(dialog).toBeNull();
+			await settle();
+			expect(output()).toBe('null');
+			expect(field()).toEqual(empty);
+			expect(onTimeChange).not.toHaveBeenCalled();
+		}
+	);
+
+	it('takes the rest of the time from the placeholder at the first change', async () => {
+		await open();
+		dialog()!.querySelector<HTMLElement>('[role="spinbutton"]')!.focus();
+		await userEvent.keyboard('{ArrowUp}');
+		await settle();
+		const hour = document.querySelector('[role="dialog"] [role="spinbutton"]')!;
+		expect(output()).toMatch(/^\d\d:00$/);
+		expect(output()).not.toBe('12:00');
+		expect(hour.getAttribute('aria-valuenow')).not.toBeNull();
+	});
+
+	it('goes back to the placeholder and to no value after a form reset', async () => {
+		await open();
+		dialog()!.querySelector<HTMLElement>('[role="spinbutton"]')!.focus();
+		await userEvent.keyboard('{ArrowUp}');
+		await settle();
+		expect(output()).not.toBe('null');
+		document.querySelector('form')!.reset();
+		await settle();
+		expect(output()).toBe('null');
+		expect(shown().slice(0, 2)).toEqual(['12', '0']);
+	});
+
+	it('starts at the limit when the placeholder is out of the limits', async () => {
+		await open({ minValue: '14:30' });
+		expect(shown()[1]).toBe('30');
+		expect(output()).toBe('null');
+	});
+});

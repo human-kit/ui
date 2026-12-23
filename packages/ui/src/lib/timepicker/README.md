@@ -54,6 +54,7 @@
 - `maxValue?: string`
 - `hourCycle?: 12 | 24`
 - `granularity?: 'hour' | 'minute' | 'second'`
+- `placeholderValue?: string`: the time that the wheels show while there is no value. It is never the value. The first change of a wheel takes the other units from it. Outside the limits, the nearest limit replaces it. It must be on the steps of the wheels.
 - `hourStep?: number`
 - `minuteStep?: number`
 - `secondStep?: number`

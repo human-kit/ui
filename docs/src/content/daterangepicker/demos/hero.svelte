@@ -47,7 +47,7 @@
 						>
 							<div class="text-xs text-neutral-500 dark:text-neutral-400">{end.label}</div>
 							<div class="text-base text-neutral-900 tabular-nums dark:text-white">
-								{end.date ? shortDate(end.date) : '–'}
+								{end.date ? shortDate(end.date) : end.active ? 'Select a date' : '–'}
 							</div>
 						</div>
 					{/each}
