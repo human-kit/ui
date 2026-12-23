@@ -29,7 +29,8 @@
 	--border: var(--color-neutral-300);
 	--border-subtle: var(--color-neutral-200);
 	--foreground: oklch(0.145 0 0);
-	--muted-foreground: var(--color-neutral-500);
+	/* A little darker than neutral-500: that grey is 4.46:1 on the muted surfaces, under the 4.5:1 minimum. */
+	--muted-foreground: oklch(0.52 0 0);
 	--subtle-foreground: var(--color-neutral-700);
 	/* Ink and paper do all the work: a link is ink with a line under it. */
 	--link: var(--foreground);
@@ -364,15 +365,17 @@
 }
 
 /* Shiki dual-theme: light vars by default, dark vars under .dark */
+/* The token colours of the theme are a little too light for the 4.5:1 minimum (the keyword red is 4.3:1,
+   and the dark comment grey is 3.7:1), so the text mixes them toward the ink. The mix keeps the hue. */
 .shiki,
 .shiki span {
-	color: var(--shiki-light);
+	color: color-mix(in oklab, var(--shiki-light), black 20%);
 	background-color: var(--shiki-light-bg);
 }
 
 .dark .shiki,
 .dark .shiki span {
-	color: var(--shiki-dark);
+	color: color-mix(in oklab, var(--shiki-dark), white 20%);
 	background-color: var(--shiki-dark-bg);
 }
 
