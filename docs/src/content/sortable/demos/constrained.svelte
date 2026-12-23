@@ -89,14 +89,14 @@
 					class="{itemClass} {motion}"
 				>
 					{entry.name}
-					<span class="text-xs text-neutral-500">{entry.type}</span>
+					<span class="text-xs text-neutral-500 dark:text-neutral-400">{entry.type}</span>
 				</Sortable.Item>
 			{/each}
 		</Sortable.List>
 	</div>
 	<div class="flex flex-col gap-2">
 		<p class="text-sm font-medium text-neutral-900 dark:text-white">
-			Fruit bowl <span class="text-neutral-500">({bowl.length}/3)</span>
+			Fruit bowl <span class="text-neutral-500 dark:text-neutral-400">({bowl.length}/3)</span>
 		</p>
 		<Sortable.List
 			id="bowl"
@@ -123,7 +123,7 @@
 		{#snippet children({ itemId })}
 			{@const entry = [...pantry, ...bowl].find((candidate) => candidate.id === itemId)}
 			{entry?.name}
-			<span class="text-xs text-neutral-500">{entry?.type}</span>
+			<span class="text-xs text-neutral-500 dark:text-neutral-400">{entry?.type}</span>
 		{/snippet}
 	</Sortable.Overlay>
 </Sortable.Root>
