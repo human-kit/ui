@@ -295,11 +295,18 @@ The composer is headless. Give the empty paragraph its placeholder with CSS:
 ```css
 [data-composer-content] p[data-placeholder]:first-child::before {
 	content: attr(data-placeholder);
-	float: left;
-	height: 0;
+	float: inline-start;
+	width: 100%;
+	height: 1lh;
+	margin-bottom: -1lh;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	pointer-events: none;
 }
 ```
+
+The text stays on one line, as in a native field, and a long one ends with an ellipsis. Without these rules, its second line goes past the border of the editor on a phone.
 
 ### Long messages
 
