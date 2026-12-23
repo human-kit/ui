@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import AutocompleteTest from '../autocomplete/root/autocomplete-test.svelte';
@@ -232,5 +232,35 @@ describe('the hover of a row and the keyboard', () => {
 		await expect.poll(() => menu.scrollTop).toBeGreaterThan(0);
 		await wait(250);
 		expect(current()).toEqual([items().length - 1]);
+	});
+
+	describe('on a page where the pointer has sent no event', () => {
+		const event = (type: string, clientX: number) =>
+			new PointerEvent(type, { clientX, clientY: 10, bubbles: true });
+		let page = 0;
+		/** A new instance of the module, as at the load of a page. */
+		const load = async (): Promise<typeof import('./pointer-hover.js')> =>
+			import(/* @vite-ignore */ `./pointer-hover.ts?page=${++page}`);
+
+		it('gives no hover to the first row under the pointer after a key press', async () => {
+			const { enterHoverRow } = await load();
+			const start = vi.fn();
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+			expect(enterHoverRow(event('pointerover', 10), { key: 1, start, stop() {} })).toBe(false);
+			// The browser sends a move at the same position after the enter events.
+			window.dispatchEvent(event('pointermove', 10));
+			expect(start).not.toHaveBeenCalled();
+
+			window.dispatchEvent(event('pointermove', 11));
+			expect(start).toHaveBeenCalledOnce();
+		});
+
+		it('gives the hover to the first row when no key came before', async () => {
+			const { enterHoverRow, holdHover } = await load();
+			// A list that is on the page from the start.
+			holdHover();
+			expect(enterHoverRow(event('pointerover', 10), { key: 1, start() {}, stop() {} })).toBe(true);
+		});
 	});
 });
