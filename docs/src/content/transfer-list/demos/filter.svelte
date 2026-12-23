@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { TransferList } from '@human-kit/ui';
+	import { SearchField, TransferList } from '@human-kit/ui';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -20,11 +20,10 @@
 	];
 
 	let value = $state<(string | number)[]>([]);
-	let availableQuery = $state('');
-	let selectedQuery = $state('');
+	const query = $state({ available: '', selected: '' });
 
-	const matches = (query: string) => (person: Person) =>
-		query === '' || person.name.toLowerCase().includes(query.trim().toLowerCase());
+	const matches = (text: string) => (person: Person) =>
+		person.name.toLowerCase().includes(text.trim().toLowerCase());
 
 	const listClass =
 		'flex h-44 flex-col gap-0.5 overflow-y-auto border border-neutral-200 p-1 outline-none ' +
@@ -39,12 +38,6 @@
 		'dark:text-white dark:data-hovered:bg-neutral-800 dark:data-focus-visible:bg-neutral-800 ' +
 		'dark:data-focus-visible:outline-white';
 
-	const inputClass =
-		'mb-2 h-8 w-full border border-neutral-300 px-2 text-sm outline-none placeholder:text-neutral-500 ' +
-		'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
-		'focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 ' +
-		'dark:text-neutral-200 dark:placeholder:text-neutral-400 dark:focus-visible:outline-white pointer-coarse:h-10';
-
 	const buttonClass =
 		'inline-flex size-8 items-center justify-center border border-neutral-200 text-sm ' +
 		'text-neutral-700 transition-colors hover:bg-neutral-100 aria-disabled:cursor-not-allowed ' +
@@ -54,24 +47,33 @@
 		'dark:focus-visible:outline-white pointer-coarse:size-10';
 </script>
 
+{#snippet search(side: 'available' | 'selected')}
+	<SearchField.Root
+		bind:value={query[side]}
+		class="mb-2 flex h-8 pointer-coarse:h-10 items-center border border-neutral-300 pl-2 transition-colors duration-100 data-focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:data-focus-within:border-white"
+	>
+		<SearchField.Input
+			aria-label="Filter {side} people"
+			placeholder="Filter…"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+			class="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
+		/>
+		<SearchField.Clear
+			class="touch-target flex size-7 shrink-0 items-center justify-center text-neutral-500 data-empty:invisible data-hovered:text-neutral-900 dark:data-hovered:text-white"
+		/>
+	</SearchField.Root>
+{/snippet}
+
 <TransferList.Root
 	items={people}
 	bind:value
 	class="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-4"
 >
 	<div>
-		<input
-			class={inputClass}
-			type="search"
-			enterkeyhint="search"
-			autocomplete="off"
-			autocapitalize="off"
-			spellcheck="false"
-			placeholder="Filter…"
-			aria-label="Filter available people"
-			bind:value={availableQuery}
-		/>
-		<TransferList.Source label="Available" filter={matches(availableQuery)} class={listClass}>
+		{@render search('available')}
+		<TransferList.Source label="Available" filter={matches(query.available)} class={listClass}>
 			{#snippet children(person: Person)}
 				<TransferList.Item item={person} class={itemClass}>
 					{person.name}
@@ -97,18 +99,8 @@
 	</div>
 
 	<div>
-		<input
-			class={inputClass}
-			type="search"
-			enterkeyhint="search"
-			autocomplete="off"
-			autocapitalize="off"
-			spellcheck="false"
-			placeholder="Filter…"
-			aria-label="Filter selected people"
-			bind:value={selectedQuery}
-		/>
-		<TransferList.Target label="Selected" filter={matches(selectedQuery)} class={listClass}>
+		{@render search('selected')}
+		<TransferList.Target label="Selected" filter={matches(query.selected)} class={listClass}>
 			{#snippet children(person: Person)}
 				<TransferList.Item item={person} class={itemClass}>
 					{person.name}
