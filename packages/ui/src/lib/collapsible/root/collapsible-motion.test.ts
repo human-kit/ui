@@ -171,3 +171,39 @@ describe('Collapsible: a toggle in the middle of the transition', () => {
 		}
 	}
 });
+
+describe.each([false, true])('Collapsible: one close, with forceMount=%s', (forceMount) => {
+	let removeStyles: (() => void) | undefined;
+	afterEach(() => removeStyles?.());
+
+	it('takes no frame when nothing moves', async () => {
+		const { trigger, panel, height } = mount({ defaultOpen: true, forceMount });
+		await expectSettledOpen(panel);
+		expect(height()).toBeGreaterThan(0);
+		trigger.click();
+		await nextFrame();
+		expect(height()).toBe(0);
+		expect(panel.hidden).toBe(true);
+	});
+
+	it('goes down from its measured height when the exit has motion', async () => {
+		removeStyles = installHeightTransition('collapsible', DURATION, 'linear', {
+			'[data-testid="panel"]': HEIGHT
+		});
+		const { trigger, panel, height } = mount({ defaultOpen: true, forceMount });
+		await expectSettledOpen(panel);
+		const measured = () => panel.style.getPropertyValue('--collapsible-panel-height');
+		await expect.poll(measured).toBe(`${HEIGHT}px`);
+		trigger.click();
+		const close = await framesFor(() => heightAnimation(panel, 'down'));
+		expect([close.from, close.to, close.duration]).toEqual([HEIGHT, 0, DURATION]);
+		seekAnimation(close.animation, 0.5);
+		await nextFrame();
+		// The size stays the open one until the end, for an exit that reads the variable.
+		expect(measured()).toBe(`${HEIGHT}px`);
+		expect(Math.abs(height() - HEIGHT / 2)).toBeLessThan(1);
+		expect(panel.hidden).toBe(false);
+		close.animation.play();
+		await expectSettledClosed(panel);
+	});
+});
