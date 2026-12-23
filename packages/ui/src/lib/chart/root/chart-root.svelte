@@ -110,6 +110,9 @@
 	const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 	const MIN_MARGIN = 8;
 	const reserved = registry<object, number[]>();
+	// The needs that the axes measured in this pass of the start. They go in together: with a change
+	// between two axes, the second one would measure a page that still shows the last margins.
+	const waiting: (() => void)[] = [];
 	// A chart that starts in the browser first shows its axes with a guess of their size, measures
 	// them, and then moves each part, sometimes more than once. The marks wait for the pass of
 	// effects that moves no margin: they are made once, at their final place, and the measures read
@@ -119,6 +122,7 @@
 	let seen: string | undefined;
 	$effect(() => {
 		// The effects of the axes run before this one. Look again after their next pass.
+		for (const apply of waiting.splice(0)) apply();
 		if (pass) pass = seen === (seen = sizes) ? 0 : pass + 1;
 	});
 	/** The needs of a part in the order of the sides. */
@@ -647,22 +651,31 @@
 			// effects. A need belongs to the width of its measure, thus another width starts again.
 			let updates = 0;
 			let measuredAt = 0;
+			// The first measure of an axis has a guess of the place of its label, thus the second one
+			// counts too. Later, only the first one of a pass counts for less than one pixel.
+			let exact = 2;
 			return {
 				update(next) {
 					const now = untrack(() => width);
 					if (measuredAt !== now) {
 						measuredAt = now;
 						updates = 0;
-						queueMicrotask(() => (measuredAt = 0));
+						queueMicrotask(() => {
+							measuredAt = 0;
+							exact = 1;
+						});
 					}
 					updates++;
 					// The margin changes the ticks, and the ticks change the labels to measure. The needs
 					// can flip between two layouts and never settle. Thus after some updates a need only
 					// grows: the labels fit in both layouts, and the loop ends.
 					const list = listOf(next).map((need, i) => Math.max(need, updates > 5 ? last[i] : 0));
-					// After the first measure, a change below one pixel does not count: it stops a loop.
-					if (updates < 2 || list.some((need, i) => Math.abs(need - last[i]) >= 1)) {
-						reserved.set(id, (last = list));
+					// A change below one pixel does not count: it stops a loop.
+					if (updates <= exact || list.some((need, i) => Math.abs(need - last[i]) >= 1)) {
+						last = list;
+						const apply = () => reserved.set(id, list);
+						if (untrack(() => pass)) waiting.push(apply);
+						else apply();
 					}
 				},
 				unregister: () => reserved.delete(id)

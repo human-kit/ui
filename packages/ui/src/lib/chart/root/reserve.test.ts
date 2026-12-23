@@ -30,6 +30,23 @@ describe('the space around the plot', () => {
 		expect(Math.min(...xs)).toBeGreaterThanOrEqual(from);
 	});
 
+	it('uses the measures of all of the axes together at the start', async () => {
+		const moves: string[] = [];
+		const observer = new MutationObserver((records) => {
+			for (const { target, attributeName } of records) {
+				if (target === line('bottom')) moves.push(attributeName!);
+				else if ((target as Element).matches('[data-axis-line]')) moves.push('other');
+			}
+		});
+		observer.observe(document.body, { subtree: true, attributes: true });
+		await chart({ width: 600, tickText: (value) => `${value} units` });
+		await tick();
+		observer.disconnect();
+		// The left axis moves the start of the line, and the right axis its end: in one pass.
+		expect(moves.slice(-3)).toEqual(['x2', 'other', 'other']);
+		expect(moves.at(-4)).toBe('x1');
+	});
+
 	it('does not turn the plot around with a margin larger than the chart', async () => {
 		const { context } = await chart({ width: 300 });
 		const part = context.reserve({ top: 150, right: 400, bottom: 150 });
