@@ -63,7 +63,7 @@ const NATIVE = {
 	select: 'Select',
 	textarea: 'TextArea'
 };
-/** The demos that can have one. Our own control replaces these two in open pull requests. */
+/** The demos that can have one. Our own control replaces this one in an open pull request. */
 const NATIVE_ALLOWED = new Set(['chart-scales/demos/band.svelte']);
 
 const errors = [];
