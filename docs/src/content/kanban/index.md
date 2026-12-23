@@ -111,7 +111,7 @@ A drag of a column goes over the cards of the other columns. A card list refuses
 
 - `accepts` on a column is an array of card types, or a function. The `type` of a card gives its type. A column always takes its own cards back.
 - `maxCards` is the most cards in a column: a limit of the work in progress. A full column takes no card from a different column. It shows `data-full`, and its render state has `full`.
-- `locked` locks a column. Its cards do not move, it takes no card, and the column does not move. It shows `data-locked`, and its header has `aria-disabled`.
+- `locked` locks a column. The user cannot drag the column, and cannot move it with the keyboard. Its cards do not move, and it takes no card. Other columns can still move past it. The position of a locked column in the list can change when another column goes from one side of it to the other. It shows `data-locked`, and its header has `aria-disabled`.
 - `disabled` on a card stops its drag. `disabled` on the root stops each drag.
 
 During a card drag, the column that the card covers most shows `data-over`. It also shows `data-drop-target` when it takes the card. A drop on a column that refuses the card cancels the drag.

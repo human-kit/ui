@@ -2,7 +2,7 @@ import { arrow as arrowStep } from '../internal/floating/arrow.js';
 import { autoUpdate } from '../internal/floating/auto-update.js';
 import { computePosition } from '../internal/floating/compute.js';
 import { flip } from '../internal/floating/flip.js';
-import { offset as offsetStep } from '../internal/floating/offset.js';
+import { offset as offsetStep, type Offset } from '../internal/floating/offset.js';
 import { limitShift, shift } from '../internal/floating/shift.js';
 import { size } from '../internal/floating/size.js';
 import type { Step, VirtualElement } from '../internal/floating/types.js';
@@ -93,8 +93,13 @@ export type ExtendedPlacement =
  * Options for the floating element positioning.
  */
 export type FloatingOptions = {
-	/** Offset along the main axis from the anchor. */
-	offset?: number;
+	/**
+	 * Offset along the main axis from the anchor. A function gives it for each placement, together
+	 * with an offset along the edge of the anchor.
+	 */
+	offset?: Offset;
+	/** A step that runs before the others, for a component with its own rule for the placement. */
+	firstStep?: Step;
 	/** The position against the anchor element. */
 	placement?: ExtendedPlacement;
 	/** Moves the panel to the opposite side when the space is not sufficient. */
@@ -275,6 +280,7 @@ export function floating(
 		let limit = parseFloat(floatingElement.style.getPropertyValue('--available-height')) - 1;
 
 		return [
+			...(currentOptions.firstStep ? [currentOptions.firstStep] : []),
 			offsetStep(offset),
 			...(shouldFlip ? [withContentHeight(flip({ boundary, padding }), () => limit)] : []),
 			// The main axis of `shift` is the one running ALONG the placement edge, and its

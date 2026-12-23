@@ -6,6 +6,7 @@ import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../test-utils/focus-contract.js';
+import Input from './index.js';
 import InputTest from './input-test.svelte';
 
 describe('Input', () => {
@@ -55,6 +56,17 @@ describe('Input', () => {
 		expect(input.element()?.getAttribute('data-focused')).toBe('true');
 		await expect.poll(() => input.element()?.getAttribute('data-focus-visible')).toBeNull();
 		expectNoFalseFocusAttributes(document);
+	});
+
+	it('starts with `defaultValue`, and `value` wins over it', () => {
+		const screen = render(Input, { defaultValue: 'first', 'aria-label': 'Name' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('first');
+		expect(input.hasAttribute('defaultvalue')).toBe(false);
+		screen.unmount();
+
+		const both = render(Input, { value: 'mine', defaultValue: 'first', 'aria-label': 'Name' });
+		expect((both.getByRole('textbox').element() as HTMLInputElement).value).toBe('mine');
 	});
 
 	it('disables the native input when disabled is true', () => {

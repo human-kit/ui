@@ -82,6 +82,8 @@
 >
 	<Popover.Content
 		id={dialogId}
+		placement="bottom-start"
+		anchorRef={dateRangePicker.inputRef}
 		class={className}
 		aria-label={resolvedAriaLabel}
 		onmousedown={composeEventHandlers(handlePointerDown, onMouseDownExternal ?? undefined)}

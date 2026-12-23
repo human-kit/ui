@@ -330,6 +330,16 @@ export const CLOCK_WHEEL_PICKER = {
 	it: 'selettore a rotella'
 } satisfies LocalizedTable;
 
+/** `clock.dayPeriod` */
+export const CLOCK_DAY_PERIOD = {
+	en: 'Day period',
+	es: 'Periodo del día',
+	pt: 'Período do dia',
+	fr: 'Période de la journée',
+	de: 'Tageshälfte',
+	it: 'Periodo del giorno'
+} satisfies LocalizedTable;
+
 /** `combobox.showOptions` */
 export const COMBOBOX_SHOW_OPTIONS = {
 	en: 'Show options',
@@ -973,6 +983,7 @@ const LOCALIZED_STRINGS = {
 	'numberField.valueLessOrEqual': NUMBER_FIELD_VALUE_LESS_OR_EQUAL,
 	'numberField.invalidValue': NUMBER_FIELD_INVALID_VALUE,
 	'clock.wheelPicker': CLOCK_WHEEL_PICKER,
+	'clock.dayPeriod': CLOCK_DAY_PERIOD,
 	'combobox.showOptions': COMBOBOX_SHOW_OPTIONS,
 	'combobox.hideOptions': COMBOBOX_HIDE_OPTIONS,
 	'combobox.noResults': COMBOBOX_NO_RESULTS,

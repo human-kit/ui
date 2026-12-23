@@ -107,7 +107,10 @@ export type KanbanColumnProps = {
 	accepts?: SortableAccepts;
 	/** The most cards in the column, a limit of the work in progress. A full column takes no card. */
 	maxCards?: number;
-	/** Locks the column: its cards do not move, it takes no card, and the column does not move. */
+	/**
+	 * Locks the column: its cards do not move, it takes no card, and the user cannot drag the
+	 * column. Other columns can still move past it.
+	 */
 	locked?: boolean;
 	/**
 	 * The content: a header and a card list. As a snippet with one argument, it receives the render

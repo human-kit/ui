@@ -46,7 +46,7 @@
 	// A consumer `style` is appended rather than spread through `restProps`, which
 	// would land after this attribute and drop the positioning with it.
 	const style = $derived(
-		`position: fixed; inset: 0; z-index: ${zIndex}; --drawer-swipe-progress: ${ctx.swipeProgress};` +
+		`position: fixed; inset: 0; z-index: ${zIndex}; --drawer-swipe-progress: ${ctx.swipeProgress}; --drawer-swipe-strength: ${ctx.swipeStrength};` +
 			(isStackedAbove ? ' display: none;' : '') +
 			` ${styleProp ?? ''}`
 	);

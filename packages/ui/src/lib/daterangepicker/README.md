@@ -61,7 +61,7 @@
 - Use `open` / `defaultOpen` / `onOpenChange` to control the popover, and `closeOnSelect` to keep it open after the range is confirmed.
 - Use `minValue` / `maxValue` (`YYYY-MM-DD`) to constrain both the calendar and the typed inputs, and `isDateUnavailable` to mark specific days as non-selectable.
 - Set `visibleMonths` on `DateRangePicker.Calendar` to show more than one month, which makes range selection easier.
-- `DateRangePicker.Popover` forwards `Popover.Content` props (`placement`, `offset`, `shouldFlip`, …); `open`, `triggerRef`, `onOpenChange`, and `id` are controlled internally.
+- `DateRangePicker.Popover` forwards `Popover.Content` props (`placement`, `offset`, `shouldFlip`, …). `placement` defaults to `bottom-start`, against the start input. `anchorRef` sets another anchor. The component controls `open`, `triggerRef`, `onOpenChange`, and `id` itself.
 - `DateRangePicker.Calendar` forwards `Calendar.Root` props except those controlled by `DateRangePicker.Root` (`selectionMode`, `value`, `defaultValue`, `onChange`, `disabled`, `readonly`, `isDateUnavailable`).
 
 ## Accessibility

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getDateTimeFormat } from '../../internal/intl-cache.js';
 	import type { TimePickerOpenChangeDetails, TimePickerOpenChangeReason } from './context.js';
 	import { setTimePickerContext, type TimePickerContext } from './context.js';
@@ -86,6 +87,7 @@
 	let focusWithin = $state(false);
 	let activeSegment = $state<Exclude<TimePickerSegmentType, 'literal'> | null>(null);
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let segmentTypeBuffer = $state<TimePickerDraft>(createEmptyTimePickerDraft());
 
 	const segmentRefs: Record<TimePickerEditableSegmentType, HTMLElement | null> = {
@@ -184,6 +186,11 @@
 	function setFocusVisible(visible: boolean) {
 		if (focusVisible === visible) return;
 		focusVisible = visible;
+	}
+
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -412,6 +419,10 @@
 			return activeSegment;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
@@ -443,6 +454,7 @@
 
 <div
 	bind:this={rootRef}
+	use:onFormReset={timeSelection.reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}

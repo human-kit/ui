@@ -291,6 +291,20 @@ describe('Kanban constraints', () => {
 		expect(columnOrder()).toEqual(['todo', 'done']);
 	});
 
+	it('lets another column move past a locked one, which does not move itself', async () => {
+		render(KanbanTest, {
+			columns: [
+				{ id: 'todo', title: 'To do', cards: [{ id: 'a', title: 'Alpha' }] },
+				{ id: 'doing', title: 'Doing', locked: true, cards: [{ id: 'd', title: 'Delta' }] },
+				{ id: 'done', title: 'Done', cards: [{ id: 'e', title: 'Echo' }] }
+			]
+		});
+
+		await dragTo(byTestId('header-todo'), rightOf(byTestId('column-done')));
+
+		expect(columnOrder()).toEqual(['doing', 'done', 'todo']);
+	});
+
 	it('takes only the card types of accepts', async () => {
 		render(KanbanTest, {
 			columns: [
