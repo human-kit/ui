@@ -185,6 +185,9 @@
 					<Autocomplete.Input
 						placeholder="Search documentation…"
 						aria-label="Search the documentation"
+						enterkeyhint="search"
+						autocapitalize="off"
+						spellcheck="false"
 						class="h-9 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
 					/>
 				</div>
