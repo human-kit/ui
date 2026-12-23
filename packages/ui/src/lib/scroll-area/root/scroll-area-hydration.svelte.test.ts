@@ -76,7 +76,12 @@ describe('ScrollArea, hydrated', () => {
 	});
 
 	it.runIf(hasScrollTimeline).each([
-		['a long content', { orientation: 'both', width: 500 }, 0, ['0px', '100px', '0px', '100px']],
+		[
+			'a long content',
+			{ orientation: 'both' as const, width: 500 },
+			0,
+			['0px', '100px', '0px', '100px']
+		],
 		['a content a little longer', { height: 140 }, 0, ['0px', '0px', '0px', '40px']],
 		['a content that fits', { height: 50 }, 0, ['0px', '0px', '0px', '0px']],
 		['a scroll before the hydration', {}, 60, ['0px', '0px', '60px', '100px']]
