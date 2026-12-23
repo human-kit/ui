@@ -83,7 +83,9 @@ The best match comes first, and its group comes first too. Give your own `filter
 
 ## Pages
 
-An item with `items` or `load` opens a page and does not run. `Command.Back` goes back, and it shows only in such a page. `Backspace` in an empty field does the same. The menu then has the same query and the same row as before.
+An item with `items` or `load` opens a page and does not run. `Command.Back` goes back, and it shows only in such a page. `Backspace` in an empty field does the same. The menu then has the same query and the same row as before. With `escape="clear"`, `Escape` goes back too.
+
+Say which page is open: the snippet of the root gives `page`, and its label is a good placeholder for the field. Give the panel a constant height, so it does not jump when the number of rows changes.
 
 ## Results from a server
 
@@ -114,7 +116,7 @@ The list must be the element that scrolls: give it a maximum height and `overflo
 
 ## On a phone
 
-The search field gets the focus in the same event as the press, thus the on-screen keyboard opens. `--command-viewport-height` on `Command.Content` is the height that the keyboard leaves free. Use it for the maximum height, and put the panel at the top. Subtract the margins of the panel from it. If you do not, the last row is below the page on a low screen.
+The search field gets the focus in the same event as the press, thus the on-screen keyboard opens. `--command-viewport-height` on `Command.Content` is the height that the keyboard leaves free. Use it for the height, and put the panel at the top. Subtract the margins of the panel from it. If you do not, the last row is below the page on a low screen.
 
 ## Accessibility
 
