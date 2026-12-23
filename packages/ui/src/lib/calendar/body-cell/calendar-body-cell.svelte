@@ -204,8 +204,8 @@
 		}
 	}
 
-	// A key can put another month under a pointer at rest. That is no hover: it would move the end of
-	// the range away from the day that the keyboard has reached.
+	// A pointer at rest is no hover after a key, also when the key puts another month under it. It
+	// would keep the end of the range away from the day that the keyboard has reached.
 	const hoverKey = {};
 
 	function startHover() {
@@ -213,12 +213,19 @@
 		calendar.setHoveredValue(date);
 	}
 
+	function stopHover() {
+		// Once: the next key must keep the end that this key gives to the range.
+		if (!isHovered) return;
+		isHovered = false;
+		calendar.setHoveredValue(undefined);
+	}
+
 	function handleMouseenter(event: MouseEvent) {
 		if (isFocusDisabled) {
 			isHovered = false;
 			return;
 		}
-		const row = { key: hoverKey, start: startHover, stop: () => (isHovered = false) };
+		const row = { key: hoverKey, start: startHover, stop: stopHover };
 		if (enterHoverRow(event, row)) startHover();
 	}
 
