@@ -1,11 +1,14 @@
 <script lang="ts">
-	import { LocaleProvider, Pagination, Table } from '@human-kit/ui';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import { LocaleProvider, Pagination, Select, Table } from '@human-kit/ui';
 
 	const orders = Array.from({ length: 47 }, (_, index) => ({
 		id: `A-${1001 + index}`,
 		customer: ['Ada', 'Grace', 'Alan', 'Edsger'][index % 4],
 		total: 20 + ((index * 37) % 180)
 	}));
+
+	const sizes = [5, 10, 20].map((size) => ({ id: size, label: `${size}` }));
 
 	let page = $state(1);
 	let pageSize = $state(5);
@@ -21,11 +24,11 @@
 		<!-- The last page has fewer rows. The box keeps the height, so Next stays under the pointer. -->
 		<div
 			class="border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
-			style:min-height="calc({pageSize + 1} * 2.5rem + 3px)"
+			style:min-height="calc({pageSize + 1} * 2.5rem + 2px)"
 		>
 			<Table.Root aria-label="Orders" class="w-full">
 				<Table.Header>
-					<Table.Row class="border-b border-neutral-200 dark:border-neutral-800">
+					<Table.Row>
 						{#each ['Order', 'Customer', 'Total'] as label (label)}
 							<Table.Column id={label} rowHeader={label === 'Order'} textValue={label}>
 								<Table.ColumnHeaderCell
@@ -38,7 +41,7 @@
 				</Table.Header>
 				<Table.Body>
 					{#each rows as order (order.id)}
-						<Table.Row id={order.id} class="border-b border-neutral-100 dark:border-neutral-800">
+						<Table.Row id={order.id} class="border-t border-neutral-200 dark:border-neutral-800">
 							<Table.Cell class="{cellClass} text-start">{order.id}</Table.Cell>
 							<Table.Cell class={cellClass}>{order.customer}</Table.Cell>
 							<Table.Cell class="{cellClass} text-end tabular-nums">${order.total}</Table.Cell>
@@ -55,16 +58,29 @@
 			class="mt-3 flex flex-wrap items-center justify-between gap-3"
 		>
 			{#snippet children({ setPageSize })}
-				<label class="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300">
-					Rows
-					<select
-						value={pageSize}
-						onchange={(event) => setPageSize(Number(event.currentTarget.value))}
-						class="h-8 pointer-coarse:h-10 border border-neutral-300 bg-white px-2 text-base text-neutral-900 sm:text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+				<Select.Root items={sizes} value={pageSize} onChange={(size) => setPageSize(Number(size))}>
+					<div class="flex items-center gap-2">
+						<Select.Label class="text-sm text-neutral-600 dark:text-neutral-300">Rows</Select.Label>
+						<Select.Trigger class="{stepClass} w-16 justify-between">
+							<Select.Value />
+							<ChevronDown class="size-4 text-neutral-500" />
+						</Select.Trigger>
+					</div>
+					<Select.Popover
+						class="mt-1 w-(--trigger-width) border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 					>
-						{#each [5, 10, 20] as size (size)}<option value={size}>{size}</option>{/each}
-					</select>
-				</label>
+						<Select.List class="outline-none">
+							{#each sizes as size (size.id)}
+								<Select.Item
+									id={size.id}
+									class="flex h-8 pointer-coarse:h-10 cursor-default items-center px-2 text-sm tabular-nums text-neutral-900 outline-none data-focused:bg-neutral-100 data-selected:font-medium dark:text-white dark:data-focused:bg-neutral-800 forced-colors:data-focused:forced-color-adjust-none forced-colors:data-focused:bg-[Highlight] forced-colors:data-focused:text-[HighlightText]"
+								>
+									{size.label}
+								</Select.Item>
+							{/each}
+						</Select.List>
+					</Select.Popover>
+				</Select.Root>
 				<Pagination.Status class="text-sm tabular-nums text-neutral-600 dark:text-neutral-300">
 					{#snippet children({ from, to, total })}{from}–{to} of {total}{/snippet}
 				</Pagination.Status>

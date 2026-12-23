@@ -3,6 +3,7 @@
 	import { readable } from 'svelte/store';
 	import { PAGINATION_LABEL, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { paginationRange } from '../range.js';
 	import type { PaginationRootProps } from '../types.js';
 	import { setPaginationContext, type PaginationInternals } from './context.js';
@@ -15,7 +16,7 @@
 	 * address.
 	 */
 	let {
-		page = $bindable(),
+		page: pageProp = $bindable(),
 		defaultPage = 1,
 		count: countProp,
 		total,
@@ -33,16 +34,31 @@
 		...props
 	}: PaginationRootProps = $props();
 
+	const keptPage = keptProp(
+		() => [props.valueOf(), props],
+		'page',
+		() => pageProp,
+		(next) => (pageProp = next)
+	);
+	const keptPageSize = keptProp(
+		() => [props.valueOf(), props],
+		'pageSize',
+		() => pageSizeProp,
+		(next) => (pageSizeProp = next)
+	);
+
 	const locale = useLocaleContextOptional()?.locale ?? readable<string | undefined>(undefined);
 
 	let ownPage = $state(untrack(() => defaultPage));
 	let ownPageSize = $state(10);
-	const pageSize = $derived(pageSizeProp ?? ownPageSize);
+	const pageSize = $derived(keptPageSize.value ?? ownPageSize);
 	const count = $derived(
 		countProp ?? (total === undefined ? undefined : Math.ceil(total / Math.max(1, pageSize)))
 	);
 	// A page out of range shows the nearest one: the row stays correct while the data changes.
-	const current = $derived(Math.max(1, Math.min(page ?? ownPage, Math.max(1, count ?? Infinity))));
+	const current = $derived(
+		Math.max(1, Math.min(keptPage.value ?? ownPage, Math.max(1, count ?? Infinity)))
+	);
 	const places = $derived(
 		count === undefined ? [] : paginationRange(current, count, Math.max(0, siblings))
 	);
@@ -50,7 +66,7 @@
 
 	function write(next: number) {
 		ownPage = next;
-		page = next;
+		keptPage.value = next;
 		onPageChange?.(next);
 	}
 
@@ -96,7 +112,7 @@
 			if (next === pageSize || !(next > 0)) return;
 			const target = Math.floor(((current - 1) * pageSize) / next) + 1;
 			ownPageSize = next;
-			pageSizeProp = next;
+			keptPageSize.value = next;
 			onPageSizeChange?.(next);
 			if (target !== current) write(target);
 		},
@@ -113,7 +129,7 @@
 	// The list became shorter, for example after a filter: the page of the consumer follows, or it
 	// would ask for rows that are not there. With no pages at all, the data can still be on its way.
 	$effect(() => {
-		if (href || !count || (page ?? ownPage) <= count) return;
+		if (href || !count || (keptPage.value ?? ownPage) <= count) return;
 		untrack(() => write(current));
 	});
 </script>

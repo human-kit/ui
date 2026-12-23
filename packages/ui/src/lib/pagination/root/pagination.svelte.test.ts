@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
+import PaginationSpreadTest from './pagination-spread-test.svelte';
 import PaginationTest from './pagination-test.svelte';
 
 const text = (id: string) => page.getByTestId(id).element().textContent?.trim();
@@ -35,6 +36,20 @@ describe('Pagination', () => {
 			expect(row()).toHaveLength(7);
 			expect(current()).toBe(String(next));
 		}
+	});
+
+	it.each([
+		['no value', {}],
+		['values with no binding', { page: 1, pageSize: 10 }]
+	])('keeps the page and its size when a spread changes, from %s', async (_name, given) => {
+		const { rerender } = render(PaginationSpreadTest, { total: 200, ...given, 'data-n': 1 });
+		await userEvent.click(page.getByTestId('size'));
+		await userEvent.click(control('Next page'));
+		expect(text('state')).toBe('2 of 20');
+		await rerender({ 'data-n': 2 });
+		expect(text('state')).toBe('2 of 20');
+		await rerender({ page: 5 });
+		expect(text('state')).toBe('5 of 20');
 	});
 
 	it('goes to a page, and to the ones next to it', async () => {
