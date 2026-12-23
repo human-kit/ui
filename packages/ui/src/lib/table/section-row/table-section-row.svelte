@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { showPress, trackPress } from '../../primitives/press.js';
 	import { useTableContext, useTableSectionContext } from '../root/context.svelte.js';
 	import type { TableSectionRowProps } from '../types.js';
 	import {
@@ -133,6 +134,7 @@
 	function handleRowKeyDown(event: KeyboardEvent) {
 		if (!isRowFocusTarget) return;
 		if (event.target !== rowElement) return;
+		handlePress(event);
 		handleKeyDown(event, rowElement);
 	}
 
@@ -141,8 +143,15 @@
 		table.setFocusVisible(shouldShowFocusVisible(cellElement ?? null));
 	}
 
+	// The row shows the press: it is the element that takes the class. A section with no action is
+	// text, thus a press on it shows nothing and a long press selects it.
+	function handlePress(event: Event) {
+		if (onAction) showPress(event, trackPress, rowElement);
+	}
+
 	function handleCellKeyDown(event: KeyboardEvent) {
 		if (event.target !== cellElement) return;
+		handlePress(event);
 		handleKeyDown(event, cellElement);
 	}
 
@@ -191,6 +200,7 @@
 		style:box-sizing="border-box"
 		onfocus={isCellFocusTarget ? handleCellFocus : undefined}
 		onkeydown={isCellFocusTarget ? handleCellKeyDown : undefined}
+		onpointerdown={handlePress}
 		onmousedown={handleMouseDown}
 		onclick={handleClick}
 	>

@@ -7,6 +7,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
 
 	import { composeEventHandlers } from '../internal/strict-props.js';
 
@@ -50,7 +51,19 @@
 		...restProps
 	}: TimePickerInputProps = $props();
 
+	let groupRef: HTMLDivElement | null = $state(null);
+
 	const timePicker = useTimePickerContext();
+
+	// The popover hangs from the whole input, not from the small trigger button.
+	$effect(() => {
+		const element = groupRef;
+		if (!element) return;
+		timePicker.setInputRef(element);
+		return () => {
+			if (timePicker.inputRef === element) timePicker.setInputRef(null);
+		};
+	});
 	const segments = $derived(timePicker.getSegments());
 	// With an `id` the group keeps a derived one: the id itself belongs to the proxy input, so
 	// a `<label for>` points at something focusable. Mirrors `DatePicker.Input`.
@@ -60,17 +73,19 @@
 	const isInvalid = $derived(
 		ariaInvalid === true || ariaInvalid === 'true' || timePicker.isInvalidDraft
 	);
-	const shouldRenderProxyInput = $derived(Boolean(id || name));
+	const shouldRenderProxyInput = $derived(Boolean(id || name || timePicker.isRequired));
 	const proxyInputStyle =
 		'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
 
 	function handleProxyFocus(event: FocusEvent) {
+		if (isClosingRefusalMessage()) return;
 		if (timePicker.isDisabled) {
 			(event.currentTarget as HTMLElement | null)?.blur();
 			timePicker.syncFocusWithin();
 			timePicker.setFocusVisible(false);
 			return;
 		}
+		if (groupRef) placeRefusalMessage(event.currentTarget as HTMLInputElement, groupRef);
 		timePicker.setFocusVisible(shouldShowFocusVisible(event.currentTarget as HTMLElement));
 		timePicker.focusNextPlaceholderOrLastSegment();
 	}
@@ -124,6 +139,12 @@
 		event.preventDefault();
 		timePicker.focusNextPlaceholderOrLastSegment();
 	}
+	// A required input cannot be `readonly`: the browser does not validate it then. A text that a
+	// password manager writes goes away here.
+	function handleProxyInput(event: Event) {
+		event.stopPropagation();
+		(event.currentTarget as HTMLInputElement).value = proxyValue;
+	}
 </script>
 
 {#if shouldRenderProxyInput}
@@ -135,7 +156,8 @@
 		{id}
 		{name}
 		value={proxyValue}
-		readonly
+		readonly={!timePicker.isRequired || timePicker.isReadOnly}
+		required={timePicker.isRequired}
 		tabindex="-1"
 		autocomplete="off"
 		disabled={timePicker.isDisabled || undefined}
@@ -143,12 +165,14 @@
 		aria-invalid={ariaInvalid}
 		style={proxyInputStyle}
 		onfocus={handleProxyFocus}
+		oninput={handleProxyInput}
 	/>
 {/if}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <!-- svelte-ignore a11y_role_supports_aria_props -->
 <div
+	bind:this={groupRef}
 	id={groupId}
 	class={className}
 	{...restProps}

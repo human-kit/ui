@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getDateTimeFormat } from '../../internal/intl-cache.js';
 	import type { TimePickerOpenChangeDetails, TimePickerOpenChangeReason } from './context.js';
 	import { setTimePickerContext, type TimePickerContext } from './context.js';
@@ -34,6 +35,11 @@
 		secondStep?: number;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no time. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
 		required?: boolean;
 		open?: boolean;
 		defaultOpen?: boolean;
@@ -69,7 +75,7 @@
 		onOpenChange,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel
 	}: TimePickerRootProps = $props();
 
@@ -86,6 +92,7 @@
 	let focusWithin = $state(false);
 	let activeSegment = $state<Exclude<TimePickerSegmentType, 'literal'> | null>(null);
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let segmentTypeBuffer = $state<TimePickerDraft>(createEmptyTimePickerDraft());
 
 	const segmentRefs: Record<TimePickerEditableSegmentType, HTMLElement | null> = {
@@ -186,6 +193,11 @@
 		focusVisible = visible;
 	}
 
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
+	}
+
 	function setTriggerRef(element: HTMLElement | null) {
 		// The trigger calls this from an effect. A tracked read here made that effect depend on the
 		// ref it writes, and its cleanup and body then cleared and set it in a loop.
@@ -203,7 +215,6 @@
 		if (!nextWithin && activeSegment !== null) {
 			activeSegment = null;
 			segmentTypeBuffer = createEmptyTimePickerDraft();
-			timeSelection.clampDraft();
 		}
 		if (focusWithin === nextWithin) return;
 		focusWithin = nextWithin;
@@ -213,8 +224,6 @@
 		if (activeSegment === segment) return;
 		activeSegment = segment;
 		segmentTypeBuffer = createEmptyTimePickerDraft();
-		// A digit left waiting, or one erased, is held to min/max once the segment is left.
-		timeSelection.clampDraft();
 	}
 
 	function openPopover(reason: TimePickerOpenChangeReason = 'imperative-action', event?: Event) {
@@ -255,9 +264,8 @@
 
 		const threshold = getTypingThreshold(type);
 		if (candidate.length === 1) {
-			// A digit that waits for its pair is not held to min/max yet: `1` on the way to `19`.
 			const completes = Number(candidate) >= threshold;
-			timeSelection.setSegmentValue(type, candidate, { clamp: completes });
+			timeSelection.setSegmentValue(type, candidate);
 			segmentTypeBuffer[type] = completes ? '' : candidate;
 			return completes;
 		}
@@ -278,7 +286,7 @@
 		if (numericCandidate < min || numericCandidate > max) {
 			candidate = digit;
 			const completes = Number(candidate) >= threshold;
-			timeSelection.setSegmentValue(type, candidate, { clamp: completes });
+			timeSelection.setSegmentValue(type, candidate);
 			segmentTypeBuffer[type] = completes ? '' : candidate;
 			return completes;
 		}
@@ -304,7 +312,8 @@
 			secondStep
 		});
 
-		timeSelection.setSegmentValue(type, next);
+		// A step keeps the limits: an arrow never leaves the range.
+		timeSelection.setSegmentValue(type, next, { clamp: true });
 	}
 
 	function registerSegmentRef(type: TimePickerEditableSegmentType, node: HTMLElement | null) {
@@ -415,6 +424,10 @@
 			return activeSegment;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
@@ -446,6 +459,7 @@
 
 <div
 	bind:this={rootRef}
+	use:onFormReset={timeSelection.reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}

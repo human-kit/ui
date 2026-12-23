@@ -24,7 +24,10 @@ primitives as `Popover`.
 - Group related items with `Menu.Group` + `Menu.GroupLabel`, and divide sections with
   `Menu.Separator`.
 - Nest a `Menu.SubmenuRoot` containing a `Menu.SubmenuTrigger` and its own `Menu.Content` to build
-  submenus (default placement `right-start`).
+  submenus (default placement `right-start`). The first row of the submenu is on the line of its
+  trigger. An explicit `offset` puts the edge of the panel there.
+- When no side of the trigger has room, the submenu opens under the trigger, or above it. A tap on
+  the trigger closes it. An explicit `placement` keeps the submenu at the side.
 
 ## Behaviour
 
@@ -36,6 +39,8 @@ primitives as `Popover`.
   typed text.
 - Escape closes the current (topmost) menu and returns focus to its trigger. `Tab` and outside
   interaction close the whole menu chain. Within a submenu, `ArrowLeft` closes just that level.
+- From right to left, the submenus open to the left, and `ArrowLeft` and `ArrowRight` change places.
+  The panel gets the direction of its trigger.
 - A `Menu.Content` can hold a list in place of menu items: an `Autocomplete` (a searchable menu) or
   a `ListBox`. When the panel opens, the focus goes to the input of an `Autocomplete` or a
   `ComboBox` in it. A panel without menu items gives the focus to its first focusable element. A
@@ -44,6 +49,7 @@ primitives as `Popover`.
   selection keeps it open by default. In a text input that contains text, `ArrowLeft` moves the
   caret and does not close the submenu.
 - A submenu uses a safe triangle for the pointer. While the pointer moves at an angle to the open submenu, the items that the pointer goes over do not close it. Thus the user gets to the submenu, and the submenu stays open. The submenu closes when the pointer stops on an item. It also closes when the pointer moves away from it two times in sequence. Touch and pen do not use the triangle.
+- A pointer at rest does not move the highlight. This is the rule when a menu opens under it, and when the keyboard scrolls the menu. The next move or press of the pointer gives the highlight to the item under it.
 
 ## Context menus
 

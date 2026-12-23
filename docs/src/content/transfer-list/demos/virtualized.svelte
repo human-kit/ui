@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { TransferList } from '@human-kit/ui';
+	import Check from '@lucide/svelte/icons/check';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	type Row = { id: number; name: string };
 
@@ -20,44 +23,53 @@
 		'focus-visible:outline-neutral-900 dark:border-neutral-800 dark:focus-visible:outline-white';
 
 	const itemClass =
-		'flex h-8 cursor-default items-center px-2 text-sm text-neutral-700 outline-none select-none ' +
-		'data-hovered:bg-neutral-100 data-selected:bg-neutral-900 data-selected:text-white ' +
-		'data-focus-visible:outline-solid data-focus-visible:outline-2 ' +
-		'data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
-		'data-selected:data-focus-visible:outline-white ' +
-		'dark:text-neutral-200 dark:data-hovered:bg-neutral-800 dark:data-selected:bg-white ' +
-		'dark:data-selected:text-neutral-900 dark:data-focus-visible:outline-white ' +
-		'dark:data-selected:data-focus-visible:outline-neutral-900';
+		// The rows mount again as the list scrolls, and a fade would run again: the mark is still.
+		'group flex h-8 cursor-default items-center justify-between gap-2 px-2 text-sm text-neutral-900 outline-none select-none ' +
+		'data-hovered:bg-neutral-100 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
+		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
+		'data-moved:bg-neutral-100 dark:data-moved:bg-neutral-800 ' +
+		'dark:text-white dark:data-hovered:bg-neutral-800 dark:data-focus-visible:bg-neutral-800 ' +
+		'dark:data-focus-visible:outline-white';
 
 	const buttonClass =
-		'inline-flex h-8 w-8 items-center justify-center border border-neutral-200 text-sm ' +
+		'inline-flex size-8 items-center justify-center border border-neutral-200 text-sm ' +
 		'text-neutral-700 transition-colors hover:bg-neutral-100 aria-disabled:cursor-not-allowed ' +
 		'aria-disabled:opacity-40 aria-disabled:hover:bg-transparent outline-none focus-visible:outline-solid ' +
 		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
-		'dark:focus-visible:outline-white';
+		'dark:focus-visible:outline-white pointer-coarse:size-10';
 </script>
 
 <div class="w-full">
 	<TransferList.Root
 		items={rows}
 		bind:value
-		class="grid grid-cols-[1fr_auto_1fr] items-center gap-4"
+		class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4"
 	>
 		<TransferList.Source label="All records" {virtualizer} class={listClass}>
 			{#snippet children(row: Row)}
-				<TransferList.Item item={row} class={itemClass}>{row.name}</TransferList.Item>
+				<TransferList.Item item={row} class={itemClass}>
+					{row.name}
+					<Check class="invisible size-4 shrink-0 group-data-selected:visible" />
+				</TransferList.Item>
 			{/snippet}
 		</TransferList.Source>
 
 		<div class="flex flex-col gap-2">
-			<TransferList.MoveSelected to="target" class={buttonClass}>→</TransferList.MoveSelected>
-			<TransferList.MoveSelected to="source" class={buttonClass}>←</TransferList.MoveSelected>
+			<TransferList.MoveSelected to="target" class={buttonClass}>
+				<ChevronRight class="size-4 rtl:-scale-x-100" />
+			</TransferList.MoveSelected>
+			<TransferList.MoveSelected to="source" class={buttonClass}>
+				<ChevronLeft class="size-4 rtl:-scale-x-100" />
+			</TransferList.MoveSelected>
 		</div>
 
 		<TransferList.Target label="Picked records" {virtualizer} class={listClass}>
 			{#snippet children(row: Row)}
-				<TransferList.Item item={row} class={itemClass}>{row.name}</TransferList.Item>
+				<TransferList.Item item={row} class={itemClass}>
+					{row.name}
+					<Check class="invisible size-4 shrink-0 group-data-selected:visible" />
+				</TransferList.Item>
 			{/snippet}
 		</TransferList.Target>
 

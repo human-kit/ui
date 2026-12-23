@@ -60,7 +60,9 @@
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -122,7 +124,7 @@
 		'aria-describedby': ariaDescribedBy,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		onkeydown,
 		onkeyup,
@@ -138,7 +140,8 @@
 	const rootId = `rating-${instanceId}`;
 
 	let rootRef: HTMLDivElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let hoverValue: number | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	let focusVisible = $state(false);
@@ -252,6 +255,8 @@
 	// The value of the position of the press. The moves of a tap stay on it: the drag starts at
 	// the first move to another value.
 	let dragStartValue = 0;
+	// The value before the press. A cancelled touch goes back to it.
+	let valueBeforePress = 0;
 	let dragMoved = false;
 	// A press on the current value is a tap or a drag, and only the release tells which. A tap
 	// clears the value at the release; a drag never passes through 0 on its way.
@@ -319,6 +324,7 @@
 		trackInteractionModality(event, target);
 		rtl = isRtl(rootRef);
 
+		valueBeforePress = currentValue;
 		const next = valueFromPointer(itemValue, event, target);
 		const clearOnRelease = allowClear && next === currentValue;
 		const changed = clearOnRelease ? false : setValue(next, { reason: 'pointer', event });
@@ -391,8 +397,17 @@
 
 	function handleDragEnd(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
-		// Only a release completes a tap: a cancel, or a capture lost without a release, keeps
-		// the value.
+		// A cancel, as when the browser takes the touch, aborts the press: the value goes back to
+		// what it was, and nothing is reported as done.
+		if (event.type === 'pointercancel') {
+			const changed = dragChanged;
+			stopDrag();
+			hoverValue = null;
+			if (changed) setValue(valueBeforePress, { reason: 'pointer', event });
+			if (isRadioGroup) focusValue(currentValue, 'pointer');
+			return;
+		}
+		// Only a release completes a tap: a capture lost without a release keeps the value.
 		const clear = pendingClear && event.type === 'pointerup';
 		const changed = clear ? setValue(0, { reason: 'clear', event }) : dragChanged;
 		const reason = clear ? 'clear' : dragReason;
@@ -564,31 +579,14 @@
 		commitValue({ reason: 'keyboard', event });
 	}
 
-	// --- Form reset ---------------------------------------------------------------------------
-
-	$effect(() => {
-		// The hidden input renders with the content, before this effect runs.
-		const input = name
-			? rootRef?.querySelector<HTMLInputElement>(':scope > input[data-rating-input]')
-			: null;
-		const formElement = input?.form;
-		if (!formElement) return;
-
-		const handleFormReset = () => {
-			// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-			queueMicrotask(() => {
-				if (currentValue === initialValue) return;
-				if (!controlledValue) {
-					valueInternal = initialValue;
-					value = initialValue;
-				}
-				onChange?.(initialValue, { reason: 'form-reset' });
-			});
-		};
-
-		formElement.addEventListener('reset', handleFormReset);
-		return () => formElement.removeEventListener('reset', handleFormReset);
-	});
+	function reset() {
+		if (currentValue === initialValue) return;
+		if (!controlledValue) {
+			valueInternal = initialValue;
+			value = initialValue;
+		}
+		onChange?.(initialValue, { reason: 'form-reset' });
+	}
 
 	// --- Context ------------------------------------------------------------------------------
 
@@ -596,7 +594,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get value() {
 			return currentValue;
@@ -652,12 +650,7 @@
 		get focusedIndex() {
 			return focusedIndex;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerItem(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -711,7 +704,7 @@
 	context = ratingContext;
 
 	const defaultLabel = $derived(localize(resolvedLocale, RATING_LABEL));
-	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+	const labelledBy = $derived(ariaLabelledBy ?? labels.last);
 	const sliderTabIndex = $derived(isRadioGroup || disabled ? undefined : 0);
 	// `none` and not `pan-y`: the press writes the value before the browser knows the direction
 	// of the swipe. With `pan-y` a swipe up or down over the items would change the score and
@@ -756,6 +749,11 @@
 		(node) => {
 			if (node) {
 				rootRef = element = node as HTMLDivElement;
+				onFormReset(node, reset);
+				// The server gives the two names, because it does not know if there is a label. The
+				// first sync writes the right one.
+				node.removeAttribute('aria-label');
+				node.removeAttribute('aria-labelledby');
 				return;
 			}
 			followRootFocusVisible(false);
@@ -772,7 +770,8 @@
 			id: rootId,
 			role: isRadioGroup ? 'radiogroup' : 'slider',
 			tabindex: sliderTabIndex,
-			'aria-labelledby': labelledBy,
+			// The server writes the root before its label: it gives the id that the label takes.
+			'aria-labelledby': labelledBy ?? (browser || ariaLabel ? undefined : `${rootId}-label`),
 			'aria-label': labelledBy ? undefined : (ariaLabel ?? defaultLabel),
 			'aria-describedby': ariaDescribedBy,
 			'aria-required': required || undefined,

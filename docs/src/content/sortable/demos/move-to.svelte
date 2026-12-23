@@ -1,10 +1,7 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import { Menu, Sortable } from '@human-kit/ui';
-
-	let root: HTMLDivElement | null = $state(null);
 
 	let lists = $state([
 		{
@@ -30,7 +27,8 @@
 		'translate-y-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) ' +
 		'data-[dragging=true]:translate-y-(--sortable-drag-y) in-data-[dragging=true]:transition-[translate] ' +
 		'in-data-[dragging=true]:duration-150 motion-reduce:transition-none data-[dragging=true]:z-10 ' +
-		'data-[dragging=true]:shadow-md data-[placeholder=true]:opacity-0 ' +
+		'data-[dragging=true]:shadow-md data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[dragging=true]:bg-neutral-100 dark:data-[dragging=true]:bg-neutral-800 ' +
+		'data-[placeholder=true]:opacity-0 ' +
 		'data-[placeholder=true]:translate-none!';
 
 	const itemClass =
@@ -43,52 +41,19 @@
 		'dark:data-[focus-visible=true]:outline-white';
 	const triggerClass =
 		'flex size-8 items-center justify-center rounded text-neutral-500 outline-none hover:bg-neutral-100 ' +
-		'hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
+		'hover:text-neutral-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
 		'dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =
 		'min-w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900';
 	const menuItemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
-		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
-		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
-		'dark:data-highlighted:text-neutral-900';
-
-	// A move from the menu is a drop with the reason `menu`. The same slide animates it.
-	async function slide({
-		itemId,
-		dropRect
-	}: {
-		itemId: string | number;
-		dropRect: DOMRect | null;
-	}) {
-		if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		const container = root;
-		const items = () => [...container.querySelectorAll<HTMLElement>('[data-flip]')];
-		const before: Record<string, DOMRect> = {};
-		for (const node of items()) before[node.dataset.flip ?? ''] = node.getBoundingClientRect();
-		// The overlay, or the item, where the drag ended.
-		if (dropRect) before[String(itemId)] = dropRect;
-		await tick();
-		for (const node of items()) {
-			const from = before[node.dataset.flip ?? ''];
-			if (!from) continue;
-			const to = node.getBoundingClientRect();
-			const dx = from.left - to.left;
-			const dy = from.top - to.top;
-			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-			node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-				duration: 200,
-				easing: 'cubic-bezier(0.2, 0, 0, 1)'
-			});
-		}
-	}
+		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
+		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
+		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 </script>
 
-<Sortable.Root
-	bind:element={root}
-	onDragEnd={slide}
-	class="grid w-full max-w-lg grid-cols-1 gap-4 sm:grid-cols-2"
->
+<Sortable.Root dropAnimation class="grid w-full max-w-lg grid-cols-1 gap-4 sm:grid-cols-2">
 	{#each lists as list (list.id)}
 		<section class="flex flex-col gap-2">
 			<h3 class="text-sm font-medium text-neutral-900 dark:text-white">{list.label}</h3>
@@ -99,12 +64,7 @@
 				class="flex min-h-24 flex-col gap-2 rounded-lg border border-dashed border-neutral-200 p-2 data-[dragging=true]:pb-[calc(0.5rem+max(0px,var(--sortable-list-shift,0px)))] dark:border-neutral-800"
 			>
 				{#each list.items as item (item.id)}
-					<Sortable.Item
-						id={item.id}
-						label={item.title}
-						data-flip={item.id}
-						class="{itemClass} {motion}"
-					>
+					<Sortable.Item id={item.id} label={item.title} class="{itemClass} {motion}">
 						<Sortable.Handle class={handleClass}>
 							<GripVertical class="size-4" aria-hidden="true" />
 						</Sortable.Handle>

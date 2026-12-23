@@ -15,7 +15,9 @@
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import { storeReader } from '../../internal/store-reader.js';
 	import {
@@ -79,7 +81,7 @@
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: PinInputRootProps = $props();
@@ -92,13 +94,13 @@
 
 	// Not reactive: `hostContent` hands the element over before the template effect first runs.
 	let rootRef: HTMLDivElement | null = null;
-	// The hidden input of the form, and the form whose reset it listens for. Not reactive: the
-	// template effect of the root keeps them (see `syncHiddenInput`).
+	// The hidden input of the form. Not reactive: the template effect of the root keeps it (see
+	// `syncHiddenInput`).
 	let hiddenInput: HTMLInputElement | null = null;
-	let resetForm: HTMLFormElement | null = null;
 	// The template effect has run: the children are in.
 	let ready = false;
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let focusedIndex: number | null = $state(null);
 	let focusVisible = $state(false);
 
@@ -138,13 +140,13 @@
 				}
 				rootRef = node as HTMLDivElement;
 				element = rootRef;
+				onFormReset(node, reset);
 				// New children empty the element first (see `hostContent`): the input goes back.
 				if (ready) untrack(() => syncHiddenInput(rootRef!));
 			} else {
 				rootRef = null;
 				element = null;
 				stopRest(host);
-				listenForReset(null);
 			}
 		}
 	};
@@ -159,7 +161,6 @@
 		ready = true;
 		if (!name) {
 			hiddenInput?.remove();
-			listenForReset(null);
 			return;
 		}
 		if (!hiddenInput) {
@@ -172,14 +173,6 @@
 		if (form) hiddenInput.setAttribute('form', form);
 		else hiddenInput.removeAttribute('form');
 		hiddenInput.value = current;
-		listenForReset(hiddenInput.form);
-	}
-
-	function listenForReset(next: HTMLFormElement | null) {
-		if (next === resetForm) return;
-		resetForm?.removeEventListener('reset', handleFormReset);
-		resetForm = next;
-		next?.addEventListener('reset', handleFormReset);
 	}
 
 	// Read one time: the component writes the value back, thus a check that follows the value
@@ -272,18 +265,13 @@
 		focusVisible = false;
 	});
 
-	// --- Form reset ---------------------------------------------------------------------------
-
-	function handleFormReset() {
-		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-		queueMicrotask(() => {
-			if (currentValue() === initialValue) return;
-			if (!controlledValue) {
-				valueInternal = initialValue;
-				value = initialValue;
-			}
-			onChange?.(initialValue, { reason: 'form-reset' });
-		});
+	function reset() {
+		if (currentValue() === initialValue) return;
+		if (!controlledValue) {
+			valueInternal = initialValue;
+			value = initialValue;
+		}
+		onChange?.(initialValue, { reason: 'form-reset' });
 	}
 
 	// --- Context ------------------------------------------------------------------------------
@@ -292,7 +280,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get value() {
 			return currentValue();
@@ -333,12 +321,7 @@
 		get ariaDescribedBy() {
 			return ariaDescribedBy;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerCell(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -393,10 +376,10 @@
 	// derived of its own, one more per instance.
 	const view = {
 		get labelledBy() {
-			return ariaLabelledBy ?? labelId ?? undefined;
+			return ariaLabelledBy ?? labels.last;
 		},
 		get label() {
-			if (ariaLabelledBy ?? labelId) return undefined;
+			if (ariaLabelledBy ?? labels.last) return undefined;
 			return ariaLabel ?? (otp ? localize(readLocale(), PIN_INPUT_LABEL) : undefined);
 		},
 		get complete() {
@@ -430,11 +413,12 @@
 {/snippet}
 
 {#snippet rootServer()}
+	<!-- The label comes after the root: the root gives the id that the label takes. -->
 	<div
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={view.labelledBy}
+		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
 		aria-label={view.label}
 		aria-describedby={ariaDescribedBy}
 		aria-disabled={disabled || undefined}

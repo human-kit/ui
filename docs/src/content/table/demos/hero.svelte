@@ -26,7 +26,7 @@
 >
 	<Table.Root
 		aria-label="Deployments table"
-		class="min-w-full border-collapse text-left [&_td]:border-0 [&_th]:border-0 [&_tbody_th]:font-medium [&_thead_th]:font-normal"
+		class="min-w-full border-collapse text-left [&_tbody_th]:font-medium [&_thead_th]:font-normal"
 	>
 		<Table.Header>
 			<Table.Row class="border-b border-neutral-200 dark:border-neutral-800">
@@ -61,7 +61,7 @@
 			</Table.EmptyState>
 		</Table.Body>
 		<Table.Footer>
-			<Table.Row>
+			<Table.Row class="bg-neutral-50 dark:bg-neutral-800/50">
 				<Table.Cell class="px-3 py-1.5 text-sm font-medium text-neutral-900 dark:text-white">
 					Total
 				</Table.Cell>

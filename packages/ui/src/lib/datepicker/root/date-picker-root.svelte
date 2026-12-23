@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDatePickerContext, type DatePickerContext } from './context.js';
@@ -45,6 +46,12 @@
 		onChange?: (value: DatePickerDateValue | null) => void;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no date. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
+		required?: boolean;
 		minValue?: DatePickerDateValue;
 		maxValue?: DatePickerDateValue;
 		isDateUnavailable?: (date: DatePickerDateValue) => boolean;
@@ -75,6 +82,7 @@
 		onChange,
 		disabled = false,
 		readonly = false,
+		required = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
@@ -92,6 +100,7 @@
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
@@ -169,6 +178,9 @@
 		})
 	);
 	const isInvalidDraft = $derived(draftEvaluation.isInvalid);
+	// A full date that the picker rejects: it does not exist, or the bounds or the rule of the
+	// consumer exclude it. A date that the user has not finished typing is not rejected yet.
+	const isRejectedDraft = $derived(isInvalidDraft && draftEvaluation.status !== 'incomplete');
 
 	function publishCommittedValue(
 		nextValue: DatePickerDateValue | null,
@@ -199,6 +211,13 @@
 		}
 
 		return true;
+	}
+
+	function reset() {
+		publishCommittedValue(initialPropValue, true);
+		// Also with no change of the value: a part of a date is not a value yet.
+		segmentDraft = valueInternal ? toDraftFromValue(valueInternal) : createEmptySegmentDraft();
+		segmentTypeBuffer = createEmptySegmentDraft();
 	}
 
 	function closeCalendarAfterSelection(selectionFocusVisible: boolean) {
@@ -278,6 +297,11 @@
 	function togglePopover(reason: DatePickerOpenChangeReason = 'trigger-press', event?: Event) {
 		if (disabled || readonly) return;
 		setOpen(!openInternal, { reason, event });
+	}
+
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -394,6 +418,9 @@
 		get isReadOnly() {
 			return readonly;
 		},
+		get isRequired() {
+			return required;
+		},
 		get open() {
 			return openInternal;
 		},
@@ -405,6 +432,9 @@
 		},
 		get isInvalidDraft() {
 			return isInvalidDraft;
+		},
+		get isRejectedDraft() {
+			return isRejectedDraft;
 		},
 		get activeSegment() {
 			return activeSegment;
@@ -425,6 +455,10 @@
 			return triggerRef;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
@@ -460,6 +494,7 @@
 </script>
 
 <div
+	use:onFormReset={reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}

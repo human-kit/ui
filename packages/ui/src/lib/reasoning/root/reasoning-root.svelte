@@ -29,7 +29,7 @@
 		collapseDelay = 1000,
 		disabled = false,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningRootProps = $props();
 
@@ -45,6 +45,8 @@
 	let running = untrack(() => streaming);
 	let manual = false;
 	let collapseTimer: ReturnType<typeof setTimeout> | undefined;
+	// Set while the auto close waits for the focus to leave the content.
+	let stopWaitingForFocus: (() => void) | undefined;
 
 	let reducedMotion = $state(false);
 	let atBottom = $state(true);
@@ -56,14 +58,44 @@
 	let scroller: ReasoningScroller | null = null;
 
 	function cancelCollapse() {
+		stopWaitingForFocus?.();
 		if (collapseTimer === undefined) return;
 		clearTimeout(collapseTimer);
 		collapseTimer = undefined;
 	}
 
+	/**
+	 * The auto close, once the delay is over. Content that holds the focus (the retry of a step, a
+	 * step trigger) does not close: the focus would fall to the body. It closes when the focus
+	 * leaves, and a toggle of the user, or a new run, cancels it.
+	 */
+	function collapse() {
+		const node = element;
+		// The trigger stays in the page when the content goes: only the content holds the focus.
+		const focusInContent = () =>
+			Boolean(node?.querySelector('[data-reasoning-content]')?.contains(document.activeElement));
+		if (!node || !focusInContent()) {
+			openState.set(false);
+			return;
+		}
+		const onFocusOut = () => {
+			// The window can lose the focus with the element still active: the check waits a task.
+			setTimeout(() => {
+				if (!stopWaitingForFocus || focusInContent()) return;
+				stopWaitingForFocus();
+				if (!manual && !running) openState.set(false);
+			}, 0);
+		};
+		node.addEventListener('focusout', onFocusOut);
+		stopWaitingForFocus = () => {
+			node.removeEventListener('focusout', onFocusOut);
+			stopWaitingForFocus = undefined;
+		};
+	}
+
 	/** A change from the trigger: during the run, or before the auto close, it wins. */
 	function userSetOpen(next: boolean) {
-		if (running || collapseTimer !== undefined) {
+		if (running || collapseTimer !== undefined || stopWaitingForFocus) {
 			manual = true;
 			cancelCollapse();
 		}
@@ -81,7 +113,7 @@
 			collapseTimer = setTimeout(
 				() => {
 					collapseTimer = undefined;
-					if (!manual && !running) openState.set(false);
+					if (!manual && !running) collapse();
 				},
 				Math.max(0, collapseDelay)
 			);

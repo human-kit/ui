@@ -25,7 +25,7 @@
 		locked = false,
 		children: content,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: KanbanColumnProps = $props();
 

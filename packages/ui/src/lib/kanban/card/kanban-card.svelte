@@ -13,7 +13,7 @@
 	let {
 		children: content,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: KanbanCardProps = $props();
 </script>

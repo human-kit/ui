@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { getReasoningStepBlockContext } from '../root/context.js';
 	import type { ReasoningStepCopyProps } from '../types.js';
 
@@ -8,12 +9,7 @@
 	 * Put it in `Reasoning.StepInput` or `Reasoning.StepOutput`, next to the trigger and not in
 	 * it. The component does not write to the clipboard: `onCopy` of the block does.
 	 */
-	let {
-		children,
-		onclick,
-		element = $bindable<HTMLButtonElement | null>(null),
-		...restProps
-	}: ReasoningStepCopyProps = $props();
+	let { children, onclick, element = $bindable(), ...restProps }: ReasoningStepCopyProps = $props();
 
 	const block = getReasoningStepBlockContext();
 	if (!block) {
@@ -31,6 +27,7 @@
 <button
 	{...restProps}
 	bind:this={element}
+	use:pressable={followPress}
 	type="button"
 	onclick={handleClick}
 	data-reasoning-step-copy="true">{@render children?.()}</button
