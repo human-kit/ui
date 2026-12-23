@@ -1,43 +1,24 @@
 <script lang="ts">
-	import { Calendar, LocaleProvider, Select } from '@human-kit/ui';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import { Calendar, LocaleProvider } from '@human-kit/ui';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	let locale = $state('es-ES');
 	let value = $state('');
 
-	const locales = ['en-US', 'es-ES', 'pt-BR', 'fr-FR', 'de-DE'].map((id) => ({ id, label: id }));
+	const locales = ['en-US', 'es-ES', 'pt-BR', 'fr-FR', 'de-DE'];
 </script>
 
 <div class="flex flex-col items-center gap-3">
-	<Select.Root
+	<select
+		bind:value={locale}
 		aria-label="Locale"
-		items={locales}
-		value={locale}
-		onChange={(next) => (locale = String(next))}
+		class="h-8 border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:focus:border-white"
 	>
-		<Select.Trigger
-			class="flex h-8 pointer-coarse:h-10 w-28 items-center justify-between gap-2 border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors duration-100 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:data-focus-visible:outline-white"
-		>
-			<Select.Value />
-			<ChevronDown class="size-4 shrink-0 text-neutral-500" />
-		</Select.Trigger>
-		<Select.Popover
-			class="mt-1 w-(--trigger-width) border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
-		>
-			<Select.List class="outline-none">
-				{#each locales as { id, label } (id)}
-					<Select.Item
-						{id}
-						class="flex h-8 pointer-coarse:h-10 cursor-default items-center px-2 text-sm text-neutral-900 outline-none data-focused:bg-neutral-100 data-selected:font-medium dark:text-white dark:data-focused:bg-neutral-800 forced-colors:data-focused:forced-color-adjust-none forced-colors:data-focused:bg-[Highlight] forced-colors:data-focused:text-[HighlightText]"
-					>
-						{label}
-					</Select.Item>
-				{/each}
-			</Select.List>
-		</Select.Popover>
-	</Select.Root>
+		{#each locales as option (option)}
+			<option value={option}>{option}</option>
+		{/each}
+	</select>
 
 	<LocaleProvider {locale}>
 		<Calendar.Root

@@ -63,8 +63,8 @@ const NATIVE = {
 	select: 'Select',
 	textarea: 'TextArea'
 };
-/** The demos that can have one, with the reason. */
-const NATIVE_ALLOWED = new Map([['chart-scales/demos/band.svelte', 'a Slider replaces it soon']]);
+/** The demos that can have one. Our own control replaces these two in open pull requests. */
+const NATIVE_ALLOWED = new Set(['calendar/demos/locale.svelte', 'chart-scales/demos/band.svelte']);
 
 const errors = [];
 const nativeControls = [];
