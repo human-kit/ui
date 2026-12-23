@@ -114,7 +114,7 @@ function precision(value: number): number {
 					: 0;
 }
 
-/** The formats of a tick: only the largest calendar field that changes at the tick. */
+/** The formats of a tick, for each precision. */
 const TICK: Intl.DateTimeFormatOptions[] = [
 	{ year: 'numeric' },
 	{ month: 'short' },
@@ -141,8 +141,17 @@ export function scaleTime(
 	return Object.assign((value: number) => linear(value), linear, {
 		kind: 'time' as const,
 		ticks: (count?: number) => timeTicks(domain[0], domain[1], count),
-		tickFormat: (_count?: number, locale?: string) => (value: number) =>
-			format(locale, TICK[precision(value)], value),
+		tickFormat(count = 10, locale?: string) {
+			// All of the ticks show the calendar field of the interval between them. Between ticks of
+			// hours, midnight shows its day. The first day of a year has the year on a second line.
+			const [field] = interval(Math.abs(domain[1] - domain[0]), count) ?? [5];
+			const level = [0, 1, 2, 3, 3, 4, 2][field];
+			return (value: number) => {
+				const start = precision(value);
+				const text = format(locale, TICK[level > 2 && start < 3 ? 2 : level], value);
+				return level && !start ? `${text}\n${format(locale, TICK[0], value)}` : text;
+			};
+		},
 		valueFormat(values: number[], locale?: string, options?: FormatOptions) {
 			const resolved =
 				(options as Intl.DateTimeFormatOptions) ??

@@ -108,6 +108,12 @@
 	});
 
 	const labelGap = 6;
+	const dy = $derived(position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em');
+	// The label of a date can have a second line. A vertical axis has the two on one line.
+	const dates = $derived((horizontal ? ctx.xScale : ctx.yScale).kind === 'time');
+	const lines = (label: string) =>
+		!dates ? [label] : horizontal ? label.split('\n') : [label.replace('\n', ' ')];
+	const secondLines = $derived(ticks.filter(({ label }) => lines(label)[1]));
 </script>
 
 <!--
@@ -147,10 +153,16 @@
 				<text
 					x={ends[2]}
 					y={ends[3]}
-					dy={position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em'}
-					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}>{tick.label}</text
+					{dy}
+					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}
+					>{lines(tick.label)[0]}</text
 				>
 			</g>
+		{/each}
+		{#each secondLines as { value, position: x, label } (value)}
+			<text {x} y={ends[3]} dy={sign > 0 ? '1.91em' : '-1.2em'} text-anchor="middle"
+				>{lines(label)[1]}</text
+			>
 		{/each}
 	</g>
 	{#if label}
