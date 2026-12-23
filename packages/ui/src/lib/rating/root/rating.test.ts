@@ -542,10 +542,13 @@ describe('Rating', () => {
 		});
 
 		it('stops the gestures of the browser while interactive, and not while disabled or read only', async () => {
+			// Safari older than 2025 has only the prefixed property, and the component sets both.
+			const select = (element: HTMLElement) =>
+				element.style.userSelect ?? element.style.getPropertyValue('-webkit-user-select');
 			const screen = render(RatingTest);
 			let root = byTestId('root');
 			expect(root.style.touchAction).toBe('none');
-			expect(root.style.userSelect).toBe('none');
+			expect(select(root)).toBe('none');
 			// A desktop engine without the property drops `-webkit-touch-callout` from the style.
 			if (CSS.supports('-webkit-touch-callout', 'none')) {
 				expect(root.style.getPropertyValue('-webkit-touch-callout')).toBe('none');
@@ -557,7 +560,7 @@ describe('Rating', () => {
 				const other = render(RatingTest, props);
 				root = byTestId('root');
 				expect(root.style.touchAction).toBe('');
-				expect(root.style.userSelect).toBe('');
+				expect(select(root)).toBe('');
 				expect(root.style.getPropertyValue('-webkit-touch-callout')).toBe('');
 				expect(item(0).style.touchAction).toBe('');
 				// The custom properties stay.
