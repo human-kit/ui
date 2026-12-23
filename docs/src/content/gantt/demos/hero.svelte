@@ -107,14 +107,14 @@
 				<Gantt.Bar
 					{item}
 					class="group flex items-center outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-offset-1 data-pending:animate-pulse data-preview:shadow-lg dark:data-focus-visible:ring-offset-neutral-950 {item.milestone
-						? 'before:absolute before:inset-0 before:scale-75 before:rotate-45 before:bg-amber-500 data-invalid:before:bg-red-600'
+						? 'before:absolute before:inset-0 before:scale-75 before:rotate-45 before:bg-amber-500 data-pressed:before:bg-amber-700 dark:data-pressed:before:bg-amber-300 data-invalid:before:bg-red-600'
 						: item.summary
-							? 'bg-neutral-800 dark:bg-neutral-300'
+							? 'bg-neutral-800 data-pressed:bg-neutral-500 dark:bg-neutral-300 dark:data-pressed:bg-neutral-500'
 							: 'bg-blue-200 text-xs text-blue-950 data-pressed:bg-blue-300 data-invalid:bg-red-200 dark:bg-blue-900 dark:text-blue-50 dark:data-pressed:bg-blue-800'}"
 				>
 					{#if !item.summary && !item.milestone}
 						<span
-							class="absolute inset-y-0 start-0 w-(--gantt-progress) bg-blue-400 dark:bg-blue-700"
+							class="absolute inset-y-0 start-0 w-(--gantt-progress) bg-blue-400 group-data-pressed:bg-blue-500 dark:bg-blue-700 dark:group-data-pressed:bg-blue-600"
 						></span>
 						<span class="sticky start-(--gantt-label-width) truncate px-2">{item.task.title}</span>
 					{/if}
