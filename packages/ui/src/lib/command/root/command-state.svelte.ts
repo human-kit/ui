@@ -45,6 +45,8 @@ export class CommandState implements CommandContext {
 	#active = $state<CommandItem['id'] | null>(null);
 	#loaded = $state.raw<CommandItem[]>([]);
 	#pending = $state(false);
+	/** The `load` that gave the last answer, or its error. */
+	#answered = $state.raw<CommandLoad>();
 	#attempt = $state(0);
 	#inDialog = $state(false);
 	error = $state.raw<unknown>();
@@ -71,13 +73,20 @@ export class CommandState implements CommandContext {
 		return this.#source.open;
 	}
 	get isLoading() {
-		return this.#pending || this.#source.loading;
+		// The first render comes before the effect that calls `load`, and the server has no effects.
+		const isDue = this.#runsLoad && this.#load !== this.#answered;
+		return this.#pending || this.#source.loading || isDue;
 	}
 	get count() {
 		return this.options.length;
 	}
 	get #load() {
 		return this.page ? this.page.load : this.#source.load;
+	}
+
+	/** A menu in a dialog loads only while it is open. */
+	get #runsLoad() {
+		return !!this.#load && !(this.#inDialog && !this.isOpen);
 	}
 
 	readonly sections: CommandSection[] = $derived.by(() => {
@@ -176,6 +185,7 @@ export class CommandState implements CommandContext {
 
 	#show(query: string, active: CommandItem['id'] | null) {
 		this.#loaded = [];
+		this.#answered = undefined;
 		this.error = undefined;
 		this.#source.query = query;
 		this.#active = active;
@@ -213,7 +223,7 @@ export class CommandState implements CommandContext {
 			const load = this.#load;
 			const query = this.query;
 			void this.#attempt;
-			if (!load || (this.#inDialog && !this.isOpen)) {
+			if (!load || !this.#runsLoad) {
 				last = undefined;
 				return;
 			}
@@ -233,6 +243,7 @@ export class CommandState implements CommandContext {
 					this.#loaded = [];
 					this.error = error;
 				}
+				this.#answered = load;
 				this.#pending = false;
 			}, delay);
 			return () => {

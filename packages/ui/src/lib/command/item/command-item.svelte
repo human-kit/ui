@@ -25,7 +25,10 @@
 		onclick?.(event as never);
 		// A link that opens in a new tab leaves the menu as it is.
 		const newTab = item.href && (event.metaKey || event.ctrlKey || event.shiftKey);
-		if (!event.defaultPrevented && !newTab) menu.run(item);
+		if (event.defaultPrevented || newTab) return;
+		// A touch has no hover: this shows which row it was, when the menu stays.
+		if (!active) menu.setActive(item);
+		menu.run(item);
 	}
 
 	// A long press on a link opens the menu of the browser. This runs again when the tag changes.

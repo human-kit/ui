@@ -118,6 +118,17 @@ describe('Command', () => {
 		expect(onAction).toHaveBeenCalledTimes(2);
 	});
 
+	it('makes the row of a touch the active one', async () => {
+		render(CommandTest);
+		expect(activeLabel()).toBe('New file');
+		// A click with no move of the pointer before it.
+		rows()[1].click();
+		await vi.waitFor(() => expect(activeLabel()).toBe('Open file'));
+		rows()[3].click();
+		await tick();
+		expect(activeLabel()).toBe('Open file');
+	});
+
 	it('does nothing with the keys of an input method', () => {
 		const onAction = vi.fn();
 		render(CommandTest, { onAction });
@@ -237,6 +248,27 @@ describe('Command', () => {
 			await vi.waitFor(() => expect(labels()).toEqual(['ab']));
 			await wait(20);
 			expect(labels()).toEqual(['ab']);
+		});
+
+		it('does not show that there are no results before the first answer', async () => {
+			const { calls, load } = server();
+			const sub = { id: 'cities', label: 'Cities', load } satisfies CommandItem;
+			render(CommandTest, { items: [sub], load });
+			const empty = () => document.querySelector('[data-command-empty]');
+			let seen = 0;
+			const observer = new MutationObserver(() => (seen += empty() ? 1 : 0));
+			observer.observe(document.body, { childList: true, subtree: true });
+			await vi.waitFor(() => expect(calls).toHaveLength(1));
+			calls[0].answer([]);
+			await vi.waitFor(() => expect(labels()).toEqual(['Cities']));
+			await userEvent.click(rows()[0]);
+			await vi.waitFor(() => expect(calls).toHaveLength(2));
+			await expect.element(page.getByText('Loading…')).toBeVisible();
+			expect(seen).toBe(0);
+			calls[1].answer([]);
+			await vi.waitFor(() => expect(empty()).not.toBeNull());
+			expect(document.querySelector('[data-command-loading]')).toBeNull();
+			observer.disconnect();
 		});
 
 		it('waits for a pause in the text', async () => {

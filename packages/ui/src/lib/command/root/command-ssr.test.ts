@@ -19,6 +19,13 @@ describe('Command SSR', () => {
 		const { body } = render(CommandTest, { props: { items } });
 		expect(body.match(/role="option"/g)).toHaveLength(30);
 	});
+
+	it('waits for `load`, and does not write that there are no results', () => {
+		const { body } = render(CommandTest, { props: { items: [], load: async () => [] } });
+		expect(body).toContain('data-command-loading');
+		expect(body).toContain('aria-busy="true"');
+		expect(body).not.toContain('data-command-empty');
+	});
 });
 
 describe('keys', () => {
