@@ -45,6 +45,7 @@ export type TimePickerContext = {
 	setSegmentValue: (
 		type: Exclude<TimePickerSegmentType, 'literal'>,
 		nextValue: string,
+		/** `clamp` holds the time inside `minValue` and `maxValue`: a step does, typing does not. */
 		options?: { clamp?: boolean }
 	) => void;
 	typeSegmentDigit: (type: Exclude<TimePickerSegmentType, 'literal'>, digit: string) => boolean;

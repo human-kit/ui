@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'svelte';
 import type ComboBoxButtonComponent from './button/combobox-button.svelte';
 import type ComboBoxClearComponent from './clear/combobox-clear.svelte';
+import type ComboBoxEmptyComponent from './empty/combobox-empty.svelte';
 import type ComboBoxInputComponent from './input/combobox-input.svelte';
 import type ComboBoxItemIndicatorComponent from './item-indicator/combobox-item-indicator.svelte';
 import type ComboBoxItemComponent from './item/combobox-listboxitem.svelte';
@@ -26,6 +27,7 @@ export { default as ComboBoxPopover } from './popover/combobox-popover.svelte';
 export { default as ComboBoxList } from './list/combobox-listbox.svelte';
 export { default as ComboBoxItem } from './item/combobox-listboxitem.svelte';
 export { default as ComboBoxItemIndicator } from './item-indicator/combobox-item-indicator.svelte';
+export { default as ComboBoxEmpty } from './empty/combobox-empty.svelte';
 export { default as ComboBoxStatus } from './status/combobox-status.svelte';
 export { default as ComboBoxTags } from './tags/combobox-tags.svelte';
 export { default as ComboBoxTag } from './tag/combobox-tag.svelte';
@@ -39,6 +41,7 @@ export type ComboBoxPopoverProps = ComponentProps<typeof ComboBoxPopoverComponen
 export type ComboBoxListProps = ComponentProps<typeof ComboBoxListComponent>;
 export type ComboBoxItemProps = ComponentProps<typeof ComboBoxItemComponent>;
 export type ComboBoxItemIndicatorProps = ComponentProps<typeof ComboBoxItemIndicatorComponent>;
+export type ComboBoxEmptyProps = ComponentProps<typeof ComboBoxEmptyComponent>;
 export type ComboBoxStatusProps = ComponentProps<typeof ComboBoxStatusComponent>;
 export type ComboBoxTagsProps = ComponentProps<typeof ComboBoxTagsComponent>;
 export type ComboBoxTagProps = ComponentProps<typeof ComboBoxTagComponent>;

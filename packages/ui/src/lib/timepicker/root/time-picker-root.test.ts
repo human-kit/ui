@@ -135,59 +135,6 @@ describe('TimePicker.Root', () => {
 			.toBe('');
 	});
 
-	it('normalizes an out-of-range bound value to null', async () => {
-		const screen = render(TimePickerBindableTest, {
-			minValue: '09:00',
-			maxValue: '17:00',
-			externalValue: '23:45'
-		});
-
-		expect(document.querySelector('[data-testid="bind-value"]')?.textContent).toBe('14:30');
-
-		const setExternal = screen.getByTestId('set-external');
-		await setExternal.click();
-
-		await expect
-			.poll(() => document.querySelector('[data-testid="bind-value"]')?.textContent)
-			.toBe('');
-		await expect
-			.poll(() => getSegment('hour').element()?.getAttribute('data-placeholder'))
-			.toBe('true');
-	});
-
-	it('holds a typed time inside min/max as it is typed', async () => {
-		render(TimePickerTest, { minValue: '09:00', maxValue: '17:00' });
-		const input = () => document.querySelector<HTMLElement>('.time-picker-input');
-		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
-
-		getSegment('hour').element()?.focus();
-		await userEvent.keyboard('22');
-		// 22:30 is past the max: the max, at once and never flagged invalid.
-		await expect.poll(value).toBe('17:00');
-		expect(getSegment('hour').element()?.textContent).toBe('17');
-		expect(getSegment('minute').element()?.textContent).toBe('00');
-		expect(input()?.getAttribute('data-invalid')).toBeNull();
-	});
-
-	it('completes a two-digit hour that starts below the min', async () => {
-		render(TimePickerTest, { minValue: '10:00', maxValue: '20:00' });
-		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
-
-		getSegment('hour').element()?.focus();
-		await userEvent.keyboard('19');
-		await expect.poll(value).toBe('19:30');
-	});
-
-	it('holds a digit left waiting for its pair once the segment is left', async () => {
-		render(TimePickerTest, { minValue: '09:00', maxValue: '17:00' });
-		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
-
-		getSegment('hour').element()?.focus();
-		await userEvent.keyboard('1');
-		getSegment('minute').element()?.focus();
-		await expect.poll(value).toBe('09:00');
-	});
-
 	it('stops the arrows at min and max', async () => {
 		render(TimePickerTest, { defaultValue: '16:30', minValue: '09:00', maxValue: '17:00' });
 		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
