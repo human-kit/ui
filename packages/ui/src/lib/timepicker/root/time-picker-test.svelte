@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import TimePicker from '../index.js';
 
 	type Props = {
@@ -14,6 +15,7 @@
 		minuteStep?: number;
 		showAxis?: boolean;
 		popoverAriaLabel?: string;
+		popoverPlacement?: ComponentProps<typeof TimePicker.Popover>['placement'];
 		rootAriaLabel?: string;
 		inputId?: string;
 		inputName?: string;
@@ -34,6 +36,7 @@
 		minuteStep = 1,
 		showAxis = false,
 		popoverAriaLabel = 'Time picker',
+		popoverPlacement,
 		rootAriaLabel,
 		inputId,
 		inputName,
@@ -83,7 +86,12 @@
 	</TimePicker.Input>
 	<TimePicker.Trigger class="time-picker-trigger">Open time picker</TimePicker.Trigger>
 
-	<TimePicker.Popover class="time-picker-popover" aria-label={popoverAriaLabel}>
+	<TimePicker.Popover
+		class="time-picker-popover"
+		aria-label={popoverAriaLabel}
+		placement={popoverPlacement}
+		data-wanted={popoverPlacement}
+	>
 		<TimePicker.Clock class="time-picker-columns">
 			{#snippet column(col)}
 				<TimePicker.WheelColumn type={col.type} class="time-picker-column h-44" />

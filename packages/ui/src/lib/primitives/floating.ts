@@ -119,6 +119,11 @@ export type FloatingOptions = {
 	 * that edge is for the CSS of the arrow.
 	 */
 	arrow?: HTMLElement | null;
+	/**
+	 * The inline style of the element, from `layerStyle`. A new value replaces all the inline
+	 * styles, and the action then writes its own ones again before the paint.
+	 */
+	style?: string;
 	/** Callback when position is updated. */
 	onPositionUpdate?: (x: number, y: number, placement: Placement) => void;
 };
@@ -187,8 +192,9 @@ function normalizeExtendedPlacement(placement: ExtendedPlacement): Placement {
 /**
  * Calculates the transform origin based on the final placement.
  * Used for animations that should originate from the anchor point.
+ * In a right-to-left panel, `start` is the right edge of a `top` or `bottom` placement.
  */
-function getTransformOrigin(placement: Placement): string {
+function getTransformOrigin(placement: Placement, rtl: boolean): string {
 	const [side, align] = placement.split('-') as [string, string | undefined];
 
 	const sideMap: Record<string, string> = {
@@ -199,8 +205,8 @@ function getTransformOrigin(placement: Placement): string {
 	};
 
 	const alignMap: Record<string, string> = {
-		start: 'left',
-		end: 'right'
+		start: rtl ? 'right' : 'left',
+		end: rtl ? 'left' : 'right'
 	};
 
 	const vertical = side === 'top' || side === 'bottom';
@@ -269,6 +275,31 @@ export function floating(
 	let cleanup: (() => void) | null = null;
 	// Whether the `size` step wrote `overflow-y` (see below), so that only that value is removed.
 	let ownsOverflow = false;
+	// The `style` option of the last pass, and the limits of the size that it has.
+	let seenStyle: string | undefined;
+	let ownLimits = ['', ''];
+
+	/** Reads the limits in a new inline style, and takes away what would move or stretch the panel. */
+	function readStyle() {
+		if (currentOptions.style === seenStyle) return;
+		seenStyle = currentOptions.style;
+		const { style } = floatingElement;
+		ownsOverflow = false;
+		ownLimits = [style.maxWidth, style.maxHeight];
+		// Not only in `layerStyle`: this one also wins against `!important`.
+		style.position = 'fixed';
+		style.right = style.bottom = 'auto';
+	}
+
+	/**
+	 * Writes the limit of the application and the one of the space together. `min()` takes no
+	 * keyword, such as `max-content`: the browser then keeps the first write, the space.
+	 */
+	function limitSize(name: 'maxWidth' | 'maxHeight', own: string, available: number) {
+		const { style } = floatingElement;
+		style[name] = `${available}px`;
+		if (own) style[name] = `min(${own}, ${available}px)`;
+	}
 
 	function buildSteps() {
 		const offset = currentOptions.offset ?? 8;
@@ -306,7 +337,7 @@ export function floating(
 			// which clip the panel leave.
 			size({
 				padding,
-				apply({ rects, availableWidth, availableHeight, placement }) {
+				apply({ rects, availableWidth, availableHeight, placement, rtl }) {
 					limit = NaN;
 					const clampedAvailableWidth = Math.max(0, availableWidth);
 					const clampedAvailableHeight = Math.max(0, availableHeight);
@@ -315,9 +346,9 @@ export function floating(
 					style.setProperty('--trigger-height', `${rects.reference.height}px`);
 					style.setProperty('--available-width', `${clampedAvailableWidth}px`);
 					style.setProperty('--available-height', `${clampedAvailableHeight}px`);
-					style.setProperty('--transform-origin', getTransformOrigin(placement));
-					style.maxWidth = `${clampedAvailableWidth}px`;
-					style.maxHeight = `${clampedAvailableHeight}px`;
+					style.setProperty('--transform-origin', getTransformOrigin(placement, rtl));
+					limitSize('maxWidth', ownLimits[0], clampedAvailableWidth);
+					limitSize('maxHeight', ownLimits[1], clampedAvailableHeight);
 					// A panel that does not fit in the room it has must scroll. Without it, the content
 					// goes out of the box, over the trigger, for example the calendar of a date picker
 					// on a phone that is turned on its side. The measure is only made for a panel that
@@ -367,6 +398,7 @@ export function floating(
 	function updatePosition() {
 		const anchor = currentOptions.anchor;
 		if (!anchor || !floatingElement) return;
+		readStyle();
 
 		const {
 			x,

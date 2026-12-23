@@ -20,10 +20,10 @@
 			class="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-white dark:placeholder:text-neutral-500 [&::-webkit-search-cancel-button]:hidden"
 		/>
 		<SearchField.Clear
-			class="flex size-5 items-center justify-center text-neutral-500 data-[empty=true]:invisible"
+			class="touch-target flex size-5 items-center justify-center text-neutral-500 data-[empty=true]:invisible"
 		/>
 	</SearchField.Root>
-	<ul class="min-h-20 text-xs text-neutral-500">
+	<ul class="min-h-20 text-xs text-neutral-500 dark:text-neutral-400">
 		{#each log as entry, index (index)}
 			<li>{entry}</li>
 		{/each}

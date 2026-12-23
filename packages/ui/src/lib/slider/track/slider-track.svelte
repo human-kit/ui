@@ -22,7 +22,8 @@
 	 *
 	 * A press on it moves the nearest thumb to the pointer and starts a drag. The thumbs sit in
 	 * it, positioned along it in percent of the value. It is `position: relative` for that, and
-	 * `touch-action: none` so that a touch drag moves the thumb and not the page.
+	 * `touch-action` of `pan-y` (`pan-x` when vertical): a drag along the slider moves the
+	 * thumb, and a swipe across it scrolls the page.
 	 */
 	let {
 		children,
@@ -67,7 +68,7 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class={host.sync ?? className ?? ''}
-		style={`position: relative; touch-action: none;${style ? ` ${style}` : ''}`}
+		style={`position: relative; touch-action: ${ctx.orientation === 'vertical' ? 'pan-x' : 'pan-y'};${style ? ` ${style}` : ''}`}
 		data-slider-track="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}
@@ -84,7 +85,7 @@
 	<div
 		{...restProps}
 		class={className ?? ''}
-		style={`position: relative; touch-action: none;${style ? ` ${style}` : ''}`}
+		style={`position: relative; touch-action: ${ctx.orientation === 'vertical' ? 'pan-x' : 'pan-y'};${style ? ` ${style}` : ''}`}
 		data-slider-track="true"
 		data-orientation={ctx.orientation}
 		data-disabled={ctx.isDisabled || undefined}

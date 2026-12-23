@@ -51,9 +51,10 @@
 			frame = 0;
 			const listRect = listElement.getBoundingClientRect();
 			const tabRect = tabElement.getBoundingClientRect();
+			// An absolute child starts at the padding box of the list, inside its border.
 			measurement = {
-				left: tabRect.left - listRect.left + listElement.scrollLeft,
-				top: tabRect.top - listRect.top + listElement.scrollTop,
+				left: tabRect.left - listRect.left - listElement.clientLeft + listElement.scrollLeft,
+				top: tabRect.top - listRect.top - listElement.clientTop + listElement.scrollTop,
 				width: tabRect.width,
 				height: tabRect.height
 			};
