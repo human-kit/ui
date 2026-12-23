@@ -21,6 +21,8 @@ export function usbKeyboard() {
 			await wait(shift ? 700 : 450);
 		},
 		async type(text) { for (const c of text) await this.press(c); },
+		/** Also shows the on-screen keyboard, as with the switch in the settings of the phone. */
+		withScreen: () => both(1),
 		stop() { p.stdin.end(); p.kill(); both(1); }
 	};
 }

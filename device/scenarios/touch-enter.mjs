@@ -57,9 +57,10 @@ export default {
 			const snap = async (label) => take(label, await k.eval('window.keys.splice(0)'));
 			await board.press('enter'); await snap('Enter'); await board.press('enter'); await snap('Enter again');
 		}) },
-		{ name: 'real, then screen', ...enter, skip: real ? [] : ['ios'], value: doc(p()), run: (k, take) => usb(k, async (board) => {
+		{ name: 'real, then screen', ...enter, only: ['android'], value: doc(p()), run: (k, take) => usb(k, async (board) => {
 			const snap = async (label) => take(label, await k.eval('window.keys.splice(0)'));
-			await board.type('hi'); await k.focusEnd(); await k.wait(1500); await k.type('ab'); await snap('typed on the screen'); await k.press('enter'); await snap('Enter on the screen');
+			await board.type('hi'); await snap('typed'); board.withScreen(); await k.tap('#info'); await k.wait(1000); await k.tap('[data-composer-content]'); await k.wait(2500); await k.press('enter'); await snap('Enter on the screen'); await k.type('ab'); await k.press('enter'); await snap('typed on the screen, Enter');
+			await board.press('x'); await board.press('enter'); await snap('real x, real Enter');
 		}) }
 	]
 };
