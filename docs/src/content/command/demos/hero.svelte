@@ -37,12 +37,15 @@
 				class="inline-flex h-10 items-center gap-6 border border-neutral-300 px-4 text-sm text-neutral-600 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-neutral-300 dark:focus-visible:outline-white"
 			>
 				Search commands
-				<Command.Shortcut keys="Mod+J" class="flex gap-1 text-xs text-neutral-500" />
+				<Command.Shortcut
+					keys="Mod+J"
+					class="flex gap-1 text-xs text-neutral-600 dark:text-neutral-300"
+				/>
 			</Command.Trigger>
 			<Command.Portal>
 				<Command.Overlay class="bg-black/50" />
 				<Command.Content
-					class="mt-2 flex max-h-[min(26rem,calc(var(--command-viewport-height)-1rem))] w-[calc(100vw-1rem)] max-w-136 flex-col self-start border border-neutral-200 bg-white text-neutral-900 outline-none sm:mt-[12dvh] dark:border-neutral-800 dark:bg-neutral-900 dark:text-white"
+					class="mt-2 flex max-h-[min(26rem,calc(var(--command-viewport-height)-1rem))] w-[calc(100vw-1rem)] max-w-136 flex-col self-start border border-neutral-200 bg-white text-neutral-900 outline-none sm:mt-[12dvh] sm:max-h-[min(26rem,calc(var(--command-viewport-height)-12dvh-1rem))] dark:border-neutral-800 dark:bg-neutral-900 dark:text-white"
 				>
 					<div
 						class="flex shrink-0 items-center border-b border-neutral-200 dark:border-neutral-800"
@@ -61,7 +64,7 @@
 						</Command.Back>
 						<Command.Input
 							placeholder="Search commands"
-							class="h-12 min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-neutral-500"
+							class="h-12 min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400"
 						/>
 					</div>
 					<Command.List
@@ -76,7 +79,7 @@
 								<span class="min-w-0 flex-1">
 									<span class="block">{item.label}</span>
 									{#if item.description}
-										<span class="block text-xs text-neutral-500 dark:text-neutral-400">
+										<span class="block text-xs text-neutral-600 dark:text-neutral-300">
 											{item.description}
 										</span>
 									{/if}
@@ -84,7 +87,7 @@
 								{#if item.shortcut}
 									<Command.Shortcut
 										keys={item.shortcut}
-										class="flex gap-1 text-xs text-neutral-500"
+										class="flex gap-1 text-xs text-neutral-600 dark:text-neutral-300"
 									/>
 								{:else if item.items}
 									<svg
@@ -99,7 +102,9 @@
 							</Command.Item>
 						{/snippet}
 					</Command.List>
-					<Command.Empty class="px-4 pt-2 pb-6 text-center text-sm text-neutral-500" />
+					<Command.Empty
+						class="px-4 pt-2 pb-6 text-center text-sm text-neutral-500 dark:text-neutral-400"
+					/>
 				</Command.Content>
 			</Command.Portal>
 		</Command.Dialog>

@@ -114,7 +114,7 @@ The list must be the element that scrolls: give it a maximum height and `overflo
 
 ## On a phone
 
-The search field gets the focus in the same event as the press, thus the on-screen keyboard opens. `--command-viewport-height` on `Command.Content` is the height that the keyboard leaves free. Use it for the maximum height, and put the panel at the top.
+The search field gets the focus in the same event as the press, thus the on-screen keyboard opens. `--command-viewport-height` on `Command.Content` is the height that the keyboard leaves free. Use it for the maximum height, and put the panel at the top. Subtract the margins of the panel from it. If you do not, the last row is below the page on a low screen.
 
 ## Accessibility
 

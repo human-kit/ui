@@ -278,6 +278,16 @@ describe('Command', () => {
 			expect(document.activeElement).toBe(button);
 		});
 
+		it('keeps the focus in the field on Tab, with a link as the last row', async () => {
+			render(CommandTest, { inDialog: true, open: true });
+			await frame();
+			expect(rows().at(-1)?.tagName).toBe('A');
+			for (const shift of [false, true]) {
+				await userEvent.tab({ shift });
+				expect(document.activeElement).toBe(input());
+			}
+		});
+
 		it('has the focus before the next frame, for the keyboard of a phone', async () => {
 			render(CommandTest, { inDialog: true });
 			trigger()

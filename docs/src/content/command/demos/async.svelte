@@ -25,7 +25,7 @@
 		<Command.Input
 			aria-label="Search cities"
 			placeholder="Search cities"
-			class="h-12 w-full border-b border-neutral-200 bg-transparent px-4 text-base outline-none placeholder:text-neutral-500 dark:border-neutral-800"
+			class="h-12 w-full border-b border-neutral-200 bg-transparent px-4 text-base outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400 dark:border-neutral-800"
 		/>
 		<div class="relative h-60">
 			<Command.List
@@ -41,7 +41,9 @@
 			<Command.Loading
 				class="absolute inset-x-0 bottom-2 px-4 text-center text-xs text-neutral-500 dark:text-neutral-400"
 			/>
-			<Command.Empty class="absolute inset-x-0 top-4 text-center text-sm text-neutral-500">
+			<Command.Empty
+				class="absolute inset-x-0 top-4 text-center text-sm text-neutral-500 dark:text-neutral-400"
+			>
 				{#snippet children(query)}No city has "{query}" in its name.{/snippet}
 			</Command.Empty>
 			<Command.Error
