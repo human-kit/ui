@@ -235,7 +235,12 @@
 	align-items: center;
 	padding-block: 0.375rem;
 }
+/* The text of the row has the size of a table. The chart keeps the small one for its tooltip. */
+.demo-sparklines li > :is(span, strong) {
+	font-size: 0.875rem;
+}
 .demo-sparklines strong {
+	color: var(--foreground);
 	min-width: 3.5rem;
 	text-align: end;
 	white-space: nowrap;
