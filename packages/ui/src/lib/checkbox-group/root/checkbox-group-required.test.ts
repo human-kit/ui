@@ -1,5 +1,5 @@
 import { hydrate, tick, unmount } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
@@ -12,6 +12,10 @@ const box = (color: string) =>
 const send = () => form().querySelector('button')!.click();
 const valid = () => form().checkValidity();
 const required = { required: true, name: 'colors' };
+
+// Firefox keeps its message over the page when the form goes away, and the message would take the
+// click of the next test. A key closes it, while the form is still there.
+afterEach(() => void dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' })));
 
 describe('a required checkbox group in a form', () => {
 	it('refuses a submit until one box is checked, and focuses the first box', async () => {
