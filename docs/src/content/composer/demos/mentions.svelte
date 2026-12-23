@@ -100,7 +100,6 @@
 			bind:context={composer}
 			placeholder="Write a message, or type @"
 			submitOn="enter"
-			hasSendButton={false}
 			{onSubmit}
 			class="flex flex-col border border-neutral-300 bg-white transition-colors data-focused:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:data-focused:border-neutral-400"
 		>
