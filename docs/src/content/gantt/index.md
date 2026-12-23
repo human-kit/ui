@@ -160,7 +160,7 @@ These CSS variables set the sizes:
 
 A bar that is narrower than 24 px has no edges, because the two edges would cover the whole bar. The user can then only move it with the pointer. The keyboard and a zoom still resize it. `item.width` gives the width of a bar in pixels.
 
-Set the two heights on the chart or around it, in a length such as `rem` or `px`. A media query or a density class can change them at any time. The row at the top of the screen stays in place, and the page of a server already has the correct sizes.
+Set the two heights on the chart or around it, in a length such as `rem` or `px`. A media query or a density class can change them at any time. The row at the top of the screen stays in place, and the page of a server already has the correct sizes. There is one exception. The server draws a line to a milestone with a bar of `1.5rem`. With a different `--gantt-bar-height`, the end of that line moves by a pixel or two when the page opens. Keep the default bar height when the page must not move.
 
 ```css
 .compact {

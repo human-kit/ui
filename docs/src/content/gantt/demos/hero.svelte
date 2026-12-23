@@ -91,7 +91,7 @@
 			link: 'text-neutral-400 data-broken:text-red-600 dark:text-neutral-500',
 			now: 'w-px bg-red-600'
 		}}
-		class="@container [--gantt-row-height:2.25rem] [--gantt-bar-height:1.375rem] [--gantt-summary-height:0.375rem] pointer-coarse:[--gantt-row-height:2.75rem] pointer-coarse:[--gantt-bar-height:1.75rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
+		class="@container [--gantt-row-height:2.25rem] [--gantt-summary-height:0.375rem] pointer-coarse:[--gantt-row-height:2.75rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
 	>
 		<div class="flex items-center gap-1 border-b p-2 {line}">
 			<Gantt.TriggerZoomOut class={control}><ZoomOut class="size-4" /></Gantt.TriggerZoomOut>
