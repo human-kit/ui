@@ -13,6 +13,7 @@ import {
 	trigger
 } from '../../test-utils/menubar.js';
 import type { MenubarChangeDetails, MenubarValue } from '../index.js';
+import MenubarSpreadTest from './menubar-spread-test.svelte';
 import MenubarTest from './menubar-test.svelte';
 
 restCursor();
@@ -51,6 +52,19 @@ describe('Menubar semantics', () => {
 });
 
 describe('Menubar state', () => {
+	it.each([
+		['no value', {}],
+		['a value with no binding', { value: null }]
+	])('keeps the menu open when a spread changes, from %s', async (_name, given) => {
+		const { rerender } = render(MenubarSpreadTest, { ...given, 'data-n': 1 });
+		await userEvent.click(trigger('File'));
+		await expect.poll(openNames).toEqual(['File']);
+		await rerender({ 'data-n': 2 });
+		expect(bar().getAttribute('data-n')).toBe('2');
+		expect(bar().getAttribute('data-state')).toBe('open');
+		expect(openNames()).toEqual(['File']);
+	});
+
 	it('opens the menu of defaultValue', async () => {
 		render(MenubarTest, { defaultValue: 'edit' });
 		await expect.poll(() => panels().length).toBe(1);
