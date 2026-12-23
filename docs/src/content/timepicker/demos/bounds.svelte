@@ -33,7 +33,7 @@
 			placement="bottom"
 			class="mt-1 border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<TimePicker.Clock class="relative flex gap-2">
+			<TimePicker.Clock class="flex gap-2">
 				{#snippet column(col)}
 					<TimePicker.WheelColumn type={col.type} class="z-20 h-44 w-16">
 						{#snippet children(option, selected)}

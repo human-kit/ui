@@ -190,3 +190,20 @@ describe('TimePicker hour text', () => {
 		expect(segment('hour').textContent).toBe('09');
 	});
 });
+
+describe('TimePicker.Axis', () => {
+	it('draws a band inside the clock, over the columns', async () => {
+		render(TimePickerTest, { showAxis: true });
+		await userEvent.click(
+			Array.from(document.querySelectorAll('button')).find(
+				(element) => element.textContent?.trim() === 'Open time picker'
+			)!
+		);
+		await expect
+			.poll(() => document.querySelector('[data-clock] [data-clock-axis]'))
+			.not.toBeNull();
+		const clock = document.querySelector<HTMLElement>('[data-clock]')!;
+		expect(clock.classList.contains('relative')).toBe(true);
+		expect(document.querySelector('[data-clock-axis]')!.getAttribute('aria-hidden')).toBe('true');
+	});
+});

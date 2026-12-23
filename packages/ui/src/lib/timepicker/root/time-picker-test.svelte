@@ -12,6 +12,7 @@
 		minValue?: string;
 		maxValue?: string;
 		minuteStep?: number;
+		showAxis?: boolean;
 		popoverAriaLabel?: string;
 		rootAriaLabel?: string;
 		inputId?: string;
@@ -31,6 +32,7 @@
 		minValue,
 		maxValue,
 		minuteStep = 1,
+		showAxis = false,
 		popoverAriaLabel = 'Time picker',
 		rootAriaLabel,
 		inputId,
@@ -86,6 +88,9 @@
 			{#snippet column(col)}
 				<TimePicker.WheelColumn type={col.type} class="time-picker-column h-44" />
 			{/snippet}
+			{#if showAxis}
+				<TimePicker.Axis class="h-8" />
+			{/if}
 		</TimePicker.Clock>
 	</TimePicker.Popover>
 </TimePicker.Root>

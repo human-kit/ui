@@ -455,6 +455,13 @@
 					"description": "Your own content for each column. It receives { type, label? } for each column. If you give none, the component makes the default columns."
 				},
 				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Rendered after the columns, for example `TimePicker.Axis`."
+				},
+				{
 					"name": "class",
 					"type": "string",
 					"required": false,
