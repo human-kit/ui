@@ -61,7 +61,7 @@
 			</Table.EmptyState>
 		</Table.Body>
 		<Table.Footer>
-			<Table.Row>
+			<Table.Row class="bg-neutral-50 dark:bg-neutral-800/50">
 				<Table.Cell class="px-3 py-1.5 text-sm font-medium text-neutral-900 dark:text-white">
 					Total
 				</Table.Cell>

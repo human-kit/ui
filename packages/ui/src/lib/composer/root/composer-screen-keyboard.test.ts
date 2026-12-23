@@ -122,6 +122,21 @@ describe('Composer: Enter of an on-screen keyboard', () => {
 		expect(composer.state.doc.childCount).toBe(2);
 	});
 
+	it('tells Shift+Enter from Enter when a slow phone gives both after their release', async () => {
+		const { composer, content, onSubmit } = await setup();
+		const shift = { key: 'Shift', code: 'ShiftLeft', keyCode: 16 };
+		fire(content, 'keydown', { ...shift, shiftKey: true });
+		fire(content, 'keyup', { ...enter, shiftKey: true });
+		fire(content, 'keyup', shift);
+		fire(content, 'keyup', enter);
+		screenEnter(content);
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(composer.state.doc.childCount).toBe(2);
+		screenEnter(content);
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(composer.state.doc.childCount).toBe(2);
+	});
+
 	it.each(['mod+enter', 'none'] as const)('changes nothing with %s', async (submitOn) => {
 		const { composer, content, onSubmit } = await setup({ submitOn, hasSendButton: false });
 		expect(content.hasAttribute('enterkeyhint')).toBe(false);
