@@ -7,5 +7,5 @@ export function sanitizeTimePickerProps(
 	props: Record<string, unknown>,
 	forbiddenProps: string[]
 ): Record<string, unknown> {
-	return sanitizeStrictProps('TimePicker', componentName, props, forbiddenProps, { cache: true });
+	return sanitizeStrictProps('TimePicker', componentName, props, forbiddenProps);
 }
