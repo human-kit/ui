@@ -164,10 +164,13 @@ describe('registerAtSetup with Sortable.List', () => {
 		await expect.poll(order).toBe('b,a,c');
 	}
 
-	it.each([undefined, 'same'])(
-		'moves an item in a list that replaces another one while the page mounts (id %s)',
-		async (listId) => {
-			render(RegisterSwapSortableTest, { swapAtMount: true, listId });
+	it.each([
+		['first', 'second'],
+		['same', 'same']
+	] as [string, string][])(
+		'moves an item in a list that replaces another one while the page mounts (ids %s)',
+		async (...listIds) => {
+			render(RegisterSwapSortableTest, { swapAtMount: true, listIds });
 			await expect.poll(() => document.querySelector('[data-testid="own-list"]')).not.toBeNull();
 			expect(document.querySelector('[data-testid="default-list"]')).toBeNull();
 			await moveFirstItemDown();

@@ -5,14 +5,12 @@
 	type Props = {
 		/** The swap runs from an attachment, while the page mounts. */
 		swapAtMount?: boolean;
-		/** The id of the list in both branches. A missing id is a generated one. */
-		listId?: string;
+		/** The id of the list in the first branch, and in the second one. */
+		listIds?: [string, string];
 		api?: Api;
 	};
-	let { swapAtMount = false, listId, api = {} }: Props = $props();
+	let { swapAtMount = false, listIds = ['first', 'second'], api = {} }: Props = $props();
 
-	// svelte-ignore state_referenced_locally
-	const idProps = listId === undefined ? {} : { id: listId };
 	let own = $state(false);
 	let items = $state([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
 	api.swap = () => (own = true);
@@ -30,11 +28,11 @@
 <Sortable.Root>
 	<p data-testid="order">{items.map((entry) => entry.id).join(',')}</p>
 	{#if own}
-		<Sortable.List {...idProps} label="Own" bind:items data-testid="own-list">
+		<Sortable.List id={listIds[1]} label="Own" bind:items data-testid="own-list">
 			{@render rows()}
 		</Sortable.List>
 	{:else}
-		<Sortable.List {...idProps} label="Default" bind:items data-testid="default-list">
+		<Sortable.List id={listIds[0]} label="Default" bind:items data-testid="default-list">
 			{@render rows()}
 		</Sortable.List>
 		{#if swapAtMount}
