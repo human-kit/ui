@@ -50,6 +50,9 @@ export function keptProp<T>(
 			return own;
 		},
 		set value(next) {
+			// The prop of Svelte also needs the last value of the parent before a write: it would take it
+			// at its next read, and the write would be lost.
+			untrack(get);
 			set(next);
 			untrack(() => {
 				// The parent can have a new value of its own, from a callback just before this. A read

@@ -7,6 +7,7 @@
 	} from '@human-kit/ui/composer';
 	import { toMarkdown } from '@human-kit/ui/composer/markdown';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import Send from '@lucide/svelte/icons/send';
 	import { onDestroy } from 'svelte';
 
 	type Message = { id: number; from: 'user' | 'agent'; text: string; thought?: string };
@@ -22,17 +23,17 @@
 		'a museum is a safe plan.';
 
 	let messages = $state<Message[]>([
-		{ id: 1, from: 'user', text: 'I go to Lisbon in March. Is the weather good?' },
+		{ id: 1, from: 'user', text: 'Is the weather good in Lisbon in March?' },
 		{
 			id: 2,
 			from: 'agent',
-			text: 'March is mild, with some rain. Take a light coat, and plan one thing indoors for each day.'
+			text: 'March is mild, with some rain. Take a light coat.'
 		},
-		{ id: 3, from: 'user', text: 'Which part of the city is the best one to stay in?' },
+		{ id: 3, from: 'user', text: 'Where do I stay?' },
 		{
 			id: 4,
 			from: 'agent',
-			text: 'Príncipe Real is quiet and central. Graça has the best views, and it is on a hill. Baixa is flat and near the trains, but it has the most visitors.'
+			text: 'Príncipe Real is quiet and central. Graça has the best views, and it is on a hill.'
 		}
 	]);
 	let streaming = $state(false);
@@ -119,12 +120,28 @@
 
 	<Composer.Root
 		bind:context={composer}
-		placeholder="Ask for a plan. Press Enter to send."
+		placeholder="Ask for a plan"
 		submitOn="enter"
 		{onSubmit}
 		class="border border-neutral-300 bg-white focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:focus-within:border-white"
 	>
-		<Composer.Content aria-label="Message" class="message-composer px-3 py-2 outline-none" />
+		{#snippet children(editor)}
+			<div class="flex items-end p-1">
+				<Composer.Content
+					aria-label="Message"
+					class="message-composer max-h-40 min-w-0 flex-1 overflow-y-auto px-2 py-1 outline-none pointer-coarse:py-2"
+				/>
+				<!-- Enter starts a new line on the keyboard of a phone. -->
+				<Composer.Button
+					aria-label="Send"
+					disabled={editor.isEmpty || streaming}
+					onPress={() => editor.submit()}
+					class="inline-flex size-8 shrink-0 items-center justify-center bg-neutral-900 text-white transition-colors duration-100 outline-none hover:bg-neutral-700 data-disabled:bg-transparent data-disabled:text-neutral-400 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 data-pressed:bg-neutral-600 data-pressed:duration-0 pointer-coarse:size-10 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600 dark:data-focus-visible:outline-white dark:data-pressed:bg-neutral-300"
+				>
+					<Send size={16} aria-hidden="true" />
+				</Composer.Button>
+			</div>
+		{/snippet}
 	</Composer.Root>
 	<Button.Root
 		disabled={streaming}
@@ -137,8 +154,13 @@
 
 <style>
 	:global(.message-composer p[data-placeholder]::before) {
-		float: left;
-		height: 0;
+		float: inline-start;
+		width: 100%;
+		height: 1lh;
+		margin-bottom: -1lh;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		color: var(--color-neutral-500);
 		content: attr(data-placeholder);
 		pointer-events: none;

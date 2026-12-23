@@ -39,10 +39,12 @@
 		messages = [...messages, { ...make(messages[messages.length - 1].id + 1), author: 'Marc' }];
 	}
 
-	// The pill with the day shows only while no line with a day is near the top of the list. The
-	// line is above the first message of a day, and the pill would cover it. So the top message
-	// and the one after it are of the same day, and the one before the top message too.
+	// The pill with the day shows only while the user reads older messages, and no line with a day
+	// is near the top of the list. The line is above the first message of a day, and the pill would
+	// cover it. So the top message and the one after it are of the same day, and the one before the
+	// top message too.
 	const topMessage = $derived.by(() => {
+		if (list?.atBottom) return undefined;
 		const index = messages.findIndex(({ id }) => id === list?.firstVisibleKey);
 		const day = messages[index]?.day;
 		const near = [messages[index - 1], messages[index + 1]];

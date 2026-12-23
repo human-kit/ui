@@ -35,7 +35,10 @@ describe('Input', () => {
 		const screen = render(InputTest);
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
-		await userEvent.tab();
+		// Firefox can lose a key while its window takes the focus, thus only one Tab, from a known place.
+		const before = screen.getByRole('button', { name: 'Before' }).element() as HTMLElement;
+		before.focus();
+		await expect.poll(() => document.hasFocus() && document.activeElement).toBe(before);
 		await userEvent.tab();
 
 		await expect.poll(() => input.element()?.getAttribute('data-focused')).toBe('true');
