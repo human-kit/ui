@@ -109,7 +109,7 @@
 	// The space that each axis needs for its labels. The largest need of a side is its margin.
 	const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 	const MIN_MARGIN = 8;
-	const reserved = registry<object, Partial<ChartMargin>>();
+	const reserved = registry<object, number[]>();
 	// A chart that starts in the browser first shows its axes with a guess of their size, measures
 	// them, and then moves each part, sometimes more than once. The marks wait for the pass of
 	// effects that moves no margin: they are made once, at their final place, and the measures read
@@ -121,20 +121,27 @@
 		// The effects of the axes run before this one. Look again after their next pass.
 		if (pass) pass = seen === (seen = sizes) ? 0 : pass + 1;
 	});
-	const sameNeeds = (a: Partial<ChartMargin>, b: Partial<ChartMargin>) =>
-		SIDES.every((side) => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1);
+	/** The needs of a part in the order of the sides. */
+	const listOf = (needs: Partial<ChartMargin>) => SIDES.map((side) => needs[side] ?? 0);
 	// The sizes are a text: a measure that moves no margin, as the second measure of an axis does,
 	// must not make the scales and the marks again.
 	const sizes = $derived(
-		SIDES.map((side) => {
-			let size = MIN_MARGIN;
-			for (const needs of reserved.all.values()) size = Math.max(size, Math.ceil(needs[side] ?? 0));
-			return marginProp?.[side] ?? size;
-		}).join()
+		SIDES.map(
+			(side, i) =>
+				marginProp?.[side] ??
+				Math.max(MIN_MARGIN, ...[...reserved.all.values()].map((needs) => Math.ceil(needs[i])))
+		).join()
 	);
 	const margin = $derived.by((): ChartMargin => {
-		const all = sizes.split(',');
-		return Object.fromEntries(SIDES.map((side, i) => [side, +all[i]])) as ChartMargin;
+		const [top, right, bottom, left] = sizes.split(',').map(Number);
+		// In a box that is too small for the labels, the plot has no size. A larger margin would turn
+		// the ranges around, and the marks would go out of the chart.
+		return {
+			top,
+			right: Math.min(right, width - left),
+			bottom: Math.min(bottom, height - top),
+			left
+		};
 	});
 
 	// The marks, in mount order. The series names in the order of their first appearance in the
@@ -632,38 +639,31 @@
 		},
 		reserve(needs) {
 			const id = {};
-			reserved.set(id, needs);
+			let last = listOf(needs);
+			reserved.set(id, last);
 			// A mark that is already made does not wait: to remove it would cost more.
 			if (!markCount && client) pass = 1;
-			// The needs seen in the current pass of updates, and whether they went in a circle. A
-			// pass is all of the updates before the next microtask: a flush of effects.
-			let seen: Partial<ChartMargin>[] | null = null;
-			let circled = false;
-			let measuredAt: number | undefined;
+			// The updates in the current pass: those before the next microtask, thus of one flush of
+			// effects. A need belongs to the width of its measure, thus another width starts again.
+			let updates = 0;
+			let measuredAt = 0;
 			return {
 				update(next) {
-					const last = reserved.all.get(id) ?? {};
-					// A change below one pixel does not count: it stops a loop of measures.
-					if (sameNeeds(last, next)) return;
-					if (!seen) {
-						seen = [last];
-						queueMicrotask(() => {
-							seen = null;
-							circled = false;
-						});
+					const now = untrack(() => width);
+					if (measuredAt !== now) {
+						measuredAt = now;
+						updates = 0;
+						queueMicrotask(() => (measuredAt = 0));
 					}
-					// The margin changes the ticks, and the ticks change the labels to measure. When a
-					// measure comes back to a value of this pass, the needs flip between two layouts
-					// and never settle. Then the larger need of each side stays, and in the rest of the
-					// pass a need only grows: the labels fit in both layouts, and the loop ends.
-					circled ||= seen.some((need) => sameNeeds(need, next));
-					seen.push(next);
-					if (circled) {
-						next = Object.fromEntries(
-							SIDES.map((side) => [side, Math.max(last[side] ?? 0, next[side] ?? 0)])
-						);
+					updates++;
+					// The margin changes the ticks, and the ticks change the labels to measure. The needs
+					// can flip between two layouts and never settle. Thus after some updates a need only
+					// grows: the labels fit in both layouts, and the loop ends.
+					const list = listOf(next).map((need, i) => Math.max(need, updates > 5 ? last[i] : 0));
+					// After the first measure, a change below one pixel does not count: it stops a loop.
+					if (updates < 2 || list.some((need, i) => Math.abs(need - last[i]) >= 1)) {
+						reserved.set(id, (last = list));
 					}
-					if (!sameNeeds(last, next)) reserved.set(id, next);
 				},
 				unregister: () => reserved.delete(id)
 			};

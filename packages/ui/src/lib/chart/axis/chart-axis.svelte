@@ -57,10 +57,15 @@
 	});
 
 	$effect(() => {
-		// Measure again after each change of the ticks, the label, the position and the fonts.
-		void [ticks, label, offset, range, measures];
+		// Measure again after each change of the ticks, the label, the position and the fonts. The
+		// label moves with the depth of the ticks.
+		void [ticks, label && depth, offset, range, measures];
 		// Without values there is nothing to measure. The axis keeps its space for the next ones.
 		if (!ticks[0]) return;
+		// Another part can change the width or a margin in this pass of effects. The page then still
+		// shows the last range: measure after the next one is there.
+		const c = horizontal ? 'x' : 'y';
+		if (!group.querySelector(`[${c}1="${range[0]}"][${c}2="${range[1]}"]`)) return void measures++;
 		if (
 			horizontal &&
 			ctx.xScale.isStale?.(

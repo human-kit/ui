@@ -86,6 +86,15 @@ function problems(svg: SVGSVGElement) {
 		const length = horizontal ? to - from : Math.abs(to - from);
 		if (!(length > size / 4)) out.push(`the ${side} axis goes from ${from} to ${to}`);
 		if (Math.min(from, to) < 0 || Math.max(from, to) > size) out.push(`the ${side} axis is out`);
+		// The margin is as large as the labels: an axis goes to the edge of the chart.
+		const box = line.parentElement!.getBoundingClientRect();
+		const space = {
+			top: box.top - frame.top,
+			right: frame.right - box.right,
+			bottom: frame.bottom - box.bottom,
+			left: box.left - frame.left
+		}[side]!;
+		if (space < -1 || space > 2) out.push(`the ${side} axis leaves ${space.toFixed(1)} px`);
 	}
 	for (const shape of svg.querySelectorAll('[data-mark] :is(path, rect, circle, line)')) {
 		const box = shape.getBoundingClientRect();
