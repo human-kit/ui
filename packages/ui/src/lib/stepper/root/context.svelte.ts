@@ -10,6 +10,7 @@ import {
 } from '../../internal/localized-strings.js';
 import { isRtl } from '../../internal/rtl.js';
 import { getFocusableElements } from '../../primitives/focus-trap.js';
+import { onFormReset } from '../../primitives/form-reset.js';
 import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
 
@@ -430,12 +431,12 @@ export class StepperContext {
 		if (!this.currentStep) this.#version++;
 		const form = root.closest('form');
 		form?.addEventListener('submit', this.#handleSubmit, true);
-		form?.addEventListener('reset', this.reset);
+		// The fields in the panels are not the ones of the stepper: the browser resets them.
+		onFormReset(root, this.reset, false);
 		return () => {
 			this.#isMounted = false;
 			this.#abort();
 			form?.removeEventListener('submit', this.#handleSubmit, true);
-			form?.removeEventListener('reset', this.reset);
 		};
 	}
 

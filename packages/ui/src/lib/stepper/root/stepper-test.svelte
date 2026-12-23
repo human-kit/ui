@@ -35,7 +35,8 @@
 		inItem = false,
 		panelClass,
 		dir = 'ltr',
-		onsubmit
+		onsubmit,
+		onreset
 	}: {
 		root?: ComponentProps<typeof Stepper.Root>;
 		steps?: TestStep[];
@@ -50,6 +51,7 @@
 		panelClass?: string;
 		dir?: 'ltr' | 'rtl';
 		onsubmit?: (event: SubmitEvent) => void;
+		onreset?: (event: Event) => void;
 	} = $props();
 </script>
 
@@ -102,7 +104,7 @@
 
 <div {dir}>
 	{#if inForm}
-		<form {onsubmit} aria-label="Order">
+		<form {onsubmit} {onreset} aria-label="Order">
 			{@render stepper()}
 			<button type="submit">Send</button>
 			<button type="reset">Reset the form</button>

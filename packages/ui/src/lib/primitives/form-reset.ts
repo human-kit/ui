@@ -15,8 +15,10 @@ import { flushNow } from './flush-now.svelte.js';
  */
 
 const RESET = Symbol('hk-form-reset');
+/** On a part that has a state to reset, and fields in it that are not its own. */
+const CONTAINS = Symbol('hk-form-reset-contains');
 
-type Owner = Element & { [RESET]?: () => void };
+type Owner = Element & { [RESET]?: () => void; [CONTAINS]?: boolean };
 
 /** The defaults of the page, for the fields that have a different one during a reset. */
 const defaults = new Map<HTMLInputElement, readonly [string, boolean]>();
@@ -28,7 +30,8 @@ const ownerOf = (node: Owner | null): Owner | null =>
 function hold(form: HTMLFormElement) {
 	for (const field of Array.from(form.elements) as HTMLInputElement[]) {
 		// A `<select>` has no default of its own: Svelte writes the one of each option.
-		if (!ownerOf(field) || !('defaultValue' in field) || field.type === 'file') continue;
+		const owner = ownerOf(field);
+		if (!owner || owner[CONTAINS] || !('defaultValue' in field) || field.type === 'file') continue;
 		// A second reset in the same task finds the value of the first one here.
 		if (!defaults.has(field)) defaults.set(field, [field.defaultValue, field.defaultChecked]);
 		field.defaultValue = field.value;
@@ -86,9 +89,12 @@ function handleReset(event: Event) {
  * Runs `reset` in the reset of the form that `element` is in, or that a field in it belongs to.
  * It is also an action: `use:onFormReset={reset}`. One listener for each window or shadow root
  * serves all of the controls, and an element that goes away takes its `reset` with it.
+ *
+ * With `ownsFields` at `false`, the browser resets the native fields in the element.
  */
-export function onFormReset(element: Element, reset: () => void) {
+export function onFormReset(element: Element, reset: () => void, ownsFields = true) {
 	(element as Owner)[RESET] = reset;
+	(element as Owner)[CONTAINS] = !ownsFields;
 	// A part can get its element before the element is in the document.
 	queueMicrotask(() => {
 		const root = element.getRootNode() as Document;

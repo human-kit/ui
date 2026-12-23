@@ -477,9 +477,10 @@ describe('Stepper.Root', () => {
 	});
 
 	describe('in a form', () => {
-		const setup = (steps: TestStep[], root = {}) => {
+		const setup = (steps: TestStep[], root = {}, onreset?: (event: Event) => void) => {
 			const onsubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
-			return { onsubmit, ...render(Fixture, { props: { steps, root, inForm: true, onsubmit } }) };
+			const props = { steps, root, inForm: true, onsubmit, onreset };
+			return { onsubmit, ...render(Fixture, { props }) };
 		};
 
 		it('sends the fields of all the steps at the end, and not before', async () => {
@@ -558,6 +559,29 @@ describe('Stepper.Root', () => {
 			await page.getByRole('button', { name: 'Reset the form' }).click();
 			expect(panelOf(container)).toBe('Account');
 			expect(statesOf(container)).toEqual(['current', 'upcoming', 'upcoming']);
+		});
+
+		it('stays on its step when the page stops the reset', async () => {
+			const onreset = vi.fn((event: Event) => event.preventDefault());
+			const { container } = setup(STEPS, {}, onreset);
+			await next().click();
+			await page.getByRole('button', { name: 'Reset the form' }).click();
+			expect(onreset).toHaveBeenCalledOnce();
+			expect(panelOf(container)).toBe('Plan');
+			expect(statesOf(container)).toEqual(['completed', 'current', 'upcoming']);
+		});
+
+		it('lets the browser put a native field of a panel back to its default', async () => {
+			const { container } = setup([{ value: 'account', field: true }, { value: 'plan' }]);
+			const field = container.querySelector('input')!;
+			field.defaultValue = 'first';
+			await userEvent.fill(field, 'other');
+			await next().click();
+			container.querySelector('form')!.reset();
+			expect(field.value).toBe('first');
+			expect(panelOf(container)).toBe('account');
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect([field.value, field.defaultValue]).toEqual(['first', 'first']);
 		});
 
 		it('leaves the form when it goes away', async () => {
