@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import ClockLocaleTest from './clock-locale-test.svelte';
 import ClockRootTest from './clock-root-test.svelte';
 
 function getClockRoot(): HTMLElement | null {
@@ -343,5 +344,24 @@ describe('Clock.Root', () => {
 		await expect
 			.poll(() => document.querySelector('[data-testid="clock-value"]')?.textContent)
 			.toBe('09:45');
+	});
+
+	it('names the day period wheel in the language of the page', async () => {
+		const names: Record<string, string> = {
+			en: 'Day period',
+			es: 'Periodo del día',
+			pt: 'Período do dia',
+			fr: 'Période de la journée',
+			de: 'Tageshälfte',
+			it: 'Periodo del giorno'
+		};
+		for (const [locale, name] of Object.entries(names)) {
+			const screen = render(ClockLocaleTest, { locale });
+			await expect.poll(() => getSpinbuttons().length).toBe(3);
+			expect(
+				Array.from(getSpinbuttons()).some((wheel) => wheel.getAttribute('aria-label') === name)
+			).toBe(true);
+			screen.unmount();
+		}
 	});
 });
