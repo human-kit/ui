@@ -17,7 +17,7 @@
 			<Kanban.Column
 				id={column.id}
 				label={column.title}
-				class="flex w-48 shrink-0 flex-col rounded-lg border border-neutral-200 bg-white translate-x-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) dark:border-neutral-800 dark:bg-neutral-950"
+				class="flex w-48 shrink-0 flex-col rounded-lg border border-neutral-200 bg-white data-shifted:translate-x-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) dark:border-neutral-800 dark:bg-neutral-950"
 			>
 				<Kanban.ColumnHeader
 					class="cursor-grab px-3 py-2 text-sm font-medium text-neutral-900 dark:text-white"
@@ -29,7 +29,7 @@
 						<Kanban.Card
 							id={card.id}
 							label={card.title}
-							class="cursor-grab rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-800 translate-y-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) data-[dragging=true]:translate-y-(--sortable-drag-y) data-[dragging=true]:shadow-md dark:bg-neutral-800 dark:text-neutral-100"
+							class="cursor-grab rounded-md bg-neutral-100 px-3 py-2 text-sm text-neutral-800 data-shifted:translate-y-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) data-[dragging=true]:translate-y-(--sortable-drag-y) data-[dragging=true]:shadow-md data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 dark:bg-neutral-800 dark:text-neutral-100"
 						>
 							{card.title}
 						</Kanban.Card>
