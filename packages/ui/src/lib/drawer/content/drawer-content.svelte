@@ -27,6 +27,7 @@
 		pushLayer,
 		removeLayer,
 		isTopmostLayer,
+		ownsKeys,
 		getLayerKindIndex,
 		getContentZIndex,
 		subscribeLayerStack
@@ -92,7 +93,7 @@
 	// Present only under a Drawer.VirtualKeyboardProvider.
 	const keyboard = getDrawerKeyboardContext();
 	// The panel only mounts as it opens, so its first frame IS the starting frame.
-	const startingStyle = createStartingStyle();
+	const startingStyle = createStartingStyle(() => panelRef);
 
 	// Present only when rendered inside Drawer.Portal. Drives the enter/exit animation
 	// and lets the Portal time the exit from this element. Falls back to "always open".
@@ -205,9 +206,14 @@
 		return offset;
 	});
 
+	// A drawer that opens again in the middle of its exit keeps its panel, and the swipe that
+	// closed it is over: the panel goes back to its place, and not to where the finger left it.
 	// The root keeps the strength for the overlay too, thus an open drops what the last swipe left.
 	$effect(() => {
-		if (isOpen) ctx.swipeStrength = 1;
+		if (!isOpen) return;
+		offset = 0;
+		ctx.swipeStrength = 1;
+		dismissedBySwipe = false;
 	});
 
 	const isDragging = $derived(isSwiping || ctx.swipeOpenDistance !== null);
@@ -538,7 +544,7 @@
 		if (event.defaultPrevented) return;
 		if (event.key !== 'Escape' || !isOpen || !ctx.shouldCloseOnEscape) return;
 		// A popover or menu opened inside the drawer sits above it in the unified stack.
-		if (layerId && isTopmostLayer(layerId)) {
+		if (ownsKeys(layerId)) {
 			event.preventDefault();
 			close('escape-key', event);
 		}
@@ -550,7 +556,7 @@
 		if (!browser) return;
 		// Registered as a modal layer, the same kind dialogs use, so Escape ordering
 		// and z-index interleave correctly between the two.
-		layerId = pushLayer('dialog');
+		layerId = pushLayer('dialog', () => !isOpen);
 		layerLevel = getLayerKindIndex(layerId);
 		ctx.setStackLevel(layerLevel);
 		stackId = registerDrawer();
@@ -599,6 +605,7 @@
 	data-entering={presence?.isEntering || undefined}
 	data-exiting={presence?.isExiting || undefined}
 	data-starting-style={startingStyle.active || undefined}
+	data-ending-style={presence?.isExiting || undefined}
 	data-swiping={isDragging || undefined}
 	data-swipe-dismiss={dismissedBySwipe || undefined}
 	data-swipe-direction={directionFor(ctx.side)}

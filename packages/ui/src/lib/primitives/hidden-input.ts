@@ -1,3 +1,5 @@
+import { closeRefusalMessageLater, keepsRefusalMessage } from './refused-submit.js';
+
 /**
  * Shared plumbing for the native `<input>` that stands in for a custom checkbox, switch or radio.
  *
@@ -23,8 +25,16 @@ export function hiddenInputOf(root: Element | null | undefined): HTMLInputElemen
 
 /** Focus that lands on the hidden input (a click on its `<label>`) belongs to the control. */
 export function forwardHiddenInputFocus(event: FocusEvent) {
-	const root = (event.currentTarget as Element | null)?.nextElementSibling;
-	if (root instanceof HTMLElement) root.focus();
+	const input = event.currentTarget as HTMLInputElement;
+	const root = input.nextElementSibling;
+	if (!(root instanceof HTMLElement)) return;
+	if (keepsRefusalMessage && !input.validity.valid) {
+		// The message opens under the input. Under one pixel, it would be over the control.
+		input.style.width = `${root.offsetWidth}px`;
+		input.style.height = `${root.offsetHeight}px`;
+		closeRefusalMessageLater(input);
+	}
+	root.focus();
 }
 
 /** The click of the hidden input is an implementation detail: it must not reach the page. */

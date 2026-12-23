@@ -21,7 +21,7 @@
 		>
 			<!-- The chips are in the field, before the input. The popover is under the field, thus the
 			     first chip does not move the list while the pointer is on it. -->
-			<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-0.5">
+			<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-0.5 pointer-coarse:gap-y-3.5">
 				<ComboBox.Tags class="contents">
 					{#snippet children({ item })}
 						<ComboBox.Tag
@@ -29,7 +29,7 @@
 						>
 							{item.label}
 							<ComboBox.TagRemove
-								class="touch-target hover:bg-neutral-200 dark:hover:bg-neutral-700"
+								class="relative after:absolute after:-inset-[5px] hover:bg-neutral-200 pointer-coarse:after:-inset-[13px] dark:hover:bg-neutral-700"
 							>
 								<X class="size-3.5" />
 							</ComboBox.TagRemove>

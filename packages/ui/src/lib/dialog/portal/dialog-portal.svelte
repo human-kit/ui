@@ -42,6 +42,9 @@
 		get state() {
 			return dialogCtx.isOpen ? 'open' : 'closed';
 		},
+		get isStarting() {
+			return presence.isStarting;
+		},
 		get isEntering() {
 			return presence.isEntering;
 		},

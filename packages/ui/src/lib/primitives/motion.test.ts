@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getMotionTime, trackMotionEnd } from './motion.js';
+import { getMotionTime, watchMotionEnd } from './motion.js';
 
 const KEYFRAMES = `
 @keyframes hk-motion-test-fade { from { opacity: 1; } to { opacity: 0; } }
@@ -55,15 +55,13 @@ describe('getMotionTime', () => {
 	});
 });
 
-describe('trackMotionEnd', () => {
-	it('completes on the next frame when there is no motion', async () => {
+describe('watchMotionEnd', () => {
+	it('completes in the call when there is no motion', () => {
 		const element = mount();
 		let completed = false;
-		trackMotionEnd(element, () => {
+		watchMotionEnd(element, () => {
 			completed = true;
 		});
-
-		await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 		expect(completed).toBe(true);
 	});
@@ -81,7 +79,7 @@ describe('trackMotionEnd', () => {
 		await wait(30);
 
 		const completed = new Promise<number>((resolve) => {
-			trackMotionEnd(element, () => resolve(performance.now()));
+			watchMotionEnd(element, () => resolve(performance.now()));
 		});
 
 		const [endedAt, completedAt] = await Promise.all([ended, completed]);
@@ -99,7 +97,7 @@ describe('trackMotionEnd', () => {
 
 		const startedAt = performance.now();
 		const completed = new Promise<number>((resolve) => {
-			trackMotionEnd(element, () => resolve(performance.now()));
+			watchMotionEnd(element, () => resolve(performance.now()));
 		});
 
 		expect((await completed) - startedAt).toBeGreaterThanOrEqual(190);
@@ -108,10 +106,10 @@ describe('trackMotionEnd', () => {
 	it('does not call back once canceled', async () => {
 		const element = mount({ animation: 'hk-motion-test-fade 50ms linear' });
 		let completed = false;
-		const tracker = trackMotionEnd(element, () => {
+		const cancel = watchMotionEnd(element, () => {
 			completed = true;
 		});
-		tracker.cancel();
+		cancel();
 
 		await wait(150);
 
