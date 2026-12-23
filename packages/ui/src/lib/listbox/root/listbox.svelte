@@ -22,6 +22,7 @@
 	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
 	import { getSelectionHost } from '../../primitives/selection-host.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	/**
 	 * Props for the ListBox component.
@@ -172,7 +173,8 @@
 		() => [restProps.valueOf(), restProps],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 
 	let listboxElement: HTMLElement;
