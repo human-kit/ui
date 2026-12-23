@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import SelectionTest, { type Row } from './selection-test.svelte';
+import SpreadTest from './spread-test.svelte';
 
 const data: Row[] = [
 	{ k: 'a', v: 1 },
@@ -97,5 +98,41 @@ describe('Chart.Root: the selection after an update of the data', () => {
 		await select(4);
 		await tick();
 		expect(value()).toBe('1,1,1,7,b');
+	});
+});
+
+describe('Chart.Root: the selection when the props come from a spread', () => {
+	const names = () => points().flatMap((p) => (p.dataset.selected ? [p.ariaLabel] : []));
+
+	it('stays when a different prop of the object changes', async () => {
+		const { rerender } = await render(SpreadTest, { more: { selected: null, class: 'one' } });
+		await select(1);
+		await rerender({ more: { selected: null, class: 'two' } });
+		await tick();
+		expect(names()).toEqual(['1, 2']);
+	});
+
+	it('goes with its row when the data of the object change', async () => {
+		const { rerender } = await render(SpreadTest, { more: { selected: null, data } });
+		await select(0);
+		await rerender({ more: { selected: null, data: reversed } });
+		await tick();
+		expect(names()).toEqual(['2, 1']);
+		await rerender({ more: { selected: null, data: data.slice(1) } });
+		await tick();
+		expect(names()).toEqual([]);
+	});
+
+	it('is the one of the parent when the parent gives a different one', async () => {
+		const point = (key: string, index: number) => ({
+			...{ key, index, series: '', x: index, y: index + 1 },
+			datum: data[index]
+		});
+		const { rerender } = await render(SpreadTest, { more: { selected: point('a', 0) } });
+		await select(1);
+		expect(names()).toEqual(['1, 2']);
+		await rerender({ more: { selected: point('c', 2) } });
+		await tick();
+		expect(names()).toEqual(['2, 3']);
 	});
 });
