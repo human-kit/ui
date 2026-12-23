@@ -17,6 +17,7 @@
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { onFormReset } from '../../primitives/form-reset.js';
@@ -88,7 +89,7 @@
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	let trackRef: HTMLElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	const labels = new IdRegistry();
 	let draggingIndex: number | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	// The thumb the user touched last. It draws above the others, thus two thumbs at the same
@@ -216,6 +217,10 @@
 	// A press on two or more thumbs at the same value does not say which one the user wants.
 	// The first move says it: up takes the highest of them, down takes the lowest.
 	let dragStack: number[] | null = null;
+	// How far the thumb sits from the pointer, in value units, at the press. A finger takes the
+	// thumb at its edge as often as at its center. Without this the thumb jumps to center itself
+	// under the finger at the first move.
+	let dragOffset = 0;
 
 	function valueFromPointer(event: PointerEvent): number | null {
 		if (!trackRef) return null;
@@ -249,6 +254,7 @@
 
 		let targetIndex = index;
 		let changed = false;
+		dragOffset = 0;
 		if (targetIndex === undefined) {
 			const rawValue = valueFromPointer(event);
 			if (rawValue === null) return;
@@ -257,6 +263,8 @@
 		} else {
 			const stack = getStackAt(targetIndex);
 			dragStack = stack.length > 1 ? stack : null;
+			const pressed = valueFromPointer(event);
+			if (pressed !== null) dragOffset = (currentValues[targetIndex] ?? pressed) - pressed;
 		}
 
 		const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : trackRef;
@@ -286,8 +294,9 @@
 
 	function handleDragMove(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId || draggingIndex === null) return;
-		const rawValue = valueFromPointer(event);
-		if (rawValue === null) return;
+		const pointerValue = valueFromPointer(event);
+		if (pointerValue === null) return;
+		const rawValue = pointerValue + dragOffset;
 
 		if (dragStack) {
 			const stackValue = currentValues[draggingIndex];
@@ -337,6 +346,7 @@
 		dragChanged = false;
 		dragRect = null;
 		dragStack = null;
+		dragOffset = 0;
 		draggingIndex = null;
 	}
 
@@ -408,7 +418,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get values() {
 			return currentValues;
@@ -479,12 +489,7 @@
 		setTrackRef(el) {
 			trackRef = el;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerThumb(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -564,8 +569,8 @@
 	<div
 		id={host.sync ?? rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
-		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		aria-labelledby={ariaLabelledBy ?? labels.last}
+		aria-label={(ariaLabelledBy ?? labels.last) ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}

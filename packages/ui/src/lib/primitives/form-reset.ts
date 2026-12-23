@@ -1,66 +1,89 @@
+import { untrack } from 'svelte';
+import { flushNow } from './flush-now.svelte.js';
+
 /**
  * The reset of a form, for the controls that keep their value in state.
  *
  * The browser writes the default of each native field after the handlers of the `reset` event.
  * State that a handler writes then loses to that write, and Svelte does not write the field again,
  * because its state did not change. A microtask is no way around it: after a press on the button
- * the microtasks run between two handlers, before the browser writes. Only a call to
- * `form.reset()` leaves them for after it.
+ * the microtasks run between two handlers, before the browser writes.
  *
- * Thus the native fields of a control keep what they hold through the reset, and the control goes
- * back to its first value in a task after it. By then each handler had its chance to stop the event.
+ * Thus the controls go back at the end of the event, and the browser gets the first value to write:
+ * each native field of a control has it as its default until the next task. The values are right in
+ * the line after `form.reset()`, as they are with a native field.
  */
 
 const RESET = Symbol('hk-form-reset');
 
 type Owner = Element & { [RESET]?: () => void };
 
+/** The defaults of the page, for the fields that have a different one during a reset. */
+const defaults = new Map<HTMLInputElement, readonly [string, boolean]>();
+
 const ownerOf = (node: Owner | null): Owner | null =>
 	!node || node[RESET] ? node : ownerOf(node.parentElement);
+
+/** Makes the browser write the value that each field of a control has now. */
+function hold(form: HTMLFormElement) {
+	for (const field of Array.from(form.elements) as HTMLInputElement[]) {
+		// A `<select>` has no default of its own: Svelte writes the one of each option.
+		if (!ownerOf(field) || !('defaultValue' in field) || field.type === 'file') continue;
+		// A second reset in the same task finds the value of the first one here.
+		if (!defaults.has(field)) defaults.set(field, [field.defaultValue, field.defaultChecked]);
+		field.defaultValue = field.value;
+		field.defaultChecked = field.checked;
+	}
+}
+
+function giveDefaultsBack() {
+	// A default writes the field too, and a radio clears the others: the values go after all of the
+	// defaults.
+	const values = Array.from(defaults, ([field]) => [field, field.value, field.checked] as const);
+	for (const [field, saved] of defaults) [field.defaultValue, field.defaultChecked] = saved;
+	for (const [field, value, checked] of values) [field.value, field.checked] = [value, checked];
+	defaults.clear();
+}
 
 function handleReset(event: Event) {
 	const form = event.target as HTMLFormElement;
 	if (!form.elements) return;
 
-	const target = event.currentTarget!;
+	const root = event.currentTarget!;
+	// The `form` attribute can put a field in the form from another place.
 	const controls = new Set(
-		Array.from(form.querySelectorAll<Owner>('*')).filter((node) => node[RESET])
+		[...form.querySelectorAll('*'), ...Array.from(form.elements, ownerOf)].filter(
+			(node): node is Required<Owner> => !!(node as Owner | null)?.[RESET]
+		)
 	);
-	// A `<select>` has no default of its own: Svelte writes the one of each option.
-	const fields = (Array.from(form.elements) as HTMLInputElement[]).filter((field) => {
-		// The `form` attribute can put a field in the form from another place.
-		const owner = ownerOf(field);
-		if (owner) controls.add(owner);
-		return owner && 'defaultValue' in field && field.type !== 'file';
-	});
-	const defaults = fields.map((field) => [field.defaultValue, field.defaultChecked] as const);
-	const hold = () => {
-		for (const field of fields) {
-			field.defaultValue = field.value;
-			field.defaultChecked = field.checked;
-		}
+	const holdForm = () => hold(form);
+	const finish = () => {
+		if (event.defaultPrevented) return;
+		// An effect that resets a form does not depend on the state of the controls.
+		untrack(() => {
+			for (const control of controls) control[RESET]();
+			controls.clear();
+			flushNow();
+		});
+		holdForm();
 	};
-	hold();
-	// Again at the end of the event, for what a handler of the page wrote.
-	target.addEventListener('reset', hold);
+
+	// Svelte reads the defaults between two handlers. A handler of the page can also write a value,
+	// and stop the event before it gets to the last handler.
+	holdForm();
+	form.addEventListener('reset', holdForm, { once: true });
+	root.addEventListener('reset', finish, { once: true });
 
 	setTimeout(() => {
-		target.removeEventListener('reset', hold);
-		// A default writes the field too, and a radio clears the others: the values go after all of
-		// the defaults.
-		const values = fields.map((field) => [field.value, field.checked] as const);
-		fields.forEach((field, index) => {
-			[field.defaultValue, field.defaultChecked] = defaults[index];
-		});
-		fields.forEach((field, index) => {
-			[field.value, field.checked] = values[index];
-		});
-		if (!event.defaultPrevented) for (const control of controls) control[RESET]!();
+		form.removeEventListener('reset', holdForm);
+		root.removeEventListener('reset', finish);
+		if (controls.size) finish();
+		giveDefaultsBack();
 	});
 }
 
 /**
- * Runs `reset` after the reset of the form that `element` is in, or that a field in it belongs to.
+ * Runs `reset` in the reset of the form that `element` is in, or that a field in it belongs to.
  * It is also an action: `use:onFormReset={reset}`. One listener for each window or shadow root
  * serves all of the controls, and an element that goes away takes its `reset` with it.
  */
