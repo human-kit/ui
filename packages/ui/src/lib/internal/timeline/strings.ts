@@ -38,11 +38,22 @@ export const MOVED = {
 	it: '{item} ora è alle {time}.'
 } satisfies LocalizedTable;
 
+/** A change that your code did not accept. `from` is where the item stays. */
 export const REFUSED = {
-	en: 'The change of {item} was not accepted.',
-	es: 'No se aceptó el cambio de {item}.',
-	pt: 'A alteração de {item} não foi aceita.',
-	fr: 'La modification de {item} n’a pas été acceptée.',
-	de: 'Die Änderung von {item} wurde nicht angenommen.',
-	it: 'La modifica di {item} non è stata accettata.'
+	en: 'The change of {item} was not accepted. It stays at {from}.',
+	es: 'No se aceptó el cambio de {item}. Se queda en {from}.',
+	pt: 'A alteração de {item} não foi aceita. Fica em {from}.',
+	fr: 'La modification de {item} n’a pas été acceptée. Reste à {from}.',
+	de: 'Die Änderung von {item} wurde nicht angenommen. Bleibt bei {from}.',
+	it: 'La modifica di {item} non è stata accettata. Resta a {from}.'
+} satisfies LocalizedTable;
+
+/** A drop on a place that `canChange` or a blocked range refuses. `from` is where the item stays. */
+export const CANNOT_MOVE = {
+	en: 'Cannot move {item} to {time}. It stays at {from}.',
+	es: 'No se puede mover {item} a {time}. Se queda en {from}.',
+	pt: 'Não é possível mover {item} para {time}. Fica em {from}.',
+	fr: 'Impossible de déplacer {item} vers {time}. Reste à {from}.',
+	de: '{item} kann nicht nach {time} verschoben werden. Bleibt bei {from}.',
+	it: 'Impossibile spostare {item} a {time}. Resta a {from}.'
 } satisfies LocalizedTable;

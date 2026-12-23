@@ -182,7 +182,7 @@ These CSS variables set the sizes:
 | `--scheduler-event-height`     | `1.5rem`   | The height of an event in the month view and the all-day row. |
 | `--scheduler-day-label-height` | `2rem`     | The room for the number of a day in the month view.           |
 | `--scheduler-event-gap`        | `1px`      | The space between two events.                                 |
-| `--scheduler-resize-size` | `0.375rem` or `0.5rem` | The size of the edge that resizes an event. The smaller size is for the top and the bottom of a block. A bar across days uses the larger size. Your value applies to the two. |
+| `--scheduler-resize-size` | `0.375rem` or `0.5rem` | The size of the edge that resizes an event. The smaller size is for the top and the bottom of a block. A bar across days uses the larger size. Your value applies to the two. An edge is a quarter of the event at the most, thus a short event keeps a part to move it. |
 
 The time grid sets `--scheduler-header-height`: the height of the box that stays at the top. Use it for a line or a shadow below that box.
 
@@ -266,7 +266,7 @@ With `onCreate`, the slot under a mouse or a pen shows the `hover` class. It is 
 
 ### The current time
 
-Give `nowLabel` to the time grid to show the current time on the column of the hours. It is in the zone of the scheduler and in the language of the page. Give a snippet for your own content.
+Give `nowLabel` to the time grid to show the current time on the column of the hours. It is in the zone of the scheduler and in the language of `LocaleProvider`, or in English without it. Give a snippet for your own content.
 
 ### The animation of a drop
 

@@ -349,7 +349,11 @@ describe('Scheduler pointer', () => {
 		await expect.poll(() => eventOf(1)).toBeTruthy();
 		await drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670)).drop();
 		expect(harness.read().events[0]).toEqual(meeting);
-		await expect.poll(announced).toBe('The change of Meeting was not accepted.');
+		await expect
+			.poll(announced)
+			.toMatch(
+				/^The change of Meeting was not accepted\. It stays at Monday, March 9, 9:00\s–\s10:00\sAM\.$/
+			);
 	});
 
 	it.each([
@@ -781,6 +785,61 @@ describe('Scheduler keyboard', () => {
 		await press(' ');
 		expect(harness.read().events[0].start).toBe('2026-03-16T09:00:00+00:00');
 		await expect.poll(() => document.activeElement === eventOf(1)).toBe(true);
+	});
+
+	it('says that a key drop on a place that canChange refuses did not happen, and where the event is', async () => {
+		const { harness } = show({ events, canChange: () => false });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{Enter}');
+		expect(harness.read().events[0]).toEqual(meeting);
+		await expect
+			.poll(announced)
+			.toMatch(/^Cannot move Meeting to Tuesday, March 10.* It stays at Monday, March 9/);
+	});
+
+	it.each([
+		['week', '{PageDown}', '2026-03-09'],
+		['week', '{PageUp}{PageUp}', '2026-03-09'],
+		['day', '{PageDown}', '2026-03-09'],
+		['month', '{PageDown}', '2026-03-09']
+	])(
+		'goes back to the page before the pick-up with Escape in the %s view (%s), with the focus on the event',
+		async (view, keys, date) => {
+			const { harness } = show({ events, view, date });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			eventOf(1).focus();
+			await press(' ');
+			await press(keys);
+			await expect.poll(() => harness.read().date).not.toBe(date);
+			await press('{Escape}');
+			await expect.poll(() => harness.read().date).toBe(date);
+			await expect.poll(() => document.activeElement === eventOf(1)).toBe(true);
+			expect(harness.read().events[0]).toEqual(meeting);
+			expect(preview()).toBeNull();
+		}
+	);
+
+	it('keeps half of a short event for the move: each edge is a quarter of it at the most', async () => {
+		show({
+			events: [
+				{ id: 9, title: 'Short', start: '2026-03-09T09:00:00Z', end: '2026-03-09T09:15:00Z' }
+			]
+		});
+		await expect.poll(() => eventOf(9)).toBeTruthy();
+		const height = eventOf(9).getBoundingClientRect().height;
+		for (const edge of eventOf(9).querySelectorAll<HTMLElement>('[data-scheduler-resize]')) {
+			expect(edge.getBoundingClientRect().height).toBeLessThanOrEqual(height / 4 + 0.01);
+		}
+	});
+
+	it('reads the direction at the pick-up, also when it changed after the mount', async () => {
+		const { harness } = show({ events });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		get('time-grid').closest('[dir]')!.setAttribute('dir', 'rtl');
+		eventOf(1).focus();
+		await press(' {ArrowLeft}{Enter}');
+		await expect.poll(() => harness.read().events[0].start).toBe('2026-03-10T09:00:00+00:00');
 	});
 
 	it('goes between the grid and the row at the top', async () => {
