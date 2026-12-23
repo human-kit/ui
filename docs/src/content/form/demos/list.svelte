@@ -6,14 +6,14 @@
 	let guests = $state([{ id: 0 }, { id: 1 }]);
 	let result = $state('');
 	let form = $state<HTMLFormElement | null>(null);
-	let addButton = $state<HTMLElement | null>(null);
+	let addButton = $state<HTMLButtonElement | null>(null);
 
 	// The button with the focus goes away with its row. The next one takes the focus, or the button
 	// that adds a guest. If not, the focus goes to the page, and the keyboard starts from the top.
 	async function remove(index: number) {
 		guests = guests.filter((_, other) => other !== index);
 		await tick();
-		const buttons = form?.querySelectorAll<HTMLElement>('[data-remove]');
+		const buttons = form?.querySelectorAll<HTMLButtonElement>('[data-remove]');
 		(buttons?.[index] ?? addButton)?.focus();
 	}
 
