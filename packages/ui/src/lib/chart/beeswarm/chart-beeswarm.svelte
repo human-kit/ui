@@ -108,7 +108,6 @@
 				})
 			: undefined,
 		anchor: (si, i) => spots[si][i],
-		distance: (si, i, px, py) => (px - spots[si][i][0]) ** 2 + (py - spots[si][i][1]) ** 2,
 		horizontal: () => horizontal,
 		list: true,
 		symbol: (si) => ({ name: shapeOf(si), d: symbolPath(shapeOf(si), 40) })
