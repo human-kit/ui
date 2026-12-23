@@ -13,7 +13,7 @@
 	}
 
 	const action =
-		'relative ms-auto shrink-0 text-xs font-medium text-neutral-900 underline-offset-4 outline-none after:absolute after:-inset-x-2 after:-inset-y-1 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 data-[disabled=true]:hidden pointer-coarse:after:-inset-y-3 dark:text-white dark:focus-visible:outline-white';
+		'relative ms-auto shrink-0 text-xs font-medium text-neutral-900 underline-offset-4 outline-none after:absolute after:-inset-x-2 after:-inset-y-[5px] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 data-[disabled=true]:hidden pointer-coarse:after:-inset-y-[13px] dark:text-white dark:focus-visible:outline-white';
 </script>
 
 <TagsInput.Root

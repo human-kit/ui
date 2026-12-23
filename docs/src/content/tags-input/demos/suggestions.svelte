@@ -14,6 +14,12 @@
 		'cursor-default px-2 py-1 text-sm text-neutral-900 outline-none hover:bg-neutral-100 data-[focused=true]:bg-neutral-100 pointer-coarse:py-2.5 dark:text-white dark:hover:bg-neutral-800 dark:data-[focused=true]:bg-neutral-800';
 </script>
 
+{#snippet empty()}
+	<p class="mt-0 px-2 py-1 text-sm text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400">
+		{tags.includes(text.trim()) ? `${text.trim()} is already in the list` : 'No other topics'}
+	</p>
+{/snippet}
+
 <TagsInput.Root bind:value={tags} class="w-full max-w-sm">
 	{#snippet children({ add, rejection })}
 		<TagsInput.Label class="mb-1.5 block text-sm font-medium text-neutral-900 dark:text-white">
@@ -49,7 +55,7 @@
 			<ComboBox.Popover
 				class="mt-1 max-h-60 w-(--trigger-width) overflow-auto border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 			>
-				<ComboBox.List emptyPlaceholder="No other topics">
+				<ComboBox.List emptyPlaceholder={empty}>
 					{#each suggestions as tag (tag)}
 						<ComboBox.Item id={tag} textValue={tag} class={option}>{tag}</ComboBox.Item>
 					{/each}
