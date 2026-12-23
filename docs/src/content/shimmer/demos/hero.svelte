@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Shimmer } from '@human-kit/ui';
+	import { Button, Shimmer } from '@human-kit/ui';
 
 	let thinking = $state(true);
 </script>
@@ -13,13 +13,12 @@
 		<Shimmer.Elapsed class="tabular-nums" />
 	</Shimmer.Root>
 
-	<button
-		type="button"
+	<Button.Root
 		onclick={() => (thinking = !thinking)}
-		class="border border-neutral-300 px-3 py-1 text-sm text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800"
+		class="border border-neutral-300 px-3 py-1 text-sm text-neutral-900 transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 	>
 		{thinking ? 'Stop' : 'Start again'}
-	</button>
+	</Button.Root>
 </div>
 
 <style>
