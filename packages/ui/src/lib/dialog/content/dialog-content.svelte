@@ -211,7 +211,7 @@
 			enabled: isOpen && shouldCloseOnInteractOutside,
 			ignore: [dialogCtx.triggerRef]
 		}}
-		use:focusTrap={isOpen}
+		use:focusTrap={{ enabled: isOpen, trigger: dialogCtx.triggerRef }}
 		use:scrollLock={shouldLockScroll}
 		use:ariaHideOutside={isOpen}
 	>

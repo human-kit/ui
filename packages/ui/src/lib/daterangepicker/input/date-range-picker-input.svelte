@@ -53,7 +53,20 @@
 		...restProps
 	}: DateRangePickerInputProps = $props();
 
+	let groupRef: HTMLDivElement | null = $state(null);
+
 	const dateRangePicker = useDateRangePickerContext();
+
+	// The popover hangs from the start of the field, so the start input is the anchor. It is not the
+	// small trigger button.
+	$effect(() => {
+		const element = groupRef;
+		if (!element || part !== 'start') return;
+		dateRangePicker.setInputRef(element);
+		return () => {
+			if (dateRangePicker.inputRef === element) dateRangePicker.setInputRef(null);
+		};
+	});
 	const segments = $derived(dateRangePicker.getSegments(part));
 	const groupId = $derived(id ? `${id}-group` : `${dateRangePicker.id}-${part}-input`);
 	const proxyValue = $derived(dateRangePicker.value?.[part] ?? '');
@@ -164,6 +177,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
+	bind:this={groupRef}
 	id={groupId}
 	class={className}
 	{...restProps}
