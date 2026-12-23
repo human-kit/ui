@@ -106,7 +106,12 @@
 			p[data-placeholder]:first-child::before {
 				content: attr(data-placeholder);
 				float: inline-start;
-				height: 0;
+				width: 100%;
+				height: 1lh;
+				margin-bottom: -1lh;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 				pointer-events: none;
 				opacity: 0.6;
 			}
