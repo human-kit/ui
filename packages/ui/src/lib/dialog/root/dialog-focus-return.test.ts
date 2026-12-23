@@ -20,6 +20,7 @@ async function openDialog(screen: ReturnType<typeof render>) {
 
 describe('Dialog focus return', () => {
 	afterEach(() => {
+		document.body.classList.remove('slow');
 		document.querySelectorAll('[role="dialog"]').forEach((d) => d.remove());
 		document.querySelectorAll('[data-dialog-overlay]').forEach((o) => o.remove());
 	});
@@ -103,7 +104,6 @@ describe('Dialog focus return', () => {
 			await confirm.click();
 			await expect.poll(dialog).toBeNull();
 			await expect.poll(() => document.activeElement).toBe(element);
-			document.body.classList.remove('slow');
 		});
 
 		it('returns the focus one dialog at a time on Escape', async () => {

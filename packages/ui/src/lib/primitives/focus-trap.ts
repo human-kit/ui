@@ -45,6 +45,8 @@ export type FocusTrapOptions = {
 	enabled?: boolean;
 	restoreFocus?: boolean;
 	initialFocus?: HTMLElement | string | (() => HTMLElement | null | undefined);
+	/** Gets the focus back when nothing had it: Safari does not focus a button on a press. */
+	trigger?: HTMLElement | null;
 };
 
 function resolveEnabled(options: boolean | FocusTrapOptions): boolean {
@@ -164,7 +166,9 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	}
 
 	function activate() {
-		trap.previous = document.activeElement as HTMLElement;
+		const active = document.activeElement as HTMLElement;
+		const trigger = typeof options === 'object' && options.trigger;
+		trap.previous = (active === document.body && trigger) || active;
 		trap.parent = activeTraps.at(-1);
 		activeTraps.push(trap);
 
