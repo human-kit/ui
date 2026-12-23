@@ -96,6 +96,47 @@ jobs:
       # The MCP server has its own tests on `node:test`. They need no browser.
       - run: pnpm --filter @human-kit/mcp test
 
+  docs-test:
+    name: Docs tests
+    # Pinned for the same reason as the Test job.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The Test job tells why the key is the installed version. The two jobs share the cache.
+      - name: Read the Playwright version
+        id: playwright-version
+        # `ImageOS` is a variable of the runner, not of the `env` context, so it is read here.
+        run: |
+          echo "version=$(cd packages/ui && pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: cd packages/ui && pnpm exec playwright install chromium --with-deps
+
+      - name: Install Playwright deps (cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: cd packages/ui && pnpm exec playwright install-deps chromium
+
+      - run: pnpm --filter docs exec vitest run
+
   # The positioning code reads the geometry that each engine reports, so its parity tests (the
   # old library against the new code, on the same DOM) run in WebKit and in Firefox too, as do the
   # tests of the margins of a chart, which come from the size of its labels, and the date pickers:

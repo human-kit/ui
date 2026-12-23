@@ -59,6 +59,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { followPress } from '../../primitives/press.js';
 
 	type CalendarBodyCellProps = Omit<HTMLAttributes<HTMLTableCellElement>, 'children'> & {
 		date: string;
@@ -179,15 +180,7 @@
 		if (event.button !== 0) return;
 		isPressed = true;
 		pressedKey = null;
-	}
-
-	function handlePointerup(event: PointerEvent) {
-		if (event.button !== 0) return;
-		clearPressState();
-	}
-
-	function handlePointercancel() {
-		clearPressState();
+		followPress(event, clearPressState);
 	}
 
 	function handleMousedown(event: MouseEvent) {
@@ -324,8 +317,6 @@
 			aria-label={buttonAriaLabel}
 			style={isVisuallyFocused ? undefined : 'outline: none;'}
 			onpointerdown={handlePointerdown}
-			onpointerup={handlePointerup}
-			onpointercancel={handlePointercancel}
 			onmousedown={handleMousedown}
 			onmouseup={handleMouseup}
 			onmouseenter={handleMouseenter}

@@ -17,6 +17,7 @@ export type DatePickerContext = {
 	id: string;
 	isDisabled: boolean;
 	isReadOnly: boolean;
+	isRequired: boolean;
 	open: boolean;
 	focusVisible: boolean;
 	focusWithin: boolean;

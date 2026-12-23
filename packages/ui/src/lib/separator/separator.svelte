@@ -6,6 +6,7 @@
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
 	import type { SeparatorOrientation } from './types.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type SeparatorProps = Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -77,7 +78,7 @@
 	let {
 		orientation = 'horizontal',
 		decorative = false,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		min = 0,
 		max = 100,
 		step = 1,
@@ -94,6 +95,13 @@
 		...restProps
 	}: SeparatorProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	let separatorRef: HTMLDivElement | null = $state(null);
 	let focused = $state(false);
 	let focusVisible = $state(false);
@@ -101,9 +109,9 @@
 	// The value before a fold with `Enter`, thus the next `Enter` unfolds to the same place.
 	let valueBeforeFold: number | null = null;
 
-	const movable = $derived(value !== undefined);
+	const movable = $derived(keptValue.value !== undefined);
 	const hasRole = $derived(movable || !decorative);
-	const clamped = $derived(value === undefined ? undefined : clamp(value));
+	const clamped = $derived(keptValue.value === undefined ? undefined : clamp(keptValue.value));
 
 	watchFocusVisible({
 		isFocused: () => focused,
@@ -124,8 +132,8 @@
 
 	function setValue(next: number) {
 		const bounded = clamp(next);
-		if (bounded === value) return;
-		value = bounded;
+		if (bounded === keptValue.value) return;
+		keptValue.value = bounded;
 		onValueChange?.(bounded);
 	}
 
@@ -218,6 +226,9 @@
 		};
 		const handleUp = (upEvent: PointerEvent) => {
 			if (upEvent.pointerId !== pointerId) return;
+			// A cancel, as when the browser takes the touch, aborts the drag: the line goes back
+			// to where it was at the press.
+			if (upEvent.type === 'pointercancel') setValue(startValue);
 			dragging = false;
 			if (node.hasPointerCapture(pointerId)) node.releasePointerCapture(pointerId);
 			window.removeEventListener('pointermove', handleMove);

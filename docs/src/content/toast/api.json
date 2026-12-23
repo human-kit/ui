@@ -182,6 +182,10 @@
 					"description": "Present through the exit animation."
 				},
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present through the enter animation."
 				},
@@ -204,6 +208,10 @@
 				{
 					"name": "data-priority",
 					"description": "The priority of the item: `low` or `high`."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-swipe-direction",

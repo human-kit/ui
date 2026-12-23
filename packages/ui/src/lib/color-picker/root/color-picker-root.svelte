@@ -38,6 +38,7 @@
 		type Color,
 		type ColorChannel
 	} from './color.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * ColorPicker.Root — the color, and the context of each control.
@@ -51,7 +52,7 @@
 
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -74,6 +75,13 @@
 		...restProps
 	}: ColorPickerRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const localeStore = getLocaleContext()?.locale ?? readable<string | undefined>(undefined);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
@@ -91,7 +99,7 @@
 
 	// Read one time: the component writes the value back, thus a check that follows the value
 	// would report the echo of its own write.
-	if (dev && untrack(() => value !== undefined && defaultValue !== undefined)) {
+	if (dev && untrack(() => keptValue.value !== undefined && defaultValue !== undefined)) {
 		console.warn(
 			'[ColorPicker]: Both "value" and "defaultValue" are provided. ' +
 				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
@@ -101,7 +109,7 @@
 	// --- Color --------------------------------------------------------------------------------
 
 	const initialColor =
-		parseColor(untrack(() => value) ?? untrack(() => defaultValue) ?? '') ?? BLACK;
+		parseColor(untrack(() => keptValue.value) ?? untrack(() => defaultValue) ?? '') ?? BLACK;
 	let colorInternal = $state<Color>(initialColor);
 
 	// The text that goes out last. A `bind:value` sends it back, and a hue of 360, a black and a
@@ -111,11 +119,11 @@
 	// The text of the value is not a color: two texts of the same color are the same color, and
 	// a text that names no color leaves the one that is there. Thus the color of the prop is
 	// read, and the hue of a black kept, instead of a replacement of the state on each write.
-	const controlled = $derived(controlledValue || value !== undefined);
+	const controlled = $derived(controlledValue || keptValue.value !== undefined);
 	const currentColor = $derived.by(() => {
 		if (!controlled) return colorInternal;
-		if (value === lastText) return colorInternal;
-		const parsed = parseColor(value ?? '');
+		if (keptValue.value === lastText) return colorInternal;
+		const parsed = parseColor(keptValue.value ?? '');
 		if (!parsed) return colorInternal;
 		if (colorsAreEqual(parsed, colorInternal)) return colorInternal;
 		// A text of a black or a gray says nothing about the hue: the one on the screen stays.
@@ -137,7 +145,7 @@
 	$effect(() => {
 		if (controlledValue) return;
 		untrack(() => {
-			if (value === undefined) value = text;
+			if (keptValue.value === undefined) keptValue.value = text;
 		});
 	});
 
@@ -148,7 +156,7 @@
 		if (controlledValue || next === lastText) return;
 		untrack(() => {
 			lastText = next;
-			value = next;
+			keptValue.value = next;
 		});
 	});
 
@@ -159,7 +167,7 @@
 		const nextText = formatColor(clamped, format, alpha);
 		colorInternal = clamped;
 		lastText = nextText;
-		if (!controlledValue) value = nextText;
+		if (!controlledValue) keptValue.value = nextText;
 		onChange?.(nextText, details);
 		return true;
 	}
@@ -210,7 +218,7 @@
 		colorInternal = initialColor;
 		const initialText = formatColor(initialColor, format, alpha);
 		lastText = initialText;
-		if (!controlledValue) value = initialText;
+		if (!controlledValue) keptValue.value = initialText;
 		onChange?.(initialText, { reason: 'form-reset' });
 	}
 

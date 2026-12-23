@@ -31,15 +31,17 @@
 	}
 </script>
 
-<div class="not-prose my-4 rounded-xl border border-border" data-demo>
+<div class="my-4 rounded-xl border border-border" data-demo>
 	<!-- Preview. The box does not cut its content: a panel that is not in a portal (the tooltip
 	     of a chart) can go out of it. `::before` and `::after` take the free room with
 	     `margin: auto`. That centres the content like `justify-content: center`, but a content
 	     wider than the box starts at the left edge, so no part of it is out of reach. Such a
-	     content scrolls inside the box (see `scrollEdgesX`) and the edges fade. -->
+	     content scrolls inside the box (see `scrollEdgesX`) and the edges fade. The styles of the
+	     docs prose stop at `data-demo-stage` (see theme.css). -->
 	<div class="scroll-fade-x" style="--fade-bg: var(--surface)">
 		<div
 			class="flex min-h-48 items-center bg-surface p-4 before:m-auto before:content-[''] after:m-auto after:content-[''] sm:p-8"
+			data-demo-stage
 			data-scroll-x
 			use:scrollEdgesX
 			onpointerdowncapture={onPreviewInteraction}

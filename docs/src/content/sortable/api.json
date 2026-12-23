@@ -418,6 +418,10 @@
 					"description": "Present while the handle has the focus."
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				},
+				{
 					"name": "data-sortable-handle",
 					"description": ""
 				}
