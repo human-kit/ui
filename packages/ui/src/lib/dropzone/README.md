@@ -32,8 +32,8 @@ It is encoding-agnostic — consumers own how files are stored or rendered.
 - Directory drops are excluded when the browser exposes `webkitGetAsEntry`; otherwise the
   drop falls back to `dataTransfer.files` as before.
 - `multiple` lets the user give more than one file. With `false`, the component sends only the first file.
-- Style interaction state with `data-drop-target`, `data-focus-visible`, `data-hovered`, and
-  `data-disabled`. The `children` snippet also receives `{ dragging, hovered, focused,
+- Style interaction state with `data-drop-target`, `data-focus-visible`, `data-hovered`, `data-pressed`
+  and `data-disabled`. The `children` snippet also receives `{ dragging, hovered, focused,
 focusVisible, disabled }`.
 - Feed `announcement` with a short result message (e.g. `"2 files added"`) so screen
   reader users hear the outcome of a drop, which does not move focus on its own.

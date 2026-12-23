@@ -220,6 +220,10 @@
 					"description": "Present while the pointer is over it."
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses it."
+				},
+				{
 					"name": "data-focused",
 					"description": "Present while it has the focus."
 				},
