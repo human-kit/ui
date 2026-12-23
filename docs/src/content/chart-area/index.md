@@ -44,7 +44,7 @@ Give `stacked` to put the series one on the other. The first series is on the to
 
 Without `stacked`, each area starts at zero, and the areas can cover each other. Give the fill an opacity, so that the user can see all of the series.
 
-A stack changes the domain of the y scale. On the server, a guide before the mark does not see the top of the stack. Thus put the mark before the guides, or give the `domain` of the y scale.
+A stack changes the domain of the y scale. When a guide is before the mark, the server renders the chart two times. With the `domain` of the y scale, one render is sufficient.
 
 ## Points
 

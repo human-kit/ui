@@ -57,10 +57,7 @@ A rule makes a `<g>` with a `<line>`, a `<text>` with the label, and a `<desc>` 
 
 ## Order
 
-Put the rules first in `Chart.Plot`, before the guides and the marks:
-
-- On a server, the scales use the values that come before the first guide. A rule after the guides is not in the domain of the server markup.
-- A rule before the marks does not hide the focus ring of a point.
+Put the rules first in `Chart.Plot`, before the guides and the marks. A rule before the marks does not hide the focus ring of a point.
 
 ## Accessibility
 
