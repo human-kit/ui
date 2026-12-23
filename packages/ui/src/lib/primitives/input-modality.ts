@@ -39,7 +39,7 @@ let forcedFocusModality: InputModality | null = null;
  */
 let programmaticFocusTarget: HTMLElement | null = null;
 
-function isModifierOnlyKey(event: KeyboardEvent): boolean {
+export function isModifierOnlyKey(event: KeyboardEvent): boolean {
 	return (
 		event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta'
 	);

@@ -17,6 +17,7 @@
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
 	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
 	import { getSelectionHost } from '../../primitives/selection-host.js';
@@ -186,7 +187,8 @@
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindList(node: HTMLElement | null) {
 		listboxElement = node as HTMLElement;
-		if (!node) stopRest(rest);
+		if (node) holdHover();
+		else stopRest(rest);
 	}
 
 	function parseSelection(val: Iterable<string | number> | undefined): Set<string | number> {

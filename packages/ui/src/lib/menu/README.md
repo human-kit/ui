@@ -49,6 +49,7 @@ primitives as `Popover`.
   selection keeps it open by default. In a text input that contains text, `ArrowLeft` moves the
   caret and does not close the submenu.
 - A submenu uses a safe triangle for the pointer. While the pointer moves at an angle to the open submenu, the items that the pointer goes over do not close it. Thus the user gets to the submenu, and the submenu stays open. The submenu closes when the pointer stops on an item. It also closes when the pointer moves away from it two times in sequence. Touch and pen do not use the triangle.
+- A pointer at rest does not move the highlight. This is the rule when a menu opens under it, and when the keyboard scrolls the menu. The next move or press of the pointer gives the highlight to the item under it.
 
 ## Context menus
 
