@@ -41,7 +41,7 @@
 		'dark:data-[focus-visible=true]:outline-white';
 	const triggerClass =
 		'flex size-8 items-center justify-center rounded text-neutral-500 outline-none hover:bg-neutral-100 ' +
-		'hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
+		'hover:text-neutral-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
 		'dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =
 		'min-w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900';

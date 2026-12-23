@@ -15,7 +15,7 @@
 			<Tooltip.Root>
 				<Tooltip.Trigger
 					aria-label={tool.label}
-					class="inline-flex size-9 items-center justify-center border border-neutral-300 bg-white font-serif text-lg text-neutral-900 outline-none data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[hovered=true]:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:data-[focus-visible=true]:outline-white dark:data-[hovered=true]:bg-neutral-800 {tool.class}"
+					class="inline-flex size-9 pointer-coarse:size-10 items-center justify-center border border-neutral-300 bg-white font-serif text-lg text-neutral-900 outline-none data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 transition-colors duration-100 data-[pressed=true]:duration-0 data-[hovered=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:data-[focus-visible=true]:outline-white dark:data-[hovered=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 {tool.class}"
 				>
 					{tool.glyph}
 				</Tooltip.Trigger>
