@@ -276,6 +276,97 @@ describe('Composer.Content, hydrated', () => {
 			expect(document.activeElement).toBe(content);
 		});
 
+		/** Selects from one point to another in the text of `root`, as text offsets. */
+		function select(root: Node, from: number, to = from) {
+			const point = (offset: number): [Node, number] => {
+				const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+				while (texts.nextNode()) {
+					const { length } = texts.currentNode as Text;
+					if (offset <= length) return [texts.currentNode, offset];
+					offset -= length;
+				}
+				throw new Error('No such text');
+			};
+			getSelection()?.setBaseAndExtent(...point(from), ...point(to));
+		}
+
+		it.each([
+			['a caret', 3, 3, ''],
+			['a range', 2, 8, 'llo wo'],
+			['a range that goes back', 8, 2, 'llo wo'],
+			['a range over two blocks', 6, 14, 'worldQuo']
+		])('keeps %s that the user made before the mount', async (_name, from, to, text) => {
+			const content = await serverRender({ defaultValue: value });
+			await userEvent.click(content);
+			select(content, from, to);
+			const { composer, changes } = await hydrateWith({ defaultValue: value });
+			const { selection, doc } = composer.state;
+			expect(doc.textBetween(selection.from, selection.to)).toBe(text);
+			expect(Math.sign(selection.head - selection.anchor)).toBe(Math.sign(to - from));
+			expect(doc.textBetween(0, selection.anchor)).toBe('Hello worldQuote'.slice(0, from));
+			expect(
+				getSelection()
+					?.toString()
+					.replace(/\s*\n\s*/g, '')
+			).toBe(text);
+			expect(changes).toEqual([]);
+			expect(document.activeElement).toBe(content);
+			if (text !== 'worldQuo') {
+				await userEvent.keyboard('X');
+				const [start, end] = [Math.min(from, to), Math.max(from, to)];
+				expect(composer.text).toBe(
+					`${'Hello world'.slice(0, start)}X${'Hello world'.slice(end)}\nQuote`
+				);
+			}
+		});
+
+		it('keeps the caret after text that the user typed in the middle', async () => {
+			const content = await serverRender({ defaultValue: value });
+			await userEvent.click(content);
+			select(content, 2);
+			await userEvent.keyboard('XY');
+			const { composer } = await hydrateWith({ defaultValue: value });
+			expect(composer.text).toBe('HeXYllo world\nQuote');
+			await userEvent.keyboard('Z');
+			expect(composer.text).toBe('HeXYZllo world\nQuote');
+		});
+
+		it('keeps the caret in an empty block after Enter', async () => {
+			const content = await serverRender({});
+			await userEvent.click(content);
+			await userEvent.keyboard('One{Enter}{Enter}Two{ArrowUp}');
+			const { composer } = await hydrateWith({});
+			await userEvent.keyboard('X');
+			expect(composer.text).toBe('One\nX\nTwo');
+		});
+
+		it.each(['readonly', 'disabled'])('keeps the text to copy of a %s composer', async (state) => {
+			const props = { [state]: true, defaultValue: value };
+			const content = await serverRender(props);
+			select(content, 2, 8);
+			await hydrateWith(props);
+			expect(getSelection()?.toString()).toBe('llo wo');
+			expect(content.contains(getSelection()?.anchorNode as Node)).toBe(true);
+		});
+
+		it('keeps a selection that starts before the composer', async () => {
+			const content = await serverRender({ readonly: true, defaultValue: value });
+			const before = document.createElement('p');
+			before.textContent = 'Before';
+			document.body.prepend(before);
+			const [text] = before.childNodes;
+			select(content, 5);
+			const { focusNode, focusOffset } = getSelection() as Selection;
+			getSelection()?.setBaseAndExtent(text, 3, focusNode as Node, focusOffset);
+			try {
+				await hydrateWith({ readonly: true, defaultValue: value });
+				expect(getSelection()?.anchorNode).toBe(text);
+				expect(getSelection()?.toString()).toMatch(/^ore\s[^]*Hello$/);
+			} finally {
+				before.remove();
+			}
+		});
+
 		it('ignores the server text of a read-only composer', async () => {
 			const content = await serverRender({ readonly: true, defaultValue: textDoc('Hi') });
 			// Not editable on the server: a script edit stands for what the user cannot do.

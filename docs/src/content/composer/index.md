@@ -206,7 +206,12 @@ Add the mention node to the schema. Then put `Composer.Mention` in both roots, a
 	const schema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
 </script>
 
-<Mention.Root triggers={[{ char: '@', items: people }, { char: '#', items: searchTopics }]}>
+<Mention.Root
+	triggers={[
+		{ char: '@', items: people },
+		{ char: '#', items: searchTopics }
+	]}
+>
 	<Composer.Root {schema} submitOn="enter" {onSubmit}>
 		<Composer.Content aria-label="Message" />
 		<Composer.Mention />
@@ -282,14 +287,14 @@ The default schema has no tables. Each row of a pasted table or of pasted spread
 
 On the server, `Composer.Content` writes the document in the same markup that the editor makes. On the client, the editor mounts on the same element, so the text does not move.
 
-The server element is editable, so the user can type before the script loads. When the editor mounts, it keeps that text:
+The server element is editable, so the user can type and select before the script loads. When the editor mounts, it keeps that work:
 
 - The text goes into the value as a change by the user, and undo removes it.
-- The caret goes to the end of the text, and the focus stays in the editor.
+- The caret or the selection stays where it is, and the focus stays in the editor.
 - An input method composition that runs at that time ends, and its text stays.
 - The nodes that the user did not change stay as they are.
 
-A read-only or disabled composer is not editable on the server. A composer that you load later on the client has no server element: until it loads, nothing keeps the keys. Render it on the server to keep them.
+A read-only or disabled composer is not editable on the server, but it keeps a selection that the user made to copy the text. A composer that you load later on the client has no server element: until it loads, nothing keeps the keys. Render it on the server to keep them.
 
 ## Styles
 
@@ -298,11 +303,18 @@ The composer is headless. Give the empty paragraph its placeholder with CSS:
 ```css
 [data-composer-content] p[data-placeholder]:first-child::before {
 	content: attr(data-placeholder);
-	float: left;
-	height: 0;
+	float: inline-start;
+	width: 100%;
+	height: 1lh;
+	margin-bottom: -1lh;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	pointer-events: none;
 }
 ```
+
+The text stays on one line, as in a native field, and a long one ends with an ellipsis. Without these rules, its second line goes past the border of the editor on a phone.
 
 ### Long messages
 
@@ -329,16 +341,16 @@ The composer also keeps its own end visible, such as a line of tools below the t
 
 ## Keyboard
 
-| Key                              | Action                                         |
-| -------------------------------- | ---------------------------------------------- |
-| `Mod+B`, `Mod+I`, `Mod+E`        | Toggle bold, italic and code.                  |
-| `Mod+Shift+X`                    | Toggle strikethrough.                          |
-| `Mod+Shift+8`, `Mod+Shift+7`     | Toggle a bullet list and a numbered list.      |
-| `Mod+Shift+9`                    | Toggle a quote.                                |
-| `Mod+]`, `Mod+[`                 | Indent and outdent a list item.                |
-| `Mod+Z`, `Mod+Shift+Z`, `Mod+Y`  | Undo and redo.                                 |
-| `Backspace` after a shortcut     | Takes the Markdown shortcut back.              |
-| `ArrowDown` in a code block      | At the end of the document, adds a paragraph.  |
+| Key                             | Action                                        |
+| ------------------------------- | --------------------------------------------- |
+| `Mod+B`, `Mod+I`, `Mod+E`       | Toggle bold, italic and code.                 |
+| `Mod+Shift+X`                   | Toggle strikethrough.                         |
+| `Mod+Shift+8`, `Mod+Shift+7`    | Toggle a bullet list and a numbered list.     |
+| `Mod+Shift+9`                   | Toggle a quote.                               |
+| `Mod+]`, `Mod+[`                | Indent and outdent a list item.               |
+| `Mod+Z`, `Mod+Shift+Z`, `Mod+Y` | Undo and redo.                                |
+| `Backspace` after a shortcut    | Takes the Markdown shortcut back.             |
+| `ArrowDown` in a code block     | At the end of the document, adds a paragraph. |
 
 ## API reference
 

@@ -18,7 +18,7 @@ The value is the document as JSON, in the format of ProseMirror. The helpers `@h
 - The send key sends nothing while an attachment uploads or has failed, and it does not change the text. Show this state with `data-uploading` and `data-failed` on the root.
 - Give `upload` to accept pasted, dropped and picked images. Use `attachmentMode` to put them into the text or into a list.
 - Use the context (`getComposerContext()`, the `context` binding, or the argument of the root snippet) for a custom control, such as a link editor.
-- Style the placeholder with `[data-composer-content] p[data-placeholder]::before { content: attr(data-placeholder) }`.
+- Style the placeholder with `[data-composer-content] p[data-placeholder]::before { content: attr(data-placeholder) }`. Keep it on one line: a second line comes out of an empty editor. The Composer page has the CSS.
 
 ## Anatomy
 
@@ -120,7 +120,7 @@ For a custom setup, `createMentionPlugin` makes the editor plugin, and `addPlugi
 
 On the server, `Composer.Content` writes the document in the markup that the editor makes. On the client, the editor mounts on the same element, thus the text does not move.
 
-The server element is editable. The text that the user types before the editor mounts goes into the value as a change by the user. The caret goes to its end and the focus stays. An input method composition that runs at that time ends, and its text stays.
+The server element is editable. The text that the user types before the editor mounts goes into the value as a change by the user. The caret or the selection stays where it is, and the focus stays. An input method composition that runs at that time ends, and its text stays.
 
 ## Notes
 

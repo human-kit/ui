@@ -42,6 +42,19 @@ import { watchEnd } from '../core/reveal.js';
 import { readTableRows } from '../core/table-rows.js';
 import { getDefaultComposerSchema, ownSchema } from '../core/schema.js';
 
+/** One end of the selection of the browser, and its position in the document. */
+type EarlyEnd = { node: Node; offset: number; pos?: number };
+type EarlyInput = { doc: ProseMirrorNode | null; ends: EarlyEnd[] };
+
+/** The node of `copy` at the place that `node` has in `root`. */
+function sameNode(node: Node, root: Node, copy: Node): Node {
+	if (node === root) return copy;
+	const parent = node.parentNode as Node;
+	return sameNode(parent, root, copy).childNodes[
+		Array.from(parent.childNodes).indexOf(node as ChildNode)
+	];
+}
+
 /** A document as JSON, in the format of ProseMirror: the value of the composer. */
 export type ComposerValue = {
 	type: string;
@@ -533,12 +546,13 @@ export class ComposerContext {
 	}
 
 	/**
-	 * Reads the text that the user typed into the server element before the editor mounted.
-	 * Returns the document of the element, or `null` when its text is the text of the state.
+	 * Reads what the user did in the server element before the editor mounted: the document with the
+	 * text that the user typed, and the two ends of the selection with their positions in the
+	 * document. The position is missing for an end that is outside of the element.
 	 */
-	#readEarlyInput(element: HTMLElement): ProseMirrorNode | null {
+	#readEarlyInput(element: HTMLElement): EarlyInput {
 		// A client render makes an empty element: only a server element has content here.
-		if (!element.firstChild || !this.editable) return null;
+		if (!element.firstChild) return { doc: null, ends: [] };
 		const { doc } = this.#state;
 		// Spaces do not count: a hard break is a line break in the text and nothing in the DOM.
 		const strip = (text: string) => text.replace(/\s+/g, '');
@@ -548,8 +562,23 @@ export class ComposerContext {
 			'',
 			(leaf) => leaf.type.spec.leafText?.(leaf) ?? ''
 		);
-		if (strip(element.textContent ?? '') === strip(text)) return null;
+		const typed = this.editable && strip(element.textContent ?? '') !== strip(text);
+		const selection = element.ownerDocument.getSelection();
+		const ends: EarlyInput['ends'] = [];
+		if (selection?.anchorNode && selection.focusNode) {
+			ends.push(
+				{ node: selection.anchorNode, offset: selection.anchorOffset },
+				{ node: selection.focusNode, offset: selection.focusOffset }
+			);
+		}
+		const selected = ends.some(({ node }) => element.contains(node));
+		if (!typed && !selected) return { doc: null, ends: [] };
+
 		const copy = element.cloneNode(true) as HTMLElement;
+		const points = ends.map(({ node, offset }) => ({
+			node: element.contains(node) ? sameNode(node, element, copy) : node,
+			offset
+		}));
 		// The caret helpers of the editor, and the `<br>` that a browser puts at the end of a
 		// block to keep it open, are not content.
 		for (const node of copy.querySelectorAll('.ProseMirror-separator, br')) {
@@ -557,29 +586,41 @@ export class ComposerContext {
 				node.remove();
 			}
 		}
-		return ProseMirrorDOMParser.fromSchema(this.schema).parse(copy, { preserveWhitespace: 'full' });
+		for (const point of points) {
+			const { node } = point;
+			if (node.nodeType === 1) point.offset = Math.min(point.offset, node.childNodes.length);
+		}
+		const early = ProseMirrorDOMParser.fromSchema(this.schema).parse(copy, {
+			preserveWhitespace: 'full',
+			findPositions: points
+		});
+		// Without typed text, a position is good only when the two documents are the same.
+		if (typed || early.eq(doc)) {
+			points.forEach((point, index) => (ends[index].pos = (point as EarlyEnd).pos));
+		}
+		return { doc: typed ? early : null, ends };
 	}
 
 	/**
 	 * Mounts the editor view on the element. Returns the function that destroys it.
 	 *
-	 * On the server element, the user can type before the editor mounts. The editor takes that
-	 * text as a user change, puts the caret at its end and keeps the focus.
+	 * On the server element, the user can type and select before the editor mounts. The editor takes
+	 * that text as a user change, and it keeps the selection and the focus.
 	 */
 	mount(element: HTMLElement): () => void {
 		const active = element.ownerDocument.activeElement;
 		const focused = !!active && element.contains(active);
-		let early = this.#readEarlyInput(element);
+		let { doc: early, ends } = this.#readEarlyInput(element);
 		if (focused) {
 			if (early) {
 				// The editor renders the text again, and an input method composition that runs
 				// would then write its text a second time. A blur ends the composition and keeps
 				// its text; the focus comes back below.
 				element.blur();
-				early = this.#readEarlyInput(element);
+				({ doc: early, ends } = this.#readEarlyInput(element));
 			}
 			// A browser selection in the nodes that the editor replaces makes Chrome drop the
-			// next composition. The editor puts its own selection when it takes the focus.
+			// next composition. The editor puts the selection back when it takes the focus.
 			const selection = element.ownerDocument.getSelection();
 			if (selection?.anchorNode && element.contains(selection.anchorNode)) {
 				selection.removeAllRanges();
@@ -631,7 +672,8 @@ export class ComposerContext {
 		);
 		this.#view = view;
 		const end = (this.#end = watchEnd(view));
-		if (early || focused) {
+		const selected = ends.some(({ pos }) => pos !== undefined);
+		if (early || focused || selected) {
 			const tr = this.#state.tr;
 			const before = this.#state.doc.content;
 			const start = early ? before.findDiffStart(early.content) : null;
@@ -641,11 +683,32 @@ export class ComposerContext {
 				const overlap = Math.max(0, start - Math.min(end.a, end.b));
 				tr.replace(start, end.a + overlap, early.slice(start, end.b + overlap));
 			}
-			this.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)));
+			const [anchor, head] = ends.map(({ pos }) =>
+				pos === undefined ? null : tr.doc.resolve(Math.min(pos, tr.doc.content.size))
+			);
+			this.dispatch(
+				tr.setSelection(
+					anchor && head ? TextSelection.between(anchor, head) : TextSelection.atEnd(tr.doc)
+				)
+			);
 			if (focused) {
 				// The element had the focus already: no focus event comes.
 				this.#focused = true;
 				view.focus();
+			}
+		}
+		if (selected && !this.editable) {
+			// Text that the user selects to copy it. In an editable element, a selection would also
+			// take the focus.
+			const [from, to] = ends.map((point) =>
+				point.pos === undefined
+					? point
+					: view.domAtPos(Math.min(point.pos, view.state.doc.content.size))
+			);
+			if (from.node.isConnected && to.node.isConnected) {
+				element.ownerDocument
+					.getSelection()
+					?.setBaseAndExtent(from.node, from.offset, to.node, to.offset);
 			}
 		}
 		return () => {

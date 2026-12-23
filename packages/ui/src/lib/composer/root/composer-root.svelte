@@ -36,7 +36,7 @@
 		'value',
 		() => valueProp,
 		(next) => (valueProp = next),
-		(next) => composer.isGiven(next)
+		() => (next) => composer.isGiven(next)
 	);
 
 	const composer: ComposerContext = setComposerContext(
