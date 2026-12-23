@@ -348,8 +348,8 @@ export class FormState implements FormHost {
 	#handleReset = (event: Event) => {
 		if (event.target !== this.#element) return;
 		this.#resetting = true;
-		// The controls go back in a task after the event (see `onFormReset`), and this one is after it.
-		// A handler that comes later can still stop the event.
+		// The controls go back at the end of the event (see `onFormReset`), and a handler that comes
+		// later can still stop it.
 		setTimeout(() => {
 			if (!event.defaultPrevented) {
 				this.#waiting = this.submitted = false;

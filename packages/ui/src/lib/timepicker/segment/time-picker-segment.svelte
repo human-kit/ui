@@ -374,9 +374,8 @@
 			aria-valuenow={valueNow}
 			aria-label={segmentLabel}
 			aria-readonly={timePicker.isReadOnly || undefined}
-			aria-invalid={timePicker.isInvalidDraft || undefined}
 			aria-required={timePicker.isRequired || undefined}
-			aria-invalid={timePicker.field?.invalid || undefined}
+			aria-invalid={timePicker.isInvalidDraft || timePicker.field?.invalid || undefined}
 			aria-disabled={timePicker.isDisabled || undefined}
 			contenteditable={!timePicker.isDisabled && !timePicker.isReadOnly}
 			spellcheck="false"
