@@ -61,6 +61,8 @@ describe('Drawer, the exit after a swipe', () => {
 		await expect.poll(panel).toBeTruthy();
 		await swipe([40, 120, 200], 20);
 		expect(Number(variable('--drawer-swipe-strength'))).toBeLessThan(1);
+		// The panel starts back to its place at the speed of the release, for two frames.
+		await expect.poll(() => variable('--drawer-swipe-strength')).toBe('1');
 
 		await userEvent.keyboard('{Escape}');
 

@@ -21,7 +21,7 @@
 	import { useMenuContext } from '../root/context.js';
 	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
-	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle, ownsKeys } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
 	import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
@@ -225,7 +225,7 @@
 	function handleKeydown(event: KeyboardEvent) {
 		// Another layer already consumed this key — one keypress dismisses one thing.
 		if (event.defaultPrevented) return;
-		if (!isOpen || !isTopmost()) return;
+		if (!isOpen || !ownsKeys(layerId)) return;
 		if (event.key === 'Escape' && shouldCloseOnEscape) {
 			event.preventDefault();
 			event.stopPropagation();

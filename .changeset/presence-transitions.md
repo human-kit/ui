@@ -11,5 +11,6 @@ Start the enter transition of a floating part or an overlay at once, and add att
 - `Tooltip.Content` has `data-instant` when it shows with no delay, and when the next tooltip of the group replaces it.
 - `Dialog.Overlay` has `data-nested` when a dialog or a drawer is open behind it, and `Drawer.Overlay` has it also in front of a dialog.
 - A `Drawer` that opens again in the middle of a swipe exit goes back to its place.
+- A second `Escape` during the exit of a `Dialog` or a `Drawer` closes the layer below. Before, the layers ignored the key until the exit ended.
 
 If your code uses `data-entering` with a transition for more than the start values, for example to stop the pointer during the enter, that rule now applies for one frame only. Use a keyframe animation to keep the attribute through the motion.

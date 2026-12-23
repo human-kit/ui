@@ -41,7 +41,7 @@
 		type PopoverCloseReason
 	} from '../root/context.js';
 	import { pushPopoverLayer, removePopoverLayer, isTopmostPopover } from '../root/popover-stack.js';
-	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle, ownsKeys } from '../../primitives/layer-stack.js';
 	import {
 		addTriggerBlurCleanup,
 		applyTriggerCloseFocusState,
@@ -296,7 +296,7 @@
 		if (event.key === 'Escape' && isOpen && (shouldCloseOnEscape ?? true)) {
 			// Only the topmost layer dismisses, so a nested popover (e.g. a
 			// calendar inside a filter popover) closes without its ancestors.
-			if (!isTopmost()) return;
+			if (!ownsKeys(layerId)) return;
 			event.preventDefault();
 			close('escape-key', event);
 		}

@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { Dialog } from '../index.js';
 	import { Drawer } from '../../drawer/index.js';
+	import { Popover } from '../../popover/index.js';
 
-	// A dialog in a drawer, or a drawer in a dialog.
-	let { outer }: { outer: 'dialog' | 'drawer' } = $props();
+	// A dialog in a drawer or a popover, or a drawer in a dialog.
+	let { outer }: { outer: 'dialog' | 'drawer' | 'popover' } = $props();
 
 	let dialogOpen = $state(false);
 	let drawerOpen = $state(false);
@@ -35,4 +36,15 @@
 	</Drawer.Root>
 {/snippet}
 
-{#if outer === 'dialog'}{@render dialog(false)}{:else}{@render drawer(false)}{/if}
+{#if outer === 'dialog'}
+	{@render dialog(false)}
+{:else if outer === 'drawer'}
+	{@render drawer(false)}
+{:else}
+	<Popover.Root>
+		<Popover.Trigger data-testid="popover-trigger">Popover</Popover.Trigger>
+		<Popover.Content data-testid="popover-content" aria-label="Popover">
+			{@render dialog(true)}
+		</Popover.Content>
+	</Popover.Root>
+{/if}

@@ -31,6 +31,7 @@
 		pushDialog,
 		popDialog,
 		isTopmostDialog,
+		ownsKeys,
 		getContentZIndex,
 		getDialogLevel,
 		subscribeDialogStack
@@ -90,16 +91,12 @@
 		return () => presence?.setMotionTarget(null);
 	});
 
-	function isTopmost() {
-		return dialogId !== null && isTopmostDialog(dialogId);
-	}
-
 	/**
 	 * Closes on an outside press only if this is the topmost dialog. `false` tells
 	 * `clickOutside` that nothing closed, so the press keeps its `click`.
 	 */
 	function closeIfTopmost(event: MouseEvent) {
-		return isTopmost() && dialogCtx.close('outside-press', event);
+		return isTopmostDialog(dialogId) && dialogCtx.close('outside-press', event);
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -109,7 +106,7 @@
 		if (event.key === 'Escape' && isOpen && shouldCloseOnEscape) {
 			// Only handle if this is the topmost dismissable layer (a popover or menu
 			// opened inside the dialog sits above it in the unified layer stack).
-			if (isTopmost()) {
+			if (ownsKeys(dialogId)) {
 				event.preventDefault();
 				dialogCtx.close('escape-key', event);
 			}
@@ -121,22 +118,18 @@
 	onMount(() => {
 		if (!browser) return;
 		// Register this dialog in the stack
-		const { id, level } = pushDialog(() => dialogCtx.close('imperative-action'));
-		dialogId = id;
-		dialogLevel = level;
-		// Share level with overlay via context
-		dialogCtx.setStackLevel(level);
+		const id = (dialogId = pushDialog(() => !isOpen).id);
 		// The level is the dialog's CURRENT index in the stack, not a value frozen at push
 		// time: with two sibling dialogs, closing and reopening the first used to mint it the
 		// same level as the still-open second one (duplicate z-index). Re-derive on every
 		// stack change so reopened siblings never share a level.
-		unsubscribeStack = subscribeDialogStack(() => {
-			if (dialogId === null) return;
-			const currentLevel = getDialogLevel(dialogId);
-			if (currentLevel === dialogLevel) return;
-			dialogLevel = currentLevel;
-			dialogCtx.setStackLevel(currentLevel);
-		});
+		const syncLevel = () => {
+			dialogLevel = getDialogLevel(id);
+			// Share level with overlay via context
+			dialogCtx.setStackLevel(dialogLevel);
+		};
+		syncLevel();
+		unsubscribeStack = subscribeDialogStack(syncLevel);
 		document.addEventListener('keydown', handleKeydown);
 	});
 
