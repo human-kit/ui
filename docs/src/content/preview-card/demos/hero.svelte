@@ -3,7 +3,7 @@
 
 	const linkClass =
 		'font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 outline-none ' +
-		'hover:decoration-neutral-900 focus-visible:outline-solid focus-visible:outline-2 ' +
+		'hover:decoration-neutral-900 active:opacity-60 focus-visible:outline-solid focus-visible:outline-2 ' +
 		'focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:text-white ' +
 		'dark:decoration-neutral-600 dark:hover:decoration-white dark:focus-visible:outline-white';
 </script>
@@ -35,16 +35,23 @@
 		transform-origin: var(--transform-origin);
 	}
 	:global(.preview-card[data-entering]) {
-		animation: preview-card-in 0.15s ease-out;
+		animation: preview-card-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
 	}
 	:global(.preview-card[data-exiting]) {
-		animation: preview-card-in 0.1s ease-in reverse forwards;
+		animation: preview-card-out 0.1s ease-out forwards;
 	}
 
 	@keyframes -global-preview-card-in {
 		from {
 			opacity: 0;
 			transform: scale(0.97);
+		}
+	}
+
+	@keyframes -global-preview-card-out {
+		to {
+			opacity: 0;
+			transform: scale(0.98);
 		}
 	}
 

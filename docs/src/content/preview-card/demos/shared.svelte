@@ -19,14 +19,14 @@
 		tooltip: {
 			href: '/docs/tooltip',
 			title: 'Tooltip',
-			text: 'A short description of a control.',
+			text: 'A short description of a control, for the pointer and the keyboard.',
 			parts: ['Root', 'Trigger', 'Content', 'Arrow']
 		}
 	};
 
 	const linkClass =
 		'font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 outline-none ' +
-		'hover:decoration-neutral-900 focus-visible:outline-solid focus-visible:outline-2 ' +
+		'hover:decoration-neutral-900 active:opacity-60 focus-visible:outline-solid focus-visible:outline-2 ' +
 		'focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:text-white ' +
 		'dark:decoration-neutral-600 dark:hover:decoration-white dark:focus-visible:outline-white';
 </script>
@@ -45,20 +45,71 @@
 	</p>
 	<PreviewCard.Content
 		placement="top"
-		class="w-64 border border-neutral-200 bg-white p-4 text-sm shadow-lg duration-200 data-switching:transition-[left,top] motion-reduce:transition-none dark:border-neutral-800 dark:bg-neutral-900"
+		class="shared-card w-64 border border-neutral-200 bg-white p-4 text-sm shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
 	>
 		{#snippet children({ payload }: { payload: Entry })}
-			<p class="mt-0 font-medium text-neutral-900 dark:text-white">{payload.title}</p>
-			<p class="mt-1 text-neutral-500 dark:text-neutral-400">{payload.text}</p>
-			<ul class="m-0 mt-3 flex list-none flex-wrap gap-1 p-0">
-				{#each payload.parts as part (part)}
-					<li
-						class="mt-0 border border-neutral-200 px-1.5 py-0.5 text-xs text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
-					>
-						{part}
-					</li>
-				{/each}
-			</ul>
+			{#key payload}
+				<div class="shared-card-text">
+					<p class="mt-0 font-medium text-neutral-900 dark:text-white">{payload.title}</p>
+					<p class="mt-1 min-h-10 text-neutral-500 dark:text-neutral-400">{payload.text}</p>
+					<ul class="m-0 mt-3 flex list-none flex-wrap gap-1 p-0">
+						{#each payload.parts as part (part)}
+							<li
+								class="mt-0 border border-neutral-200 px-1.5 py-0.5 text-xs text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
+							>
+								{part}
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/key}
 		{/snippet}
 	</PreviewCard.Content>
 </PreviewCard.Root>
+
+<style>
+	:global(.shared-card) {
+		transform-origin: var(--transform-origin);
+	}
+	:global(.shared-card[data-entering]) {
+		animation: shared-card-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	:global(.shared-card[data-exiting]) {
+		animation: shared-card-out 0.1s ease-out forwards;
+	}
+	/* From one link to the next: the card moves, and the new text fades in. */
+	:global(.shared-card[data-switching]) {
+		transition:
+			left 0.18s cubic-bezier(0.23, 1, 0.32, 1),
+			top 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	:global(.shared-card[data-switching] .shared-card-text) {
+		animation: shared-card-text 0.12s ease-out;
+	}
+
+	@keyframes -global-shared-card-in {
+		from {
+			opacity: 0;
+			transform: scale(0.97);
+		}
+	}
+	@keyframes -global-shared-card-out {
+		to {
+			opacity: 0;
+			transform: scale(0.98);
+		}
+	}
+	@keyframes -global-shared-card-text {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(.shared-card),
+		:global(.shared-card-text) {
+			animation: none !important;
+			transition: none !important;
+		}
+	}
+</style>
