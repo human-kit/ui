@@ -74,7 +74,7 @@ describe('Menu: the first row of a submenu is on the line of its trigger', () =>
 	it('from right to left', async () => {
 		document.documentElement.dir = 'rtl';
 		await page.viewport(900, 700);
-		await openSubmenu({ triggerStyle: 'right: 100px; top: 100px', placement: 'left-start' });
+		await openSubmenu({ triggerStyle: 'right: 300px; top: 100px' });
 		expect(part('child').dataset.placement).toBe('left');
 		expect(Math.abs(distance())).toBeLessThan(1);
 	});
@@ -140,15 +140,17 @@ describe('Menu: a submenu with no room at the sides', () => {
 		const edges = (id: string) => [rect(part(id)).left, rect(part(id)).right].map(Math.round);
 		expect(edges('child')).toEqual(edges('parent'));
 
+		const [forward, back] =
+			dir === 'rtl' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
 		part('row-2').focus();
-		press('ArrowRight');
+		press(forward);
 		await expect.poll(() => part('child-2')?.dataset.placement).toBe('bottom');
 		await expect.poll(() => part('child-2').contains(document.activeElement)).toBe(true);
 		expect(Math.abs(rect(part('child-2')).top - rect(part('row-2')).bottom)).toBeLessThan(1);
 		expect(cutRows('child', 'child-2')).toEqual([]);
 		expect(edges('child-2')).toEqual(edges('parent'));
 		// Each key goes back one level.
-		press('ArrowLeft');
+		press(back);
 		await expect.poll(() => document.activeElement).toBe(part('row-2'));
 		expect(part('row').getAttribute('aria-expanded')).toBe('true');
 		press('Escape');
@@ -217,5 +219,61 @@ describe('Menu: a submenu with no room at the sides', () => {
 		await expect
 			.poll(() => part('row').getAttribute('aria-expanded'), { timeout: 60 })
 			.toBe('false');
+	});
+});
+
+describe('Menu: from right to left', () => {
+	const row = () => part('row');
+	const isOpen = () => row().getAttribute('aria-expanded');
+
+	/** The direction can come from the page, or from an element around the trigger only. */
+	it.each([
+		['the page', 'Menu.Trigger', { surface: false }],
+		['an element', 'Menu.Trigger', { surface: false, dir: 'rtl' }],
+		['the page', 'Menu.ContextTrigger', { surface: true }],
+		['an element', 'Menu.ContextTrigger', { surface: true, dir: 'rtl' }]
+	])('mirrors the arrow keys and the side: %s, %s', async (_, __, props) => {
+		if (!('dir' in props)) document.documentElement.dir = 'rtl';
+		await page.viewport(900, 700);
+		render(SubmenuPositionTest, { triggerStyle: 'left: 400px; top: 100px', ...props });
+		if (props.surface) {
+			part('surface').dispatchEvent(
+				new MouseEvent('contextmenu', {
+					bubbles: true,
+					cancelable: true,
+					clientX: 420,
+					clientY: 110
+				})
+			);
+		} else {
+			document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!.click();
+		}
+		await expect.poll(() => part('parent')?.style.left).toMatch(/px$/);
+		expect(getComputedStyle(part('parent')).direction).toBe('rtl');
+		// A native context menu from right to left has its right edge at the pointer.
+		if (props.surface) expect(Math.abs(rect(part('parent')).right - 420)).toBeLessThan(1);
+
+		row().focus();
+		press('ArrowRight');
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(isOpen()).toBe('false');
+		press('ArrowLeft');
+		await expect.poll(() => part('child')?.dataset.placement).toBe('left');
+		expect(getComputedStyle(part('child')).direction).toBe('rtl');
+		await expect.poll(() => part('child').contains(document.activeElement)).toBe(true);
+		press('ArrowLeft');
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(isOpen()).toBe('true');
+		press('ArrowRight');
+		await expect.poll(isOpen).toBe('false');
+		await expect.poll(() => document.activeElement).toBe(row());
+		expect(part('parent').dataset.state).toBe('open');
+	});
+
+	it('gives no direction to a panel from left to right', async () => {
+		await page.viewport(900, 700);
+		await openSubmenu();
+		expect(part('parent').hasAttribute('dir')).toBe(false);
+		expect(part('child').hasAttribute('dir')).toBe(false);
 	});
 });

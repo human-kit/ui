@@ -8,6 +8,10 @@
 		placement?: 'right-start' | 'right-end' | 'left-start';
 		offset?: number;
 		items?: number;
+		/** Opens the root menu from a surface, with a right click. */
+		surface?: boolean;
+		/** The direction of the element around the root trigger. */
+		dir?: 'ltr' | 'rtl';
 		/** A submenu in the submenu. */
 		nested?: boolean;
 		class?: string;
@@ -20,6 +24,8 @@
 		placement,
 		offset,
 		items = 3,
+		surface = false,
+		dir,
 		nested = false,
 		class: className = '',
 		onOpenChange
@@ -27,7 +33,15 @@
 </script>
 
 <Menu.Root>
-	<Menu.Trigger style="position: fixed; {triggerStyle}">Open</Menu.Trigger>
+	<div {dir}>
+		{#if surface}
+			<Menu.ContextTrigger data-testid="surface" style="position: fixed; {triggerStyle}">
+				Right click
+			</Menu.ContextTrigger>
+		{:else}
+			<Menu.Trigger style="position: fixed; {triggerStyle}">Open</Menu.Trigger>
+		{/if}
+	</div>
 	<Menu.Content class="position-panel" data-testid="parent">
 		<Menu.Item class="position-row">Cut</Menu.Item>
 		<Menu.SubmenuRoot {onOpenChange}>

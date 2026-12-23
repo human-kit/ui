@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, tick } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import {
 		createPointAnchor,
 		floating,
@@ -35,13 +36,13 @@
 		 * The distance from the trigger element, on the main axis. The default is `4`. For a context
 		 * menu it is `0`, because that menu goes at the pointer, like a native one.
 		 *
-		 * Without a value, a submenu at the side of its trigger also moves along it by its own border
-		 * and padding: its first row is on the line of the trigger. A value removes that move.
+		 * Without a value, the first row of a submenu is on the line of its trigger. With a value, the
+		 * edge of the panel is on that line.
 		 */
 		offset?: number;
 		/**
 		 * The position against the trigger element. The default is `bottom-start` for a root menu, and
-		 * `right-start` for a submenu.
+		 * `right-start` for a submenu, or `left-start` from right to left.
 		 *
 		 * Without a value, a submenu with no room at the two sides of its trigger goes under it, or
 		 * above it. A tap on the trigger closes it. A value keeps the submenu at the side.
@@ -86,8 +87,15 @@
 
 	const isOpen = $derived(ctx.isOpen);
 	const triggerRef = $derived(ctx.triggerRef);
+	// The panel is in a portal, thus it gets the direction of its trigger and not the one of the
+	// page. It is read at the open and kept through the exit animation.
+	let shownRtl = false;
+	const rtl = $derived.by(() => {
+		if (ctx.isOpen) shownRtl = isRtl(triggerRef);
+		return shownRtl;
+	});
 	const resolvedPlacementProp = $derived(
-		placement ?? (ctx.parent ? 'right-start' : 'bottom-start')
+		placement ?? (ctx.parent ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')
 	);
 	// A context menu opens AT the pointer, so the anchor is a zero-size point rather than
 	// the surface, and it sits flush against it — the 4px gap a dropdown keeps from its
@@ -185,7 +193,7 @@
 	});
 
 	/**
-	 * A text field keeps `ArrowLeft` for its caret. Only an empty field gives it to the submenu,
+	 * A text field keeps the arrow keys for its caret. Only an empty field gives them to the submenu,
 	 * which then goes back to its parent menu.
 	 */
 	function isTextFieldWithText(target: EventTarget | null) {
@@ -222,10 +230,12 @@
 			ctx.close('escape-key', event);
 			return;
 		}
-		// ArrowLeft closes a submenu (single level) and returns focus to its trigger.
+		// ArrowLeft (ArrowRight from right to left) closes a submenu (single level) and returns
+		// focus to its trigger.
 		// 'submenu-back' is internal: consumers observe 'imperative-action', not a fake
 		// 'escape-key', while the trigger refocus/styling still matches an Escape.
-		if (event.key === 'ArrowLeft' && ctx.parent && !isTextFieldWithText(event.target)) {
+		const backKey = isRtl(menuRef) ? 'ArrowRight' : 'ArrowLeft';
+		if (event.key === backKey && ctx.parent && !isTextFieldWithText(event.target)) {
 			event.preventDefault();
 			event.stopPropagation();
 			ctx.close('submenu-back', event);
@@ -413,6 +423,7 @@
 		bind:this={menuRef}
 		class={className}
 		role="menu"
+		dir={rtl ? 'rtl' : undefined}
 		tabindex="-1"
 		aria-orientation="vertical"
 		aria-hidden={isOpen ? undefined : 'true'}

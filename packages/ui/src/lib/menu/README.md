@@ -39,6 +39,8 @@ primitives as `Popover`.
   typed text.
 - Escape closes the current (topmost) menu and returns focus to its trigger. `Tab` and outside
   interaction close the whole menu chain. Within a submenu, `ArrowLeft` closes just that level.
+- From right to left, the submenus open to the left, and `ArrowLeft` and `ArrowRight` change places.
+  The panel gets the direction of its trigger.
 - A `Menu.Content` can hold a list in place of menu items: an `Autocomplete` (a searchable menu) or
   a `ListBox`. When the panel opens, the focus goes to the input of an `Autocomplete` or a
   `ComboBox` in it. A panel without menu items gives the focus to its first focusable element. A

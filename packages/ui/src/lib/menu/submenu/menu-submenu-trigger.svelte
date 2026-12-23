@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
+	import { isRtl } from '../../internal/rtl.js';
 	import { useMenuContext } from '../root/context.js';
 
 	/**
@@ -137,7 +138,7 @@
 	function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		// Enter/Space bubble to the parent menu's keyboard navigation, whose onSelect already
 		// opens the submenu — handling them here too would open it twice.
-		if (!disabled && event.key === 'ArrowRight') {
+		if (!disabled && event.key === (isRtl(triggerRef) ? 'ArrowLeft' : 'ArrowRight')) {
 			event.preventDefault();
 			openSubmenu('first');
 		}
