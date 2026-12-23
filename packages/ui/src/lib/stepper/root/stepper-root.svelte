@@ -55,7 +55,7 @@
 		/**
 		 * Makes a text of the stepper for a screen reader, and the message of a check that returns
 		 * `false`. Return a string to use it, and null or an empty string for no text. Return undefined
-		 * for the default text, which is in the language of the page.
+		 * for the default text, which is in the language of `LocaleProvider`, or in English without it.
 		 */
 		getText?: (details: StepperTextDetails) => string | null | undefined;
 		/** Disables each trigger and each button. */

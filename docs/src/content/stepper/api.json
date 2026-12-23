@@ -87,7 +87,7 @@
 					"type": "(details: StepperTextDetails) => string | null | undefined",
 					"required": false,
 					"default": null,
-					"description": "Makes a text of the stepper for a screen reader, and the message of a check that returns\n`false`. Return a string to use it, and null or an empty string for no text. Return undefined\nfor the default text, which is in the language of the page."
+					"description": "Makes a text of the stepper for a screen reader, and the message of a check that returns\n`false`. Return a string to use it, and null or an empty string for no text. Return undefined\nfor the default text, which is in the language of `LocaleProvider`, or in English without it."
 				},
 				{
 					"name": "disabled",
@@ -150,7 +150,7 @@
 					"type": "string",
 					"required": false,
 					"default": null,
-					"description": "The accessible name of the list. The default is `Steps`, in the language of the page."
+					"description": "The accessible name of the list. The default is `Steps`, in the language of `LocaleProvider`,\nor in English without it."
 				},
 				{
 					"name": "element",
@@ -494,7 +494,7 @@
 					"type": "Snippet",
 					"required": false,
 					"default": null,
-					"description": "The content. The default is `Back`, in the language of the page."
+					"description": "The content. The default is `Back`, in the language of `LocaleProvider`, or in English without it."
 				},
 				{
 					"name": "class",
@@ -541,7 +541,7 @@
 					"type": "Snippet<[{ isLast: boolean }]>",
 					"required": false,
 					"default": null,
-					"description": "The content. The default is `Next`, or `Finish` in the last step, in the language of the page.\nThe snippet gets `{ isLast }`."
+					"description": "The content. The default is `Next`, or `Finish` in the last step, in the language of\n`LocaleProvider`, or in English without it. The snippet gets `{ isLast }`."
 				},
 				{
 					"name": "class",

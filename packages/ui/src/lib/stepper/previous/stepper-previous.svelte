@@ -10,7 +10,7 @@
 		ComponentProps<typeof ButtonRoot>,
 		'children' | 'class' | 'type' | 'pending' | 'pressed'
 	> & {
-		/** The content. The default is `Back`, in the language of the page. */
+		/** The content. The default is `Back`, in the language of `LocaleProvider`, or in English without it. */
 		children?: Snippet;
 		/** The CSS class names of the button. */
 		class?: string;

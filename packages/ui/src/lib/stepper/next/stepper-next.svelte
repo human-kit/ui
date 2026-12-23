@@ -11,8 +11,8 @@
 		'children' | 'class' | 'type' | 'pending' | 'pressed'
 	> & {
 		/**
-		 * The content. The default is `Next`, or `Finish` in the last step, in the language of the page.
-		 * The snippet gets `{ isLast }`.
+		 * The content. The default is `Next`, or `Finish` in the last step, in the language of
+		 * `LocaleProvider`, or in English without it. The snippet gets `{ isLast }`.
 		 */
 		children?: Snippet<[{ isLast: boolean }]>;
 		/** The CSS class names of the button. */
@@ -39,7 +39,7 @@
 	data-last={isLast || undefined}
 	onclick={composeEventHandlers((event: MouseEvent) => {
 		focusPressed(event);
-		void ctx.next();
+		ctx.press(event);
 	}, onclick ?? undefined)}
 >
 	{#if children}

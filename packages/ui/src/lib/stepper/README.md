@@ -40,4 +40,4 @@ A wizard: a list of steps, one panel for each step, and buttons that go to the n
 - The description of a trigger tells if its step is completed, optional or has an error.
 - `Tab` goes through the triggers. The arrow keys, `Home` and `End` also move between them, and they follow the direction of the text.
 - After `Stepper.Next` or `Stepper.Previous`, the focus goes to the new panel. After a press on a trigger, it stays on the trigger.
-- The component announces the new step and the message of a check, in the language of the page. `getText` changes these texts.
+- The component announces the new step and the message of a check, in the language of `LocaleProvider`, or in English without it. `getText` changes these texts.

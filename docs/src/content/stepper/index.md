@@ -46,11 +46,13 @@ description: A wizard with a list of steps and one panel for each step, with syn
 </Stepper.Root>
 ```
 
-`Stepper.Next` and `Stepper.Previous` have a text in the language of the page. In the last step, the text of `Stepper.Next` is `Finish`.
+`Stepper.Next` and `Stepper.Previous` have a text in the language of `LocaleProvider`, or in English without it. In the last step, the text of `Stepper.Next` is `Finish`.
 
 ## Checks
 
 `Stepper.Next` first uses the native checks of the fields in the panel, such as `required` and `type="email"`. Then it calls `validate` of the item. Return `false` or a message to keep the user in the step.
+
+The second click of a double click does not check the step that the first click opened, and does not complete the last step.
 
 `validate` can be async. While it has no answer, the stepper is pending and `Stepper.Next` does not react. If the user goes back, the `signal` stops the check.
 
@@ -120,7 +122,7 @@ Use `bind:value` for the current step and `bind:completed` for the completed ste
 
 ### Texts
 
-The texts are in the language of `LocaleProvider`. Use `getText` for different ones, or for a different language. It gets `{ key, value, index, count }`. Return a string to use it, `null` for no text, and `undefined` for the default text.
+The texts are in the language of `LocaleProvider`, or in English without it. Use `getText` for different ones, or for a different language. It gets `{ key, value, index, count }`. Return a string to use it, `null` for no text, and `undefined` for the default text.
 
 ```svelte
 <Stepper.Root

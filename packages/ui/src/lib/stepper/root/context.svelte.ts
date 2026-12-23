@@ -239,6 +239,8 @@ export class StepperContext {
 	#isMounted = false;
 	#isSubmitting = false;
 	#controller: AbortController | null = null;
+	/** The step in which the last series of quick clicks on `Stepper.Next` started. */
+	#clickedStep: StepperStep | undefined;
 
 	constructor(options: RootOptions) {
 		this.options = options;
@@ -398,6 +400,25 @@ export class StepperContext {
 	}
 
 	next = () => Promise.resolve(this.#next());
+
+	/**
+	 * A click on `Stepper.Next`. The second click of a double click comes in a step that the user did
+	 * not see yet. It goes on only when that step has nothing to check, and never completes the last one.
+	 */
+	press(event: MouseEvent) {
+		const { currentStep: step } = this;
+		if (event.detail < 2) this.#clickedStep = step;
+		else if (
+			step &&
+			step !== this.#clickedStep &&
+			(!this.nextStep || step.validate || this.#invalidField(step))
+		) {
+			// The press took the focus from the step.
+			void this.#focus(step);
+			return;
+		}
+		void this.next();
+	}
 
 	previous = () => {
 		const target = this.previousStep;
