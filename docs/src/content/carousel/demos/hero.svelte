@@ -7,24 +7,23 @@
 		{ title: 'Dunes', hue: 60 },
 		{ title: 'Glacier', hue: 230 },
 		{ title: 'Forest', hue: 150 },
-		{ title: 'Canyon', hue: 30 },
-		{ title: 'Lagoon', hue: 190 },
-		{ title: 'Heather', hue: 310 }
+		{ title: 'Canyon', hue: 30 }
 	];
 
 	const button =
-		'grid size-9 pointer-coarse:size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-800 outline-none ' +
-		'transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
+		'grid size-8 pointer-coarse:size-10 place-items-center border border-neutral-200 bg-white text-neutral-800 outline-none ' +
+		'transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
 		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
-		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 ' +
+		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 ' +
 		'dark:aria-disabled:hover:bg-neutral-900 dark:data-focus-visible:outline-white';
 
+	// The button is the target. The dot in it has the size of the current one, and a scale makes it small.
 	const dot =
-		'relative h-1.5 w-1.5 rounded-full bg-neutral-300 outline-none transition-[width,background-color] duration-200 ' +
-		// The target is larger than the dot.
-		'before:absolute before:-inset-x-1 before:-inset-y-3 pointer-coarse:before:-inset-x-2.5 pointer-coarse:before:-inset-y-[17px] data-current:w-5 data-current:bg-neutral-900 ' +
-		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
-		'dark:bg-neutral-700 dark:data-current:bg-white dark:data-focus-visible:outline-white';
+		'grid size-6 place-items-center outline-none pointer-coarse:size-10 ' +
+		'before:h-1.5 before:w-5 before:scale-x-30 before:bg-neutral-300 before:transition-[scale,background-color] before:duration-200 motion-reduce:before:transition-none ' +
+		'data-current:before:scale-x-100 data-current:before:bg-neutral-900 data-pressed:before:bg-neutral-500 ' +
+		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
+		'dark:before:bg-neutral-700 dark:data-current:before:bg-white dark:data-pressed:before:bg-neutral-400 dark:data-focus-visible:outline-white';
 </script>
 
 <Carousel.Root
@@ -47,8 +46,8 @@
 		{/each}
 	</Carousel.Viewport>
 
-	<div class="flex items-center justify-between">
-		<Carousel.SlideTriggers class="flex items-center gap-2 pointer-coarse:gap-5">
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<Carousel.SlideTriggers class="-ml-0.5 flex pointer-coarse:-ml-2.5">
 			{#snippet children({ index })}
 				<Carousel.SlideTrigger {index} class={dot} />
 			{/snippet}

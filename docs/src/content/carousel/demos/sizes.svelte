@@ -17,11 +17,11 @@
 
 <Carousel.Root aria-label="Topics" snap={false} gap={8} class="w-full max-w-md">
 	<Carousel.Viewport
-		class="rounded-full [--carousel-slide-size:auto] outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
+		class="[--carousel-slide-size:auto] outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 	>
 		{#each topics as topic (topic)}
 			<Carousel.Item
-				class="rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm whitespace-nowrap text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
+				class="flex h-8 items-center border border-neutral-200 bg-white px-3 text-sm pointer-coarse:h-10 whitespace-nowrap text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
 			>
 				{topic}
 			</Carousel.Item>

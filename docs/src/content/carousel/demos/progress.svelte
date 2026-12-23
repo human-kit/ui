@@ -25,11 +25,11 @@
 			</Carousel.Item>
 		{/each}
 	</Carousel.Viewport>
-	<Carousel.SlideTriggers class="flex h-6 items-center justify-center gap-2 pointer-coarse:gap-5">
+	<Carousel.SlideTriggers class="flex justify-center">
 		{#snippet children({ index })}
 			<Carousel.SlideTrigger
 				{index}
-				class="relative h-1.5 w-[calc(6px+18px*var(--carousel-current))] rounded-full bg-neutral-900 opacity-[calc(0.3+0.7*var(--carousel-current))] outline-none before:absolute before:-inset-x-1 before:-inset-y-3 pointer-coarse:before:-inset-x-2.5 pointer-coarse:before:-inset-y-[17px] data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:bg-white dark:data-focus-visible:outline-white"
+				class="grid size-6 place-items-center outline-none pointer-coarse:size-10 before:h-1.5 before:w-5 before:scale-x-[calc(0.3+0.7*var(--carousel-current))] before:bg-neutral-900 before:opacity-[calc(0.3+0.7*var(--carousel-current))] data-pressed:before:opacity-60 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:before:bg-white dark:data-focus-visible:outline-white"
 			/>
 		{/snippet}
 	</Carousel.SlideTriggers>
