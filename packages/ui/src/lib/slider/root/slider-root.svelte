@@ -37,6 +37,7 @@
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { untrack } from 'svelte';
@@ -107,7 +108,7 @@
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	let trackRef: HTMLElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	const labels = new IdRegistry();
 	let draggingIndex: number | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	// The thumb the user touched last. It draws above the others, thus two thumbs at the same
@@ -446,7 +447,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get values() {
 			return currentValues;
@@ -517,12 +518,7 @@
 		setTrackRef(el) {
 			trackRef = el;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerThumb(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -601,8 +597,8 @@
 	<div
 		id={host.sync ?? rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
-		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		aria-labelledby={ariaLabelledBy ?? labels.last}
+		aria-label={(ariaLabelledBy ?? labels.last) ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}
