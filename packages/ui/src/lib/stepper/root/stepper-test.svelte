@@ -111,6 +111,12 @@
 	:global(.moving-panel:is([data-entering], [data-exiting])) {
 		animation: moving-panel 150ms;
 	}
+	:global(.tall-panel) {
+		box-sizing: content-box;
+		height: 80px;
+		margin: 12px 20px;
+		padding: 5px;
+	}
 	@keyframes -global-moving-panel {
 		from {
 			opacity: 0.5;

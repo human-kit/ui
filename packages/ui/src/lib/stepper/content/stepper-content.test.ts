@@ -62,6 +62,37 @@ describe('Stepper.Content', () => {
 		expect(new FormData(container.querySelector('form')!).get('a')).toBe('kept');
 	});
 
+	it('does not move the page while a panel goes out', async () => {
+		const { container } = render(Fixture, {
+			props: { panelClass: 'moving-panel tall-panel', steps: [{ value: 'a' }, { value: 'b' }] }
+		});
+		const button = container.querySelector('[data-stepper-previous]')!;
+		const places = () => {
+			const shown = [...container.querySelectorAll('[data-stepper-content]:not([hidden])')];
+			return {
+				panels: shown.map((panel) => {
+					const { left, top, width, height } = panel.getBoundingClientRect();
+					return [left, top, width, height].map(Math.round).join();
+				}),
+				button: button.getBoundingClientRect().top
+			};
+		};
+		const start = places();
+		for (const part of ['next', 'previous']) {
+			container.querySelector<HTMLElement>(`[data-stepper-${part}]`)!.click();
+			flushSync();
+			// The panel that goes out and the one that comes in are at one place.
+			const { panels, button: top } = places();
+			expect(panels).toEqual([start.panels[0], start.panels[0]]);
+			expect(top).toBe(start.button);
+			await expect.poll(() => places().panels.length).toBe(1);
+			expect(places()).toEqual(start);
+		}
+		for (const panel of container.querySelectorAll('[data-stepper-content]')) {
+			expect(panel.getAttribute('style') || null).toBeNull();
+		}
+	});
+
 	it('gives the direction of a change from the outside', async () => {
 		const screen = render(Fixture, { props: { value: 'review' } });
 		await screen.rerender({ value: 'account' });
