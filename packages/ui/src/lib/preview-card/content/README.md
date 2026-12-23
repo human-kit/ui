@@ -25,6 +25,9 @@ Data attributes:
 - `data-placement`: the side of the link that the card is on.
 - `data-entering`: present during the enter animation.
 - `data-exiting`: present during the exit animation.
+- `data-starting-style`: present for the first painted frame. A CSS transition starts from its styles.
+- `data-ending-style`: present during the exit. A CSS transition goes to its styles.
+- `data-instant`: present when one card takes the place of another one, on the two cards. Remove the motion under it.
 - `data-switching`: present after the open card goes from one link to a different one, until it closes.
 
 CSS variables:

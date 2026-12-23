@@ -1,8 +1,11 @@
-import { afterEach, expect, it } from 'vitest';
+import { tick } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { nextFrame } from '../../test-utils/motion-frames.js';
 import { card, point, restCursor, shownName, trigger } from '../../test-utils/preview-card.js';
 import PreviewCardTest from '../root/preview-card-test.svelte';
+import PreviewCardPairTest from './preview-card-pair-test.svelte';
 
 const rest = restCursor();
 
@@ -68,4 +71,68 @@ it('tells that the open card went to a different link', async () => {
 	await userEvent.hover(trigger('ada'));
 	await expect.poll(shownName).toBe('Ada');
 	expect(isSwitching()).toBe(false);
+});
+
+describe('a transition', () => {
+	const named = (name: string) => document.querySelector<HTMLElement>(`[data-name="${name}"]`);
+	const link = (name: string) => document.querySelector<HTMLElement>(`a[href="#${name}"]`)!;
+	const has = (element: Element | null, name: string) => element!.hasAttribute(`data-${name}`);
+
+	beforeEach(() => {
+		styles = document.createElement('style');
+		styles.textContent = `
+			.fade { transition: opacity 300ms linear; }
+			.fade[data-starting-style], .fade[data-ending-style] { opacity: 0; }
+			.fade[data-instant] { transition: none; }`;
+		document.head.append(styles);
+	});
+
+	it('starts from data-starting-style, and goes to data-ending-style', async () => {
+		render(PreviewCardPairTest);
+		await userEvent.hover(link('Ada'));
+		await expect.poll(() => named('Ada')).not.toBeNull();
+		await expect.poll(() => has(named('Ada'), 'starting-style')).toBe(false);
+		expect(Number(getComputedStyle(named('Ada')!).opacity)).toBeLessThan(1);
+		await expect.poll(() => getComputedStyle(named('Ada')!).opacity).toBe('1');
+		expect(has(named('Ada'), 'instant')).toBe(false);
+
+		await userEvent.hover(rest());
+		await expect.poll(() => named('Ada')?.hasAttribute('data-ending-style')).toBe(true);
+		expect(has(named('Ada'), 'instant')).toBe(false);
+		await expect.poll(() => named('Ada')).toBeNull();
+	});
+
+	it('is off when one card takes the place of another one', async () => {
+		render(PreviewCardPairTest, { closeDelay: 500 });
+		await userEvent.hover(link('Ada'));
+		await expect.poll(() => named('Ada') && getComputedStyle(named('Ada')!).opacity).toBe('1');
+		await userEvent.hover(rest());
+		point(link('Grace'), 'pointerenter', { x: 1, y: 1 });
+		await tick();
+		await nextFrame();
+		await tick();
+		expect(named('Ada')).toBeNull();
+		expect(has(named('Grace'), 'instant')).toBe(true);
+		expect(getComputedStyle(named('Grace')!).opacity).toBe('1');
+		// The last card goes out with its motion.
+		await userEvent.keyboard('{Escape}');
+		await tick();
+		expect(has(named('Grace'), 'instant')).toBe(false);
+		expect(has(named('Grace'), 'ending-style')).toBe(true);
+	});
+
+	it('is off for what is left of the exit of the card before it', async () => {
+		render(PreviewCardPairTest);
+		await userEvent.hover(link('Ada'));
+		await expect.poll(() => named('Ada') && getComputedStyle(named('Ada')!).opacity).toBe('1');
+		await userEvent.keyboard('{Escape}');
+		await nextFrame();
+		expect(has(named('Ada'), 'ending-style')).toBe(true);
+		point(link('Grace'), 'pointerenter', { x: 1, y: 1 });
+		await tick();
+		await nextFrame();
+		await tick();
+		expect(named('Ada')).toBeNull();
+		expect(getComputedStyle(named('Grace')!).opacity).toBe('1');
+	});
 });

@@ -6,6 +6,13 @@
 		'hover:decoration-neutral-900 data-pressed:opacity-60 focus-visible:outline-solid focus-visible:outline-2 ' +
 		'focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:text-white ' +
 		'dark:decoration-neutral-600 dark:hover:decoration-white dark:focus-visible:outline-white';
+	const cardClass =
+		'w-72 origin-(--transform-origin) border border-neutral-200 bg-white p-4 text-sm shadow-lg ' +
+		'dark:border-neutral-800 dark:bg-neutral-900 ' +
+		'transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:transition-[opacity,scale] ' +
+		'data-starting-style:opacity-0 motion-safe:data-starting-style:scale-97 ' +
+		'data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-ending-style:scale-97 ' +
+		'data-instant:transition-none';
 </script>
 
 <p class="max-w-sm text-sm text-neutral-600 dark:text-neutral-300">
@@ -14,9 +21,7 @@
 		<PreviewCard.Trigger href="/docs/accessibility" class={linkClass}>
 			accessibility guide
 		</PreviewCard.Trigger>
-		<PreviewCard.Content
-			class="preview-card w-72 border border-neutral-200 bg-white p-4 text-sm shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
-		>
+		<PreviewCard.Content class={cardClass}>
 			<PreviewCard.Arrow
 				class="size-2 rotate-45 border-neutral-200 bg-white data-[placement=bottom]:-top-[5px] data-[placement=bottom]:border-t data-[placement=bottom]:border-l data-[placement=top]:-bottom-[5px] data-[placement=top]:border-r data-[placement=top]:border-b dark:border-neutral-800 dark:bg-neutral-900"
 			/>
@@ -29,35 +34,3 @@
 	</PreviewCard.Root>
 	tells you how.
 </p>
-
-<style>
-	:global(.preview-card) {
-		transform-origin: var(--transform-origin);
-	}
-	:global(.preview-card[data-entering]) {
-		animation: preview-card-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
-	}
-	:global(.preview-card[data-exiting]) {
-		animation: preview-card-out 0.1s ease-out forwards;
-	}
-
-	@keyframes -global-preview-card-in {
-		from {
-			opacity: 0;
-			transform: scale(0.97);
-		}
-	}
-
-	@keyframes -global-preview-card-out {
-		to {
-			opacity: 0;
-			transform: scale(0.98);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		:global(.preview-card) {
-			animation: none !important;
-		}
-	}
-</style>

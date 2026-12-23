@@ -29,6 +29,15 @@
 		'hover:decoration-neutral-900 data-pressed:opacity-60 focus-visible:outline-solid focus-visible:outline-2 ' +
 		'focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:text-white ' +
 		'dark:decoration-neutral-600 dark:hover:decoration-white dark:focus-visible:outline-white';
+	const cardClass =
+		'group w-64 origin-(--transform-origin) border border-neutral-200 bg-white p-4 text-sm shadow-lg ' +
+		'dark:border-neutral-800 dark:bg-neutral-900 ' +
+		'transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:transition-[opacity,scale] ' +
+		'data-starting-style:opacity-0 motion-safe:data-starting-style:scale-97 ' +
+		'data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-ending-style:scale-97 ' +
+		'data-instant:transition-none ' +
+		// From one link to the next, the card moves.
+		'motion-safe:data-switching:transition-[left,top,opacity,scale]';
 </script>
 
 {#snippet link(entry: Entry)}
@@ -43,13 +52,11 @@
 		{@render link(entries.popover)}. For the name of an icon button, use
 		{@render link(entries.tooltip)}.
 	</p>
-	<PreviewCard.Content
-		placement="top"
-		class="shared-card w-64 border border-neutral-200 bg-white p-4 text-sm shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
-	>
+	<PreviewCard.Content placement="top" class={cardClass}>
 		{#snippet children({ payload }: { payload: Entry })}
 			{#key payload}
-				<div class="shared-card-text">
+				<!-- The new text fades in after a move, and not when the card opens. -->
+				<div class="transition-opacity duration-150 group-data-switching:starting:opacity-0">
 					<p class="font-medium text-neutral-900 dark:text-white">{payload.title}</p>
 					<p class="mt-1 min-h-10 text-neutral-500 dark:text-neutral-400">{payload.text}</p>
 					<ul class="mt-3 flex flex-wrap gap-1">
@@ -66,50 +73,3 @@
 		{/snippet}
 	</PreviewCard.Content>
 </PreviewCard.Root>
-
-<style>
-	:global(.shared-card) {
-		transform-origin: var(--transform-origin);
-	}
-	:global(.shared-card[data-entering]) {
-		animation: shared-card-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
-	}
-	:global(.shared-card[data-exiting]) {
-		animation: shared-card-out 0.1s ease-out forwards;
-	}
-	/* From one link to the next: the card moves, and the new text fades in. */
-	:global(.shared-card[data-switching]) {
-		transition:
-			left 0.18s cubic-bezier(0.23, 1, 0.32, 1),
-			top 0.18s cubic-bezier(0.23, 1, 0.32, 1);
-	}
-	:global(.shared-card[data-switching] .shared-card-text) {
-		animation: shared-card-text 0.12s ease-out;
-	}
-
-	@keyframes -global-shared-card-in {
-		from {
-			opacity: 0;
-			transform: scale(0.97);
-		}
-	}
-	@keyframes -global-shared-card-out {
-		to {
-			opacity: 0;
-			transform: scale(0.98);
-		}
-	}
-	@keyframes -global-shared-card-text {
-		from {
-			opacity: 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		:global(.shared-card),
-		:global(.shared-card-text) {
-			animation: none !important;
-			transition: none !important;
-		}
-	}
-</style>

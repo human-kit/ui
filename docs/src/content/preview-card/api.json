@@ -168,6 +168,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present during the enter animation."
 				},
@@ -176,12 +180,20 @@
 					"description": "Present during the exit animation."
 				},
 				{
+					"name": "data-instant",
+					"description": "Present when the card shows with no delay, because another card is open or closed a moment before. It is also on the card that the next one replaces. Remove the motion under it."
+				},
+				{
 					"name": "data-placement",
 					"description": "The side of the link that the card is on."
 				},
 				{
 					"name": "data-preview-card-content",
 					"description": "Identifies the card."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-state",

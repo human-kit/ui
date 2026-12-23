@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { Portal } from '../../portal/index.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { usePreviewCardContext } from '../root/context.svelte.js';
 
@@ -62,10 +62,15 @@
 	let side = $state('bottom');
 	// Read when the card opens, thus it is above the dialog that is open at that moment.
 	let zIndex = $state(0);
+	const cardStyle = $derived(layerStyle(zIndex, style));
 
 	const presence = createPresence(
 		() => card.isOpen && card.trigger !== null,
-		() => element,
+		() => {
+			// The next card can take the motion away in the middle of the exit: it is measured again.
+			void card.isInstant;
+			return element;
+		},
 		{ onOpen: () => (zIndex = getFloatingLayerZIndex()) }
 	);
 
@@ -101,11 +106,12 @@
 			data-state={card.isOpen ? 'open' : 'closed'}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
+			data-starting-style={presence.isStarting || undefined}
+			data-ending-style={presence.isExiting || undefined}
+			data-instant={card.isInstant || undefined}
 			data-switching={isSwitching || undefined}
 			data-placement={side}
-			{style}
-			style:position="fixed"
-			style:z-index={zIndex}
+			style={cardStyle}
 			use:floating={{
 				anchor: card.anchor,
 				placement,
@@ -113,6 +119,7 @@
 				shouldFlip,
 				boundaryElement,
 				arrow: card.arrow,
+				style: cardStyle,
 				onPositionUpdate: (_x, _y, finalPlacement) => (side = finalPlacement.split('-')[0])
 			}}
 			onpointerenter={(event) => {

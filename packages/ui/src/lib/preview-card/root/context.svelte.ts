@@ -57,6 +57,8 @@ const SKIP_DELAY_MS = 300;
 // One card at most is open on the page.
 let openCard: PreviewCardContext | null = null;
 let lastCloseAt = -Infinity;
+// The last card that opened. After its close, it can still be on the screen, in its exit.
+let lastCard: PreviewCardContext | null = null;
 
 /**
  * The state of a preview card: whether it is open and for which trigger, the hover intent with
@@ -69,6 +71,8 @@ export class PreviewCardContext {
 	readonly #triggers = new VersionedMap<HTMLElement, PreviewCardTriggerItem>();
 	content = $state.raw<HTMLElement | null>(null);
 	arrow = $state.raw<HTMLElement | null>(null);
+	/** Whether the card shows, or goes, with no motion: one card took the place of another one. */
+	isInstant = $state(false);
 	/** The line of a trigger with more than one line of text that the pointer came in on. */
 	#line = $state(0);
 
@@ -140,7 +144,7 @@ export class PreviewCardContext {
 		return !isCanceled;
 	}
 
-	open(trigger: HTMLElement, reason: PreviewCardOpenReason, event: Event) {
+	open(trigger: HTMLElement, reason: PreviewCardOpenReason, event: Event, isInstant = false) {
 		this.#clearIntent();
 		if (this.#options.getDisabled()) return;
 		const lines = Array.from(trigger.getClientRects());
@@ -151,6 +155,7 @@ export class PreviewCardContext {
 		this.#line = Math.max(line, 0);
 		// Between two of its triggers, an open card only moves.
 		this.#options.setTrigger(trigger);
+		this.isInstant = isInstant && !this.isOpen;
 		if (!this.isOpen) this.#report(true, reason, event);
 	}
 
@@ -161,6 +166,7 @@ export class PreviewCardContext {
 		const hadFocus = !!this.content?.contains(document.activeElement);
 		if (!this.#report(false, reason, event)) return;
 		this.#hasFocus = false;
+		if (reason !== 'other-card') this.isInstant = false;
 		// The focus cannot stay in a card that goes away. It goes back, and opens nothing.
 		if (!hadFocus || !trigger || reason === 'focus-out') return;
 		focusWithModality(trigger, getInteractionModality());
@@ -174,7 +180,10 @@ export class PreviewCardContext {
 
 	#scheduleOpen(trigger: HTMLElement, reason: PreviewCardOpenReason, event: Event) {
 		const isNext = openCard !== null || Date.now() - lastCloseAt < SKIP_DELAY_MS;
-		this.#schedule(() => this.open(trigger, reason, event), isNext ? 0 : this.#options.getDelay());
+		this.#schedule(
+			() => this.open(trigger, reason, event, isNext),
+			isNext ? 0 : this.#options.getDelay()
+		);
 	}
 
 	#scheduleClose(event: Event) {
@@ -297,9 +306,11 @@ export class PreviewCardContext {
 	 * as if it was right after its trigger.
 	 */
 	listen() {
+		// Two cards that fade at the same time show two texts, one over the other.
+		if (this.isInstant && lastCard && !this.#isInside(lastCard)) lastCard.isInstant = true;
 		if (openCard && openCard !== this && !this.#isInside(openCard)) openCard.close('other-card');
 		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the one card that is open on the page
-		openCard = this;
+		openCard = lastCard = this;
 		document.addEventListener('keydown', this.#handleKeydown, true);
 		return () => {
 			document.removeEventListener('keydown', this.#handleKeydown, true);
@@ -344,6 +355,7 @@ export class PreviewCardContext {
 
 	destroy() {
 		this.#clearIntent();
+		if (lastCard === this) lastCard = null;
 	}
 }
 

@@ -64,9 +64,11 @@ Use a [Tooltip](/docs/tooltip) for the short description of a control. Use a [Po
 
 ## Styles
 
-- `PreviewCard.Content` shows `data-state`, `data-placement`, `data-entering` and `data-exiting`. It has the variables `--trigger-width`, `--available-width`, `--available-height` and `--transform-origin`.
+- `PreviewCard.Content` shows `data-state` and `data-placement`. Animate the enter and the exit with a CSS transition on `data-starting-style` and `data-ending-style`. See [Motion](/docs/motion).
+- `data-instant` is on a card that shows with no delay, because another card is open or closed a moment before. It is also on the card that goes away for it. Remove the motion under it.
+- `PreviewCard.Content` has the variables `--trigger-width`, `--available-width`, `--available-height` and `--transform-origin`.
 - `PreviewCard.Arrow` shows `data-placement`. The card writes its `left` or its `top`.
-- `PreviewCard.Trigger` shows `data-state`.
+- `PreviewCard.Trigger` shows `data-state` and `data-pressed`.
 - `PreviewCard.Content` also shows `data-switching` after the open card goes from one link to a different one, until it closes. Add a transition to `left` and `top` for it, and the card moves smoothly between two links.
 
 The attribute stays for the next moves. To animate the content at each move, put it in a `{#key payload}` block:
