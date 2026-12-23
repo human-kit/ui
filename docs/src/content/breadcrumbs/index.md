@@ -22,7 +22,7 @@ description: The trail of pages above the one the user is on, as a nav landmark 
 
 ## Anatomy
 
-`Breadcrumbs.Root` is the `<nav>` landmark. `Breadcrumbs.List` is the `<ol>`, and each `Breadcrumbs.Item` is an `<li>` with a `Breadcrumbs.Link` in it. `Breadcrumbs.Separator` is the sign after a link, in the item.
+`Breadcrumbs.Root` is the `<nav>` landmark. `Breadcrumbs.List` is the `<ol>`, and each `Breadcrumbs.Item` is an `<li>` with a `Breadcrumbs.Link` in it. `Breadcrumbs.Separator` is the sign before a link, in the item.
 
 ```svelte
 <script>
@@ -33,13 +33,13 @@ description: The trail of pages above the one the user is on, as a nav landmark 
 	<Breadcrumbs.List>
 		<Breadcrumbs.Item>
 			<Breadcrumbs.Link href="/">Home</Breadcrumbs.Link>
-			<Breadcrumbs.Separator />
 		</Breadcrumbs.Item>
 		<Breadcrumbs.Item>
+			<Breadcrumbs.Separator />
 			<Breadcrumbs.Link href="/docs">Docs</Breadcrumbs.Link>
-			<Breadcrumbs.Separator />
 		</Breadcrumbs.Item>
 		<Breadcrumbs.Item>
+			<Breadcrumbs.Separator />
 			<Breadcrumbs.Link current>Breadcrumbs</Breadcrumbs.Link>
 		</Breadcrumbs.Item>
 	</Breadcrumbs.List>
@@ -52,7 +52,7 @@ Give `current` to the last link. It gets `aria-current="page"`, and `data-curren
 
 ## The separator
 
-`Breadcrumbs.Separator` renders a slash without children, or your own sign. It is `aria-hidden`: the list already separates the items, and a slash read aloud between each two is noise. Put it in the item, after the link, on every item but the last. The list then holds pages only, and the count a screen reader says is the count of pages.
+`Breadcrumbs.Separator` renders a slash without children, or your own sign. It is `aria-hidden`: the list already separates the items, and a slash read aloud between each two is noise. Put it in the item, before the link, on every item but the first. When the trail wraps on a narrow page, the separator then goes to the next line with its page. The list then holds pages only, and the count a screen reader says is the count of pages.
 
 ## A disabled link
 
@@ -74,7 +74,7 @@ The landmark is named "Breadcrumb", in the locale of `LocaleProvider`. Give `ari
 
 - Put the trail near the top of the page, before the main content.
 - Keep the page the user is on as the last item. A trail without its end leaves the user to guess where they are.
-- Keep the separator out of the last item.
+- Keep the separator out of the first item.
 - Use `disabled` and not a missing `href` for a page that exists and is out of reach now: the reader then knows the difference.
 
 ## Accessibility

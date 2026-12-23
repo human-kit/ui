@@ -3,6 +3,8 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
 	import { isRtl } from '../../internal/rtl.js';
+	import { followPress, showPress } from '../../primitives/press.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 	import { useMenuContext } from '../root/context.js';
 
 	/**
@@ -32,6 +34,7 @@
 		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeydownExternal,
+		onpointerdown: onPointerDownExternal,
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		...restProps
@@ -66,7 +69,12 @@
 		}
 	}
 
-	onDestroy(clearHoverOpenTimer);
+	const rowKey = {};
+
+	onDestroy(() => {
+		clearHoverOpenTimer();
+		leaveHoverRow(rowKey);
+	});
 
 	function openSubmenu(intent: 'first' | 'pointer') {
 		// Any deliberate open (keyboard/click) supersedes a pending hover-intent open.
@@ -129,6 +137,7 @@
 	let closesOnTap = false;
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		showPress(event, followPress);
 		// Enter/Space bubble to the parent menu's keyboard navigation, whose onSelect already
 		// opens the submenu — handling them here too would open it twice.
 		if (!disabled && event.key === (isRtl(triggerRef) ? 'ArrowLeft' : 'ArrowRight')) {
@@ -142,26 +151,36 @@
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
 		closesOnTap = event.pointerType !== 'mouse' && submenuCtx.isOpen;
-		if (!disabled) {
-			// Landing on the trigger resolves any deferred sibling highlight.
-			parentCtx.cancelPendingHighlight();
-			parentCtx.keyboardNav.focusById(itemId);
-			// Hover-intent: highlight immediately but delay the open, so a pointer that only
-			// crosses the trigger never opens (and never closes a sibling submenu).
-			if (!submenuCtx.isOpen) {
-				clearHoverOpenTimer();
-				hoverOpenTimer = setTimeout(() => {
-					hoverOpenTimer = null;
-					openSubmenu('pointer');
-				}, HOVER_OPEN_DELAY_MS);
-			}
-		}
+		const row = { key: rowKey, start: restartHover, stop: clearHoverOpenTimer };
+		if (enterHoverRow(event, row)) startHover();
 		onPointerEnterExternal?.(event);
+	}
+
+	function startHover() {
+		if (disabled) return;
+		// Landing on the trigger resolves any deferred sibling highlight.
+		parentCtx.cancelPendingHighlight();
+		parentCtx.keyboardNav.focusById(itemId);
+		// Hover-intent: highlight immediately but delay the open, so a pointer that only
+		// crosses the trigger never opens (and never closes a sibling submenu).
+		if (!submenuCtx.isOpen) {
+			clearHoverOpenTimer();
+			hoverOpenTimer = setTimeout(() => {
+				hoverOpenTimer = null;
+				openSubmenu('pointer');
+			}, HOVER_OPEN_DELAY_MS);
+		}
+	}
+
+	/** The pointer moves again, on the trigger that it never left. An open submenu has the focus. */
+	function restartHover() {
+		if (!submenuCtx.isOpen) startHover();
 	}
 
 	function handlePointerLeave(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
+		leaveHoverRow(rowKey);
 		clearHoverOpenTimer();
 		onPointerLeaveExternal?.(event);
 	}
@@ -185,6 +204,10 @@
 	data-submenu-trigger="true"
 	onclick={handleClick}
 	onkeydown={handleKeydown}
+	onpointerdown={(event) => {
+		showPress(event, followPress);
+		onPointerDownExternal?.(event);
+	}}
 	onpointerenter={handlePointerEnter}
 	onpointerleave={handlePointerLeave}
 	{...restProps}

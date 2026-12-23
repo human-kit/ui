@@ -22,7 +22,7 @@
 <!-- Column wrapper so the caption sits below the field, not beside it. -->
 <div class="flex w-full max-w-md flex-col gap-2">
 	<LocaleProvider locale="en-US">
-		<DateRangePicker.Root bind:value {minValue} {maxValue} class="group w-fit space-y-2">
+		<DateRangePicker.Root bind:value {minValue} {maxValue} class="group w-72 max-w-full space-y-2">
 			<div
 				class="flex min-h-8 flex-wrap items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
 			>
@@ -44,7 +44,7 @@
 				</DateRangePicker.Trigger>
 			</div>
 			<DateRangePicker.Popover
-				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 			>
 				<DateRangePicker.Calendar>
 					<div class="flex items-center justify-between gap-2 p-2">

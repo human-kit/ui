@@ -15,6 +15,7 @@
 		type KanbanRootContext
 	} from './context.js';
 	import { applyKanbanMove } from './kanban-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Kanban.Root — a board of columns with cards, on one Sortable root.
@@ -28,7 +29,7 @@
 
 	let {
 		id: idProp,
-		columns = $bindable([]),
+		columns: columnsProp = $bindable([]),
 		getCardKey,
 		controlledColumns = false,
 		onMove,
@@ -39,6 +40,7 @@
 		touchDelay,
 		autoScroll,
 		haptics,
+		dropAnimation,
 		instructions,
 		getAnnouncement,
 		children,
@@ -47,6 +49,13 @@
 		context = $bindable(),
 		...restProps
 	}: KanbanRootProps<C> = $props();
+
+	const keptColumns = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'columns',
+		() => columnsProp,
+		(next) => (columnsProp = next)
+	);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const boardId = `kanban-${instanceId}-board`;
@@ -57,7 +66,7 @@
 	}
 
 	function columnOfKey(key: SortableKey): SortableKey | undefined {
-		return columns.find((column) => columnKey(column.id) === key)?.id;
+		return keptColumns.value.find((column) => columnKey(column.id) === key)?.id;
 	}
 
 	function toKanbanMove(move: SortableMoveDetails): KanbanMoveDetails | null {
@@ -103,7 +112,8 @@
 		if (!details) return;
 		// `onMove` comes first: the document still shows the old order.
 		onMove?.(details);
-		if (!controlledColumns) columns = applyKanbanMove(columns, details, getCardKey);
+		if (!controlledColumns)
+			keptColumns.value = applyKanbanMove(keptColumns.value, details, getCardKey);
 	}
 
 	function handleDragEnd(details: SortableDragEndDetails) {
@@ -123,7 +133,7 @@
 		columnKey,
 		columnOfKey,
 		cardCount(columnId) {
-			return columns.find((column) => column.id === columnId)?.cards.length ?? 0;
+			return keptColumns.value.find((column) => column.id === columnId)?.cards.length ?? 0;
 		}
 	};
 
@@ -142,6 +152,7 @@
 	{touchDelay}
 	{autoScroll}
 	{haptics}
+	{dropAnimation}
 	{instructions}
 	{getAnnouncement}
 	onMove={handleMove}

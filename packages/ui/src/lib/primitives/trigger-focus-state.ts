@@ -1,3 +1,4 @@
+import { hasLayerOpenedSince } from './layer-stack.js';
 import { focusWithModality, resolveCloseInteractionModality } from './input-modality.js';
 
 /**
@@ -60,8 +61,11 @@ export function applyTriggerCloseFocusState(
 ) {
 	const closeModality = resolveCloseInteractionModality(reason, event);
 	// An outside press returns the focus only when it fell to the body, which `canReturnFocusTo`
-	// already requires.
-	if ((options.refocus || reason === 'outside-press') && canReturnFocusTo(trigger)) {
+	// already requires. Safari focuses no pressed button: when the press opened another layer, a
+	// return to this trigger one frame later closed that layer at once.
+	const returns =
+		options.refocus || (reason === 'outside-press' && !(event && hasLayerOpenedSince(event)));
+	if (returns && canReturnFocusTo(trigger)) {
 		focusWithModality(trigger, closeModality);
 	}
 	const holdsFocus = document.activeElement === trigger;

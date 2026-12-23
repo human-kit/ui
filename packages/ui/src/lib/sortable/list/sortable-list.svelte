@@ -14,6 +14,7 @@
 	} from '../root/context.js';
 	import { compareDocumentOrder, defaultGetItemKey } from '../root/sortable-utils.js';
 	import type { SortableListProps } from '../types.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Sortable.List — one list of items: the place a drag starts from and the place it ends in.
@@ -24,7 +25,7 @@
 	 */
 	let {
 		id,
-		items = $bindable(),
+		items: itemsProp = $bindable(),
 		getItemKey = defaultGetItemKey as (item: T) => SortableKey,
 		orientation = 'vertical',
 		accepts,
@@ -38,6 +39,13 @@
 		element = $bindable(),
 		...restProps
 	}: SortableListProps<T> = $props();
+
+	const keptItems = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'items',
+		() => itemsProp,
+		(next) => (itemsProp = next)
+	);
 
 	const root = useSortableRootContext('Sortable.List') as SortableRootPart;
 
@@ -134,24 +142,24 @@
 		getItem: (itemId) => registered.get(itemId),
 		parts: () => registered.values(),
 		get hasItems() {
-			return Array.isArray(items);
+			return Array.isArray(keptItems.value);
 		},
 		takeItem(itemId) {
-			if (!Array.isArray(items)) return undefined;
-			const index = items.findIndex((entry) => getItemKey(entry) === itemId);
+			if (!Array.isArray(keptItems.value)) return undefined;
+			const index = keptItems.value.findIndex((entry) => getItemKey(entry) === itemId);
 			if (index === -1) return undefined;
-			const value = items[index];
-			const next = items.slice();
+			const value = keptItems.value[index];
+			const next = keptItems.value.slice();
 			next.splice(index, 1);
-			items = next;
+			keptItems.value = next;
 			return { value };
 		},
 		insertItem(value, index) {
-			if (!Array.isArray(items)) return;
-			const at = Math.max(0, Math.min(index, items.length));
-			const next = items.slice();
+			if (!Array.isArray(keptItems.value)) return;
+			const at = Math.max(0, Math.min(index, keptItems.value.length));
+			const next = keptItems.value.slice();
 			next.splice(at, 0, value as T);
-			items = next;
+			keptItems.value = next;
 		},
 		setActiveItem
 	};
@@ -163,7 +171,7 @@
 
 	// The bound items changed: the item that waits for the focus can be in the document now.
 	$effect(() => {
-		void items;
+		void keptItems.value;
 		if (untrack(() => root.pendingFocusId) === null) return;
 		void tick().then(root.restoreFocus);
 	});
