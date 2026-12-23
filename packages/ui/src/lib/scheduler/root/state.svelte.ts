@@ -1,6 +1,7 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- Each Map and Set here is a new value, and nothing changes it after. */
 import { tick } from 'svelte';
 import { getFirstDayOfWeek, resolveFirstDayOfWeek } from '../../calendar/root/date-utils.js';
+import { EdgeHover } from '../../internal/timeline/edge-hover.svelte.js';
 import { getDateTimeFormat } from '../../internal/intl-cache.js';
 import {
 	SORTABLE_CANCELLED,
@@ -154,13 +155,10 @@ export class SchedulerState {
 	pointer = $state('');
 	/** The id of the event that has active handles: a finger tapped it, or held it. */
 	handlesId: SchedulerKey | null = $state.raw(null);
-	/**
-	 * The id of the event under a mouse or a pen, as text. Only this event has its edges: a screen
-	 * with hundreds of events builds none of them until the pointer comes.
-	 */
-	edgesId: string | null = $state.raw(null);
-	/** The event under the pointer now. While a drag runs, `edgesId` waits for the end of the drag. */
-	edgesOver: string | null = null;
+	/** The resize edges: only the event under a mouse or a pen has them. */
+	readonly edges = new EdgeHover();
+	/** The last press acted as a finger: a finger, or a pen that did not hover over its event. */
+	finger = false;
 	/** The changes that wait for the promise of `onEventChange`. */
 	readonly pending = new PendingChanges<Entry<SchedulerEvent>>();
 	readonly dropped = new Dropped();
@@ -596,7 +594,7 @@ export class SchedulerState {
 			// A finger takes an edge only when its handles are active: it wants to resize, so it waits for nothing.
 			edge ? 0 : undefined,
 			// A hold that starts a drag also selects the event: its handles become active.
-			() => event.pointerType === 'touch' && id !== undefined && this.showHandles(id)
+			() => this.finger && id !== undefined && this.showHandles(id)
 		);
 	}
 

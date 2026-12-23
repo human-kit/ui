@@ -33,7 +33,7 @@
 	const active = $derived(resizable && scheduler.handlesId === id);
 	// A mouse and a pen get the edges when they come over the event, and a press finds them also
 	// when it comes before: the root builds them for the press. A finger gets them when active.
-	const edges = $derived(resizable && (active || scheduler.edgesId === String(id)));
+	const edges = $derived(resizable && (active || scheduler.edges.id === String(id)));
 	// A handle is no more than a quarter of the event (a third when active): the body stays free to
 	// move it, also for a short event. An active handle goes this far outside of the event, thus a short
 	// event keeps a handle that a finger can hit.
