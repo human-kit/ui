@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '../../button/index.js';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { CAROUSEL_PAUSE, CAROUSEL_PLAY, localize } from '../../internal/localized-strings.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
@@ -50,6 +50,14 @@
 	const rotating = $derived(
 		active && !hidden && !focusHeld && !(pauseOnHover && hovered) && !carousel.held
 	);
+
+	// An effect does not run on the server. The autoplay waits there, for the script: a progress of
+	// the current slide starts from zero, and does not go back to it.
+	if (!browser) {
+		carousel.autoplayInterval = interval;
+		// The slides come after it, thus the root looks at their number.
+		carousel.autoplayWaiting = isPlaying && !carousel.disabled;
+	}
 
 	function setPlaying(next: boolean) {
 		if (next === isPlaying) return;

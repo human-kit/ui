@@ -58,6 +58,27 @@ describe('Carousel SSR', () => {
 		]);
 	});
 
+	it('has a trigger for each slide that comes after the triggers', () => {
+		const { body } = render(CarouselTest, { props: { indicatorsFirst: true } });
+		expect(body.match(/data-carousel-slide-trigger=/g)).toHaveLength(5);
+		const slides = tags(body);
+		expect(slides.size).toBe(5);
+		expect(attribute(slides.get('s4')!, 'data-index')).toBe('4');
+		expect(attribute(slides.get('s4')!, 'aria-label')).toBe('5 of 5');
+	});
+
+	it('shows that the autoplay waits, until the script runs', () => {
+		const root = (props: ComponentProps<typeof CarouselTest>) =>
+			render(CarouselTest, { props }).body.match(/<div [^>]*data-carousel-root[^>]*>/)![0];
+		for (const count of [undefined, 5]) {
+			const tag = root({ count, autoplay: { interval: 4000 } });
+			expect(tag).toContain('data-waiting="true"');
+			expect(tag).toContain('--carousel-autoplay-interval:4000ms');
+		}
+		expect(root({ autoplay: { defaultPlaying: false } })).not.toContain('data-waiting');
+		expect(root({ slides: 1, autoplay: {} })).not.toContain('data-waiting');
+	});
+
 	it('gives the first progress', () => {
 		const { body } = render(CarouselTest, {
 			props: { count: 5, defaultIndex: 2, progress: true }

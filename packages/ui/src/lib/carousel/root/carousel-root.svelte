@@ -45,6 +45,7 @@
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
+	import { renderTwice } from '../../primitives/render-twice.js';
 	import type { CarouselRootProps } from '../types.js';
 	import { CarouselState } from './carousel-state.svelte.js';
 	import { getCarouselContext, setCarouselContext } from './context.js';
@@ -133,6 +134,12 @@
 			};
 		}
 
+		/** What the server wrote: it guesses the edges, and an autoplay waits there. */
+		override get templateAttributes(): Record<string, unknown> {
+			const { attributes } = this.element!;
+			return Object.fromEntries(Array.from(attributes, ({ name, value }) => [name, value]));
+		}
+
 		override get sync(): undefined {
 			void super.sync;
 			// A new attribute takes the progress away.
@@ -160,10 +167,12 @@
 
 	// The client renders the element without a spread; the server renders the same attributes
 	// with one. A client build drops the server copy.
-	const render = browser ? clientRoot : serverDiv;
+	const render = browser ? clientRoot : renderTwice(serverRoot, () => carousel.rendersAgain());
 </script>
 
-{#snippet clientRoot(part: ElementPart)}
+{#snippet serverRoot()}{@render serverDiv(part)}{/snippet}
+
+{#snippet clientRoot()}
 	<div
 		data-carousel-root="true"
 		data-sync={part.sync}
@@ -174,4 +183,4 @@
 	</div>
 {/snippet}
 
-{@render render(part)}
+{@render render()}

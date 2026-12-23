@@ -24,6 +24,8 @@
 		css?: string;
 		dir?: 'ltr' | 'rtl';
 		indicators?: 'buttons' | 'tabs' | 'none';
+		/** Put the slide triggers before the slides. */
+		indicatorsFirst?: boolean;
 		autoplay?: Partial<ComponentProps<typeof Carousel.Autoplay>> | null;
 		/** Put a link and an input in each slide. */
 		controls?: boolean;
@@ -46,6 +48,7 @@
 		css = '',
 		dir = 'ltr',
 		indicators = 'buttons',
+		indicatorsFirst = false,
 		autoplay = null,
 		controls = false,
 		refuse = false,
@@ -94,6 +97,12 @@
 	</div>
 {/snippet}
 
+{#snippet triggers()}
+	{#if indicators !== 'none'}
+		<Carousel.SlideTriggers tabs={indicators === 'tabs'} data-testid="indicators" />
+	{/if}
+{/snippet}
+
 <svelte:head>
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- the CSS of a test. -->
 	{#if css}{@html `<style>${css}</style>`}{/if}
@@ -117,6 +126,7 @@
 			{#if autoplay}
 				<Carousel.Autoplay data-testid="autoplay" {...autoplay} />
 			{/if}
+			{#if indicatorsFirst}{@render triggers()}{/if}
 			<Carousel.Viewport
 				data-testid="viewport"
 				style="{root.autoHeight ? '' : `height:${height}px;`}{viewportStyle}"
@@ -139,9 +149,7 @@
 			</Carousel.Viewport>
 			<Carousel.Previous data-testid="previous">Previous</Carousel.Previous>
 			<Carousel.Next data-testid="next">Next</Carousel.Next>
-			{#if indicators !== 'none'}
-				<Carousel.SlideTriggers tabs={indicators === 'tabs'} data-testid="indicators" />
-			{/if}
+			{#if !indicatorsFirst}{@render triggers()}{/if}
 			<Carousel.Status data-testid="status" />
 		</Carousel.Root>
 	</div>

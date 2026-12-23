@@ -244,11 +244,12 @@ export class CarouselState implements CarouselContext {
 		return this.#wanted;
 	}
 	get count() {
-		return this.virtual?.count ?? this.#count;
+		return this.virtual?.count ?? (this.#serverCount || this.#count);
 	}
 	/** The count, when it is known: on the server, the slides after a part are not there yet. */
 	get knownCount(): number | undefined {
-		return this.virtual?.count ?? this.options.props.count ?? (browser ? this.#count : undefined);
+		const given = this.virtual?.count ?? this.options.props.count;
+		return given ?? (browser ? this.#count : this.#serverCount || undefined);
 	}
 	/** The measured track, or the one of equal slides before the first measure. */
 	get #current(): Track {
@@ -258,6 +259,7 @@ export class CarouselState implements CarouselContext {
 		return this.#current.loops;
 	}
 	get stops(): readonly number[] {
+		if (!browser && !this.#current.count) this.#stopsMissing = true;
 		return this.#current.stops;
 	}
 	get canPrevious() {
@@ -326,6 +328,27 @@ export class CarouselState implements CarouselContext {
 			this.#equal = unitTrack(count, slidesPerView, { align, loop, moveBy });
 		}
 		return this.#equal;
+	}
+
+	// --- On the server ------------------------------------------------------------------------
+
+	/** The number of slides that the first render found, for the parts before the slides. */
+	#serverCount = 0;
+	#stopsMissing = false;
+
+	/**
+	 * Whether the parts in the root change what the server wrote before them: a slide trigger for
+	 * each slide that comes after it, or an autoplay, which the root shows.
+	 */
+	rendersAgain(): boolean {
+		const again = (this.#stopsMissing && this.#count > 0) || this.autoplayInterval !== undefined;
+		if (again) {
+			this.#serverCount = this.#count;
+			this.#count = 0;
+			// One slide does not move.
+			if (this.count < 2) this.autoplayWaiting = false;
+		}
+		return again;
 	}
 
 	// --- Before the first measure -------------------------------------------------------------
@@ -723,10 +746,11 @@ export class CarouselState implements CarouselContext {
 	/** Puts the scroll range around the position again. It moves the scroll offset. */
 	#rebase() {
 		const track = this.#track!;
-		const middle = Math.round(RANGE / 2 - this.#position);
+		const middle = RANGE / 2 - this.#position;
+		// The offset is a whole number here: a browser that rounds it does not move the slides.
 		if (track.loops) this.#base = middle;
 		else if (!this.virtual || track.total <= RANGE) this.#base = 0;
-		else this.#base = Math.min(0, Math.max(RANGE - track.total, middle));
+		else this.#base = Math.min(0, Math.max(RANGE - track.total, Math.round(middle)));
 	}
 
 	/** Places the slides for the position, then moves the scroll offset to it. */

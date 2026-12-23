@@ -150,6 +150,59 @@ describe('Carousel, hydrated', () => {
 		expect(document.querySelectorAll('[data-slide][data-in-view]').length).toBe(3);
 	});
 
+	it('has the triggers that come before the slides, in each paint', async () => {
+		const props = { indicatorsFirst: true, count: undefined };
+		await server(props);
+		const places = () =>
+			[...document.querySelectorAll('[data-carousel-slide-trigger]')].map((trigger) =>
+				JSON.stringify(trigger.getBoundingClientRect())
+			);
+		const before = places();
+		expect(before.length).toBe(5);
+		start(props);
+		// No paint came between.
+		expect(places()).toEqual(before);
+		await atRest();
+		expect(places()).toEqual(before);
+	});
+
+	it('goes from an autoplay that waits to one that runs', async () => {
+		const props = { autoplay: { interval: 60_000 } };
+		await server(props);
+		const root = byTestId('root');
+		expect(root.hasAttribute('data-waiting')).toBe(true);
+		start(props);
+		await expect.poll(() => root.hasAttribute('data-rotating')).toBe(true);
+		expect(root.hasAttribute('data-waiting')).toBe(false);
+	});
+
+	it('takes back the edges that the server guessed', async () => {
+		const props = { slides: 2, viewportStyle: '--carousel-slides-per-view:3' };
+		await server(props);
+		const root = byTestId('root');
+		expect(root.hasAttribute('data-overflow-x-end')).toBe(true);
+		start(props);
+		await atRest();
+		await expect.poll(() => root.hasAttribute('data-overflow-x-end')).toBe(false);
+		expect(root.hasAttribute('data-has-overflow-x')).toBe(false);
+	});
+
+	it('does not move a loop by the part of a pixel', async () => {
+		const props = {
+			loop: true,
+			count: 5,
+			slidesPerView: 1.5,
+			align: 'center',
+			width: 301
+		} as const;
+		await server(props);
+		const left = () => slide('s0').getBoundingClientRect().left;
+		const before = left();
+		start(props);
+		await atRest();
+		expect(Math.abs(left() - before)).toBeLessThan(0.05);
+	});
+
 	it('scrolls before the script runs, and goes on from there', async () => {
 		await server({});
 		viewport().scrollTo({ left: 600, behavior: 'instant' });
