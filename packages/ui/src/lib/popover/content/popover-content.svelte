@@ -306,16 +306,32 @@
 		}
 	}
 
+	/**
+	 * When the on-screen keyboard comes up, the browser scrolls the page to bring the focused field
+	 * into view. That scroll is not the user's, so it must not dismiss a panel that was opened by
+	 * a tap on that field. The keyboard shows itself with a resize of the visual viewport.
+	 */
+	const KEYBOARD_SETTLE_MS = 1000;
+	let viewportResizedAt = Number.NEGATIVE_INFINITY;
+
+	function handleViewportResize() {
+		viewportResizedAt = performance.now();
+	}
+
 	function handleScroll(event: Event) {
 		if (!nonModal || !isOpen || !closesOnInteractOutside || !isTopmost()) return;
+		if (performance.now() - viewportResizedAt < KEYBOARD_SETTLE_MS) return;
 
 		// Check if scroll is inside the popover or trigger
 		const target = event.target as Node;
 		const isInsidePopover = popoverRef?.contains(target) || target === popoverRef;
 		const isInsideTrigger = triggerRef?.contains(target) || target === triggerRef;
 
-		// Only close on external scroll
-		if (!isInsidePopover && !isInsideTrigger) {
+		// Only a scroll that moves the trigger closes the popover: the page, or a scroller that
+		// holds the trigger. A scroller elsewhere (a log that fills, a sidebar) does not move it.
+		const movesTrigger =
+			!triggerRef || target === document || (target instanceof Node && target.contains(triggerRef));
+		if (!isInsidePopover && !isInsideTrigger && movesTrigger) {
 			close('scroll', event);
 		}
 	}
@@ -346,7 +362,11 @@
 		document.addEventListener('keydown', handleKeydown);
 		document.addEventListener('focusin', handleDocumentFocusIn);
 		document.addEventListener('scroll', handleScroll, true);
+		const viewport = window.visualViewport;
+		viewportResizedAt = Number.NEGATIVE_INFINITY;
+		viewport?.addEventListener('resize', handleViewportResize);
 		return () => {
+			viewport?.removeEventListener('resize', handleViewportResize);
 			document.removeEventListener('keydown', handleKeydown);
 			document.removeEventListener('focusin', handleDocumentFocusIn);
 			document.removeEventListener('scroll', handleScroll, true);

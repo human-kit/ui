@@ -4,10 +4,11 @@ import { linear } from 'svelte/easing';
 import TreeTest from './tree-test.svelte';
 import { collapseMotion } from '../../primitives/collapse-motion.js';
 import {
-	expectTurn,
+	framesFor,
 	framesUntil,
+	heightAnimation,
 	nextFrame,
-	sampleHeight
+	seekAnimation
 } from '../../test-utils/motion-frames.js';
 import type { TreeContext, TreeItemTransition } from '../index.js';
 
@@ -38,71 +39,98 @@ async function mount(duration = DURATION, defaultExpandedKeys: string[] = []) {
 	await expect.poll(() => row('Documents')).toBeTruthy();
 	const full = height('Documents');
 	expect(full).toBeGreaterThan(10);
-	// The distance of one frame at 60 frames per second.
-	const step = (full / duration) * (1000 / 60);
-	return { tree: context!, full, step, directions };
+	return { tree: context!, full, directions };
 }
 
 describe('Tree: a toggle in the middle of the row transition', () => {
+	// The tests hold each transition at a part of its time (see `seekAnimation`), and read the
+	// animation that the toggle makes. The wall clock does not matter: a frame that comes late
+	// on a slow machine changes nothing.
 	it('closes a branch from the height its rows have when the expand is interrupted', async () => {
-		const { tree, full, step } = await mount();
+		const { tree, full } = await mount();
 
 		tree.expandNode('documents');
-		await framesUntil(() => height('Reports') >= full * 0.4);
-		expect(height('Reports')).toBeLessThan(full * 0.9);
+		const expand = await framesFor(() => heightAnimation(row('Reports'), 'up'));
+		seekAnimation(expand.animation, 0.5);
+		await nextFrame();
+		const open = height('Reports');
+		expect(open).toBeGreaterThan(full * 0.4);
+		expect(open).toBeLessThan(full * 0.6);
+
 		tree.collapseNode('documents');
-		// Svelte starts the exit a frame after the collapse, so the expand goes on for that
-		// frame. After it the row goes down from where it is: it never jumps to its full
-		// height or to 0, and it does not wait for the expand to end.
-		const samples = await sampleHeight(DURATION * 0.3, () => height('Reports'));
-		expectTurn(samples, 'down', full / DURATION, step, 2);
+		const collapse = await framesFor(() => heightAnimation(row('Reports'), 'down'));
+		// It goes down from where the row is: not from its full height, and not from 0.
+		expect(Math.abs(collapse.from - open)).toBeLessThan(1);
+		expect(collapse.to).toBe(0);
 		// The way back goes at the speed of the transition: the time of the part that was open,
 		// not the full duration for a part of the height.
-		const [first, last] = [samples[3], samples.at(-1)!];
-		expect((first.height - last.height) / (last.at - first.at)).toBeGreaterThan(
-			(full / DURATION) * 0.75
-		);
+		expect(Math.abs(collapse.duration - (DURATION * open) / full)).toBeLessThan(DURATION * 0.02);
+
+		// Halfway, the row has half of the height that it started with.
+		seekAnimation(collapse.animation, 0.5);
+		await nextFrame();
+		expect(Math.abs(height('Reports') - open / 2)).toBeLessThan(1);
+
+		collapse.animation.play();
 		await framesUntil(() => !row('Reports'));
 		expect(row('Budget')).toBeUndefined();
 		expect(tree.isExpanded('documents')).toBe(false);
 	});
 
 	it('opens a branch from the height its rows have when the collapse is interrupted', async () => {
-		const { tree, full, step } = await mount(DURATION, ['documents']);
+		const { tree, full } = await mount(DURATION, ['documents']);
 		await expect.poll(() => height('Reports')).toBe(full);
 
 		tree.collapseNode('documents');
-		await framesUntil(() => height('Reports') <= full * 0.6);
-		expect(height('Reports')).toBeGreaterThan(full * 0.1);
+		const collapse = await framesFor(() => heightAnimation(row('Reports'), 'down'));
+		seekAnimation(collapse.animation, 0.4);
+		await nextFrame();
+		const open = height('Reports');
+		expect(open).toBeGreaterThan(full * 0.5);
+		expect(open).toBeLessThan(full * 0.7);
+
 		tree.expandNode('documents');
-		const samples = await sampleHeight(DURATION * 0.3, () => height('Reports'));
-		expectTurn(samples, 'up', full / DURATION, step, 2);
+		const expand = await framesFor(() => heightAnimation(row('Reports'), 'up'));
+		expect(Math.abs(expand.from - open)).toBeLessThan(1);
+		expect(Math.abs(expand.to - full)).toBeLessThan(1);
+		// The way back lasts for the part that was not open.
+		expect(Math.abs(expand.duration - (DURATION * (full - open)) / full)).toBeLessThan(
+			DURATION * 0.02
+		);
+
+		seekAnimation(expand.animation, 0.5);
+		await nextFrame();
+		expect(Math.abs(height('Reports') - (open + full) / 2)).toBeLessThan(1);
+
+		expand.animation.play();
 		await expect.poll(() => height('Reports')).toBe(full);
 		expect(tree.isExpanded('documents')).toBe(true);
 	});
 
-	// Each toggle comes when the row moved from the last one: all of them interrupt a
-	// transition, on any machine.
+	// Each toggle comes when the row is in the middle of the last one: it is held there.
 	it('keeps the rows in the DOM while each toggle interrupts the one before', async () => {
-		const { tree, full, step, directions } = await mount();
+		const { tree, full, directions } = await mount();
 
 		let last = 0;
+		let motion: ReturnType<typeof heightAnimation>;
 		for (let toggle = 0; toggle < 6; toggle++) {
 			tree.toggleNodeExpansion('documents');
-			// The branch opens more than it closes, so no close gets to 0 before the last one.
 			const opens = toggle % 2 === 0;
-			const move = full * (opens ? 0.4 : 0.2);
-			const from = last;
-			await framesUntil(() =>
-				opens ? height('Reports') >= from + move : height('Reports') <= from - move
-			);
-			const now = height('Reports');
-			// Svelte starts each change a frame late: the row first goes on for that frame.
-			expect(Math.abs(now - last)).toBeLessThan(move + step * 4);
-			last = now;
+			motion = await framesFor(() => heightAnimation(row('Reports'), opens ? 'up' : 'down'));
+			// Each one starts where the one before stopped.
+			expect(Math.abs(motion.from - last)).toBeLessThan(1);
+			// The branch opens more than it closes, so no close gets to 0 before the last one.
+			const part = opens ? 0.6 : 0.3;
+			seekAnimation(motion.animation, part);
+			await nextFrame();
+			const expected = motion.from + (motion.to - motion.from) * part;
+			expect(Math.abs(height('Reports') - expected)).toBeLessThan(1);
+			last = height('Reports');
 			expect(row('Reports')).toBeTruthy();
 			expect(row('Budget')).toBeTruthy();
 		}
+		expect(last).toBeLessThan(full);
+		motion!.animation.play();
 		await framesUntil(() => !row('Reports'));
 		expect(row('Budget')).toBeUndefined();
 		// One transition per row went back and forth: no new one started in the middle.
