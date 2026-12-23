@@ -57,6 +57,8 @@ The other options of a scale are on the [Chart](/docs/chart) page: `domain`, `ze
 
 All of the tick labels show the same calendar field: "2025", "Mar", "Mar 5" or "9:00 AM". Where a year starts, a second line shows it, for example "2025" below "Jan". A vertical axis has the two on one line. Between ticks of hours, midnight shows its day. The name of a point shows the date in full, as precise as the data.
 
+A time scale starts at the first date of the data, on both axes. Give `zero: true` to start it at the year 1970. A bar or an area whose values are dates starts at the edge of the plot.
+
 ## Band
 
 `scaleBand` divides the range into one band for each category. The order of the bands is the order of the first appearance of the categories in the data. The scale gives the middle of a band, and `bandwidth` gives its width.
