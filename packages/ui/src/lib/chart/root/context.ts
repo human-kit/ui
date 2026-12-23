@@ -201,11 +201,18 @@ export type ChartContext = {
 		update(needs: Partial<ChartMargin>): void;
 		unregister(): void;
 	};
-	/**
-	 * Guesses the space of the axes at these two sides, before a guide reads a scale. Only a server
-	 * has it, and only the first call counts.
-	 */
-	readonly guessAxes?: (horizontal: keyof ChartMargin, vertical: keyof ChartMargin) => void;
+	/** What only a server needs: the browser measures instead. */
+	readonly server?: {
+		/**
+		 * Guesses the space of the axes at these two sides, before a guide reads a scale. Only the
+		 * first call counts.
+		 */
+		guessAxes(horizontal: keyof ChartMargin, vertical: keyof ChartMargin): void;
+		/** Tells that a mark needs even proportions, as a circle does. The SVG then keeps them. */
+		keepShape(): void;
+		/** The `preserveAspectRatio` of the SVG. */
+		readonly aspect: 'none' | undefined;
+	};
 	/** The id of the `Chart.Title` element, when one is in the DOM. */
 	titleId: string | null;
 	/** An x value as a number for the x scale: a date is its time, and a category is its index. */

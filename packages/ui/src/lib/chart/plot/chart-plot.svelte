@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartPlotProps } from '../types.js';
@@ -48,6 +49,7 @@
 	width={ctx.fluid ? '100%' : ctx.width}
 	height={ctx.height}
 	viewBox="0 0 {ctx.width} {ctx.height}"
+	preserveAspectRatio={browser ? null : ctx.server?.aspect}
 	role="application"
 	aria-roledescription="chart"
 	{...ctx.labels}

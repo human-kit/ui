@@ -36,8 +36,8 @@
 		// The guess of the server is better than the estimate. An axis seldom comes alone: the usual
 		// other one is at the bottom or at the left.
 		if (!browser) {
-			if (horizontal) ctx.guessAxes?.(position, 'left');
-			else ctx.guessAxes?.('bottom', position);
+			if (horizontal) ctx.server?.guessAxes(position, 'left');
+			else ctx.server?.guessAxes('bottom', position);
 			if (!label) return ctx.reserve({});
 		}
 		const estimate = horizontal ? 24 : 40;
