@@ -27,7 +27,6 @@
 		pushLayer,
 		removeLayer,
 		isTopmostLayer,
-		takesEscape,
 		getLayerKindIndex,
 		getContentZIndex,
 		subscribeLayerStack
@@ -539,7 +538,7 @@
 		if (event.defaultPrevented) return;
 		if (event.key !== 'Escape' || !isOpen || !ctx.shouldCloseOnEscape) return;
 		// A popover or menu opened inside the drawer sits above it in the unified stack.
-		if (layerId && takesEscape(layerId)) {
+		if (layerId && isTopmostLayer(layerId)) {
 			event.preventDefault();
 			close('escape-key', event);
 		}
@@ -551,7 +550,7 @@
 		if (!browser) return;
 		// Registered as a modal layer, the same kind dialogs use, so Escape ordering
 		// and z-index interleave correctly between the two.
-		layerId = pushLayer('dialog', () => isOpen);
+		layerId = pushLayer('dialog');
 		layerLevel = getLayerKindIndex(layerId);
 		ctx.setStackLevel(layerLevel);
 		stackId = registerDrawer();

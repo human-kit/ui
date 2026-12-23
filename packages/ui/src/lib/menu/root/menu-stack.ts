@@ -4,12 +4,7 @@
  * submenu, a popover, or a dialog opened after it — sits above it.
  */
 
-import {
-	pushLayer,
-	removeLayer,
-	isTopmostLayer,
-	takesEscape
-} from '../../primitives/layer-stack.js';
+import { pushLayer, removeLayer, isTopmostLayer } from '../../primitives/layer-stack.js';
 
 export function pushMenuLayer(): symbol {
 	return pushLayer('menu');
@@ -21,9 +16,4 @@ export function removeMenuLayer(id: symbol): void {
 
 export function isTopmostMenu(id: symbol): boolean {
 	return isTopmostLayer(id);
-}
-
-/** Whether the next `Escape` is for this menu (see `takesEscape`). */
-export function isEscapeForMenu(id: symbol): boolean {
-	return takesEscape(id);
 }
