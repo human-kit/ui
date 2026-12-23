@@ -88,7 +88,14 @@ describe('watchKeyboard', () => {
 			play(...ANDROID_FORWARDED_LETTER);
 			page.visualViewport.height = COVERED;
 			expect(play(...ANDROID_ENTER)).toBe(true);
-			page.visualViewport.height = FULL;
+			// `interactive-widget=resizes-content`: the window gets shorter too.
+			page.innerHeight = COVERED;
+			expect(play('up Enter Enter')).toBe(false);
+			page.visualViewport.height = page.innerHeight = FULL;
+			play(...ANDROID_FORWARDED_LETTER);
+			page.visualViewport.height = page.innerHeight = COVERED;
+			expect(play(...ANDROID_ENTER)).toBe(true);
+			page.visualViewport.height = page.innerHeight = FULL;
 			expect(play(...ANDROID_LETTER, ...ANDROID_ENTER)).toBe(true);
 		});
 	});
