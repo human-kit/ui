@@ -6,7 +6,7 @@
 	import { round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
-	import { stack } from '../internal/stack.js';
+	import { fromBase, stack } from '../internal/stack.js';
 	import {
 		useChartContext,
 		type ChartPoint,
@@ -59,7 +59,7 @@
 					),
 					!flat
 				)
-			: groups.map((s) => s.points.map((p): [number, number] => [0, value(p, flat)]));
+			: groups.map((s) => s.points.map((p) => fromBase(flat ? p.x : p.y)));
 	});
 
 	// The domains must include the ends of a stack, and the data of a mark with its own data.
@@ -68,7 +68,7 @@
 		read: () => groups as ChartSeries[],
 		extent() {
 			const categories = own ? inDataOrder(groups).map((p) => category(p)) : undefined;
-			const values = layout === 'stacked' || own ? spans.flat(2) : undefined;
+			const values = layout === 'stacked' || own ? spans.flat(2).filter(isFinite) : undefined;
 			return horizontal ? { x: values, y: categories } : { x: categories, y: values };
 		},
 		// The tooltip points at the middle of the end of the bar.

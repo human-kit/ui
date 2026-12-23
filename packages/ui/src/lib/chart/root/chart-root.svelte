@@ -289,17 +289,20 @@
 				type = scaleLinear,
 				domain: given,
 				padding,
-				zero = ofValues,
+				zero,
 				nice = ofValues
 			} = getOptions() ?? {};
 			// Without values there is no domain, thus the axis has no ticks: a scale has none from NaN.
 			const all = raw.length ? values() : [NaN];
-			if (zero) all.push(0);
 			const domain: [number, number] = given
 				? [+given[0], +given[1]]
 				: [all.reduce((a, b) => Math.min(a, b)), all.reduce((a, b) => Math.max(a, b))];
 			const settings = { categories: categories.names, padding };
-			const made = type(domain, range, settings);
+			let made = type(domain, range, settings);
+			// The zero of a time scale is the year 1970: only a consumer can ask for it.
+			if (!given && (zero ?? (ofValues && made.kind !== 'time'))) {
+				made = type([Math.min(0, domain[0]), Math.max(0, domain[1])], range, settings);
+			}
 			return nice ? type(made.nice(countOf(range, spacing)), range, settings) : made;
 		});
 

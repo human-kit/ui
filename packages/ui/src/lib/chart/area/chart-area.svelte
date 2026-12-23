@@ -5,7 +5,7 @@
 	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
 	import { layout, layoutAreaPath, layoutPath, round } from '../internal/path.js';
-	import { stack } from '../internal/stack.js';
+	import { fromBase, stack } from '../internal/stack.js';
 	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartAreaProps } from '../types.js';
 
@@ -42,7 +42,7 @@
 					groups.map((s) => s.points.map((p) => ({ key: stackKey(p.x), y: +p.y }))),
 					true
 				)
-			: groups.map((s) => s.points.map((p): [number, number] => [0, +p.y]))
+			: groups.map((s) => s.points.map((p) => fromBase(p.y)))
 	);
 
 	/** The top (`end` 1) or the bottom (`end` 0) of each series in the plot, in one pass. */
@@ -69,7 +69,7 @@
 		read: () => groups as ChartSeries[],
 		extent: () => ({
 			x: own ? inDataOrder(groups).map((p) => p.x) : undefined,
-			y: stacked || own ? spans.flat(2) : undefined
+			y: stacked || own ? spans.flat(2).filter(isFinite) : undefined
 		}),
 		anchor: (si, i, { x, y } = tops[si]) => [x[i], y[i]]
 	});

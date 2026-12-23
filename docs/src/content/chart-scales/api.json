@@ -25,14 +25,14 @@
 					"type": "boolean",
 					"required": false,
 					"default": null,
-					"description": "Extends the domain to round values. The default is the same as for `zero`."
+					"description": "Extends the domain to round values. The default is `true` for the value axis: the other axis\nof a chart with categories, and y when no axis has categories."
 				},
 				{
 					"name": "zero",
 					"type": "boolean",
 					"required": false,
 					"default": null,
-					"description": "Extends the domain to include zero. A bar starts at zero, thus a bar chart needs it. The\ndefault is `true` for the value axis of a chart with categories on the other axis, and for y\nwhen no axis has categories."
+					"description": "Extends the domain to include zero. A bar starts at zero, thus a bar chart needs it. The\ndefault is `true` for the value axis of a chart with categories on the other axis, and for y\nwhen no axis has categories. It is `false` for a time scale, whose zero is the year 1970."
 				},
 				{
 					"name": "padding",
