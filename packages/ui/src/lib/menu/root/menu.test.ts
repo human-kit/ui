@@ -1,3 +1,4 @@
+import { pressFocusesButtons } from '../../test-utils/press-focus.js';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
@@ -277,6 +278,7 @@ describe('Menu', () => {
 		});
 
 		it('leaves the focus on a focusable element pressed outside, and the trigger shows no focus', async () => {
+			const focusesButtons = await pressFocusesButtons();
 			const screen = render(MenuTest);
 			const trigger = screen.getByRole('button', { name: 'Open Menu' });
 			const after = screen.getByRole('button', { name: 'After' });
@@ -286,9 +288,16 @@ describe('Menu', () => {
 			await after.click();
 
 			await expect.poll(() => openMenuCount()).toBe(0);
-			await expect.poll(() => document.activeElement).toBe(after.element());
-			expect(trigger.element().getAttribute('data-focused')).toBeNull();
-			expect(trigger.element().getAttribute('data-focus-visible')).toBeNull();
+			if (focusesButtons) {
+				await expect.poll(() => document.activeElement).toBe(after.element());
+				expect(trigger.element().getAttribute('data-focused')).toBeNull();
+				expect(trigger.element().getAttribute('data-focus-visible')).toBeNull();
+			} else {
+				// Safari does not focus a pressed button: the focus goes back to the trigger, and the
+				// trigger has it for real.
+				await expect.poll(() => document.activeElement).toBe(trigger.element());
+				expect(trigger.element().getAttribute('data-focus-visible')).toBeNull();
+			}
 		});
 
 		it('returns the focus to the trigger after an outside press on nothing focusable', async () => {

@@ -1,3 +1,4 @@
+import { pressFocusesButtons } from '../test-utils/press-focus.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
@@ -193,12 +194,16 @@ describe('overlays: the press that dismisses does not act under them', () => {
 	it.each(['menu', 'select'] as const)(
 		'%s: a mouse press on a button under it closes it and does not press the button',
 		async (kind) => {
-			const { underneath, onUnderneathClick } = await open(kind);
+			const focusesButtons = await pressFocusesButtons();
+			const { screen, underneath, onUnderneathClick } = await open(kind);
 			await userEvent.click(underneath);
 			await expect.poll(() => query(panelSelector[kind])).toBeNull();
 			expect(onUnderneathClick).not.toHaveBeenCalled();
-			// The focus still goes where the press put it.
-			expect(document.activeElement).toBe(underneath);
+			// The focus goes where the press put it. Safari does not focus a pressed button, and the
+			// focus goes back to the trigger, as it does for a press on nothing.
+			expect(document.activeElement).toBe(
+				focusesButtons ? underneath : screen.getByTestId('trigger').element()
+			);
 
 			await userEvent.click(underneath);
 			expect(onUnderneathClick).toHaveBeenCalledTimes(1);
