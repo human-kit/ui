@@ -113,4 +113,25 @@ describe('ComboBox demos', () => {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(listbox()!.getBoundingClientRect().top).toBe(top);
 	});
+
+	it('tags: the remove button has a target of 24 px around a small icon', async () => {
+		render(Tags);
+		await userEvent.click(toggle());
+		await expect.poll(() => options().length).toBe(6);
+		await userEvent.click(option('Apple'));
+		await userEvent.click(option('Banana'));
+		const remove = () => document.querySelector<HTMLElement>('[data-tag-id] button')!;
+		await expect.poll(() => document.querySelectorAll('[data-tag-id]').length).toBe(2);
+		const { left, top, width, height } = remove().getBoundingClientRect();
+		expect([width, height]).toEqual([14, 14]);
+		for (const [x, y] of [
+			[-11.5, 0],
+			[11.5, 0],
+			[0, -11.5],
+			[0, 11.5]
+		]) {
+			const hit = document.elementFromPoint(left + width / 2 + x, top + height / 2 + y);
+			expect(hit?.closest('button')).toBe(remove());
+		}
+	});
 });

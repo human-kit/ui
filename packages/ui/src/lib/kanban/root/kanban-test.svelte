@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Menu } from '../../menu/index.js';
 	import type { SortableAccepts, SortableRootContext } from '../../sortable/root/context.js';
+	import type { SortableDropAnimation } from '../../sortable/types.js';
 	import { Kanban } from '../index.js';
 	import type {
 		KanbanColumnData,
@@ -28,6 +29,7 @@
 		boardWidth?: number;
 		disabled?: boolean;
 		touchDelay?: number;
+		dropAnimation?: SortableDropAnimation;
 		onMove?: (details: KanbanMoveDetails) => void;
 		onDragStart?: (details: KanbanDragStartDetails) => void;
 		onDragEnd?: (details: KanbanDragEndDetails) => void;
@@ -56,6 +58,7 @@
 		boardWidth,
 		disabled = false,
 		touchDelay,
+		dropAnimation,
 		onMove,
 		onDragStart,
 		onDragEnd,
@@ -76,6 +79,7 @@
 		{controlledColumns}
 		{disabled}
 		{touchDelay}
+		{dropAnimation}
 		{onMove}
 		{onDragStart}
 		{onDragEnd}

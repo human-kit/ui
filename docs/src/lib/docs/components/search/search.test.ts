@@ -59,6 +59,17 @@ describe('Search', () => {
 		await expect.poll(searchBox).not.toBeNull();
 	});
 
+	it('asks the on-screen keyboard for a search key, with no capital letter and no spell check', async () => {
+		render(Search, { props: { load } });
+		await userEvent.keyboard('{Control>}k{/Control}');
+		await expect.poll(searchBox).toBeTruthy();
+
+		const input = searchBox()!;
+		expect(input.getAttribute('enterkeyhint')).toBe('search');
+		expect(input.getAttribute('autocapitalize')).toBe('off');
+		expect(input.getAttribute('spellcheck')).toBe('false');
+	});
+
 	it('opens on a bare slash', async () => {
 		render(Search, { props: { load } });
 

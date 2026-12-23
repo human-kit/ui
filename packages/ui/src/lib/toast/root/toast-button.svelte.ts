@@ -71,7 +71,7 @@ export class ToastButtonPart extends ElementPart {
 	}
 
 	readonly handleEvent = (event: Event) => {
-		this.#interaction.update(event, !!this.props.disabled, this.handleEvent);
+		this.#interaction.update(event, !!this.props.disabled);
 		// The handler of the consumer runs first, and can prevent the press.
 		forwardButtonEvent(this.props as Record<string, unknown>, event);
 		if (event.type === 'click' && !event.defaultPrevented) this.#press();
