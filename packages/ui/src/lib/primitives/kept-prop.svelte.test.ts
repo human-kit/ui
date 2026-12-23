@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page, userEvent } from 'vitest/browser';
+import KeptPropObjectsTest from './kept-prop-objects-test.svelte';
+import KeptPropParentTest from './kept-prop-parent-test.svelte';
+import KeptPropTest, { STATES, type StateName } from './kept-prop-test.svelte';
+
+const press = (name: string, role: Parameters<typeof page.getByRole>[0] = 'button') =>
+	userEvent.click(page.getByRole(role, { name, exact: true }));
+
+type Case = {
+	/** The prop, a value for it, and what a user does to change it. */
+	prop: string;
+	given: unknown;
+	/** A different value, when the prop does not take `null`. */
+	other?: unknown;
+	change: () => Promise<unknown>;
+};
+
+const CASES: Record<StateName, Case> = {
+	Accordion: { prop: 'value', given: ['one'], other: [], change: () => press('two') },
+	Breadcrumbs: {
+		prop: 'expanded',
+		given: false,
+		change: () => userEvent.click(page.getByRole('button'))
+	},
+	Calendar: {
+		prop: 'value',
+		given: '2026-02-10',
+		change: () => userEvent.click(page.getByText('17', { exact: true }))
+	},
+	Clock: {
+		prop: 'value',
+		given: '09:30',
+		async change() {
+			(page.getByRole('spinbutton').first().element() as HTMLElement).focus();
+			await userEvent.keyboard('{ArrowDown}');
+		}
+	},
+	Collapsible: { prop: 'open', given: false, change: () => press('one') },
+	Composer: {
+		prop: 'value',
+		given: 'first',
+		async change() {
+			await userEvent.click(page.getByRole('textbox'));
+			await userEvent.keyboard('other');
+		}
+	},
+	Dialog: { prop: 'open', given: false, change: () => press('one') },
+	Drawer: { prop: 'open', given: false, change: () => press('one') },
+	ListBox: { prop: 'value', given: ['one'], change: () => press('two', 'option') },
+	Menu: { prop: 'open', given: false, change: () => press('one') },
+	MenuCheckbox: { prop: 'checked', given: false, change: () => press('one', 'menuitemcheckbox') },
+	MenuRadio: { prop: 'value', given: 'one', change: () => press('two', 'menuitemradio') },
+	Popover: { prop: 'open', given: false, change: () => press('one') },
+	Separator: {
+		prop: 'value',
+		given: 50,
+		other: 10,
+		async change() {
+			(page.getByRole('separator').element() as HTMLElement).focus();
+			await userEvent.keyboard('{ArrowRight}');
+		}
+	},
+	Tabs: { prop: 'value', given: 'one', change: () => press('two', 'tab') },
+	Toggle: { prop: 'selected', given: false, change: () => press('one') },
+	ToggleGroup: { prop: 'value', given: ['one'], change: () => press('two') },
+	Tree: {
+		prop: 'selectedKeys',
+		given: ['one'],
+		change: () => userEvent.click(page.getByText('two'))
+	}
+};
+
+const ATTRIBUTES = ['expanded', 'selected', 'checked', 'pressed', 'valuenow', 'valuetext'];
+
+/** What a screen reader gets, the text of a field, and the layers that are open. */
+const read = () => ({
+	aria: Array.from(document.body.querySelectorAll('[role], button'), (element) => [
+		element.getAttribute('role'),
+		...ATTRIBUTES.map((name) => element.getAttribute(`aria-${name}`))
+	]),
+	text: document.querySelector('[role=textbox], textarea')?.textContent
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+describe('the objects of `keptProp`', () => {
+	const value = () => page.getByRole('button').element().textContent;
+
+	// A detail of the compiler, not of its documentation. When a new version of Svelte fails here,
+	// `keptProp` needs another way to the props object: without it, a spread forgets the state.
+	it('are the props object and the rest proxy', async () => {
+		const objects: object[] = [];
+		render(KeptPropObjectsTest, { value: 'a', onObjects: (...all) => objects.push(...all) });
+		expect(objects[0]).not.toBe(objects[1]);
+		expect('value' in objects[0]).toBe(true);
+		expect('value' in objects[1]).toBe(false);
+	});
+
+	it.each(['a', undefined])('follow the parent with two rest proxies, from %s', async (first) => {
+		const { rerender } = render(KeptPropObjectsTest, { value: first, onlyRest: true });
+		await press('Write');
+		await expect.poll(value).toBe('written');
+		for (const next of ['b', 'c', 'b']) {
+			await rerender({ value: next });
+			await expect.poll(value).toBe(next);
+			await press('Write');
+			await expect.poll(value).toBe('written');
+		}
+	});
+
+	// Svelte compares a write with the last value that it read, and nothing reads the prop itself.
+	it.each([false, true])('keep a write of the earlier value, onlyRest %s', async (onlyRest) => {
+		const { rerender } = render(KeptPropObjectsTest, { value: 'written', onlyRest });
+		await rerender({ value: 'b' });
+		await expect.poll(value).toBe('b');
+		await press('Write');
+		await expect.poll(value).toBe('written');
+	});
+
+	it('write the binding of the parent with two rest proxies', async () => {
+		let bound = $state('a');
+		render(KeptPropObjectsTest, {
+			onlyRest: true,
+			get value() {
+				return bound;
+			},
+			set value(next) {
+				bound = next;
+			}
+		});
+		await press('Write');
+		await expect.poll(value).toBe('written');
+		expect(bound).toBe('written');
+		bound = 'b';
+		await expect.poll(value).toBe('b');
+	});
+});
+
+it('follows a parent that writes its own state in the callback, each time', async () => {
+	render(KeptPropParentTest);
+	const trigger = page.getByRole('button', { name: 'Details' }).element();
+	for (let round = 0; round < 3; round++) {
+		await press('Details');
+		await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('true');
+		await press('Close');
+		await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+	}
+});
+
+it('keeps the typed text when the parent replaces the object that the value comes from', async () => {
+	render(KeptPropParentTest);
+	const field = page.getByRole('textbox', { name: 'Name' });
+	await userEvent.fill(field, 'Ana Gomez');
+	await press('Change the role');
+	await settle();
+	await expect.element(field).toHaveValue('Ana Gomez');
+	await press('Change the name');
+	await expect.element(field).toHaveValue('Eva');
+});
+
+describe('a state of a component with a spread that changes', () => {
+	describe.each(STATES)('%s', (state) => {
+		const { prop, given, other = null, change } = CASES[state];
+
+		it.each([
+			['no value', {}],
+			['a value that does not change', { [prop]: given }]
+		])('keeps what the user did, from %s', async (_, first) => {
+			// The splitter needs a value.
+			const base = state === 'Separator' ? { value: given } : first;
+			const { rerender } = render(KeptPropTest, { state, more: { ...base, 'data-n': 1 } });
+			await settle();
+			const before = read();
+			await change();
+			await settle();
+			const changed = read();
+			expect(changed).not.toEqual(before);
+			await rerender({ more: { ...base, 'data-n': 2 } });
+			await settle();
+			expect(read()).toEqual(changed);
+		});
+
+		it('follows the parent when it passes a different value', async () => {
+			const { rerender } = render(KeptPropTest, { state, more: { 'data-n': 1, [prop]: other } });
+			await rerender({ more: { [prop]: given } });
+			await settle();
+			const at = read();
+			await change();
+			await settle();
+			expect(read()).not.toEqual(at);
+			// To a different value and back: the value of the user is gone.
+			await rerender({ more: { [prop]: other } });
+			await settle();
+			await rerender({ more: { [prop]: given } });
+			await settle();
+			expect(read()).toEqual(at);
+		});
+	});
+});

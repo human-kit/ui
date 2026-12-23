@@ -73,6 +73,8 @@ The arrow keys do not stop on a control with the native `disabled` attribute. Gi
 
 Give `disabled` to a `Toolbar.Group`, or to the toolbar, to stop all of its controls. They stay focusable, and each one gets `aria-disabled="true"` and `data-disabled="true"`. Thus the styles that your buttons have for the disabled state apply here too. The inner parts of a control also get them, such as the steppers of a `NumberField`. A control that is disabled by itself stays disabled when you enable the toolbar.
 
+In a page from the server, the group has `data-disabled` from the start, and its controls get theirs when the script runs. To show the disabled state from the first paint, put the style on the group, as in the demo: `data-disabled:opacity-40`.
+
 The toolbar stops the mouse, touch, wheel and keyboard events before they reach a control. Thus a native control or a button of your own is disabled too, and it needs no prop. The tooltip of a disabled control still opens. A popup that is already open stays open. Close it if its content must not change.
 
 <Demo source={disabledSource}><Disabled /></Demo>

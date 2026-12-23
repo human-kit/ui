@@ -72,6 +72,8 @@ describe('the rows of the list demos', () => {
 		await expect.poll(() => rows().length).toBeGreaterThan(2);
 
 		await userEvent.click(rows()[1]);
+		// A choice closes `Select`, and its rows stay on the page until the exit motion ends.
+		await expect.poll(() => document.querySelector('[data-ending-style]')).toBeNull();
 		if (rows().length > 2) await userEvent.hover(rows()[2]);
 		for (const candidate of rows()) expect(lightness(candidate)).toBeGreaterThan(0.85);
 	});
