@@ -45,7 +45,9 @@ This is a time picker that you assemble from parts. It puts a time input with se
 
 ## Minimum and maximum
 
-The `minValue` and `maxValue` props set the limits for the text that the user types and for the wheels. The component shows a wheel item that is out of the limits with `data-disabled`. If the user types a time that is out of the limits, the input becomes invalid. The component does not correct the time. A range that goes through midnight is not possible.
+The `minValue` and `maxValue` props set the limits for the text that the user types and for the wheels. The component shows a wheel item that is out of the limits with `data-disabled`. If the user types a time that is out of the limits, the input becomes invalid. Its segments get `aria-invalid` and the component publishes no value. The component does not correct the time. The arrow keys, the `Home` key, the `End` key, and the wheels stay in the limits.
+
+A time that your application sets can be out of the limits. The component shows it, marks it invalid, and keeps it in your `value` binding. It does not call `onChange`. A range that goes through midnight is not possible.
 
 <Demo source={boundsSource}><Bounds /></Demo>
 

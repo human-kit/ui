@@ -11,6 +11,7 @@
 		required?: boolean;
 		minValue?: string;
 		maxValue?: string;
+		minuteStep?: number;
 		popoverAriaLabel?: string;
 		rootAriaLabel?: string;
 		inputId?: string;
@@ -29,6 +30,7 @@
 		required = false,
 		minValue,
 		maxValue,
+		minuteStep = 1,
 		popoverAriaLabel = 'Time picker',
 		rootAriaLabel,
 		inputId,
@@ -52,6 +54,7 @@
 	{required}
 	{minValue}
 	{maxValue}
+	{minuteStep}
 	aria-label={rootAriaLabel}
 	onChange={(nextValue) => {
 		selectedValue = nextValue;

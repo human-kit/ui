@@ -94,5 +94,6 @@
 - Locale is read from `LocaleProvider` when available.
 - Internally, values are normalized to 24-hour representation; 12-hour rendering only affects UI segments.
 - `granularity='hour'` emits `HH:00` values.
+- A typed time that is out of `minValue`/`maxValue` stays as typed, is invalid, and publishes no value. A `value` or `defaultValue` that is out of the limits stays in its binding and is shown as invalid. Steps (arrows, Home, End) and the wheels stay inside the limits.
 - Min/max comparisons do not support midnight-wrapping ranges (`minValue > maxValue` is treated as out-of-range).
 - Wheel selection commits immediately on snap; popover close is controlled by standard popover interactions (escape, outside press, programmatic close).
