@@ -24,9 +24,16 @@ function boundValue(): string | null {
 async function paste(target: HTMLElement, text: string) {
 	const data = new DataTransfer();
 	data.setData('text', text);
-	target.dispatchEvent(
-		new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-	);
+	const event = new ClipboardEvent('paste', {
+		clipboardData: data,
+		bubbles: true,
+		cancelable: true
+	});
+	// Firefox drops the data of the init of a script event, and a real paste has it.
+	if (!event.clipboardData?.getData('text')) {
+		Object.defineProperty(event, 'clipboardData', { value: data });
+	}
+	target.dispatchEvent(event);
 	await tick();
 }
 
@@ -237,7 +244,8 @@ describe('PinInput', () => {
 		expect(screen.getByRole('group', { name: 'Verification code' }).element()).toBe(
 			byTestId('root')
 		);
-		expect(cell(0).autocomplete).toBe('one-time-code');
+		// The attribute, and not the property: Firefox does not reflect this token in the property.
+		expect(cell(0).getAttribute('autocomplete')).toBe('one-time-code');
 	});
 
 	it('changes nothing while disabled, and leaves the cells out of the tab order', async () => {
