@@ -100,7 +100,14 @@ describe('Chart.Arc', () => {
 		await userEvent.keyboard('{Enter}');
 		expect(slices()[1].getAttribute('aria-current')).toBe('true');
 		const rows = [...document.querySelectorAll('tbody tr')];
-		expect(rows.map((row) => row.getAttribute('aria-current'))).toEqual([null, 'true', null, null]);
+		// The last row is a negative value: it has no slice.
+		expect(rows.map((row) => row.getAttribute('aria-current'))).toEqual([
+			null,
+			'true',
+			null,
+			null,
+			null
+		]);
 	});
 });
 
@@ -115,7 +122,8 @@ describe('Chart.DataTable with slices', () => {
 			['North', '50', '50%'],
 			['East', '25', '25%'],
 			['South', '0', '0%'],
-			['West', '25', '25%']
+			['West', '25', '25%'],
+			['Lost', '-5', '']
 		]);
 	});
 

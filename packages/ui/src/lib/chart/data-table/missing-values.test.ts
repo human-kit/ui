@@ -57,6 +57,26 @@ describe('Chart.DataTable: a row without a value', () => {
 		]);
 	});
 
+	it('keeps a negative value of a circle, with no slice, no focus and no share', () => {
+		const data = [
+			{ k: 'Jan', v: 1 },
+			{ k: 'Feb', v: -2 },
+			{ k: 'Mar', v: null },
+			{ k: 'May', v: 3 }
+		];
+		render(ValuesTest, { mark: 'Arc', data, xScale: band });
+		expect(rows()).toEqual([
+			['[Jan]', '1', '25%'],
+			['[Feb]', '-2', ''],
+			['[Mar]', '', ''],
+			['[May]', '3', '75%']
+		]);
+		expect(points().map((p) => p.getAttribute('aria-label'))).toEqual([
+			'X Jan, Y 1, 25%',
+			'X May, Y 3, 75%'
+		]);
+	});
+
 	it('gives the row no point, no focus and no selection', async () => {
 		render(ValuesTest, { data: months, xScale: band });
 		expect(points().map((p) => p.getAttribute('aria-label'))).toEqual(['X Jan, Y 1', 'X May, Y 5']);

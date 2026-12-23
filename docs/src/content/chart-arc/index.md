@@ -46,7 +46,7 @@ The circle is in the middle of the plot, and it fills the smaller side of the pl
 ## Values
 
 - A value of 0 makes a slice with no angle. It is still a point: the keyboard gets to it, and its name gives the share "0%".
-- A negative value, or a value that is not a number, makes no slice. In a development build, the mark writes a warning for a negative value.
+- A negative value, or a value that is not a number, makes no slice, and the keyboard does not stop on it. Its row stays in the data table, without a share. In a development build, the mark writes a warning for a negative value.
 - When the total is 0, the names and the data table do not show a share.
 
 The mark draws one series. Give it the rows of one series only.

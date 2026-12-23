@@ -29,7 +29,8 @@
 
 	const ctx = useChartContext('Chart.Arc');
 
-	// One series, in the order of the data. A negative value has no angle, thus it is not a slice.
+	// One series, in the order of the data. A negative value has no angle, thus it is not a slice:
+	// only the data table shows it.
 	const groups = $derived.by(() => {
 		const out = groupRows(
 			(data ?? ctx.data) as readonly T[],
@@ -41,8 +42,14 @@
 		);
 		const [first] = out;
 		if (!first) return out;
-		first.points = first.points.filter((p) => +p.y >= 0);
-		return Object.assign([first], { missing: out.missing?.filter((p) => p.series === first.name) });
+		const { points } = first;
+		first.points = points.filter((p) => +p.y >= 0);
+		return Object.assign([first], {
+			missing: [
+				...points.filter((p) => +p.y < 0),
+				...out.missing!.filter((p) => p.series === first.name)
+			]
+		});
 	});
 
 	// The warning is for development: a build for production has no effect for it.
@@ -90,7 +97,7 @@
 		// A position in the slice has the distance 0. The hole and the space out of the circle
 		// are far from each slice, thus they open no tooltip.
 		distance: (_, i, px, py) => (inArc(r0, r1, ...angles[i], px - cx, py - cy) ? 0 : Infinity),
-		share: (p) => (total ? percent(+p.y / total) : '')
+		share: (p) => (total && +p.y >= 0 ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
 	const points = pointRenderer(
