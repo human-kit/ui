@@ -36,6 +36,9 @@ const SOURCE = `(function (script, from, start, length, date) {
  * @param date The date that goes to the start of a grid that scrolls sideways.
  */
 export function scrollScript(from: number, start: number, length: number, date: string): string {
-	const args = [from, start, length, JSON.stringify(date)].join(',');
-	return `<script>${SOURCE}${args});</script>`;
+	// `<` as `\u003c`: a date with `</script>` in it cannot end the script. A number that is not
+	// finite becomes 0.
+	const text = JSON.stringify(String(date)).replace(/</g, '\\u003c');
+	const numbers = [from, start, length].map((value) => (Number.isFinite(value) ? value : 0));
+	return `<script>${SOURCE}${numbers.join(',')},${text});</script>`;
 }
