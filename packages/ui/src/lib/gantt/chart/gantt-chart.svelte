@@ -4,6 +4,7 @@
 	import type { DragPoint } from '../../internal/timeline/pointer-drag.js';
 	import { DAY_MS, weekdayOf } from '../../internal/timeline/zoned-time.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { trackPress } from '../../primitives/press.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
@@ -469,6 +470,18 @@
 		return () => stop.abort();
 	});
 
+	// The press of a bar ends with the chart: no listener stays on the window.
+	const leaving = new AbortController();
+	$effect(() => () => leaving.abort());
+
+	// A finger has no hover: the bar shows `data-pressed` from the touch down to the lift, and it goes
+	// at once when the browser takes the touch for a scroll.
+	function showPress(event: PointerEvent, target: HTMLElement) {
+		if (target.dataset.disabled) return;
+		target.setAttribute('data-pressed', 'true');
+		trackPress(event, () => target.removeAttribute('data-pressed'), undefined, leaving.signal);
+	}
+
 	function handlePointerDown(event: PointerEvent) {
 		stopSlide();
 		trackInteractionModality(event, scroller);
@@ -479,6 +492,7 @@
 		const id = target?.getAttribute('data-task-id') ?? null;
 		gantt.finger = gantt.edges.fingerPress(event, id);
 		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
+		if (target) showPress(event, target);
 		const bar = target && find(target)?.bar;
 		if (!bar || !gantt.canEdit(bar)) return;
 		let edge = (

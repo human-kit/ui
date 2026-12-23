@@ -316,6 +316,24 @@ describe('Gantt pointer', () => {
 		expect(preview()).toBeNull();
 	});
 
+	it('marks a bar as pressed from the press to the lift, and not after a cancel', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const box = bar(1).getBoundingClientRect();
+		const [x, y] = [box.left + 10, box.top + 5];
+		bar(1).dispatchEvent(pointer('pointerdown', x, y));
+		expect(bar(1).dataset.pressed).toBe('true');
+		window.dispatchEvent(pointer('pointerup', x, y));
+		expect(bar(1).dataset.pressed).toBeUndefined();
+
+		// A touch that becomes a scroll: the browser cancels the pointer.
+		const touch = { pointerType: 'touch' };
+		bar(1).dispatchEvent(pointer('pointerdown', x, y, touch));
+		expect(bar(1).dataset.pressed).toBe('true');
+		window.dispatchEvent(pointer('pointercancel', x, y, touch));
+		expect(bar(1).dataset.pressed).toBeUndefined();
+	});
+
 	it('changes each side of a bar', async () => {
 		const { read } = show({ tasks: TASKS });
 		await ready();
