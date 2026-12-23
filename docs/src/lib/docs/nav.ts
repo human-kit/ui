@@ -38,6 +38,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'search-field', title: 'SearchField' },
 			{ slug: 'slider', title: 'Slider' },
 			{ slug: 'switch', title: 'Switch' },
+			{ slug: 'tags-input', title: 'TagsInput' },
 			{ slug: 'textarea', title: 'TextArea' },
 			{ slug: 'toggle', title: 'Toggle' },
 			{ slug: 'toggle-group', title: 'ToggleGroup' }

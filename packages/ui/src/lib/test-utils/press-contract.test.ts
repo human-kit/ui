@@ -36,6 +36,8 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'search-clear',
 		'select',
 		'combobox',
+		'tag-remove-two',
+		'tags-clear',
 		'time-trigger',
 		'swatch',
 		'eye-dropper',

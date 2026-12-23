@@ -129,7 +129,15 @@ export const CASES: Record<ControlName, Case> = {
 		sent: ['apple'],
 		change: () => userEvent.click(role('button', { name: 'Move all' }))
 	},
-	Mention: { first: 'Hi @[Ana](1)', sent: ['Hi @[Ana](1)'], change: fill('other') }
+	Mention: { first: 'Hi @[Ana](1)', sent: ['Hi @[Ana](1)'], change: fill('other') },
+	TagsInput: {
+		first: ['apple'],
+		sent: ['apple'],
+		async change() {
+			await fill('pear')();
+			await userEvent.keyboard('{Enter}');
+		}
+	}
 };
 
 /** The empty value, for the controls that do not answer an undefined one with it at the start. */
@@ -138,7 +146,8 @@ export const EMPTY: Partial<Record<ControlName, unknown>> = {
 	Autocomplete: { text: '', keys: [] },
 	CheckboxGroup: [],
 	TransferList: [],
-	Mention: ''
+	Mention: '',
+	TagsInput: []
 };
 
 const ATTRIBUTES = [

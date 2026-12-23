@@ -920,6 +920,136 @@ export const COLOR_PICKER_SWATCHES = {
 	it: 'Campioni di colore'
 } satisfies LocalizedTable;
 
+/** `tagsInput.label` */
+export const TAGS_INPUT_LABEL = {
+	en: 'Tags',
+	es: 'Etiquetas',
+	pt: 'Etiquetas',
+	fr: 'Étiquettes',
+	de: 'Tags',
+	it: 'Etichette'
+} satisfies LocalizedTable;
+
+/** `tagsInput.remove` */
+export const TAGS_INPUT_REMOVE = {
+	en: 'Remove {tag}',
+	es: 'Quitar {tag}',
+	pt: 'Remover {tag}',
+	fr: 'Retirer {tag}',
+	de: '{tag} entfernen',
+	it: 'Rimuovi {tag}'
+} satisfies LocalizedTable;
+
+/** `tagsInput.clear` */
+export const TAGS_INPUT_CLEAR = {
+	en: 'Remove all tags',
+	es: 'Quitar todas las etiquetas',
+	pt: 'Remover todas as etiquetas',
+	fr: 'Retirer toutes les étiquettes',
+	de: 'Alle Tags entfernen',
+	it: 'Rimuovi tutte le etichette'
+} satisfies LocalizedTable;
+
+/** `tagsInput.edit` */
+export const TAGS_INPUT_EDIT = {
+	en: 'Edit {tag}',
+	es: 'Editar {tag}',
+	pt: 'Editar {tag}',
+	fr: 'Modifier {tag}',
+	de: '{tag} bearbeiten',
+	it: 'Modifica {tag}'
+} satisfies LocalizedTable;
+
+/** `tagsInput.added` */
+export const TAGS_INPUT_ADDED = {
+	en: '{tag} added',
+	es: '{tag} agregada',
+	pt: '{tag} adicionada',
+	fr: '{tag} ajoutée',
+	de: '{tag} hinzugefügt',
+	it: '{tag} aggiunta'
+} satisfies LocalizedTable;
+
+/** `tagsInput.addedMany` */
+export const TAGS_INPUT_ADDED_MANY = {
+	en: '{count} tags added',
+	es: '{count} etiquetas agregadas',
+	pt: '{count} etiquetas adicionadas',
+	fr: '{count} étiquettes ajoutées',
+	de: '{count} Tags hinzugefügt',
+	it: '{count} etichette aggiunte'
+} satisfies LocalizedTable;
+
+/** `tagsInput.removed` */
+export const TAGS_INPUT_REMOVED = {
+	en: '{tag} removed',
+	es: '{tag} quitada',
+	pt: '{tag} removida',
+	fr: '{tag} retirée',
+	de: '{tag} entfernt',
+	it: '{tag} rimossa'
+} satisfies LocalizedTable;
+
+/** `tagsInput.cleared` */
+export const TAGS_INPUT_CLEARED = {
+	en: 'All tags removed',
+	es: 'Se quitaron todas las etiquetas',
+	pt: 'Todas as etiquetas foram removidas',
+	fr: 'Toutes les étiquettes ont été retirées',
+	de: 'Alle Tags entfernt',
+	it: 'Tutte le etichette rimosse'
+} satisfies LocalizedTable;
+
+/** `tagsInput.changed` */
+export const TAGS_INPUT_CHANGED = {
+	en: '{from} changed to {tag}',
+	es: '{from} cambió a {tag}',
+	pt: '{from} mudou para {tag}',
+	fr: '{from} remplacée par {tag}',
+	de: '{from} geändert in {tag}',
+	it: '{from} modificata in {tag}'
+} satisfies LocalizedTable;
+
+/** `tagsInput.duplicate` */
+export const TAGS_INPUT_DUPLICATE = {
+	en: '{tag} is already in the list',
+	es: '{tag} ya está en la lista',
+	pt: '{tag} já está na lista',
+	fr: '{tag} est déjà dans la liste',
+	de: '{tag} ist bereits in der Liste',
+	it: '{tag} è già nella lista'
+} satisfies LocalizedTable;
+
+/** `tagsInput.max` */
+export const TAGS_INPUT_MAX = {
+	en: 'The limit is {max} tags',
+	es: 'El límite es de {max} etiquetas',
+	pt: 'O limite é de {max} etiquetas',
+	fr: 'La limite est de {max} étiquettes',
+	de: 'Das Limit ist {max} Tags',
+	it: 'Il limite è di {max} etichette'
+} satisfies LocalizedTable;
+
+/** `tagsInput.invalid` */
+export const TAGS_INPUT_INVALID = {
+	en: '{tag} is not valid',
+	es: '{tag} no es válida',
+	pt: '{tag} não é válida',
+	fr: '{tag} n’est pas valide',
+	de: '{tag} ist nicht gültig',
+	it: '{tag} non è valida'
+} satisfies LocalizedTable;
+
+/** `tagsInput.pending` */
+export const TAGS_INPUT_PENDING = {
+	en: 'Press Enter to add the tag',
+	es: 'Presiona Enter para agregar la etiqueta',
+	pt: 'Pressione Enter para adicionar a etiqueta',
+	fr: 'Appuyez sur Entrée pour ajouter l’étiquette',
+	de: 'Drücken Sie die Eingabetaste, um das Tag hinzuzufügen',
+	it: 'Premi Invio per aggiungere l’etichetta'
+} satisfies LocalizedTable;
+
 /** Every string by its key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,

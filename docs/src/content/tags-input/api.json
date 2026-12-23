@@ -1,0 +1,531 @@
+{
+	"component": "tags-input",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The tags, the checks and the keys of the field.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[TagsInputHelpers]>",
+					"required": false,
+					"default": null,
+					"description": "The parts. The snippet gets `add`, `remove`, `clear` and the last `rejection`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the root element. If you give none, the component makes one."
+				},
+				{
+					"name": "value",
+					"type": "string[]",
+					"required": false,
+					"default": "undefined",
+					"description": "The tags. You can bind it with `bind:value`."
+				},
+				{
+					"name": "defaultValue",
+					"type": "string[]",
+					"required": false,
+					"default": "[]",
+					"description": "The tags at the start, for when you give no `value`. A form reset goes back to them."
+				},
+				{
+					"name": "onChange",
+					"type": "(value: string[], details: TagsInputChangeDetails) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the list of the tags changes. The details have the `reason`, the tags in `added` and `removed`, and all of the `previous` tags. To undo, write `previous` back."
+				},
+				{
+					"name": "onReject",
+					"type": "(rejection: TagsInputRejection) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it for each tag that it does not accept, with the reason and a message."
+				},
+				{
+					"name": "delimiters",
+					"type": "string[]",
+					"required": false,
+					"default": "[',']",
+					"description": "The texts that end a tag. `Enter` always ends a tag, and a line break does in a paste."
+				},
+				{
+					"name": "addOnBlur",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes a tag from the typed text when the focus leaves the field."
+				},
+				{
+					"name": "editable",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The user can change the text of a tag: a double click, or `Enter` or `F2` on the tag."
+				},
+				{
+					"name": "max",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The largest number of tags."
+				},
+				{
+					"name": "allowDuplicates",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Accepts a tag that is already in the list."
+				},
+				{
+					"name": "validate",
+					"type": "TagsInputValidate",
+					"required": false,
+					"default": null,
+					"description": "The check for each new tag: a regular expression, or a function. The function returns\n`true`, `false`, or a message for the user."
+				},
+				{
+					"name": "normalize",
+					"type": "(tag: string) => string",
+					"required": false,
+					"default": null,
+					"description": "Changes each text before the checks, for example to lower case. The default is a trim."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the field and the tags."
+				},
+				{
+					"name": "readonly",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The user can read the tags but not change them."
+				},
+				{
+					"name": "required",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The form must have one tag or more."
+				},
+				{
+					"name": "invalid",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Marks the value as invalid. The text field gets `aria-invalid`."
+				},
+				{
+					"name": "aria-invalid",
+					"type": "HTMLAttributes<HTMLDivElement>['aria-invalid']",
+					"required": false,
+					"default": null,
+					"description": "Marks the value as invalid, the same as `invalid`."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name in a form. The form submits one entry with this name for each tag."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the root element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when there is no tag and no text."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present when the text field shows the focus of the keyboard."
+				},
+				{
+					"name": "data-focus-within",
+					"description": "Present when the focus is in the component."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value is invalid, or when the field did not accept the text."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the user cannot change the tags."
+				},
+				{
+					"name": "data-rejected",
+					"description": "The reason why the field did not accept the text: duplicate, max or invalid."
+				},
+				{
+					"name": "data-required",
+					"description": "Present when the form must have a tag."
+				},
+				{
+					"name": "data-tags-input-root",
+					"description": "Identifies the root element."
+				}
+			]
+		},
+		{
+			"name": "Label",
+			"description": "The accessible name of the text field (<label>). A click on it goes to the text field.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				},
+				{
+					"name": "data-tags-input-label",
+					"description": "Identifies the label."
+				}
+			]
+		},
+		{
+			"name": "Control",
+			"description": "The box that looks like the field. A press on its empty space goes to the text field.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The tags, the text field and the clear button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when there is no tag and no text."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present when the text field shows the focus of the keyboard."
+				},
+				{
+					"name": "data-focus-within",
+					"description": "Present when the focus is in the component."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value is invalid, or when the field did not accept the text."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the user cannot change the tags."
+				},
+				{
+					"name": "data-tags-input-control",
+					"description": "Identifies the box of the field."
+				}
+			]
+		},
+		{
+			"name": "Tags",
+			"description": "The list of the tags, with role=\"list\". It is not in the page while there is no tag.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[{ item: { value: string; label: string }; index: number }]>",
+					"required": true,
+					"default": null,
+					"description": "The snippet for each tag. It gets `{ item: { value, label }, index }`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the list. The default is `Tags`, in the language of `LocaleProvider`,\nor in English without it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-tags-input-tags",
+					"description": "Identifies the list of the tags."
+				}
+			]
+		},
+		{
+			"name": "Tag",
+			"description": "One tag, with role=\"listitem\". During an edit, a text field takes the place of its content.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": true,
+					"default": null,
+					"description": "The text of the tag, and a `TagsInput.TagRemove`."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "editClass",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The class of the text field that takes the place of the content during an edit."
+				},
+				{
+					"name": "element",
+					"type": "HTMLSpanElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				},
+				{
+					"name": "data-duplicate",
+					"description": "Present when the field did not accept a second tag with the same text, until the text changes."
+				},
+				{
+					"name": "data-editing",
+					"description": "Present when the tag shows its edit field."
+				},
+				{
+					"name": "data-entering",
+					"description": "Present while the tag comes in. It is not there in the first render."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the tag goes out. The tag stays on the page until its motion ends."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present when the arrow keys are on the tag and the user works with the keyboard."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present when the arrow keys are on the tag."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the user cannot change the tags."
+				},
+				{
+					"name": "data-tags-input-edit",
+					"description": "Identifies the text field of an edit."
+				},
+				{
+					"name": "data-tags-input-tag",
+					"description": "Identifies a tag."
+				}
+			]
+		},
+		{
+			"name": "TagRemove",
+			"description": "The button that removes its tag. It is not in the page while the user cannot change the tags.",
+			"props": [
+				{
+					"name": "aria-label",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The accessible name of the button. The default is `Remove` and the text of the tag."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. The default is an X icon."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": ""
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-tags-input-tag-remove",
+					"description": "Identifies the button that removes a tag."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		},
+		{
+			"name": "Input",
+			"description": "The text field for a new tag. It can also give its props to a different field, such as a ComboBox.Input.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[{ props: TagsInputFieldProps }]>",
+					"required": false,
+					"default": null,
+					"description": "A different text field, for example a `ComboBox.Input` for suggestions. Put `props` on it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLInputElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the text field."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				},
+				{
+					"name": "data-empty",
+					"description": "Present when the text field has no text."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present when the text field shows the focus of the keyboard."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present when the focus is in the text field and the arrow keys are not on a tag."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value is invalid, or when the field did not accept the text."
+				},
+				{
+					"name": "data-readonly",
+					"description": "Present when the user cannot change the tags."
+				},
+				{
+					"name": "data-required",
+					"description": "Present when the form must have a tag."
+				}
+			]
+		},
+		{
+			"name": "Clear",
+			"description": "The button that removes all of the tags and the typed text.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button. If you give none, the component shows an \"x\" icon."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-tags-input-clear",
+					"description": "Identifies the clear button."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		}
+	]
+}

@@ -24,6 +24,7 @@
 	import { Select } from '../select/index.js';
 	import { Slider } from '../slider/index.js';
 	import { Switch } from '../switch/index.js';
+	import { TagsInput } from '../tags-input/index.js';
 	import TextArea from '../textarea/index.js';
 	import { TimePicker } from '../timepicker/index.js';
 	import { TransferList } from '../transfer-list/index.js';
@@ -107,6 +108,14 @@
 {#snippet cells()}{#each { length: 4 } as _, index (index)}<PinInput.Cell />{/each}{/snippet}
 {#snippet stars()}
 	{#each { length: 3 } as _, index (index)}<Rating.Item style={box} />{/each}
+{/snippet}
+{#snippet tags()}
+	<TagsInput.Control>
+		<TagsInput.Tags>
+			{#snippet children({ item })}<TagsInput.Tag>{item.label}</TagsInput.Tag>{/snippet}
+		</TagsInput.Tags>
+		<TagsInput.Input aria-label="Tags" />
+	</TagsInput.Control>
 {/snippet}
 {#snippet hex()}<ColorPicker.HexField />{/snippet}
 {#snippet lists()}
@@ -259,6 +268,9 @@
 				{#if bound}<Mention.Input name="value" aria-label="Text" bind:value {disabled} />
 				{:else}<Mention.Input name="value" aria-label="Text" {...uncontrolled} />{/if}
 			</Mention.Root>
+		{:else if control === 'TagsInput'}
+			{#if bound}<TagsInput.Root name="value" bind:value {disabled} children={tags} />
+			{:else}<TagsInput.Root name="value" {...uncontrolled} children={tags} />{/if}
 		{/if}
 	</div>
 {/snippet}

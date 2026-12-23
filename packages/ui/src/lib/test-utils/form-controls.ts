@@ -22,5 +22,6 @@ export const CONTROLS = [
 	'DateRangePicker',
 	'TimePicker',
 	'TransferList',
-	'Mention'
+	'Mention',
+	'TagsInput'
 ] as const;

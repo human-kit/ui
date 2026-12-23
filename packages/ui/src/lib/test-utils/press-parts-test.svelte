@@ -22,6 +22,7 @@
 		Select,
 		Sortable,
 		Switch,
+		TagsInput,
 		Table,
 		Tabs,
 		TimePicker,
@@ -155,6 +156,20 @@
 			<ComboBox.Input aria-label="Country" />
 			<ComboBox.Trigger data-testid="combobox">Show options</ComboBox.Trigger>
 		</ComboBox.Root>
+		<TagsInput.Root defaultValue={['one', 'two']} aria-label="Labels">
+			<TagsInput.Control>
+				<TagsInput.Tags>
+					{#snippet children({ item })}
+						<TagsInput.Tag>
+							{item.label}
+							<TagsInput.TagRemove data-testid="tag-remove-{item.label}" />
+						</TagsInput.Tag>
+					{/snippet}
+				</TagsInput.Tags>
+				<TagsInput.Input />
+			</TagsInput.Control>
+			<TagsInput.Clear data-testid="tags-clear" />
+		</TagsInput.Root>
 		<TimePicker.Root>
 			<TimePicker.Trigger data-testid="time-trigger">Choose a time</TimePicker.Trigger>
 		</TimePicker.Root>
