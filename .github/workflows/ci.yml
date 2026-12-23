@@ -141,7 +141,10 @@ jobs:
   # old library against the new code, on the same DOM) run in WebKit and in Firefox too, as do the
   # tests of the margins of a chart, which come from the size of its labels, and the date pickers:
   # the focus ring of a day follows the input modality, and Firefox and WebKit do not match
-  # `:focus-visible` as Chromium does. The other tests run in Chromium only, in the job above.
+  # `:focus-visible` as Chromium does. The clock and the time picker run here too, because each
+  # engine writes the day period and lays out a wheel in its own way, and so do the contracts of
+  # `test-utils`, which cover the keyboard of many parts. The other tests run in Chromium only, in
+  # the job above.
   positioning:
     name: Positioning (${{ matrix.browser }})
     # Pinned for the same reason as the Test job.
@@ -172,6 +175,11 @@ jobs:
 
       - name: Run the focus tests of the calendar and the date pickers
         run: cd packages/ui && pnpm exec vitest run src/lib/calendar src/lib/datepicker src/lib/daterangepicker src/lib/primitives/input-modality.test.ts
+        env:
+          TEST_BROWSER: ${{ matrix.browser }}
+
+      - name: Run the tests of the clock and the time picker, and the contracts
+        run: cd packages/ui && pnpm exec vitest run src/lib/clock src/lib/timepicker src/lib/test-utils
         env:
           TEST_BROWSER: ${{ matrix.browser }}
 
