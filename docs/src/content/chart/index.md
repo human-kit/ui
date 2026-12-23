@@ -135,7 +135,7 @@ Give `aria-describedby` with the id of an element that describes the chart, for 
 
 ## Rendering on the server
 
-The root makes the SVG on the server with `width`, or with a width of 640 pixels. Without `width`, the SVG fills its container and the browser scales the chart until the first measure. Thus the chart does not make a narrow page wider. After the mount, the root measures the container and draws the chart at the real width. The height does not change.
+The root makes the SVG on the server with `width`, or with a width of 640 pixels. Without `width`, the SVG fills its container until the first measure. Thus the chart does not make a narrow page wider. After the mount, the root measures the container and draws the chart at the real width. The height does not change.
 
 - The scales on the server come from the `data` and the channels of the root. A chart with only root data has the correct scales in all orders of the parts.
 - A mark with its own data or channels, and a stacked mark, add values when they start. On the server, the parts before them do not see these values. Give the `domain`, or put the mark before the guides.
@@ -146,7 +146,9 @@ The root makes the SVG on the server with `width`, or with a width of 640 pixels
 
 The root measures its container in the browser, and the axes measure their labels. Thus a chart from a server can move at the start. The page around it does not move, because the height of the chart stays the same.
 
-- The width is the larger part, mostly on a phone. If you know the width of the container, give `width`. This is usual for a card of a fixed size or a small chart in a table.
+- The width is the larger part. If you know the width of the container, give `width`. This is usual for a card of a fixed size or a small chart in a table.
+- If you do not know the width, the chart of the server is stretched to its container. The plot is then near its final place, and only the texts and the dots look narrow or wide until the first measure.
+- A circle must stay round. Thus the server keeps the proportions of a chart with a round mark, for example `Chart.Arc`, and this chart moves more. For round shapes of your own, give `preserveAspectRatio="xMidYMid"` to `Chart.Plot`.
 - The labels are the smaller part. The guess of the server is near the final space for a font size of 12 pixels. For another size, give the `margin` of the sides that have an axis.
 - With `width` and `margin`, the chart has its final place in the first paint.
 
