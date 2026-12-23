@@ -2,6 +2,7 @@
 	import { readable } from 'svelte/store';
 	import { COLOR_PICKER_HEX, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { useColorPickerContext } from '../root/context.js';
 	import { toHexText } from '../root/color.js';
 	import type { ColorPickerHexFieldProps } from '../types.js';
@@ -81,6 +82,7 @@
 <input
 	{...restProps}
 	bind:this={inputRef}
+	use:onFormReset={() => (draft = null)}
 	type="text"
 	value={shown}
 	disabled={ctx.isDisabled}
