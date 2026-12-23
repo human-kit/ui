@@ -409,6 +409,10 @@
 					"description": "Present when a finger tapped the event or held it. A finger then pulls the edges at once."
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a finger, a mouse or a pen presses the event."
+				},
+				{
 					"name": "data-invalid",
 					"description": "Present when the place of the drag is bad."
 				},
