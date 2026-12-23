@@ -8,7 +8,7 @@
 
 	type StepperPreviousProps = Omit<
 		ComponentProps<typeof ButtonRoot>,
-		'children' | 'class' | 'type' | 'pending' | 'pressed'
+		'children' | 'class' | 'type' | 'pending' | 'pressed' | 'focusableWhenDisabled'
 	> & {
 		/** The content. The default is `Back`, in the language of `LocaleProvider`, or in English without it. */
 		children?: Snippet;

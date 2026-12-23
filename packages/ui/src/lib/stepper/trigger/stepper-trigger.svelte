@@ -8,7 +8,14 @@
 
 	type StepperTriggerProps = Omit<
 		ComponentProps<typeof ButtonRoot>,
-		'children' | 'class' | 'type' | 'id' | 'disabled' | 'pending' | 'pressed'
+		| 'children'
+		| 'class'
+		| 'type'
+		| 'id'
+		| 'disabled'
+		| 'pending'
+		| 'pressed'
+		| 'focusableWhenDisabled'
 	> & {
 		/** The indicator, the title and the description of the step. */
 		children?: Snippet;

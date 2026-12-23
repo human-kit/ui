@@ -8,7 +8,7 @@
 
 	type StepperNextProps = Omit<
 		ComponentProps<typeof ButtonRoot>,
-		'children' | 'class' | 'type' | 'pending' | 'pressed'
+		'children' | 'class' | 'type' | 'pending' | 'pressed' | 'focusableWhenDisabled'
 	> & {
 		/**
 		 * The content. The default is `Next`, or `Finish` in the last step, in the language of
