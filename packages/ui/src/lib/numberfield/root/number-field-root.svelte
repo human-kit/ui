@@ -626,7 +626,22 @@
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
 	// a call in an attribute with a derived of its own, one more per instance.
-	const render = browser ? rootClient : rootServer;
+	// svelte-ignore state_referenced_locally
+	const render = browser ? rootClient : name ? rootServer : rootServerWithoutName;
+
+	function serverAttributes() {
+		return {
+			...restProps,
+			id: rootId,
+			'data-number-field-root': 'true',
+			'data-disabled': (view & DISABLED) !== 0 || undefined,
+			'data-readonly': (view & READONLY) !== 0 || undefined,
+			'data-required': (view & REQUIRED) !== 0 || undefined,
+			'data-invalid': (view & INVALID) !== 0 || undefined,
+			'data-focus-within': (view & FOCUS_WITHIN) !== 0 || undefined,
+			'data-scrubbing': (view & SCRUBBING) !== 0 || undefined
+		};
+	}
 </script>
 
 {#snippet rootClient()}
@@ -644,20 +659,11 @@
 	</div>
 {/snippet}
 
+<!-- Two snippets and not a block around the input, which would leave its markers after the
+     children, where the client finds nothing. Without a `name` there is no input: one that the
+     client takes away moves the children of a root with a rule for its last child. -->
 {#snippet rootServer()}
-	<div
-		{...restProps}
-		id={rootId}
-		data-number-field-root="true"
-		data-disabled={(view & DISABLED) !== 0 || undefined}
-		data-readonly={(view & READONLY) !== 0 || undefined}
-		data-required={(view & REQUIRED) !== 0 || undefined}
-		data-invalid={(view & INVALID) !== 0 || undefined}
-		data-focus-within={(view & FOCUS_WITHIN) !== 0 || undefined}
-		data-scrubbing={(view & SCRUBBING) !== 0 || undefined}
-	>
-		<!-- Without a block, which would leave its markers after the children: the client drops
-		     the input when there is no `name`. -->
+	<div {...serverAttributes()}>
 		{@render children?.()}<input
 			type="hidden"
 			name={name ?? field?.name}
@@ -665,6 +671,12 @@
 			disabled={numberFieldContext.isDisabled || undefined}
 			data-number-field-hidden-input="true"
 		/>
+	</div>
+{/snippet}
+
+{#snippet rootServerWithoutName()}
+	<div {...serverAttributes()}>
+		{@render children?.()}
 	</div>
 {/snippet}
 

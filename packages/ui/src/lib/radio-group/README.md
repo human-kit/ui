@@ -32,8 +32,8 @@ state, and it controls the roving focus the pattern asks for.
 - Use `bind:value` to hand the group your state, or plain `value` + `onChange` to own it yourself.
   There is no flag to declare which: supplying `value` makes it the source of truth either way, and
   `onChange` always reports.
-- A parent that holds `value` and refuses a change — it sends no new value down — still sees the
-  group move. The group then goes back to the value of the parent at the next render.
+- Without a binding, the group keeps the choice of the user until the parent sends a different value.
+  To refuse a change, use `bind:value` and write the old value back after `await tick()`.
 - Give the group a `name` to submit the answer as one field.
 - Every `RadioGroup.Item` must provide a unique `value`, and it must sit inside a `RadioGroup.Root`. A
   radio on its own has nothing to answer, and the component reports that rather than guessing.

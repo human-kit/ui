@@ -8,6 +8,7 @@
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 	import {
 		oppositeSide,
 		type TransferListKey,
@@ -88,7 +89,8 @@
 		() => [restProps.valueOf(), restProps],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 
 	const field = takeField();

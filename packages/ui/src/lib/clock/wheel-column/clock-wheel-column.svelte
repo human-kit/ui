@@ -77,6 +77,9 @@
 	let resizeFrameId: number | null = null;
 	let itemHeight = $state(0);
 	let spacerHeight = $state(0);
+	// Before the measurement, half of the wheel: the items of the server make up for the difference
+	// (see `ClockWheelItem`).
+	const spacerStyle = $derived(`height:${itemHeight > 0 ? `${spacerHeight}px` : '50%'}`);
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
 	let lastCenteredIndex = -1;
@@ -512,7 +515,7 @@
 	onkeydown={handleKeydown}
 	{...restProps}
 >
-	<div data-wheel-spacer="top" style={`height:${spacerHeight}px`}></div>
+	<div data-wheel-spacer="top" style={spacerStyle}></div>
 	<!--
 		Visually-hidden live region using the shared inline style so the headless library
 		does not depend on an external `sr-only` utility class (e.g. Tailwind).
@@ -534,7 +537,7 @@
 			/>
 		{/if}
 	{/each}
-	<div data-wheel-spacer="bottom" style={`height:${spacerHeight}px`}></div>
+	<div data-wheel-spacer="bottom" style={spacerStyle}></div>
 	<div
 		data-wheel-highlight
 		style={`position:absolute;top:50%;transform:translateY(-50%);height:${Math.max(itemHeight, 1)}px;width:100%;pointer-events:none`}

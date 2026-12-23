@@ -43,6 +43,7 @@
 		type SelectKey
 	} from './context.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	const generatedId = $props.id();
 
@@ -83,7 +84,8 @@
 		() => [restProps.valueOf(), restProps],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 	const keptOpen = keptProp(
 		() => [restProps.valueOf(), restProps],
