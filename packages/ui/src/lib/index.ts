@@ -28,6 +28,7 @@ export { Progress } from './progress/index.js';
 export { RadioGroup } from './radio-group/index.js';
 export { Rating } from './rating/index.js';
 export { Reasoning } from './reasoning/index.js';
+export { Scheduler } from './scheduler/index.js';
 export { SearchField } from './search-field/index.js';
 export { Select } from './select/index.js';
 export { Shimmer } from './shimmer/index.js';
@@ -103,6 +104,7 @@ export * from './toggle-group/index.js';
 export * from './sortable/index.js';
 export * from './kanban/index.js';
 export * from './mention/index.js';
+export * from './scheduler/index.js';
 export * from './transfer-list/index.js';
 export * from './tree/index.js';
 
