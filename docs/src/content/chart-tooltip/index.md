@@ -40,7 +40,8 @@ The tooltip is HTML, thus it goes in `Chart.Root` and not in `Chart.Plot`. It ma
 - On a touch screen, a tap opens the tooltip on the nearest point. The tooltip stays when the finger lifts. A tap out of the plot closes it, and a finger that scrolls the page also closes it.
 - Near an edge of the figure, the tooltip moves away from the point. It stays in the width of the figure, thus it does not make the page wider on a narrow screen.
 - The keyboard focus opens the tooltip on the focused point. A focus from a pointer press does not open it.
-- `Escape` closes the tooltip. A move to another point opens it again.
+- `Escape` closes the tooltip, also when the focus is not in the chart. In a dialog, the first `Escape` closes the tooltip and the next one closes the dialog.
+- After `Escape`, the tooltip stays closed while the pointer is at the same point. It opens at another point, or when the pointer leaves the point and comes back.
 
 `offset` is the distance between the point and the tooltip, in pixels. The tooltip is above the point, and its middle is at the x position of the point.
 
