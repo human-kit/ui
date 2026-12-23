@@ -2,6 +2,7 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import SchedulerTest from '../root/scheduler-test.svelte';
+import { scrollScript } from './pre-paint.js';
 
 const show = (props: Record<string, unknown> = {}) =>
 	render(SchedulerTest, { props: { firstDayOfWeek: 'mon', ...props } } as never);
@@ -164,6 +165,58 @@ describe('Scheduler.TimeGrid', () => {
 		show({ grid: { nowLabel: true } });
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		expect(all('[data-scheduler-now-label]')).toHaveLength(0);
+	});
+});
+
+describe('Scheduler.TimeGrid: the script of the server HTML', () => {
+	// The script of the server runs while the page parses. Here it runs on a grid that the
+	// component made, and it must put the grid where the component puts it.
+	it('scrolls to the time and the date, as the component does', async () => {
+		show({
+			date: '2026-03-11',
+			view: 'week',
+			grid: {
+				style: 'height:400px;width:420px;--scheduler-column-width:200px',
+				scrollTime: '10:00'
+			}
+		});
+		const grid = get('time-grid');
+		await expect.poll(() => grid.scrollTop).toBeGreaterThan(0);
+		await expect.poll(() => grid.scrollLeft).toBeGreaterThan(0);
+		const [top, left] = [grid.scrollTop, grid.scrollLeft];
+		grid.scrollTop = 0;
+		grid.scrollLeft = 0;
+		const script = document.createElement('script');
+		script.textContent = scrollScript(600, 0, 1440, '2026-03-11').replace(
+			/^<script>|<\/script>$/g,
+			''
+		);
+		grid.after(script);
+		expect(grid.scrollTop).toBe(top);
+		expect(grid.scrollLeft).toBe(left);
+		script.remove();
+	});
+
+	it('leaves a grid without a body as it is', () => {
+		const grid = document.body.appendChild(document.createElement('div'));
+		const script = document.createElement('script');
+		script.textContent = scrollScript(600, 0, 1440, '2026-03-11').replace(
+			/^<script>|<\/script>$/g,
+			''
+		);
+		grid.after(script);
+		expect(grid.scrollTop).toBe(0);
+		script.remove();
+		grid.remove();
+	});
+
+	it('is gone when the component has mounted', async () => {
+		show({});
+		const ours = () =>
+			[...document.querySelectorAll('script')].filter((node) =>
+				node.textContent?.includes('currentScript')
+			);
+		await expect.poll(ours).toHaveLength(0);
 	});
 });
 
