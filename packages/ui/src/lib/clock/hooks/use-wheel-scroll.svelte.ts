@@ -1,3 +1,5 @@
+import { followPress } from '../../primitives/press.js';
+
 export type WheelScrollBehavior = 'smooth' | 'instant';
 
 export type WheelScrollApi = {
@@ -388,6 +390,8 @@ export function useWheelScroll(
 		if (!('pointerType' in event) && event.button !== 0) {
 			return;
 		}
+		// A finger that rests on the wheel holds it: a long press must not select its numbers.
+		if ('pointerType' in event) followPress(event, () => {});
 		isPointerInteracting = true;
 		hasPendingPointerReleaseSnap = false;
 		velocitySamples.length = 0;

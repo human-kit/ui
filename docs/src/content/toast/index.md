@@ -5,6 +5,8 @@ description: A short message about an event, for a time, in a landmark the keybo
 
 <script>
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
+	import DemoApp from './demos/toaster.svelte';
+	import toasterSource from './demos/toaster.svelte?highlight';
 	import Hero from './demos/hero.svelte';
 	import heroSource from './demos/hero.svelte?highlight';
 	import PromiseDemo from './demos/promise.svelte';
@@ -13,8 +15,11 @@ description: A short message about an event, for a time, in a landmark the keybo
 	import actionSource from './demos/action.svelte?highlight';
 	import Anchored from './demos/anchored.svelte';
 	import anchoredSource from './demos/anchored.svelte?highlight';
+	import Stack from './demos/stack.svelte';
 	import api from './api.json';
 </script>
+
+<DemoApp>
 
 # Toast
 
@@ -24,7 +29,7 @@ description: A short message about an event, for a time, in a landmark the keybo
 
 ## Anatomy
 
-`Toast.Provider` holds the list of toasts and the timers. Put one around the app. `Toast.Viewport` is the region where the toasts land. Put one in the provider, and give it a snippet that renders a `Toast.Root` for each item.
+`Toast.Provider` holds the list of toasts and the timers. Put one around the app. With two of them, each has a viewport, and their toasts lie on each other in the same corner. `Toast.Viewport` is the region where the toasts land. Put one in the provider, and give it a snippet that renders a `Toast.Root` for each item.
 
 `Toast.Content` holds `Toast.Title` and `Toast.Description`. `Toast.Action` and `Toast.Close` are the buttons, outside the content. `Toast.Positioner` is optional: it puts a toast with an `anchor` against that element.
 
@@ -91,7 +96,11 @@ The timers stop while the pointer rests on the viewport, and while the keyboard 
 
 The viewport shows the newest toasts up to `limit`: 3 by default. The older ones wait behind, hidden and inert, with their timers stopped, and they come forward as the newer ones close.
 
-Each toast gets `--toast-index`, `--toast-offset-y` and `--toast-height`, and the viewport gets `--toast-frontmost-height`. `data-front` marks the one toast in front. A toast on its way out drops it, and it keeps the place it had. `data-expanded` is on the viewport and on each toast while the pointer rests on the viewport, or while the focus is in it. A tap on a toast holds it on until a touch outside the viewport. The viewport of the first demo stacks the toasts in the corner with them, and spreads them out on `data-expanded`. Its source is in `viewport.svelte`, under the demo.
+Each toast gets `--toast-index`, `--toast-offset-y` and `--toast-height`, and the viewport gets `--toast-frontmost-height`. `data-front` marks the one toast in front. A toast on its way out drops it, and it keeps the place it had. `data-expanded` is on the viewport and on each toast while the pointer rests on the viewport, or while the focus is in it. A tap on a toast holds it on until a touch outside the viewport. The demo stacks the toasts in the corner with them, and spreads them out on `data-expanded`.
+
+All the demos of this page use one `Toaster`. The code of this demo is that component: it has the provider, the viewport and the styles.
+
+<Demo source={toasterSource}><Stack /></Demo>
 
 ```css
 .toast {
@@ -130,16 +139,16 @@ Move the enter with `translate`, and leave `transform` to the place in the stack
 ```css
 .toast {
 	transform: translateY(calc(var(--toast-index) * -12px));
-	transition: transform 0.4s;
+	transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .toast[data-entering] {
-	animation: toast-in 0.4s ease-out;
+	animation: toast-in 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .toast[data-exiting] {
 	opacity: 0;
-	transition: opacity 0.3s;
+	transition: opacity 0.15s;
 }
 
 @keyframes toast-in {
@@ -181,3 +190,5 @@ Give `anchor` to `add`, with an optional `placement` and `offset`, for a toast t
 ## API reference
 
 <ApiReference api={api} />
+
+</DemoApp>

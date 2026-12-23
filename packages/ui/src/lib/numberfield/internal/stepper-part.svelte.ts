@@ -5,6 +5,7 @@ import {
 	shouldShowFocusVisible,
 	trackInteractionModality
 } from '../../primitives/input-modality.js';
+import { followPress } from '../../primitives/press.js';
 import type { NumberFieldContext } from '../root/context.js';
 
 // The attributes that a stepper renders itself: a prop of the same name does not replace them.
@@ -121,15 +122,14 @@ export class StepperPart extends ElementPart {
 		this.#set(PRESSED, false);
 		this.#holdTarget?.removeEventListener('pointerleave', this.#stopRepeat);
 		this.#holdTarget = null;
-		removeEventListener('pointerup', this.#stopRepeat);
-		removeEventListener('pointercancel', this.#cancel);
 	};
 
-	// A cancelled pointer (a scroll that takes over a touch) gets no `click` after it.
-	#cancel = () => {
+	#endPress = (event: PointerEvent) => {
+		this.#stopRepeat();
+		if (event.type !== 'pointercancel') return;
+		// A cancelled pointer (a scroll that takes over a touch) gets no `click` after it.
 		this.#steppedOnPointerDown = false;
 		this.#touchPress = false;
-		this.#stopRepeat();
 	};
 
 	#step(event: Event, focusInput = true): boolean {
@@ -146,14 +146,13 @@ export class StepperPart extends ElementPart {
 		return true;
 	}
 
-	#startRepeat(event: Event) {
+	#startRepeat(event: PointerEvent) {
 		this.#stopRepeat();
 		this.#set(PRESSED, true);
-		// The button disables itself at the bound, which can suppress its own pointerup; listen on
-		// window so the hold always ends with the press.
-		addEventListener('pointerup', this.#stopRepeat);
-		addEventListener('pointercancel', this.#cancel);
-		// A pointer that leaves the button ends the hold too. Listened for the hold only, rather
+		// Heard on the window: the button disables itself at the bound, which can suppress its own
+		// `pointerup`.
+		followPress(event, this.#endPress);
+		// A mouse that leaves the button ends the hold too. Listened for the hold only, rather
 		// than on every stepper for the life of the page.
 		this.#holdTarget = event.currentTarget;
 		this.#holdTarget?.addEventListener('pointerleave', this.#stopRepeat);
@@ -198,12 +197,12 @@ export class StepperPart extends ElementPart {
 					// (a `pointercancel`) never gets, or at the end of a hold.
 					this.#touchPress = true;
 					this.#steppedOnPointerDown = false;
-					if (!this.isStepDisabled) this.#startRepeat(event);
+					if (!this.isStepDisabled) this.#startRepeat(pointer);
 					break;
 				}
 				event.preventDefault();
 				this.#steppedOnPointerDown = this.#step(event);
-				if (this.#steppedOnPointerDown) this.#startRepeat(event);
+				if (this.#steppedOnPointerDown) this.#startRepeat(pointer);
 				break;
 			case 'pointerover':
 			case 'pointerout': {

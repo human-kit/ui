@@ -17,6 +17,7 @@
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMenuContext } from '../root/context.js';
 	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
@@ -376,6 +377,7 @@
 		{
 			onOpen: () => {
 				if (layerId === null) {
+					holdHover();
 					layerId = pushMenuLayer();
 					zIndex = getFloatingLayerZIndex();
 				}

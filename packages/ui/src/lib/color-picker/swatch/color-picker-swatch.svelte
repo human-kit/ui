@@ -7,6 +7,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { followPress, pressable } from '../../primitives/press.js';
 	import type { ColorPickerSwatchProps } from '../types.js';
 
 	/**
@@ -114,6 +115,11 @@
 		focusVisible = false;
 	}
 
+	// Outside a list the swatch only shows a color.
+	const press = (node: HTMLElement) => {
+		if (list) pressable(node, followPress);
+	};
+
 	const inlineStyle = $derived(
 		`--color-picker-swatch-color: ${cssColor};${style ? ` ${style}` : ''}`
 	);
@@ -125,6 +131,7 @@ decides. Outside a list it takes no tabindex at all. -->
 <div
 	{...restProps}
 	bind:this={swatchRef}
+	use:press
 	role={list ? 'option' : undefined}
 	tabindex={list ? tabIndex : undefined}
 	aria-selected={list ? selected : undefined}

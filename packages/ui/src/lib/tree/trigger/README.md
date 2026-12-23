@@ -15,7 +15,7 @@ Description: Optional toggle button that wires expansion state to the owning `Tr
 
 - Use `Tree.Trigger` directly inside `Tree.Item`.
 - Clicking the trigger toggles expansion without invoking the item's selection press.
-- `Tree.Trigger` renders `Button.Root` internally, manages `tabindex="-1"` automatically, and only renders when the owning item has children.
+- `Tree.Trigger` renders `Button.Root` internally, manages `tabindex="-1"` automatically, and only renders when the owning item has children. Give an item without children an empty element of the same width, to keep the checkboxes and labels in line.
 - `Tree.Trigger` is headless and styling-agnostic.
 
 ```svelte
