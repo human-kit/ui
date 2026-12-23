@@ -6,7 +6,7 @@ import type {
 	SortableKey,
 	SortableRootContext
 } from '../sortable/root/context.js';
-import type { SortableItemRenderState } from '../sortable/types.js';
+import type { SortableDropAnimation, SortableItemRenderState } from '../sortable/types.js';
 import type {
 	KanbanColumnData,
 	KanbanDragEndDetails,
@@ -52,6 +52,8 @@ export type KanbanRootProps<C = unknown> = {
 	autoScroll?: boolean;
 	/** Vibrates the device for a short time when a finger picks up a card. The default is off. */
 	haptics?: boolean;
+	/** Slides the cards and the columns to their new places after a drop. The default is off. */
+	dropAnimation?: SortableDropAnimation;
 	/** The text that tells a screen reader how to move a card with the keyboard. */
 	instructions?: string;
 	/** Makes the text of an announcement, as on `Sortable.Root`. */

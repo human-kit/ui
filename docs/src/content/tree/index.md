@@ -63,6 +63,7 @@ With `selectionMode="multiple"`, `Tree.Checkbox` and `Tree.CheckboxIndicator` gi
 - Use `Tree.Item` for each node, and put the nodes below it in `Tree.Children`. Do this for a node with children and for a node without children.
 - Use `Tree.Trigger` as the control that expands a node. Use `Tree.Checkbox` and `Tree.CheckboxIndicator` as the controls that select a node.
 - `Tree.Item` is the true `treeitem` element. It shows the focus state, the hover state, the selection state, and the pressed state.
+- A key press ends the hover of the row under the pointer, and `data-hovered` goes away. The next move or press of the pointer starts it again. A pointer at rest gets no hover when a list opens under it, or when the keyboard scrolls the list.
 - While a node is closed, the nodes below it are not in the DOM. Their structure stays in the internal collection.
 
 ## Accessibility

@@ -148,6 +148,9 @@ export type MenuContext = {
 		y: number,
 		pointerType?: string
 	) => void;
+	/** Takes the highlight off an item when a finger leaves it. A finger has no hover: the
+	 *  highlight that its press gave must not stay once the finger is gone. */
+	clearHighlightFromPointer: (id: string | number) => void;
 	/** Cancels a pending deferred highlight (pointer reached the submenu). */
 	cancelPendingHighlight: () => void;
 };

@@ -163,7 +163,7 @@ Put `Kanban.MoveTargets` in a card for a menu with the moves of the card. The mo
 - During a drag, a column or a card carries `--sortable-shift`, and the dragged one carries `--sortable-drag-x` and `--sortable-drag-y`.
 - A card list that takes a card carries `--sortable-list-shift`. Add it to its padding to make room for the card.
 
-`onDragEnd` and `onMove` come before the page changes. The demo on this page reads the rects of the cards and of the columns there. After `tick()`, it slides them to their new place. It does nothing when `prefers-reduced-motion: reduce` matches. Give the transitions `motion-reduce:transition-none` for the same reason.
+Give `dropAnimation` to the root. It slides the cards and the columns to their new place after a drop, a cancel or a menu move. It is off by default, it takes `true` or `{ duration, easing }`, and it does nothing when `prefers-reduced-motion: reduce` matches. The demo on this page uses it. Give the transitions `motion-reduce:transition-none` for the same reason.
 
 ## Keyboard
 
