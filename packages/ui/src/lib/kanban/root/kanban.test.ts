@@ -523,4 +523,33 @@ describe('Kanban dropAnimation', () => {
 		await tick();
 		expect(sliding().length).toBeGreaterThan(0);
 	});
+
+	// A card inside a column that moves has the same difference as its column: it must not
+	// slide that distance twice.
+	it.each([false, true])(
+		'starts each card where it was before a column drop (overlay: %s)',
+		async (withOverlay) => {
+			render(KanbanTest, { dropAnimation: { duration: 4000 }, withOverlay });
+			const header = byTestId('header-todo');
+			const point = rightOf(byTestId('column-done'));
+			await startDrag(header, point);
+			const cards = ['a', 'b', 'c', 'd', 'e'];
+			const before = Object.fromEntries(
+				cards.map((id) => [id, byTestId(`card-${id}`).getBoundingClientRect()])
+			);
+			firePointer(header, 'pointerup', point);
+			await tick();
+			await tick();
+			expect(columnOrder()).not.toEqual(['todo', 'doing', 'done']);
+			// The cards of the dragged column go with their overlay, or with the column.
+			for (const id of cards.filter((card) => !(withOverlay && ['a', 'b', 'c'].includes(card)))) {
+				const now = byTestId(`card-${id}`).getBoundingClientRect();
+				expect(now.left, id).toBeCloseTo(before[id].left, 0);
+				expect(now.top, id).toBeCloseTo(before[id].top, 0);
+			}
+			// A card that moves with its column has no slide of its own.
+			const own = byTestId('card-d').getAnimations().length;
+			expect(own).toBeLessThanOrEqual(1);
+		}
+	);
 });

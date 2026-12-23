@@ -441,22 +441,40 @@
 	}
 
 	/** Slides the items from the places that `before` has to the places where they are now. */
-	async function playMotions(before: Map<SortableKey, Shown> | null) {
+	async function playMotions(
+		before: Map<SortableKey, Shown> | null,
+		placeholder: HTMLElement | null = null
+	) {
 		if (!before) return;
 		await tick();
 		const options = typeof dropAnimation === 'object' ? dropAnimation : {};
 		const now = readShown();
 		if (!now) return;
 		let count = 0;
+		const moves: Array<{ element: HTMLElement; dx: number; dy: number }> = [];
 		for (const [itemId, to] of now) {
 			const from = before.get(itemId);
 			if (!from) continue;
+			// The items inside the placeholder of an overlay go with it: they stay inside their column.
+			if (placeholder?.contains(to.element) && to.element !== placeholder) continue;
 			const dx = from.rect.left - to.rect.left;
 			const dy = from.rect.top - to.rect.top;
-			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-			if (++count > MAX_MOTIONS) break;
-			const motion = to.element.animate(
-				[{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+			if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) moves.push({ element: to.element, dx, dy });
+		}
+		// An item inside another item, as a card in a column, moves with its ancestor: it slides only
+		// the difference.
+		const byElement = new Map(moves.map((move) => [move.element, move]));
+		for (const { element, dx, dy } of moves) {
+			if (count >= MAX_MOTIONS) break;
+			let parent = element.parentElement;
+			while (parent && !byElement.has(parent)) parent = parent.parentElement;
+			const outer = parent && byElement.get(parent);
+			const x = dx - (outer?.dx ?? 0);
+			const y = dy - (outer?.dy ?? 0);
+			if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
+			count++;
+			const motion = element.animate(
+				[{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }],
 				{
 					duration: options.duration ?? 200,
 					easing: options.easing ?? 'cubic-bezier(0.23, 1, 0.32, 1)'
@@ -517,7 +535,7 @@
 		// A keyboard drag keeps the focus on the item. A pointer drag gives the item the focus
 		// without a ring, thus the keyboard goes on from the item.
 		if (to || wasPointer) requestFocus(current.itemId, wasPointer ? 'pointer' : 'keyboard');
-		void playMotions(before);
+		void playMotions(before, shown !== node ? (node ?? null) : null);
 	}
 
 	function begin(located: Located, reason: SortableMoveReason, event?: Event) {
@@ -797,6 +815,8 @@
 		sourceStart: SortableRect | null;
 		/** The item in the layout at the pick-up, for the distance of a scroll. */
 		layoutStart: SortableRect | null;
+		/** How far the slide of a drop had the item from its place when this drag took it. */
+		lift: SortablePoint;
 		/** The containers around the lists that can scroll, found at the first frame. */
 		scrollers: Element[] | null;
 	};
@@ -842,6 +862,7 @@
 			dirty: false,
 			sourceStart: null,
 			layoutStart: null,
+			lift: { x: 0, y: 0 },
 			scrollers: null
 		};
 
@@ -922,11 +943,17 @@
 		pointerDrag = true;
 		// A short vibration tells a finger that the item is picked up. Not all browsers have it.
 		if (haptics && current.pointerType === 'touch') navigator.vibrate?.(10);
+		// Read before `begin` stops the slide of a drop: the item stays under the pointer.
+		const shown = current.itemElement?.getBoundingClientRect() ?? null;
+		const sliding = current.itemElement?.getAnimations?.().some((motion) => motions.has(motion));
 		begin(located, 'pointer', event);
 		current.layoutStart = itemRect;
 		// The overlay starts where the user sees the item, also while an animation of your own
 		// still moves it.
-		current.sourceStart = current.itemElement?.getBoundingClientRect() ?? itemRect;
+		current.sourceStart = shown ?? itemRect;
+		if (sliding && shown && itemRect) {
+			current.lift = { x: shown.left - itemRect.left, y: shown.top - itemRect.top };
+		}
 		wakeScroll();
 		updatePointerTarget();
 		paintOverlaySize();
@@ -1173,8 +1200,8 @@
 			const now = itemRect ?? layoutStart;
 			setDragOffset(
 				current.itemElement,
-				dx - (now.left - layoutStart.left),
-				dy - (now.top - layoutStart.top)
+				dx - (now.left - layoutStart.left) + current.lift.x,
+				dy - (now.top - layoutStart.top) + current.lift.y
 			);
 		}
 	}

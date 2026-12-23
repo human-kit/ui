@@ -148,4 +148,58 @@ describe('Sortable dropAnimation', () => {
 			expect(node.getBoundingClientRect().top).toBeLessThan(window.innerHeight);
 		}
 	});
+
+	it('keeps the item under the pointer when a drag takes it in the middle of a slide', async () => {
+		render(SortableTest, { dropAnimation: { duration: 4000 }, follow: true });
+		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
+		await wait(60);
+		const item = byTestId('item-a');
+		expect(item.getAnimations().length).toBeGreaterThan(0);
+		const shown = item.getBoundingClientRect();
+		const start = { x: shown.left + shown.width / 2, y: shown.top + shown.height / 2 };
+		firePointer(item, 'pointerdown', start);
+		firePointer(item, 'pointermove', { x: start.x, y: start.y + 8 });
+		await tick();
+		// The slide stopped, and the item is where the finger is: the shown place plus the move.
+		expect(item.getAnimations()).toEqual([]);
+		const now = item.getBoundingClientRect();
+		expect(now.top).toBeCloseTo(shown.top + 8, 0);
+		expect(now.left).toBeCloseTo(shown.left, 0);
+		firePointer(item, 'pointerup', { x: start.x, y: start.y + 8 });
+		await tick();
+	});
+
+	it('starts each item where it showed, in a list that scrolls', async () => {
+		const many = Array.from({ length: 300 }, (_, index) => ({
+			id: `i${index}`,
+			label: `Item ${index}`
+		}));
+		render(SortableTest, {
+			first: many,
+			withSecond: false,
+			dropAnimation: { duration: 4000 },
+			scrollHeight: 160,
+			follow: true
+		});
+		const item = byTestId('item-i0');
+		const point = below(byTestId('item-i2'));
+		await startDrag(item, point);
+		const ids = ['i0', 'i1', 'i2'];
+		const dropped = Object.fromEntries(
+			ids.map((id) => [id, byTestId(`item-${id}`).getBoundingClientRect()])
+		);
+		firePointer(item, 'pointerup', point);
+		await tick();
+		await tick();
+		for (const id of ids) {
+			expect(byTestId(`item-${id}`).getBoundingClientRect().top, id).toBeCloseTo(
+				dropped[id].top,
+				0
+			);
+		}
+		const running = document.querySelectorAll<HTMLElement>('[data-sortable-item]');
+		expect(
+			Array.from(running).filter((node) => node.getAnimations().length).length
+		).toBeLessThanOrEqual(100);
+	});
 });
