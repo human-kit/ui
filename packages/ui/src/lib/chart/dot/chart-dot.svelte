@@ -28,28 +28,31 @@
 	const ctx = useChartContext('Chart.Dot');
 	const pointState = getChartPointState();
 
-	// The dots of a series in the order of x, then of y. The keyboard, the DOM and the data table
-	// all use this order, thus a user can predict the next dot.
-	const groups = $derived.by(() => {
-		const out = groupRows(
+	const rows = $derived(
+		groupRows(
 			(data ?? ctx.data) as readonly T[],
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			(y ?? ctx.y) as Channel<T, ChartValue> | undefined,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		);
+		)
+	);
+
+	// The dots of a series in the order of x, then of y. The keyboard, the DOM and the data table
+	// all use this order, thus a user can predict the next dot. The order needs the categories of
+	// the scales, thus the extent below reads the rows and not this order.
+	const groups = $derived.by(() => {
 		// The numbers of the values are read once for each dot, not once for each comparison.
 		const { toX, toY } = ctx;
-		for (const s of out) {
-			const xs = s.points.map((p) => toX(p.x));
-			const ys = s.points.map((p) => toY(p.y));
-			const order = s.points.map((_, i) => i);
+		return rows.map((s) => {
+			const { points } = s;
+			const xs = points.map((p) => toX(p.x));
+			const ys = points.map((p) => toY(p.y));
+			const order = points.map((_, i) => i);
 			order.sort((a, b) => xs[a] - xs[b] || ys[a] - ys[b]);
-			const points = s.points;
-			s.points = order.map((i) => points[i]);
-		}
-		return out;
+			return { ...s, points: order.map((i) => points[i]) };
+		});
 	});
 
 	// The position of each dot in the plot, made in one pass for each series.
@@ -70,8 +73,8 @@
 		read: () => groups as ChartSeries[],
 		extent: own
 			? () => ({
-					x: groups.flatMap((s) => s.points.map((p) => p.x)),
-					y: groups.flatMap((s) => s.points.map((p) => p.y))
+					x: rows.flatMap((s) => s.points.map((p) => p.x)),
+					y: rows.flatMap((s) => s.points.map((p) => p.y))
 				})
 			: undefined,
 		anchor(si, i) {
