@@ -26,10 +26,9 @@ function seenHeight({ visualViewport: viewport, innerHeight }: Page) {
  *   page and changes nothing, and a frame cannot see the viewport of the page.
  * - Android: the `code` comes from the scan code that the sender puts in the event. The input method
  *   API of Android leaves it out, but a keyboard can put one in its Enter, its Backspace or its
- *   digits, thus these prove nothing. Two things prove a real keyboard: a letter with a `code`,
- *   because on-screen letters come as text, and a release with a `code` after a press with none.
- *   The second one is an input method that takes the press of a real key and sends it again, with no
- *   `code` and no Shift. Then only the `keyup` keeps them. On a slow phone, that `keyup` comes
+ *   digits, thus these prove nothing. A letter with a `code` proves a real keyboard: on-screen
+ *   letters come as text. The input method can take the press of a real key and send it again, with
+ *   no `code` and no Shift. Then only the `keyup` keeps them. On a slow phone, that `keyup` comes
  *   before the press, and the Shift can be up already.
  * - iOS: each key has a `code`, but an on-screen capital has Shift with no event for that key.
  * - A laptop with a touch screen: any `code` is of its keyboard.
@@ -97,10 +96,11 @@ export function watchKeyboard(page: Page = globalThis as unknown as Page) {
 				if (ios) {
 					if (event.key === 'Shift') real = true;
 					else if (down && event.shiftKey && !shift && !isCovered()) real = false;
-				} else if (/^Key/.test(event.code) || (isLate && loose > 0) || !isHandheld()) {
+				} else if (/^Key/.test(event.code) || !isHandheld()) {
 					real = true;
-					loose = 0;
-				}
+					// In Firefox the release of a letter can come first: its press is then still to come.
+					loose = isLate && loose < 1 ? -1 : 0;
+				} else if (enter && real) loose = 0;
 				shift = event.shiftKey;
 				if (enter && down) early = [];
 				else if (enter && isLate && !composing && time - entered >= LATE)
@@ -111,7 +111,7 @@ export function watchKeyboard(page: Page = globalThis as unknown as Page) {
 			} else if (down) {
 				composing = event.isComposing;
 				if (composing) early = [];
-				if (loose === 0 || time - loosened > BURST) loose++;
+				if (loose < 1 || time - loosened > BURST) loose++;
 				loosened = time;
 				if (loose > 1) real = false;
 				if (enter) {

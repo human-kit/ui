@@ -229,10 +229,37 @@ describe('watchKeyboard', () => {
 			expect(result()).toBe('on-screen');
 		});
 
-		it('is in doubt with the first key of such a keyboard, and says on-screen', () => {
+		it('is in doubt with Enter until the first letter, and says on-screen', () => {
 			const { play } = watch(android);
 			expect(play(...ANDROID_ENTER)).toBe(true);
+			expect(play('up Enter Enter', ...ANDROID_ENTER)).toBe(true);
+			expect(play('up Enter Enter', ...ANDROID_FORWARDED_LETTER, ...ANDROID_ENTER)).toBe(false);
 			expect(play('up Enter Enter', ...ANDROID_ENTER)).toBe(false);
+		});
+
+		// Recorded with Firefox 162 on Android 16.
+		it('does not take the digits of an on-screen keyboard in Firefox as real keys', () => {
+			const digits = ['next', 'down 1 -', 'up 1 Digit1', 'down 2 -', 'up 2 Digit2'];
+			const remove = ['down Backspace Backspace', 'up Backspace Backspace'];
+			const { play } = watch(android);
+			for (let i = 0; i < 3; i++) {
+				expect(play(...digits, ...remove, 'next', 'down Enter Enter')).toBe(true);
+				play('up Enter Enter');
+			}
+		});
+
+		it('finds a real keyboard in Firefox when a release comes before its press', () => {
+			const { play } = watch(android);
+			const corrections = ['down Process -', 'up Process -', 'down Process -', 'up Process -'];
+			const o = ['next', 'down o -', 'up o -', 'up o KeyO'];
+			const k = ['next', 'up k KeyK', 'down k -', 'up k -'];
+			for (const word of [[...o, ...k], [...k, ...o], k, [...k, ...k]]) {
+				expect(play(...word, 'next', ...corrections, 'down Enter Enter')).toBe(false);
+				play('up Enter Enter');
+				expect(play(...word, 'next', ...corrections, 'up Enter Enter', 'down Enter Enter')).toBe(
+					false
+				);
+			}
 		});
 
 		it('keeps the Shift of an Enter that arrives after the user let go of both', () => {
