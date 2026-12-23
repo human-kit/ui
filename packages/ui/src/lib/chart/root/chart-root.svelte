@@ -128,12 +128,16 @@
 	/** The needs of a part in the order of the sides. */
 	const listOf = (needs: Partial<ChartMargin>) => SIDES.map((side) => needs[side] ?? 0);
 	// The sizes are a text: a measure that moves no margin, as the second measure of an axis does,
-	// must not make the scales and the marks again.
+	// must not make the scales and the marks again. The boxes of the browser have the precision of a
+	// short float: without the 0.01, a need of 10 px can read 10.00001 and take 11 px.
 	const sizes = $derived(
 		SIDES.map(
 			(side, i) =>
 				marginProp?.[side] ??
-				Math.max(MIN_MARGIN, ...[...reserved.all.values()].map((needs) => Math.ceil(needs[i])))
+				Math.max(
+					MIN_MARGIN,
+					...[...reserved.all.values()].map((needs) => Math.ceil(needs[i] - 0.01))
+				)
 		).join()
 	);
 	const margin = $derived.by((): ChartMargin => {

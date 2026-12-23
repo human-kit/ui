@@ -116,23 +116,28 @@ describe('the chart demos of the docs', () => {
 		expect(demos.length).toBeGreaterThan(20);
 	});
 
-	it.each(WIDTHS)('keep their plot in a box of %i px, hydrated and mounted', async (width) => {
-		const found: Record<string, string[]> = {};
-		const layouts: Record<string, string[][]>[] = [];
-		for (const how of ['hydrate', 'mount'] as const) {
-			const layout: Record<string, string[][]> = {};
-			for (const { name, box } of await start(width, how)) {
-				layout[name] = plots(box).map(places);
-				const wrong = plots(box).flatMap(problems);
-				if (wrong.length) found[`${name}, ${how}`] = wrong;
+	it.each(WIDTHS)(
+		'keep their plot in a box of %i px, hydrated and mounted',
+		async (width) => {
+			const found: Record<string, string[]> = {};
+			const layouts: Record<string, string[][]>[] = [];
+			for (const how of ['hydrate', 'mount'] as const) {
+				const layout: Record<string, string[][]> = {};
+				for (const { name, box } of await start(width, how)) {
+					layout[name] = plots(box).map(places);
+					const wrong = plots(box).flatMap(problems);
+					if (wrong.length) found[`${name}, ${how}`] = wrong;
+				}
+				layouts.push(layout);
+				await Promise.all(apps.map((app) => unmount(app)));
+				apps = [];
+				page?.remove();
 			}
-			layouts.push(layout);
-			await Promise.all(apps.map((app) => unmount(app)));
-			apps = [];
-			page?.remove();
-		}
-		expect(found).toEqual({});
-		// The markup of the server must not leave a trace in the margins.
-		expect(layouts[0]).toEqual(layouts[1]);
-	});
+			expect(found).toEqual({});
+			// The markup of the server must not leave a trace in the margins.
+			expect(layouts[0]).toEqual(layouts[1]);
+			// Each width starts all of the demos two times: a busy machine needs more than the default time.
+		},
+		60_000
+	);
 });

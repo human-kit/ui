@@ -60,6 +60,20 @@ describe('the space around the plot', () => {
 		expect(xRange()[1]).toBeGreaterThan(200);
 	});
 
+	it('does not round the noise of a measure up to one more pixel', async () => {
+		const { context } = await chart({ width: 600 });
+		const part = context.reserve({ right: 60 });
+		// The box of 60 px of a browser that keeps its boxes in short floats.
+		part.update({ right: 60.00003 });
+		flushSync();
+		expect(xRange()[1]).toBe(540);
+		// A real part of a pixel needs its pixel.
+		part.update({ right: 60.02 });
+		flushSync();
+		expect(xRange()[1]).toBe(539);
+		part.unregister();
+	});
+
 	it('forgets the needs of the last width when the width changes', async () => {
 		const { context, screen } = await chart({ width: 600 });
 		const part = context.reserve({ right: 60 });
