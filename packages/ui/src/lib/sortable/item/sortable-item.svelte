@@ -20,6 +20,7 @@
 	} from '../root/context.js';
 	import type { SortableItemProps, SortableItemRenderState } from '../types.js';
 	import SortableItemEnd from './sortable-item-end.svelte';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	/** What a press can be for, from the item to the smallest control in it. */
 	const PRESSED_PARTS = '[tabindex],a[href],button,input,select,textarea,label,[contenteditable]';
@@ -206,6 +207,7 @@
 	// `focusin` and `focusout` are delegated: no listener per item. An `onfocus` or `onblur`
 	// of the consumer goes to the element with the other props.
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		if (!isOwnEvent(event) || !node) return;
 		const target = node;
 		trackInteractionModality(event, target);
@@ -218,6 +220,7 @@
 	}
 
 	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		if (!isOwnEvent(event)) return;
 		stopFocusVisible?.();
 		stopFocusVisible = null;

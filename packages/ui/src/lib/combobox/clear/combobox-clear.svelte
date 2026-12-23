@@ -3,6 +3,7 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
 	import { useComboBoxContext } from '../root/context.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	type ComboBoxClearProps = HTMLButtonAttributes & {
 		class?: string;
@@ -19,10 +20,12 @@
 	const ariaLabel = $derived(ctx.selectedValue.size > 0 ? 'Clear selection' : 'Clear input');
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		event.preventDefault();
 	}
 
-	function handleClick() {
+	function handleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.onclick, event)) return;
 		if (isClearDisabled) return;
 		ctx.clearSelection();
 		ctx.inputRef?.focus();
@@ -35,10 +38,10 @@
 	aria-label={ariaLabel}
 	disabled={ctx.isDisabled || ctx.isReadOnly || !hasContent}
 	pending={ctx.isPending}
-	onmousedown={handleMouseDown}
-	onclick={handleClick}
 	class={className}
 	{...restProps}
+	onmousedown={handleMouseDown}
+	onclick={handleClick}
 >
 	{#if children}
 		{@render children()}
