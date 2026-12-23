@@ -4,7 +4,7 @@
 
 	let {
 		class: className,
-		element = $bindable(null),
+		element = $bindable(),
 		children,
 		...rest
 	}: ComposerAttachmentsProps = $props();

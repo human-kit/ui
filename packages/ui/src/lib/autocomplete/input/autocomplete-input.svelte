@@ -39,7 +39,7 @@
 		onpointerdown: onPointerDownExternal,
 		onblur: onBlurExternal,
 		onkeydown: onKeyDownExternal,
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: AutocompleteInputProps & { element?: HTMLInputElement | null } = $props();
 
@@ -70,6 +70,8 @@
 	function handleFocus() {
 		isFocused = true;
 		isFocusVisible = shouldShowFocusVisible(inputRef);
+		// The active option shows the focus in the place of the input.
+		ctx.setFocusVisible(isFocusVisible);
 	}
 
 	function handleBlur() {
@@ -92,6 +94,7 @@
 	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, inputRef);
 		isFocusVisible = isFocused ? true : shouldShowFocusVisible(inputRef);
+		ctx.setFocusVisible(isFocusVisible);
 		ctx.handleKeydown(event);
 	}
 </script>

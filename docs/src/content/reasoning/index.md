@@ -65,7 +65,7 @@ The trigger is in a `Shimmer.Root`, which is active while `streaming` is on. Thu
 Without more props, the content opens and closes only with the trigger. Two props follow the run:
 
 - `autoOpen` opens the content when `streaming` comes on.
-- `autoCollapse` closes the content `collapseDelay` milliseconds after `streaming` goes off. The default delay is 1000.
+- `autoCollapse` closes the content `collapseDelay` milliseconds after `streaming` goes off. The default delay is 1000. While the focus is in the content, the close waits until the focus leaves.
 
 When the user opens or closes the content during the run, the user wins. The content stays as the user set it, and the auto close does not come. A toggle in the delay after the run also stops the auto close. The next run gives the auto behavior back.
 
@@ -90,7 +90,7 @@ The content stays in the DOM when it is closed (`forceMount` is on by default). 
 
 The step shows `data-kind` and `data-status`. Use them for the icons and the colors. `Reasoning.StepLabel` shows the label, and it sweeps while the step runs. The children of a step get its state, with `duration` in milliseconds.
 
-A step with a detail has a `Reasoning.StepTrigger` and a `Reasoning.StepContent`. They open and close the detail of the step.
+A step with a detail has a `Reasoning.StepTrigger` and a `Reasoning.StepContent`. They open and close the detail of the step. A `Reasoning.StepTrigger` without a `Reasoning.StepContent` shows no `aria-expanded`, because it controls nothing.
 
 ## Tool calls
 

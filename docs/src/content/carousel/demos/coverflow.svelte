@@ -21,7 +21,7 @@
 	class="w-full max-w-lg"
 >
 	<Carousel.Viewport
-		class="py-6 perspective-[700px] outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
+		class="py-6 perspective-[700px] outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 	>
 		{#each slides as slide (slide.title)}
 			<!-- The slide keeps its place, and the card in it turns. -->

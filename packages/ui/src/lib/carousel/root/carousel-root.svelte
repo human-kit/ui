@@ -145,8 +145,10 @@
 		writeBindable(own, 'element', node);
 	});
 
+	// The derived stops a spread that changes and gives the same index: it would undo a move of the user.
+	const given = $derived(own.index);
 	$effect(() => {
-		const next = own.index;
+		const next = given;
 		if (next !== undefined) untrack(() => carousel.setIndex(next));
 	});
 

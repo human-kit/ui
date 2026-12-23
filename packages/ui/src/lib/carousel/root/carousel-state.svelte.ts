@@ -30,6 +30,8 @@ const TARGETS = [12, 40] as const;
 
 /** With no scroll event for this time, a native scroll is at its end. */
 const IDLE_MS = 150;
+/** A frame of a screen with 60 of them in a second. */
+const FRAME_MS = 1000 / 60;
 
 /** The highest speed that a release counts, in px/ms. */
 const MAX_VELOCITY = 8;
@@ -1204,11 +1206,14 @@ export class CarouselState implements CarouselContext {
 		const speed = this.#motion?.velocity ?? velocity;
 		this.#halt();
 		this.#snapping(false);
-		const startedAt = performance.now();
+		const calledAt = performance.now();
+		let startedAt: number | undefined;
 		const move = movement(this.#position, target, speed, free ? FREE_RATE : SNAP_RATE);
 		const motion: Motion = { target, velocity: speed, free, frame: 0 };
 		const frame = (time: number) => {
-			const next = move(Math.max(0, time - startedAt));
+			// The first frame already moves the slides, and a late one does not make them jump.
+			startedAt ??= time - Math.min(FRAME_MS, Math.max(FRAME_MS / 2, time - calledAt));
+			const next = move(time - startedAt);
 			motion.velocity = next.velocity;
 			const done = Math.abs(next.position - target) < 0.5 && Math.abs(next.velocity) < 0.05;
 			if (done) this.#motion = null;

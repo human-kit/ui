@@ -38,7 +38,7 @@
 		class: className,
 		type = 'search',
 		enterkeyhint = 'search',
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable(),
 		oninput: onInputExternal,
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,

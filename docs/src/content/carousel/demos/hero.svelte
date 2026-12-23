@@ -12,17 +12,17 @@
 
 	const button =
 		'grid size-8 pointer-coarse:size-10 place-items-center border border-neutral-200 bg-white text-neutral-800 outline-none ' +
-		'transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
-		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
+		'transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
+		'data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 ' +
 		'dark:aria-disabled:hover:bg-neutral-900 dark:data-focus-visible:outline-white';
 
 	// The button is the target. The dot in it has the size of the current one, and a scale makes it small.
 	const dot =
 		'grid size-6 place-items-center outline-none pointer-coarse:size-10 ' +
-		'before:h-1.5 before:w-5 before:scale-x-30 before:bg-neutral-300 before:transition-[scale,background-color] before:duration-200 motion-reduce:before:transition-none ' +
+		'before:h-1.5 before:w-5 before:scale-x-30 before:bg-neutral-300 before:transition-[scale,background-color] before:duration-200 data-pressed:before:duration-0 motion-reduce:before:transition-none ' +
 		'data-current:before:scale-x-100 data-current:before:bg-neutral-900 data-pressed:before:bg-neutral-500 ' +
-		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
+		'data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:before:bg-neutral-700 dark:data-current:before:bg-white dark:data-pressed:before:bg-neutral-400 dark:data-focus-visible:outline-white';
 </script>
 
@@ -33,7 +33,7 @@
 	gap={12}
 >
 	<Carousel.Viewport
-		class="rounded-xl outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
+		class="rounded-xl outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 	>
 		{#each slides as slide (slide.title)}
 			<Carousel.Item

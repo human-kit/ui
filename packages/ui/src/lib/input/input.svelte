@@ -27,10 +27,12 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { onFormReset } from '../primitives/form-reset.js';
 	import { stopRest, syncRest, type RestOwner } from '../primitives/rest-props.svelte.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type AriaInvalidValue = HTMLInputAttributes['aria-invalid'];
 
@@ -58,6 +60,8 @@
 		required?: boolean | null;
 		/** The value. You can bind it. */
 		value?: HTMLInputAttributes['value'];
+		/** The value at the start, for when you give no `value`. A form reset goes back to it. */
+		defaultValue?: HTMLInputAttributes['value'];
 		/** A bindable reference to the input element. */
 		element?: HTMLInputElement | null;
 	};
@@ -76,8 +80,9 @@
 		invalid,
 		'aria-invalid': ariaInvalidProp,
 		autofocus,
-		value = $bindable<HTMLInputElement['value']>(),
-		element = $bindable<HTMLInputElement | null>(null),
+		value: valueProp = $bindable<HTMLInputElement['value']>(),
+		defaultValue,
+		element = $bindable(),
 		oninput: onInputExternal,
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,
@@ -87,7 +92,16 @@
 		...restProps
 	}: InputProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const resolvedId = untrack(() => id) ?? generatedId;
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
 	let inputRef: HTMLInputElement | null = $state(null);
 	// Handed the element by `bindElement` rather than in an effect of its own.
@@ -124,6 +138,7 @@
 			return;
 		}
 		typed.settle(node);
+		onFormReset(node, () => (keptValue.value = initialValue));
 		// Native `autofocus` only focuses the first autofocus element inserted per document, so
 		// it silently fails for inputs that mount inside an already-open popover/dialog or remount
 		// as a view swaps. Focus the element on mount instead so it works every time it appears.
@@ -141,7 +156,7 @@
 	// The binding below compares a number input's value as a number (`bind:value` does), so it
 	// is handed one; the value itself stays the string the input writes.
 	function boundValue() {
-		const shown = typed.read(value);
+		const shown = typed.read(keptValue.value);
 		if (type !== 'number' && type !== 'range') return shown;
 		if (shown === '' || shown === null || shown === undefined) return null;
 		const numeric = Number(shown);
@@ -159,7 +174,7 @@
 		let external: unknown;
 		switch (event.type) {
 			case 'input':
-				value = input.value;
+				keptValue.value = input.value;
 				external = onInputExternal;
 				break;
 			case 'focusin':
@@ -240,7 +255,7 @@
 		{...restProps}
 		id={resolvedId}
 		{type}
-		{value}
+		value={keptValue.value}
 		{disabled}
 		{readonly}
 		{required}

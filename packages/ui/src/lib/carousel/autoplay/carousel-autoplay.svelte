@@ -4,6 +4,7 @@
 	import { dev } from '../../internal/environment.js';
 	import { CAROUSEL_PAUSE, CAROUSEL_PLAY, localize } from '../../internal/localized-strings.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { useCarouselState } from '../root/context.js';
 	import type { CarouselAutoplayProps } from '../types.js';
 
@@ -15,7 +16,7 @@
 	 */
 	let {
 		interval = 5000,
-		playing = $bindable(),
+		playing: playingProp = $bindable(),
 		defaultPlaying = true,
 		onPlayingChange,
 		pauseOnHover = true,
@@ -26,10 +27,17 @@
 		...restProps
 	}: CarouselAutoplayProps = $props();
 
+	const playing = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'playing',
+		() => playingProp,
+		(next) => (playingProp = next)
+	);
+
 	const carousel = useCarouselState('Carousel.Autoplay');
 
-	let playingInternal = $state(untrack(() => playing ?? defaultPlaying));
-	const isPlaying = $derived(playing ?? playingInternal);
+	let playingInternal = $state(untrack(() => playing.value ?? defaultPlaying));
+	const isPlaying = $derived(playing.value ?? playingInternal);
 	let hovered = $state(false);
 	let focusHeld = $state(false);
 	let hidden = $state(false);
@@ -46,7 +54,7 @@
 	function setPlaying(next: boolean) {
 		if (next === isPlaying) return;
 		playingInternal = next;
-		playing = next;
+		playing.value = next;
 		onPlayingChange?.(next);
 	}
 

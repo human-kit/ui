@@ -14,31 +14,13 @@
 		'data-focus-within',
 		'data-focus-visible'
 	]);
-
-	// The `reset` of a form does not bubble: one listener on the document, in the capture phase,
-	// serves every slider, and calls those whose inputs belong to the form.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- not state: only the listener reads it
-	const resetHandlers = new Set<(form: EventTarget | null) => void>();
-
-	function handleDocumentReset(event: Event) {
-		for (const handler of resetHandlers) handler(event.target);
-	}
-
-	function watchFormReset(handler: (form: EventTarget | null) => void) {
-		if (resetHandlers.size === 0) document.addEventListener('reset', handleDocumentReset, true);
-		resetHandlers.add(handler);
-		return () => {
-			resetHandlers.delete(handler);
-			if (resetHandlers.size === 0) {
-				document.removeEventListener('reset', handleDocumentReset, true);
-			}
-		};
-	}
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { browser, dev } from '../../internal/environment.js';
@@ -60,12 +42,13 @@
 		normalizeSliderStep,
 		snapSliderValue
 	} from './slider-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue,
 		onChange,
@@ -93,6 +76,13 @@
 		...restProps
 	}: SliderRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	// No defaults in the destructuring: a default wraps the prop in closures of its own, per
 	// instance. The defaults live where the value is read.
 	const getMin = () => minProp ?? 0;
@@ -107,7 +97,7 @@
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	let trackRef: HTMLElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	const labels = new IdRegistry();
 	let draggingIndex: number | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	// The thumb the user touched last. It draws above the others, thus two thumbs at the same
@@ -140,7 +130,7 @@
 
 	// The shape of the value is the consumer's: one thumb reports a number, and a range reports
 	// an array, also when the array has one element.
-	const initialProp = untrack(() => value);
+	const initialProp = untrack(() => keptValue.value);
 	const initialDefault = untrack(() => defaultValue);
 	const initialSource: SliderValue = initialProp ?? initialDefault ?? untrack(getMin);
 	const initialValues = toValues(initialSource) as number[];
@@ -160,10 +150,16 @@
 	// at runtime. The prop wins whenever it is supplied, and the internal state carries only the
 	// fully uncontrolled case.
 	const currentValues = $derived(
-		controlledValue || value !== undefined ? (toValues(value) ?? valuesInternal) : valuesInternal
+		controlledValue || keptValue.value !== undefined
+			? (toValues(keptValue.value) ?? valuesInternal)
+			: valuesInternal
 	);
 	const isRange = $derived(
-		Array.isArray(controlledValue || value !== undefined ? value : (defaultValue ?? initialSource))
+		Array.isArray(
+			controlledValue || keptValue.value !== undefined
+				? keptValue.value
+				: (defaultValue ?? initialSource)
+		)
 	);
 
 	function toExternal(values: number[]): SliderValue {
@@ -173,13 +169,13 @@
 	// A `bind:value` that starts undefined gets the value at setup, thus the parent reads the
 	// default without a first change.
 	if (!untrack(() => controlledValue) && initialProp === undefined) {
-		value = toExternal(initialValues.slice());
+		keptValue.value = toExternal(initialValues.slice());
 	}
 
 	function publish(nextValues: number[], details: SliderChangeDetails) {
 		if (!controlledValue) {
 			valuesInternal = nextValues;
-			value = toExternal(nextValues);
+			keptValue.value = toExternal(nextValues);
 		}
 		onChange?.(toExternal(nextValues), details);
 	}
@@ -235,6 +231,25 @@
 	// A press on two or more thumbs at the same value does not say which one the user wants.
 	// The first move says it: up takes the highest of them, down takes the lowest.
 	let dragStack: number[] | null = null;
+	// How far the thumb sits from the pointer, in value units, at the press. A finger takes the
+	// thumb at its edge as often as at its center. Without this the thumb jumps to center itself
+	// under the finger at the first move.
+	let dragOffset = 0;
+	// The values before the press. A touch that the browser takes for a scroll ends in
+	// `pointercancel`, and the slider goes back to them.
+	let dragSnapshot: number[] | null = null;
+	// A finger that presses the track does not say yet if it wants the slider or the page. The
+	// track waits for the first move: along the slider it is a drag, across the slider it is a
+	// scroll and nothing changes, and a release without a move is a tap.
+	let dragPending: {
+		x: number;
+		y: number;
+		rawValue: number;
+		event: PointerEvent;
+		/** A press on a thumb: it waits too, but it has no value of its own to set at the tap. */
+		thumb: boolean;
+	} | null = null;
+	const INTENT_PX = 4;
 
 	function valueFromPointer(event: PointerEvent): number | null {
 		if (!trackRef) return null;
@@ -268,22 +283,41 @@
 
 		let targetIndex = index;
 		let changed = false;
+		dragOffset = 0;
+		dragSnapshot = currentValues.slice();
+		dragPending = null;
 		if (targetIndex === undefined) {
 			const rawValue = valueFromPointer(event);
 			if (rawValue === null) return;
-			targetIndex = getNearestThumbIndex(currentValues, rawValue);
-			changed = setValueAt(targetIndex, rawValue, { reason: 'pointer', index: targetIndex, event });
+			if (event.pointerType === 'touch') {
+				dragPending = { x: event.clientX, y: event.clientY, rawValue, event, thumb: false };
+			} else {
+				targetIndex = getNearestThumbIndex(currentValues, rawValue);
+				changed = setValueAt(targetIndex, rawValue, {
+					reason: 'pointer',
+					index: targetIndex,
+					event
+				});
+			}
 		} else {
 			const stack = getStackAt(targetIndex);
 			dragStack = stack.length > 1 ? stack : null;
+			const pressed = valueFromPointer(event);
+			if (pressed !== null) dragOffset = (currentValues[targetIndex] ?? pressed) - pressed;
+			// A finger on a thumb waits for its intent too: a pan across the slider scrolls the
+			// page, and the first pixels of it must not move the value before the browser takes
+			// the touch.
+			if (event.pointerType === 'touch') {
+				dragPending = { x: event.clientX, y: event.clientY, rawValue: 0, event, thumb: true };
+			}
 		}
 
 		const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : trackRef;
 		dragPointerId = event.pointerId;
 		dragTarget = target;
 		dragChanged = changed;
-		draggingIndex = targetIndex;
-		activeIndex = targetIndex;
+		draggingIndex = targetIndex ?? null;
+		activeIndex = targetIndex ?? null;
 
 		try {
 			target.setPointerCapture(event.pointerId);
@@ -292,11 +326,23 @@
 		}
 		target.addEventListener('pointermove', handleDragMove);
 		target.addEventListener('pointerup', handleDragEnd);
-		target.addEventListener('pointercancel', handleDragEnd);
+		target.addEventListener('pointercancel', handleDragCancel);
 		target.addEventListener('lostpointercapture', handleDragEnd);
 		window.addEventListener('scroll', handleDragScroll, true);
 
-		focusThumb(targetIndex, 'pointer');
+		if (targetIndex !== undefined) focusThumb(targetIndex, 'pointer');
+	}
+
+	/** Takes the thumb for a press on the track that waited for the intent of the finger. */
+	function beginPending(event: PointerEvent) {
+		const pending = dragPending;
+		if (!pending) return;
+		dragPending = null;
+		const index = getNearestThumbIndex(currentValues, pending.rawValue);
+		dragChanged = setValueAt(index, pending.rawValue, { reason: 'pointer', index, event });
+		draggingIndex = index;
+		activeIndex = index;
+		focusThumb(index, 'pointer');
 	}
 
 	function handleDragScroll() {
@@ -304,9 +350,26 @@
 	}
 
 	function handleDragMove(event: PointerEvent) {
-		if (event.pointerId !== dragPointerId || draggingIndex === null) return;
-		const rawValue = valueFromPointer(event);
-		if (rawValue === null) return;
+		if (event.pointerId !== dragPointerId) return;
+		if (dragPending) {
+			const along = getOrientation() === 'vertical' ? 'y' : 'x';
+			const dx = event.clientX - dragPending.x;
+			const dy = event.clientY - dragPending.y;
+			const main = Math.abs(along === 'x' ? dx : dy);
+			const cross = Math.abs(along === 'x' ? dy : dx);
+			if (main < INTENT_PX && cross < INTENT_PX) return;
+			// Across the slider: the page scrolls, and the slider keeps its value.
+			if (cross > main) {
+				stopDrag();
+				return;
+			}
+			if (dragPending.thumb) dragPending = null;
+			else beginPending(event);
+		}
+		if (draggingIndex === null) return;
+		const pointerValue = valueFromPointer(event);
+		if (pointerValue === null) return;
+		const rawValue = pointerValue + dragOffset;
 
 		if (dragStack) {
 			const stackValue = currentValues[draggingIndex];
@@ -327,6 +390,8 @@
 
 	function handleDragEnd(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
+		// A tap: the finger lifted without a move.
+		if (dragPending && event.type === 'pointerup' && !dragPending.thumb) beginPending(event);
 		const index = draggingIndex;
 		const changed = dragChanged;
 		stopDrag();
@@ -335,12 +400,24 @@
 		}
 	}
 
+	/** The touch was taken from the slider, for a scroll: the value goes back to the press. */
+	function handleDragCancel(event: PointerEvent) {
+		if (event.pointerId !== dragPointerId) return;
+		const snapshot = dragSnapshot;
+		const index = draggingIndex;
+		const changed = dragChanged;
+		stopDrag();
+		if (changed && snapshot) {
+			publish(snapshot, { reason: 'pointer', index: index ?? 0, event });
+		}
+	}
+
 	function stopDrag() {
 		const target = dragTarget;
 		if (target) {
 			target.removeEventListener('pointermove', handleDragMove);
 			target.removeEventListener('pointerup', handleDragEnd);
-			target.removeEventListener('pointercancel', handleDragEnd);
+			target.removeEventListener('pointercancel', handleDragCancel);
 			target.removeEventListener('lostpointercapture', handleDragEnd);
 			window.removeEventListener('scroll', handleDragScroll, true);
 			if (dragPointerId !== null && target.hasPointerCapture?.(dragPointerId)) {
@@ -356,22 +433,19 @@
 		dragChanged = false;
 		dragRect = null;
 		dragStack = null;
+		dragOffset = 0;
+		dragSnapshot = null;
+		dragPending = null;
 		draggingIndex = null;
 	}
 
-	// --- Form reset -------------------------------------------------------------------------
-
-	function handleFormReset(form: EventTarget | null) {
-		if (!form || thumbs.get(0)?.inputRef()?.form !== form) return;
-		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-		queueMicrotask(() => {
-			if (initialValues.every((initial, index) => initial === currentValues[index])) return;
-			publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
-		});
+	function reset() {
+		if (initialValues.every((initial, index) => initial === currentValues[index])) return;
+		publish(initialValues.slice(), { reason: 'form-reset', index: 0 });
 	}
 
 	// One effect per slider: a disabled or read-only slider ends its drag, and a disabled one
-	// drops its focus; the slider follows the reset of its form; an unmount ends the drag.
+	// drops its focus; an unmount ends the drag.
 	$effect(() => {
 		if (disabled || readonly) {
 			untrack(stopDrag);
@@ -380,11 +454,7 @@
 				focusVisible = false;
 			}
 		}
-		const stopWatching = watchFormReset(handleFormReset);
-		return () => {
-			stopWatching();
-			stopDrag();
-		};
+		return stopDrag;
 	});
 
 	// --- Thumbs and focus -------------------------------------------------------------------
@@ -437,7 +507,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get values() {
 			return currentValues;
@@ -508,12 +578,7 @@
 		setTrackRef(el) {
 			trackRef = el;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerThumb(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -580,6 +645,7 @@
 		(node) => {
 			rootRef = node as HTMLDivElement | null;
 			element = rootRef;
+			if (node) onFormReset(node, reset);
 		},
 		() => children
 	);
@@ -592,8 +658,8 @@
 	<div
 		id={host.sync ?? rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
-		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		aria-labelledby={ariaLabelledBy ?? labels.last}
+		aria-label={(ariaLabelledBy ?? labels.last) ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}
@@ -609,12 +675,13 @@
 {/snippet}
 
 {#snippet partServer()}
+	<!-- The label comes after the root: the root gives the id that the label takes. -->
 	<div
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labelId ?? undefined}
-		aria-label={(ariaLabelledBy ?? labelId) ? undefined : ariaLabel}
+		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
+		aria-label={ariaLabelledBy ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}

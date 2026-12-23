@@ -2,6 +2,7 @@
 	import { readable } from 'svelte/store';
 	import { COLOR_PICKER_EYE_DROPPER, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { useColorPickerContext } from '../root/context.js';
 	import type { ColorPickerEyeDropperProps } from '../types.js';
 
@@ -17,7 +18,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		onclick,
 		...restProps
@@ -63,6 +64,7 @@
 <button
 	{...restProps}
 	bind:this={buttonRef}
+	use:pressable={followPress}
 	type="button"
 	disabled={ctx.isDisabled || ctx.isReadOnly}
 	aria-label={ariaLabel ?? defaultLabel}

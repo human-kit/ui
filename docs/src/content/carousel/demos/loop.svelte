@@ -14,8 +14,8 @@
 
 	const button =
 		'grid size-8 pointer-coarse:size-10 place-items-center border border-neutral-200 bg-white text-neutral-800 outline-none ' +
-		'transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
-		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
+		'transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
+		'data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 ' +
 		'dark:aria-disabled:hover:bg-neutral-900 dark:data-focus-visible:outline-white';
 </script>
@@ -30,11 +30,11 @@
 	class="w-full max-w-lg space-y-4"
 >
 	<Carousel.Viewport
-		class="rounded-xl outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
+		class="rounded-xl outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 	>
 		{#each slides as slide (slide.title)}
 			<Carousel.Item
-				class="flex aspect-4/3 items-end rounded-xl p-5 text-xl font-semibold text-white opacity-50 transition-opacity duration-300 data-current:opacity-100"
+				class="flex aspect-4/3 items-end rounded-xl p-5 text-xl font-semibold text-white opacity-50 transition-opacity duration-200 motion-reduce:transition-none data-current:opacity-100"
 				style="background: linear-gradient(140deg, oklch(0.8 0.1 {slide.hue}), oklch(0.5 0.13 {slide.hue +
 					40}))"
 			>

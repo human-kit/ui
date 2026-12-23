@@ -5,6 +5,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { followPress, showPress } from '../../primitives/press.js';
 	import {
 		useSortableItemContext,
 		useSortableListContext,
@@ -27,7 +28,7 @@
 		delayTouch,
 		children,
 		class: className,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onpointerdown,
 		onkeydown,
@@ -69,11 +70,13 @@
 	) {
 		onpointerdown?.(event);
 		if (event.defaultPrevented) return;
+		showPress(event, followPress);
 		root.pressSource(event, list.id, item.id, { handle: true, delayTouch });
 	}
 
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		onkeydown?.(event);
+		showPress(event, followPress);
 		root.keySource(event, list.id, item.id);
 	}
 

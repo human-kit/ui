@@ -14,14 +14,14 @@
 
 	const button =
 		'grid size-8 pointer-coarse:size-10 place-items-center border border-neutral-200 bg-white text-neutral-800 outline-none ' +
-		'transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
-		'data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
+		'transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 aria-disabled:opacity-40 aria-disabled:hover:bg-white ' +
+		'data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 ' +
 		'dark:aria-disabled:hover:bg-neutral-900 dark:data-focus-visible:outline-white';
 
 	const dot =
 		'group grid size-6 place-items-center outline-none pointer-coarse:size-10 ' +
-		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
+		'data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'dark:data-focus-visible:outline-white';
 </script>
 
@@ -43,7 +43,7 @@
 				<Carousel.SlideTrigger {index} class={dot}>
 					<!-- The dot has the size of the current one, and a scale makes it small. -->
 					<span
-						class="h-1.5 w-5 scale-x-30 bg-neutral-300 transition-[scale,background-color] duration-200 group-data-current:scale-x-100 group-data-pressed:bg-neutral-500 motion-reduce:transition-none dark:bg-neutral-700 dark:group-data-pressed:bg-neutral-400"
+						class="h-1.5 w-5 scale-x-30 bg-neutral-300 transition-[scale,background-color] duration-200 group-data-pressed:duration-0 group-data-current:scale-x-100 group-data-pressed:bg-neutral-500 motion-reduce:transition-none dark:bg-neutral-700 dark:group-data-pressed:bg-neutral-400"
 					>
 						<span
 							class="hidden h-full origin-left bg-neutral-900 group-data-current:block group-data-pressed:bg-neutral-600 in-data-rotating:animate-[autoplay-fill_var(--carousel-autoplay-interval)_linear] in-data-waiting:animate-[autoplay-fill_var(--carousel-autoplay-interval)_linear_paused] dark:bg-white dark:group-data-pressed:bg-neutral-300"
@@ -54,7 +54,7 @@
 		</Carousel.SlideTriggers>
 	</div>
 	<Carousel.Viewport
-		class="rounded-lg outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
+		class="rounded-lg outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 	>
 		{#each quotes as quote (quote.name)}
 			<Carousel.Item class="space-y-3 p-5">

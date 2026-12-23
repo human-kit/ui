@@ -351,6 +351,10 @@
 				{
 					"name": "data-carousel-previous",
 					"description": ""
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -384,6 +388,10 @@
 				{
 					"name": "data-carousel-next",
 					"description": ""
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -472,6 +480,10 @@
 				{
 					"name": "data-current",
 					"description": ""
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -545,6 +557,10 @@
 				{
 					"name": "data-waiting",
 					"description": ""
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},

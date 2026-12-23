@@ -1,8 +1,8 @@
 /** A movement to rest: the position and the velocity (px/ms) at each moment, in closed form. */
 export type Movement = (elapsed: number) => { position: number; velocity: number };
 
-/** How fast a slide goes to its place (1/ms): it is there after about half a second. */
-export const SNAP_RATE = 0.0125;
+/** How fast a slide goes to its place (1/ms): it is there after about a third of a second. */
+export const SNAP_RATE = 0.024;
 /** How fast a free movement slows down. The same feel as a flick on a phone. */
 export const FREE_RATE = 1 / 325;
 

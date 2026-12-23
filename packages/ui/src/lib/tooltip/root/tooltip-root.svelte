@@ -23,6 +23,7 @@
 	} from './tooltip-group.js';
 	import { buildSafePolygon, isPointInPolygon, type Point, type Side } from './safe-polygon.js';
 	import { observeTrigger } from './trigger-events.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Tooltip.Root — the open state, the delays, and the interaction with the trigger.
@@ -37,7 +38,7 @@
 
 	let {
 		id: idProp,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		// No defaults (but where noted): a default makes Svelte wrap the prop in a signal of its own.
 		defaultOpen,
 		controlledOpen,
@@ -46,16 +47,29 @@
 		closeDelay,
 		disabled,
 		openOnLongPress: openOnLongPressProp,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children,
-		context = $bindable()
+		context = $bindable(),
+		...rest
 	}: TooltipRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
 
 	const provider = getTooltipProviderContext();
 	const instanceId = untrack(() => idProp) ?? generatedId;
 	const contentId = `tooltip-${instanceId}`;
 
 	let isOpenInternal = $state(untrack(() => defaultOpen ?? false));
+	let isInstant = $state(false);
 	let contentRef: HTMLElement | null = $state(null);
 	let arrowRef: HTMLElement | null = $state(null);
 	// Whether `Tooltip.Trigger` set the trigger. It then renders the attributes of the trigger
@@ -64,7 +78,9 @@
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
-	const isOpen = $derived(controlledOpen ? Boolean(open) : (open ?? isOpenInternal));
+	const isOpen = $derived(
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
+	);
 	// Read in the handlers only: functions, where a derived each cost three per tooltip.
 	const resolvedDelay = () => delay ?? provider?.delay ?? DEFAULT_TOOLTIP_DELAY;
 	const resolvedCloseDelay = () =>
@@ -96,7 +112,7 @@
 		if (controlledOpen) return;
 
 		isOpenInternal = value;
-		open = value;
+		keptOpen.value = value;
 	}
 
 	let openTimer: ReturnType<typeof setTimeout> | null = null;
@@ -113,15 +129,23 @@
 		}
 	}
 
-	function openTooltip(reason: TooltipOpenReason = 'imperative-action', event?: Event) {
+	function openTooltip(
+		reason: TooltipOpenReason = 'imperative-action',
+		event?: Event,
+		// The keyboard moves through a row faster than a fade.
+		instant = reason === 'focus'
+	) {
 		clearTimers();
 		if (disabled || isOpen) return;
+		isInstant = instant;
 		setOpenWithDetails(true, { reason, event });
 	}
 
 	function closeTooltip(reason: TooltipCloseReason = 'imperative-action', event?: Event) {
 		clearTimers();
 		if (!isOpen) return;
+		// The pointer goes out of the row, or the next tooltip takes the motion away (`hurry`).
+		if (reason === 'hover-out') isInstant = false;
 		setOpenWithDetails(false, { reason, event });
 	}
 
@@ -129,9 +153,10 @@
 	function scheduleOpen(reason: TooltipOpenReason, event: Event) {
 		clearTimers();
 		if (disabled || isOpen) return;
-		const wait = shouldSkipDelay(resolvedSkipDelay()) ? 0 : resolvedDelay();
+		const skipsDelay = shouldSkipDelay(resolvedSkipDelay());
+		const wait = skipsDelay ? 0 : resolvedDelay();
 		if (wait <= 0) {
-			openTooltip(reason, event);
+			openTooltip(reason, event, skipsDelay);
 			return;
 		}
 		openTimer = setTimeout(() => {
@@ -163,7 +188,10 @@
 	// One tooltip at most is open, whatever opened it: also a `bind:open` from the parent. A tooltip
 	// that turns disabled closes: a closed one has nothing to do there. Escape and, after a long
 	// press, a press elsewhere close it from the document.
-	const groupEntry = { close: (reason: 'other-tooltip') => closeTooltip(reason) };
+	const groupEntry = {
+		close: (reason: 'other-tooltip') => closeTooltip(reason),
+		hurry: () => (isInstant = true)
+	};
 	$effect(() => {
 		if (!isOpen) return;
 		if (disabled) {
@@ -171,7 +199,7 @@
 			return;
 		}
 		const longPressClose = openOnLongPress();
-		registerOpenTooltip(groupEntry);
+		untrack(() => registerOpenTooltip(groupEntry, isInstant));
 		document.addEventListener('keydown', handleDocumentKeyDown, true);
 		if (longPressClose) document.addEventListener('pointerdown', handleDocumentPointerDown, true);
 		return () => {
@@ -231,7 +259,7 @@
 	}
 
 	function startGapTracking(event: PointerEvent): boolean {
-		if (!contentRef || !triggerRef) return false;
+		if (!contentRef || !currentTrigger) return false;
 		const content = contentRef.getBoundingClientRect();
 		const exit = { x: event.clientX, y: event.clientY };
 		gapPolygon = buildSafePolygon(exit, content, readContentSide());
@@ -270,7 +298,7 @@
 		// take over — tracking stopped on it left the tooltip open for good.
 		const target = event.target instanceof Node ? event.target : null;
 		const onContent = target !== null && (contentRef?.contains(target) ?? false);
-		const onTrigger = target !== null && (triggerRef?.contains(target) ?? false);
+		const onTrigger = target !== null && (currentTrigger?.contains(target) ?? false);
 		if (onContent || onTrigger) {
 			// The `pointerenter` of the content or the trigger takes over from here.
 			stopGapTracking();
@@ -300,7 +328,10 @@
 	function handleDocumentPointerDown(event: PointerEvent) {
 		if (!openedByTouch || !isOpen) return;
 		const target = event.target;
-		if (target instanceof Node && (triggerRef?.contains(target) || contentRef?.contains(target))) {
+		if (
+			target instanceof Node &&
+			(currentTrigger?.contains(target) || contentRef?.contains(target))
+		) {
 			return;
 		}
 		openedByTouch = false;
@@ -377,7 +408,7 @@
 	};
 
 	$effect(() => {
-		const trigger = triggerRef;
+		const trigger = currentTrigger;
 		if (!trigger) return;
 		const stopObserving = observeTrigger(trigger, triggerHandlers);
 		// An element the consumer gave gets the attributes written here; `Tooltip.Trigger` renders
@@ -430,18 +461,21 @@
 		get isOpen() {
 			return isOpen;
 		},
+		get isInstant() {
+			return isInstant;
+		},
 		get isDisabled() {
 			return !!disabled;
 		},
 		get triggerRef() {
-			return triggerRef ?? null;
+			return currentTrigger;
 		},
 		get arrowRef() {
 			return arrowRef;
 		},
 		setTriggerRef(element) {
 			triggerFromPart = element !== null;
-			triggerRef = element;
+			ownTrigger = triggerRef = element;
 		},
 		setContentRef(element) {
 			contentRef = element;

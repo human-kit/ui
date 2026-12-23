@@ -8,6 +8,7 @@ export { default as Popover } from './popover/combobox-popover.svelte';
 export { default as List } from './list/combobox-listbox.svelte';
 export { default as Item } from './item/combobox-listboxitem.svelte';
 export { default as ItemIndicator } from './item-indicator/combobox-item-indicator.svelte';
+export { default as Empty } from './empty/combobox-empty.svelte';
 export { default as Status } from './status/combobox-status.svelte';
 export { default as Tags } from './tags/combobox-tags.svelte';
 export { default as Tag } from './tag/combobox-tag.svelte';

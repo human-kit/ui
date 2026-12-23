@@ -7,6 +7,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
 
 	type DatePickerInputProps = Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -47,12 +48,28 @@
 		...restProps
 	}: DatePickerInputProps = $props();
 
+	let groupRef: HTMLDivElement | null = $state(null);
+
 	const datePicker = useDatePickerContext();
+
+	// The popover hangs from the whole input, not from the small trigger button.
+	$effect(() => {
+		const element = groupRef;
+		if (!element) return;
+		datePicker.setInputRef(element);
+		return () => {
+			if (datePicker.inputRef === element) datePicker.setInputRef(null);
+		};
+	});
 	const segments = $derived(datePicker.getSegments());
 	const groupId = $derived(id ? `${id}-group` : `${datePicker.id}-input`);
 	const proxyValue = $derived(datePicker.value ?? '');
-	const isInvalid = $derived(ariaInvalid === true || ariaInvalid === 'true');
-	const shouldRenderProxyInput = $derived(Boolean(id || name));
+	// The text that the user typed is invalid when the segments do not make a date that the picker
+	// accepts. The part reports it, as the range picker does, and `aria-invalid` can still force it.
+	const isInvalid = $derived(
+		ariaInvalid === true || ariaInvalid === 'true' || datePicker.isRejectedDraft
+	);
+	const shouldRenderProxyInput = $derived(Boolean(id || name || datePicker.isRequired));
 	const proxyInputStyle =
 		'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
 
@@ -95,12 +112,14 @@
 	}
 
 	function handleProxyFocus(event: FocusEvent) {
+		if (isClosingRefusalMessage()) return;
 		if (datePicker.isDisabled) {
 			(event.currentTarget as HTMLElement | null)?.blur();
 			datePicker.syncFocusWithin();
 			datePicker.setFocusVisible(false);
 			return;
 		}
+		if (groupRef) placeRefusalMessage(event.currentTarget as HTMLInputElement, groupRef);
 		datePicker.setFocusVisible(shouldShowFocusVisible(event.currentTarget as HTMLElement));
 		datePicker.focusNextPlaceholderOrLastSegment();
 	}
@@ -134,6 +153,12 @@
 		event.preventDefault();
 		datePicker.focusNextPlaceholderOrLastSegment();
 	}
+	// A required input cannot be `readonly`: the browser does not validate it then. A text that a
+	// password manager writes goes away here.
+	function handleProxyInput(event: Event) {
+		event.stopPropagation();
+		(event.currentTarget as HTMLInputElement).value = proxyValue;
+	}
 </script>
 
 {#if shouldRenderProxyInput}
@@ -141,7 +166,8 @@
 		{id}
 		{name}
 		value={proxyValue}
-		readonly
+		readonly={!datePicker.isRequired || datePicker.isReadOnly}
+		required={datePicker.isRequired}
 		tabindex="-1"
 		autocomplete="off"
 		disabled={datePicker.isDisabled || undefined}
@@ -149,11 +175,13 @@
 		aria-invalid={ariaInvalid}
 		style={proxyInputStyle}
 		onfocus={handleProxyFocus}
+		oninput={handleProxyInput}
 	/>
 {/if}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
+	bind:this={groupRef}
 	id={groupId}
 	class={className}
 	{...restProps}

@@ -1,3 +1,5 @@
+import { isApplePlatform } from '../internal/environment.js';
+
 export type InputModality = 'keyboard' | 'pointer' | 'virtual';
 
 let currentModality: InputModality = 'virtual';
@@ -37,14 +39,17 @@ let forcedFocusModality: InputModality | null = null;
  */
 let programmaticFocusTarget: HTMLElement | null = null;
 
-function isModifierOnlyKey(event: KeyboardEvent): boolean {
+export function isModifierOnlyKey(event: KeyboardEvent): boolean {
 	return (
 		event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta'
 	);
 }
 
 function isKeyboardModalityKey(event: KeyboardEvent): boolean {
-	if (event.ctrlKey || event.metaKey || event.altKey) return false;
+	if (event.ctrlKey || event.metaKey) return false;
+	// Safari goes to links and buttons with Option+Tab. On the other platforms Alt+Tab changes the
+	// window, and the page can get the same keydown before it loses the focus.
+	if (event.altKey && !(isApplePlatform && event.key === 'Tab')) return false;
 	if (isModifierOnlyKey(event)) return false;
 	return true;
 }
@@ -131,7 +136,13 @@ export function shouldShowFocusVisible(target: HTMLElement | null): boolean {
 		modality = forcedFocusModality;
 		forcedFocusTarget = forcedFocusModality = null;
 	}
-	return modality !== 'pointer' && target.matches(':focus-visible');
+	if (modality === 'pointer') return false;
+	// A key press is the input that a ring answers, so the modality decides. The browser does not
+	// always agree: Firefox keeps `:focus-visible` off for an element that a script focuses after a
+	// mouse press, also when a key press comes in between, so the arrow keys of a grid showed no ring.
+	if (modality === 'keyboard') return true;
+	// With no input to read (a script, or a screen reader), the browser decides.
+	return target.matches(':focus-visible');
 }
 
 export function focusWithModality(

@@ -15,7 +15,9 @@
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import { storeReader } from '../../internal/store-reader.js';
 	import {
@@ -41,6 +43,7 @@
 		getPinInputPattern,
 		insertPinInputText
 	} from './pin-input-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * PinInput.Root — the value, the cells and the focus between them.
@@ -57,7 +60,7 @@
 	// live where the value is read.
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue,
 		onChange,
@@ -79,10 +82,17 @@
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: PinInputRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
 
 	// Read through `storeReader` rather than `$store`, which costs every instance an effect.
 	const readLocale = storeReader(getLocaleContext()?.locale);
@@ -92,13 +102,13 @@
 
 	// Not reactive: `hostContent` hands the element over before the template effect first runs.
 	let rootRef: HTMLDivElement | null = null;
-	// The hidden input of the form, and the form whose reset it listens for. Not reactive: the
-	// template effect of the root keeps them (see `syncHiddenInput`).
+	// The hidden input of the form. Not reactive: the template effect of the root keeps it (see
+	// `syncHiddenInput`).
 	let hiddenInput: HTMLInputElement | null = null;
-	let resetForm: HTMLFormElement | null = null;
 	// The template effect has run: the children are in.
 	let ready = false;
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let focusedIndex: number | null = $state(null);
 	let focusVisible = $state(false);
 
@@ -138,13 +148,13 @@
 				}
 				rootRef = node as HTMLDivElement;
 				element = rootRef;
+				onFormReset(node, reset);
 				// New children empty the element first (see `hostContent`): the input goes back.
 				if (ready) untrack(() => syncHiddenInput(rootRef!));
 			} else {
 				rootRef = null;
 				element = null;
 				stopRest(host);
-				listenForReset(null);
 			}
 		}
 	};
@@ -159,7 +169,6 @@
 		ready = true;
 		if (!name) {
 			hiddenInput?.remove();
-			listenForReset(null);
 			return;
 		}
 		if (!hiddenInput) {
@@ -172,19 +181,11 @@
 		if (form) hiddenInput.setAttribute('form', form);
 		else hiddenInput.removeAttribute('form');
 		hiddenInput.value = current;
-		listenForReset(hiddenInput.form);
-	}
-
-	function listenForReset(next: HTMLFormElement | null) {
-		if (next === resetForm) return;
-		resetForm?.removeEventListener('reset', handleFormReset);
-		resetForm = next;
-		next?.addEventListener('reset', handleFormReset);
 	}
 
 	// Read one time: the component writes the value back, thus a check that follows the value
 	// would report the echo of its own write.
-	if (dev && untrack(() => value !== undefined && defaultValue !== undefined)) {
+	if (dev && untrack(() => keptValue.value !== undefined && defaultValue !== undefined)) {
 		console.warn(
 			'[PinInput]: Both "value" and "defaultValue" are provided. ' +
 				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
@@ -193,7 +194,7 @@
 
 	// --- Value --------------------------------------------------------------------------------
 
-	const initialValue = (untrack(() => value) ?? untrack(() => defaultValue) ?? '').slice(
+	const initialValue = (untrack(() => keptValue.value) ?? untrack(() => defaultValue) ?? '').slice(
 		0,
 		untrack(() => Math.max(1, Math.floor(length ?? 6)))
 	);
@@ -202,20 +203,21 @@
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever the consumer supplies it.
 	const currentValue = () =>
-		(controlledValue || value !== undefined ? (value ?? valueInternal) : valueInternal).slice(
-			0,
-			resolvedLength()
-		);
+		(controlledValue || keptValue.value !== undefined
+			? (keptValue.value ?? valueInternal)
+			: valueInternal
+		).slice(0, resolvedLength());
 
 	// A `bind:value` that starts undefined gets the value at mount, thus the parent reads the
 	// default without a first change.
-	if (untrack(() => !controlledValue && value === undefined)) value = initialValue;
+	if (untrack(() => !controlledValue && keptValue.value === undefined))
+		keptValue.value = initialValue;
 
 	function publish(next: string, details: PinInputChangeDetails) {
 		if (next === currentValue()) return;
 		if (!controlledValue) {
 			valueInternal = next;
-			value = next;
+			keptValue.value = next;
 		}
 		onChange?.(next, details);
 		if (next.length === resolvedLength()) onComplete?.(next);
@@ -272,18 +274,13 @@
 		focusVisible = false;
 	});
 
-	// --- Form reset ---------------------------------------------------------------------------
-
-	function handleFormReset() {
-		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-		queueMicrotask(() => {
-			if (currentValue() === initialValue) return;
-			if (!controlledValue) {
-				valueInternal = initialValue;
-				value = initialValue;
-			}
-			onChange?.(initialValue, { reason: 'form-reset' });
-		});
+	function reset() {
+		if (currentValue() === initialValue) return;
+		if (!controlledValue) {
+			valueInternal = initialValue;
+			keptValue.value = initialValue;
+		}
+		onChange?.(initialValue, { reason: 'form-reset' });
 	}
 
 	// --- Context ------------------------------------------------------------------------------
@@ -292,7 +289,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get value() {
 			return currentValue();
@@ -333,12 +330,7 @@
 		get ariaDescribedBy() {
 			return ariaDescribedBy;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerCell(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -393,10 +385,10 @@
 	// derived of its own, one more per instance.
 	const view = {
 		get labelledBy() {
-			return ariaLabelledBy ?? labelId ?? undefined;
+			return ariaLabelledBy ?? labels.last;
 		},
 		get label() {
-			if (ariaLabelledBy ?? labelId) return undefined;
+			if (ariaLabelledBy ?? labels.last) return undefined;
 			return ariaLabel ?? (otp ? localize(readLocale(), PIN_INPUT_LABEL) : undefined);
 		},
 		get complete() {
@@ -430,11 +422,12 @@
 {/snippet}
 
 {#snippet rootServer()}
+	<!-- The label comes after the root: the root gives the id that the label takes. -->
 	<div
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={view.labelledBy}
+		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
 		aria-label={view.label}
 		aria-describedby={ariaDescribedBy}
 		aria-disabled={disabled || undefined}

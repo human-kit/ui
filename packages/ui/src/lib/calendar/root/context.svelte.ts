@@ -7,6 +7,7 @@
 import { getContext, setContext } from 'svelte';
 import { getSystemLocale } from '../../internal/intl-cache.js';
 import { asCommand } from '../../internal/as-command.js';
+import { isRtl } from '../../internal/rtl.js';
 import {
 	addDays,
 	addMonths,
@@ -271,11 +272,19 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	let currentHoveredDate: CalendarDateValue | undefined;
 	let previousCommittedRange: CalendarRangeValue | undefined;
 	let previousFocusedBeforeDraft: CalendarDateValue | undefined;
+	// With no value, the calendar opens on today. When today is outside the bounds, it opens on the
+	// nearest allowed day, so the first month that the user sees has a day to select.
+	const todayInBounds =
+		initialMinValue && fallbackToday < initialMinValue
+			? initialMinValue
+			: initialMaxValue && fallbackToday > initialMaxValue
+				? initialMaxValue
+				: fallbackToday;
 	const initialFocused =
 		initialSingleSelected ??
 		initialRangeSelected?.end ??
 		initialRangeSelected?.start ??
-		fallbackToday;
+		todayInBounds;
 	let currentFocused = $state(initialFocused);
 	let currentFocusVisible = $state(false);
 	let currentVisibleMonth = $state(
@@ -878,18 +887,21 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 			currentHoveredDate = nextDate;
 		}
 
+		// The grid mirrors under `dir="rtl"`: the next day is at the left, so the arrows swap.
+		const nextDayStep = isRtl(event.currentTarget as Element | null) ? -1 : 1;
+
 		switch (event.key) {
 			case 'ArrowRight':
 				event.preventDefault();
 				setFocusVisible(true);
-				movedDate = moveFocusByDays(keyDate, 1);
+				movedDate = moveFocusByDays(keyDate, nextDayStep);
 				if (movedDate) requestFocusedCellFocus();
 				extendRangeWithKeyboard(movedDate);
 				break;
 			case 'ArrowLeft':
 				event.preventDefault();
 				setFocusVisible(true);
-				movedDate = moveFocusByDays(keyDate, -1);
+				movedDate = moveFocusByDays(keyDate, -nextDayStep);
 				if (movedDate) requestFocusedCellFocus();
 				extendRangeWithKeyboard(movedDate);
 				break;

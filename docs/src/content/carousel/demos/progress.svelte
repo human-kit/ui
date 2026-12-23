@@ -14,7 +14,7 @@
 	class="w-full max-w-md space-y-3"
 >
 	<Carousel.Viewport
-		class="rounded-xl outline-none data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
+		class="rounded-xl outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 	>
 		{#each steps as step, index (step)}
 			<Carousel.Item
@@ -29,7 +29,7 @@
 		{#snippet children({ index })}
 			<Carousel.SlideTrigger
 				{index}
-				class="grid size-6 place-items-center outline-none pointer-coarse:size-10 before:h-1.5 before:w-5 before:scale-x-[calc(0.3+0.7*var(--carousel-current))] before:bg-neutral-900 before:opacity-[calc(0.3+0.7*var(--carousel-current))] data-pressed:before:opacity-60 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:before:bg-white dark:data-focus-visible:outline-white"
+				class="grid size-6 place-items-center outline-none pointer-coarse:size-10 before:h-1.5 before:w-5 before:scale-x-[calc(0.3+0.7*var(--carousel-current))] before:bg-neutral-900 before:opacity-[calc(0.3+0.7*var(--carousel-current))] data-pressed:before:opacity-60 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:before:bg-white dark:data-focus-visible:outline-white"
 			/>
 		{/snippet}
 	</Carousel.SlideTriggers>

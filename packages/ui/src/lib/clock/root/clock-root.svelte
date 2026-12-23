@@ -11,6 +11,7 @@
 		TimePickerHourCycle,
 		TimePickerTimeValue
 	} from './time-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type ClockRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> & {
 		id?: string;
@@ -36,7 +37,7 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		onChange,
 		minValue,
@@ -50,10 +51,17 @@
 		column: columnSnippet,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		...restProps
 	}: ClockRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 
@@ -75,10 +83,10 @@
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
 	const timeSelection = createTimeSelectionState({
-		value: () => value,
+		value: () => keptValue.value,
 		defaultValue: () => defaultValue,
 		writeValue: (next) => {
-			value = next;
+			keptValue.value = next;
 		},
 		onChange: (next) => onChange?.(next),
 		minValue: () => minValue,
