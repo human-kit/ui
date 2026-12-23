@@ -1,7 +1,9 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
@@ -287,6 +289,9 @@
 	let inputValueInternal = $state(getInitialInputValue());
 	let selectedInternal = $state<Set<string | number>>((() => parseSelection(defaultValue))());
 
+	const initialSelection = getInitialSelection();
+	const initialText = untrack(() => inputValue) ?? getInitialInputValue();
+
 	// Controlled-ness is opt-in per prop, not inferred from the prop being defined:
 	// `bind:value` and `value={...}` are indistinguishable at runtime. These used to be
 	// inferred, and every write below ignored the result anyway — so a controlled parent
@@ -554,6 +559,25 @@
 		onInputChange?.('');
 	}
 
+	function reset() {
+		closePopover();
+		focusedTagId = null;
+		const isSame =
+			currentSelection.size === initialSelection.size &&
+			Array.from(initialSelection).every((id) => currentSelection.has(id));
+		if (!isSame) {
+			const next = toExternalValue(initialSelection);
+			if (!isSelectionControlled) {
+				selectedInternal = initialSelection;
+				value = next;
+			}
+			onChange?.(next);
+		}
+		// Without a label, an empty text takes the one of the selection (see the effect above).
+		selectedLabel = '';
+		if (currentInputValue !== initialText) syncInputValue(initialText);
+	}
+
 	function openPopover(options?: { reason?: 'input' | 'manual' }) {
 		if (!disabled && !readonly) {
 			// Don't open if triggerRef is not set yet (prevents race condition with focus trap)
@@ -733,6 +757,12 @@
 		}
 	}
 
+	/** The key as it is left to right: right to left, the tags before the input are at its right. */
+	function mirrorArrow(key: string, element: HTMLElement | null) {
+		if ((key !== 'ArrowLeft' && key !== 'ArrowRight') || !isRtl(element)) return key;
+		return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (disabled) return;
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
@@ -745,7 +775,7 @@
 			const selectedIds = Array.from(currentSelection);
 			const currentIndex = selectedIds.indexOf(focusedTagId);
 
-			switch (event.key) {
+			switch (mirrorArrow(event.key, triggerRef)) {
 				case 'ArrowLeft': {
 					if (currentIndex > 0) {
 						focusedTagId = selectedIds[currentIndex - 1];
@@ -819,7 +849,8 @@
 			}
 		}
 
-		switch (event.key) {
+		// The text of the input has a direction of its own, and its caret follows that one.
+		switch (mirrorArrow(event.key, currentInputValue ? inputRef : triggerRef)) {
 			case 'ArrowDown':
 				if (!currentIsOpen) {
 					openPopover();
@@ -1127,6 +1158,7 @@
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
 	use:setWrapperAsTrigger
+	use:onFormReset={reset}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 >

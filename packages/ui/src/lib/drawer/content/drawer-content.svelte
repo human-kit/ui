@@ -613,7 +613,7 @@
 		// A non-modal drawer lets the user operate the page, thus the press goes through.
 		consumePress: ctx.modal !== false
 	}}
-	use:focusTrap={{ enabled: shouldTrapFocus, initialFocus }}
+	use:focusTrap={{ enabled: shouldTrapFocus, initialFocus, trigger: ctx.triggerRef }}
 	use:scrollLock={shouldLockScroll}
 	use:ariaHideOutside={isOpen && isModal}
 	use:swipeGesture={swipeOptions}

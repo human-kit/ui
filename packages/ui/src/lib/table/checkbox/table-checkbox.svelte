@@ -226,9 +226,14 @@
 				table.moveToRowEnd();
 				return;
 			case 'Enter':
-			case ' ':
+				// A checkbox of a grid selects the row with `Enter`, as with `Space`.
 				event.stopPropagation();
 				if (event.repeat || isDisabled) return;
+				event.preventDefault();
+				applySelection(section.section === 'header' ? checkboxState !== 'all' : !isChecked);
+				return;
+			case ' ':
+				event.stopPropagation();
 				return;
 		}
 	}
