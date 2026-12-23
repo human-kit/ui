@@ -306,10 +306,10 @@ describe('Composer.Mention', () => {
 			expect(composer.value).toEqual(doc(text('Ask @[Ana](user:1)')));
 		});
 
-		// WebKit writes to the clipboard of the machine, so it runs only where nobody works: on CI.
-		const ownClipboard =
-			!/WebKit/.test(navigator.userAgent) || /Chrome\//.test(navigator.userAgent);
-		describe.runIf(ownClipboard || /Linux/.test(navigator.platform))('with real keys', () => {
+		// Not in WebKit: it writes to the clipboard of the machine, and the WebKit of the tests loses
+		// the HTML of a copy on Linux.
+		const webkit = /WebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent);
+		describe.skipIf(webkit)('with real keys', () => {
 			/** Copies the text from a field, as from another application. */
 			async function copyFromField(value: string) {
 				const field = document.createElement('textarea');
