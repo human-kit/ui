@@ -72,6 +72,7 @@ describe('Composer: Enter of an on-screen keyboard', () => {
 	beforeEach(() => {
 		vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
 		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux armv81');
+		vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Android 16');
 	});
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -113,6 +114,7 @@ describe('Composer: Enter of an on-screen keyboard', () => {
 
 	it('still sends from a real keyboard on a phone or a tablet', async () => {
 		const { composer, content, onSubmit } = await setup();
+		await userEvent.keyboard('a');
 		fire(content, 'keydown', enter);
 		fire(content, 'keyup', enter);
 		expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -122,8 +124,20 @@ describe('Composer: Enter of an on-screen keyboard', () => {
 		expect(composer.state.doc.childCount).toBe(2);
 	});
 
+	it('adds a line when the on-screen keyboard gives a code to its Enter', async () => {
+		const { composer, content, onSubmit } = await setup();
+		for (let lines = 2; lines < 5; lines++) {
+			screenLetter(content);
+			fire(content, 'keydown', enter);
+			fire(content, 'keyup', enter);
+			expect(composer.state.doc.childCount).toBe(lines);
+		}
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
 	it('tells Shift+Enter from Enter when a slow phone gives both after their release', async () => {
 		const { composer, content, onSubmit } = await setup();
+		await userEvent.keyboard('a');
 		const shift = { key: 'Shift', code: 'ShiftLeft', keyCode: 16 };
 		fire(content, 'keydown', { ...shift, shiftKey: true });
 		fire(content, 'keyup', { ...enter, shiftKey: true });

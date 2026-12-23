@@ -5,6 +5,9 @@ type Options = {
 	platform?: string;
 	touch?: number;
 	height?: number;
+	userAgent?: string;
+	/** The main pointer is a finger. */
+	coarse?: boolean;
 	scale?: number;
 	frame?: boolean;
 };
@@ -13,19 +16,38 @@ const FULL = 659;
 const COVERED = 391;
 
 /** A page with the values that the devices gave. */
-function watch({ platform = 'iPhone', touch = 5, height = FULL, scale = 1, frame }: Options) {
+function watch(options: Options) {
+	const { platform = 'iPhone', touch = 5, height = FULL, scale = 1, frame } = options;
+	const { userAgent = '', coarse = false } = options;
 	const page = {
-		navigator: { platform, maxTouchPoints: touch },
+		navigator: { platform, maxTouchPoints: touch, userAgent },
+		matchMedia: () => ({ matches: coarse }),
+		innerWidth: 390,
+		document: { body: {}, activeElement: {} },
 		innerHeight: FULL,
 		visualViewport: { height, scale },
 		top: null as unknown
 	};
 	page.top = frame ? {} : page;
+	let resize = () => {};
+	Object.assign(page, {
+		addEventListener: (_type: string, listener: () => void) => (resize = listener),
+		removeEventListener: () => (resize = () => {})
+	});
 	const keyboard = watchKeyboard(page as never);
+	const stop = keyboard.listen();
 	let now = 5000;
 	return {
 		keyboard,
 		page,
+		stop,
+		/** Gives the window a height, and takes the focus or not. */
+		resizeTo(height: number, focused = true) {
+			page.document.activeElement = focused ? {} : page.document.body;
+			page.visualViewport.height = page.innerHeight = height;
+			resize();
+			page.document.activeElement = {};
+		},
 		/** Plays events as `down|up key code [shift|composing]`, with `-` for an empty `code`. */
 		play(...events: string[]) {
 			for (const event of events) {
@@ -64,7 +86,7 @@ const IOS_REAL_LETTER = ['down a KeyA', 'up a KeyA'];
 
 describe('watchKeyboard', () => {
 	describe('Android', () => {
-		const android = { platform: 'Linux armv81' };
+		const android = { platform: 'Linux armv81', userAgent: 'Android 16' };
 
 		it('finds the on-screen keyboard, also when it floats', () => {
 			for (const height of [COVERED, FULL]) {
@@ -73,10 +95,104 @@ describe('watchKeyboard', () => {
 			}
 		});
 
-		it('finds a real keyboard by its code, also with both keyboards on', () => {
-			for (const height of [COVERED, FULL]) {
-				expect(watch({ ...android, height }).play('down Enter Enter')).toBe(false);
-			}
+		it('finds a real keyboard by a letter with a code', () => {
+			const { play, result } = watch(android);
+			expect(play('down h KeyH', 'up h KeyH', 'down Enter Enter')).toBe(false);
+			expect(result()).toBe('Enter');
+			play('up Enter Enter', ANDROID_SHIFT, 'down Enter Enter shift');
+			expect(result()).toBe('Shift+Enter');
+		});
+
+		// How the Enter of an on-screen keyboard reaches the page. The scan code of the Android event
+		// becomes the `code`: `web_input_event_builders_android.cc` of Chromium, and
+		// `GeckoEditableSupport.cpp` of Firefox.
+		//
+		// | The keyboard calls                          | Chromium            | Firefox             |
+		// | ------------------------------------------- | ------------------- | ------------------- |
+		// | `commitText("\n")`                          | Enter with no code  | text with no key    |
+		// | `performEditorAction()`, with enterkeyhint  | Enter with no code  | Enter with no code  |
+		// | `sendDownUpKeyEvents()`: scan code 0        | Enter with no code  | Enter with no code  |
+		// | `sendKeyEvent()` with its own scan code     | Enter with a code   | Enter with a code   |
+		//
+		// The sources of AOSP and HeliBoard have the first three. The last one is for each keyboard
+		// whose source is not public. The letters come as text: a press with no code, or none at all.
+		describe.each([
+			['no code', '-'],
+			['a code', 'Enter']
+		])('Enter of an on-screen keyboard with %s', (_name, code) => {
+			const press = [`down Enter ${code}`, `up Enter ${code}`];
+			const words = {
+				'no letter': [],
+				letters: [...ANDROID_LETTER, ...ANDROID_LETTER, ...ANDROID_LETTER],
+				'digits and a delete with a code': [
+					...ANDROID_LETTER,
+					...['down 1 Digit1', 'up 1 Digit1', 'down Backspace Backspace', 'up Backspace Backspace']
+				],
+				'a volume key': [
+					...['down AudioVolumeUp AudioVolumeUp', 'up AudioVolumeUp AudioVolumeUp'],
+					...ANDROID_LETTER
+				]
+			};
+			it.each(Object.entries(words))('is on-screen after %s', (_words, letters) => {
+				for (const options of [{}, { height: COVERED }, { frame: true }]) {
+					const { play } = watch({ ...android, ...options });
+					for (let line = 0; line < 3; line++) {
+						expect(play(...letters, press[0])).toBe(true);
+						play(press[1]);
+					}
+				}
+			});
+
+			it('is on-screen over a covered page, also when all the keys have a code', () => {
+				const letters = ['down h KeyH', 'up h KeyH'];
+				expect(watch({ ...android, height: COVERED }).play(...letters, press[0])).toBe(true);
+				// The window shrinks too: Firefox, and `interactive-widget=resizes-content`.
+				const { play, page } = watch(android);
+				page.visualViewport.height = page.innerHeight = COVERED;
+				expect(play(...letters, press[0])).toBe(true);
+				page.visualViewport.height = page.innerHeight = FULL;
+				expect(play(...letters, 'down Enter Enter')).toBe(false);
+			});
+		});
+
+		it('takes the height of the window after a rotation', () => {
+			const { play, page } = watch(android);
+			const letters = ['down h KeyH', 'up h KeyH', 'down Enter Enter'];
+			page.innerWidth = FULL;
+			page.visualViewport.height = page.innerHeight = 340;
+			expect(play(...letters)).toBe(false);
+			page.visualViewport.height = page.innerHeight = 150;
+			expect(play(...letters)).toBe(true);
+		});
+
+		it('takes a window that gets shorter with no focus as a smaller window', () => {
+			const { play, resizeTo, stop } = watch(android);
+			const letters = ['down h KeyH', 'up h KeyH', 'down Enter Enter'];
+			// Two applications share the screen of a tablet with a keyboard.
+			resizeTo(COVERED, false);
+			expect(play(...letters)).toBe(false);
+			resizeTo(COVERED - 200);
+			expect(play(...letters)).toBe(true);
+			resizeTo(FULL);
+			expect(play(...letters)).toBe(false);
+			stop();
+			resizeTo(COVERED, false);
+			expect(play(...letters)).toBe(true);
+		});
+
+		it('finds a phone that shows the desktop version of a site', () => {
+			const desktop = { platform: 'Linux x86_64', coarse: true };
+			expect(watch(desktop).play('down Enter Enter')).toBe(true);
+			expect(watch({ ...desktop, touch: 0 }).play('down Enter Enter')).toBe(true);
+		});
+
+		it('uses the letters in a frame', () => {
+			const { play } = watch({ ...android, frame: true });
+			expect(play(...ANDROID_FORWARDED_LETTER, ...ANDROID_ENTER)).toBe(false);
+			expect(play('up Enter Enter', ...ANDROID_LETTER, ...ANDROID_LETTER, 'down Enter Enter')).toBe(
+				false
+			);
+			expect(play('up Enter Enter', ...ANDROID_LETTER, 'down Enter Enter')).toBe(true);
 		});
 
 		it('finds a real keyboard whose keys the input method sends again', () => {
@@ -214,7 +330,7 @@ describe('watchKeyboard', () => {
 			expect(play(...ANDROID_ENTER)).toBe(true);
 			// `interactive-widget=resizes-content`: the window gets shorter too.
 			page.innerHeight = COVERED;
-			expect(play('up Enter Enter')).toBe(false);
+			expect(play('up Enter Enter')).toBe(true);
 			page.visualViewport.height = page.innerHeight = FULL;
 			play(...ANDROID_FORWARDED_LETTER);
 			page.visualViewport.height = page.innerHeight = COVERED;
@@ -290,8 +406,17 @@ describe('watchKeyboard', () => {
 	});
 
 	it('takes the keyboard of a laptop with a touch screen as a real one', () => {
-		const laptop = { platform: 'Win32', touch: 10 };
-		expect(watch({ ...laptop, height: 90 }).play('down Enter Enter')).toBe(false);
-		expect(watch({ ...laptop, frame: true }).play('down Enter Enter')).toBe(false);
+		for (const platform of ['Win32', 'Linux x86_64']) {
+			const laptop = { platform, touch: 10 };
+			expect(watch({ ...laptop, frame: true }).play('down Enter Enter')).toBe(false);
+			const { play, page } = watch(laptop);
+			expect(play('down Enter Enter')).toBe(false);
+			// The user makes the window shorter.
+			page.visualViewport.height = page.innerHeight = 90;
+			expect(play('up Enter Enter', 'down Enter Enter')).toBe(false);
+			// The keyboard on the screen of a laptop covers the window.
+			page.innerHeight = FULL;
+			expect(play('up Enter Enter', 'down Enter Enter')).toBe(true);
+		}
 	});
 });
