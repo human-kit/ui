@@ -157,6 +157,8 @@
 <script lang="ts">
 	import { browser } from '../../internal/environment.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import { givenValue } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 	import type { ToggleGroupRootProps } from '../types.js';
 	import { createToggleGroupContext, setToggleGroupContext } from './context.svelte.js';
 
@@ -218,7 +220,7 @@
 	// echo of its own changes.
 	if (untrack(() => ownProps.value !== undefined)) {
 		// A derived stops a spread that changes and gives the same value.
-		const given = $derived(ownProps.value);
+		const given = $derived.by(givenValue<typeof ownProps.value>(ownProps, 'value', sameContent));
 		$effect(() => {
 			toggleGroup.setSelectedValues(given);
 		});
