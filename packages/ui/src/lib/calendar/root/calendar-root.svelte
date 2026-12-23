@@ -17,6 +17,7 @@
 		type CalendarMonthHeadingStyle
 	} from './date-utils.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	function isRangeValue(
 		valueToCheck: CalendarValue | undefined
@@ -118,7 +119,8 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 	const keptView = keptProp(
 		() => [rest.valueOf(), rest],
