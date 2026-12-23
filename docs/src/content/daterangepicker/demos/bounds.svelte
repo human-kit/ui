@@ -44,7 +44,7 @@
 				</DateRangePicker.Trigger>
 			</div>
 			<DateRangePicker.Popover
-				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 			>
 				<DateRangePicker.Calendar>
 					<div class="flex items-center justify-between gap-2 p-2">

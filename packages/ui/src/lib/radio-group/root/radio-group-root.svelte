@@ -232,8 +232,10 @@
 	// write-back defines it, and a `defaultValue`-only group would start following the echo of
 	// its own changes.
 	if (untrack(() => ownProps.value !== undefined)) {
+		// A derived stops a spread that changes and gives the same value.
+		const given = $derived(ownProps.value);
 		$effect(() => {
-			radioGroup.setSelectedValue(ownProps.value);
+			radioGroup.setSelectedValue(given);
 		});
 	}
 
