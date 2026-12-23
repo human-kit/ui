@@ -96,6 +96,8 @@ export type TimeSelectionState = {
 	 * commits, rebuilds the draft, and emits `onChange`.
 	 */
 	setValue: (nextValue: TimePickerTimeValue | null) => void;
+	/** Goes back to the first value, also when the state is not editable. */
+	reset: () => void;
 	getSelectedWheelValue: (type: TimePickerEditableSegmentType) => string | null;
 	getSegmentLabel: (type: TimePickerEditableSegmentType) => string;
 	/** What the wheel needs from the state (see `createWheelSelection`). */
@@ -189,9 +191,10 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 	}
 
 	const initialValueProp = untrack(() => options.value());
-	const initialExternal = untrack(() =>
-		readExternalValue(initialValueProp === undefined ? options.defaultValue() : initialValueProp)
+	const initialRawValue = untrack(() =>
+		initialValueProp === undefined ? options.defaultValue() : initialValueProp
 	);
+	const initialExternal = untrack(() => readExternalValue(initialRawValue));
 	const initialPropValue = initialExternal.value;
 	const initialHourCycle = untrack(() => resolvedHourCycle);
 
@@ -207,13 +210,13 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 	);
 	let lastDraftHourCycle = initialHourCycle;
 
-	// A time of the application that is outside the limits stays in its binding.
-	const isInitialHeldBound = initialExternal.held !== null && initialValueProp !== undefined;
+	// A time of the application that is outside the limits stays in its binding. The one of
+	// `defaultValue` goes there too, or the effect below reads an empty value and clears the draft.
 	if (
-		!isInitialHeldBound &&
-		(initialValueProp === undefined || initialValueProp !== initialPropValue)
+		initialValueProp === undefined ||
+		(!initialExternal.held && initialValueProp !== initialPropValue)
 	) {
-		options.writeValue(initialPropValue);
+		options.writeValue(initialShown);
 	}
 
 	$effect(() => {
@@ -394,11 +397,32 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 			return;
 		}
 
-		publishCommittedValue(normalized, true);
-		segmentDraft = normalized
-			? toDraftFromTimeValue(normalized, resolvedHourCycle)
+		replaceValue(normalized);
+	}
+
+	function replaceValue(nextValue: TimePickerTimeValue | null) {
+		publishCommittedValue(nextValue, true);
+		segmentDraft = nextValue
+			? toDraftFromTimeValue(nextValue, resolvedHourCycle)
 			: createEmptyTimePickerDraft();
 		options.onDraftReplaced?.();
+	}
+
+	function reset() {
+		const { value, held } = readExternalValue(initialRawValue);
+		if (!held) {
+			replaceValue(value);
+			return;
+		}
+		const isShown = held === lastHeldValue;
+		publishCommittedValue(null, false, true);
+		lastHeldValue = held;
+		segmentDraft = toDraftFromTimeValue(held, resolvedHourCycle);
+		options.onDraftReplaced?.();
+		if (isShown) return;
+		// `onChange` too: a page that controls the value has no other way to get its time back.
+		options.writeValue(held);
+		options.onChange(held);
 	}
 
 	function getSelectedWheelValue(type: TimePickerEditableSegmentType): string | null {
@@ -426,6 +450,7 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		get isInvalidDraft() {
 			return isInvalidDraft;
 		},
+		reset,
 		getSegmentValue,
 		setSegmentValue,
 		commitDraft: commitFromDraft,

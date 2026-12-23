@@ -23,7 +23,8 @@ export type CreateRadioGroupContextOptions = {
 	isReadOnly?: boolean;
 	isRequired?: boolean;
 	orientation?: RadioGroupOrientation;
-	onValueChange?: (value: RadioGroupValue) => void;
+	/** Only a reset gives no value. */
+	onValueChange?: (value: RadioGroupValue | null | undefined) => void;
 };
 
 export type RadioGroupContext = {
@@ -53,6 +54,8 @@ export type RadioGroupContext = {
 	setRequired: (required: boolean) => void;
 	setOrientation: (orientation: RadioGroupOrientation) => void;
 	setSelectedValue: (value?: RadioGroupValue | null) => void;
+	/** Goes back to the first selection, also when the group is disabled. */
+	reset: () => void;
 	selectValue: (value: RadioGroupValue) => boolean;
 	setFocusedValue: (value: RadioGroupValue | null) => void;
 	focusValue: (value: RadioGroupValue) => void;
@@ -84,7 +87,8 @@ export function createRadioGroupContext(
 	let isRequired = $state(options.isRequired ?? false);
 	let orientation = $state(options.orientation ?? 'vertical');
 	const labels = new IdRegistry();
-	let selectedValue = $state<RadioGroupValue | null>(options.initialValue ?? null);
+	const initialValue = options.initialValue;
+	let selectedValue = $state<RadioGroupValue | null>(initialValue ?? null);
 	let focusedValue = $state<RadioGroupValue | null>(null);
 	let focusVisible = $state(false);
 	// Whether the selected radio left the tree. It parts the two ways a selected value can have
@@ -287,6 +291,13 @@ export function createRadioGroupContext(
 		setSelection(value ?? null, { notify: false });
 	}
 
+	// The one way back to no selection. It tells the binding, which had the same value.
+	function reset() {
+		if (setSelection(initialValue ?? null, { notify: false })) {
+			options.onValueChange?.(initialValue);
+		}
+	}
+
 	// There is no unselecting: a radio group answers a question, and the platform gives the user
 	// no way to take the answer back. Thus this only ever sets.
 	function selectValue(value: RadioGroupValue) {
@@ -375,6 +386,7 @@ export function createRadioGroupContext(
 		setRequired: asCommand(setRequired),
 		setOrientation: asCommand(setOrientation),
 		setSelectedValue: asCommand(setSelectedValue),
+		reset: asCommand(reset),
 		selectValue: asCommand(selectValue),
 		setFocusedValue: asCommand(setFocusedValue),
 		focusValue: asCommand(focusValue),
