@@ -13,7 +13,13 @@ import { isSamePlace, placementOf, type Entry } from '../../internal/timeline/en
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
 import { startPointerDrag, type DragPoint } from '../../internal/timeline/pointer-drag.js';
-import { MOVED, NOT_AVAILABLE, NO_TITLE, REFUSED } from '../../internal/timeline/strings.js';
+import {
+	CANNOT_MOVE,
+	MOVED,
+	NOT_AVAILABLE,
+	NO_TITLE,
+	REFUSED
+} from '../../internal/timeline/strings.js';
 import {
 	DAY_MINUTES,
 	DAY_MS,
@@ -525,9 +531,10 @@ export class GanttState {
 		if (!draft) return;
 		const { source, entry } = draft;
 		const time = this.#placeText(entry, source.milestone);
-		if (!draft.valid) return this.announce(this.text(NOT_AVAILABLE, { time }));
 		const { id } = source.entry.event!;
 		const item = this.titleOf(source.entry.event!);
+		const from = this.#placeText(source.entry, source.milestone);
+		if (!draft.valid) return this.announce(this.text(CANNOT_MOVE, { item, time, from }));
 		if (!isSamePlace(source.entry, entry)) {
 			const change = this.#changeOf(draft);
 			const answer = this.pending.settle(id, entry, this.props.onTaskChange?.(change));
@@ -535,7 +542,7 @@ export class GanttState {
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
 				this.dropped.clear();
-				return this.announce(this.text(REFUSED, { item }));
+				return this.announce(this.text(REFUSED, { item, from }));
 			}
 			if (!this.props.controlledTasks) this.#write(id, change);
 			if (this.active?.task === id && entry.resourceId !== undefined) {

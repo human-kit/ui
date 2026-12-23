@@ -953,6 +953,28 @@ describe('Gantt keyboard', () => {
 		await expect.poll(() => read().tasks[1].start).toBe('2026-05-25');
 	});
 
+	it('says that a key drop on a place that canChange refuses did not happen, and where the task is', async () => {
+		const { read } = show({ tasks: TASKS, canChange: () => false });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard(' {ArrowRight}{Enter}');
+		expect(read().tasks).toBe(TASKS);
+		await expect
+			.poll(live)
+			.toMatch(/Cannot move Task 1 to Mar 3\s–\s5, 2026\. It stays at Mar 2\s–\s4, 2026\./);
+	});
+
+	it('says where the task is when onTaskChange does not accept the change', async () => {
+		const { read } = show({ tasks: TASKS, onTaskChange: () => false });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard(' {ArrowRight}{Enter}');
+		await expect
+			.poll(live)
+			.toMatch(/The change of Task 1 was not accepted\. It stays at Mar 2\s–\s4, 2026\./);
+		expect(read().tasks).toBe(TASKS);
+	});
+
 	it('presses a task with Enter', async () => {
 		const onTaskPress = vi.fn();
 		show({ tasks: TASKS, onTaskPress });
