@@ -5,7 +5,7 @@
 ### Composer.Toolbar
 
 Name: `Composer.Toolbar`  
-Description: A `div` with `role="toolbar"` and a roving tab stop. The arrow keys move the focus between its controls, and `Home` and `End` go to the ends.
+Description: A `div` with `role="toolbar"` and a roving tab stop. The arrow keys move the focus between its controls, and `Home` and `End` go to the ends. In a right-to-left page, the left arrow goes to the next control.
 
 | Prop           | Type                             | Default        | Description                                                |
 | -------------- | -------------------------------- | -------------- | ---------------------------------------------------------- |
