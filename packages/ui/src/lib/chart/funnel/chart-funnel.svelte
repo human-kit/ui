@@ -6,7 +6,7 @@
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance } from '../internal/rect.js';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, withMissing } from '../internal/series.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -34,16 +34,17 @@
 
 	// One series, in the order of the data. A negative value has no width, thus it is not a stage.
 	const groups = $derived.by(() => {
-		const out = groupRows(
+		const rows = groupRows(
 			(data ?? ctx.data) as readonly T[],
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			(y ?? ctx.y) as Channel<T, ChartValue> | undefined,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		).slice(0, 1);
+		);
+		const out = rows.slice(0, 1);
 		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out;
+		return withMissing(out, rows, true);
 	});
 	const points = $derived(groups[0]?.points ?? []);
 

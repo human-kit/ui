@@ -5,7 +5,7 @@
 	import { shareFormat } from '../internal/number.js';
 	import { point } from '../internal/point.svelte';
 	import { rectPath } from '../internal/rect.js';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, withMissing } from '../internal/series.js';
 	import { cellCounts } from '../internal/waffle.js';
 	import {
 		getChartPointState,
@@ -37,16 +37,17 @@
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);
 	// One series, in the order of the data. A negative value is not a part of a whole.
 	const groups = $derived.by(() => {
-		const out = groupRows(
+		const rows = groupRows(
 			source,
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			yChannel,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		).slice(0, 1);
+		);
+		const out = rows.slice(0, 1);
 		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out;
+		return withMissing(out, rows, true);
 	});
 	$effect(() => {
 		if (dev && yChannel && source.some((row, i) => Number(read(yChannel, row, i)) < 0)) {

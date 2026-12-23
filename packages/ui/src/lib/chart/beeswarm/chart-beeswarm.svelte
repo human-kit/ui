@@ -4,7 +4,7 @@
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { clampTo } from '../internal/rect.js';
-	import { groupRows, inDataOrder } from '../internal/series.js';
+	import { groupRows, inDataOrder, withMissing } from '../internal/series.js';
 	import { swarm } from '../internal/swarm.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
 	import {
@@ -55,10 +55,13 @@
 	const valueOf = (p: ChartPoint<T>) => (horizontal ? ctx.toX(p.x) : ctx.toY(p.y));
 	// The arrows go from the lowest to the highest value of a category, then to the next category.
 	const groups = $derived(
-		rows.map((s) => ({
-			...s,
-			points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b) || valueOf(a) - valueOf(b))
-		}))
+		withMissing(
+			rows.map((s) => ({
+				...s,
+				points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b) || valueOf(a) - valueOf(b))
+			})),
+			rows
+		)
 	);
 
 	const band = $derived(horizontal ? ctx.yScale : ctx.xScale);

@@ -84,6 +84,20 @@ export function uniqueKeys(points: { key: string | number; index: number }[]) {
 }
 
 /**
+ * Gives the rows without a point to `series`, for a mark that makes its series again from `rows`.
+ * A mark that shows one series has only the rows of that one.
+ */
+export function withMissing<T>(
+	series: ChartSeries<T>[],
+	rows: ChartSeriesList<T>,
+	single = false
+): ChartSeriesList<T> {
+	const [first] = series;
+	const missing = rows.missing?.filter((p) => !single || !first || p.series === first.name);
+	return Object.assign(series, { missing });
+}
+
+/**
  * The points of all of the series in the order of the data. A band scale has its categories in the
  * order of their first appearance, and that order must not change with the series.
  */

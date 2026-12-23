@@ -6,7 +6,7 @@
 	import { fraction, plotCircle } from '../internal/circle.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, withMissing } from '../internal/series.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -35,7 +35,7 @@
 	const pointState = getChartPointState();
 
 	// One series, in the order of the data: the first bar is the outer one.
-	const rows = $derived(
+	const source = $derived(
 		groupRows(
 			(data ?? ctx.data) as readonly T[],
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
@@ -43,23 +43,24 @@
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		).slice(0, 1)
+		)
 	);
+	const rows = $derived(source.slice(0, 1));
 	// A bar for a negative value goes from zero to the other side, thus it needs a domain that goes
 	// below zero. Without one it has no length: nobody sees it, and the keyboard must not stop on it.
 	// The data table keeps the row.
 	const belowZero = $derived(Math.min(...ctx.yScale.domain) < 0);
 	const hasBar = (p: ChartPoint<T>) => belowZero || ctx.toY(p.y) >= 0;
-	const groups = $derived(
-		Object.assign(
-			rows.map((s) => ({ ...s, points: s.points.filter(hasBar) })),
-			{ missing: rows.flatMap((s) => s.points.filter((p) => !hasBar(p))) as ChartPoint[] }
-		)
-	);
+	const hidden = $derived(rows.flatMap((s) => s.points.filter((p) => !hasBar(p))));
+	const groups = $derived.by(() => {
+		const out = rows.map((s) => ({ ...s, points: s.points.filter(hasBar) }));
+		const { missing = [] } = withMissing(out, source, true);
+		return Object.assign(out, { missing: [...missing, ...hidden] });
+	});
 	const points = $derived(groups[0]?.points ?? []);
 
 	$effect(() => {
-		if (dev && groups.missing.length) {
+		if (dev && hidden.length) {
 			console.warn(
 				'Chart.RadialBar: a negative value has no bar. Give the y scale a domain that goes below zero.'
 			);
@@ -90,7 +91,7 @@
 	// A mark with data or channels of its own adds its values to the domains.
 	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
-		read: () => groups as ChartSeries[] & { missing: ChartPoint[] },
+		read: () => groups as ChartSeries[],
 		// All of the values, not only the ones with a bar: the domain decides which ones have a bar.
 		extent: own
 			? () => {

@@ -4,7 +4,7 @@
 	import { circlePath } from '../internal/circle.js';
 	import { layout, layoutAreaPath, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
+	import { groupRows, inDataOrder, stackKey, withMissing } from '../internal/series.js';
 	import { streamLayout } from '../internal/stream.js';
 	import {
 		getChartPointState,
@@ -42,7 +42,10 @@
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
 		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out.filter((s) => s.points.length);
+		return withMissing(
+			out.filter((s) => s.points.length),
+			out
+		);
 	});
 	$effect(() => {
 		if (dev && yChannel && data.some((row, i) => Number(read(yChannel, row, i)) < 0)) {
@@ -68,7 +71,10 @@
 	});
 	const placeOf = (p: ChartPoint<T>) => layers.index.get(stackKey(p.x))!;
 	const groups = $derived(
-		rows.map((s) => ({ ...s, points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b)) }))
+		withMissing(
+			rows.map((s) => ({ ...s, points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b)) })),
+			rows
+		)
 	);
 
 	const xs = $derived(places.map((place) => ctx.xScale(ctx.toX(place))));

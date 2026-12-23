@@ -7,7 +7,7 @@
 	import { createLabelWidths } from '../internal/label-size.svelte.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows, inDataOrder } from '../internal/series.js';
+	import { groupRows, inDataOrder, withMissing } from '../internal/series.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -46,7 +46,10 @@
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
 		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out.filter((s) => s.points.length);
+		return withMissing(
+			out.filter((s) => s.points.length),
+			out
+		);
 	});
 	$effect(() => {
 		if (dev && yChannel && source.some((row, i) => Number(read(yChannel, row, i)) < 0)) {
@@ -75,7 +78,13 @@
 
 	// The points of a series in the order of the categories, thus the arrows go around the circle.
 	const groups = $derived(
-		rows.map((s) => ({ ...s, points: [...s.points].sort((a, b) => ctx.toX(a.x) - ctx.toX(b.x)) }))
+		withMissing(
+			rows.map((s) => ({
+				...s,
+				points: [...s.points].sort((a, b) => ctx.toX(a.x) - ctx.toX(b.x))
+			})),
+			rows
+		)
 	);
 
 	const axes = $derived(ctx.xScale.kind === 'band' ? ctx.xScale.ticks() : []);

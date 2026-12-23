@@ -4,7 +4,7 @@
 	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { clampTo, rectDistance } from '../internal/rect.js';
-	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
+	import { groupRows, inDataOrder, stackKey, withMissing } from '../internal/series.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
 	import {
 		getChartPointState,
@@ -55,10 +55,13 @@
 	const valueOf = (p: ChartPoint<T>) => (horizontal ? ctx.toX(p.x) : ctx.toY(p.y));
 	// The points of a series in the order of their places, thus the arrows go along the axis.
 	const groups = $derived(
-		rows.map((s) => ({
-			...s,
-			points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b))
-		}))
+		withMissing(
+			rows.map((s) => ({
+				...s,
+				points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b))
+			})),
+			rows
+		)
 	);
 
 	const across = $derived(horizontal ? ctx.yScale : ctx.xScale);
