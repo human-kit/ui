@@ -6,3 +6,4 @@ export { default as Popover } from './popover/time-picker-popover.svelte';
 export { default as Clock } from './clock/time-picker-clock.svelte';
 export { default as WheelColumn } from '../clock/wheel-column/clock-wheel-column.svelte';
 export { default as WheelItem } from '../clock/wheel-item/clock-wheel-item.svelte';
+export { default as Axis } from '../clock/axis/clock-axis.svelte';
