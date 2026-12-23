@@ -48,7 +48,7 @@
 		getTokenText,
 		atomicDelete = false,
 		name,
-		element = $bindable(null),
+		element = $bindable(),
 		oninput,
 		onbeforeinput,
 		onkeydown,

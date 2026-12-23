@@ -46,7 +46,7 @@
 	items={permissions}
 	bind:value
 	{disabledKeys}
-	class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4"
+	class="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4"
 >
 	<TransferList.Source label="Available permissions" class={listClass}>
 		{#snippet children(permission: Permission)}

@@ -40,9 +40,13 @@
 		loop = true,
 		typeahead = true,
 		closeOnSelect = true,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: MenuRootProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
 
 	const { ctx, destroy } = createMenuState({
 		getOpen: () => open,
@@ -52,8 +56,8 @@
 		getLoop: () => loop,
 		getTypeahead: () => typeahead,
 		getCloseOnSelect: () => closeOnSelect,
-		getTriggerRef: () => triggerRef ?? null,
-		setTriggerRefProp: (el) => (triggerRef = el),
+		getTriggerRef: () => currentTrigger,
+		setTriggerRefProp: (el) => (ownTrigger = triggerRef = el),
 		parent: null,
 		layer: 0
 	});

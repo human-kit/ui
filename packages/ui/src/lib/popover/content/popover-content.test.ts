@@ -166,6 +166,25 @@ describe('Popover.Content', () => {
 			);
 		});
 
+		it('stays open for the scroll that follows the on-screen keyboard', async () => {
+			const { vi } = await import('vitest');
+			const onOpenChange = vi.fn();
+			const screen = render(PopoverContentTest, { nonModal: true, onOpenChange });
+			const trigger = screen.getByRole('button', { name: 'Open Popover' });
+
+			await trigger.click();
+			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
+
+			// The keyboard resizes the visual viewport, and then the browser scrolls the focused
+			// field into view. The user did not scroll.
+			window.visualViewport?.dispatchEvent(new Event('resize'));
+			document.body.dispatchEvent(new Event('scroll', { bubbles: true }));
+
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+			expect(onOpenChange).not.toHaveBeenCalledWith(false, expect.anything());
+		});
+
 		it('restores standalone trigger focus attrs by close reason and clears on blur', async () => {
 			render(PopoverContentStandaloneTest, { preventClose: false });
 			const trigger = document.querySelector('button[type="button"]') as HTMLElement | null;

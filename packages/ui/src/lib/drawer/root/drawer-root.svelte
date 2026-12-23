@@ -14,6 +14,7 @@
 		DrawerStateHelpers
 	} from './types.js';
 	import type { DrawerHandle } from './handle.svelte.js';
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
 		focusWithModality,
@@ -95,9 +96,13 @@
 		onSnapPointChange,
 		snapToSequentialPoints = false,
 		handle,
-		triggerRef = $bindable<HTMLElement | null>(null),
+		triggerRef = $bindable(),
 		children
 	}: DrawerRootProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
 
 	const generatedId = $props.id();
 	const titleId = `${generatedId}-label`;
@@ -130,8 +135,8 @@
 	// Label/description ids, in registration order. Arrays rather than a single id
 	// because `aria-labelledby` takes a list, and a drawer may legitimately be
 	// named by more than one element.
-	let labelIds = $state<string[]>([]);
-	let descriptionIds = $state<string[]>([]);
+	const labels = new IdRegistry();
+	const descriptions = new IdRegistry();
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
@@ -221,7 +226,7 @@
 		closeFocusHandled = true;
 		// With a handle, focus belongs to the trigger that actually opened it — not to
 		// whichever one happened to register itself last.
-		const restoreTarget = handle?.trigger ?? triggerRef;
+		const restoreTarget = handle?.trigger ?? currentTrigger;
 		if (restoreTarget) {
 			restoreFocusTo(restoreTarget, resolveCloseInteractionModality(reason, event), reason);
 		}
@@ -250,7 +255,7 @@
 				closeFocusHandled = false;
 				return;
 			}
-			const restoreTarget = handle?.trigger ?? triggerRef;
+			const restoreTarget = handle?.trigger ?? currentTrigger;
 			const active = document.activeElement;
 			const focusInPanel = !!contentElement && !!active && contentElement.contains(active);
 			if (restoreTarget && (focusInPanel || focusFellToBody())) {
@@ -279,7 +284,7 @@
 			return shouldCloseOnInteractOutside;
 		},
 		get triggerRef() {
-			return handle?.trigger ?? triggerRef ?? null;
+			return handle?.trigger ?? currentTrigger;
 		},
 		get stackLevel() {
 			return stackLevel;
@@ -292,10 +297,10 @@
 		},
 		titleId,
 		get labelledBy() {
-			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
+			return labels.list;
 		},
 		get describedBy() {
-			return descriptionIds.length > 0 ? descriptionIds.join(' ') : undefined;
+			return descriptions.list;
 		},
 		get snapPoints() {
 			return snapPoints;
@@ -313,28 +318,8 @@
 		get isSwiping() {
 			return isSwiping;
 		},
-		// `untrack` is load-bearing: these are called from an `$effect` inside
-		// Drawer.Title/Description, and reading the list to append to it would
-		// subscribe that effect to the very state it writes — an update loop that
-		// registers the same id forever.
-		registerLabel(id: string) {
-			untrack(() => {
-				labelIds = [...labelIds, id];
-			});
-			return () =>
-				untrack(() => {
-					labelIds = labelIds.filter((candidate) => candidate !== id);
-				});
-		},
-		registerDescription(id: string) {
-			untrack(() => {
-				descriptionIds = [...descriptionIds, id];
-			});
-			return () =>
-				untrack(() => {
-					descriptionIds = descriptionIds.filter((candidate) => candidate !== id);
-				});
-		},
+		registerLabel: labels.register,
+		registerDescription: descriptions.register,
 		setSwipeState(progress: number, swiping: boolean) {
 			swipeProgress = progress;
 			isSwiping = swiping;
@@ -352,7 +337,7 @@
 			panelExtent = extent;
 		},
 		setTriggerRef(el: HTMLElement | null) {
-			triggerRef = el;
+			ownTrigger = triggerRef = el;
 		},
 		setContentElement(el: HTMLElement | null) {
 			contentElement = el;

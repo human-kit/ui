@@ -41,7 +41,7 @@
 		children,
 		'aria-label': ariaLabelExternal,
 		onclick: onClickExternal,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: MoveButtonProps = $props();
 

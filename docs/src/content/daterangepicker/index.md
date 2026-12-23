@@ -79,7 +79,7 @@ The `minValue` and `maxValue` props set the limits for the calendar and for the 
 
 - Give each input its own accessible name, for example `aria-label="Start date"` and `aria-label="End date"`.
 - The accessible name of each segment comes from the active locale.
-- Each input gets `aria-invalid` and `data-invalid` when its segments do not make a valid date. The component shows the text of the user, and it never corrects the text.
+- Each input gets `aria-invalid` and `data-invalid` when its segments do not make a valid date. The component shows the text of the user, and it never corrects the text. If the end is before the start, both inputs are invalid and the component publishes no value. It does not swap the two dates.
 - A disabled date in the calendar keeps the focus. Thus a screen reader can find it and announce it as disabled.
 - In the range calendar, the first selection starts the range. The arrow keys make the range longer or shorter. The `Enter` key and the `Space` key complete the range.
 

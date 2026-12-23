@@ -77,7 +77,7 @@
 		'aria-invalid': ariaInvalidProp,
 		autofocus,
 		value = $bindable<HTMLInputElement['value']>(),
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable(),
 		oninput: onInputExternal,
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,

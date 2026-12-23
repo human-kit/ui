@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts" generics="T extends object = object">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
@@ -69,7 +70,7 @@
 		'aria-describedby': ariaDescribedBy,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: SelectRootProps<T> = $props();
@@ -86,7 +87,8 @@
 	let listboxRef: HTMLElement | null = $state(null);
 	let listboxCtx: ListBoxContext | null = $state(null);
 	let valueId: string | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
 
@@ -311,7 +313,8 @@
 		if (currentIsOpen) {
 			closePopover('trigger-press', event);
 		} else {
-			openPopover(reason, event, 'selected');
+			// A press highlights no option when there is no selection, as a menu does.
+			openPopover(reason, event, 'pointer');
 		}
 	}
 
@@ -375,7 +378,7 @@
 			return valueId;
 		},
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get isOpen() {
 			return currentIsOpen;
@@ -453,12 +456,7 @@
 				if (valueId === id) valueId = null;
 			};
 		},
-		registerLabel: (id) => {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerItemLabel: (key, label) => {
 			if (label) itemLabels.set(key, label);
 		},

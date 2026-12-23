@@ -108,7 +108,7 @@
 		children,
 		class: className = '',
 		id,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel
 	}: CalendarRootTypedProps = $props();
 

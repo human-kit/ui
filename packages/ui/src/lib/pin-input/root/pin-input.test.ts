@@ -169,6 +169,18 @@ describe('PinInput', () => {
 		expect(document.activeElement).toBe(cell(0));
 	});
 
+	it('clears the cell when a soft keyboard deletes without a Backspace key event', async () => {
+		render(PinInputTest, { defaultValue: '12' });
+
+		await userEvent.click(cell(1));
+		// The cell selects its character on focus: this is a delete as an input method makes it,
+		// an `input` event of type `deleteContentBackward` and no `keydown`.
+		document.execCommand('delete');
+
+		await expect.poll(boundValue).toBe('1');
+		expect(document.activeElement).toBe(cell(1));
+	});
+
 	it('moves the characters after the one it removes to the left', async () => {
 		render(PinInputTest, { defaultValue: '1234' });
 
