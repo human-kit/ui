@@ -6,6 +6,7 @@ import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import { pressFocusesButtons } from '../../test-utils/press-focus.js';
 import ButtonRoot from './button-root.svelte';
 import ButtonTest from './button-test.svelte';
 import ButtonExpandedTest from './button-expanded-test.svelte';
@@ -76,6 +77,7 @@ describe('Button.Root', () => {
 	});
 
 	it('clears focus-visible on pointer takeover while keeping data-focused', async () => {
+		const focusesButtons = await pressFocusesButtons();
 		const screen = render(ButtonTest);
 		const button = screen.getByRole('button', { name: 'Save' });
 
@@ -86,7 +88,9 @@ describe('Button.Root', () => {
 
 		await userEvent.click(button);
 
-		expect(button.element()?.getAttribute('data-focused')).toBe('true');
+		// Safari takes the focus away from a button at its press.
+		expect(button.element()?.getAttribute('data-focused')).toBe(focusesButtons ? 'true' : null);
+		expect(document.activeElement === button.element()).toBe(focusesButtons);
 		expect(button.element()?.getAttribute('data-focus-visible')).toBeNull();
 		expectNoFalseFocusAttributes(document);
 	});
@@ -258,6 +262,18 @@ describe('Button.Root', () => {
 			expect(element.hasAttribute('data-focus-visible')).toBe(focusableWhenDisabled);
 		}
 	);
+
+	it('shows the focus ring when Tab reaches a disabled button that is focusable', async () => {
+		const screen = render(ButtonRoot, {
+			'aria-label': 'Next',
+			disabled: true,
+			focusableWhenDisabled: true
+		});
+		const element = screen.getByRole('button').element();
+		await userEvent.tab();
+		expect(document.activeElement).toBe(element);
+		await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
+	});
 
 	describe('the copies of the button', () => {
 		it('renders the same attributes of its own, and works, without attributes to spread', async () => {
