@@ -24,7 +24,7 @@
  */
 export type LayerKind = 'dialog' | 'popover' | 'menu';
 
-type LayerEntry = { id: symbol; kind: LayerKind };
+type LayerEntry = { id: symbol; kind: LayerKind; isExiting?: () => unknown };
 
 const layerStack: LayerEntry[] = [];
 
@@ -49,10 +49,13 @@ export function subscribeLayerStack(listener: () => void): () => void {
 	};
 }
 
-/** Register a layer when it opens. Returns its identity for later checks. */
-export function pushLayer(kind: LayerKind): symbol {
+/**
+ * Register a layer when it opens. Returns its identity for later checks. A layer that stays in the
+ * stack until its exit animation ends, to keep its z-index, gives `isExiting` (see `ownsKeys`).
+ */
+export function pushLayer(kind: LayerKind, isExiting?: () => unknown): symbol {
 	const id = Symbol(`${kind}-layer`);
-	layerStack.push({ id, kind });
+	layerStack.push({ id, kind, isExiting });
 	notifyStackChanged();
 	return id;
 }
@@ -83,9 +86,17 @@ export function getLayerKindIndex(id: symbol): number {
 }
 
 /** Whether this layer is the topmost of the whole stack (any kind). */
-export function isTopmostLayer(id: symbol): boolean {
-	if (layerStack.length === 0) return false;
-	return layerStack[layerStack.length - 1].id === id;
+export function isTopmostLayer(id: symbol | null): boolean {
+	return layerStack.at(-1)?.id === id;
+}
+
+/**
+ * Whether the next key is for this layer: the topmost one that is not in its exit animation. A
+ * second Escape during that animation closes the layer below. A press does not use this: a double
+ * click on the overlay that fades out must not close two layers.
+ */
+export function ownsKeys(id: symbol | null): boolean {
+	return layerStack.filter((entry) => !entry.isExiting?.()).at(-1)?.id === id;
 }
 
 /** Number of open layers, optionally filtered by kind. */

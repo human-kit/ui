@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { nextFrame } from '../../test-utils/motion-frames.js';
 import type { TooltipOpenChangeDetails } from '../types.js';
 import { resetTooltipGroup } from './tooltip-group.js';
 import TooltipTest from './tooltip-test.svelte';
@@ -563,6 +564,88 @@ describe('Tooltip', () => {
 			expect(byTestId('trigger-2').getAttribute('data-state')).toBe('closed');
 			await advance(500);
 			expect(byTestId('trigger-2').getAttribute('data-state')).toBe('open');
+		});
+
+		describe('data-instant', () => {
+			let sheet: HTMLStyleElement;
+
+			beforeEach(() => {
+				sheet = document.createElement('style');
+				sheet.textContent = `
+					[data-tooltip-content] { transition: opacity 300ms; }
+					[data-tooltip-content][data-starting-style],
+					[data-tooltip-content][data-ending-style] { opacity: 0; }
+					[data-tooltip-content][data-instant] { transition-duration: 0s; }`;
+				document.head.append(sheet);
+			});
+
+			afterEach(() => sheet.remove());
+
+			it('is off for the first tooltip, which leaves with its exit motion', async () => {
+				render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+
+				await pointer(byTestId('trigger'), 'pointerenter');
+				await advance(500);
+				expect(content()!.hasAttribute('data-instant')).toBe(false);
+
+				await leaveAway(byTestId('trigger'));
+				await nextFrame();
+				expect(content()!.hasAttribute('data-ending-style')).toBe(true);
+				expect(content()!.hasAttribute('data-instant')).toBe(false);
+			});
+
+			it('shows the next tooltip and takes the open one away in the same frame', async () => {
+				render(TooltipTest, { delay: 500, second: true });
+				await pointer(byTestId('trigger'), 'pointerenter');
+				await advance(500);
+
+				await leaveAway(byTestId('trigger'));
+				await pointer(byTestId('trigger-2'), 'pointerenter');
+				await nextFrame();
+				await tick();
+
+				expect(content()).toBeNull();
+				expect(content('content-2')!.hasAttribute('data-instant')).toBe(true);
+				expect(getComputedStyle(content('content-2')!).opacity).toBe('1');
+			});
+
+			it('ends the exit motion that the tooltip before it started', async () => {
+				render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+				await pointer(byTestId('trigger'), 'pointerenter');
+				await advance(500);
+				await leaveAway(byTestId('trigger'));
+				await nextFrame();
+				expect(content()).not.toBeNull();
+
+				await pointer(byTestId('trigger-2'), 'pointerenter');
+				await nextFrame();
+				await tick();
+
+				expect(content()).toBeNull();
+				expect(getComputedStyle(content('content-2')!).opacity).toBe('1');
+			});
+
+			it('goes when the pointer leaves the row, thus the last tooltip fades', async () => {
+				render(TooltipTest, { delay: 500, closeDelay: 0, second: true });
+				await pointer(byTestId('trigger'), 'pointerenter');
+				await advance(500);
+				await leaveAway(byTestId('trigger'));
+				await pointer(byTestId('trigger-2'), 'pointerenter');
+				await leaveAway(byTestId('trigger-2'));
+				await nextFrame();
+
+				expect(content('content-2')!.hasAttribute('data-instant')).toBe(false);
+				expect(content('content-2')!.hasAttribute('data-ending-style')).toBe(true);
+			});
+
+			it('is on for a tooltip that the keyboard focus opens', async () => {
+				render(TooltipTest);
+				byTestId('before').focus();
+				await userEvent.keyboard('{Tab}');
+				await tick();
+
+				expect(content()!.hasAttribute('data-instant')).toBe(true);
+			});
 		});
 	});
 

@@ -16,6 +16,7 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import { closeRefusalMessageLater } from '../../primitives/refused-submit.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
@@ -235,8 +236,6 @@
 
 	let openFocusIntent: SelectOpenFocusIntent = 'selected';
 	let pendingTypeahead: string | null = null;
-	/** The native control that the last report of the form focused. */
-	let reportedControl: HTMLSelectElement | null = null;
 
 	function createDetails(reason: SelectChangeReason, event?: Event): SelectOpenChangeDetails {
 		let canceled = false;
@@ -271,10 +270,6 @@
 	) {
 		if (disabled || readonly) return;
 		openFocusIntent = focus;
-		// Firefox closes its message only when the control loses the focus, and the control lost it
-		// before the message opened. Without this, the message stays over the page after a selection.
-		reportedControl?.focus();
-		reportedControl = null;
 		setOpen(true, reason, event);
 	}
 
@@ -390,7 +385,7 @@
 	// A form that reports its validity focuses the first invalid control. The native select
 	// is that control, and it is not the one the user can operate.
 	function handleNativeFocus(event: FocusEvent) {
-		reportedControl = event.currentTarget as HTMLSelectElement;
+		closeRefusalMessageLater(event.currentTarget as HTMLSelectElement);
 		triggerRef?.focus();
 	}
 
