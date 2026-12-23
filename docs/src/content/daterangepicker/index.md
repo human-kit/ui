@@ -103,7 +103,7 @@ Set `openOnTouch` on the root. A press of a finger on the input then opens the s
 
 The panel is closed when the page loads, so the page does not move when the browser finds the size of the screen. Give the `element` of the trigger to the `triggerRef` of the drawer. The focus then goes back to the trigger when the sheet closes.
 
-The sheet covers the input, so show the two dates in the sheet. The `children` snippet of `DateRangePicker.Calendar` gets `range` and `isPickingEnd`. `range` has the dates while the user selects them. `isPickingEnd` is `true` while the range waits for its last day. With `closeOnSelect={false}`, the user can examine the range before the sheet closes.
+The sheet covers the input, so show the two dates in the sheet. The `children` snippet of `DateRangePicker.Calendar` gets `range` and `isPickingEnd`. `range` has the dates while the user selects them. `isPickingEnd` is `true` while the range waits for its last day. Disable the `Done` button during that time, because a start with no end is not a value. With `closeOnSelect={false}`, the user can examine the range before the sheet closes.
 
 ## Minimum and maximum
 

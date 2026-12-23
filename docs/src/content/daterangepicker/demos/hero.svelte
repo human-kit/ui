@@ -19,6 +19,8 @@
 		'(pointer: coarse) and (max-width: 40rem), (pointer: coarse) and (max-height: 30rem)'
 	);
 	let open = $state(false);
+	// A start with no end is not a range yet, so Done waits for the end.
+	let needsEnd = $state(false);
 	let trigger = $state<HTMLButtonElement | null>(null);
 
 	const dates = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -35,7 +37,13 @@
 		{#snippet children({ range, isPickingEnd })}
 			{#if phone.current}
 				<!-- The two ends of the range. The line marks the end that the next press sets. -->
-				<div class="grid grid-cols-2 px-4 pb-2">
+				<div
+					class="grid grid-cols-2 px-4 pb-2"
+					{@attach () => {
+						needsEnd = isPickingEnd;
+						return () => (needsEnd = false);
+					}}
+				>
 					{#each [{ label: 'Start', date: range?.start, active: !isPickingEnd }, { label: 'End', date: range?.end, active: isPickingEnd }] as end (end.label)}
 						<div
 							class={[
@@ -146,7 +154,7 @@
 			</DateRangePicker.Trigger>
 		</div>
 		{#if phone.current}
-			<PickerSheet bind:open {trigger} title="Dates">
+			<PickerSheet bind:open {trigger} title="Dates" doneDisabled={needsEnd}>
 				<DateRangePicker.Popover positioning={false} role="group"
 					>{@render panel()}</DateRangePicker.Popover
 				>
