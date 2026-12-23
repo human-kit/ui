@@ -39,11 +39,10 @@ export type CheckboxGroupRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'child
 	 */
 	readonly?: boolean;
 	/**
-	 * Records that the group needs an answer. It gives `data-required` for your styles, and it
-	 * does not enforce a minimum count. It marks neither the group nor the boxes with
-	 * `aria-required`: `role="group"` does not support that property, and native `required` on a
-	 * box demands that one box. Say it in the group label, and give the reason with
-	 * `aria-describedby`.
+	 * A form refuses a submit until at least one box is checked, and the focus goes to the first box
+	 * that is not disabled. It gives `data-required` too. It marks neither the group nor the boxes
+	 * with `aria-required`: `role="group"` does not support that property, and native `required` on
+	 * a box demands that one box. Say it in the group label.
 	 * @default false
 	 */
 	required?: boolean;
