@@ -499,6 +499,26 @@ describe('Gantt pointer', () => {
 		await expect.poll(() => read().tasks[0].start).toBe('2026-03-02T10:15:00+00:00');
 	});
 
+	it.each([
+		[30, 30, '2026-03-02T10:30:00+00:00'],
+		[30, 10, '2026-03-02T10:00:00Z'],
+		[60, 40, '2026-03-02T11:00:00+00:00']
+	])(
+		'goes by snapMinutes=%i with the hour scale (a drag of %ipx)',
+		async (snapMinutes, x, start) => {
+			const onTaskChange = vi.fn();
+			const { read } = show({
+				tasks: [task(1, '2026-03-02T10:00:00Z', '2026-03-02T12:00:00Z')],
+				scale: 'hour',
+				snapMinutes,
+				onTaskChange
+			});
+			await ready();
+			drag(bar(1), x);
+			await expect.poll(() => read().tasks[0].start).toBe(start);
+		}
+	);
+
 	it('does not move a group, a disabled task, or a task of a read-only chart', async () => {
 		const onTaskChange = vi.fn();
 		show({ tasks: [...TASKS, task(8, '2026-03-02', undefined, { disabled: true })], onTaskChange });
@@ -1021,6 +1041,33 @@ describe('Gantt from right to left, at the edge of the chart', () => {
 		}
 		window.dispatchEvent(pointer('pointerup', x + day, y, own));
 		await expect.poll(() => read().tasks[1].start).toBe('2026-03-01');
+	});
+});
+
+describe('Gantt, two charts on one page', () => {
+	const roots = () => Array.from(document.querySelectorAll<HTMLElement>('[data-gantt-root]'));
+	const barsOf = (root: HTMLElement) =>
+		root.querySelectorAll('[data-gantt-bar]:not([data-preview])');
+
+	it('keeps the keys, the drags and the ids of one chart in that chart', async () => {
+		const one = show({ tasks: [task(1, '2026-03-02', '2026-03-04')] });
+		const two = show({ tasks: [task(1, '2026-03-02', '2026-03-04')] });
+		await expect.poll(() => roots().length).toBe(2);
+		await expect.poll(() => barsOf(roots()[1]).length).toBe(1);
+		const [first, second] = roots();
+		const ids = Array.from(document.querySelectorAll('[id]'), (node) => node.id);
+		expect(new Set(ids).size).toBe(ids.length);
+
+		const target = barsOf(second)[0] as HTMLElement;
+		target.focus();
+		await userEvent.keyboard(' {ArrowRight}{Enter}');
+		await expect.poll(() => two.read().tasks[0].start).toBe('2026-03-03');
+		expect(one.read().tasks[0].start).toBe('2026-03-02');
+		drag(barsOf(first)[0] as HTMLElement, 40);
+		await expect.poll(() => one.read().tasks[0].start).not.toBe('2026-03-02');
+		expect(two.read().tasks[0].start).toBe('2026-03-03');
+		expect(first.getAttribute('data-dragging')).toBeNull();
+		expect(second.getAttribute('data-dragging')).toBeNull();
 	});
 });
 
