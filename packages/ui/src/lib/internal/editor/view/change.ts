@@ -8,7 +8,7 @@ import {
 	type ResolvedPos,
 	type TextNode
 } from '../model/index.js';
-import { type Transaction, isTextSelection } from '../state/index.js';
+import { type Transaction, Selection, TextSelection, isTextSelection } from '../state/index.js';
 
 import { selectionBetween, selectionFromDOM } from './selection.js';
 import { selectionCollapsed, type DOMNode, isElt, contains } from './dom.js';
@@ -188,6 +188,7 @@ export function readDOMChange(
 		preferredPos = view.state.selection.from;
 		preferredSide = 'start';
 	}
+	const isAfterEnter = view.input.lastKeyCode === 13;
 	view.input.lastKeyCode = null;
 
 	let change = findDiff(
@@ -198,6 +199,7 @@ export function readDOMChange(
 		preferredSide
 	);
 	if (change) view.input.domChangeCount++;
+	if (change && isAfterEnter && readCorrectedEnter(view, change, parse, compositionID)) return;
 	if (
 		((browser.ios && view.input.lastIOSEnter > Date.now() - 225) || browser.android) &&
 		addedNodes.some((n) => isElt(n) && !isInline.test(n.nodeName)) &&
@@ -378,6 +380,51 @@ export function readDOMChange(
 	} else {
 		view.dispatch(mkTr());
 	}
+}
+
+/**
+ * On Android, the input method can correct the word when the user presses Enter. The view waits a
+ * moment after a delete, thus it reads the corrected word and the new paragraph as one change.
+ * This takes the word, and gives the Enter to its handlers.
+ */
+function readCorrectedEnter(
+	view: EditorView,
+	{ start, endA, endB }: { start: number; endA: number; endB: number },
+	{ doc, sel, from }: { doc: Node; sel: { anchor: number; head: number } | null; from: number },
+	compositionID: number
+) {
+	const { state, input } = view;
+	if (!browser.android || view.composing || input.lastKeyDispatched || !state.selection.empty)
+		return false;
+	const $from = doc.resolveNoCache(start - from);
+	const $to = doc.resolveNoCache(endB - from);
+	const $start = state.doc.resolve(start);
+	const text = $from.end() - $from.pos;
+	if (
+		!$from.parent.isTextblock ||
+		!$start.parent.isTextblock ||
+		$start.end() < endA ||
+		$to.parentOffset ||
+		(start == endA && !text) ||
+		!looksLikeEnter(doc, $from.end(), $to.pos)
+	)
+		return false;
+	const tr = state.tr.replace(start, endA, doc.slice($from.pos, $from.end()));
+	tr.setSelection(TextSelection.create(tr.doc, start + text));
+	if (compositionID) tr.setMeta('composition', compositionID);
+	view.dispatch(tr.scrollIntoView());
+	const corrected = view.state;
+	const enter = () => {
+		if (view.isDestroyed || dispatchKey(view, 'Enter') || view.state != corrected) return;
+		// Nothing used the Enter: keep the paragraph of the browser.
+		const tr = corrected.tr.replace(start, start + text, doc.slice($from.pos, $to.pos));
+		const end = tr.doc.resolve(start + $to.pos - $from.pos);
+		view.dispatch(tr.setSelection(Selection.near(end)).scrollIntoView());
+	};
+	// The browser can still have to move the selection to its new paragraph.
+	if (sel && sel.head < endB) setTimeout(enter, 20);
+	else enter();
+	return true;
 }
 
 function resolveSelection(
