@@ -21,7 +21,7 @@
 		</Menu.ContextTrigger>
 
 		<Menu.Content
-			class="min-w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+			class="min-w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0"
 		>
 			<Menu.Item class={itemClass} onAction={() => (lastAction = 'Cut')}>Cut</Menu.Item>
 			<Menu.Item class={itemClass} onAction={() => (lastAction = 'Copy')}>Copy</Menu.Item>
@@ -30,7 +30,7 @@
 			<Menu.SubmenuRoot>
 				<Menu.SubmenuTrigger class={itemClass} value="more">Share</Menu.SubmenuTrigger>
 				<Menu.Content
-					class="min-w-40 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+					class="min-w-40 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0"
 				>
 					<Menu.Item class={itemClass} onAction={() => (lastAction = 'Copy link')}>
 						Copy link
