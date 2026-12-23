@@ -7,14 +7,16 @@
 	let wordWrap = $state(false);
 
 	const triggerClass =
-		'inline-flex h-8 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:focus-visible:outline-white';
+		'inline-flex h-8 pointer-coarse:h-10 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-700 data-pressed:bg-neutral-600 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-pressed:bg-neutral-300 dark:focus-visible:outline-white';
 	const contentClass =
-		'min-w-48 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900';
+		'min-w-48 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0';
 	const itemClass =
-		'flex cursor-default items-center gap-2 py-1.5 pr-2 pl-1 text-sm text-neutral-700 outline-none ' +
-		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
-		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
-		'dark:data-highlighted:text-neutral-900';
+		'flex cursor-default items-center gap-2 py-1.5 pr-2 pl-1 text-sm text-neutral-900 outline-none ' +
+		'pointer-coarse:py-2.5 ' +
+		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
+		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 	// The indicator is in the DOM only while the item is checked: the slot keeps the width.
 	const slotClass = 'inline-flex size-4 shrink-0 items-center justify-center';
 	const labelClass = 'px-2 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400';

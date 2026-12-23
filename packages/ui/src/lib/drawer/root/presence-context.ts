@@ -5,8 +5,8 @@ import { setContext, getContext } from 'svelte';
  *
  * Provided by `Drawer.Portal` — which owns how long the layers stay mounted — and
  * consumed by `Drawer.Overlay`, `Drawer.Viewport` and `Drawer.Content` for the
- * `data-state` / `data-entering` / `data-exiting` hooks that CSS animates
- * against. Content also registers its element so the Portal can measure the exit
+ * `data-state` / `data-entering` / `data-exiting` / `data-ending-style` hooks that CSS
+ * animates against. Content also registers its element so the Portal can measure the exit
  * animation from it, which is what makes the timing follow the consumer's own CSS
  * instead of a hard-coded duration.
  */

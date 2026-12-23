@@ -91,7 +91,7 @@ Keep the parent checkbox out of the group. In the group, it becomes one more val
 - `CheckboxGroup.Root` has `role="group"`.
 - Give the group an accessible name with `CheckboxGroup.Label`, or with `aria-label` on the root. The label writes `aria-labelledby` on the group. An `aria-labelledby` that you give stands, thus your own element wins.
 - `CheckboxGroup.Label` renders a `<span>`, and not a `<label>`. A `<label>` names one control, thus it cannot name a set.
-- Each box keeps its own tab stop. The `Space` key changes the box that has the focus.
+- Each box keeps its own tab stop. The `Space` key changes the box that has the focus. The `Enter` key does not change it. In a form, it does what it does for a native checkbox. It presses the first submit button. A form with no button and at most one text field is submitted.
 - `required` marks no element with `aria-required`: `role="group"` does not support that
   property. Put the word in the group label, and give the reason with `aria-describedby`.
 - The group adds no arrow keys. React Aria and Base UI do the same, and the APG agrees. Arrow keys and one tab stop for a full set are the behavior of a group of radio buttons.

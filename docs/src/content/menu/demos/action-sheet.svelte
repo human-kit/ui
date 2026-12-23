@@ -9,14 +9,16 @@
 
 	const itemClass =
 		'flex cursor-default items-center px-4 py-3 text-base text-neutral-800 outline-none ' +
-		'data-highlighted:bg-neutral-100 dark:text-neutral-100 dark:data-highlighted:bg-neutral-800';
+		'data-highlighted:bg-neutral-100 dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 </script>
 
 <div class="flex flex-col items-center gap-3">
 	<Menu.Root bind:open>
 		<Menu.Trigger
 			bind:element={trigger}
-			class="inline-flex h-8 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:focus-visible:outline-white"
+			class="inline-flex h-8 pointer-coarse:h-10 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-700 data-pressed:bg-neutral-600 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-pressed:bg-neutral-300 dark:focus-visible:outline-white"
 		>
 			Photo actions
 		</Menu.Trigger>
@@ -24,10 +26,10 @@
 		<Drawer.Root bind:open triggerRef={trigger}>
 			<Drawer.Portal>
 				<Drawer.Overlay
-					class="bg-black/50 transition-opacity duration-300 data-[state=closed]:opacity-0 data-[starting-style]:opacity-0"
+					class="bg-black/50 transition-opacity duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:opacity-0 data-[starting-style]:opacity-0"
 				/>
 				<Drawer.Content
-					class="bg-white pb-4 transition-[translate] duration-300 ease-out data-[state=closed]:[--drawer-closed:100%] data-[starting-style]:[--drawer-closed:100%] data-[swiping]:transition-none dark:bg-neutral-900"
+					class="bg-white pb-4 transition-[translate] duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:data-[state=closed]:[--drawer-closed:100%] motion-safe:data-[starting-style]:[--drawer-closed:100%] data-[swiping]:transition-none motion-reduce:transition-opacity motion-reduce:data-[state=closed]:opacity-0 motion-reduce:data-[starting-style]:opacity-0 dark:bg-neutral-900"
 					style="translate: 0 calc(var(--drawer-swipe-movement-y) + var(--drawer-closed, 0px));"
 				>
 					<div class="mx-auto mt-3 h-1 w-10 rounded-full bg-neutral-300 dark:bg-neutral-700"></div>

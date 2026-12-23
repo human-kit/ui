@@ -80,16 +80,15 @@ export type TimeSelectionState = {
 	readonly isInvalidDraft: boolean;
 	getSegmentValue: (type: TimePickerEditableSegmentType) => string;
 	/**
-	 * Writes one segment and commits. The draft is held inside min/max unless `clamp` is
-	 * `false`: a first digit still waiting for its pair is not a time yet.
+	 * Writes one segment and commits. Typing keeps the time as typed: a time out of min/max is
+	 * invalid and publishes no value. A step (arrow, Home, End) passes `clamp: true` and holds the
+	 * draft inside min/max.
 	 */
 	setSegmentValue: (
 		type: TimePickerEditableSegmentType,
 		nextValue: string,
 		options?: { clamp?: boolean }
 	) => void;
-	/** Holds the draft inside min/max and commits it: a pending digit that was left alone. */
-	clampDraft: () => void;
 	/** Re-commits the current draft (publishes `null` when it is not committeable). */
 	commitDraft: () => void;
 	/**
@@ -97,6 +96,8 @@ export type TimeSelectionState = {
 	 * commits, rebuilds the draft, and emits `onChange`.
 	 */
 	setValue: (nextValue: TimePickerTimeValue | null) => void;
+	/** Goes back to the first value, also when the state is not editable. */
+	reset: () => void;
 	getSelectedWheelValue: (type: TimePickerEditableSegmentType) => string | null;
 	getSegmentLabel: (type: TimePickerEditableSegmentType) => string;
 	/** What the wheel needs from the state (see `createWheelSelection`). */
@@ -129,10 +130,12 @@ export type TimeSelectionWheelSource = {
  *
  * - Range policy (shared): a value is never committed while out of the
  *   `minValue`/`maxValue` range. Draft commits publish `null` when the
- *   candidate is out of range; the imperative `setValue` ignores out-of-range
- *   values entirely (TimePicker's historical policy, now applied to both); and
- *   externally provided values (controlled `value` prop or `defaultValue`) are
- *   normalized to `null` when malformed or out of range before being adopted.
+ *   candidate is out of range, and the draft keeps what the user typed (invalid); the
+ *   imperative `setValue` ignores out-of-range values entirely (TimePicker's historical
+ *   policy, now applied to both). An externally provided value (controlled `value` prop or
+ *   `defaultValue`) that is malformed becomes `null`. One that is well formed but out of
+ *   range is shown in the draft and is invalid, but it is never erased from the binding and
+ *   it never calls `onChange`.
  * - Wheel selection (`createWheelSelection`) is the one path that adjusts
  *   rather than rejects: a wheel option is offered whenever *some* in-range time still fits it, and picking
  *   it clamps the less significant segments onto the boundary (hour `17` under
@@ -168,50 +171,61 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 	});
 
 	/**
-	 * Normalizes an externally provided value (controlled prop / defaultValue):
-	 * malformed or out-of-range values become `null` so they are never adopted
-	 * as the committed value. Accepted values are canonicalized to the padded
-	 * `HH:mm(:ss)` form (`9:30` → `09:30`).
+	 * Reads an externally provided value (controlled prop / defaultValue). A malformed value is
+	 * `null`. A well formed one is canonicalized to the padded `HH:mm(:ss)` form (`9:30` →
+	 * `09:30`): `value` is that time when it is inside the limits, and `held` is that time when
+	 * it is outside them. A held time is shown and invalid, but it is never committed.
 	 */
-	function normalizeExternalValue(raw: unknown): TimePickerTimeValue | null {
-		if (!isValidTimePickerValue(raw)) return null;
+	function readExternalValue(raw: unknown): {
+		value: TimePickerTimeValue | null;
+		held: TimePickerTimeValue | null;
+	} {
+		if (!isValidTimePickerValue(raw)) return { value: null, held: null };
 		const normalized = normalizeTimePickerValue(raw);
 		if (
 			isTimeOutOfRange(normalized, normalizedMinValue, normalizedMaxValue, options.granularity())
 		) {
-			return null;
+			return { value: null, held: normalized };
 		}
-		return normalized;
+		return { value: normalized, held: null };
 	}
 
 	const initialValueProp = untrack(() => options.value());
-	const initialPropValue = untrack(() =>
-		initialValueProp === undefined
-			? normalizeExternalValue(options.defaultValue())
-			: normalizeExternalValue(initialValueProp)
+	const initialRawValue = untrack(() =>
+		initialValueProp === undefined ? options.defaultValue() : initialValueProp
 	);
+	const initialExternal = untrack(() => readExternalValue(initialRawValue));
+	const initialPropValue = initialExternal.value;
 	const initialHourCycle = untrack(() => resolvedHourCycle);
 
 	let valueInternal = $state<TimePickerTimeValue | null>(initialPropValue);
 	let lastPublishedValue = $state<TimePickerTimeValue | null>(initialPropValue);
+	// The out-of-range time of the application that the draft shows, if any.
+	let lastHeldValue: TimePickerTimeValue | null = initialExternal.held;
+	const initialShown = initialPropValue ?? initialExternal.held;
 	let segmentDraft = $state<TimePickerDraft>(
-		initialPropValue
-			? toDraftFromTimeValue(initialPropValue, initialHourCycle)
+		initialShown
+			? toDraftFromTimeValue(initialShown, initialHourCycle)
 			: createEmptyTimePickerDraft()
 	);
 	let lastDraftHourCycle = initialHourCycle;
 
-	if (initialValueProp === undefined || initialValueProp !== initialPropValue) {
-		options.writeValue(initialPropValue);
+	// A time of the application that is outside the limits stays in its binding. The one of
+	// `defaultValue` goes there too, or the effect below reads an empty value and clears the draft.
+	if (
+		initialValueProp === undefined ||
+		(!initialExternal.held && initialValueProp !== initialPropValue)
+	) {
+		options.writeValue(initialShown);
 	}
 
 	$effect(() => {
 		const rawValue = options.value();
-		const nextValue = normalizeExternalValue(rawValue);
+		const { value: nextValue, held: nextHeld } = readExternalValue(rawValue);
 		const nextHourCycle = resolvedHourCycle;
 		const didHourCycleChange = nextHourCycle !== lastDraftHourCycle;
 		lastDraftHourCycle = nextHourCycle;
-		if (nextValue === lastPublishedValue) {
+		if (nextValue === lastPublishedValue && nextHeld === lastHeldValue) {
 			// Keep the binding canonical (same policy as mount): when the prop is
 			// set to a valid but unpadded value whose normalized form is already
 			// committed (`9:30` while `09:30` is current), rewrite it padded.
@@ -223,15 +237,18 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 			) {
 				options.writeValue(nextValue);
 			}
-			if (didHourCycleChange && lastPublishedValue) {
-				segmentDraft = toDraftFromTimeValue(lastPublishedValue, nextHourCycle);
+			const shown = lastPublishedValue ?? lastHeldValue;
+			if (didHourCycleChange && shown) {
+				segmentDraft = toDraftFromTimeValue(shown, nextHourCycle);
 				options.onDraftReplaced?.();
 			}
 			return;
 		}
-		publishCommittedValue(nextValue, false);
-		segmentDraft = nextValue
-			? toDraftFromTimeValue(nextValue, nextHourCycle)
+		publishCommittedValue(nextValue, false, nextHeld !== null);
+		lastHeldValue = nextHeld;
+		const shown = nextValue ?? nextHeld;
+		segmentDraft = shown
+			? toDraftFromTimeValue(shown, nextHourCycle)
 			: createEmptyTimePickerDraft();
 		options.onDraftReplaced?.();
 	});
@@ -249,13 +266,16 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 
 	function publishCommittedValue(
 		nextValue: TimePickerTimeValue | null,
-		emitChange: boolean
+		emitChange: boolean,
+		keepBinding = false
 	): boolean {
 		const valueProp = options.value();
 		const bindableValue = valueProp === undefined ? valueInternal : valueProp;
 		const normalizedBindableValue = isValidTimePickerValue(bindableValue) ? bindableValue : null;
 		const didInternalChange = valueInternal !== nextValue;
-		const didBindableChange = normalizedBindableValue !== nextValue;
+		// `keepBinding`: the application holds a time outside the limits, and the binding keeps it.
+		const didBindableChange = !keepBinding && normalizedBindableValue !== nextValue;
+		if (!keepBinding) lastHeldValue = null;
 		if (!didInternalChange && !didBindableChange) return false;
 
 		valueInternal = nextValue;
@@ -279,7 +299,7 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 	function setSegmentValue(
 		type: TimePickerEditableSegmentType,
 		nextValue: string,
-		{ clamp = true }: { clamp?: boolean } = {}
+		{ clamp = false }: { clamp?: boolean } = {}
 	) {
 		if (!options.isEditable()) return;
 		writeSegmentValue(type, nextValue);
@@ -287,18 +307,10 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		commitFromDraft();
 	}
 
-	function clampDraft() {
-		if (!options.isEditable()) return;
-		clampDraftToRange();
-		commitFromDraft();
-	}
-
 	/**
-	 * Holds a typed or stepped draft inside `minValue`/`maxValue`, the way React Aria's
-	 * segments hold a number inside its bounds: a complete time past the max becomes the
-	 * max, one before the min becomes the min, at once rather than on blur. A first digit
-	 * that waits for its pair is skipped (`1` on the way to `19` under a `10:00` min), and
-	 * held once it is completed or left alone.
+	 * Holds a stepped draft inside `minValue`/`maxValue`: a complete time past the max becomes the
+	 * max, and one before the min becomes the min. Typing never calls it, because the time that
+	 * the user types stays as typed (and invalid) when it is out of the limits.
 	 */
 	function clampDraftToRange() {
 		const granularity = options.granularity();
@@ -385,11 +397,32 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 			return;
 		}
 
-		publishCommittedValue(normalized, true);
-		segmentDraft = normalized
-			? toDraftFromTimeValue(normalized, resolvedHourCycle)
+		replaceValue(normalized);
+	}
+
+	function replaceValue(nextValue: TimePickerTimeValue | null) {
+		publishCommittedValue(nextValue, true);
+		segmentDraft = nextValue
+			? toDraftFromTimeValue(nextValue, resolvedHourCycle)
 			: createEmptyTimePickerDraft();
 		options.onDraftReplaced?.();
+	}
+
+	function reset() {
+		const { value, held } = readExternalValue(initialRawValue);
+		if (!held) {
+			replaceValue(value);
+			return;
+		}
+		const isShown = held === lastHeldValue;
+		publishCommittedValue(null, false, true);
+		lastHeldValue = held;
+		segmentDraft = toDraftFromTimeValue(held, resolvedHourCycle);
+		options.onDraftReplaced?.();
+		if (isShown) return;
+		// `onChange` too: a page that controls the value has no other way to get its time back.
+		options.writeValue(held);
+		options.onChange(held);
 	}
 
 	function getSelectedWheelValue(type: TimePickerEditableSegmentType): string | null {
@@ -417,9 +450,9 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		get isInvalidDraft() {
 			return isInvalidDraft;
 		},
+		reset,
 		getSegmentValue,
 		setSegmentValue,
-		clampDraft,
 		commitDraft: commitFromDraft,
 		setValue,
 		getSelectedWheelValue,

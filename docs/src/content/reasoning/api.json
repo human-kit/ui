@@ -52,7 +52,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user\nopens or closes the content during the run, the content stays as the user set it."
+					"description": "Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user\nopens or closes the content during the run, the content stays as the user set it. While the\nfocus is in the content, the close waits until the focus leaves."
 				},
 				{
 					"name": "collapseDelay",
@@ -281,6 +281,10 @@
 				}
 			],
 			"dataAttributes": [
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				},
 				{
 					"name": "data-reasoning-jump-to-latest",
 					"description": "Present on the element."
@@ -511,7 +515,7 @@
 		},
 		{
 			"name": "StepTrigger",
-			"description": "The button that opens the detail of a step, or a block of `StepInput` or `StepOutput`. It is a `Collapsible.Trigger` of the closest step or block.",
+			"description": "The button that opens the detail of a step, or a block of `StepInput` or `StepOutput`. It is a `Collapsible.Trigger` of the closest step or block. It sets no `aria-expanded` and no `aria-controls` while the step or block has no `StepContent`.",
 			"props": [
 				{
 					"name": "children",
@@ -539,6 +543,10 @@
 				{
 					"name": "data-open",
 					"description": "Present while the detail is open."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				},
 				{
 					"name": "data-reasoning-step-trigger",
@@ -794,6 +802,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				},
+				{
 					"name": "data-reasoning-step-copy",
 					"description": "Present on the element."
 				}
@@ -826,6 +838,10 @@
 				}
 			],
 			"dataAttributes": [
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				},
 				{
 					"name": "data-reasoning-step-retry",
 					"description": "Present on the element."
@@ -953,6 +969,10 @@
 				{
 					"name": "data-expanded",
 					"description": "Present while the list is open."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				},
 				{
 					"name": "data-reasoning-sources-trigger",

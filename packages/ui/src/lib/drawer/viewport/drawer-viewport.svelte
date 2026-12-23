@@ -4,6 +4,7 @@
 	import { requireDrawerContext } from '../root/context.js';
 	import { getDrawerPresenceContext } from '../root/presence-context.js';
 	import { markDrawerViewport } from '../root/viewport-context.js';
+	import { createStartingStyle } from '../root/starting-style.svelte.js';
 	import { getContentZIndex } from '../../primitives/layer-stack.js';
 	import type { DrawerSide } from '../root/types.js';
 
@@ -27,6 +28,8 @@
 
 	const ctx = requireDrawerContext('Drawer.Viewport');
 	const presence = getDrawerPresenceContext();
+	let viewportRef: HTMLElement | null = $state(null);
+	const startingStyle = createStartingStyle(() => viewportRef);
 
 	// Tells the Content inside to stay in flow instead of pinning itself.
 	markDrawerViewport();
@@ -54,12 +57,15 @@
 </script>
 
 <div
+	bind:this={viewportRef}
 	class={className}
 	data-drawer-viewport
 	data-side={ctx.side}
 	data-state={presence ? presence.state : 'open'}
 	data-entering={presence?.isEntering || undefined}
 	data-exiting={presence?.isExiting || undefined}
+	data-starting-style={startingStyle.active || undefined}
+	data-ending-style={presence?.isExiting || undefined}
 	{style}
 	{...restProps}
 >

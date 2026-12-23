@@ -24,9 +24,16 @@ function boundValue(): string | null {
 async function paste(target: HTMLElement, text: string) {
 	const data = new DataTransfer();
 	data.setData('text', text);
-	target.dispatchEvent(
-		new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-	);
+	const event = new ClipboardEvent('paste', {
+		clipboardData: data,
+		bubbles: true,
+		cancelable: true
+	});
+	// Firefox drops the data of the init of a script event, and a real paste has it.
+	if (!event.clipboardData?.getData('text')) {
+		Object.defineProperty(event, 'clipboardData', { value: data });
+	}
+	target.dispatchEvent(event);
 	await tick();
 }
 
@@ -169,6 +176,18 @@ describe('PinInput', () => {
 		expect(document.activeElement).toBe(cell(0));
 	});
 
+	it('clears the cell when a soft keyboard deletes without a Backspace key event', async () => {
+		render(PinInputTest, { defaultValue: '12' });
+
+		await userEvent.click(cell(1));
+		// The cell selects its character on focus: this is a delete as an input method makes it,
+		// an `input` event of type `deleteContentBackward` and no `keydown`.
+		document.execCommand('delete');
+
+		await expect.poll(boundValue).toBe('1');
+		expect(document.activeElement).toBe(cell(1));
+	});
+
 	it('moves the characters after the one it removes to the left', async () => {
 		render(PinInputTest, { defaultValue: '1234' });
 
@@ -225,7 +244,8 @@ describe('PinInput', () => {
 		expect(screen.getByRole('group', { name: 'Verification code' }).element()).toBe(
 			byTestId('root')
 		);
-		expect(cell(0).autocomplete).toBe('one-time-code');
+		// The attribute, and not the property: Firefox does not reflect this token in the property.
+		expect(cell(0).getAttribute('autocomplete')).toBe('one-time-code');
 	});
 
 	it('changes nothing while disabled, and leaves the cells out of the tab order', async () => {
@@ -277,9 +297,6 @@ describe('PinInput', () => {
 		expect(hidden().value).toBe('123');
 
 		byTestId<HTMLButtonElement>('reset').click();
-		await new Promise((resolve) => queueMicrotask(() => resolve(null)));
-		await tick();
-
-		expect(hidden().value).toBe('12');
+		await expect.poll(() => hidden().value).toBe('12');
 	});
 });

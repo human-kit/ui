@@ -40,7 +40,7 @@
 		textValue,
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		...restProps
 	}: MenuRadioItemProps = $props();
@@ -93,7 +93,7 @@
 	data-pressed={item.isPressed || undefined}
 	onclick={item.handleClick}
 	onpointerdown={item.handlePointerDown}
-	onpointerup={item.handlePointerUp}
+	onkeydown={item.handleKeyDown}
 	onpointerenter={item.handlePointerEnter}
 	onpointerleave={item.handlePointerLeave}
 	{...restProps}

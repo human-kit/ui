@@ -87,7 +87,7 @@ Common attributes are `data-state`, `data-disabled`, `data-focus-visible`, `data
 
 Use `data-focus-visible` for the focus ring, not `:focus`. It shows only for keyboard focus.
 
-Overlays have an enter motion and an exit motion. Write them with `data-entering` and `data-exiting`. During the exit, the element stays in the DOM until your CSS transition or CSS animation is complete.
+Overlays have an enter motion and an exit motion. For a CSS transition, give the hidden state to `data-starting-style` and `data-ending-style`. For a keyframe animation, use `data-entering` and `data-exiting`. During the exit, the element stays in the DOM until the motion is complete. Read the `motion` page for the times and for reduced motion.
 
 ## Forms
 
@@ -96,6 +96,7 @@ Give a form component a `name`, and the root makes a hidden native control that 
 ## Things that go wrong
 
 - The Select options are not in the DOM while the popover is closed. Give the same array to `items` on `Select.Root`, or the trigger shows the key of the value and not its text.
+- `ComboBox` and `Autocomplete` filter their items. Give them all of the items. Do not filter the array with `inputValue`. After a selection, that text is the name of the selected item, thus the list shows only that item. Filter it yourself only for remote data, with `filter={null}` and `onInputChange`.
 - Give a `Menu.Item` an `onAction` function. It runs for a click, for the `Enter` key and for the `Space` key.
 - The date components use `YYYY-MM-DD` strings (the `CalendarDateValue` type), not `Date` objects.
 - The text that the components make for screen readers (for example "N more" in `Avatar.Count`) comes from `LocaleProvider`. Put one around the app for a language that is not English.

@@ -233,6 +233,21 @@ describe('CheckboxGroup.Root', () => {
 		expect(changes).toEqual([['red']]);
 	});
 
+	it('does not toggle with the Enter key, and submits the form', async () => {
+		const submissions: string[][] = [];
+		render(CheckboxGroupFormTest, {
+			defaultValue: ['red'],
+			onSubmitted: (values) => submissions.push(values)
+		});
+
+		getCheckbox('checkbox-green').focus();
+		await userEvent.keyboard('{Enter}');
+
+		// The submission is the default action of the key: it comes in the next task.
+		await expect.poll(() => submissions).toEqual([['red']]);
+		expect(getCheckbox('checkbox-green').getAttribute('aria-checked')).toBe('false');
+	});
+
 	it('gives every checkbox the name of the group, and submits the checked values', async () => {
 		const submissions: string[][] = [];
 		render(CheckboxGroupFormTest, {

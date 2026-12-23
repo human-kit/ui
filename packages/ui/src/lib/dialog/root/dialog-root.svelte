@@ -2,6 +2,7 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { setDialogContext, type DialogContext } from './context.js';
 	import type { DialogStateHelpers } from './types.js';
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
 		focusWithModality,
@@ -9,6 +10,7 @@
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
 	import type { DialogCloseReason } from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Dialog.Root - State management wrapper for Dialog components.
@@ -41,9 +43,24 @@
 		defaultOpen = false,
 		controlledOpen = false,
 		onOpenChange,
-		triggerRef = $bindable<HTMLElement | null>(null),
-		children
+		triggerRef = $bindable(),
+		children,
+		...rest
 	}: DialogRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
+
+	const generatedId = $props.id();
+	const titleId = `${generatedId}-label`;
 
 	// Use function to capture initial value only (not reactive)
 	let isOpenInternal = $state((() => defaultOpen)());
@@ -54,15 +71,17 @@
 	// Label/description ids, in registration order. Arrays rather than a single id
 	// because `aria-labelledby` takes a list, and a dialog may legitimately be named
 	// by more than one element.
-	let labelIds = $state<string[]>([]);
-	let descriptionIds = $state<string[]>([]);
+	const labels = new IdRegistry();
+	const descriptions = new IdRegistry();
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
 	// Controlled-ness is NOT inferred from `open` being defined: `bind:open={value}` and
 	// `open={value}` are indistinguishable at runtime, so inferring it silently broke
 	// every `bind:open` seeded with `false`. It is opt-in via `controlledOpen` instead.
-	const isOpen = $derived(controlledOpen ? Boolean(openProp) : (openProp ?? isOpenInternal));
+	const isOpen = $derived(
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
+	);
 
 	function setOpen(value: boolean) {
 		onOpenChange?.(value);
@@ -74,7 +93,7 @@
 
 		isOpenInternal = value;
 		// Sync bindable prop
-		openProp = value;
+		keptOpen.value = value;
 	}
 
 	function toggle() {
@@ -127,13 +146,13 @@
 		// back down) — don't steal focus while the dialog is still open.
 		if (!wasOpen || isOpen) return;
 		closeFocusHandled = true;
-		if (triggerRef) {
-			restoreFocusTo(triggerRef, resolveCloseInteractionModality(reason, event), reason);
+		if (currentTrigger) {
+			restoreFocusTo(currentTrigger, resolveCloseInteractionModality(reason, event), reason);
 		}
 	}
 
 	function setTriggerRef(el: HTMLElement | null) {
-		triggerRef = el;
+		ownTrigger = triggerRef = el;
 	}
 
 	// The panel element, to tell whether the focus is still in the dialog when it closes.
@@ -157,8 +176,8 @@
 			}
 			const active = document.activeElement;
 			const focusInPanel = !!contentElement && !!active && contentElement.contains(active);
-			if (triggerRef && (focusInPanel || focusFellToBody())) {
-				restoreFocusTo(triggerRef, getInteractionModality());
+			if (currentTrigger && (focusInPanel || focusFellToBody())) {
+				restoreFocusTo(currentTrigger, getInteractionModality());
 			}
 		});
 	});
@@ -176,39 +195,20 @@
 			return isOpen;
 		},
 		get triggerRef() {
-			return triggerRef ?? null;
+			return currentTrigger;
 		},
 		get stackLevel() {
 			return stackLevel;
 		},
+		titleId,
 		get labelledBy() {
-			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
+			return labels.list;
 		},
 		get describedBy() {
-			return descriptionIds.length > 0 ? descriptionIds.join(' ') : undefined;
+			return descriptions.list;
 		},
-		// `untrack` is load-bearing: these are called from an `$effect` inside
-		// Dialog.Title/Description, and reading the list to append to it would
-		// subscribe that effect to the very state it writes — an update loop that
-		// registers the same id forever.
-		registerLabel(id: string) {
-			untrack(() => {
-				labelIds = [...labelIds, id];
-			});
-			return () =>
-				untrack(() => {
-					labelIds = labelIds.filter((candidate) => candidate !== id);
-				});
-		},
-		registerDescription(id: string) {
-			untrack(() => {
-				descriptionIds = [...descriptionIds, id];
-			});
-			return () =>
-				untrack(() => {
-					descriptionIds = descriptionIds.filter((candidate) => candidate !== id);
-				});
-		},
+		registerLabel: labels.register,
+		registerDescription: descriptions.register,
 		setTriggerRef,
 		setContentElement(el: HTMLElement | null) {
 			contentElement = el;

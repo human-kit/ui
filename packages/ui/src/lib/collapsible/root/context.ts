@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import type { PanelRegistry } from './panel-registry.svelte.js';
 
 export type CollapsibleContext = {
 	readonly isOpen: boolean;
@@ -7,6 +8,8 @@ export type CollapsibleContext = {
 	readonly panelId: string;
 	setOpen: (open: boolean) => void;
 	toggle: () => void;
+	/** @internal Set by a part that needs to know if the trigger controls a panel. */
+	panels?: PanelRegistry;
 };
 
 const COLLAPSIBLE_CONTEXT_KEY = Symbol('collapsible');

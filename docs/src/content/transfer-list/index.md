@@ -33,6 +33,7 @@ Thus `value` is exactly what a form submits, and `value` also gives the sequence
 ```svelte
 <script>
 	import { TransferList } from '@human-kit/ui';
+	import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/svelte';
 
 	const columns = [
 		{ id: 'name', name: 'Name' },
@@ -49,10 +50,10 @@ Thus `value` is exactly what a form submits, and `value` also gives the sequence
 		{/snippet}
 	</TransferList.Source>
 
-	<TransferList.MoveSelected to="target">→</TransferList.MoveSelected>
-	<TransferList.MoveAll to="target">⇥</TransferList.MoveAll>
-	<TransferList.MoveAll to="source">⇤</TransferList.MoveAll>
-	<TransferList.MoveSelected to="source">←</TransferList.MoveSelected>
+	<TransferList.MoveSelected to="target"><ChevronRight /></TransferList.MoveSelected>
+	<TransferList.MoveAll to="target"><ChevronsRight /></TransferList.MoveAll>
+	<TransferList.MoveAll to="source"><ChevronsLeft /></TransferList.MoveAll>
+	<TransferList.MoveSelected to="source"><ChevronLeft /></TransferList.MoveSelected>
 
 	<TransferList.Target label="Selected">
 		{#snippet children(column)}
@@ -117,8 +118,14 @@ The `disabledKeys` prop keeps an item at its side. The "move all" button does no
 
 The rows that the user worked with go away. Thus the component must put the focus at a specified position, or the focus goes to the `<body>` element:
 
-- After the user pushes a button, the focus stays on the button while the button still has something to move. A move removes the selection, thus that button usually becomes disabled. Then the focus goes with the items to the destination list.
-- After a double click, the focus goes to the row that takes the position of the moved row. If the moved row was the last row, the focus goes to the new last row. If the side becomes empty, the focus goes with the items.
+- After the user pushes a button, the focus stays on the button. A move removes the selection, thus that button usually has nothing more to move. It has `aria-disabled` and not the native `disabled` attribute, thus it keeps the focus.
+- After a double click or the keyboard shortcut, the focus goes to the row that takes the position of the moved row. If the moved row was the last row, the focus goes to the new last row. If the side becomes empty, the focus goes with the items.
+
+## The rows that moved
+
+A row that arrives has `data-moved`, for the rows of the last move. The mark goes away at the next move or when the user changes the selection. Use it for a quiet background that fades. The list that gets the rows scrolls to the first of them, if it is not in view. Only the list scrolls, and the focus does not move.
+
+In a list with a `virtualizer`, a row mounts again when it comes back into view, and an animation of the row then starts again. Use a background without an animation there.
 
 ## Usage guidelines
 
@@ -135,7 +142,7 @@ Each part has no styles, and each part shows its state in data attributes:
 | ------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `Root`                   | `data-transfer-list`                                                                                  |
 | `Source` `Target`        | `data-side="source \| target"`, and `data-empty` while the list has no items                           |
-| `Item`                   | `data-selected`, `data-disabled`, `data-focused`, `data-focus-visible`, `data-hovered`, `data-pressed` |
+| `Item`                   | `data-selected`, `data-disabled`, `data-focused`, `data-focus-visible`, `data-hovered`, `data-pressed`, `data-moved` |
 | `MoveSelected` `MoveAll` | `data-transfer-move="selected \| all"`, `data-direction="to-target \| to-source"`, `data-disabled`     |
 | `MoveUp` `MoveDown`      | `data-transfer-reorder="up \| down"`, `data-disabled`                                                  |
 | `Status`                 | `data-transfer-list-status`                                                                           |

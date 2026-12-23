@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, tick } from 'svelte';
 import { DOMParser as ProseMirrorDOMParser } from 'prosemirror-model';
 import type { Node as ProseMirrorNode, Schema } from 'prosemirror-model';
 import { history } from 'prosemirror-history';
@@ -31,7 +31,9 @@ import {
 	uploadPlaceholderPlugin,
 	type ComposerSubmitOn
 } from '../core/plugins.js';
+import { isDocBlank } from '../core/blank.js';
 import { cleanPastedHTML } from '../core/clean-html.js';
+import { watchEnd } from '../core/reveal.js';
 import { getDefaultComposerSchema } from '../core/schema.js';
 
 /** A ProseMirror document as JSON (`node.toJSON()`): the value of the composer. */
@@ -87,9 +89,9 @@ export type ComposerSubmitDetail = {
 	/** The text of the message, with a line break between blocks. */
 	text: string;
 	isEmpty: boolean;
-	/** The attachments, uploaded or not (see `status`). */
+	/** The attachments. All of them are uploaded: a message with a running or failed upload is not sent. */
 	attachments: ComposerAttachment[];
-	/** Whether an upload is still running. */
+	/** Always `false`: a message with a running upload is not sent. */
 	uploading: boolean;
 };
 
@@ -105,6 +107,7 @@ export type ComposerOptions = {
 	readonly?: boolean;
 	maxLength?: number;
 	submitOn?: ComposerSubmitOn;
+	hasSendButton?: boolean;
 	onSubmit?: (detail: ComposerSubmitDetail) => void;
 	onValueChange?: (value: ComposerValue) => void;
 	upload?: ComposerUpload;
@@ -163,6 +166,7 @@ export class ComposerContext {
 
 	#state: EditorState = $state.raw() as unknown as EditorState;
 	#view: EditorView | null = $state.raw(null);
+	#end: ReturnType<typeof watchEnd> | null = null;
 	#attachments: ComposerAttachment[] = $state.raw([]);
 	#focused = $state(false);
 	// Not state: nothing renders the abort controllers of the running uploads.
@@ -190,7 +194,14 @@ export class ComposerContext {
 			...extra,
 			submitPlugin({
 				submitOn: () => options().submitOn ?? 'none',
-				submit: () => this.submit()
+				sendsOnScreen: () => options().hasSendButton === false,
+				submit: () => {
+					// Read first: `onSubmit` can change them.
+					const sends = !!options().onSubmit && !this.disabled;
+					this.submit();
+					// An upload can stop the send. The key is still the send key, not a new block.
+					return sends;
+				}
 			}),
 			...composerKeymap(this.schema, { run: (name) => this.run(name, { announce: true }) }),
 			composerInputRules(this.schema),
@@ -239,8 +250,9 @@ export class ComposerContext {
 		return doc.textBetween(0, doc.content.size, '\n');
 	}
 
+	/** Whether there is nothing to send: no text but spaces, no mention or image, no attachment. */
 	get isEmpty(): boolean {
-		return isDocEmpty(this.#state.doc);
+		return this.#attachments.length === 0 && isDocBlank(this.#state.doc);
 	}
 
 	/** The number of characters, as `maxLength` counts them. */
@@ -280,6 +292,13 @@ export class ComposerContext {
 		return this.#options().placeholder;
 	}
 
+	/** What the Enter key of an on-screen keyboard shows: it must agree with what the key does. */
+	get enterKeyHint(): 'enter' | 'send' | undefined {
+		const { submitOn, hasSendButton, onSubmit } = this.#options();
+		if (submitOn !== 'enter') return undefined;
+		return hasSendButton === false && onSubmit ? 'send' : 'enter';
+	}
+
 	get focused(): boolean {
 		return this.#focused;
 	}
@@ -291,6 +310,11 @@ export class ComposerContext {
 	/** Whether an upload is running. */
 	get uploading(): boolean {
 		return this.#attachments.some((attachment) => attachment.status === 'uploading');
+	}
+
+	/** Whether an upload failed. `submit` waits for a retry or a remove. */
+	get failed(): boolean {
+		return this.#attachments.some((attachment) => attachment.status === 'error');
 	}
 
 	/** The link at the selection. Build a link editor with it, `setLink` and `removeLink`. */
@@ -305,6 +329,7 @@ export class ComposerContext {
 		if (next === this.#state) return;
 		this.#state = next;
 		this.#view?.updateState(next);
+		if (tr.docChanged && tr.scrolledIntoView) this.#end?.reveal();
 		if (tr.docChanged && !tr.getMeta(EXTERNAL_CHANGE)) {
 			this.#options().onValueChange?.(next.doc.toJSON() as ComposerValue);
 		}
@@ -422,16 +447,19 @@ export class ComposerContext {
 		const empty = this.schema.topNodeType.createAndFill() as ProseMirrorNode;
 		for (const attachment of this.#attachments) this.#release(attachment);
 		this.#setAttachments([]);
-		if (this.isEmpty) return;
+		if (isDocEmpty(this.#state.doc)) return;
 		const tr = this.#state.tr.replaceWith(0, this.#state.doc.content.size, empty.content);
 		tr.setSelection(TextSelection.atStart(tr.doc));
 		this.dispatch(tr);
 	}
 
-	/** Calls `onSubmit`. Returns `false` when there is no `onSubmit` or the composer is disabled. */
+	/**
+	 * Calls `onSubmit`. Returns `false` when there is no `onSubmit`, the composer is disabled, or
+	 * an attachment is uploading or failed: a send would lose the file.
+	 */
 	submit(): boolean {
 		const onSubmit = this.#options().onSubmit;
-		if (!onSubmit || this.disabled) return false;
+		if (!onSubmit || this.disabled || this.uploading || this.failed) return false;
 		onSubmit({
 			value: this.value,
 			text: this.text,
@@ -534,6 +562,7 @@ export class ComposerContext {
 			}
 		);
 		this.#view = view;
+		const end = (this.#end = watchEnd(view));
 		if (early || focused) {
 			const tr = this.#state.tr;
 			const before = this.#state.doc.content;
@@ -552,8 +581,9 @@ export class ComposerContext {
 			}
 		}
 		return () => {
+			end.destroy();
 			view.destroy();
-			if (this.#view === view) this.#view = null;
+			if (this.#view === view) this.#view = this.#end = null;
 			this.#focused = false;
 		};
 	}
@@ -649,6 +679,7 @@ export class ComposerContext {
 			if (attachment.inline) this.#placeWidget(attachment, at);
 			this.#start(attachment);
 		}
+		tick().then(() => this.#end?.reveal());
 		return added;
 	}
 

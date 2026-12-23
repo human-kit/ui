@@ -5,10 +5,12 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { onFormReset } from '../primitives/form-reset.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
 	import { composeEventHandlers } from '../utils/compose-event-handlers.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type AriaInvalidValue = HTMLTextareaAttributes['aria-invalid'];
 	type TextAreaValue = HTMLTextareaAttributes['value'];
@@ -20,6 +22,8 @@
 		invalid?: boolean;
 		required?: boolean | null;
 		value?: TextAreaValue;
+		/** The value at the start, for when you give no `value`. A form reset goes back to it. */
+		defaultValue?: TextAreaValue;
 		element?: HTMLTextAreaElement | null;
 		autoResize?: boolean;
 		minRows?: number;
@@ -63,8 +67,9 @@
 		invalid = false,
 		'aria-invalid': ariaInvalidProp,
 		autofocus = false,
-		value = $bindable<TextAreaValue>(),
-		element = $bindable<HTMLTextAreaElement | null>(null),
+		value: valueProp = $bindable<TextAreaValue>(),
+		defaultValue,
+		element = $bindable(),
 		autoResize = false,
 		minRows,
 		maxRows,
@@ -79,7 +84,16 @@
 		...restProps
 	}: TextAreaProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const resolvedId = untrack(() => id) ?? generatedId;
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
 	let textAreaRef: HTMLTextAreaElement | null = $state(null);
 	const typed = new TypedBeforeHydration(() => textAreaRef);
@@ -97,6 +111,7 @@
 
 	$effect(() => {
 		element = textAreaRef;
+		if (textAreaRef) onFormReset(textAreaRef, () => (keptValue.value = initialValue));
 		return () => {
 			element = null;
 		};
@@ -119,7 +134,7 @@
 	});
 
 	$effect(() => {
-		const currentValue = value;
+		const currentValue = keptValue.value;
 		const currentMinRows = minRows;
 		const currentMaxRows = maxRows;
 
@@ -199,7 +214,7 @@
 	}
 
 	function handleInput(event: Event) {
-		value = (event.currentTarget as HTMLTextAreaElement).value;
+		keptValue.value = (event.currentTarget as HTMLTextAreaElement).value;
 		resizeTextArea();
 	}
 
@@ -236,7 +251,7 @@
 	{...restProps}
 	bind:this={textAreaRef}
 	id={resolvedId}
-	bind:value={() => typed.read(value), typed.adopt}
+	bind:value={() => typed.read(keptValue.value), typed.adopt}
 	{disabled}
 	{readonly}
 	{required}

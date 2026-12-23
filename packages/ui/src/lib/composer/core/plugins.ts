@@ -25,6 +25,7 @@ import { splitListItem } from 'prosemirror-schema-list';
 import { Plugin, PluginKey, type Command, type EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { insertHardBreak, type ComposerCommandName } from './commands.js';
+import { watchKeyboard } from './keyboard.js';
 
 /** When a key press sends the message. `'none'` leaves Enter to the editor. */
 export type ComposerSubmitOn = 'enter' | 'mod+enter' | 'none';
@@ -120,7 +121,12 @@ const MAC =
 
 export type SubmitPluginOptions = {
 	submitOn: () => ComposerSubmitOn;
-	/** Sends the message. Returns `false` when there is nothing to send to. */
+	/** Whether the Enter key of an on-screen keyboard also sends, with `submitOn: 'enter'`. */
+	sendsOnScreen?: () => boolean;
+	/**
+	 * The user pressed the send key. Returns `false` when the key does not send here, and then it
+	 * goes to the editor. A send that must wait returns `true`: the key must not change the text.
+	 */
 	submit: () => boolean;
 };
 
@@ -128,19 +134,29 @@ export type SubmitPluginOptions = {
  * The Enter key. With `submitOn: 'enter'`, Enter sends and Shift+Enter starts a new block. With
  * `'mod+enter'`, Mod+Enter sends, Enter starts a new block and Shift+Enter adds a line break.
  *
+ * An on-screen keyboard has no usable Shift+Enter, so its Enter starts a new block in place of
+ * the send, unless `sendsOnScreen` says that the user has no other way to send.
+ *
  * It reads the event, not a key map, to see the composition of an input method: an Enter that
  * ends a composition must never send. The editor also gives a key event to this handler when a
- * virtual keyboard inserts a new paragraph, so mobile keyboards send the same way.
+ * virtual keyboard inserts a new paragraph, or on iOS a moment after the key press. That event
+ * has only the key: the last real events tell the rest.
  */
 export function submitPlugin(options: SubmitPluginOptions): Plugin {
+	const keyboard = watchKeyboard();
 	return new Plugin({
 		key: new PluginKey('composerSubmit'),
 		props: {
 			handleDOMEvents: {
 				// The Enter that ends a composition belongs to the input method: the editor leaves it
 				// alone (no new block, no send), and the browser commits the composition.
-				keydown: (_view, event) =>
-					event.key === 'Enter' && (event.isComposing || event.keyCode === 229)
+				keydown: (_view, event) => {
+					keyboard.see(event);
+					return event.key === 'Enter' && (event.isComposing || event.keyCode === 229);
+				},
+				keyup: (_view, event) => {
+					keyboard.see(event);
+				}
 			},
 			handleKeyDown(view: EditorView, event: KeyboardEvent) {
 				if (event.key !== 'Enter' && event.keyCode !== 13) return false;
@@ -149,10 +165,13 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 				if (mode === 'none' || event.altKey) return false;
 				const mod = MAC ? event.metaKey : event.ctrlKey;
 				if (mode === 'enter') {
-					if (event.shiftKey && !mod) {
+					// The Shift of an on-screen keyboard is on at each new sentence: it says nothing.
+					const onScreen = keyboard.isOnScreen();
+					const shift = !onScreen && (event.shiftKey || keyboard.isShift());
+					if (!mod && (shift || (onScreen && !options.sendsOnScreen?.()))) {
 						return newBlockCommand(view.state.schema)(view.state, view.dispatch, view);
 					}
-					if (event.shiftKey) return false;
+					if (shift) return false;
 					return options.submit();
 				}
 				if (mod && !event.shiftKey) return options.submit();

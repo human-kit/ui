@@ -37,7 +37,7 @@
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The reference to the trigger element. Set it in your own code, or let Popover.Trigger set it."
 				},
 				{
@@ -146,6 +146,13 @@
 					"description": "The open state, when you use the part alone."
 				},
 				{
+					"name": "anchorRef",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field."
+				},
+				{
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
@@ -162,6 +169,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation operates."
 				},
@@ -174,8 +185,16 @@
 					"description": "The resolved side of the trigger the panel is on (\"top\" | \"right\" | \"bottom\" | \"left\")."
 				},
 				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
 					"name": "data-state",
 					"description": "\"open\" while the popover is open, \"closed\" during exit."
+				},
+				{
+					"name": "data-top-layer",
+					"description": ""
 				}
 			]
 		},
@@ -201,7 +220,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],
@@ -226,6 +245,10 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation operates."
 				},
@@ -236,6 +259,10 @@
 				{
 					"name": "data-popover-overlay",
 					"description": "Identifies the overlay element."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-state",

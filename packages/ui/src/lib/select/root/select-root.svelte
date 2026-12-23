@@ -13,7 +13,10 @@
 </script>
 
 <script lang="ts" generics="T extends object = object">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
+	import { closeRefusalMessageLater } from '../../primitives/refused-submit.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
@@ -38,12 +41,13 @@
 		type SelectOpenReason,
 		type SelectKey
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -69,10 +73,23 @@
 		'aria-describedby': ariaDescribedBy,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: SelectRootProps<T> = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	const localeContext = getLocaleContext();
 	const localeStore = localeContext?.locale;
@@ -86,7 +103,8 @@
 	let listboxRef: HTMLElement | null = $state(null);
 	let listboxCtx: ListBoxContext | null = $state(null);
 	let valueId: string | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
 
@@ -106,7 +124,8 @@
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindRoot(node: HTMLDivElement | null) {
 		rootRef = node;
-		if (!node) stopRest(rest);
+		if (node) onFormReset(node, reset);
+		else stopRest(rest);
 	}
 
 	$effect(() => {
@@ -120,15 +139,13 @@
 	const effectiveCloseOnSelect = $derived(closeOnSelect ?? selectionMode === 'single');
 	const resolvedPlaceholder = $derived(placeholder ?? localize($localeStore, SELECT_PLACEHOLDER));
 
-	if (dev) {
-		$effect(() => {
-			if (value !== undefined && defaultValue !== undefined) {
-				console.warn(
-					'[Select]: Both "value" and "defaultValue" are provided. ' +
-						'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
-				);
-			}
-		});
+	// Read one time: the component writes the value back, thus a check that follows the value
+	// would report the echo of its own write.
+	if (dev && untrack(() => keptValue.value !== undefined && defaultValue !== undefined)) {
+		console.warn(
+			'[Select]: Both "value" and "defaultValue" are provided. ' +
+				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
+		);
 	}
 
 	// --- Selection ---------------------------------------------------------------------------
@@ -148,12 +165,17 @@
 	}
 
 	let selectedInternal = $state<Set<SelectKey>>(parseSelection(untrack(() => defaultValue)));
+	const initialSelection = untrack(() =>
+		parseSelection(keptValue.value === undefined ? defaultValue : keptValue.value)
+	);
 
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever it is supplied, and the internal state carries only the
 	// fully uncontrolled case.
 	const currentSelection = $derived(
-		controlledValue || value !== undefined ? parseSelection(value) : selectedInternal
+		controlledValue || keptValue.value !== undefined
+			? parseSelection(keptValue.value)
+			: selectedInternal
 	);
 
 	// A `bind:value` that starts undefined gets the selection at mount, thus the parent reads
@@ -161,7 +183,7 @@
 	$effect(() => {
 		if (controlledValue) return;
 		untrack(() => {
-			if (value === undefined) value = toExternalValue(selectedInternal);
+			if (keptValue.value === undefined) keptValue.value = toExternalValue(selectedInternal);
 		});
 	});
 
@@ -190,7 +212,7 @@
 	function applySelection(keys: Set<SelectKey>) {
 		if (!controlledValue) {
 			selectedInternal = keys;
-			value = toExternalValue(keys);
+			keptValue.value = toExternalValue(keys);
 		}
 		onChange?.(toExternalValue(keys));
 	}
@@ -199,6 +221,10 @@
 		if (a.size !== b.size) return false;
 		for (const key of a) if (!b.has(key)) return false;
 		return true;
+	}
+
+	function reset() {
+		if (!sameSelection(initialSelection, currentSelection)) applySelection(initialSelection);
 	}
 
 	function commitSelection(keys: Set<SelectKey>) {
@@ -220,7 +246,9 @@
 	// --- Open state --------------------------------------------------------------------------
 
 	let isOpenInternal = $state(untrack(() => defaultOpen));
-	const currentIsOpen = $derived(controlledOpen ? Boolean(openProp) : (openProp ?? isOpenInternal));
+	const currentIsOpen = $derived(
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
+	);
 
 	let openFocusIntent: SelectOpenFocusIntent = 'selected';
 	let pendingTypeahead: string | null = null;
@@ -246,7 +274,7 @@
 		if (details.isCanceled) return false;
 		if (!controlledOpen) {
 			isOpenInternal = next;
-			openProp = next;
+			keptOpen.value = next;
 		}
 		return true;
 	}
@@ -281,13 +309,19 @@
 		const wasInList = focusIsInList();
 		if (!setOpen(false, reason, event)) return false;
 		pendingTypeahead = null;
-		if (!triggerRef || !wasInList) return true;
+		if (!triggerRef) return true;
 		const trigger = triggerRef;
 		// The focus goes back to the trigger only after a deliberate close. After a scroll or a
 		// Tab it stays where the user put it, and after an outside press `Popover.Root` returns
 		// it only when the press left it on nothing. Here it moves before the list leaves the
 		// DOM, thus the focus never falls on the body in between.
-		if (!TRIGGER_REFOCUS_REASONS.has(reason)) return true;
+		// Safari gives no focus to a button that the user presses: after a press of the trigger, the
+		// focus is on the body, and the keys do nothing.
+		const returns =
+			reason === 'trigger-press'
+				? document.activeElement !== trigger
+				: wasInList && TRIGGER_REFOCUS_REASONS.has(reason);
+		if (!returns) return true;
 		const closeModality =
 			modality ??
 			(reason === 'escape-key' || event instanceof KeyboardEvent
@@ -311,7 +345,8 @@
 		if (currentIsOpen) {
 			closePopover('trigger-press', event);
 		} else {
-			openPopover(reason, event, 'selected');
+			// A press highlights no option when there is no selection, as a menu does.
+			openPopover(reason, event, 'pointer');
 		}
 	}
 
@@ -340,6 +375,14 @@
 		return Array.from(currentSelection).map((key) => ({ key, label: getLabel(key) }));
 	});
 
+	// Svelte writes the attribute of each option. Firefox stops following the attribute of an option
+	// that it deselected itself, thus the third choice of a user sent an empty value.
+	$effect(() => {
+		void [formOptions, currentSelection];
+		const options = rootRef?.querySelectorAll<HTMLOptionElement>('[data-select-hidden] option');
+		for (const option of options ?? []) option.selected = option.defaultSelected;
+	});
+
 	// The browser autofill writes to the native control. That value has to reach the
 	// component, or the form sends one thing and the trigger shows another.
 	function handleNativeChange(event: Event) {
@@ -357,7 +400,8 @@
 
 	// A form that reports its validity focuses the first invalid control. The native select
 	// is that control, and it is not the one the user can operate.
-	function handleNativeFocus() {
+	function handleNativeFocus(event: FocusEvent) {
+		closeRefusalMessageLater(event.currentTarget as HTMLSelectElement);
 		triggerRef?.focus();
 	}
 
@@ -375,7 +419,7 @@
 			return valueId;
 		},
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get isOpen() {
 			return currentIsOpen;
@@ -453,12 +497,7 @@
 				if (valueId === id) valueId = null;
 			};
 		},
-		registerLabel: (id) => {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerItemLabel: (key, label) => {
 			if (label) itemLabels.set(key, label);
 		},

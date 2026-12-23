@@ -27,6 +27,7 @@
 - `invalid?: boolean`
 - `required?: boolean`
 - `value?: string`
+- `defaultValue?: string`: the value at the start. A `<form>` reset takes the first value back.
 - `element?: HTMLInputElement | null`
 - `...restProps: HTMLInputAttributes`
 

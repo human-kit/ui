@@ -29,11 +29,14 @@ export type DateRangePickerContext = {
 	id: string;
 	isDisabled: boolean;
 	isReadOnly: boolean;
+	isRequired: boolean;
 	open: boolean;
 	focusVisible: boolean;
 	focusWithin: boolean;
 	isInvalidDraft: boolean;
 	isPartInvalid: (part: DateRangePickerRangePart) => boolean;
+	/** Whether a form refuses a submit while this part has no date in the value. */
+	isPartRequired: (part: DateRangePickerRangePart) => boolean;
 	activeSegment: DateRangePickerActiveSegment | null;
 	value: DateRangePickerRangeValue | null;
 	locale: string;
@@ -43,6 +46,9 @@ export type DateRangePickerContext = {
 	maxValue: DatePickerDateValue | undefined;
 	triggerRef: HTMLElement | null;
 	setTriggerRef: (element: HTMLElement | null) => void;
+	/** The element of the input. The popover hangs from it. */
+	inputRef: HTMLElement | null;
+	setInputRef: (element: HTMLElement | null) => void;
 	setFocusVisible: (visible: boolean) => void;
 	syncFocusWithin: () => void;
 	setActiveSegment: (
