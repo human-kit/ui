@@ -36,7 +36,10 @@ describe.each(TABLE)('%s, %s, in a field of a form', (control, style) => {
 		expect(before).toMatchObject({ dirty: false, touched: false, invalid: false, error: '' });
 		expect(before.names[0]).toMatch(/^value/);
 		await change();
-		// The focus leaves the control, thus the field is touched.
+		// The focus leaves the control, thus the field is touched. Safari does not focus a button on
+		// a press, so the test puts the focus there.
+		const field = byId('field');
+		if (!field.contains(document.activeElement)) field.querySelector('button')?.focus();
 		(document.activeElement as HTMLElement).blur();
 		await screen.rerender({ ...props, errors: { value: 'Taken' } });
 		await settle();
