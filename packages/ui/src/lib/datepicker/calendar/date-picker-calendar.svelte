@@ -51,8 +51,7 @@
 <Calendar.Root
 	selectionMode="single"
 	showOutsideDays={false}
-	value={datePicker.value ?? null}
-	onChange={handleChange}
+	bind:value={() => datePicker.value ?? null, handleChange}
 	disabled={datePicker.isDisabled}
 	readonly={datePicker.isReadOnly}
 	minValue={datePicker.minValue}
