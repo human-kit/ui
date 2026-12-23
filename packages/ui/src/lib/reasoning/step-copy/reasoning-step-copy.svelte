@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { getReasoningStepBlockContext } from '../root/context.js';
 	import type { ReasoningStepCopyProps } from '../types.js';
 
@@ -26,6 +27,7 @@
 <button
 	{...restProps}
 	bind:this={element}
+	use:pressable={followPress}
 	type="button"
 	onclick={handleClick}
 	data-reasoning-step-copy="true">{@render children?.()}</button
