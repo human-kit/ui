@@ -66,7 +66,14 @@
 					"type": "ComposerSubmitOn",
 					"required": false,
 					"default": "'none'",
-					"description": "The key that sends the message. With `'enter'`, Enter sends and Shift+Enter starts a new\nline. With `'mod+enter'`, Ctrl+Enter (Cmd+Enter on a Mac) sends. The Enter that ends an\ninput method composition never sends."
+					"description": "The key that sends the message. With `'enter'`, Enter sends and Shift+Enter starts a new\nline. With `'mod+enter'`, Ctrl+Enter (Cmd+Enter on a Mac) sends. The Enter that ends an\ninput method composition never sends. The Enter key of an on-screen keyboard starts a new\nline, see `hasSendButton`."
+				},
+				{
+					"name": "hasSendButton",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Whether your application has a send button. With `submitOn=\"enter\"`, the Enter key of an\non-screen keyboard then starts a new line, because it has no Shift+Enter, and the button\nsends. Set it to `false` when there is no button: that key then sends too. Enter on a real\nkeyboard always sends, also on a phone or a tablet."
 				},
 				{
 					"name": "onSubmit",

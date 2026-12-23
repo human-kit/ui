@@ -30,7 +30,6 @@
 				</TimePicker.Trigger>
 			</div>
 			<TimePicker.Popover
-				placement="bottom"
 				class="border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 			>
 				<TimePicker.Clock class="flex gap-2">

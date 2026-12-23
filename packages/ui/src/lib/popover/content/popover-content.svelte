@@ -114,6 +114,11 @@
 		// Standalone mode props (used when not inside Popover.Root)
 		/** The open state, when you use the part alone. */
 		open?: boolean;
+		/**
+		 * The element that the panel is positioned against. The default is the trigger. Use it when the
+		 * panel must hang from a larger element, for example the whole field.
+		 */
+		anchorRef?: HTMLElement | null;
 		/** The reference to the trigger element, when you use the part alone. */
 		triggerRef?: HTMLElement | null;
 		/** The component calls it when the open state changes, when you use the part alone. */
@@ -136,6 +141,7 @@
 		// Standalone mode props
 		open: openProp,
 		triggerRef: triggerRefProp = null,
+		anchorRef = null,
 		onOpenChange: onOpenChangeProp,
 		...restProps
 	}: PopoverContentProps = $props();
@@ -327,8 +333,11 @@
 		const isInsidePopover = popoverRef?.contains(target) || target === popoverRef;
 		const isInsideTrigger = triggerRef?.contains(target) || target === triggerRef;
 
-		// Only close on external scroll
-		if (!isInsidePopover && !isInsideTrigger) {
+		// Only a scroll that moves the trigger closes the popover: the page, or a scroller that
+		// holds the trigger. A scroller elsewhere (a log that fills, a sidebar) does not move it.
+		const movesTrigger =
+			!triggerRef || target === document || (target instanceof Node && target.contains(triggerRef));
+		if (!isInsidePopover && !isInsideTrigger && movesTrigger) {
 			close('scroll', event);
 		}
 	}
@@ -477,7 +486,7 @@
 		data-placement={attr('data-placement', positioning ? resolvedPlacement : undefined)}
 		use:floating={{
 			// Without an anchor the action computes nothing and writes no style.
-			anchor: positioning ? triggerRef : null,
+			anchor: positioning ? (anchorRef ?? triggerRef) : null,
 			offset: offset ?? 4,
 			placement,
 			shouldFlip,

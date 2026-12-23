@@ -49,10 +49,19 @@ export type ComposerRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
 	/**
 	 * The key that sends the message. With `'enter'`, Enter sends and Shift+Enter starts a new
 	 * line. With `'mod+enter'`, Ctrl+Enter (Cmd+Enter on a Mac) sends. The Enter that ends an
-	 * input method composition never sends.
+	 * input method composition never sends. The Enter key of an on-screen keyboard starts a new
+	 * line, see `hasSendButton`.
 	 * @default 'none'
 	 */
 	submitOn?: ComposerSubmitOn;
+	/**
+	 * Whether your application has a send button. With `submitOn="enter"`, the Enter key of an
+	 * on-screen keyboard then starts a new line, because it has no Shift+Enter, and the button
+	 * sends. Set it to `false` when there is no button: that key then sends too. Enter on a real
+	 * keyboard always sends, also on a phone or a tablet.
+	 * @default true
+	 */
+	hasSendButton?: boolean;
 	/** The composer calls it when the user sends the message. It does not clear the editor. */
 	onSubmit?: (detail: ComposerSubmitDetail) => void;
 	/**

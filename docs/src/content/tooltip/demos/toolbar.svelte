@@ -10,7 +10,7 @@
 </script>
 
 <Tooltip.Provider delay={400}>
-	<div class="flex gap-1" role="toolbar" aria-label="Text format">
+	<div class="flex gap-1">
 		{#each tools as tool (tool.label)}
 			<Tooltip.Root>
 				<Tooltip.Trigger

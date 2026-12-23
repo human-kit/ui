@@ -36,6 +36,55 @@ A ComboBox puts a text input, a popover, and a listbox together in one accessibl
 	<ComboBox.Popover>
 		<ComboBox.List>
 			<ComboBox.Item id="1">Option 1</ComboBox.Item>
+			<ComboBox.Empty>No results</ComboBox.Empty>
+		</ComboBox.List>
+	</ComboBox.Popover>
+</ComboBox.Root>
+```
+
+## Filter
+
+The component filters the items. Give all of the items to `ComboBox.List`, and do not filter them in your own code. When the list opens on a selection, the component shows all of the items again, thus the user can select a different one.
+
+Do not filter the items with `inputValue`. After a selection, that text is the name of the selected item. A filter with that text leaves only the selected item in the list.
+
+- To compare the text in a different way, give `ComboBox.Root` a `filter` function.
+- To highlight the first match while the user types, set `autoHighlight`. The `Enter` key then selects that match. The component does not highlight a disabled item, or an action item that the filter does not touch.
+- To show a text while there is no match, put a `ComboBox.Empty` after the items. It accepts a `class`. The `emptyPlaceholder` prop of `ComboBox.List` also accepts a string or a snippet. In a list with a `virtualizer`, put the `ComboBox.Empty` in that snippet.
+
+### Remote data
+
+Filter the items yourself only when a server does the search. Set `filter={null}` to stop the local filter. Send the request from `onInputChange`. The component calls it for the text that the user types, and not for the name of a selected item. After a selection, clear the search. Thus the next open shows all of the items.
+
+```svelte
+<script>
+	import { ComboBox } from '@human-kit/ui';
+
+	let query = $state('');
+	let cities = $state([]);
+
+	$effect(() => {
+		const request = new AbortController();
+		fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal: request.signal })
+			.then((response) => response.json())
+			.then((results) => (cities = results))
+			.catch(() => {});
+		return () => request.abort();
+	});
+</script>
+
+<ComboBox.Root
+	filter={null}
+	onInputChange={(text) => (query = text)}
+	onChange={() => (query = '')}
+>
+	<ComboBox.Input aria-label="City" />
+	<ComboBox.Popover>
+		<ComboBox.List>
+			{#each cities as city (city.id)}
+				<ComboBox.Item id={city.id} textValue={city.name}>{city.name}</ComboBox.Item>
+			{/each}
+			<ComboBox.Empty>No cities found</ComboBox.Empty>
 		</ComboBox.List>
 	</ComboBox.Popover>
 </ComboBox.Root>
@@ -49,7 +98,7 @@ Set `selectionMode="multiple"`, and show the selected values with `ComboBox.Tags
 
 ## Open modes
 
-The `trigger` prop controls when the popover opens. With `"focus"`, the popover opens when the input gets the focus. With `"input"`, the popover opens when the user starts to type. With `"press"`, the popover opens only when the user pushes `ComboBox.Trigger`. Change the mode below, then open the field again to see the difference.
+The `trigger` prop controls when the popover opens. With `"focus"`, the popover opens when the input gets the focus. With `"input"`, the popover opens when the user starts to type. With `"press"` (the default), the popover opens when the user pushes the input or `ComboBox.Trigger`. In all modes, the popover also opens when the user types, and `ComboBox.Trigger` always opens it. Change the mode below, then open the field again to see the difference.
 
 <Demo source={modesSource}><Modes /></Demo>
 
@@ -61,6 +110,7 @@ Set `pending` on `ComboBox.Root` to show the state of an asynchronous request. T
 
 - Put all of the parts in `ComboBox.Root`.
 - Use the controlled props (`value`, `inputValue`, and `open`) only when your own code must hold the state.
+- Let the component filter the items. Filter them yourself only when a server does the search.
 - Use `pending` on `ComboBox.Root` to show the state of an asynchronous request on the root. The other parts stay under your control.
 - In new code, use `ComboBox.Trigger`. `ComboBox.Button` is still available, but only for compatibility.
 - Use `ComboBox.Clear` when you want a control that removes the input text and the selected value together.
