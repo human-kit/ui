@@ -16,4 +16,4 @@ Description: The modal panel, with `role="alertdialog"`.
 | `class`                        | `string`                         | `undefined`         | The CSS class names of the element.                    |
 | `...restProps`                 | `HTMLAttributes<HTMLDivElement>` | `-`                 | The other attributes go to the element.                |
 
-It shows `data-dialog-content`, `data-state`, `data-entering`, `data-exiting` and `data-pending`.
+It shows `data-dialog-content`, `data-state`, `data-entering`, `data-exiting`, `data-starting-style`, `data-ending-style` and `data-pending`.

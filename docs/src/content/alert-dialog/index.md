@@ -71,7 +71,7 @@ When the dialog closes, the focus goes back to the trigger. If there is no trigg
 
 ## Motion
 
-The panel and the overlay stay in the page until their exit transition ends. Write the start of the entry in `@starting-style`, and the end of the exit under `[data-exiting]`. Use a transition and not a keyframe animation: it turns back from its place when the user closes the dialog during the entry.
+The panel and the overlay stay in the page until their exit transition ends. Write the start of the entry under `[data-starting-style]`, and the end of the exit under `[data-ending-style]`. Use a transition and not a keyframe animation: it turns back from its place when the user closes the dialog during the entry. See [Motion](/docs/motion).
 
 Make the exit shorter than the entry. With reduced motion, keep only the opacity. During the exit, the focus is already on the trigger, and the page does not scroll.
 

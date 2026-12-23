@@ -13,13 +13,13 @@
 	}
 
 	const buttonClass =
-		'inline-flex h-8 pointer-coarse:h-10 items-center justify-center px-4 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white';
+		'inline-flex h-8 pointer-coarse:h-10 items-center justify-center px-4 text-sm font-medium outline-none transition-colors duration-100 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white';
 </script>
 
 <AlertDialog.Root>
 	{#snippet children({ pending, error })}
 		<AlertDialog.Trigger
-			class="{buttonClass} bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+			class="{buttonClass} bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:bg-neutral-700 data-pressed:bg-neutral-600 dark:hover:bg-neutral-200 dark:data-pressed:bg-neutral-300"
 		>
 			Delete project
 		</AlertDialog.Trigger>
@@ -40,13 +40,13 @@
 				</p>
 				<div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
 					<AlertDialog.Cancel
-						class="{buttonClass} border border-neutral-300 text-neutral-900 aria-disabled:opacity-50 dark:border-neutral-700 dark:text-white"
+						class="{buttonClass} border border-neutral-300 text-neutral-900 aria-disabled:opacity-50 dark:border-neutral-700 dark:text-white hover:bg-neutral-50 data-pressed:bg-neutral-100 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 					>
 						Cancel
 					</AlertDialog.Cancel>
 					<AlertDialog.Action
 						onAction={remove}
-						class="{buttonClass} min-w-24 bg-red-600 text-white"
+						class="{buttonClass} min-w-24 bg-red-600 text-white hover:bg-red-700 data-pressed:bg-red-800"
 					>
 						{pending ? 'Deleting…' : 'Delete'}
 					</AlertDialog.Action>
@@ -64,60 +64,41 @@
 		transition-property: opacity, translate, scale;
 	}
 
-	:global(.project-dialog[data-exiting]),
-	:global(.project-overlay[data-exiting]) {
+	:global(.project-dialog[data-ending-style]),
+	:global(.project-overlay[data-ending-style]) {
 		transition-duration: 200ms;
 	}
 
-	:global(.project-overlay[data-exiting]) {
+	:global(.project-overlay:is([data-starting-style], [data-ending-style])) {
 		opacity: 0;
 	}
 
-	:global(.project-dialog[data-exiting]) {
+	:global(.project-dialog:is([data-starting-style], [data-ending-style])) {
 		translate: 0 100%;
-	}
-
-	@starting-style {
-		:global(.project-overlay) {
-			opacity: 0;
-		}
-
-		:global(.project-dialog) {
-			translate: 0 100%;
-		}
 	}
 
 	/* A panel in the middle of a wide screen, and each screen with reduced motion. */
 	@media (min-width: 40rem), (prefers-reduced-motion: reduce) {
 		:global(.project-dialog),
 		:global(.project-overlay) {
-			transition-duration: 180ms;
+			transition-duration: 200ms;
 			transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 		}
 
-		:global(.project-dialog[data-exiting]),
-		:global(.project-overlay[data-exiting]) {
+		:global(.project-dialog[data-ending-style]),
+		:global(.project-overlay[data-ending-style]) {
 			transition-duration: 120ms;
 		}
 
-		:global(.project-dialog[data-exiting]) {
+		:global(.project-dialog:is([data-starting-style], [data-ending-style])) {
 			opacity: 0;
 			translate: none;
-		}
-
-		@starting-style {
-			:global(.project-dialog) {
-				opacity: 0;
-				translate: none;
-			}
 		}
 	}
 
 	@media (min-width: 40rem) and (prefers-reduced-motion: no-preference) {
-		@starting-style {
-			:global(.project-dialog) {
-				scale: 0.97;
-			}
+		:global(.project-dialog:is([data-starting-style], [data-ending-style])) {
+			scale: 0.97;
 		}
 	}
 </style>

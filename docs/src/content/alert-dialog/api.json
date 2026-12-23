@@ -132,6 +132,18 @@
 				{
 					"name": "data-state",
 					"description": "\"open\" while the dialog is open, \"closed\" during exit."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
+					"name": "data-nested",
+					"description": "Present when a dialog or a drawer is already open behind this one. Use it to paint one backdrop and not two."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				}
 			]
 		},
@@ -199,6 +211,14 @@
 				{
 					"name": "data-pending",
 					"description": "Present while an action runs."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				}
 			]
 		},
@@ -309,6 +329,10 @@
 				{
 					"name": "data-disabled",
 					"description": "Present while an action runs."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -364,6 +388,10 @@
 				{
 					"name": "data-disabled",
 					"description": "Present while a different action runs."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		}
