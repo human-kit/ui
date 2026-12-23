@@ -118,7 +118,7 @@ export async function connect(host) {
 			if (!map.keys.q) { await s.touches([await need('more', 'letters')]); await wait(500); await read(); }
 		},
 		async press(name) {
-			const names = { enter: ['Return', 'return', '改行', '换行', '確定', '确认'], delete: ['delete'], space: ['space', '空白', '空格'] }[name];
+			const names = { enter: ['Return', 'return', 'Send', 'send', '改行', '换行', '確定', '确认'], delete: ['delete'], space: ['space', '空白', '空格'] }[name];
 			await s.touches([await need(...names)]);
 			await wait(150);
 		},
