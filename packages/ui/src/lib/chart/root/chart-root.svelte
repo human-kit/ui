@@ -472,6 +472,20 @@
 		onSelect?.(point);
 	}
 
+	// After an update, `selected` is the point that has its key now, with its new values. When no
+	// point has the key, the selection is empty. A chart without points keeps it: the rows can go
+	// and come back, as in a reload. A point with the same values is not written: when the consumer
+	// makes the rows from the selection, each write gives new rows, and that does not end.
+	$effect(() => {
+		const selected = keptSelected.value;
+		if (!selected || !entries[0]) return;
+		const text = (point: ChartPoint | null) => JSON.stringify(point, ['index', 'x', 'y']);
+		const found = entries.flatMap((entry) => entry.points).filter(isSelected);
+		if (!found.some((point) => text(point) === text(selected))) {
+			keptSelected.value = (found[0] ?? null) as ChartPoint<T> | null;
+		}
+	});
+
 	// A mark keeps the element of a point by its key, but the id of a point is its place. Thus
 	// after a data update, the root finds the element of the tab stop again and reads its new id.
 	// A move of the focused element moves the focus to the body, thus the root gives it back. When

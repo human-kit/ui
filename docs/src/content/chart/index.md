@@ -117,6 +117,8 @@ With a key, the focus and the selection stay on the same row when you add, remov
 
 Without `key`, the key is the row index. Then the focus and the selection stay at the same index, and they can go to a different row.
 
+After a change of the data, `selected` holds the point that has the key now, with its new values. When no point has the key, `selected` is `null`. An empty `data` does not clear the selection, thus it is still there after a reload of the rows.
+
 When two rows of a series have the same key, the series uses the row index as the key. A development build writes a warning.
 
 A mark with its own `data` can have its own `key`, as it can have its own `x` and `y`.
