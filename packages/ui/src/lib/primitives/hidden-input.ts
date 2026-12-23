@@ -15,35 +15,6 @@
 // Absolute with no offsets: the input keeps the static position, the start of the control that
 // follows it, and it takes no room in the layout (not in a flex or grid flow either).
 
-const RESET = Symbol('hk-form-reset');
-
-type ResettableInput = HTMLInputElement & { [RESET]?: () => void };
-
-const listeningDocuments = new WeakSet<Document>();
-
-function handleReset(event: Event) {
-	const form = event.target;
-	if (!(form instanceof HTMLFormElement)) return;
-	// The browser resets the native inputs after the `reset` event; read them afterwards.
-	queueMicrotask(() => {
-		for (const element of Array.from(form.elements)) {
-			(element as ResettableInput)[RESET]?.();
-		}
-	});
-}
-
-/**
- * Runs `reset` after the form of `input` resets. One capture listener per document serves every
- * control, where a listener per control cost a closure and an effect for each of them.
- */
-export function onFormReset(input: HTMLInputElement, reset: () => void) {
-	(input as ResettableInput)[RESET] = reset;
-	const ownerDocument = input.ownerDocument;
-	if (listeningDocuments.has(ownerDocument)) return;
-	listeningDocuments.add(ownerDocument);
-	ownerDocument.addEventListener('reset', handleReset, true);
-}
-
 /** The hidden input of the control `root`: the element right before it. */
 export function hiddenInputOf(root: Element | null | undefined): HTMLInputElement | null {
 	const input = root?.previousElementSibling;

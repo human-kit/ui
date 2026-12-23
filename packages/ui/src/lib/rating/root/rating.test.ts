@@ -6,6 +6,7 @@ import {
 	expectFocusVisibleImpliesFocusWithin,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import { createTouchMove } from '../../test-utils/touch.js';
 import type { RatingChangeDetails } from '../types.js';
 import RatingFormTest from './rating-form-test.svelte';
 import RatingTest from './rating-test.svelte';
@@ -580,9 +581,7 @@ describe('Rating', () => {
 			const pressed = item(1);
 
 			function touchMove(): boolean {
-				// A plain event of this type: Firefox on a desktop has no `TouchEvent`, and the handler
-				// only reads `cancelable` and calls `preventDefault`.
-				return pressed.dispatchEvent(new Event('touchmove', { bubbles: true, cancelable: true }));
+				return pressed.dispatchEvent(createTouchMove());
 			}
 
 			expect(touchMove()).toBe(true);
@@ -860,9 +859,6 @@ describe('Rating', () => {
 		expect((hidden() as HTMLInputElement).value).toBe('5');
 
 		byTestId<HTMLButtonElement>('reset').click();
-		await new Promise((resolve) => queueMicrotask(() => resolve(null)));
-		await tick();
-
-		expect((hidden() as HTMLInputElement).value).toBe('2');
+		await expect.poll(() => (hidden() as HTMLInputElement).value).toBe('2');
 	});
 });

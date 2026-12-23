@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDateRangePickerContext, type DateRangePickerContext } from './context.js';
@@ -98,6 +99,7 @@
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
@@ -296,6 +298,16 @@
 		return true;
 	}
 
+	function reset() {
+		publishCommittedValue(initialPropValue, true);
+		// Also with no change of the value: a part of a date is not a value yet.
+		const current = valueInternal;
+		startSegmentDraft = current ? toDraftFromValue(current.start) : createEmptySegmentDraft();
+		endSegmentDraft = current ? toDraftFromValue(current.end) : createEmptySegmentDraft();
+		startSegmentTypeBuffer = createEmptySegmentDraft();
+		endSegmentTypeBuffer = createEmptySegmentDraft();
+	}
+
 	function closeCalendarAfterSelection(selectionFocusVisible: boolean) {
 		setFocusVisible(selectionFocusVisible);
 		setOpen(false, { reason: 'close-press' });
@@ -429,6 +441,11 @@
 	function togglePopover(reason: DateRangePickerOpenChangeReason = 'trigger-press', event?: Event) {
 		if (disabled || readonly) return;
 		setOpen(!openInternal, { reason, event });
+	}
+
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -672,6 +689,10 @@
 			return triggerRef;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
@@ -707,6 +728,7 @@
 </script>
 
 <div
+	use:onFormReset={reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}
