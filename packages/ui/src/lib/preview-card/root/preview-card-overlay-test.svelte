@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { Dialog } from '../../dialog/index.js';
+	import { Drawer } from '../../drawer/index.js';
 	import { Menu } from '../../menu/index.js';
+	import { Popover } from '../../popover/index.js';
 	import { PreviewCard } from '../index.js';
 
-	type Props = { overlay: 'dialog' | 'menu' | 'native' };
+	type Props = { overlay: 'dialog' | 'drawer' | 'menu' | 'popover' | 'native' };
 
 	let { overlay }: Props = $props();
 
@@ -43,6 +45,21 @@
 			<Menu.Item>Save</Menu.Item>
 		</Menu.Content>
 	</Menu.Root>
+{:else if overlay === 'drawer'}
+	<Drawer.Root bind:open triggerRef={link}>
+		<Drawer.Portal>
+			<Drawer.Content style="position:fixed;bottom:0;left:0;background:#fff;color:#111">
+				<Drawer.Title>Edit</Drawer.Title>
+				<button type="button" onclick={() => (open = false)}>Save</button>
+			</Drawer.Content>
+		</Drawer.Portal>
+	</Drawer.Root>
+{:else if overlay === 'popover'}
+	<Popover.Root bind:open triggerRef={link}>
+		<Popover.Content aria-label="Edit" placement="top" style="background:#fff;color:#111">
+			<button type="button" onclick={() => (open = false)}>Save</button>
+		</Popover.Content>
+	</Popover.Root>
 {:else}
 	<dialog bind:this={native} style="margin:0;top:0;left:0">
 		<button type="button" onclick={() => native!.close()}>Save</button>

@@ -37,7 +37,7 @@
 ## Accessibility
 
 - The card opens for a focus from the keyboard or from a screen reader, after the same delay as for the pointer.
-- A focus that comes after a press does not open the card, for example when a dialog closes and gives the link the focus. A focus from a script can open it, because the page cannot tell it from the focus of a screen reader.
+- A focus that comes after a press does not open the card. The card also stays closed when a layer of the library closes and gives the link the focus. A focus from a script of the page can open it, because the page cannot tell it from the focus of a screen reader.
 - `Tab` goes from the link to the first control in the card, and then to the next control of the page.
 - `Escape` closes the card. The focus goes back to the link when it was in the card.
 - The card is a `role="group"` with the name of the link. The link points at it with `aria-details` while it is open.

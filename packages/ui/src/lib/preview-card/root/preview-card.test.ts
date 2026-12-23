@@ -188,6 +188,30 @@ describe('PreviewCard keyboard', () => {
 		await wait(100);
 		expect(card()).toBeNull();
 	});
+
+	it.each(['dialog', 'drawer', 'menu', 'popover'] as const)(
+		'stays closed when a %s gives the focus back after Escape, and opens for the next Tab',
+		async (overlay) => {
+			render(PreviewCardOverlayTest, { overlay });
+			await userEvent.keyboard('{Tab}');
+			await tabTo(trigger('ada'));
+			await expect.poll(shownName).toBe('Ada');
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(card).toBeNull();
+			await expect.poll(() => document.activeElement).not.toBe(trigger('ada'));
+			await wait(100);
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => document.activeElement).toBe(trigger('ada'));
+			await wait(100);
+			expect(card()).toBeNull();
+			// The ring still shows where the keyboard is.
+			expect(trigger('ada').matches(':focus-visible')).toBe(true);
+			await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+			expect(document.activeElement).toBe(button('Before'));
+			await tabTo(trigger('ada'));
+			await expect.poll(shownName).toBe('Ada');
+		}
+	);
 });
 
 describe('PreviewCard state', () => {

@@ -3,6 +3,7 @@ import { getFocusableElements } from '../../primitives/focus-trap.js';
 import {
 	focusWithModality,
 	getInteractionModality,
+	isFocusFromLibrary,
 	shouldShowFocusVisible
 } from '../../primitives/input-modality.js';
 import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
@@ -80,7 +81,6 @@ export class PreviewCardContext {
 	#hasFocus = false;
 	/** After a press, the card stays closed until the pointer leaves the trigger. */
 	#isPressed = false;
-	#isRestoringFocus = false;
 
 	constructor(id: string, options: PreviewCardOptions, parent: PreviewCardContext | null) {
 		this.contentId = id;
@@ -163,9 +163,7 @@ export class PreviewCardContext {
 		this.#hasFocus = false;
 		// The focus cannot stay in a card that goes away. It goes back, and opens nothing.
 		if (!hadFocus || !trigger || reason === 'focus-out') return;
-		this.#isRestoringFocus = true;
 		focusWithModality(trigger, getInteractionModality());
-		this.#isRestoringFocus = false;
 	}
 
 	#schedule(run: () => void, wait: number) {
@@ -268,9 +266,10 @@ export class PreviewCardContext {
 	// --- Focus --------------------------------------------------------------------------------
 
 	focusTrigger(trigger: HTMLElement, event: FocusEvent) {
-		// A focus that comes after a press opens nothing. A focus from a script looks the same as the
-		// one from a screen reader, thus the two open the card.
-		if (this.#isRestoringFocus || !shouldShowFocusVisible(trigger)) return;
+		// A focus that comes after a press opens nothing, and also the one that a layer gives back when
+		// it closes. A focus from a script of the page looks the same as the one from a screen reader,
+		// thus the two open the card.
+		if (isFocusFromLibrary(trigger) || !shouldShowFocusVisible(trigger)) return;
 		this.#hasFocus = true;
 		if (!this.isOpen || this.trigger !== trigger) this.#scheduleOpen(trigger, 'focus', event);
 	}
