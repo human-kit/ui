@@ -10,9 +10,11 @@
 			Open dialog
 		</Dialog.Trigger>
 		<Dialog.Portal>
-			<Dialog.Overlay class="fixed inset-0 bg-black/50" />
+			<Dialog.Overlay
+				class="fixed inset-0 bg-black/50 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-120"
+			/>
 			<Dialog.Content
-				class="w-100 max-w-[90vw] border border-neutral-200 bg-white p-6 shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
+				class="w-100 max-w-[90vw] border border-neutral-200 bg-white p-6 shadow-lg dark:border-neutral-800 dark:bg-neutral-900 transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-120 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 			>
 				<!-- Dialog.Title / Dialog.Description rather than a bare h3 and p: a
 				     role="dialog" takes its name from aria-labelledby, which these wire up.

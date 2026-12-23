@@ -243,8 +243,9 @@ describe('CheckboxGroup.Root', () => {
 		getCheckbox('checkbox-green').focus();
 		await userEvent.keyboard('{Enter}');
 
+		// The submission is the default action of the key: it comes in the next task.
+		await expect.poll(() => submissions).toEqual([['red']]);
 		expect(getCheckbox('checkbox-green').getAttribute('aria-checked')).toBe('false');
-		expect(submissions).toEqual([['red']]);
 	});
 
 	it('gives every checkbox the name of the group, and submits the checked values', async () => {

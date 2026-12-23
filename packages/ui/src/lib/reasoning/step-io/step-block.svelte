@@ -4,6 +4,7 @@
 	import { setReasoningStepBlockContext } from '../root/context.js';
 	import { OpenState } from '../root/open-state.svelte.js';
 	import type { ReasoningStepInputProps } from '../types.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	// The block of `Reasoning.StepInput` and `Reasoning.StepOutput`: a `Collapsible.Root`, closed
 	// at the start, that holds a text for `Reasoning.StepCopy`.
@@ -20,11 +21,18 @@
 		...restProps
 	}: ReasoningStepInputProps & { block: 'input' | 'output' } = $props();
 
+	const keptOpen = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
 	const openState = new OpenState(
 		untrack(() => defaultOpen),
-		() => openProp,
+		() => keptOpen.value,
 		() => controlledOpen,
-		(next) => (openProp = next),
+		(next) => (keptOpen.value = next),
 		() => onOpenChange
 	);
 

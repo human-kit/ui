@@ -21,6 +21,7 @@
 		getInteractionModality,
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Drawer.Root — state container for the whole drawer.
@@ -97,8 +98,22 @@
 		snapToSequentialPoints = false,
 		handle,
 		triggerRef = $bindable(),
-		children
+		children,
+		...rest
 	}: DrawerRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+	const keptSnapPoint = keptProp(
+		() => [rest.valueOf(), rest],
+		'snapPoint',
+		() => snapPointProp,
+		(next) => (snapPointProp = next)
+	);
 
 	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
 	let ownTrigger = $state.raw<HTMLElement | null>(null);
@@ -123,14 +138,14 @@
 	// one of them from outside is almost always driving the other too.
 	let snapPointInternal = $state<DrawerSnapPoint | null>((() => defaultSnapPoint)());
 	const snapPoint = $derived(
-		controlledOpen ? (snapPointProp ?? null) : (snapPointProp ?? snapPointInternal)
+		controlledOpen ? (keptSnapPoint.value ?? null) : (keptSnapPoint.value ?? snapPointInternal)
 	);
 
 	function setSnapPoint(point: DrawerSnapPoint | null, event?: Event) {
 		onSnapPointChange?.(point, event);
 		if (controlledOpen) return;
 		snapPointInternal = point;
-		snapPointProp = point;
+		keptSnapPoint.value = point;
 	}
 
 	// Label/description ids, in registration order. Arrays rather than a single id
@@ -156,8 +171,8 @@
 		// A handle outranks everything: its whole point is that the state lives outside
 		// this component, where the scattered triggers can reach it.
 		if (handle) return handle.isOpen;
-		if (controlledOpen) return Boolean(openProp);
-		return openProp ?? isOpenInternal;
+		if (controlledOpen) return Boolean(keptOpen.value);
+		return keptOpen.value ?? isOpenInternal;
 	}
 
 	const isOpen = $derived(readOpen());
@@ -176,7 +191,7 @@
 		if (controlledOpen) return;
 
 		isOpenInternal = value;
-		openProp = value;
+		keptOpen.value = value;
 	}
 
 	function openDrawer() {
