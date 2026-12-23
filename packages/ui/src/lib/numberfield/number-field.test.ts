@@ -17,13 +17,14 @@ function setInputText(input: HTMLInputElement, value: string) {
 	input.dispatchEvent(new InputEvent('input', { bubbles: true, data: value }));
 }
 
-function pointerEvent(type: string, clientX: number): PointerEvent {
+function pointerEvent(type: string, clientX: number, pointerType = ''): PointerEvent {
 	return new PointerEvent(type, {
 		bubbles: true,
 		cancelable: true,
 		pointerId: 1,
 		button: 0,
-		clientX
+		clientX,
+		pointerType
 	});
 }
 
@@ -530,6 +531,52 @@ describe('NumberField', () => {
 		increment?.dispatchEvent(pointerEvent('pointerup', 0));
 
 		await expect.poll(() => Number(getValueOutput())).toBeGreaterThan(1);
+	});
+
+	describe('with a finger', () => {
+		it('does not step, and does not take the focus, when the touch becomes a scroll', async () => {
+			const screen = render(NumberFieldTest, { defaultValue: 5 });
+			const increment = screen.getByRole('button', { name: 'Increment' }).element();
+
+			// A finger that starts on a stepper and moves to scroll the page ends in `pointercancel`.
+			increment?.dispatchEvent(pointerEvent('pointerdown', 0, 'touch'));
+			await wait(50);
+			increment?.dispatchEvent(pointerEvent('pointercancel', 0, 'touch'));
+			await wait(500);
+
+			expect(getValueOutput()).toBe('5');
+			expect(document.activeElement).not.toBe(screen.getByRole('spinbutton').element());
+		});
+
+		it('steps once at the end of a tap, and leaves the keyboard of the phone closed', async () => {
+			const screen = render(NumberFieldTest, { defaultValue: 5 });
+			const increment = screen.getByRole('button', { name: 'Increment' }).element() as HTMLElement;
+
+			increment.dispatchEvent(pointerEvent('pointerdown', 0, 'touch'));
+			// The press alone does nothing: the user can still scroll away.
+			expect(getValueOutput()).toBe('5');
+			increment.dispatchEvent(pointerEvent('pointerup', 0, 'touch'));
+			// The browser sends the mouse events of a tap after the finger lifts.
+			increment.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+			increment.click();
+
+			await expect.poll(getValueOutput).toBe('6');
+			expect(document.activeElement).not.toBe(screen.getByRole('spinbutton').element());
+		});
+
+		it('steps and repeats while it is held, and the click that ends the hold steps no more', async () => {
+			const screen = render(NumberFieldTest, { defaultValue: 0 });
+			const increment = screen.getByRole('button', { name: 'Increment' }).element() as HTMLElement;
+
+			increment.dispatchEvent(pointerEvent('pointerdown', 0, 'touch'));
+			await wait(520);
+			increment.dispatchEvent(pointerEvent('pointerup', 0, 'touch'));
+			const held = getValueOutput();
+			increment.click();
+
+			expect(Number(held)).toBeGreaterThan(0);
+			expect(getValueOutput()).toBe(held);
+		});
 	});
 
 	it('stops held increment at max', async () => {
