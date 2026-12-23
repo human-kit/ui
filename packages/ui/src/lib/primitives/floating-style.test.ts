@@ -6,6 +6,7 @@ import FloatingStyleTest from './floating-style-test.svelte';
 
 const PARTS = [
 	'Popover',
+	'Menu',
 	'Tooltip',
 	'Select',
 	'ComboBox',

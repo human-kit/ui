@@ -3,6 +3,7 @@
 		ComboBox,
 		DatePicker,
 		DateRangePicker,
+		Menu,
 		Mention,
 		Popover,
 		Select,
@@ -30,6 +31,11 @@
 			<Popover.Trigger>Open</Popover.Trigger>
 			<Popover.Content {...panel}>Content</Popover.Content>
 		</Popover.Root>
+	{:else if part === 'Menu'}
+		<Menu.Root defaultOpen>
+			<Menu.Trigger>Open</Menu.Trigger>
+			<Menu.Content {...panel}><Menu.Item>Copy</Menu.Item></Menu.Content>
+		</Menu.Root>
 	{:else if part === 'Tooltip'}
 		<Tooltip.Root defaultOpen>
 			<Tooltip.Trigger>Bold</Tooltip.Trigger>
