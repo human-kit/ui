@@ -100,8 +100,11 @@ for (const [index, variant] of order.entries()) {
 			const next = scenario.url ?? variant.url;
 			if (next !== url || scenario.fresh) {
 				host.start(run);
-				await d.open(`http://127.0.0.1:${host.port}${next}`, !url);
-				await host.until(() => true, 90000, `page ${next}`);
+				// A browser that just started can lose the first address.
+				for (let i = 0; ; i++) {
+					await d.open(`http://127.0.0.1:${host.port}${next}`, !url && !i);
+					try { await host.until(() => true, i ? 90000 : 40000, `page ${next}`); break; } catch (e) { if (i) throw e; }
+				}
 				await d.opened?.();
 				await wait(800);
 				url = next;
