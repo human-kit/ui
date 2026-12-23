@@ -124,4 +124,17 @@ describe('Chart.DataTable with slices', () => {
 		expect(names()).toEqual(['North, Sales 0']);
 		expect(texts('tbody td')).toEqual(['0', '']);
 	});
+
+	it('does not give a small slice a share of 0%', () => {
+		const data = [
+			{ region: 'North', sales: 99_990 },
+			{ region: 'East', sales: 10 },
+			{ region: 'South', sales: 0 }
+		];
+		render(ArcTest, { data });
+		const shares = [...document.querySelectorAll('tbody tr')].map(
+			(row) => row.querySelector('td:last-child')!.textContent
+		);
+		expect(shares).toEqual(['100%', '0.01%', '0%']);
+	});
 });
