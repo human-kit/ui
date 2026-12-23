@@ -25,6 +25,8 @@ const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTime
 
 describe('floating follows the visual viewport, as Safari on iOS', () => {
 	beforeAll(() => {
+		// The watch of the viewport is for a phone.
+		vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
 		// The action asks one time, before its first position, whether the engine is WebKit.
 		const supports = CSS.supports.bind(CSS);
 		vi.spyOn(CSS, 'supports').mockImplementation(((property: string, value?: string) =>
@@ -69,6 +71,10 @@ describe('floating follows the visual viewport, as Safari on iOS', () => {
 				anchor.remove();
 				panel.remove();
 			},
+			/** The values change and the events are late: Safari tells the page when it draws the next frame. */
+			async silent(offsetTop: number, visibleHeight: number) {
+				Object.assign(viewport, { offsetTop, pageTop: offsetTop, height: visibleHeight });
+			},
 			/** The keyboard comes up and the page moves the visual viewport so that the field is in view. */
 			async keyboard(offsetTop: number, visibleHeight: number) {
 				Object.assign(viewport, { offsetTop, pageTop: offsetTop, height: visibleHeight });
@@ -111,5 +117,66 @@ describe('floating follows the visual viewport, as Safari on iOS', () => {
 		expect(top).not.toBe(before);
 		expect(top).toBeGreaterThanOrEqual(fieldTop - 250 - 1);
 		screen.close();
+	});
+	it('follows the offset of the visual viewport that moves before its event', async () => {
+		const height = window.innerHeight;
+		const fieldTop = height - 120;
+		const screen = await open(fieldTop, 300);
+
+		// As on the phone: the height changes and its event comes, and the offset moves a moment later with
+		// no event. Its event comes with a frame, which the keyboard delays by a quarter of a second or more.
+		screen.viewport.height = 330;
+		screen.viewport.dispatchEvent(new Event('resize'));
+		await frame();
+		const stale = parseFloat(screen.panel.style.top);
+		const offsetTop = fieldTop - 160;
+		await screen.silent(offsetTop, 330);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+
+		const top = parseFloat(screen.panel.style.top);
+		const room = parseFloat(getComputedStyle(screen.panel).maxHeight) || screen.panel.offsetHeight;
+		expect(top).not.toBe(stale);
+		expect(top).toBeGreaterThanOrEqual(offsetTop - 1);
+		expect(top + Math.min(screen.panel.offsetHeight, room)).toBeLessThanOrEqual(
+			offsetTop + 330 + 1
+		);
+
+		// The event that comes late finds the panel where it is.
+		screen.viewport.dispatchEvent(new Event('scroll'));
+		await frame();
+		expect(parseFloat(screen.panel.style.top)).toBe(top);
+		screen.close();
+	});
+
+	/** The calls of the timer that reads the viewport: the function that it calls is named `poll`. */
+	const polls = (spy: { mock: { calls: unknown[][] } }) =>
+		spy.mock.calls.filter(([callback]) => (callback as () => void).name === 'poll').length;
+
+	it('reads the viewport with a timer only for a while after it changes its size, and only on a phone', async () => {
+		const timers = vi.spyOn(globalThis, 'setTimeout');
+		const screen = await open(window.innerHeight - 200, 120);
+		// At rest there is no timer.
+		expect(polls(timers)).toBe(0);
+
+		screen.viewport.dispatchEvent(new Event('resize'));
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(polls(timers)).toBeGreaterThan(0);
+
+		// Nothing moves: the timer stops by itself.
+		await new Promise((resolve) => setTimeout(resolve, 1800));
+		const settled = polls(timers);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(polls(timers)).toBe(settled);
+		screen.close();
+
+		// A desktop has no timer.
+		vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(0);
+		timers.mockClear();
+		const desktop = await open(window.innerHeight - 200, 120);
+		desktop.viewport.dispatchEvent(new Event('resize'));
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(polls(timers)).toBe(0);
+		desktop.close();
+		timers.mockRestore();
 	});
 });
