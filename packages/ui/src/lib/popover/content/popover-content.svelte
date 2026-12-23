@@ -12,8 +12,7 @@
 		'data-state',
 		'data-entering',
 		'data-exiting',
-		'data-placement',
-		'style'
+		'data-placement'
 	]);
 </script>
 
@@ -24,7 +23,7 @@
 	import { browser } from '../../internal/environment.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
-	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
+	import { floating, floatingStyle, type ExtendedPlacement } from '../../primitives/floating.js';
 	import type { FocusTrapOptions } from '../../primitives/focus-trap.js';
 	import { allowScrollWithin } from '../../primitives/scroll-lock.js';
 	import { clickOutside, TOP_LAYER_SELECTOR } from '../../primitives/click-outside.js';
@@ -132,6 +131,7 @@
 		boundaryElement,
 		children,
 		class: className,
+		style,
 		nonModal,
 		shouldCloseOnInteractOutside,
 		shouldCloseOnEscape,
@@ -191,6 +191,7 @@
 	// Resolved when the popover opens so it stacks above whatever dialog (if any) it
 	// was opened inside — a fixed z-index renders behind nested dialogs.
 	let zIndex = $state(getFloatingLayerZIndex());
+	const panelStyle = $derived(positioning ? floatingStyle(zIndex, style) : (style ?? undefined));
 
 	function removeLayer() {
 		if (layerId === null) return;
@@ -491,6 +492,7 @@
 			placement,
 			shouldFlip,
 			boundaryElement,
+			style: positioning ? panelStyle : undefined,
 			onPositionUpdate: (_, __, finalPlacement) => {
 				resolvedPlacement = resolvePlacementSide(finalPlacement);
 			}
@@ -519,7 +521,7 @@
 		use:modalActions.scrollLock={(isOpen || presence.isExiting) && holdsFocus}
 		use:allowScrollWithin={isOpen && !isModal && positioning}
 		use:modalActions.ariaHideOutside={isOpen && holdsFocus}
-		style={attr('style', positioning ? `position: fixed; z-index: ${zIndex};` : undefined)}
+		style={panelStyle}
 	>
 		{@render children?.()}
 	</div>
@@ -537,7 +539,7 @@
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
 		data-placement={positioning ? resolvedPlacement : undefined}
-		style={positioning ? `position: fixed; z-index: ${zIndex};` : undefined}
+		style={panelStyle}
 		{...restProps}
 	>
 		{@render children?.()}

@@ -119,6 +119,11 @@ export type FloatingOptions = {
 	 * that edge is for the CSS of the arrow.
 	 */
 	arrow?: HTMLElement | null;
+	/**
+	 * The inline style of the element, from `floatingStyle`. A new value replaces all the inline
+	 * styles, and the action then writes its own ones again before the paint.
+	 */
+	style?: string;
 	/** Callback when position is updated. */
 	onPositionUpdate?: (x: number, y: number, placement: Placement) => void;
 };
@@ -143,6 +148,14 @@ function withContentHeight(step: Step, limit: () => number): Step {
 		rects.floating.height -= extra;
 		return result;
 	};
+}
+
+/**
+ * The inline style of a fixed panel. The style of the application can change the level of the
+ * panel and all the rest, but not the position.
+ */
+export function floatingStyle(zIndex: number, style?: string | null): string {
+	return `z-index: ${zIndex}; ${style ? `${style};` : ''} position: fixed;`;
 }
 
 /** Viewport gutter applied when no `collisionPadding` is given. */
@@ -269,6 +282,26 @@ export function floating(
 	let cleanup: (() => void) | null = null;
 	// Whether the `size` step wrote `overflow-y` (see below), so that only that value is removed.
 	let ownsOverflow = false;
+	// The `style` option of the last pass, and the limits of the size that it has.
+	let seenStyle: string | undefined;
+	let ownLimits = ['', ''];
+
+	/** Reads the limits in a new inline style, and takes away what would move or stretch the panel. */
+	function readStyle() {
+		if (currentOptions.style === seenStyle) return;
+		seenStyle = currentOptions.style;
+		const { style } = floatingElement;
+		ownsOverflow = false;
+		ownLimits = [style.maxWidth, style.maxHeight];
+		// Not only in `floatingStyle`: this one also wins against `!important`.
+		style.position = 'fixed';
+		style.right = style.bottom = 'auto';
+	}
+
+	/** The available space, or the limit of the application when that is smaller. */
+	function limitTo(own: string, available: number) {
+		return own && own !== 'none' ? `min(${own}, ${available}px)` : `${available}px`;
+	}
 
 	function buildSteps() {
 		const offset = currentOptions.offset ?? 8;
@@ -316,8 +349,8 @@ export function floating(
 					style.setProperty('--available-width', `${clampedAvailableWidth}px`);
 					style.setProperty('--available-height', `${clampedAvailableHeight}px`);
 					style.setProperty('--transform-origin', getTransformOrigin(placement));
-					style.maxWidth = `${clampedAvailableWidth}px`;
-					style.maxHeight = `${clampedAvailableHeight}px`;
+					style.maxWidth = limitTo(ownLimits[0], clampedAvailableWidth);
+					style.maxHeight = limitTo(ownLimits[1], clampedAvailableHeight);
 					// A panel that does not fit in the room it has must scroll. Without it, the content
 					// goes out of the box, over the trigger, for example the calendar of a date picker
 					// on a phone that is turned on its side. The measure is only made for a panel that
@@ -367,6 +400,7 @@ export function floating(
 	function updatePosition() {
 		const anchor = currentOptions.anchor;
 		if (!anchor || !floatingElement) return;
+		readStyle();
 
 		const {
 			x,

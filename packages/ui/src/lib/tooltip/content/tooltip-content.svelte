@@ -10,14 +10,13 @@
 		'data-entering',
 		'data-exiting',
 		'data-placement',
-		'style',
 		'onpointerenter',
 		'onpointerleave'
 	]);
 </script>
 
 <script lang="ts">
-	import { floating, type FloatingAnchor } from '../../primitives/floating.js';
+	import { floating, floatingStyle, type FloatingAnchor } from '../../primitives/floating.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
@@ -43,6 +42,7 @@
 		element = $bindable(),
 		onpointerenter,
 		onpointerleave,
+		style,
 		...restProps
 	}: TooltipContentProps = $props();
 
@@ -50,22 +50,15 @@
 
 	let contentRef: HTMLDivElement | null = $state(null);
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('top');
-	// Resolved when the tooltip opens, thus it draws above the topmost dialog of that moment. Written
-	// on the element by hand: a dynamic `style` attribute brings the style runtime of Svelte into
-	// every app with a tooltip, for one property.
-	let zIndex = getFloatingLayerZIndex();
-	let panel: HTMLDivElement | null = null;
-	function applyZIndex() {
-		panel?.style.setProperty('z-index', String(zIndex));
-	}
+	// Resolved when the tooltip opens, thus it draws above the topmost dialog of that moment.
+	let zIndex = $state(getFloatingLayerZIndex());
+	const panelStyle = $derived(floatingStyle(zIndex, style));
 	// The last position of the pointer on the trigger, for a panel that follows it. Null while
 	// the pointer was never on the trigger: a keyboard focus opened the tooltip.
 	let pointerPosition = $state<{ x: number; y: number } | null>(null);
 
 	$effect(() => {
 		element = contentRef;
-		panel = contentRef;
-		applyZIndex();
 		ctx.setContentRef(contentRef);
 		return () => {
 			ctx.setContentRef(null);
@@ -83,6 +76,11 @@
 			syncRest(owner, node, restProps, OWN_PROPS);
 		});
 		return () => stopRest(owner);
+	});
+
+	// By hand too: a dynamic `style` attribute brings the style runtime of Svelte.
+	$effect(() => {
+		if (contentRef) contentRef.style.cssText = panelStyle;
 	});
 
 	function resolvePlacementSide(value: string) {
@@ -160,7 +158,6 @@
 		{
 			onOpen: () => {
 				zIndex = getFloatingLayerZIndex();
-				applyZIndex();
 			}
 		}
 	);
@@ -185,6 +182,7 @@
 				shouldFlip,
 				boundaryElement,
 				arrow: ctx.arrowRef,
+				style: panelStyle,
 				onPositionUpdate: (_, __, finalPlacement) => {
 					resolvedPlacement = resolvePlacementSide(finalPlacement);
 				}

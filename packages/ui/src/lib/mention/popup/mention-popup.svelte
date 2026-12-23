@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import {
 		floating,
+		floatingStyle,
 		type ExtendedPlacement,
 		type VirtualElement
 	} from '../../primitives/floating.js';
@@ -42,6 +43,7 @@
 		boundaryElement = null,
 		children,
 		element = $bindable(),
+		style,
 		onmousedown,
 		...restProps
 	}: MentionPopupProps = $props();
@@ -51,11 +53,11 @@
 
 	let popupRef = $state<HTMLDivElement | null>(null);
 	let side = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
-	let zIndex = getFloatingLayerZIndex();
+	let zIndex = $state(getFloatingLayerZIndex());
+	const popupStyle = $derived(floatingStyle(zIndex, style));
 
 	$effect(() => {
 		element = popupRef;
-		popupRef?.style.setProperty('z-index', String(zIndex));
 	});
 
 	const presence = createPresence(
@@ -64,7 +66,6 @@
 		{
 			onOpen: () => {
 				zIndex = getFloatingLayerZIndex();
-				popupRef?.style.setProperty('z-index', String(zIndex));
 			}
 		}
 	);
@@ -117,11 +118,12 @@
 				offset,
 				shouldFlip,
 				boundaryElement,
+				style: popupStyle,
 				onPositionUpdate: (_x, _y, finalPlacement) => {
 					side = finalPlacement.split('-')[0] as typeof side;
 				}
 			}}
-			style="position: fixed;"
+			style={popupStyle}
 			onmousedown={handleMouseDown}
 			{...restProps}
 		>
