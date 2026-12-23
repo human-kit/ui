@@ -214,6 +214,8 @@ export class ComposerContext {
 	#end: ReturnType<typeof watchEnd> | null = null;
 	#attachments: ComposerAttachment[] = $state.raw([]);
 	#focused = $state(false);
+	/** The last document that the parent gave. The value itself can change in place later. */
+	#given: ProseMirrorNode | null;
 	// Not state: nothing renders the abort controllers of the running uploads.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #controllers = new Map<string, AbortController>();
@@ -225,6 +227,7 @@ export class ComposerContext {
 		this.schema = initial.schema ? ownSchema(initial.schema) : getDefaultComposerSchema();
 		this.commands = createCommands(this.schema);
 		const doc = this.#parse(initial.value ?? initial.defaultValue);
+		this.#given = initial.value ? doc : null;
 		this.#state = EditorState.create({
 			schema: this.schema,
 			doc: doc ?? undefined,
@@ -280,6 +283,18 @@ export class ComposerContext {
 	/** The editor view, once `Composer.Content` has mounted on the client. */
 	get view(): EditorView | null {
 		return this.#view;
+	}
+
+	/**
+	 * Whether the parent gives the same document as the last time, in another object. An object in
+	 * the markup and the data of a server are new ones each time, and must not replace the text.
+	 * @internal
+	 */
+	isGiven(value: ComposerValue | undefined): boolean {
+		const doc = this.#parse(value);
+		const same = !!doc && !!this.#given && doc.eq(this.#given);
+		this.#given = doc;
+		return same;
 	}
 
 	/** The value as JSON. */

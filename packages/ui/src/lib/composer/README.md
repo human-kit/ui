@@ -10,6 +10,7 @@ The value is the document as JSON, in the format of ProseMirror. The helpers `@h
 
 - Wrap all parts in `Composer.Root`.
 - Give `value` (with `bind:value` or `onValueChange`) or `defaultValue`. The value is the JSON of the document. A plain `$state` is correct for it.
+- A new `value` object with the content that you gave last changes nothing. To put that content back over the text of the user, call `setValue` on the context, or write it to a `bind:value`.
 - Give `Composer.Content` an accessible name with `aria-label` or `aria-labelledby`.
 - Give `Composer.Toolbar` an accessible name with `aria-label` or `aria-labelledby`.
 - Use `submitOn="enter"` for a chat box and `submitOn="mod+enter"` for a longer message. `onSubmit` does not clear the editor: call `clear()` on the context.

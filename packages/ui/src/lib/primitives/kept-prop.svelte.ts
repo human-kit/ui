@@ -18,12 +18,16 @@ export type KeptProp<T> = { value: T };
  * @param key The name of the prop.
  * @param get Reads the prop that the component destructured.
  * @param set Writes that prop.
+ * @param isSame For a value that is an object: whether a new object has the content of the last one
+ * that the parent gave. Then it is no change. It is not called for the same object, or with a
+ * binding.
  */
 export function keptProp<T>(
 	objects: () => [props: object, rest: object],
 	key: string,
 	get: () => T,
-	set: (value: T) => unknown
+	set: (value: T) => unknown,
+	isSame?: (next: T | undefined) => boolean
 ): KeptProp<T> {
 	const [props, rest] = objects();
 	// The server makes one pass, and it remembers a derived from its first read. And if a version of
@@ -43,7 +47,18 @@ export function keptProp<T>(
 	}
 
 	// The first derived stops a change that gives the same value.
-	const given = $derived((props as Record<string, T | undefined>)[key]);
+	const read = () => (props as Record<string, T | undefined>)[key];
+	let seen = isSame && untrack(read);
+	let last = seen;
+	const given = $derived.by(() => {
+		const next = read();
+		if (!isSame) return next;
+		if (next !== seen) {
+			seen = next;
+			if (!untrack(() => isSame(next))) last = next;
+		}
+		return last;
+	});
 	let own = $derived(given === undefined ? untrack(get) : given);
 	return {
 		get value() {

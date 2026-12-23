@@ -35,10 +35,11 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		(next) => composer.isGiven(next)
 	);
 
-	const composer = setComposerContext(
+	const composer: ComposerContext = setComposerContext(
 		new ComposerContext(() => ({
 			schema,
 			value: keptValue.value,

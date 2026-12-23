@@ -1,9 +1,9 @@
 import { flushSync } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { Selection } from '../../internal/editor/state/index.js';
 import { setupComposer, textDoc } from '../../test-utils/composer.js';
-import type { ComposerContext } from './context.svelte.js';
+import type { ComposerContext, ComposerValue } from './context.svelte.js';
 import ComposerSpreadTest from './composer-spread-test.svelte';
 
 /** Props of the composer that a parent can change while the user types. */
@@ -147,16 +147,14 @@ describe('Composer.Root with a spread that changes', () => {
 					selectionStart: text.length,
 					selectionEnd: text.length
 				});
-			// The same object each time: a new one is a new value from the parent.
-			const value = textDoc('Hi ');
-			const { screen, composer, content } = await setup({ value, 'data-n': 0 });
+			const { screen, composer, content } = await setup({ value: textDoc('Hi '), 'data-n': 0 });
 			const ended: string[] = [];
 			content.addEventListener('compositionend', (event) => ended.push(event.data));
 			caretAtEnd(composer, content);
 			for (const [index, text] of ['に', 'にほ', 'にほん'].entries()) {
 				await compose(text);
 				await screen.rerender({
-					more: { value, 'data-n': index + 1, placeholder: text }
+					more: { value: textDoc('Hi '), 'data-n': index + 1, placeholder: text }
 				});
 				await settle();
 				expect(content.textContent).toBe(`Hi ${text}`);
@@ -179,5 +177,177 @@ describe('Composer.Root with a spread that changes', () => {
 		expect(content.textContent).toBe('Two');
 		await screen.rerender({ more: { value: textDoc('One') } });
 		await expect.poll(() => composer.state.doc.textContent).toBe('One');
+	});
+});
+
+describe('Composer.Root with a new value of the same content', () => {
+	const clone = (value: ComposerValue) => structuredClone(value);
+	const text = (composer: ComposerContext) => composer.state.doc.textContent;
+
+	it('keeps the typed text, each time', async () => {
+		const value = textDoc('Hello ');
+		const { screen, composer, content } = await setup({ value });
+		caretAtEnd(composer, content);
+		for (const [index, letter] of ['a', 'b', 'c'].entries()) {
+			await userEvent.keyboard(letter);
+			await screen.rerender({ more: { value: clone(value), 'data-n': index } });
+			await settle();
+			expect(content.textContent).toBe('Hello abc'.slice(0, 7 + index));
+		}
+		composer.run('undo');
+		expect(text(composer)).toBe('Hello ');
+	});
+
+	it('keeps the typed text when a server gives the keys in another order, or no default', async () => {
+		const value = {
+			type: 'doc',
+			content: [
+				{
+					type: 'orderedList',
+					attrs: { order: 1 },
+					content: [{ type: 'listItem', content: textDoc('Milk').content }]
+				}
+			]
+		};
+		const { screen, composer, content } = await setup({ value });
+		caretAtEnd(composer, content);
+		await userEvent.keyboard('x');
+		const same = {
+			content: [
+				{ content: [{ content: textDoc('Milk').content, type: 'listItem' }], type: 'orderedList' }
+			],
+			type: 'doc'
+		};
+		await screen.rerender({ more: { value: same } });
+		await settle();
+		expect(text(composer)).toBe('Milkx');
+	});
+
+	it('does not disturb a composition', async () => {
+		const value = textDoc('Hello ');
+		const { screen, composer, content } = await setup({ value });
+		caretAtEnd(composer, content);
+		const input = startComposition(content);
+		for (const part of ['に', 'にほ', '日本']) {
+			await input.update(part);
+			const { state } = composer;
+			await screen.rerender({ more: { value: clone(value) } });
+			await settle();
+			expect(composer.state).toBe(state);
+			expect(composer.view?.composing).toBe(true);
+			expect(content.contains(input.node)).toBe(true);
+			expect(getSelection()?.anchorNode).toBe(input.node);
+			expect(text(composer)).toBe(`Hello ${part}`);
+		}
+		await input.end('日本');
+		expect(content.textContent).toBe('Hello 日本');
+		expect(text(composer)).toBe('Hello 日本');
+	});
+
+	it('replaces the text with a different content, also one from before', async () => {
+		const { screen, composer, content } = await setup({ value: textDoc('One') });
+		caretAtEnd(composer, content);
+		for (const next of ['Two', 'One', 'Two']) {
+			await userEvent.keyboard('x');
+			await screen.rerender({ more: { value: textDoc(next) } });
+			await expect.poll(() => text(composer)).toBe(next);
+			await screen.rerender({ more: { value: textDoc(next) } });
+			await settle();
+			expect(text(composer)).toBe(next);
+			caretAtEnd(composer, content);
+		}
+	});
+
+	it('replaces the text after no value, and after a value that the parent changed in place', async () => {
+		const value = textDoc('One');
+		const { screen, composer, content } = await setup({ value });
+		caretAtEnd(composer, content);
+		await userEvent.keyboard('x');
+		value.content[0].content![0].text = 'Two';
+		await screen.rerender({ more: { value: clone(value) } });
+		await expect.poll(() => text(composer)).toBe('Two');
+		caretAtEnd(composer, content);
+		await userEvent.keyboard('x');
+		await screen.rerender({ more: {} });
+		await screen.rerender({ more: { value: clone(value) } });
+		await expect.poll(() => text(composer)).toBe('Two');
+	});
+
+	it('compares nothing while the parent gives the same object', async () => {
+		const value = textDoc('Hello ');
+		const { screen, composer, content } = await setup({ value });
+		const isGiven = vi.spyOn(composer, 'isGiven');
+		caretAtEnd(composer, content);
+		await userEvent.keyboard('ab');
+		await screen.rerender({ more: { value, 'data-n': 1 } });
+		await settle();
+		expect(isGiven).not.toHaveBeenCalled();
+		await screen.rerender({ more: { value: clone(value), 'data-n': 2 } });
+		await settle();
+		expect(isGiven).toHaveBeenCalledTimes(1);
+		expect(text(composer)).toBe('Hello ab');
+	});
+
+	it('goes back to the content of the parent with `setValue`', async () => {
+		const value = textDoc('Hello ');
+		const { screen, composer, content } = await setup({ value });
+		caretAtEnd(composer, content);
+		await userEvent.keyboard('ab');
+		composer.setValue(value);
+		expect(text(composer)).toBe('Hello ');
+		await userEvent.keyboard('c');
+		await screen.rerender({ more: { value: clone(value) } });
+		await settle();
+		expect(text(composer)).toContain('c');
+	});
+
+	describe('with a binding', () => {
+		async function setupBound(value: ComposerValue) {
+			let held!: { value: ComposerValue | undefined };
+			const result = await setupComposer(ComposerSpreadTest, {
+				more: { value },
+				onBound: (next: typeof held) => (held = next)
+			});
+			caretAtEnd(result.composer, result.content);
+			return { ...result, held };
+		}
+
+		it('changes nothing when the parent writes a copy of what it has', async () => {
+			const { composer, content, held } = await setupBound(textDoc('Hello '));
+			await userEvent.keyboard('ab');
+			const { state } = composer;
+			held.value = clone(composer.value);
+			await settle();
+			expect(composer.state).toBe(state);
+			await userEvent.keyboard('c');
+			await expect.poll(() => content.textContent).toBe('Hello abc');
+			expect(held.value).toEqual(textDoc('Hello abc'));
+		});
+
+		it('does not disturb a composition', async () => {
+			const { composer, content, held } = await setupBound(textDoc('Hello '));
+			const input = startComposition(content);
+			for (const part of ['に', 'にほ', '日本']) {
+				await input.update(part);
+				const { state } = composer;
+				held.value = clone(composer.value);
+				await settle();
+				expect(composer.state).toBe(state);
+				expect(composer.view?.composing).toBe(true);
+				expect(getSelection()?.anchorNode).toBe(input.node);
+			}
+			await input.end('日本');
+			expect(held.value).toEqual(textDoc('Hello 日本'));
+		});
+
+		it('goes back to the first content when the parent writes it again', async () => {
+			const { composer, held } = await setupBound(textDoc('Hello '));
+			for (let round = 0; round < 2; round++) {
+				await userEvent.keyboard('ab');
+				await expect.poll(() => text(composer)).toBe('Hello ab');
+				held.value = textDoc('Hello ');
+				await expect.poll(() => text(composer)).toBe('Hello ');
+			}
+		});
 	});
 });
