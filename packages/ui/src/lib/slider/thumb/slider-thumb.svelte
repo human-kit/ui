@@ -121,7 +121,7 @@
 	// The thumb the user touched last draws above the others: two thumbs at the same value
 	// would hide the one that just moved.
 	const resolvedStyle = () =>
-		`${positionStyle()} touch-action: none;${active() ? ' z-index: 1;' : ''}${style ? ` ${style}` : ''}`;
+		`${positionStyle()} touch-action: ${ctx.orientation === 'vertical' ? 'pan-x' : 'pan-y'};${active() ? ' z-index: 1;' : ''}${style ? ` ${style}` : ''}`;
 
 	// The keyboard reports `onChange` on each key press, and `onChangeEnd` one time at the
 	// release, thus a held key does not report an end on each repeat.

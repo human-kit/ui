@@ -3,7 +3,7 @@
 	import { Portal } from '../../portal/index.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { useMenuContext } from '../root/context.js';
-	import { getFloatingLayerOverlayZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerOverlayZIndex, overlayStyle } from '../../primitives/layer-stack.js';
 
 	/**
 	 * Menu.Overlay - An optional backdrop rendered behind the menu.
@@ -19,7 +19,7 @@
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class'>;
 
-	let { class: className = '', ...restProps }: MenuOverlayProps = $props();
+	let { class: className = '', style, ...restProps }: MenuOverlayProps = $props();
 
 	const ctx = useMenuContext('Menu.Overlay');
 
@@ -52,7 +52,7 @@
 			data-state={isOpen ? 'open' : 'closed'}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
-			style="position: fixed; inset: 0; z-index: {zIndex};"
+			style={overlayStyle(zIndex, style)}
 			{...restProps}
 		></div>
 	</Portal>

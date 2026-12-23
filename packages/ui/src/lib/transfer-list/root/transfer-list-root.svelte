@@ -2,10 +2,16 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { dev } from '../../internal/environment.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
-	import { oppositeSide, type TransferListKey, type TransferListMoveDetails } from './types.js';
+	import {
+		oppositeSide,
+		type TransferListKey,
+		type TransferListMoved,
+		type TransferListMoveDetails
+	} from './types.js';
 
 	/**
 	 * TransferList.Root - Owns which side each item is on and shares it with the two
@@ -82,6 +88,7 @@
 	const isControlled = untrack(() => controlledValue);
 
 	let internalValue = $state<TransferListKey[]>(untrack(() => [...(value ?? defaultValue ?? [])]));
+	const initialValue = untrack(() => internalValue.slice());
 	const targetKeys = $derived(isControlled ? (value ?? []) : internalValue);
 
 	// Keeps the uncontrolled copy in step when the parent assigns `value` directly.
@@ -137,6 +144,11 @@
 	let sourceListElement = $state<HTMLElement | null>(null);
 	let targetListElement = $state<HTMLElement | null>(null);
 	let lastMove = $state<TransferListMoveDetails | null>(null);
+	/**
+	 * The rows of the last move, until the next one or a change of the selection. A row shows it
+	 * only at the side it went to, thus a move that the parent refuses marks nothing.
+	 */
+	let moved = $state.raw<TransferListMoved | null>(null);
 	/**
 	 * The keys each list is actually showing, once its `filter` has run.
 	 *
@@ -205,6 +217,7 @@
 
 	function commit(next: TransferListKey[], details: TransferListMoveDetails) {
 		lastMove = details;
+		moved = details.type === 'move' ? { to: details.to, keys: new Set(details.keys) } : null;
 
 		if (!isControlled) {
 			internalValue = next;
@@ -212,6 +225,15 @@
 		}
 
 		onChange?.(next, details);
+	}
+
+	function reset() {
+		sourceSelection = [];
+		targetSelection = [];
+		if (sameKeys(initialValue, targetKeys)) return;
+		commit(initialValue.slice(), { type: 'form-reset', keys: [], from: 'target', to: 'target' });
+		// The status part announces what the user did in the lists, and this is not a move.
+		lastMove = null;
 	}
 
 	/**
@@ -278,6 +300,7 @@
 		},
 		getSelection: (side) => (side === 'source' ? sourceSelection : targetSelection),
 		setSelection: (side, keys) => {
+			moved = null;
 			if (side === 'source') sourceSelection = keys;
 			else targetSelection = keys;
 		},
@@ -309,6 +332,9 @@
 		get lastMove() {
 			return lastMove;
 		},
+		get moved() {
+			return moved;
+		},
 		focusItemAt: (side, index) => {
 			const list = itemsOf(side);
 			if (list.length === 0) return false;
@@ -337,6 +363,7 @@
 	aria-labelledby={ariaLabelledBy}
 	data-transfer-list
 	{...restProps}
+	use:onFormReset={reset}
 >
 	{@render children?.()}
 

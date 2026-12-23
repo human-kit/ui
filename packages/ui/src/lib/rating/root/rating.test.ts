@@ -6,6 +6,7 @@ import {
 	expectFocusVisibleImpliesFocusWithin,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import { createTouchMove } from '../../test-utils/touch.js';
 import type { RatingChangeDetails } from '../types.js';
 import RatingFormTest from './rating-form-test.svelte';
 import RatingTest from './rating-test.svelte';
@@ -347,9 +348,9 @@ describe('Rating', () => {
 
 			await drag(first, 'pointercancel', item(4), 0.5, 'mouse');
 
-			expect(boundValue()).toBe(5);
+			expect(boundValue()).toBe(0);
 			expect(byTestId('root').hasAttribute('data-hovering')).toBe(false);
-			expect(outputText()).toBe('5 of 5');
+			expect(outputText()).toBe('No rating');
 		});
 
 		it('ignores a drag while disabled or read only', async () => {
@@ -461,6 +462,27 @@ describe('Rating', () => {
 			expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
 		});
 
+		it('goes back to the value before the press at a pointercancel of a drag', async () => {
+			const changes: number[] = [];
+			const onChangeEnd = vi.fn();
+			render(RatingTest, {
+				defaultValue: 2,
+				onChange: (value: number) => changes.push(value),
+				onChangeEnd
+			});
+
+			const pressed = item(3);
+			await drag(pressed, 'pointerdown', pressed);
+			await drag(pressed, 'pointermove', item(4));
+			expect(boundValue()).toBe(5);
+			await drag(pressed, 'pointercancel', item(4));
+
+			expect(boundValue()).toBe(2);
+			expect(outputText()).toBe('2 of 5');
+			expect(changes).toEqual([4, 5, 2]);
+			expect(onChangeEnd).not.toHaveBeenCalled();
+		});
+
 		it('clears at the release of a tap of a mouse on the value', async () => {
 			const ends: number[] = [];
 			render(RatingTest, { defaultValue: 3, onChangeEnd: (value) => ends.push(value) });
@@ -520,10 +542,13 @@ describe('Rating', () => {
 		});
 
 		it('stops the gestures of the browser while interactive, and not while disabled or read only', async () => {
+			// Safari older than 2025 has only the prefixed property, and the component sets both.
+			const select = (element: HTMLElement) =>
+				element.style.userSelect ?? element.style.getPropertyValue('-webkit-user-select');
 			const screen = render(RatingTest);
 			let root = byTestId('root');
 			expect(root.style.touchAction).toBe('none');
-			expect(root.style.userSelect).toBe('none');
+			expect(select(root)).toBe('none');
 			// A desktop engine without the property drops `-webkit-touch-callout` from the style.
 			if (CSS.supports('-webkit-touch-callout', 'none')) {
 				expect(root.style.getPropertyValue('-webkit-touch-callout')).toBe('none');
@@ -535,7 +560,7 @@ describe('Rating', () => {
 				const other = render(RatingTest, props);
 				root = byTestId('root');
 				expect(root.style.touchAction).toBe('');
-				expect(root.style.userSelect).toBe('');
+				expect(select(root)).toBe('');
 				expect(root.style.getPropertyValue('-webkit-touch-callout')).toBe('');
 				expect(item(0).style.touchAction).toBe('');
 				// The custom properties stay.
@@ -577,9 +602,7 @@ describe('Rating', () => {
 			const pressed = item(1);
 
 			function touchMove(): boolean {
-				return pressed.dispatchEvent(
-					new TouchEvent('touchmove', { bubbles: true, cancelable: true })
-				);
+				return pressed.dispatchEvent(createTouchMove());
 			}
 
 			expect(touchMove()).toBe(true);
@@ -857,9 +880,6 @@ describe('Rating', () => {
 		expect((hidden() as HTMLInputElement).value).toBe('5');
 
 		byTestId<HTMLButtonElement>('reset').click();
-		await new Promise((resolve) => queueMicrotask(() => resolve(null)));
-		await tick();
-
-		expect((hidden() as HTMLInputElement).value).toBe('2');
+		await expect.poll(() => (hidden() as HTMLInputElement).value).toBe('2');
 	});
 });

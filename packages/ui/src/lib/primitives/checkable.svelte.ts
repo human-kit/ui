@@ -1,12 +1,13 @@
 import { untrack, type Snippet } from 'svelte';
 import { shouldShowFocusVisible, trackInteractionModality } from './input-modality.js';
 import { followFocusVisible } from './focus-visible.svelte.js';
+import { followPress } from './press.js';
 import { writeBindable } from './bindable.js';
+import { onFormReset } from './form-reset.js';
 import { hostContent, type ContentHost } from './content-host.svelte.js';
 import {
 	crossesBoundary,
 	hiddenInputOf,
-	onFormReset,
 	pressKeyOf,
 	requestHiddenInputLabels
 } from './hidden-input.js';
@@ -407,14 +408,7 @@ export abstract class Checkable implements ContentHost, RestOwner {
 			const input = hiddenInputOf(element);
 			if (input) {
 				(input as WithState)[STATE] = this;
-				const reset = () => {
-					this.reset();
-					input.checked = this.isChecked;
-				};
-				// The element comes before it is in the document, and the form reset listens on the
-				// document that the input ends up in.
-				if (input.isConnected) onFormReset(input, reset);
-				else queueMicrotask(() => input.isConnected && onFormReset(input, reset));
+				onFormReset(input, () => this.reset());
 				if (!untrack(() => props['aria-label'] || props['aria-labelledby'])) {
 					requestHiddenInputLabels(input, this.id, (ids) => (this.#labelledBy = ids));
 				}
@@ -536,9 +530,9 @@ export abstract class Checkable implements ContentHost, RestOwner {
 				} else if (pointer.button === 0) {
 					this.#setFlag(PRESSED, true);
 					this.#pressedKey = null;
-					// A cancelled pointer (a scroll that takes over a touch) ends the press. Listened
-					// for the press only, rather than on every control for the life of the page.
-					root.addEventListener('pointercancel', handleCheckableEvent, { once: true });
+					followPress(pointer, () => {
+						if (this.#pressedKey === null) this.#setFlag(PRESSED, false);
+					});
 				}
 				props.onpointerdown?.(pointer);
 				return;
@@ -549,9 +543,6 @@ export abstract class Checkable implements ContentHost, RestOwner {
 				props.onpointerup?.(pointer);
 				return;
 			}
-			case 'pointercancel':
-				this.#clearPressState();
-				return;
 			// `pointerover` / `pointerout` stand in for `pointerenter` / `pointerleave`, which Svelte
 			// cannot delegate: those cost two listeners on every control.
 			case 'pointerover':

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { useReasoningContext } from '../root/context.js';
 	import type { ReasoningJumpToLatestProps } from '../types.js';
 
@@ -38,6 +39,7 @@
 	<button
 		{...restProps}
 		bind:this={element}
+		use:pressable={followPress}
 		type="button"
 		onclick={handleClick}
 		data-reasoning-jump-to-latest="true">{@render children?.()}</button

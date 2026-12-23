@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends object = object">
 	import type { Snippet } from 'svelte';
 	import { browser, dev } from '../../internal/environment.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
@@ -429,14 +430,12 @@
 				handleVerticalNavigation('previous', event);
 				return;
 			}
-			case 'ArrowRight': {
-				event.preventDefault();
-				handleHorizontalNavigation('forward');
-				return;
-			}
+			case 'ArrowRight':
 			case 'ArrowLeft': {
 				event.preventDefault();
-				handleHorizontalNavigation('backward');
+				// The children are at the side where the text goes: the left, right to left.
+				const forwardKey = isRtl(event.target as Element) ? 'ArrowLeft' : 'ArrowRight';
+				handleHorizontalNavigation(event.key === forwardKey ? 'forward' : 'backward');
 				return;
 			}
 			case 'Home': {

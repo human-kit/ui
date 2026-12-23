@@ -62,6 +62,8 @@ export type CheckboxGroupContext = {
 	setRequired: (required: boolean) => void;
 	setOrientation: (orientation: CheckboxGroupOrientation) => void;
 	setSelectedValues: (value?: CheckboxGroupValue[]) => void;
+	/** Goes back to the first selection, also when the group is disabled. */
+	reset: () => void;
 	toggleValue: (value: CheckboxGroupValue) => boolean | null;
 	setValueSelected: (value: CheckboxGroupValue, selected: boolean) => boolean | null;
 	selectAll: () => void;
@@ -95,7 +97,8 @@ export function createCheckboxGroupContext(
 	// Mutated in place and tracked as a whole by one signal: a signal per value would cost every
 	// checkbox of the page one more at mount, for a selection that changes a click at a time.
 	const selectedValues = new VersionedSet<CheckboxGroupValue>();
-	for (const value of options.initialValue ?? []) selectedValues.add(value);
+	const initialValues = [...(options.initialValue ?? [])];
+	for (const value of initialValues) selectedValues.add(value);
 	// Whether the group is mounted and interactive. Plain `let`, not `$state`: nothing renders
 	// from it, and the reads happen while checkboxes register and unregister, where a reactive
 	// read would only add a dependency.
@@ -361,6 +364,7 @@ export function createCheckboxGroupContext(
 		setRequired: asCommand(setRequired),
 		setOrientation: asCommand(setOrientation),
 		setSelectedValues: asCommand(setSelectedValues),
+		reset: asCommand(() => void setSelection(new Set(initialValues))),
 		toggleValue: asCommand(toggleValue),
 		setValueSelected: asCommand(setValueSelected),
 		selectAll: asCommand(selectAll),
