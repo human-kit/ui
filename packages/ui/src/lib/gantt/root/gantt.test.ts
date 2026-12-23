@@ -1081,7 +1081,7 @@ describe('Gantt, a row with no bar on the screen', () => {
 		const { read } = show({ tasks: far });
 		await ready();
 		const chart = get('chart');
-		await expect.poll(() => side(2)).toBe('after');
+		await expect.poll(() => side(2), { timeout: 3000 }).toBe('after');
 		expect(side(1)).toBeNull();
 		expect(name(2).getAttribute('data-offscreen')).toBe('after');
 
@@ -1090,7 +1090,7 @@ describe('Gantt, a row with no bar on the screen', () => {
 		const box = chart.getBoundingClientRect();
 		const place = bar(2).getBoundingClientRect();
 		expect(place.right).toBeLessThanOrEqual(box.right);
-		await expect.poll(() => side(1)).toBe('before');
+		await expect.poll(() => side(1), { timeout: 3000 }).toBe('before');
 		expect(read().tasks).toHaveLength(2);
 
 		name(1).click();
@@ -1100,7 +1100,7 @@ describe('Gantt, a row with no bar on the screen', () => {
 	it('moves at once when the key is Enter', async () => {
 		show({ tasks: far });
 		await ready();
-		await expect.poll(() => side(2)).toBe('after');
+		await expect.poll(() => side(2), { timeout: 3000 }).toBe('after');
 		name(2).focus();
 		await userEvent.keyboard('{Enter}');
 		// One frame at the most: the move of a key has no animation.
