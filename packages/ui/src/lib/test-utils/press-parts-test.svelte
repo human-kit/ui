@@ -21,6 +21,7 @@
 		SearchField,
 		Select,
 		Sortable,
+		Stepper,
 		Switch,
 		Table,
 		Tabs,
@@ -88,6 +89,15 @@
 				</Breadcrumbs.Item>
 			</Breadcrumbs.List>
 		</Breadcrumbs.Root>
+		<Stepper.Root linear={false}>
+			<Stepper.List>
+				<Stepper.Item value="a">
+					<Stepper.Trigger data-testid="wizard-step">Account step</Stepper.Trigger>
+				</Stepper.Item>
+				<Stepper.Item value="b"><Stepper.Trigger>Review step</Stepper.Trigger></Stepper.Item>
+			</Stepper.List>
+			<Stepper.Next data-testid="wizard-next">Next step</Stepper.Next>
+		</Stepper.Root>
 		<Dropzone data-testid="dropzone" onclick={(event) => event.preventDefault()} {disabled}>
 			Choose some files
 		</Dropzone>

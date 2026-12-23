@@ -249,6 +249,11 @@
 			"svelte": "./dist/shimmer/index.js",
 			"default": "./dist/shimmer/index.js"
 		},
+		"./stepper": {
+			"types": "./dist/stepper/index.d.ts",
+			"svelte": "./dist/stepper/index.js",
+			"default": "./dist/stepper/index.js"
+		},
 		"./table": {
 			"types": "./dist/table/index.d.ts",
 			"svelte": "./dist/table/index.js",

@@ -920,6 +920,106 @@ export const COLOR_PICKER_SWATCHES = {
 	it: 'Campioni di colore'
 } satisfies LocalizedTable;
 
+/** `stepper.label` */
+export const STEPPER_LABEL = {
+	en: 'Steps',
+	es: 'Pasos',
+	pt: 'Etapas',
+	fr: 'Étapes',
+	de: 'Schritte',
+	it: 'Passaggi'
+} satisfies LocalizedTable;
+
+/** `stepper.step` */
+export const STEPPER_STEP = {
+	en: 'Step {index} of {count}',
+	es: 'Paso {index} de {count}',
+	pt: 'Etapa {index} de {count}',
+	fr: 'Étape {index} sur {count}',
+	de: 'Schritt {index} von {count}',
+	it: 'Passaggio {index} di {count}'
+} satisfies LocalizedTable;
+
+/** `stepper.completed` */
+export const STEPPER_COMPLETED = {
+	en: 'Completed',
+	es: 'Completado',
+	pt: 'Concluída',
+	fr: 'Terminée',
+	de: 'Abgeschlossen',
+	it: 'Completato'
+} satisfies LocalizedTable;
+
+/** `stepper.error` */
+export const STEPPER_ERROR = {
+	en: 'Has an error',
+	es: 'Tiene un error',
+	pt: 'Tem um erro',
+	fr: 'Contient une erreur',
+	de: 'Enthält einen Fehler',
+	it: 'Contiene un errore'
+} satisfies LocalizedTable;
+
+/** `stepper.optional` */
+export const STEPPER_OPTIONAL = {
+	en: 'Optional',
+	es: 'Opcional',
+	pt: 'Opcional',
+	fr: 'Facultative',
+	de: 'Optional',
+	it: 'Facoltativo'
+} satisfies LocalizedTable;
+
+/** `stepper.next` */
+export const STEPPER_NEXT = {
+	en: 'Next',
+	es: 'Siguiente',
+	pt: 'Avançar',
+	fr: 'Suivant',
+	de: 'Weiter',
+	it: 'Avanti'
+} satisfies LocalizedTable;
+
+/** `stepper.finish` */
+export const STEPPER_FINISH = {
+	en: 'Finish',
+	es: 'Finalizar',
+	pt: 'Concluir',
+	fr: 'Terminer',
+	de: 'Fertigstellen',
+	it: 'Fine'
+} satisfies LocalizedTable;
+
+/** `stepper.previous` */
+export const STEPPER_PREVIOUS = {
+	en: 'Back',
+	es: 'Atrás',
+	pt: 'Voltar',
+	fr: 'Retour',
+	de: 'Zurück',
+	it: 'Indietro'
+} satisfies LocalizedTable;
+
+/** `stepper.check` */
+export const STEPPER_CHECK = {
+	en: 'This step is not correct',
+	es: 'Este paso no es correcto',
+	pt: 'Esta etapa não está correta',
+	fr: 'Cette étape n’est pas correcte',
+	de: 'Dieser Schritt ist nicht korrekt',
+	it: 'Questo passaggio non è corretto'
+} satisfies LocalizedTable;
+
+/** `stepper.allCompleted` */
+export const STEPPER_ALL_COMPLETED = {
+	en: 'All steps completed',
+	es: 'Se completaron todos los pasos',
+	pt: 'Todas as etapas foram concluídas',
+	fr: 'Toutes les étapes sont terminées',
+	de: 'Alle Schritte abgeschlossen',
+	it: 'Tutti i passaggi completati'
+} satisfies LocalizedTable;
+
 /** Every string by its key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,

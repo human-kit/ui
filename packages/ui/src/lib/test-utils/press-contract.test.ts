@@ -21,6 +21,8 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'accordion',
 		'tab',
 		'link',
+		'wizard-step',
+		'wizard-next',
 		'dropzone',
 		'reasoning',
 		'step-retry',
