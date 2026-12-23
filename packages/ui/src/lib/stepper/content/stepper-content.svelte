@@ -54,6 +54,9 @@
 		{ initiallyMounted: untrack(() => isCurrent) }
 	);
 	const isVisible = $derived(isCurrent || presence.isMounted);
+	// The presence starts one update after the panel comes into view. Without its start state, a layout
+	// read in between fixes the final styles, and the transition does not run.
+	const isStarting = $derived(presence.isStarting || (isCurrent && !presence.isMounted));
 	let wasShown = $state(false);
 
 	$effect.pre(() => {
@@ -88,6 +91,8 @@
 		class={className}
 		data-stepper-content="true"
 		data-state={isCurrent ? 'current' : 'hidden'}
+		data-starting-style={(isStarting && ctx.direction !== null) || undefined}
+		data-ending-style={presence.isExiting || undefined}
 		data-entering={(presence.isEntering && ctx.direction !== null) || undefined}
 		data-exiting={presence.isExiting || undefined}
 		data-direction={(isVisible && ctx.direction) || undefined}

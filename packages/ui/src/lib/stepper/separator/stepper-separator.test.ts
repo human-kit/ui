@@ -13,4 +13,15 @@ describe('Stepper.Separator', () => {
 		]);
 		expect(lines[0].getAttribute('aria-hidden')).toBe('true');
 	});
+
+	it('is completed only with its step when the navigation is free', () => {
+		const props = { value: 'review', completed: ['plan'], root: { linear: false } };
+		const { container } = render(Fixture, { props });
+		const lines = [...container.querySelectorAll('[data-stepper-separator]')];
+		expect(lines.map((line) => line.getAttribute('data-state'))).toEqual([
+			'upcoming',
+			'completed',
+			'upcoming'
+		]);
+	});
 });

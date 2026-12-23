@@ -31,6 +31,7 @@ A wizard: a list of steps, one panel for each step, and buttons that go to the n
 - With `linear={false}`, the user can open each step at once.
 - Put the stepper in one `<form>` to send the fields of all the steps. `Stepper.Next` submits the form in the last step.
 - At the end, each step has `data-state="completed"`, and the last step stays the current value.
+- When the user goes back in a linear stepper, the step that opens and the steps after it leave `completed`. The triggers still go to each step that the user reached.
 - A `Stepper.Content` can be in its item, for a vertical stepper.
 - The snippet of `Stepper.Root` has the state (`index`, `count`, `progress`, `error`, `isPending`) and the functions (`next`, `previous`, `skip`, `goTo`, `reset`).
 

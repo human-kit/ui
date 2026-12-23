@@ -184,9 +184,13 @@ export class StepperStep {
 		const { completed, linear } = this.#root.options;
 		return completed.includes(this.value) || (linear && this.isPast && !this.optional);
 	}
-	/** The user is in the last step, and all of the steps are complete. */
+	/**
+	 * All of the steps are complete, and the user looks at this one. In a linear stepper, that is only
+	 * at the end.
+	 */
 	get isFinished() {
-		return this.isCurrent && this.isCompleted && this.#root.isComplete && !this.#root.nextStep;
+		const { isComplete, nextStep, options } = this.#root;
+		return this.isCurrent && this.isCompleted && isComplete && !(options.linear && nextStep);
 	}
 	get state(): StepperStepState {
 		if (this.isCurrent && !this.isFinished) return 'current';
@@ -209,7 +213,8 @@ export class StepperStep {
 		if (!this.#root.options.linear) return true;
 		for (const step of this.#root.steps) {
 			if (step === this) return true;
-			if (!step.isCurrent && !step.isCompleted && !step.optional && !step.isDisabled) return false;
+			const isOpen = step.isCurrent || step.isCompleted || step.optional || step.isDisabled;
+			if (!isOpen && !this.#root.wasCompleted(step)) return false;
 		}
 		return true;
 	}
@@ -225,6 +230,12 @@ export class StepperContext {
 	/** Where the last change went. */
 	direction = $state<'next' | 'previous' | null>(null);
 	#lastValue: StepperValue | null = null;
+	#lastCompleted: StepperValue[] | undefined;
+	/**
+	 * The steps that were complete until the user went back in a linear stepper. They are to do again,
+	 * but their triggers still take the user to the place that they reached before.
+	 */
+	#passed = $state.raw<StepperValue[]>([]);
 	/** The place in the page of the panel that goes out, from before the change. */
 	#exitPlace: ExitPlace | null = null;
 	readonly #steps: StepperStep[] = [];
@@ -317,8 +328,19 @@ export class StepperContext {
 		this.#cursor = 0;
 	}
 
-	/** Runs before the page changes: the new panel moves the one that goes out. */
-	measureExit() {
+	#direct(last: StepperValue | null, value: StepperValue | null) {
+		if (last === null || value === null || last === value) return;
+		const indexOf = (key: StepperValue) => this.stepOf(key)?.index ?? -1;
+		this.direction = indexOf(value) < indexOf(last) ? 'previous' : 'next';
+	}
+
+	/**
+	 * Runs before the page changes. The new panel moves the one that goes out, thus its place is read
+	 * here. And the new panel needs the direction in its start state: a different one after it would
+	 * be the start of the transition.
+	 */
+	prepare(value: StepperValue | null) {
+		this.#direct(this.#lastValue, value);
 		const panel = this.#lastValue === null ? undefined : this.#panels.get(this.#lastValue);
 		this.#exitPlace = panel
 			? {
@@ -355,10 +377,22 @@ export class StepperContext {
 	/** Follows the current step, for the direction of the change. */
 	track(value: StepperValue | null) {
 		const last = this.#lastValue;
+		const { completed } = this.options;
+		const isSameCompleted = completed === this.#lastCompleted;
 		this.#lastValue = value;
+		this.#lastCompleted = completed;
 		if (last === null || value === null || last === value) return;
-		const indexOf = (key: StepperValue) => this.stepOf(key)?.index ?? -1;
-		this.direction = indexOf(value) < indexOf(last) ? 'previous' : 'next';
+		// Again: a step that came with the move was not in the list before.
+		this.#direct(last, value);
+		// The application moved the user. When it also gave the completed steps, they stay as they are.
+		const { currentStep } = this;
+		if (isSameCompleted && currentStep && this.direction === 'previous') {
+			this.#updateCompleted(currentStep);
+		}
+	}
+
+	wasCompleted(step: StepperStep) {
+		return this.#passed.includes(step.value);
 	}
 
 	text(key: StepperTextKey, step: StepperStep): string {
@@ -486,6 +520,7 @@ export class StepperContext {
 		this.#abort();
 		for (const step of this.#steps) step.error = null;
 		this.options.setCompleted([]);
+		this.#passed = [];
 		const start =
 			(this.#start !== undefined && this.stepOf(this.#start)) ||
 			this.#steps.find((step) => !step.isDisabled);
@@ -543,18 +578,35 @@ export class StepperContext {
 			}
 		});
 		if (isCanceled) return false;
-		if (reason !== 'reset') this.#remember(completed);
+		if (reason !== 'reset') this.#updateCompleted(target, completed);
 		this.options.setValue(target.value);
 		return true;
 	}
 
-	/** Keeps the completed steps: those before the current one are complete only by position. */
-	#remember(completed?: StepperStep) {
+	/**
+	 * Writes the completed steps for a move to `target`, or for the end without it. The steps before
+	 * the current one are complete only by position, thus they are added. In a linear stepper, the
+	 * target and the steps after it are to do again: they do not show as completed.
+	 */
+	#updateCompleted(target?: StepperStep, completed?: StepperStep) {
 		const before = this.options.completed;
-		const added = this.#steps.filter(
-			(step) => (step === completed || step.isCompleted) && !before.includes(step.value)
-		);
-		if (added.length) this.options.setCompleted([...before, ...added.map((step) => step.value)]);
+		const end = target && this.options.linear ? target.index : Infinity;
+		const removed: StepperValue[] = [];
+		const added: StepperValue[] = [];
+		for (const step of this.#steps) {
+			const { value } = step;
+			const isCompleted = step === completed || step.isCompleted;
+			if (step.index >= end) {
+				if (isCompleted) removed.push(value);
+			} else if ((isCompleted || this.wasCompleted(step)) && !before.includes(value)) {
+				added.push(value);
+			}
+		}
+		const passed = removed.filter((value) => !this.#passed.includes(value));
+		if (passed.length) this.#passed = [...this.#passed, ...passed];
+		const next = [...before.filter((value) => !removed.includes(value)), ...added];
+		if (added.length || next.length < before.length) this.options.setCompleted(next);
+		this.#lastCompleted = this.options.completed;
 	}
 
 	async #focus(target: StepperStep) {
@@ -628,7 +680,7 @@ export class StepperContext {
 	 * correct, the user goes to that step and the result is false.
 	 */
 	#complete(step: StepperStep): boolean {
-		this.#remember(step);
+		this.#updateCompleted(undefined, step);
 		let target = this.#missing();
 		if (!target) {
 			target = this.steps.find((other) => !other.isDisabled && this.#invalidField(other));

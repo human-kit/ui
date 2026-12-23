@@ -115,4 +115,42 @@ describe('Stepper.Content', () => {
 		expect(container.querySelectorAll('[data-stepper-content]')).toHaveLength(3);
 		expect(container.querySelectorAll('[data-stepper-content][hidden]')).toHaveLength(2);
 	});
+
+	it('comes in from the side of the move with a transition', async () => {
+		const styles = document.createElement('style');
+		styles.textContent = `
+			[data-stepper-content] { transition: translate 200ms linear; }
+			[data-stepper-content][data-starting-style][data-direction='next'] { translate: 100px; }
+			[data-stepper-content][data-starting-style][data-direction='previous'] { translate: -100px; }`;
+		document.head.append(styles);
+		try {
+			const { container } = render(Fixture, { props: {} });
+			const shown = () =>
+				container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])')!;
+			expect(shown().hasAttribute('data-starting-style')).toBe(false);
+			for (const [name, sign] of [
+				['next', 1],
+				['next', 1],
+				['previous', -1]
+			] as const) {
+				container.querySelector<HTMLElement>(`[data-stepper-${name}]`)!.click();
+				flushSync();
+				const panel = shown();
+				const place = () => (parseFloat(getComputedStyle(panel).translate) || 0) * sign;
+				expect(place()).toBe(100);
+				const seen: number[] = [];
+				await expect
+					.poll(() => {
+						seen.push(place());
+						return panel.hasAttribute('data-starting-style') ? null : Math.abs(place());
+					})
+					.toBe(0);
+				expect(seen).toEqual([...seen].sort((a, b) => b - a));
+				// A panel that comes back in the middle of its exit has no start state.
+				await expect.poll(() => container.querySelector('[data-exiting]')).toBeNull();
+			}
+		} finally {
+			styles.remove();
+		}
+	});
 });

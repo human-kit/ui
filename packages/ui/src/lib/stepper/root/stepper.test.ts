@@ -109,10 +109,40 @@ describe('Stepper.Root', () => {
 		// Nothing is left to do, and the panel stays for the answer of the form.
 		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
 		expect(panelOf(container)).toBe('Review');
-		await back().click();
-		expect(statesOf(container)).toEqual(['completed', 'current', 'completed']);
+	});
+
+	it('opens the end again when the user goes back', async () => {
+		const onComplete = vi.fn();
+		const { container } = render(Fixture, { props: { root: { onComplete } } });
+		const root = container.querySelector('[data-stepper-root]')!;
+		const lines = () =>
+			[...container.querySelectorAll('[data-stepper-separator]')].map((line) =>
+				line.getAttribute('data-state')
+			);
+		for (let step = 0; step < 3; step++) await next().click();
+		expect(root.hasAttribute('data-complete')).toBe(true);
+		await userEvent.click(triggersOf(container)[1]);
+		// Nothing after the current step says that it is done.
+		expect(statesOf(container)).toEqual(['completed', 'current', 'upcoming']);
+		expect(lines()).toEqual(['completed', 'upcoming', 'upcoming']);
+		expect(textOf(container, 'state')).toBe('2/3 33%');
+		expect(root.hasAttribute('data-complete')).toBe(false);
+		await next().click();
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'current']);
+		expect(onComplete).toHaveBeenCalledOnce();
 		await next().click();
 		expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+		expect(onComplete).toHaveBeenCalledTimes(2);
+	});
+
+	it('does the same when the application changes the value', async () => {
+		const screen = render(Fixture, { props: { value: 'account' } });
+		for (let step = 0; step < 3; step++) await next().click();
+		expect(textOf(screen.container, 'state')).toContain('complete');
+		await screen.rerender({ value: 'plan' });
+		expect(statesOf(screen.container)).toEqual(['completed', 'current', 'upcoming']);
+		expect(textOf(screen.container, 'state')).toBe('2/3 33%');
+		expect(triggersOf(screen.container)[2].disabled).toBe(false);
 	});
 
 	it('can start with all of the steps completed', () => {
@@ -179,11 +209,13 @@ describe('Stepper.Root', () => {
 		expect(panelOf(container)).toBe('Account');
 	});
 
-	it('keeps the steps before the first one completed when the user goes back', async () => {
+	it('lets the user go forward again to the step that they reached', async () => {
 		const { container } = render(Fixture, { props: { root: { defaultValue: 'review' } } });
 		await userEvent.click(triggersOf(container)[0]);
-		expect(statesOf(container)).toEqual(['current', 'completed', 'upcoming']);
+		expect(statesOf(container)).toEqual(['current', 'upcoming', 'upcoming']);
 		expect(triggersOf(container)[2].disabled).toBe(false);
+		await userEvent.click(triggersOf(container)[2]);
+		expect(statesOf(container)).toEqual(['completed', 'completed', 'current']);
 	});
 
 	it('resets the step and the completed steps', async () => {
@@ -227,6 +259,11 @@ describe('Stepper.Root', () => {
 			await next().click();
 			await next().click();
 			expect(onComplete).toHaveBeenCalledOnce();
+			// The steps do not depend on each other: a look at one of them changes nothing.
+			await userEvent.click(triggersOf(container)[0]);
+			expect(panelOf(container)).toBe('Account');
+			expect(statesOf(container)).toEqual(['completed', 'completed', 'completed']);
+			expect(textOf(container, 'state')).toBe('1/3 100% firstcomplete');
 		});
 	});
 

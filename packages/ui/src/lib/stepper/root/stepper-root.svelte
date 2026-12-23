@@ -3,6 +3,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import {
 		StepperContext,
 		setStepperContext,
@@ -75,11 +76,11 @@
 		children,
 		class: className,
 		id,
-		value = $bindable<StepperValue | undefined>(undefined),
+		value: valueProp = $bindable<StepperValue | undefined>(undefined),
 		defaultValue,
 		onChange,
 		onComplete,
-		completed = $bindable<StepperValue[] | undefined>(undefined),
+		completed: completedProp = $bindable<StepperValue[] | undefined>(undefined),
 		linear = true,
 		orientation = 'horizontal',
 		focusTarget = 'panel',
@@ -89,12 +90,25 @@
 		...restProps
 	}: StepperRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptCompleted = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'completed',
+		() => completedProp,
+		(next) => (completedProp = next)
+	);
+
 	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
 	let element = $state.raw<HTMLDivElement | null>(null);
 
 	const rootId = untrack(() => id) ?? generatedId;
 	untrack(() => {
-		if (value === undefined && defaultValue !== undefined) value = defaultValue;
+		if (keptValue.value === undefined && defaultValue !== undefined) keptValue.value = defaultValue;
 	});
 
 	const ctx = new StepperContext({
@@ -103,10 +117,10 @@
 			return $localeStore;
 		},
 		get value() {
-			return value;
+			return keptValue.value;
 		},
 		get completed() {
-			return completed ?? NONE;
+			return keptCompleted.value ?? NONE;
 		},
 		get linear() {
 			return linear;
@@ -123,8 +137,8 @@
 		get getText() {
 			return getText;
 		},
-		setValue: (next) => (value = next),
-		setCompleted: (next) => (completed = next),
+		setValue: (next) => (keptValue.value = next),
+		setCompleted: (next) => (keptCompleted.value = next),
 		onChange: (next, details) => onChange?.(next, details),
 		onComplete: () => onComplete?.()
 	});
@@ -170,8 +184,8 @@
 		if (root) return untrack(() => ctx.mount(root));
 	});
 	$effect.pre(() => {
-		void ctx.current;
-		untrack(() => ctx.measureExit());
+		const { current } = ctx;
+		untrack(() => ctx.prepare(current));
 	});
 	$effect(() => {
 		const { current } = ctx;

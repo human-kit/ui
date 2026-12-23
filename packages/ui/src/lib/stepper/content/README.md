@@ -15,4 +15,4 @@ Description: The panel of a step.
 | `class`      | `string`                 | `undefined` | The CSS class names of the element.                                                                                |
 | `element`    | `HTMLDivElement \| null` | `null`      | A bindable reference to the element.                                                                               |
 
-Data attributes: `data-stepper-content`, `data-state` (`current`, `hidden`), `data-entering`, `data-exiting`, `data-direction` (`next`, `previous`), `data-invalid`.
+Data attributes: `data-stepper-content`, `data-state` (`current`, `hidden`), `data-starting-style`, `data-ending-style`, `data-entering`, `data-exiting`, `data-direction` (`next`, `previous`), `data-invalid`.

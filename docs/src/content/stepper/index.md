@@ -71,9 +71,19 @@ By default, the user must complete each step before the next one. The triggers g
 
 A step can come, go or move at any time. If the current step goes away, the step that takes its place opens.
 
+### Going back
+
+In a linear stepper, a step depends on the ones before it. When the user goes back, the step that opens and the steps after it are to do again:
+
+- They leave `completed`. Thus no step after the current one has the `completed` state.
+- After the end, `isComplete` becomes false, and the last step calls `onComplete` again.
+- The fields keep their text, and the triggers still go to each step that the user reached.
+
+To show a later step as completed, set it in `completed` yourself. With `linear={false}`, the steps do not depend on each other, and each one stays completed.
+
 ## The end
 
-`Stepper.Next` in the last step completes it and calls `onComplete`. Then each step has `data-state="completed"`, the root has `data-complete`, and `isComplete` of the snippet is true. The last step stays the current value. Thus its panel stays on the page while the form waits for its answer.
+`Stepper.Next` in the last step completes it and calls `onComplete`. Then each step has `data-state="completed"`, the root has `data-complete`, and `isComplete` of the snippet is true. Use `isComplete` to show the result: it goes away when the user goes back. The last step stays the current value. Thus its panel stays on the page while the form waits for its answer.
 
 To start in that state, give the last step as `value` and all of the steps in `completed`. If no step has the `value`, no step is current and no panel shows.
 
@@ -101,8 +111,8 @@ Use `bind:value` for the current step and `bind:completed` for the completed ste
 
 - `Stepper.Item`, `Stepper.Trigger` and `Stepper.Indicator` show `data-state`: `upcoming`, `current` or `completed`. They also show `data-invalid`, as `Stepper.Content` does.
 - `Stepper.Item` shows `data-completed`, `data-optional`, `data-disabled` and `data-pending`.
-- `Stepper.Separator` shows `data-state="completed"` when the user is after its step.
-- `Stepper.Content` shows `data-entering` while it comes in and `data-exiting` while it goes out. `data-direction` is `next` or `previous`. The panel that goes out stays visible until its CSS transition or animation ends. Next to the new panel, it is out of the layout, thus it does not move the page. In a vertical list, it stays in its item.
+- `Stepper.Separator` shows `data-state="completed"` when the user is after its step. With `linear={false}`, it shows it when its step is completed.
+- `Stepper.Content` shows `data-starting-style` and `data-ending-style` for a CSS transition. For a keyframe animation, it shows `data-entering` while it comes in and `data-exiting` while it goes out. `data-direction` is `next` or `previous`. The panel that goes out stays visible until its CSS transition or animation ends. Next to the new panel, it is out of the layout, thus it does not move the page. In a vertical list, it stays in its item.
 - The server HTML has the final state of each step, `--stepper-progress` and the number of steps. You do not have to give that number.
 - `--stepper-progress` on the root is the part of the steps that is complete, as a percentage.
 

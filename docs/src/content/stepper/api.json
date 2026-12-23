@@ -312,6 +312,10 @@
 				{
 					"name": "data-stepper-trigger",
 					"description": "Always present on the trigger."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -410,7 +414,7 @@
 				},
 				{
 					"name": "data-state",
-					"description": "`completed` when the user is after its step, or `upcoming`."
+					"description": "`completed` when the user is after its step, or `upcoming`. With `linear={false}`, `completed` when its step is."
 				},
 				{
 					"name": "data-stepper-separator",
@@ -472,6 +476,14 @@
 					"description": "Present while the panel goes out. The panel stays visible until its motion ends."
 				},
 				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-invalid",
 					"description": "Present when the check of the step failed, or with `invalid`."
 				},
@@ -529,6 +541,10 @@
 				{
 					"name": "data-stepper-previous",
 					"description": "Always present on the button."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -580,6 +596,10 @@
 				{
 					"name": "data-stepper-next",
 					"description": "Always present on the button."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		}
