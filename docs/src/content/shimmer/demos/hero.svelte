@@ -7,7 +7,7 @@
 <div class="flex w-64 flex-col items-start gap-3">
 	<Shimmer.Root
 		active={thinking}
-		class="shimmer-hero text-sm [--shimmer-base:var(--color-neutral-400)] [--shimmer-shine:var(--color-neutral-900)] dark:[--shimmer-base:var(--color-neutral-500)] dark:[--shimmer-shine:var(--color-white)]"
+		class="shimmer-hero text-sm [--shimmer-base:var(--color-neutral-500)] [--shimmer-shine:var(--color-neutral-900)] dark:[--shimmer-base:var(--color-neutral-400)] dark:[--shimmer-shine:var(--color-white)]"
 	>
 		<Shimmer.Text>{thinking ? 'Thinking' : 'Thought for'}</Shimmer.Text>
 		<Shimmer.Elapsed class="tabular-nums" />
