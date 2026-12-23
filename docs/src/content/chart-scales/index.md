@@ -55,7 +55,7 @@ The other options of a scale are on the [Chart](/docs/chart) page: `domain`, `ze
 
 `scaleTime` maps dates to positions in proportion. Its ticks are at calendar boundaries: years, quarters, months, Sundays, days, hours, minutes and seconds. It makes its labels with `Intl.DateTimeFormat`, and it does not include a calendar library.
 
-A tick label shows only the largest calendar field that changes at the tick: "2025", "Mar", "Mar 5" or "9:00 AM". The name of a point shows the date in full, as precise as the data.
+All of the tick labels show the same calendar field: "2025", "Mar", "Mar 5" or "9:00 AM". Where a year starts, a second line shows it, for example "2025" below "Jan". A vertical axis has the two on one line. Between ticks of hours, midnight shows its day. The name of a point shows the date in full, as precise as the data.
 
 ## Band
 

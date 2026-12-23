@@ -14,7 +14,7 @@
 	y="price"
 	xScale={{ type: scaleTime }}
 	yScale={{ zero: false }}
-	yFormat={{ style: 'currency', currency: 'USD' }}
+	yFormat={{ style: 'currency', currency: 'USD', trailingZeroDisplay: 'stripIfInteger' }}
 	height={240}
 	class="demo-chart"
 >

@@ -64,7 +64,7 @@ Without `format`, the text of the value is the position in the range as a percen
 
 ## A shape of your own
 
-Read `percent` and `status` from `bind:context` for a shape that is not a bar, such as a ring. The root stays the progress bar, thus the screen reader gets the same name and numbers.
+Read `percent` and `status` from `bind:context` for a shape that is not a bar, such as a ring. The root stays the progress bar, thus the screen reader gets the same name and numbers. Read it in the markup, not in a `$derived`: on the server a `$derived` keeps its first value, and the page changes when it hydrates.
 
 <Demo source={ringSource}><Ring /></Demo>
 
