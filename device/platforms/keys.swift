@@ -34,6 +34,9 @@ func next() -> String { args.isEmpty ? "" : args.removeFirst() }
 while !args.isEmpty {
 	switch next() {
 	case "key": let c = CGKeyCode(next())!; let f = flags(next()); key(c, f, Int(next())!); sleepMs(15)
+	case let word where word == "down" || word == "up":
+		let e = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(next())!, keyDown: word == "down")!
+		e.flags = word == "down" ? .maskShift : []; e.post(tap: .cghidEventTap); sleepMs(80)
 	case "wait": sleepMs(Int(next())!)
 	case "click":
 		let p = CGPoint(x: Double(next())!, y: Double(next())!); let count = Int(next())!

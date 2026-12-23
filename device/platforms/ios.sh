@@ -9,9 +9,9 @@ IOS="$VERSION"; export IOS
 xcodebuild -version | tee out/versions.txt
 UDID=$(xcrun simctl list devices available -j | node -e '
 const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS-/.test(k)&&d[k].length&&(process.env.IOS?k.includes("iOS-"+process.env.IOS):true)).sort((a,b)=>parseFloat(a.split("iOS-")[1].replace("-","."))-parseFloat(b.split("iOS-")[1].replace("-","."))).pop();
-const p=d[k].find(x=>/^iPhone 1[67]$/.test(x.name))??d[k][0];console.error(k,p.name);console.log(p.udid)' 2>> out/versions.txt)
+const p=d[k].find(x=>(process.env.IPAD?/^iPad (Air|Pro) 1[13]/:/^iPhone 1[67]$/).test(x.name))??d[k][0];console.error(k,p.name);console.log(p.udid)' 2>> out/versions.txt)
 cat out/versions.txt
-defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool ${HARDWARE:-false}
 step 'boot'
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b | tail -2
 step 'booted'
@@ -25,6 +25,7 @@ xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatu
 prefs -g AppleKeyboardsExpanded -int 1
 open -a Simulator --args -CurrentDeviceUDID "$UDID"
 step 'booted with the keyboards'
+swiftc -O device/platforms/keys.swift -o out/keys
 wait $INSTALL; tail -3 out/npm.log
 appium --address 127.0.0.1 --port 4723 --keep-alive-timeout 3600 --log-level info > out/appium.log 2>&1 &
 for _ in $(seq 90); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 2; done
