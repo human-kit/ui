@@ -24,7 +24,7 @@
 	];
 
 	const button =
-		'h-8 pointer-coarse:h-10 px-3 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 dark:focus-visible:outline-white';
+		'h-8 pointer-coarse:h-10 px-3 text-sm font-medium outline-none transition-opacity duration-100 active:opacity-70 data-[pressed=true]:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 dark:focus-visible:outline-white';
 </script>
 
 <Stepper.Root orientation="vertical" linear={false} class="w-full max-w-sm">
@@ -33,7 +33,7 @@
 			{#each steps as { value, title, description, optional, text } (value)}
 				<Stepper.Item {value} {optional} class="relative mt-0 pb-6 last:pb-0">
 					<Stepper.Trigger
-						class="group flex w-full items-start gap-3 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid dark:focus-visible:outline-white"
+						class="group flex w-full items-start data-[pressed=true]:opacity-70 gap-3 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid dark:focus-visible:outline-white"
 					>
 						<Stepper.Indicator
 							class="grid size-6 shrink-0 place-items-center border border-neutral-300 bg-white text-xs text-neutral-500 tabular-nums transition-colors data-[state=completed]:border-neutral-900 data-[state=completed]:bg-neutral-900 data-[state=completed]:text-white data-[state=current]:border-neutral-900 data-[state=current]:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-400 dark:data-[state=completed]:border-white dark:data-[state=completed]:bg-white dark:data-[state=completed]:text-neutral-900 dark:data-[state=current]:border-white dark:data-[state=current]:text-white"
