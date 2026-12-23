@@ -8,8 +8,15 @@
 	let value = $state<DateRangePickerRangeValue | null>(null);
 	// A multi-month window (around the default view) so month navigation stays usable:
 	// a bound narrower than one month would disable both Prev and Next.
-	const minValue = '2026-05-01';
-	const maxValue = '2026-09-30';
+	// The bounds follow today, so that the demo has days to select on every date.
+	function daysFromToday(days: number) {
+		const now = new Date();
+		return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).toLocaleDateString(
+			'sv-SE'
+		);
+	}
+	const minValue = daysFromToday(-30);
+	const maxValue = daysFromToday(120);
 </script>
 
 <!-- Column wrapper so the caption sits below the field, not beside it. -->

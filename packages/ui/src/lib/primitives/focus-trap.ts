@@ -45,6 +45,8 @@ export type FocusTrapOptions = {
 	enabled?: boolean;
 	restoreFocus?: boolean;
 	initialFocus?: HTMLElement | string | (() => HTMLElement | null | undefined);
+	/** Gets the focus back when nothing had it: Safari does not focus a button on a press. */
+	trigger?: HTMLElement | null;
 };
 
 function resolveEnabled(options: boolean | FocusTrapOptions): boolean {
@@ -123,6 +125,8 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	let restoreFocus = resolveRestoreFocus(options);
 	let initialFocus = typeof options === 'boolean' ? undefined : options.initialFocus;
 	let pendingInitialFocusFrame: number | undefined;
+	/** The trap closed, and the focus is not back yet. */
+	let owesFocus = false;
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Tab') return;
@@ -164,9 +168,12 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	}
 
 	function activate() {
-		trap.previous = document.activeElement as HTMLElement;
+		const active = document.activeElement as HTMLElement;
+		const trigger = typeof options === 'object' && options.trigger;
+		trap.previous = (active === document.body && trigger) || active;
 		trap.parent = activeTraps.at(-1);
 		activeTraps.push(trap);
+		owesFocus = false;
 
 		if (!node.hasAttribute('tabindex')) {
 			node.setAttribute('tabindex', '-1');
@@ -217,21 +224,23 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		// A modal marks the page `inert` until its own cleanup runs, which can come after this one in
 		// the same update, and `focus()` on an inert element does nothing. The retry costs nothing
 		// when the first attempt worked.
-		if (restoreFocus && !returnFocus()) queueMicrotask(returnFocus);
+		if (!restoreFocus) return;
+		returnFocus();
+		if (owesFocus) queueMicrotask(returnFocus);
 	}
 
-	/** Gives the focus back. Returns whether there is nothing more to do. */
-	function returnFocus(): boolean {
+	function returnFocus() {
+		owesFocus = true;
 		// Only as a fallback: if something else (e.g. the overlay's own close handler focusing its
 		// trigger) already moved focus outside the trapped subtree, restoring here would stomp that
 		// deliberate move.
-		if (!isFocusInsideOrLost(node)) return true;
+		if (!isFocusInsideOrLost(node)) return;
 		// One action can close a dialog and the one below it. The element to return to then goes away
 		// with the lower one, and the focus goes to where that one would return it.
 		let { previous, parent } = trap;
 		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
 		if (previous?.isConnected) previous.focus();
-		return document.activeElement === previous;
+		owesFocus = document.activeElement !== previous;
 	}
 
 	if (enabled) {
@@ -260,6 +269,9 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		destroy() {
 			if (enabled) {
 				deactivate();
+			} else if (owesFocus) {
+				// A popover over a dialog has the focus until it goes away together with the panel.
+				queueMicrotask(returnFocus);
 			}
 		}
 	};
