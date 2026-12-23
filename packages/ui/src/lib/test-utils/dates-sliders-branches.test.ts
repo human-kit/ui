@@ -88,6 +88,8 @@ describe('calendar range draft', () => {
 			defaultValue: { start: '2026-02-03', end: '2026-02-05' }
 		});
 		cell('2026-02-10')!.click();
+		// After a key of the test before, the first event of the pointer is not a move yet.
+		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
 		await userEvent.hover(cell('2026-02-14')!);
 		await expect.poll(() => gridcell('2026-02-12')?.hasAttribute('data-in-range')).toBe(true);
 	});
