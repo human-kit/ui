@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { browser } from '../../internal/environment.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartAxisProps } from '../types.js';
 
@@ -32,6 +33,13 @@
 	// The space for the labels before the first measure: on the server, and at the first frame.
 	// The measure replaces it, thus the first values of the props are enough.
 	const registration = untrack(() => {
+		// The guess of the server is better than the estimate. An axis seldom comes alone: the usual
+		// other one is at the bottom or at the left.
+		if (!browser) {
+			if (horizontal) ctx.guessAxes?.(position, 'left');
+			else ctx.guessAxes?.('bottom', position);
+			if (!label) return ctx.reserve({});
+		}
 		const estimate = horizontal ? 24 : 40;
 		return ctx.reserve({ [position]: label ? estimate + 18 : estimate });
 	});

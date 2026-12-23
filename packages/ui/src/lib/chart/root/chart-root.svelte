@@ -3,7 +3,7 @@
 	import { move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { onResize } from '../internal/resize.js';
 	import { isValue } from '../internal/series.js';
 	import { scaleLinear } from '../scales/linear.js';
@@ -108,7 +108,10 @@
 
 	// The space that each axis needs for its labels. The largest need of a side is its margin.
 	const SIDES = ['top', 'right', 'bottom', 'left'] as const;
+	type ChartSide = (typeof SIDES)[number];
 	const MIN_MARGIN = 8;
+	/** The mean width of a character in the usual text of a chart, 12 px. Only a server uses it. */
+	const CHARACTER_WIDTH = 6.6;
 	const reserved = registry<object, number[]>();
 	// The needs that the axes measured in this pass of the start. They go in together: with a change
 	// between two axes, the second one would measure a page that still shows the last margins.
@@ -397,6 +400,46 @@
 	let labelWidths: ReadonlyMap<string, number> | undefined = $state.raw();
 	const xTicks = $derived(xAxis.scale.thin?.(xAxis.ticks, labelWidths) ?? xAxis.ticks);
 
+	/**
+	 * On a server, the first part that reads a scale fixes the margins for all of the parts, and a
+	 * grid comes before its axes. A server cannot measure the labels, but it knows their texts: the
+	 * first guide guesses the space of the two axes from them. A build for a browser drops this code.
+	 */
+	const guessAxes = browser
+		? undefined
+		: (horizontal: ChartSide, vertical: ChartSide) => {
+				if (reserved.all.size) return;
+				// The scales of the chart need the margins, thus the guess has scales of its own.
+				const [end, bottom] = [width - MIN_MARGIN, height - 21];
+				const xTicks = makeAxis(
+					'x',
+					() => xScaleOptions,
+					() => xFormat,
+					() => [40, end],
+					80
+				).ticks;
+				const yTicks = makeAxis(
+					'y',
+					() => yScaleOptions,
+					() => yFormat,
+					() => (yAxis.categorical ? [MIN_MARGIN, bottom] : [bottom, MIN_MARGIN]),
+					40
+				).ticks;
+				const widthOf = ({ label }: ChartTick) =>
+					Math.max(...label.split('\n').map((line) => line.length)) * CHARACTER_WIDTH;
+				const last = xTicks.at(-1);
+				reserved.set(
+					{},
+					listOf({
+						right: last && last.position + widthOf(last) / 2 - end,
+						// A tick and its space are 9 px, a line of text is 12 px, and a label of the axis takes 26 px.
+						[vertical]: (yTicks[0] ? 9 + Math.max(...yTicks.map(widthOf)) : 40) + (yLabel ? 26 : 0),
+						[horizontal]:
+							21 + (xTicks.some(({ label }) => label.includes('\n')) ? 14 : 0) + (xLabel ? 26 : 0)
+					})
+				);
+			};
+
 	/** A value as text, after the label of its channel when there is one. */
 	const labelled = (label: string | undefined, text: string) => (label ? `${label} ${text}` : text);
 
@@ -663,6 +706,7 @@
 		get yTicks() {
 			return yAxis.ticks;
 		},
+		guessAxes,
 		reserve(needs) {
 			const id = {};
 			let last = listOf(needs);

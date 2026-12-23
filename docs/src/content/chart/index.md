@@ -139,8 +139,16 @@ The root makes the SVG on the server with `width`, or with a width of 640 pixels
 
 - The scales on the server come from the `data` and the channels of the root. A chart with only root data has the correct scales in all orders of the parts.
 - A mark with its own data or channels, and a stacked mark, add values when they start. On the server, the parts before them do not see these values. Give the `domain`, or put the mark before the guides.
-- The margins on the server are the minimum margins, until the axes measure their labels in the browser. Give `width` and `margin`, and the chart does not move after the mount.
+- The server cannot measure the labels of the axes. It guesses their space from their texts, for a font size of 12 pixels. It does this only when a `Chart.Grid` or a `Chart.Axis` comes before the marks. Give the names of the axes with `xLabel` and `yLabel` on the root: the server then knows them in time.
 - Give a stable `id` to the root when the server makes the page. The ids of the parts come from it.
+
+### A chart that does not move
+
+The root measures its container in the browser, and the axes measure their labels. Thus a chart from a server can move at the start. The page around it does not move, because the height of the chart stays the same.
+
+- The width is the larger part, mostly on a phone. If you know the width of the container, give `width`. This is usual for a card of a fixed size or a small chart in a table.
+- The labels are the smaller part. The guess of the server is near the final space for a font size of 12 pixels. For another size, give the `margin` of the sides that have an axis.
+- With `width` and `margin`, the chart has its final place in the first paint.
 
 ## Styles
 

@@ -201,6 +201,11 @@ export type ChartContext = {
 		update(needs: Partial<ChartMargin>): void;
 		unregister(): void;
 	};
+	/**
+	 * Guesses the space of the axes at these two sides, before a guide reads a scale. Only a server
+	 * has it, and only the first call counts.
+	 */
+	readonly guessAxes?: (horizontal: keyof ChartMargin, vertical: keyof ChartMargin) => void;
 	/** The id of the `Chart.Title` element, when one is in the DOM. */
 	titleId: string | null;
 	/** An x value as a number for the x scale: a date is its time, and a category is its index. */

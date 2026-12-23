@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartGridProps } from '../types.js';
 
 	let { axis = 'y', class: className = '' }: ChartGridProps = $props();
 
 	const ctx = useChartContext('Chart.Grid');
+	// The lines of a grid belong to labels, thus the chart has axes too.
+	if (!browser) ctx.guessAxes?.('bottom', 'left');
 	const ticks = $derived(axis === 'x' ? ctx.xTicks : ctx.yTicks);
 	// A grid line goes across the plot: the range of the other axis.
 	const across = $derived(axis === 'x' ? ctx.yScale.range : ctx.xScale.range);
