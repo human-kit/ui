@@ -260,18 +260,31 @@
 		};
 	});
 
-	// The first hour on the screen, one time for each start of the view. The box gets its height
-	// from your CSS, which can come after the component: wait until there is something to scroll.
+	// The first hour on the screen, once for each view. The box gets its height from your CSS, which
+	// can come after the component, and the content can grow later (events, fonts, a density): look at
+	// each size until the grid can scroll to the time, or until the user scrolls.
 	$effect(() => {
+		void scheduler.props.view;
 		if (!gridRef || !bodyRef) return;
 		const [grid, body] = [gridRef, bodyRef];
+		const stop = new AbortController();
 		const observer = new ResizeObserver(() => {
-			if (grid.scrollHeight <= grid.clientHeight) return;
-			observer.disconnect();
-			grid.scrollTop = ((parseClock(scrollTime) - dayStart) / length) * body.offsetHeight;
+			const top = ((parseClock(scrollTime) - dayStart) / length) * body.offsetHeight;
+			grid.scrollTop = top;
+			if (grid.scrollHeight - grid.clientHeight >= top - 1) done();
 		});
+		const done = () => {
+			observer.disconnect();
+			stop.abort();
+		};
+		// The user scrolls: the time of your page is not for them anymore.
+		for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+			grid.addEventListener(type, done, { signal: stop.signal, passive: true });
+		}
 		observer.observe(grid);
-		return () => observer.disconnect();
+		observer.observe(body);
+		for (const child of grid.children) observer.observe(child);
+		return done;
 	});
 
 	// --- Keyboard: the empty time ---------------------------------------------------------------

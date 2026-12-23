@@ -42,6 +42,41 @@ describe('Scheduler.TimeGrid', () => {
 		await expect.poll(() => Math.round(grid.scrollTop)).toBe(Math.round(body.offsetHeight / 2));
 	});
 
+	describe('when the content grows after the first look', () => {
+		const slot = (value: string) => get('root').style.setProperty('--scheduler-slot-height', value);
+
+		it('scrolls to the time when the content can scroll that far', async () => {
+			// No scrollbar that takes room: the box of the grid has the same size before and after.
+			show({
+				style: '--scheduler-slot-height:0.1rem',
+				grid: { style: 'height:400px;scrollbar-width:none', scrollTime: '12:00' }
+			});
+			const grid = get('time-grid');
+			await expect.poll(() => grid.querySelector('[data-scheduler-body]')).not.toBeNull();
+			expect(grid.scrollHeight).toBeLessThanOrEqual(grid.clientHeight);
+			// The observer of the grid has looked once, and there was nothing to scroll.
+			await new Promise((resolve) => setTimeout(resolve, 150));
+			slot('1.5rem');
+			const body = grid.querySelector<HTMLElement>('[data-scheduler-body]')!;
+			await expect.poll(() => Math.round(grid.scrollTop)).toBe(Math.round(body.offsetHeight / 2));
+		});
+
+		it('does not scroll after the user scrolled', async () => {
+			show({
+				style: '--scheduler-slot-height:0.5rem',
+				grid: { style: 'height:400px;scrollbar-width:none', scrollTime: '20:00' }
+			});
+			const grid = get('time-grid');
+			await expect.poll(() => grid.scrollTop).toBeGreaterThan(0);
+			await new Promise((resolve) => setTimeout(resolve, 150));
+			grid.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -20 }));
+			grid.scrollTop = 20;
+			slot('1.5rem');
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(Math.round(grid.scrollTop)).toBe(20);
+		});
+	});
+
 	it('hides the row of the full days', async () => {
 		const events = [{ id: 1, start: '2026-03-10', end: '2026-03-10' }];
 		show({ events, grid: { hideAllDay: true } });
