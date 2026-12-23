@@ -21,7 +21,7 @@
 	import { useMenuContext } from '../root/context.js';
 	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
 	import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
@@ -80,7 +80,7 @@
 		positioning = true,
 		children,
 		class: className = '',
-		style: styleExternal,
+		style,
 		...restProps
 	}: MenuContentProps = $props();
 
@@ -130,6 +130,7 @@
 	// Resolved when the menu opens so it stacks above whatever dialog (if any) it was
 	// opened inside — a fixed z-index renders behind nested dialogs (mirrors Popover.Content).
 	let zIndex = $state(getFloatingLayerZIndex());
+	const panelStyle = $derived(positioning ? layerStyle(zIndex, style) : (style ?? undefined));
 
 	function removeLayer() {
 		if (layerId === null) return;
@@ -448,9 +449,8 @@
 				return [resolvedOffset, isRow ? rowOffset(state) : 0];
 			},
 			firstStep: dropsWithoutRoom ? dropStep : undefined,
-			// Svelte writes all of the styles again when the ones of the consumer change: read them here,
-			// thus the action puts the position back.
-			placement: (void styleExternal, resolvedPlacementProp),
+			placement: resolvedPlacementProp,
+			style: positioning ? panelStyle : undefined,
 			shouldFlip,
 			boundaryElement,
 			onPositionUpdate: (_, __, finalPlacement) => {
@@ -488,9 +488,7 @@
 		use:ctx.keyboardNav.action
 		onpointerenter={() => ctx.parent?.cancelPendingHighlight()}
 		{...restProps}
-		style={positioning
-			? `position: fixed; z-index: ${zIndex}; ${styleExternal ?? ''}`
-			: styleExternal}
+		style={panelStyle}
 	>
 		{#if children}
 			{@render children()}

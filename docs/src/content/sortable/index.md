@@ -192,7 +192,7 @@ The component uses pointer events. It does not use the native drag of the browse
 - The item aims, not the pointer. The target list is the list that the item covers most. The center of the item gives the position in that list. Thus a card that you hold at its edge goes to the column that holds most of it.
 - The target stays in its list until a different list covers clearly more of the item. Thus the target does not jump between two lists that cover the item equally.
 - An item over no list, for example in the gap between two columns or under a short column, aims at the nearest list. This occurs only inside the area of the lists.
-- Near an edge, the nearest container under the center of the item scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. Set `autoScroll` to `false` to stop it.
+- Near an edge, the nearest container under the center of the item scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. The scroll stops where the item would leave the lists. The room that a list adds to take the item is no room to scroll to. A list that loads more items gives more room. Set `autoScroll` to `false` to stop it.
 - `Escape` cancels a pointer drag, and the item stays at its first position.
 - A release with the item outside the area of the lists, or over a list that refuses the item, also cancels the drag. The item stays at its place and takes the focus back, and `onDragEnd` gives `outcome: 'cancel'`.
 - Set `haptics` for a short vibration when a finger picks up an item. It is off by default. A browser without the Vibration API ignores it, and some browsers vibrate only after a first tap on the page.
@@ -251,14 +251,22 @@ To slide the items while they make room, move them by the shift, with a transiti
 
 At the drop the order changes, and the shifts stop in the same frame. A shifted item is then already at its new place, thus it does not jump. The transition must stop with the drag: else an item slides from its shift to its new place, and that is the wrong way.
 
-To slide the items to their new place after a drop or a cancel, measure them before and after the change:
+To slide the items to their new place after a drop, a cancel or a move from a menu, give `dropAnimation` to the root. The default is off.
 
-1. `onDragEnd` and `onMove` come before the page changes. Read the rects of the items there, with a data attribute of your own that holds the key of each item. A rect includes the shift, thus the slide starts where the user sees the item.
-2. For the item of the drag, use `dropRect` from `onDragEnd`. It is the last rect of the overlay on the screen, or of the item when there is no overlay. The item then slides from the place where the drag ended, also after a cancel. It is null for a move without a drag.
-3. After `await tick()`, read the rects again, and animate each item from the old rect to the new one with `element.animate()`. After a cancel, this slides the shifted items back.
-4. Do nothing when `prefers-reduced-motion: reduce` matches.
+```svelte
+<Sortable.Root dropAnimation>...</Sortable.Root>
+<Sortable.Root dropAnimation={{ duration: 300, easing: 'ease-out' }}>...</Sortable.Root>
+```
 
-All the demos on this page do this. Open their code for an example.
+The root reads where each item shows before the change, and after the change it slides the item with `element.animate()` and `transform`. A rect includes the shift, thus the slide starts where the user sees the item. The item of the drag slides from the place where the drag ended: the overlay, or the item itself. This is also true after a cancel.
+
+- The default is 200 ms with `cubic-bezier(0.23, 1, 0.32, 1)`. Change them in the object.
+- Only the items on the screen slide, at most 100. A list that is off the screen costs one read.
+- A new drag stops the slide at once. A move in the middle of a slide goes on from where the item shows.
+- It does nothing when `prefers-reduced-motion: reduce` matches. Give your transitions `motion-reduce:transition-none` too.
+- It uses `transform`. If your items use `transform` for their own motion, animate them yourself: `onDragEnd` gives `dropRect`, the last rect of the overlay or of the item on the screen, before the page changes. It is null for a move without a drag.
+
+All the demos on this page use `dropAnimation`. Open their code for an example.
 
 ## Keyboard
 

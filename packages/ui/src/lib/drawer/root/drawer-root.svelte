@@ -113,6 +113,7 @@
 	let stackLevel = $state(0);
 	let stackIndex = $state(0);
 	let swipeProgress = $state(0);
+	let swipeStrength = $state(1);
 	let isSwiping = $state(false);
 	let swipeOpenDistance = $state<number | null>(null);
 	let panelExtent = $state(0);
@@ -314,6 +315,12 @@
 		setSnapPoint,
 		get swipeProgress() {
 			return swipeProgress;
+		},
+		get swipeStrength() {
+			return swipeStrength;
+		},
+		set swipeStrength(strength: number) {
+			swipeStrength = strength;
 		},
 		get isSwiping() {
 			return isSwiping;
