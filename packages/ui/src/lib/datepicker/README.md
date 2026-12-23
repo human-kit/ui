@@ -53,6 +53,7 @@
 - `onChange?: (value: string | null) => void`
 - `disabled?: boolean`
 - `readonly?: boolean`
+- `required?: boolean`
 - `minValue?: string` (`YYYY-MM-DD`)
 - `maxValue?: string` (`YYYY-MM-DD`)
 - `isDateUnavailable?: (date: string) => boolean`
@@ -62,6 +63,7 @@
 - `closeOnSelect?: boolean`
 - Null-first empty contract: when `value` and `defaultValue` are omitted, the empty state is `null`.
 - `DatePicker.Input` exposes `aria-invalid` and `data-invalid` when the current segment draft is not committeable.
+- `required`: a form refuses a submit while there is no date, as it does for an empty required `Select`. The message of the browser is at the input, and the focus goes to the first empty segment. Each segment gets `aria-required`. With `required`, the hidden input for the form is there also without `id` and `name`. A disabled or read-only picker never refuses a form. A date that the limits refuse is a value, and the form does not refuse it.
 
 ## Popover API
 

@@ -43,6 +43,7 @@
 		getPinInputPattern,
 		insertPinInputText
 	} from './pin-input-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * PinInput.Root — the value, the cells and the focus between them.
@@ -59,7 +60,7 @@
 	// live where the value is read.
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue,
 		onChange,
@@ -85,6 +86,13 @@
 		context = $bindable(),
 		...restProps
 	}: PinInputRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
 
 	// Read through `storeReader` rather than `$store`, which costs every instance an effect.
 	const readLocale = storeReader(getLocaleContext()?.locale);
@@ -177,7 +185,7 @@
 
 	// Read one time: the component writes the value back, thus a check that follows the value
 	// would report the echo of its own write.
-	if (dev && untrack(() => value !== undefined && defaultValue !== undefined)) {
+	if (dev && untrack(() => keptValue.value !== undefined && defaultValue !== undefined)) {
 		console.warn(
 			'[PinInput]: Both "value" and "defaultValue" are provided. ' +
 				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
@@ -186,7 +194,7 @@
 
 	// --- Value --------------------------------------------------------------------------------
 
-	const initialValue = (untrack(() => value) ?? untrack(() => defaultValue) ?? '').slice(
+	const initialValue = (untrack(() => keptValue.value) ?? untrack(() => defaultValue) ?? '').slice(
 		0,
 		untrack(() => Math.max(1, Math.floor(length ?? 6)))
 	);
@@ -195,20 +203,21 @@
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever the consumer supplies it.
 	const currentValue = () =>
-		(controlledValue || value !== undefined ? (value ?? valueInternal) : valueInternal).slice(
-			0,
-			resolvedLength()
-		);
+		(controlledValue || keptValue.value !== undefined
+			? (keptValue.value ?? valueInternal)
+			: valueInternal
+		).slice(0, resolvedLength());
 
 	// A `bind:value` that starts undefined gets the value at mount, thus the parent reads the
 	// default without a first change.
-	if (untrack(() => !controlledValue && value === undefined)) value = initialValue;
+	if (untrack(() => !controlledValue && keptValue.value === undefined))
+		keptValue.value = initialValue;
 
 	function publish(next: string, details: PinInputChangeDetails) {
 		if (next === currentValue()) return;
 		if (!controlledValue) {
 			valueInternal = next;
-			value = next;
+			keptValue.value = next;
 		}
 		onChange?.(next, details);
 		if (next.length === resolvedLength()) onComplete?.(next);
@@ -269,7 +278,7 @@
 		if (currentValue() === initialValue) return;
 		if (!controlledValue) {
 			valueInternal = initialValue;
-			value = initialValue;
+			keptValue.value = initialValue;
 		}
 		onChange?.(initialValue, { reason: 'form-reset' });
 	}
