@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Command } from '@human-kit/ui';
+	import { Button, Command } from '@human-kit/ui';
 	import type { CommandItemData } from '@human-kit/ui/command';
 
 	const CITIES =
@@ -21,7 +21,7 @@
 <Command.Root load={search}>
 	{#snippet children({ count })}
 		<div
-			class="w-full max-w-100 border border-neutral-200 text-neutral-900 dark:border-neutral-800 dark:text-white"
+			class="w-full max-w-100 border border-neutral-200 text-neutral-900 transition-colors duration-100 focus-within:border-neutral-900 dark:border-neutral-800 dark:text-white dark:focus-within:border-white"
 		>
 			<Command.Input
 				aria-label="Search cities"
@@ -35,7 +35,7 @@
 					{#snippet children(item)}
 						<Command.Item
 							{item}
-							class="flex h-10 cursor-default items-center px-3 text-sm select-none data-focused:bg-neutral-100 dark:data-focused:bg-neutral-800"
+							class="flex h-10 cursor-default items-center px-3 text-sm data-focused:bg-neutral-100 data-pressed:bg-neutral-200 dark:data-focused:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 						/>
 					{/snippet}
 				</Command.List>
@@ -54,13 +54,12 @@
 				>
 					{#snippet children({ retry })}
 						The search failed.
-						<button
-							type="button"
+						<Button.Root
 							onclick={retry}
-							class="h-8 border border-neutral-300 pointer-coarse:h-10 px-4 text-neutral-900 dark:border-neutral-700 dark:text-white"
+							class="h-8 border border-neutral-300 pointer-coarse:h-10 px-4 text-neutral-900 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white"
 						>
 							Try again
-						</button>
+						</Button.Root>
 					{/snippet}
 				</Command.Error>
 			</div>

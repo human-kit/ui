@@ -15,4 +15,4 @@ Description: One row. It is a link when the item has `href`.
 | `element`      | `HTMLElement \| null`         | `null`      | A bindable reference to the element.               |
 | `...restProps` | `HTMLAttributes<HTMLElement>` | `-`         | The other attributes go to the element.            |
 
-It shows `data-command-item`, `data-focused` on the active row, `data-focus-visible` when a key moved to it, `data-disabled`, and `data-page` when it opens a page.
+It shows `data-command-item`, `data-focused` on the active row, `data-focus-visible` when a key moved to it, and `data-disabled`. It shows `data-pressed` during a press, and `data-page` when it opens a page.

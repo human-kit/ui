@@ -14,4 +14,4 @@ Description: Goes to the page before this one. It shows only in a page that an i
 | `element`      | `HTMLButtonElement \| null`         | `null`      | A bindable reference to the element.           |
 | `...restProps` | `HTMLAttributes<HTMLButtonElement>` | `-`         | The other attributes go to the element.        |
 
-It shows `data-command-back`.
+It shows `data-command-back` and the attributes of `Button.Root`, such as `data-pressed`.

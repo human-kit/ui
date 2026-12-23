@@ -41,7 +41,7 @@
 		{#snippet children({ page })}
 			<Command.Dialog>
 				<Command.Trigger
-					class="inline-flex h-8 items-center gap-6 pointer-coarse:h-10 border border-neutral-300 px-4 text-sm text-neutral-600 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-neutral-300 dark:focus-visible:outline-white"
+					class="inline-flex h-8 items-center gap-6 pointer-coarse:h-10 border border-neutral-300 px-4 text-sm text-neutral-600 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-neutral-300 dark:focus-visible:outline-white"
 				>
 					Search commands
 					<Command.Shortcut
@@ -58,7 +58,7 @@
 							class="flex shrink-0 items-center border-b border-neutral-200 dark:border-neutral-800"
 						>
 							<Command.Back
-								class="flex size-12 shrink-0 items-center justify-center outline-none focus-visible:outline-2 focus-visible:-outline-offset-2"
+								class="flex size-12 shrink-0 items-center justify-center outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
 							>
 								<svg
 									viewBox="0 0 16 16"
@@ -82,7 +82,7 @@
 								{#snippet children(item)}
 									<Command.Item
 										{item}
-										class="flex min-h-10 cursor-default items-center gap-3 px-3 py-2 text-sm text-inherit no-underline select-none data-disabled:opacity-50 data-focused:bg-neutral-100 dark:data-focused:bg-neutral-800"
+										class="flex min-h-10 cursor-default items-center gap-3 px-3 py-2 text-sm data-disabled:opacity-50 data-focused:bg-neutral-100 data-pressed:bg-neutral-200 dark:data-focused:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 									>
 										<span class="min-w-0 flex-1">
 											<span class="block">{item.label}</span>

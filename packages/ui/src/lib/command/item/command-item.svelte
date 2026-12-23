@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPress, pressable, trackPress } from '../../primitives/press.js';
 	import { ariaKeys } from '../keys.js';
 	import { useCommand } from '../root/context.js';
 	import type { CommandItemProps } from '../types.js';
@@ -27,6 +28,11 @@
 		if (!event.defaultPrevented && !newTab) menu.run(item);
 	}
 
+	// A long press on a link opens the menu of the browser. This runs again when the tag changes.
+	function showPress(node: HTMLElement) {
+		pressable(node, node.localName === 'a' ? trackPress : followPress);
+	}
+
 	// The list also scrolls under a pointer that does not move, and that must not move the row.
 	function hover(event: PointerEvent) {
 		onpointermove?.(event as never);
@@ -39,6 +45,7 @@
 	this={item.href ? 'a' : 'div'}
 	{...props}
 	bind:this={element}
+	use:showPress
 	id={menu.optionId(item)}
 	role="option"
 	tabindex="-1"

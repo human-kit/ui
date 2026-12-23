@@ -137,6 +137,26 @@ describe('Command', () => {
 		expect(onAction).toHaveBeenCalledOnce();
 	});
 
+	it('shows the press on a row, and leaves the long press of a link to the browser', () => {
+		render(CommandTest);
+		const touch = (type: string, target: EventTarget) =>
+			target.dispatchEvent(
+				new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 })
+			);
+		const [row, , , locked, link] = rows();
+		for (const element of [row, link]) {
+			touch('pointerdown', element);
+			expect(element.dataset.pressed).toBe('true');
+			expect(element.hasAttribute('data-touch-press')).toBe(element === row);
+			// The browser takes the finger for a scroll of the list.
+			touch('pointercancel', window);
+			expect(element.dataset.pressed).toBeUndefined();
+		}
+		touch('pointerdown', locked);
+		expect(locked.dataset.pressed).toBeUndefined();
+		touch('pointerup', window);
+	});
+
 	it('does not move the active row when the list scrolls under a pointer that is still', async () => {
 		render(CommandTest);
 		const move = (movementY: number) =>
