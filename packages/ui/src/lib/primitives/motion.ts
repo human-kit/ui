@@ -6,40 +6,39 @@
  * CSS so timing follows whatever the consumer styled — including 0ms under prefers-reduced-motion.
  */
 
-function parseTimeList(value: string): number[] {
+function parseTimes(value: string): number[] {
 	return value
 		.split(',')
-		.map((entry) => entry.trim())
-		.filter(Boolean)
-		.map((entry) => {
-			if (entry.endsWith('ms')) return Number.parseFloat(entry);
-			if (entry.endsWith('s')) return Number.parseFloat(entry) * 1000;
-			return Number.parseFloat(entry) || 0;
-		});
+		.map((entry) => Number.parseFloat(entry) * (entry.endsWith('ms') ? 1 : 1000) || 0);
 }
 
-function getMaxTime(duration: string, delay: string): number {
-	const durations = parseTimeList(duration);
-	const delays = parseTimeList(delay);
-	const length = Math.max(durations.length, delays.length);
-
-	let maxTime = 0;
-	for (let index = 0; index < length; index += 1) {
-		const total =
-			(durations[index] ?? durations[durations.length - 1] ?? 0) +
-			(delays[index] ?? delays[delays.length - 1] ?? 0);
-		maxTime = Math.max(maxTime, total);
-	}
-
-	return maxTime;
+/**
+ * The longest time in the lists, delay included. Each name has the duration and the delay at its
+ * own place, and a list that is shorter than the names repeats. The name `none` moves nothing,
+ * whatever its duration: `transition-none` of Tailwind sets the property only.
+ */
+function getMaxTime(names: string, duration: string, delay: string): number {
+	const durations = parseTimes(duration);
+	const delays = parseTimes(delay);
+	return Math.max(
+		0,
+		...names
+			.split(',')
+			.map((name, index) =>
+				name.trim() === 'none'
+					? 0
+					: durations[index % durations.length] + delays[index % delays.length]
+			)
+	);
 }
 
 /** Total time (ms) the element's longest transition or animation will take, including delay. */
 export function getMotionTime(element: HTMLElement): number {
 	const styles = getComputedStyle(element);
-	const transitionTime = getMaxTime(styles.transitionDuration, styles.transitionDelay);
-	const animationTime = getMaxTime(styles.animationDuration, styles.animationDelay);
-	return Math.max(transitionTime, animationTime);
+	return Math.max(
+		getMaxTime(styles.transitionProperty, styles.transitionDuration, styles.transitionDelay),
+		getMaxTime(styles.animationName, styles.animationDuration, styles.animationDelay)
+	);
 }
 
 /**
