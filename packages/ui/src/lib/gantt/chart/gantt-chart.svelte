@@ -45,7 +45,7 @@
 		nowLabel = false,
 		class: className = '',
 		style = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: GanttChartProps<T, R> = $props();
 

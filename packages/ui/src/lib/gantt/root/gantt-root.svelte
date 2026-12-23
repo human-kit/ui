@@ -35,7 +35,7 @@
 		classes,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: GanttRootProps<T, R> = $props();
 
