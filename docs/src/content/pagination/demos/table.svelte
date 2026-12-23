@@ -11,9 +11,9 @@
 	let pageSize = $state(5);
 	const rows = $derived(orders.slice((page - 1) * pageSize, page * pageSize));
 
-	const cellClass = 'h-10 border-0! px-3 text-sm font-normal text-neutral-900 dark:text-white';
+	const cellClass = 'h-10 px-3 text-sm font-normal text-neutral-900 dark:text-white';
 	const stepClass =
-		'inline-flex h-8 pointer-coarse:h-10 items-center border border-neutral-300 px-3 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
+		'inline-flex h-8 pointer-coarse:h-10 items-center border border-neutral-300 px-3 text-sm text-neutral-900 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:focus-visible:outline-white';
 </script>
 
 <LocaleProvider locale="en-US">
@@ -39,7 +39,7 @@
 				<Table.Body>
 					{#each rows as order (order.id)}
 						<Table.Row id={order.id} class="border-b border-neutral-100 dark:border-neutral-800">
-							<Table.Cell class={cellClass}>{order.id}</Table.Cell>
+							<Table.Cell class="{cellClass} text-start">{order.id}</Table.Cell>
 							<Table.Cell class={cellClass}>{order.customer}</Table.Cell>
 							<Table.Cell class="{cellClass} text-end tabular-nums">${order.total}</Table.Cell>
 						</Table.Row>

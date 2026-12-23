@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
+	import { pressable, trackPress } from '../../primitives/press.js';
 	import { usePagination } from './context.js';
 
 	type Props = Omit<HTMLAttributes<HTMLAnchorElement | HTMLButtonElement>, 'class' | 'children'> & {
@@ -43,6 +44,7 @@
 		{tabindex}
 		{...props}
 		bind:this={element}
+		use:pressable={trackPress}
 		href={off ? undefined : pagination.href(to)}
 		role={off ? 'link' : undefined}
 		rel={off ? undefined : rel}

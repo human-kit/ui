@@ -15,4 +15,4 @@ Description: Goes one page back. At the first page it is disabled, and it stays 
 | `element`      | `HTMLElement \| null` | `null`      | A bindable reference to the element.                                 |
 | `...restProps` | `HTMLAttributes`      | `-`         | The other attributes go to the link or the button.                   |
 
-It shows `data-pagination-previous` and `data-disabled`.
+It shows `data-pagination-previous`, `data-disabled`, and `data-pressed` during a press.

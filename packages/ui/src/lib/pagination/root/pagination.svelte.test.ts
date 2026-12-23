@@ -102,6 +102,25 @@ describe('Pagination', () => {
 		history.replaceState(null, '', location.pathname + location.search);
 	});
 
+	it.each(['button', 'link'] as const)('shows the press of a finger on a %s', (role) => {
+		render(PaginationTest, { count: 20, href: role === 'link' ? (n) => `#page-${n}` : undefined });
+		const touch = (type: string, target: EventTarget) =>
+			target.dispatchEvent(
+				new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 })
+			);
+		for (const name of ['Page 3', 'Next page', 'Previous page']) {
+			const element = control(name, role).element();
+			touch('pointerdown', element);
+			flushSync();
+			expect(element.hasAttribute('data-pressed')).toBe(!off(name, role));
+			// A long press on a link opens the menu of the browser: nothing stops it.
+			if (role === 'link') expect(element.hasAttribute('data-touch-press')).toBe(false);
+			touch('pointerup', window);
+			flushSync();
+			expect(element.hasAttribute('data-pressed')).toBe(false);
+		}
+	});
+
 	it('has only the arrows when nobody knows the total', async () => {
 		const screen = render(PaginationTest, { hasNext: true });
 		expect(page.getByTestId('list').query()).toBeNull();

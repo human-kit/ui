@@ -15,4 +15,4 @@ Description: Goes one page forward. At the last page it is disabled, and it stay
 | `element`      | `HTMLElement \| null` | `null`      | A bindable reference to the element.                                 |
 | `...restProps` | `HTMLAttributes`      | `-`         | The other attributes go to the link or the button.                   |
 
-It shows `data-pagination-next` and `data-disabled`.
+It shows `data-pagination-next`, `data-disabled`, and `data-pressed` during a press.

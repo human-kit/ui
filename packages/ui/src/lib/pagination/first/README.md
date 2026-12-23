@@ -15,4 +15,4 @@ Description: Goes to the first page.
 | `element`      | `HTMLElement \| null` | `null`      | A bindable reference to the element.                                 |
 | `...restProps` | `HTMLAttributes`      | `-`         | The other attributes go to the link or the button.                   |
 
-It shows `data-pagination-first` and `data-disabled`.
+It shows `data-pagination-first`, `data-disabled`, and `data-pressed` during a press.
