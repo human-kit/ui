@@ -1,7 +1,6 @@
 <script lang="ts" module>
-	import { CONTROLS } from '../test-utils/form-controls.js';
+	import type { CONTROLS } from '../test-utils/form-controls.js';
 
-	export { CONTROLS };
 	export type ControlName = (typeof CONTROLS)[number];
 	/** How the control gets its first value. */
 	export type Style = 'default' | 'bind';

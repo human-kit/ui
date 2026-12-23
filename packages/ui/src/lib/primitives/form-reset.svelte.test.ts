@@ -2,8 +2,9 @@ import { hydrate, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
+import { CONTROLS } from '../test-utils/form-controls.js';
 import { byId, CASES, EMPTY, read, role, settle, type } from '../test-utils/form-reset-cases.js';
-import FormResetTest, { CONTROLS, type Style } from './form-reset-test.svelte';
+import FormResetTest, { type Style } from './form-reset-test.svelte';
 
 const FIXTURE = 'src/lib/primitives/form-reset-test.svelte';
 
