@@ -653,4 +653,11 @@
 	) {
 		width: calc(100% / var(--table-visible-column-count, 1));
 	}
+
+	/* The grip of a resize is 0.75rem wide inline, a target for a mouse. A finger needs 24 px. */
+	@media (any-pointer: coarse) {
+		:global([data-table-column-resizer='true']) {
+			width: 1.5rem !important;
+		}
+	}
 </style>
