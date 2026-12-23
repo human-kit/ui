@@ -404,6 +404,8 @@
 
 	function handlePointerDown(event: PointerEvent) {
 		trackInteractionModality(event, scroller);
+		// The direction can change after the mount, and no size changes with it.
+		rtl = isRtl(scroller);
 		gantt.pointer = event.pointerType;
 		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
 		const target = closest(event, '[data-gantt-bar]:not([data-preview])');
@@ -452,6 +454,7 @@
 
 	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, scroller);
+		rtl = isRtl(scroller);
 		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
 		const target = closest(event, FOCUSABLE);
 		// A control in your own content keeps its keys.

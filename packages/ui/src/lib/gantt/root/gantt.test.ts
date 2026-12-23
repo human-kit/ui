@@ -1002,6 +1002,27 @@ describe('Gantt from right to left, at the edge of the chart', () => {
 	});
 });
 
+describe('Gantt, direction changed after the mount', () => {
+	const turn = () => get('chart').closest('[dir]')!.setAttribute('dir', 'rtl');
+
+	it('reads the direction when a drag starts', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		turn();
+		drag(bar(1), -40);
+		await expect.poll(() => read().tasks[1].start).toBe('2026-03-03');
+	});
+
+	it('reads the direction when the keys pick a task up', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		turn();
+		bar(1).focus();
+		await userEvent.keyboard(' {ArrowLeft} ');
+		await expect.poll(() => read().tasks[1].start).toBe('2026-03-03');
+	});
+});
+
 describe('Gantt life', () => {
 	it('stops a drag and its listeners when it leaves the page', async () => {
 		const onTaskChange = vi.fn();
