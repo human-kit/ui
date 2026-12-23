@@ -229,9 +229,9 @@ describe('Menu: from right to left', () => {
 	/** The direction can come from the page, or from an element around the trigger only. */
 	it.each([
 		['the page', 'Menu.Trigger', { surface: false }],
-		['an element', 'Menu.Trigger', { surface: false, dir: 'rtl' }],
+		['an element', 'Menu.Trigger', { surface: false, dir: 'rtl' as const }],
 		['the page', 'Menu.ContextTrigger', { surface: true }],
-		['an element', 'Menu.ContextTrigger', { surface: true, dir: 'rtl' }]
+		['an element', 'Menu.ContextTrigger', { surface: true, dir: 'rtl' as const }]
 	])('mirrors the arrow keys and the side: %s, %s', async (_, __, props) => {
 		if (!('dir' in props)) document.documentElement.dir = 'rtl';
 		await page.viewport(900, 700);
