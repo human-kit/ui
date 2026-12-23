@@ -49,9 +49,11 @@
 	let closed: typeof tip = $state.raw(null);
 	const shown = $derived(tip ? (last = tip) : last === closed ? null : last);
 
-	// A move of the focus to another point opens the tooltip again.
+	// A move of the focus to another point opens the tooltip again. Escape after a tap only makes the
+	// focus visible, and that is not a move: this looks at the id alone.
+	const focusId = $derived(ctx.focus.id);
 	$effect(() => {
-		void ctx.focus.id;
+		void focusId;
 		dismissed = false;
 	});
 
@@ -65,13 +67,20 @@
 		const controller = new AbortController();
 		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>
 			target.addEventListener(type, handler as (event: Event) => void, controller);
+		// The point under the pointer when Escape closed its box. The box stays closed there: it
+		// opens at another point, or when the pointer comes back.
+		let closedAt: string | null = null;
 		const onPointer = (event: PointerEvent) => {
 			const next = ctx.nearest(event.clientX, event.clientY);
+			if (closedAt !== null && next === closedAt) return;
+			closedAt = null;
 			if (next !== hoveredId) dismissed = false;
 			hoveredId = next;
 			pointerX = event.clientX - plot.getBoundingClientRect().left;
 			finger = event.pointerType === 'touch' ? event : null;
 		};
+		// Each tap enters too, thus a second tap at a point opens its box again.
+		on('pointerenter', () => (closedAt = null));
 		on('pointermove', onPointer);
 		on('pointerdown', onPointer);
 		// A finger leaves the plot when it lifts. The tooltip of a tap stays until the next tap.
@@ -84,6 +93,7 @@
 			// Only a visible tooltip uses the key; otherwise a dialog around the chart gets it.
 			if (event.key !== 'Escape' || !tip) return;
 			event.preventDefault();
+			closedAt = hoveredId;
 			dismissed = true;
 			hoveredId = null;
 		});
@@ -181,7 +191,10 @@
 		// The space to keep free: the sides and the bottom of the shape of the point, and what the
 		// finger and the hand below it hide. The anchor of a dot or of a slice is in its middle, and the
 		// tooltip starts there. A bar stays free: a horizontal one, or one that ends at its bottom.
-		const shape = document.getElementById(id!)?.getBoundingClientRect() ?? origin;
+		// A bar of zero and the point of an area have no size, and Firefox and WebKit then give the
+		// corner of the plot as their place: the anchor is their place.
+		const own = document.getElementById(id!)?.getBoundingClientRect();
+		const shape = own && own.width + own.height ? own : new DOMRect(x, y);
 		const down = shape.bottom - y < 2;
 		const mark = from(
 			shape.left,
@@ -210,8 +223,11 @@
 		// Above the point, or else on the nearest side with room, or else where it covers the least of
 		// the point. It goes back above only with room to spare: the points under a pointer that moves
 		// can be at the limit, and the tooltip must not jump at each one.
+		// Above also wins by one pixel: the place of a shape has a rounding error.
 		if (!side || free[side] < 0 || free[0] >= height) {
-			const cost = free.map((space, i) => (space < 0 ? 1e5 - space : i || down ? gap[i] : 0));
+			const cost = free.map((space, i) =>
+				space < 0 ? 1e5 - space : i ? gap[i] : down ? gap[0] - 1 : 0
+			);
 			side = cost.indexOf(Math.min(...cost));
 		}
 		const far = gap[side];

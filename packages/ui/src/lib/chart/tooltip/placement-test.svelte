@@ -14,7 +14,7 @@
 		title = true
 	}: {
 		values: number[];
-		mark?: 'line' | 'bar' | 'horizontal';
+		mark?: 'line' | 'area' | 'bar' | 'horizontal';
 		/** The lowest value of the scale. */
 		low?: number;
 		/** The width of the tooltip, and how much wider it is at each point after the first. */
@@ -45,7 +45,8 @@
 	>
 		{#if title}<Chart.Title>Values</Chart.Title>{/if}
 		<Chart.Plot>
-			{#if mark === 'line'}<Chart.Line />{:else}<Chart.Bar />{/if}
+			{#if mark === 'line'}<Chart.Line />{:else if mark === 'area'}<Chart.Area />{:else}<Chart.Bar
+				/>{/if}
 		</Chart.Plot>
 		<Chart.Tooltip {follow}>
 			{#snippet children(tip)}

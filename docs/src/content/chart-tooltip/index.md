@@ -39,7 +39,7 @@ The tooltip is HTML, thus it goes in `Chart.Root` and not in `Chart.Plot`. It ma
 - On a touch screen, a finger that slides to the side goes through the points. One that slides up or down scrolls the page. For a chart in a box that scrolls to the side, give `style="touch-action: auto"` to `Chart.Plot`.
 - On a touch screen, a tap opens the tooltip on the nearest point. The tooltip stays when the finger lifts. A tap out of the plot closes it, and a finger that scrolls the page also closes it.
 - The keyboard focus opens the tooltip on the focused point. A focus from a pointer press does not open it.
-- `Escape` closes the tooltip. A move to another point opens it again.
+- `Escape` closes the tooltip. It stays closed while the pointer is at the same point. It opens at another point, or when the pointer leaves the point and comes back.
 
 ## Position
 

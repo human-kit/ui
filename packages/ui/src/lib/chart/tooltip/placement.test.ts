@@ -157,6 +157,32 @@ describe('the place of Chart.Tooltip', () => {
 		expect((box.left + box.right) / 2).toBeCloseTo(point.x, 0);
 	});
 
+	// Firefox and WebKit give the corner of the plot as the place of a shape without a size, thus the
+	// attributes say where it is.
+	it.each(['area', 'bar'] as const)('is above a shape without a size: %s', async (mark) => {
+		// Different heights: the place of a shape has a rounding error, and it must not count.
+		for (const low of [-50, -43, -37, -29, -23, -17, -13]) {
+			const { unmount } = render(PlacementTest, {
+				values: [50, 0, 60],
+				mark,
+				low,
+				tooltip: 30,
+				box: CARD
+			});
+			await frame();
+			const { left, top } = plot().getBoundingClientRect();
+			const at = (name: string) => Number(points()[1].getAttribute(name));
+			const x = left + (mark === 'area' ? at('cx') : at('x') + at('width') / 2);
+			const y = top + (mark === 'area' ? at('cy') : at('y'));
+			press('pointermove', x, y, 'mouse');
+			await tick();
+			const box = tooltip().getBoundingClientRect();
+			expect(y - box.bottom, `from ${low}`).toBeCloseTo(8, 0);
+			expect((box.left + box.right) / 2, `from ${low}`).toBeCloseTo(x, 0);
+			unmount();
+		}
+	});
+
 	it('is above a horizontal bar, and below the end of a negative one', async () => {
 		const { unmount } = render(PlacementTest, {
 			values: [40, 60],
