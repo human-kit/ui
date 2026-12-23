@@ -2,6 +2,8 @@
 	import { Menubar } from '@human-kit/ui';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
+	let lastAction = $state('—');
+
 	const menus = [
 		{ name: 'Insert', items: ['Image', 'Table', 'Chart'] },
 		{ name: 'Format', items: ['Bold', 'Italic', 'Clear the format'] },
@@ -21,24 +23,30 @@
 		'dark:data-highlighted:bg-white dark:data-highlighted:text-neutral-900';
 </script>
 
-<Menubar.Root
-	aria-label="Document"
-	orientation="vertical"
-	class="flex w-40 flex-col border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-neutral-900"
->
-	{#each menus as { name, items } (name)}
-		<Menubar.Menu value={name}>
-			<Menubar.Trigger class={triggerClass}>
-				{name}
-				<ChevronRight class="size-4 rtl:-scale-x-100" />
-			</Menubar.Trigger>
-			<Menubar.Content
-				class="min-w-40 border border-neutral-200 bg-white p-1 shadow-md outline-none transition-opacity duration-100 data-ending-style:opacity-0 data-instant:duration-0 dark:border-neutral-800 dark:bg-neutral-900"
-			>
-				{#each items as item (item)}
-					<Menubar.Item class={itemClass}>{item}</Menubar.Item>
-				{/each}
-			</Menubar.Content>
-		</Menubar.Menu>
-	{/each}
-</Menubar.Root>
+<div class="flex flex-col items-center gap-4">
+	<Menubar.Root
+		aria-label="Document"
+		orientation="vertical"
+		class="flex w-40 flex-col border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-neutral-900"
+	>
+		{#each menus as { name, items } (name)}
+			<Menubar.Menu value={name}>
+				<Menubar.Trigger class={triggerClass}>
+					{name}
+					<ChevronRight class="size-4 rtl:-scale-x-100" />
+				</Menubar.Trigger>
+				<Menubar.Content
+					class="min-w-40 border border-neutral-200 bg-white p-1 shadow-md outline-none transition-opacity duration-100 data-ending-style:opacity-0 data-instant:duration-0 dark:border-neutral-800 dark:bg-neutral-900"
+				>
+					{#each items as item (item)}
+						<Menubar.Item class={itemClass} onAction={() => (lastAction = item)}
+							>{item}</Menubar.Item
+						>
+					{/each}
+				</Menubar.Content>
+			</Menubar.Menu>
+		{/each}
+	</Menubar.Root>
+
+	<p class="text-sm text-neutral-600 dark:text-neutral-300">Last action: {lastAction}</p>
+</div>
