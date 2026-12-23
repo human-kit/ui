@@ -391,7 +391,8 @@ export function buildTimePickerSegments(params: {
 			if (part.type === 'literal') {
 				return {
 					type: 'literal',
-					text: part.value,
+					// The server and the browser can have two different spaces before the day period.
+					text: part.value.replace(/\s+/g, ' '),
 					isPlaceholder: false
 				};
 			}
