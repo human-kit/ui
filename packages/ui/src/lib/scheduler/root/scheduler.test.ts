@@ -285,6 +285,33 @@ describe('Scheduler views', () => {
 	});
 });
 
+describe('Scheduler: a grid that scrolls sideways', () => {
+	// Five columns of 200px in a box of 420px: the grid scrolls, and the axis stays at the start.
+	const grid = { style: 'height:600px;width:420px;--scheduler-column-width:200px' };
+	const startOf = (date: string) => {
+		const box = get('time-grid').getBoundingClientRect();
+		const axis = get('time-grid').querySelector<HTMLElement>('[data-scheduler-axis]')!;
+		return column(date).getBoundingClientRect().left - box.left - axis.offsetWidth;
+	};
+
+	it('shows the date of the root at the start, and again when the page changes', async () => {
+		show({ date: '2026-03-11', view: 'week', grid });
+		await expect.poll(() => Math.abs(startOf('2026-03-11'))).toBeLessThan(1);
+		expect(get('time-grid').scrollLeft).toBeGreaterThan(0);
+		await userEvent.click(get('next'));
+		await expect.poll(() => Math.abs(startOf('2026-03-18'))).toBeLessThan(1);
+	});
+
+	it('leaves the place of a user who scrolled', async () => {
+		show({ date: '2026-03-11', view: 'week', grid });
+		await expect.poll(() => Math.abs(startOf('2026-03-11'))).toBeLessThan(1);
+		get('time-grid').dispatchEvent(new WheelEvent('wheel', { deltaX: 50 }));
+		get('time-grid').scrollLeft = 0;
+		await new Promise((resolve) => setTimeout(resolve, 150));
+		expect(get('time-grid').scrollLeft).toBe(0);
+	});
+});
+
 describe('Scheduler pointer', () => {
 	it('moves an event to a different day and time', async () => {
 		const onEventChange = vi.fn();

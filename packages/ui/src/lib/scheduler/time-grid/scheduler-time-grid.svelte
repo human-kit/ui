@@ -6,6 +6,7 @@
 	import {
 		DAY_MINUTES,
 		clockChangeOf,
+		formatDay,
 		parseClock,
 		toWall
 	} from '../../internal/timeline/zoned-time.js';
@@ -289,6 +290,42 @@
 		observer.observe(grid);
 		observer.observe(body);
 		for (const child of grid.children) observer.observe(child);
+		return done;
+	});
+
+	// A grid that scrolls sideways (the columns are wider than its box) shows the date of the root at
+	// its start, when the view or the date changes, and when the grid is on the screen for the first
+	// time. The width comes from your CSS, thus look at each size until the grid can scroll to the
+	// column, or until the user scrolls.
+	$effect(() => {
+		void scheduler.props.view;
+		const date = formatDay(scheduler.day);
+		void columns;
+		if (!gridRef || !bodyRef) return;
+		const [grid, body] = [gridRef, bodyRef];
+		const stop = new AbortController();
+		const observer = new ResizeObserver(() => {
+			if (grid.scrollWidth <= grid.clientWidth) return;
+			const column = body.querySelector<HTMLElement>(
+				`[data-scheduler-column][data-date="${date}"]`
+			);
+			if (!column) return done();
+			const axis = body.querySelector<HTMLElement>('[data-scheduler-axis]')?.offsetWidth ?? 0;
+			const [box, place] = [grid.getBoundingClientRect(), column.getBoundingClientRect()];
+			grid.scrollLeft += isRtl(grid)
+				? place.right - (box.right - axis)
+				: place.left - (box.left + axis);
+			done();
+		});
+		const done = () => {
+			observer.disconnect();
+			stop.abort();
+		};
+		for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+			grid.addEventListener(type, done, { signal: stop.signal, passive: true });
+		}
+		observer.observe(grid);
+		observer.observe(body);
 		return done;
 	});
 
