@@ -16,7 +16,7 @@
 			<Popover.Content
 				{placement}
 				offset={8}
-				class="border border-neutral-200 bg-white p-3 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+				class="border border-neutral-200 bg-white p-3 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 			>
 				<p class="text-sm text-neutral-900 dark:text-white">
 					Placed at <strong>{placement}</strong>
