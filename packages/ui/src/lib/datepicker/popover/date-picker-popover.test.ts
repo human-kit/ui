@@ -11,6 +11,19 @@ describe('DatePicker.Popover', () => {
 		dialogs.forEach((dialog) => dialog.remove());
 	});
 
+	it('hangs from the start edge of the input, not from the trigger', async () => {
+		render(DatePickerTest);
+		const group = document.querySelector<HTMLElement>('[role="group"]')!;
+		const trigger = document.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
+		// Space on the left, so the page edge does not move the panel.
+		group.style.marginLeft = '120px';
+		await userEvent.click(trigger);
+		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
+		const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+		const left = () => dialog.getBoundingClientRect().left;
+		await expect.poll(() => left()).toBeCloseTo(group.getBoundingClientRect().left, 0);
+	});
+
 	it('is hidden by default', async () => {
 		render(DatePickerTest);
 		expect(document.querySelector('[role="dialog"]')).toBeNull();
