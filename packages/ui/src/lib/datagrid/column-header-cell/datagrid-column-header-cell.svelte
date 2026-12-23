@@ -14,6 +14,7 @@
 
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let { children, class: className = '', ...restProps }: DataGridColumnHeaderCellProps = $props();
 
@@ -138,19 +139,22 @@
 		return focusResizerInHeader(getSiblingHeaderCell('left') ?? undefined);
 	}
 
-	function handleFocus() {
+	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		isElementFocused = true;
 		isElementFocusVisible = shouldShowFocusVisible(element ?? null);
 		table.setFocusedCell(key);
 		table.setFocusVisible(isElementFocusVisible);
 	}
 
-	function handleBlur() {
+	function handleBlur(event: FocusEvent) {
+		if (consumerPrevents(restProps.onblur, event)) return;
 		isElementFocused = false;
 		isElementFocusVisible = false;
 	}
 
 	function handleFocusIn(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		if (event.target === element) {
 			isFocusWithin = false;
 			isFocusVisibleWithin = false;
@@ -161,6 +165,7 @@
 	}
 
 	function handleFocusOut(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		const nextFocused = event.relatedTarget;
 		if (nextFocused instanceof Node && element?.contains(nextFocused)) return;
 		isFocusWithin = false;
@@ -189,7 +194,8 @@
 		set: (visible) => (isFocusVisibleWithin = visible)
 	});
 
-	function handleClick() {
+	function handleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.onclick, event)) return;
 		// A drag-resize that just ended emits a residual click on the header;
 		// consume the one-shot suppression flag BEFORE focusing the cell.
 		if (table.consumeHeaderClickSuppression()) return;
@@ -197,6 +203,7 @@
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		trackInteractionModality(event, element ?? null);
 		isElementFocusVisible = false;
 		isFocusVisibleWithin = false;
@@ -204,6 +211,7 @@
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		trackInteractionModality(event, element ?? null);
 
 		if ((event.ctrlKey || event.metaKey) && event.key === 'Home') {
@@ -278,6 +286,7 @@
 	style:z-index={pinState ? 3 : undefined}
 	style:overflow="visible"
 	style:display={isHidden ? 'none' : undefined}
+	{...restProps}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onfocus={handleFocus}
@@ -285,7 +294,6 @@
 	onclick={handleClick}
 	onmousedown={handleMouseDown}
 	onkeydown={handleKeyDown}
-	{...restProps}
 >
 	{#if children}
 		{@render children()}

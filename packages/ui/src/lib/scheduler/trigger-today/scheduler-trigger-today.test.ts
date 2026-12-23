@@ -17,4 +17,19 @@ describe('Scheduler.TriggerToday', () => {
 		await expect.poll(() => get('heading').textContent?.trim()).toBe('Tuesday, May 19, 2026');
 		expect(get('today').dataset.current).toBe('true');
 	});
+
+	it('runs the onclick of the consumer, which can prevent the move', () => {
+		const onclick = vi.fn((event: Event) => event.preventDefault());
+		const { component } = show({ date: '2020-01-01', trigger: { onclick } }) as unknown as {
+			component: { read: () => { date: string } };
+		};
+		get('today').click();
+		expect(onclick).toHaveBeenCalledOnce();
+		expect(component.read().date).toBe('2020-01-01');
+
+		onclick.mockImplementation(() => {});
+		get('today').click();
+		expect(onclick).toHaveBeenCalledTimes(2);
+		expect(component.read().date).not.toBe('2020-01-01');
+	});
 });

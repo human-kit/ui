@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import SchedulerTest from '../root/scheduler-test.svelte';
 
@@ -18,5 +18,20 @@ describe('Scheduler.TriggerPrevious', () => {
 	it('has a name in the language of the page', () => {
 		show({ locale: 'es' });
 		expect(get('previous').getAttribute('aria-label')).toBe('Anterior');
+	});
+
+	it('runs the onclick of the consumer, which can prevent the move', () => {
+		const onclick = vi.fn((event: Event) => event.preventDefault());
+		const { component } = show({ trigger: { onclick } }) as unknown as {
+			component: { read: () => { date: string } };
+		};
+		get('previous').click();
+		expect(onclick).toHaveBeenCalledOnce();
+		expect(component.read().date).toBe('2026-03-11');
+
+		onclick.mockImplementation(() => {});
+		get('previous').click();
+		expect(onclick).toHaveBeenCalledTimes(2);
+		expect(component.read().date).toBe('2026-03-04');
 	});
 });

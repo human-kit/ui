@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../internal/environment.js';
 	import { tick, untrack } from 'svelte';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	import {
@@ -202,6 +203,34 @@
 			maxHeight !== undefined && desiredHeight > maxHeight ? 'auto' : 'hidden';
 	}
 
+	/** The characters that fit on a line of a narrow field: more of them can wrap. */
+	const SHORT_LINE = 30;
+
+	/**
+	 * The size of the server render with `autoResize`. The server cannot measure the text. When it
+	 * surely has fewer or more lines than the limits, `rows` gives the exact height. If not, the
+	 * browser sizes the field to its content, and `rows` is for a browser without `field-sizing`.
+	 */
+	function getServerSize(): { rows?: number; style?: string } {
+		// As the measurement: the native height of the field, which has 2 rows, is a minimum too.
+		const min = Math.max(Number(restProps.rows) || 2, minRows ?? 0);
+		const max = maxRows === undefined ? Infinity : Math.max(maxRows, minRows ?? 0);
+		const lines = String(keptValue.value ?? '').split('\n');
+		if (lines.length >= max) return { rows: max };
+		const mostLines = lines.reduce(
+			(sum, line) => sum + Math.max(1, Math.ceil(line.length / SHORT_LINE)),
+			0
+		);
+		if (mostLines <= min) return { rows: Math.min(min, max) };
+		const limits = `min-height: ${min}lh;${max === Infinity ? '' : ` max-height: ${max}lh;`}`;
+		return {
+			rows: Math.min(Math.max(min, lines.length), max),
+			style: `field-sizing: content; ${limits} ${restProps.style ?? ''}`
+		};
+	}
+
+	const serverSize = !browser && untrack(() => autoResize) ? getServerSize() : undefined;
+
 	function handleFocus() {
 		if (disabled) return;
 		focused = true;
@@ -249,6 +278,8 @@
 
 <textarea
 	{...restProps}
+	rows={serverSize?.rows ?? restProps.rows}
+	style={serverSize?.style ?? restProps.style}
 	bind:this={textAreaRef}
 	id={resolvedId}
 	bind:value={() => typed.read(keptValue.value), typed.adopt}

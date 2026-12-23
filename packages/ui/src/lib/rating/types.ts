@@ -40,7 +40,10 @@ export type RatingRootProps = {
 	disabled?: boolean;
 	/** Keeps the items in the tab order, but the value does not change. */
 	readonly?: boolean;
-	/** Marks the rating as necessary. The root gets `aria-required`. */
+	/**
+	 * Marks the rating as necessary. The root gets `aria-required`, and a form refuses a submit
+	 * while the value is 0.
+	 */
 	required?: boolean;
 	/** Marks the value as invalid. The root gets `aria-invalid`. */
 	invalid?: boolean;

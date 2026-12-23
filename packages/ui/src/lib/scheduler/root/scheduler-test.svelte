@@ -14,6 +14,7 @@
 		grid?: Record<string, unknown>;
 		month?: Record<string, unknown>;
 		heading?: Record<string, unknown>;
+		trigger?: Record<string, unknown>;
 		custom?: boolean;
 	};
 
@@ -26,6 +27,7 @@
 		grid = {},
 		month = {},
 		heading = {},
+		trigger = {},
 		custom = false,
 		timeZone = 'UTC',
 		...rest
@@ -55,9 +57,9 @@
 			event={custom ? look : undefined}
 			{...rest}
 		>
-			<Scheduler.TriggerPrevious data-testid="previous" />
-			<Scheduler.TriggerToday data-testid="today" />
-			<Scheduler.TriggerNext data-testid="next" />
+			<Scheduler.TriggerPrevious data-testid="previous" {...trigger} />
+			<Scheduler.TriggerToday data-testid="today" {...trigger} />
+			<Scheduler.TriggerNext data-testid="next" {...trigger} />
 			<Scheduler.Heading data-testid="heading" {...heading} />
 			<Scheduler.TimeGrid data-testid="time-grid" style="height:400px" {...grid} />
 			<Scheduler.MonthGrid data-testid="month-grid" style="height:600px" {...month} />
