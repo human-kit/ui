@@ -247,6 +247,21 @@ describe('ColorPicker', () => {
 		expect(boundValue()).toBe('#0000ff');
 	});
 
+	it('mirrors only the left and right arrows of the swatches, right to left', async () => {
+		render(ColorPickerTest, { defaultValue: '#ff0000', dir: 'rtl' });
+
+		byTestId('swatch-0').focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(document.activeElement).toBe(byTestId('swatch-1'));
+		await userEvent.keyboard('{ArrowRight}');
+		expect(document.activeElement).toBe(byTestId('swatch-0'));
+		// The order of the swatches does not change from top to bottom.
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(byTestId('swatch-1'));
+		await userEvent.keyboard('{ArrowUp}');
+		expect(document.activeElement).toBe(byTestId('swatch-0'));
+	});
+
 	it('holds one swatch in the tab order', async () => {
 		render(ColorPickerTest, { defaultValue: '#00ff00' });
 
@@ -315,6 +330,31 @@ describe('ColorPicker', () => {
 		await tick();
 
 		expect(ends).toEqual([]);
+	});
+
+	it('gives the focus to the thumb on a press in the square, with no focus ring', async () => {
+		render(ColorPickerTest, { defaultValue: '#ff0000' });
+
+		await pointerAt(byTestId('area'), 'pointerdown', 0.25, 0.5);
+		await pointerAt(byTestId('area'), 'pointerup', 0.25, 0.5);
+
+		expect(document.activeElement).toBe(areaInput('x'));
+		expect(byTestId('area-thumb').hasAttribute('data-focus-visible')).toBe(false);
+		await userEvent.keyboard('{ArrowRight}');
+		expect(boundValue()).not.toBe('#ff0000');
+	});
+
+	it('gives the focus to the thumb on a press on a channel slider, with no focus ring', async () => {
+		render(ColorPickerTest, { defaultValue: '#ff0000', alpha: true });
+
+		await pointerAt(byTestId('hue-slider'), 'pointerdown', 0.5);
+		await pointerAt(byTestId('hue-slider'), 'pointerup', 0.5);
+		expect(document.activeElement).toBe(sliderInput('hue'));
+		expect(byTestId('hue-thumb').hasAttribute('data-focus-visible')).toBe(false);
+
+		await pointerAt(byTestId('alpha-slider'), 'pointerdown', 0.5);
+		await pointerAt(byTestId('alpha-slider'), 'pointerup', 0.5);
+		expect(document.activeElement).toBe(sliderInput('alpha'));
 	});
 
 	it('changes nothing while disabled, and leaves the controls out of the tab order', async () => {

@@ -87,6 +87,7 @@
 	let focusWithin = $state(false);
 	let activeSegment = $state<Exclude<TimePickerSegmentType, 'literal'> | null>(null);
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let segmentTypeBuffer = $state<TimePickerDraft>(createEmptyTimePickerDraft());
 
 	const segmentRefs: Record<TimePickerEditableSegmentType, HTMLElement | null> = {
@@ -185,6 +186,11 @@
 	function setFocusVisible(visible: boolean) {
 		if (focusVisible === visible) return;
 		focusVisible = visible;
+	}
+
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -413,6 +419,10 @@
 			return activeSegment;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,

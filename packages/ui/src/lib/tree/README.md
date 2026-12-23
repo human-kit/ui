@@ -88,7 +88,7 @@ Pass `virtualizer={{ rowHeight }}` to `Tree.Root` to render only the rows near t
 - `Tree.Root` renders `role="tree"` and each `Tree.Item` renders as a flattened `role="treeitem"` row.
 - `Tree.Section` renders `role="group"` when top-level items need a labeled section.
 - Keyboard support includes `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`, `End`, `Space`, `Enter`, and typeahead.
-- `ArrowLeft` and `ArrowRight` are the primary expansion keys. `Enter` only toggles expansion when selection is disabled and no `onAction` handler is present.
+- `ArrowLeft` and `ArrowRight` are the primary expansion keys. Right to left, `ArrowLeft` expands and `ArrowRight` collapses. `Enter` only toggles expansion when selection is disabled and no `onAction` handler is present.
 - Focus stays on the item row; `Tree.Trigger` is clickable but is not part of arrow-key navigation.
 - `disabledBehavior="selection"` keeps items focusable and actionable while blocking selection.
 - `disabledBehavior="all"` makes disabled items fully non-interactive.

@@ -98,7 +98,21 @@ The Enter that ends an input method composition never sends. `onSubmit` gets the
 
 The composer does not send while an attachment uploads or has failed, because the file would be lost. `submit()` returns `false`, and `composer.uploading` and `composer.failed` tell why: use them to disable a send button and to show the reason. A retry or a remove lets the message go. Use `isEmpty` to disable the send button for a message with no text, no chip, no image and no attachment.
 
-On a phone, the Enter key of the virtual keyboard also sends with `'enter'`. Use `'mod+enter'` or `'none'` on touch devices when a new line is more useful.
+### Enter on a phone
+
+An on-screen keyboard has no Shift+Enter that a page can see. Thus, with `submitOn="enter"`, its Enter key starts a new line, and your send button calls `submit()`. Enter on a real keyboard still sends, also when the keyboard is connected to a phone or a tablet. You do not write code for this.
+
+When your application has no send button, set `hasSendButton={false}`. The Enter key of the on-screen keyboard then sends, because the user has no other way to send.
+
+```svelte
+<Composer.Root submitOn="enter" hasSendButton={false} {onSubmit}>
+```
+
+The key shows what it does: `Composer.Content` sets `enterkeyhint` to `enter` or to `send`. Your own `enterkeyhint` wins.
+
+The browser does not say which keyboard a key comes from, thus the composer finds it out. In doubt, Enter starts a new line and does not send. This occurs with a real keyboard on Android when Enter is the first key, and on iOS in an `iframe`.
+
+A placeholder such as "Press Enter to send" is wrong on a phone. Put this text where only the users of a real keyboard see it, or do not use it.
 
 ## Toolbar
 

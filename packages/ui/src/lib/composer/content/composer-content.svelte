@@ -47,6 +47,7 @@
 		translate="no"
 		role="textbox"
 		aria-multiline="true"
+		enterkeyhint={rest.enterkeyhint ?? composer.enterKeyHint}
 		aria-placeholder={composer.placeholder}
 		aria-disabled={composer.disabled || undefined}
 		aria-readonly={composer.readonly || undefined}
@@ -69,6 +70,7 @@
 		translate="no"
 		role="textbox"
 		aria-multiline="true"
+		enterkeyhint={rest.enterkeyhint ?? composer.enterKeyHint}
 		aria-placeholder={composer.placeholder}
 		aria-disabled={composer.disabled || undefined}
 		aria-readonly={composer.readonly || undefined}

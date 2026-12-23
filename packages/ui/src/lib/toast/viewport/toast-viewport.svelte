@@ -334,11 +334,11 @@
 	function restorePreviousFocus() {
 		const target = previousFocus;
 		previousFocus = null;
-		if (target && target.isConnected) {
-			target.focus();
-			return;
-		}
-		(document.activeElement as HTMLElement | null)?.blur?.();
+		target?.focus();
+		// The page body takes no focus, and a target that is gone takes none: the focus then stays
+		// in the toast. It leaves, so a Tab goes on from the page and not from the last button.
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && regionRef?.contains(active)) active.blur();
 	}
 
 	// `F6` is the key that moves between the panes of an app. From anywhere on the page, it
