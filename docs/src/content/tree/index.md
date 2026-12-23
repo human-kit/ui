@@ -48,6 +48,8 @@ This is a headless component for a collection with levels. The keyboard operates
 
 With `selectionMode="multiple"`, `Tree.Checkbox` and `Tree.CheckboxIndicator` give each row a control for the selection. With `selectionPropagation="descendants"`, a selection goes down through the nodes below, and a parent with a part of its children selected becomes indeterminate. The default is `"none"`: the selection stays flat, and a parent stays unchecked until the user selects it.
 
+A node with no children has no `Tree.Trigger`. When a row has a checkbox, give that node an empty element with the width of the trigger. Without it, the checkbox of a child is before the checkbox of its parent.
+
 <Demo source={checkboxesSource}><Checkboxes /></Demo>
 
 ## Sections and headers

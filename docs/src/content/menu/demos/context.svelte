@@ -4,11 +4,12 @@
 	let lastAction = $state('—');
 
 	const itemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
+		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
 		'pointer-coarse:py-2.5 ' +
-		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
-		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
-		'dark:data-highlighted:text-neutral-900';
+		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
+		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 </script>
 
 <div class="flex flex-col items-center gap-3">
