@@ -50,7 +50,7 @@
 		cellClass = '',
 		class: className = '',
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onscroll,
 		'aria-label': ariaLabel,

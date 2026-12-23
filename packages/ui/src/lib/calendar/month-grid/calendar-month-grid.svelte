@@ -58,7 +58,7 @@
 		cellClass = '',
 		class: className = '',
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		...restProps
 	}: CalendarMonthGridProps = $props();
