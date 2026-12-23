@@ -735,6 +735,12 @@ describe('Scheduler pointer', () => {
 			flushSync();
 			const end = middle(edgeOf('end'));
 			expect(document.elementFromPoint(end.x, end.y)).toBe(edgeOf('end'));
+			// The body of the event that covers it stays over its body: a finger can reach that event.
+			const covering = eventOf(3).getBoundingClientRect();
+			const point = { x: covering.left + covering.width / 2, y: covering.top + 3 };
+			expect(document.elementFromPoint(point.x, point.y)?.closest('[data-scheduler-event]')).toBe(
+				eventOf(3)
+			);
 			tap(eventOf(3));
 			flushSync();
 			expect(eventOf(1).style.zIndex).toBe('');

@@ -37,20 +37,24 @@
 	// A handle is no more than a quarter of the event (a third when active): the body stays free to
 	// move it, also for a short event. An active handle goes this far outside of the event, thus a short
 	// event keeps a handle that a finger can hit.
+	// The handles of the event that a finger holds must be over the events near it, also when your CSS
+	// puts them over one another. Only the handles go up, and not the body: an event that is over this
+	// one stays visible and the finger can reach it. The event gives up its own z-index, thus its
+	// handles are not in a stacking context. The month view has no stacking context of its own: it
+	// keeps its order.
+	const lifted = $derived(active && item.view !== 'month');
 	const OUT = '0.5rem';
 	const outside = $derived(active ? `-${OUT}` : '0');
 	const handle = $derived(
-		`position:absolute;${active || scheduler.pointer === 'pen' ? 'touch-action:none;' : ''}` +
+		`position:absolute;${lifted ? 'z-index:1000;' : ''}${active || scheduler.pointer === 'pen' ? 'touch-action:none;' : ''}` +
 			`cursor:${item.bar ? 'ew' : 'ns'}-resize;` +
 			(item.bar
 				? `inset-block:0;width:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--scheduler-resize-size,0.5rem),25%)'};`
 				: `inset-inline:0;height:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--scheduler-resize-size,0.375rem),25%)'};`)
-	); // The handles of the event that a finger holds must be over the events near it, also when your CSS
-	// puts them over one another. The month view has no stacking context of its own: it keeps its order.
+	);
 	// A long press must not select the text of an event, or open the menu of the system. The mouse
 	// keeps the text that it can select.
 	const held = $derived(scheduler.pointer !== 'mouse' && editable && !item.preview);
-	const lifted = $derived(active && item.view !== 'month');
 </script>
 
 <div
@@ -63,7 +67,7 @@
 	class={cn(classes.event, className)}
 	style="{item.style}{item.preview ? 'pointer-events:none;' : ''}{held
 		? '-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;'
-		: ''}{lifted ? 'z-index:1000;' : ''}{style}"
+		: ''}{lifted ? 'z-index:auto;' : ''}{style}"
 	data-scheduler-event="true"
 	data-event-id={id}
 	data-column={item.column}

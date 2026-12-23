@@ -335,7 +335,7 @@ Use the attribute to show a grip on the line of the event. Do not paint all of t
 }
 ```
 
-An event with active handles has `z-index: 1000` in the day and week views. Thus its edges stay over the events near it, also when your CSS puts events over one another.
+The handles of an active event have `z-index: 1000` in the day and week views. Thus its edges stay over the events near it, also when your CSS puts events over one another. The body of the event keeps its own order, thus an event that is over it stays visible and can be pressed.
 
 The mouse and the keyboard do not use the attribute.
 
