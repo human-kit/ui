@@ -1,7 +1,7 @@
 <!-- A layer over a dialog or a drawer, and an action in the upper one that closes the two. -->
 <script lang="ts" module>
 	export const LOWER = ['Dialog', 'Drawer'] as const;
-	export const UPPER = ['Dialog', 'Drawer', 'Popover', 'ModalPopover', 'Menu'] as const;
+	export const UPPER = ['Dialog', 'Drawer', 'Popover', 'NonModalPopover', 'Menu'] as const;
 	export const CLOSES = ['upper-first', 'lower-first', 'lower', 'lower-then-upper'] as const;
 </script>
 
@@ -43,10 +43,10 @@
 						<Menu.Item onAction={close}>Confirm</Menu.Item>
 					</Menu.Content>
 				</Menu.Root>
-			{:else if upper === 'Popover' || upper === 'ModalPopover'}
-				<Popover.Root bind:open={upperOpen} modal={upper === 'ModalPopover'}>
+			{:else if upper === 'Popover' || upper === 'NonModalPopover'}
+				<Popover.Root bind:open={upperOpen}>
 					<Popover.Trigger>Delete</Popover.Trigger>
-					<Popover.Content aria-label="Upper" class="layer">
+					<Popover.Content aria-label="Upper" class="layer" nonModal={upper === 'NonModalPopover'}>
 						<button type="button" onclick={close}>Confirm</button>
 					</Popover.Content>
 				</Popover.Root>

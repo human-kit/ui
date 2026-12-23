@@ -19,7 +19,11 @@ async function openBoth(props: Record<string, unknown>) {
 	await expect.poll(() => document.activeElement?.closest('.layer')).toBeTruthy();
 	await userEvent.click(page.elementLocator(named('Delete')!));
 	await expect.poll(() => named('Confirm')).toBeTruthy();
-	await expect.poll(() => named('Confirm')!.closest('.layer')!.matches(':focus-within')).toBe(true);
+	// A non-modal popover leaves the focus on its trigger.
+	const takesFocus = props.upper !== 'NonModalPopover';
+	await expect
+		.poll(() => named('Confirm')!.closest('.layer')!.matches(':focus-within'))
+		.toBe(takesFocus);
 	return trigger;
 }
 
