@@ -21,6 +21,19 @@ describe('Stepper.Next', () => {
 	});
 });
 
+describe('Stepper.Next with a field that is not correct', () => {
+	it('gives the focus to the field, also when the application cancels the bubble', async () => {
+		render(Fixture, { props: { steps: [{ value: 'account', field: true }, { value: 'plan' }] } });
+		const field = document.querySelector<HTMLInputElement>('[name="account"]')!;
+		const oninvalid = vi.fn((event: Event) => event.preventDefault());
+		field.addEventListener('invalid', oninvalid);
+		await userEvent.click(next());
+		expect(oninvalid).toHaveBeenCalledOnce();
+		expect(position()).toBe('1/2');
+		await expect.poll(() => document.activeElement).toBe(field);
+	});
+});
+
 describe('Stepper.Next with a double click', () => {
 	/** The button stays under the pointer when the height of a step is different. */
 	function renderPinned(options: { props: ComponentProps<typeof Fixture> }) {

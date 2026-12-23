@@ -52,6 +52,8 @@ description: A wizard with a list of steps and one panel for each step, with syn
 
 `Stepper.Next` first uses the native checks of the fields in the panel, such as `required` and `type="email"`. Then it calls `validate` of the item. Return `false` or a message to keep the user in the step.
 
+To show the message of a field in your own place, call `preventDefault()` in its `invalid` event. The stepper gives the focus to the field.
+
 The second click of a double click does not check the step that the first click opened, and does not complete the last step.
 
 `validate` can be async. While it has no answer, the stepper is pending and `Stepper.Next` does not react. If the user goes back, the `signal` stops the check.
@@ -100,7 +102,7 @@ Use `bind:value` for the current step and `bind:completed` for the completed ste
 - `Stepper.Item`, `Stepper.Trigger` and `Stepper.Indicator` show `data-state`: `upcoming`, `current` or `completed`. They also show `data-invalid`, as `Stepper.Content` does.
 - `Stepper.Item` shows `data-completed`, `data-optional`, `data-disabled` and `data-pending`.
 - `Stepper.Separator` shows `data-state="completed"` when the user is after its step.
-- `Stepper.Content` shows `data-entering` while it comes in and `data-exiting` while it goes out. `data-direction` is `next` or `previous`. The panel that goes out stays visible until its CSS transition or animation ends. Thus, for an exit, put the two panels in the same place, such as one grid cell.
+- `Stepper.Content` shows `data-entering` while it comes in and `data-exiting` while it goes out. `data-direction` is `next` or `previous`. The panel that goes out stays visible until its CSS transition or animation ends. Next to the new panel, it is out of the layout, thus it does not move the page. In a vertical list, it stays in its item.
 - The server HTML has the final state of each step, `--stepper-progress` and the number of steps. You do not have to give that number.
 - `--stepper-progress` on the root is the part of the steps that is complete, as a percentage.
 

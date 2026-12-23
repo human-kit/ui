@@ -32,6 +32,7 @@
 		inForm = false,
 		forceMount = false,
 		display = false,
+		inItem = false,
 		panelClass,
 		dir = 'ltr',
 		onsubmit
@@ -44,17 +45,27 @@
 		forceMount?: boolean;
 		/** Renders the list with no triggers. */
 		display?: boolean;
+		/** Puts each panel in its item. */
+		inItem?: boolean;
 		panelClass?: string;
 		dir?: 'ltr' | 'rtl';
 		onsubmit?: (event: SubmitEvent) => void;
 	} = $props();
 </script>
 
+{#snippet panel(value: StepperValue, title?: string, field?: boolean)}
+	<Stepper.Content {value} {forceMount} class={panelClass}>
+		Panel {title ?? value}
+		{#if field}<input name={String(value)} aria-label="Field {title ?? value}" required />{/if}
+	</Stepper.Content>
+{/snippet}
+
 {#snippet stepper()}
 	<Stepper.Root {...root} bind:value bind:completed>
 		{#snippet children(state)}
-			<Stepper.List>
-				{#each steps as { value, title, description, field: _field, ...step } (value)}
+			<!-- A step that is complete has a different indicator: it does not change the height. -->
+			<Stepper.List style="height: 80px">
+				{#each steps as { value, title, description, field, ...step } (value)}
 					<Stepper.Item {value} {...step}>
 						{#if display}
 							<Stepper.Title>{title ?? value}</Stepper.Title>
@@ -66,18 +77,12 @@
 							</Stepper.Trigger>
 						{/if}
 						<Stepper.Separator />
+						{#if inItem}{@render panel(value, title, field)}{/if}
 					</Stepper.Item>
 				{/each}
 			</Stepper.List>
 			{#each steps as { value, title, field } (value)}
-				<Stepper.Content {value} {forceMount} class={panelClass}>
-					Panel {title ?? value}
-					{#if field}<input
-							name={String(value)}
-							aria-label="Field {title ?? value}"
-							required
-						/>{/if}
-				</Stepper.Content>
+				{#if !inItem}{@render panel(value, title, field)}{/if}
 			{/each}
 			<Stepper.Previous />
 			<Stepper.Next />

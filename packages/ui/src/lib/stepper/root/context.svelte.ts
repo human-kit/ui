@@ -15,7 +15,7 @@ import { announcePolite } from '../../primitives/live-announcer.js';
 
 const ROOT_KEY = Symbol('stepper');
 const STEP_KEY = Symbol('stepper-step');
-const EXIT_STYLES = ['position', 'boxSizing', 'width', 'marginLeft', 'marginTop'] as const;
+const EXIT_STYLES = ['position', 'width', 'marginLeft', 'marginTop'] as const;
 const INVALID_FIELD = ':invalid:not(fieldset, form)';
 
 export type StepperValue = string | number;
@@ -214,7 +214,7 @@ export class StepperStep {
 	}
 }
 
-type ExitPlace = { panel: HTMLElement; left: number; top: number; width: number };
+type ExitPlace = { panel: HTMLElement; left: number; top: number; width: string };
 
 export class StepperContext {
 	readonly options: RootOptions;
@@ -320,22 +320,29 @@ export class StepperContext {
 	measureExit() {
 		const panel = this.#lastValue === null ? undefined : this.#panels.get(this.#lastValue);
 		this.#exitPlace = panel
-			? { panel, left: panel.offsetLeft, top: panel.offsetTop, width: panel.offsetWidth }
+			? {
+					panel,
+					left: panel.offsetLeft,
+					top: panel.offsetTop,
+					width: getComputedStyle(panel).width
+				}
 			: null;
 	}
 
 	/**
 	 * Takes a panel that goes out from the layout, and keeps it at its place: the page has only the
-	 * size of the new panel. It returns the function that puts the panel back.
+	 * size of the new panel. It returns the function that puts the panel back. Not in a vertical list,
+	 * where each panel is in its own item: there, an exit can animate the height.
 	 */
 	leaveLayout(panel: HTMLElement): (() => void) | undefined {
 		const place = this.#exitPlace;
-		if (place?.panel !== panel || /absolute|fixed/.test(getComputedStyle(panel).position)) return;
+		if (place?.panel !== panel || this.#steps.some(({ element }) => element?.contains(panel)))
+			return;
+		if (/absolute|fixed/.test(getComputedStyle(panel).position)) return;
 		const { style } = panel;
 		const before = EXIT_STYLES.map((name) => style[name]);
 		style.position = 'absolute';
-		style.boxSizing = 'border-box';
-		style.width = `${place.width}px`;
+		style.width = place.width;
 		// The margins move it, not `left` and `top`: they do not depend on the element that the
 		// position starts from.
 		const { marginLeft, marginTop } = getComputedStyle(panel);

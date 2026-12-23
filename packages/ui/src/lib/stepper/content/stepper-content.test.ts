@@ -93,6 +93,16 @@ describe('Stepper.Content', () => {
 		}
 	});
 
+	it('keeps a panel that goes out in its item, in a vertical list', async () => {
+		const { container } = render(Fixture, {
+			props: { panelClass: 'moving-panel', inItem: true, root: { orientation: 'vertical' } }
+		});
+		container.querySelector<HTMLElement>('[data-stepper-next]')!.click();
+		flushSync();
+		const exiting = container.querySelector<HTMLElement>('[data-stepper-content][data-exiting]')!;
+		expect(getComputedStyle(exiting).position).toBe('static');
+	});
+
 	it('gives the direction of a change from the outside', async () => {
 		const screen = render(Fixture, { props: { value: 'review' } });
 		await screen.rerender({ value: 'account' });

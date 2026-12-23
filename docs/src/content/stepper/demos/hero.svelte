@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { Stepper } from '@human-kit/ui';
 
 	const steps = [
@@ -9,9 +10,29 @@
 	let email = $state('');
 	let team = $state('');
 	let created = $state(false);
+	let emailField = $state<HTMLInputElement>();
+
+	// The message goes under its field, in place of the bubble of the browser.
+	let errors = $state<Record<string, string>>({});
+	function showError(event: Event) {
+		event.preventDefault();
+		const { name, validationMessage } = event.target as HTMLInputElement;
+		errors[name] = validationMessage;
+	}
+	function clearError(event: Event) {
+		delete errors[(event.target as HTMLInputElement).name];
+	}
+
+	async function startAgain() {
+		created = false;
+		email = team = '';
+		errors = {};
+		await tick();
+		emailField?.focus();
+	}
 
 	const field =
-		'h-8 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white';
+		'h-8 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none focus:border-neutral-900 aria-invalid:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white dark:aria-invalid:border-red-400';
 	const label = 'grid gap-1.5 text-sm font-medium text-neutral-900 dark:text-white';
 	const button =
 		'h-8 pointer-coarse:h-10 px-3 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 disabled:opacity-40 dark:focus-visible:outline-white';
@@ -23,8 +44,16 @@
 		event.preventDefault();
 		created = true;
 	}}
-	onreset={() => (created = false)}
+	onreset={startAgain}
+	oninvalidcapture={showError}
+	oninput={clearError}
 >
+	{#snippet error(name: string)}
+		<p id="{name}-error" class="mt-1.5 text-xs text-red-600 empty:hidden dark:text-red-400">
+			{errors[name]}
+		</p>
+	{/snippet}
+
 	<Stepper.Root>
 		<Stepper.List class="m-0 flex list-none items-center gap-3 p-0">
 			{#each steps as { value, title } (value)}
@@ -48,41 +77,68 @@
 			{/each}
 		</Stepper.List>
 
-		<div class="min-h-28 py-6">
-			<Stepper.Content value="account" class="step-panel outline-none">
-				<label class={label}>
-					Email
-					<input
-						class={field}
-						type="email"
-						name="email"
-						autocomplete="email"
-						required
-						bind:value={email}
-					/>
-				</label>
-			</Stepper.Content>
-			<Stepper.Content value="team" class="step-panel outline-none">
-				<label class={label}>
-					Name of the team
-					<input class={field} name="team" required bind:value={team} />
-				</label>
-			</Stepper.Content>
-			<Stepper.Content value="review" class="step-panel outline-none">
-				<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-					<dt class="text-neutral-500 dark:text-neutral-400">Email</dt>
-					<dd class="truncate text-neutral-900 dark:text-white">{email}</dd>
-					<dt class="text-neutral-500 dark:text-neutral-400">Team</dt>
-					<dd class="truncate text-neutral-900 dark:text-white">{team}</dd>
-				</dl>
-			</Stepper.Content>
-		</div>
+		{#if created}
+			<!-- The buttons went away: the focus goes to the result, and a screen reader reads it. -->
+			<div
+				class="step-panel flex min-h-40 flex-col items-start pt-6 text-sm outline-none"
+				tabindex="-1"
+				{@attach (node) => node.focus()}
+			>
+				<p class="font-medium text-neutral-900 dark:text-white">Workspace created</p>
+				<p class="mt-1 text-neutral-500 dark:text-neutral-400">
+					{team} is ready. We sent a link to {email}.
+				</p>
+				<button
+					type="reset"
+					class="{button} mt-auto self-end border border-neutral-300 text-neutral-900 dark:border-neutral-700 dark:text-white"
+				>
+					Start again
+				</button>
+			</div>
+		{:else}
+			<div class="min-h-32 py-6">
+				<Stepper.Content value="account" class="step-panel outline-none">
+					<label class={label}>
+						Email
+						<input
+							class={field}
+							type="email"
+							autocomplete="email"
+							bind:this={emailField}
+							name="email"
+							required
+							aria-invalid={errors.email ? 'true' : undefined}
+							aria-describedby="email-error"
+							bind:value={email}
+						/>
+					</label>
+					{@render error('email')}
+				</Stepper.Content>
+				<Stepper.Content value="team" class="step-panel outline-none">
+					<label class={label}>
+						Name of the team
+						<input
+							class={field}
+							name="team"
+							required
+							aria-invalid={errors.team ? 'true' : undefined}
+							aria-describedby="team-error"
+							bind:value={team}
+						/>
+					</label>
+					{@render error('team')}
+				</Stepper.Content>
+				<Stepper.Content value="review" class="step-panel outline-none">
+					<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+						<dt class="text-neutral-500 dark:text-neutral-400">Email</dt>
+						<dd class="truncate text-neutral-900 dark:text-white">{email}</dd>
+						<dt class="text-neutral-500 dark:text-neutral-400">Team</dt>
+						<dd class="truncate text-neutral-900 dark:text-white">{team}</dd>
+					</dl>
+				</Stepper.Content>
+			</div>
 
-		<div class="flex items-center justify-between gap-2">
-			<p class="mt-0 text-sm text-neutral-500 dark:text-neutral-400" role="status">
-				{created ? 'Workspace created' : ''}
-			</p>
-			<div class="flex gap-2">
+			<div class="flex justify-end gap-2">
 				<Stepper.Previous
 					class="{button} border border-neutral-300 text-neutral-900 dark:border-neutral-700 dark:text-white"
 				/>
@@ -90,13 +146,13 @@
 					class="{button} bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
 				/>
 			</div>
-		</div>
+		{/if}
 	</Stepper.Root>
 </form>
 
 <style>
 	:global(.step-panel[data-entering]) {
-		animation: step-in 180ms cubic-bezier(0.2, 0, 0, 1);
+		animation: step-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
 	}
 	:global(.step-panel[data-direction='next']) {
 		--step-from: 12px;

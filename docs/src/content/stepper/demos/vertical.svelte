@@ -33,13 +33,15 @@
 			{#each steps as { value, title, description, optional, text } (value)}
 				<Stepper.Item {value} {optional} class="relative mt-0 pb-6 last:pb-0">
 					<Stepper.Trigger
-						class="flex w-full items-start gap-3 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid dark:focus-visible:outline-white"
+						class="group flex w-full items-start gap-3 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid dark:focus-visible:outline-white"
 					>
 						<Stepper.Indicator
 							class="grid size-6 shrink-0 place-items-center border border-neutral-300 bg-white text-xs text-neutral-500 tabular-nums transition-colors data-[state=completed]:border-neutral-900 data-[state=completed]:bg-neutral-900 data-[state=completed]:text-white data-[state=current]:border-neutral-900 data-[state=current]:text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-400 dark:data-[state=completed]:border-white dark:data-[state=completed]:bg-white dark:data-[state=completed]:text-neutral-900 dark:data-[state=current]:border-white dark:data-[state=current]:text-white"
 						/>
 						<span class="grid gap-0.5 pt-0.5">
-							<Stepper.Title class="text-sm font-medium text-neutral-900 dark:text-white">
+							<Stepper.Title
+								class="text-sm font-medium text-neutral-500 transition-colors group-data-[state=completed]:text-neutral-900 group-data-[state=current]:text-neutral-900 dark:text-neutral-400 dark:group-data-[state=completed]:text-white dark:group-data-[state=current]:text-white"
+							>
 								{title}
 							</Stepper.Title>
 							<Stepper.Description class="text-xs text-neutral-500 dark:text-neutral-400">
