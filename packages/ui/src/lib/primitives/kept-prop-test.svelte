@@ -67,7 +67,7 @@
 		</Breadcrumbs.List>
 	</Breadcrumbs.Root>
 {:else if state === 'Calendar'}
-	<Calendar.Root defaultFocusedValue="2026-02-10" {...more}>
+	<Calendar.Root {...more}>
 		<Calendar.Grid>
 			<Calendar.GridBody>
 				{#snippet children(date)}<Calendar.BodyCell {date} />{/snippet}
