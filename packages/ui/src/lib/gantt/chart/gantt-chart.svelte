@@ -355,7 +355,12 @@
 				right: rtl ? labelWidth : 0
 			}),
 			reveal,
-			focus: focusStop
+			focus: focusStop,
+			look: () => ({ instant: gantt.instantAt(scrollLeft), top: scrollTop }),
+			lookAt: ({ instant, top }) => {
+				if (scroller) scroller.scrollTop = top;
+				scrollToX(gantt.x(instant));
+			}
 		};
 		return () => (gantt.surface = null);
 	});

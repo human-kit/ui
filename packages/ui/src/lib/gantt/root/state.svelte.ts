@@ -109,6 +109,10 @@ export type Surface = {
 	reveal: (row: number, sides?: { start: number; end: number }, center?: boolean) => void;
 	/** Gives the focus to the element with the tab stop. */
 	focus: () => void;
+	/** Where the chart is: the first instant on the screen, and the scroll of the rows. */
+	look: () => { instant: number; top: number };
+	/** Goes back to a place that `look` gave. */
+	lookAt: (look: { instant: number; top: number }) => void;
 };
 
 type Range = { start: number; end: number };
@@ -600,6 +604,8 @@ export class GanttState {
 		this.announce(this.text(SORTABLE_PICKED_UP, { item }));
 		const focusBack = () => tick().then(() => this.surface?.focus());
 		this.#stopDrag = startKeyboardDrag({
+		// The keys can page far from the task. Escape goes back to the view of the pick-up.
+		const look = this.surface?.look();
 			view: this.rootElement?.ownerDocument.defaultView ?? window,
 			onKey: (key, shift) => this.#step(key, shift, isRtl),
 			onDrop: () => {
@@ -608,7 +614,9 @@ export class GanttState {
 			},
 			onCancel: (back) => {
 				this.cancel();
-				if (back) void focusBack();
+				if (!back) return;
+				if (look) void tick().then(() => this.surface?.lookAt(look));
+				void focusBack();
 			}
 		});
 	}

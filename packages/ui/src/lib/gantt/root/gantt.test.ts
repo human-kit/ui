@@ -936,6 +936,23 @@ describe('Gantt keyboard', () => {
 		await expect.poll(() => document.activeElement === bar(1)).toBe(true);
 	});
 
+	it('goes back to the view of the pick-up with Escape, and has no limit for the keys', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		const chart = get('chart');
+		const before = chart.scrollLeft;
+		bar(1).focus();
+		await userEvent.keyboard(' ' + '{PageDown}'.repeat(12));
+		await expect.poll(() => chart.scrollLeft).toBeGreaterThan(before + 1000);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => Math.abs(chart.scrollLeft - before)).toBeLessThan(2);
+		await expect.poll(() => document.activeElement === bar(1)).toBe(true);
+		expect(read().tasks).toBe(TASKS);
+		// The same keys, dropped, go as far as the user wants.
+		await userEvent.keyboard(' ' + '{PageDown}'.repeat(12) + '{Enter}');
+		await expect.poll(() => read().tasks[1].start).toBe('2026-05-25');
+	});
+
 	it('presses a task with Enter', async () => {
 		const onTaskPress = vi.fn();
 		show({ tasks: TASKS, onTaskPress });
