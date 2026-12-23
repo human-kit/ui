@@ -352,6 +352,20 @@ describe('MessageList context', () => {
 		expect(context.unread).toBe(0);
 	});
 
+	it('goes at once to a far message, also when each message is in the page', async () => {
+		const { context } = await setup({ items: makeMessages(300), virtualized: false });
+		const scrolls = vi.spyOn(viewport(), 'scrollTo');
+		context.scrollToMessage('m5');
+		await frames(2);
+		expect(topOf('m5')).toBeCloseTo(0, 0);
+		expect(scrolls).not.toHaveBeenCalled();
+		// A near one, and a far one on request, scroll smoothly.
+		context.scrollToMessage('m10');
+		expect(scrolls).toHaveBeenCalledTimes(1);
+		context.scrollToMessage('m200', { behavior: 'smooth' });
+		expect(scrolls).toHaveBeenCalledTimes(2);
+	});
+
 	it('scrolls with each alignment, and moves the focus on request', async () => {
 		const { context } = await setup({ items: makeMessages(300) });
 		context.scrollToMessage('m100', { align: 'end', behavior: 'instant' });
@@ -419,6 +433,56 @@ describe('MessageList and the text selection', () => {
 		expect(topOf('m48')).toBeCloseTo(top, 0);
 		getSelection()!.removeAllRanges();
 		await expect.poll(() => Math.abs(Math.round(bottomOf('m49')))).toBe(0);
+	});
+
+	const others = (count: number) =>
+		makeMessages(50 + count).map((message, index) =>
+			index < 50 ? message : { ...message, from: 'agent' as const }
+		);
+
+	it('tells that new messages are below while the user selects text', async () => {
+		const { rerender, context } = await setup({ items: makeMessages(50) });
+		getSelection()!.selectAllChildren(byId('m48')!);
+		await frames();
+		expect(context.atBottom).toBe(true);
+		const top = topOf('m48');
+		await rerender({ items: others(2) });
+		await frames();
+		expect(topOf('m48')).toBeCloseTo(top, 0);
+		expect(context.atBottom).toBe(false);
+		expect(viewport().dataset.atBottom).toBeUndefined();
+		expect(byId('latest')!.textContent!.trim()).toBe('2 new messages');
+		// It follows again when the selection goes.
+		getSelection()!.removeAllRanges();
+		await expect.poll(() => Math.abs(Math.round(bottomOf('m51')))).toBe(0);
+		expect(context.atBottom).toBe(true);
+		expect(context.unread).toBe(0);
+	});
+
+	it('stays when the selection goes after the user scrolled up', async () => {
+		const { rerender, context } = await setup({ items: makeMessages(50) });
+		getSelection()!.selectAllChildren(byId('m48')!);
+		await frames();
+		await rerender({ items: others(2) });
+		await frames();
+		await scrollTo(1000);
+		await rerender({ items: others(3) });
+		await frames();
+		expect(context.unread).toBe(3);
+		const place = viewport().scrollTop;
+		getSelection()!.removeAllRanges();
+		await frames(20);
+		expect(viewport().scrollTop).toBe(place);
+		expect(context.atBottom).toBe(false);
+	});
+
+	it('scrolls to a new message of the user while text is selected', async () => {
+		const { rerender, context } = await setup({ items: makeMessages(50) });
+		getSelection()!.selectAllChildren(byId('m48')!);
+		await frames();
+		await rerender({ items: makeMessages(51) });
+		await expect.poll(() => Math.abs(Math.round(bottomOf('m50')))).toBe(0);
+		expect(context.atBottom).toBe(true);
 	});
 
 	it('keeps the selected messages in the page', async () => {

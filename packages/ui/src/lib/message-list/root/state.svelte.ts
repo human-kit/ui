@@ -125,6 +125,8 @@ export class MessageListState implements MessageListContext {
 	#wasStreaming = false;
 	#focused: MessageKey | null = null;
 	#selected: readonly [number, number] | null = null;
+	/** Only the text selection stopped the list: it follows again when the selection goes. */
+	#paused = false;
 	#toggledUntil = 0;
 	/** The user scrolled up, also by less than the threshold: a new token must not pull back. */
 	#released = false;
@@ -468,7 +470,17 @@ export class MessageListState implements MessageListContext {
 			else this.#locate();
 		} else if (Math.abs(moved) >= 0.5 && this.viewport) {
 			this.#jump(this.#read(this.#distance) + moved);
-			if (this.#released && this.#distance > this.#threshold) this.#follow(false);
+			// The end is not in view now, thus the list tells that there is more below.
+			if (
+				this.atBottom &&
+				!this.#ending &&
+				(this.#released || this.#selected) &&
+				this.#distance > this.#threshold
+			) {
+				const paused = !this.#released;
+				this.#follow(false);
+				this.#paused = paused;
+			}
 		} else {
 			this.#locate();
 		}
@@ -492,7 +504,7 @@ export class MessageListState implements MessageListContext {
 			this.#arriving.clear();
 			this.#stopEnding();
 		}
-		this.#released = false;
+		this.#released = this.#paused = false;
 		if (on === this.atBottom) return;
 		this.atBottom = on;
 		this.options.onAtBottomChange?.(on);
@@ -670,10 +682,12 @@ export class MessageListState implements MessageListContext {
 		const index = this.#keys.indexOf(key);
 		if (index < 0 || !this.viewport) return false;
 		const distance = this.#place(index, align);
-		const near = index >= this.#from && index <= this.#to;
+		const rendered = index >= this.#from && index <= this.#to;
+		// By distance: with `virtualized={false}`, each message is in the page.
+		const near = Math.abs(distance - this.#distance) <= this.#height * 3;
 		this.#stopEnding();
 		this.#follow(distance <= this.#threshold);
-		if (near && this.#behavior(behavior) === 'smooth') {
+		if (rendered && this.#behavior(behavior ?? (near ? 'smooth' : 'instant')) === 'smooth') {
 			this.#target = null;
 			this.viewport.scrollTo({ top: -Math.max(0, distance), behavior: 'smooth' });
 		} else {
@@ -752,7 +766,7 @@ export class MessageListState implements MessageListContext {
 			if (a >= 0 && b >= 0) next = a < b ? [a, b] : [b, a];
 		}
 		this.#selected = next;
-		if (before && !next && this.atBottom) this.scrollToLatest();
+		if (before && !next && (this.atBottom || this.#paused)) this.scrollToLatest();
 	}
 
 	/** `PageUp`, `PageDown`, `Home` and `End` move between messages, as in the feed pattern. */

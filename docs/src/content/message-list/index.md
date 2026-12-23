@@ -52,7 +52,7 @@ The list shows the latest message first, also in the HTML of the server. The pag
 While the user is at the end, the list follows new messages and an answer that grows. It stops in these cases:
 
 - The user scrolls up. The text then stays in place while the answer grows below it.
-- The user selects text. The list follows again when the selection goes.
+- The user selects text. The list follows again when the selection goes. When new content comes below the viewport in that time, `data-at-bottom` goes and the unread count starts.
 - The user opens a disclosure in a message, such as a `Reasoning.Trigger`. The trigger stays under the pointer.
 
 The list follows again when the user comes back to the end. `data-at-bottom` is on the root and on the viewport while the list follows, and `onAtBottomChange` reports each change.
@@ -175,6 +175,7 @@ The viewport counts its scroll from the end. Thus `scrollTop` is 0 at the latest
 
 - The find command of the browser finds only the messages in the page. For a short transcript, `virtualized={false}` keeps all the messages in the page. For a long one, search in your data and call `scrollToMessage`.
 - A text selection keeps its messages in the page, up to 300 messages. After `Ctrl+A`, a copy contains only the messages in the page.
+- The HTML of the server has only the latest messages. Until the script starts, a scroll up shows empty space. For a short transcript, `virtualized={false}` puts all the messages in the HTML.
 
 ## Usage guidelines
 

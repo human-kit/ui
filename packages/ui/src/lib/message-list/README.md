@@ -52,3 +52,4 @@
 
 - The find command of the browser finds only the messages in the page. Use `virtualized={false}` for a short transcript, or give your own search with `scrollToMessage`.
 - A text selection keeps its messages in the page, up to 300 messages. A longer copy, such as `Ctrl+A`, contains only the messages in the page.
+- The HTML of the server has only the latest messages. Until the script starts, a scroll up shows empty space.

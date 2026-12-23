@@ -14,7 +14,7 @@ export type ScrollToMessageOptions = {
 	 * @default 'start'
 	 */
 	align?: MessageAlign;
-	/** The default is `smooth` for a message near the viewport, and `instant` for a far one. */
+	/** The default is `smooth` for a message up to three viewports away, and `instant` for a far one. */
 	behavior?: 'smooth' | 'instant';
 	/**
 	 * Gives the focus to the message.
