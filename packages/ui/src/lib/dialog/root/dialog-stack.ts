@@ -22,7 +22,8 @@ export {
 	getOverlayZIndex,
 	getContentZIndex,
 	getFloatingLayerZIndex,
-	getFloatingLayerOverlayZIndex
+	getFloatingLayerOverlayZIndex,
+	ownsKeys
 } from '../../primitives/layer-stack.js';
 
 /**
@@ -30,10 +31,10 @@ export {
  * Returns the dialog ID and level for z-index calculation. The level is the dialog's
  * CURRENT position — re-read it via `getDialogLevel` (see `subscribeDialogStack`) as
  * siblings open/close, since a level frozen at push time can end up duplicated once
- * an earlier sibling closes and reopens.
+ * an earlier sibling closes and reopens. `isExiting` is true during the exit animation.
  */
-export function pushDialog(_close?: () => void): { id: symbol; level: number } {
-	const id = pushLayer('dialog');
+export function pushDialog(isExiting?: () => unknown): { id: symbol; level: number } {
+	const id = pushLayer('dialog', isExiting);
 	return { id, level: getDialogLevel(id) };
 }
 
@@ -67,7 +68,7 @@ export function popDialog(id: symbol): void {
  * A popover or menu opened inside the dialog sits above it in the unified stack,
  * so Escape/outside-press dismiss that layer first, not the dialog.
  */
-export function isTopmostDialog(id: symbol): boolean {
+export function isTopmostDialog(id: symbol | null): boolean {
 	return isTopmostLayer(id);
 }
 

@@ -134,6 +134,28 @@ describe('Separator as a window splitter', () => {
 		expect(element.hasAttribute('data-focus-visible')).toBe(false);
 	});
 
+	it('goes back to where it was at the press when the drag is cancelled', async () => {
+		render(SplitterTest);
+		const element = splitter();
+		const rect = element.getBoundingClientRect();
+		const x = rect.left + 4;
+		const y = rect.top + 100;
+
+		pointer(element, 'pointerdown', x, y);
+		pointer(element, 'pointermove', x + 80, y);
+		await tick();
+		expect(value()).toBe('60');
+		pointer(element, 'pointercancel', x + 80, y);
+		await tick();
+
+		expect(value()).toBe('40');
+		expect(element.hasAttribute('data-dragging')).toBe(false);
+		// The cancel ended the drag: a later move changes nothing.
+		pointer(element, 'pointermove', x + 160, y);
+		await tick();
+		expect(value()).toBe('40');
+	});
+
 	it('follows the pointer one to one with a range narrower than the parent', async () => {
 		render(SplitterTest, { min: 20, max: 80 });
 		const element = splitter();

@@ -3,9 +3,6 @@
  * no font and no size. Each demo puts `class="demo-chart"` on `Chart.Root`, and
  * these rules give it a look that follows the light and the dark theme of the
  * site. They read only the `data-*` attributes that the parts set.
- *
- * Unlayered on purpose, so they win over the `.hd-prose` rules (a layer) that
- * would otherwise give the legend list bullets and the table its prose look.
  */
 .demo-chart {
 	--chart-1: oklch(0.55 0.2 260);

@@ -251,14 +251,23 @@ To slide the items while they make room, move them by the shift, with a transiti
 
 At the drop the order changes, and the shifts stop in the same frame. A shifted item is then already at its new place, thus it does not jump. The transition must stop with the drag: else an item slides from its shift to its new place, and that is the wrong way.
 
-To slide the items to their new place after a drop or a cancel, measure them before and after the change:
+To slide the items to their new place after a drop, a cancel or a move from a menu, give `dropAnimation` to the root. The default is off.
 
-1. `onDragEnd` and `onMove` come before the page changes. Read the rects of the items there, with a data attribute of your own that holds the key of each item. A rect includes the shift, thus the slide starts where the user sees the item.
-2. For the item of the drag, use `dropRect` from `onDragEnd`. It is the last rect of the overlay on the screen, or of the item when there is no overlay. The item then slides from the place where the drag ended, also after a cancel. It is null for a move without a drag.
-3. After `await tick()`, read the rects again, and animate each item from the old rect to the new one with `element.animate()`. After a cancel, this slides the shifted items back.
-4. Do nothing when `prefers-reduced-motion: reduce` matches.
+```svelte
+<Sortable.Root dropAnimation>...</Sortable.Root>
+<Sortable.Root dropAnimation={{ duration: 300, easing: 'ease-out' }}>...</Sortable.Root>
+```
 
-All the demos on this page do this. Open their code for an example.
+The root reads where each item shows before the change, and after the change it slides the item with `element.animate()` and `transform`. A rect includes the shift, thus the slide starts where the user sees the item. The item of the drag slides from the place where the drag ended: the overlay, or the item itself. This is also true after a cancel.
+
+- The default is 200 ms with `cubic-bezier(0.23, 1, 0.32, 1)`. Change them in the object.
+- Only the items on the screen slide, at most 100. A list that is off the screen costs one read.
+- The item of the move gets `z-index: 1` during its slide, thus it slides over the other items. A parent that makes a layer with `translate` or `transform` keeps its items under the next parent: see the style of Kanban.
+- A new drag stops the slide at once. A move in the middle of a slide goes on from where the item shows.
+- It does nothing when `prefers-reduced-motion: reduce` matches. Give your transitions `motion-reduce:transition-none` too.
+- It uses `transform`. If your items use `transform` for their own motion, animate them yourself: `onDragEnd` gives `dropRect`, the last rect of the overlay or of the item on the screen, before the page changes. It is null for a move without a drag.
+
+All the demos on this page use `dropAnimation`. Open their code for an example.
 
 ## Keyboard
 

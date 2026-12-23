@@ -17,9 +17,11 @@
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
 	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
 	import { getSelectionHost } from '../../primitives/selection-host.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Props for the ListBox component.
@@ -141,7 +143,7 @@
 		getItemText,
 		disabledKeys,
 		selectionMode = 'single',
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		children,
@@ -166,6 +168,13 @@
 		...restProps
 	}: ListBoxProps & { context?: ListBoxContext; element?: HTMLElement } = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	let listboxElement: HTMLElement;
 
 	// Expose the element through the bindable prop, and apply the props of the consumer to it by
@@ -186,7 +195,8 @@
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindList(node: HTMLElement | null) {
 		listboxElement = node as HTMLElement;
-		if (!node) stopRest(rest);
+		if (node) holdHover();
+		else stopRest(rest);
 	}
 
 	function parseSelection(val: Iterable<string | number> | undefined): Set<string | number> {
@@ -222,12 +232,12 @@
 			return typeahead ?? !disableFocusHandling;
 		},
 		// Use function to capture initial value only (not reactive)
-		initialSelection: (() => parseSelection(value ?? defaultValue))(),
+		initialSelection: (() => parseSelection(keptValue.value ?? defaultValue))(),
 		isControlled,
 		onSelectionChange: (newSelection) => {
 			if (!isControlled) {
 				// Uncontrolled mode: keep `bind:value` in sync with the selection.
-				value = Array.from(newSelection);
+				keptValue.value = Array.from(newSelection);
 			}
 			onChange?.(newSelection);
 			// Only a pick of the user comes here: a new `value` from the parent does not.
@@ -246,8 +256,8 @@
 	const { action: keyboardAction } = ctx.keyboardNav;
 
 	$effect(() => {
-		if (value !== undefined) {
-			const newSelection = parseSelection(value);
+		if (keptValue.value !== undefined) {
+			const newSelection = parseSelection(keptValue.value);
 			ctx.setSelection(newSelection);
 		}
 	});
