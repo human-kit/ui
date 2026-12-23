@@ -120,6 +120,8 @@ const MAC =
 
 export type SubmitPluginOptions = {
 	submitOn: () => ComposerSubmitOn;
+	/** Whether the Enter key of an on-screen keyboard also sends, with `submitOn: 'enter'`. */
+	sendsOnScreen?: () => boolean;
 	/**
 	 * The user pressed the send key. Returns `false` when the key does not send here, and then it
 	 * goes to the editor. A send that must wait returns `true`: the key must not change the text.
@@ -128,22 +130,64 @@ export type SubmitPluginOptions = {
 };
 
 /**
+ * Tells an on-screen keyboard from a real one, from the key events before Enter.
+ *
+ * `code` names the physical key, and an on-screen keyboard has none: its `code` is empty, also
+ * while a real keyboard is connected. The pointer type cannot tell, because a tablet can have a
+ * keyboard and a laptop a touch screen.
+ *
+ * On Android, the input method can take a real key and send it again with no `code` and no Shift.
+ * Then only the `keyup` keeps its `code`, thus each letter says which keyboard the user types on.
+ * Enter as the first key of a real keyboard has nothing before it and counts as on-screen, as do
+ * the keys of a remote keyboard with no `code`. That Enter adds a line, which loses nothing.
+ */
+function watchKeyboard() {
+	let real = false;
+	let shift = false;
+	// The key presses with no `code` since the last event with one.
+	let loose = 0;
+	return {
+		see(event: KeyboardEvent) {
+			if (event.code) {
+				real = true;
+				shift = event.shiftKey;
+				loose = 0;
+			} else if (event.type === 'keydown' && ++loose > 2) {
+				// One Enter can give two of them.
+				real = false;
+			}
+			return false;
+		},
+		isOnScreen: () => !real && navigator.maxTouchPoints > 0,
+		isShift: () => real && shift
+	};
+}
+
+/**
  * The Enter key. With `submitOn: 'enter'`, Enter sends and Shift+Enter starts a new block. With
  * `'mod+enter'`, Mod+Enter sends, Enter starts a new block and Shift+Enter adds a line break.
  *
+ * An on-screen keyboard has no usable Shift+Enter, so its Enter starts a new block in place of
+ * the send, unless `sendsOnScreen` says that the user has no other way to send.
+ *
  * It reads the event, not a key map, to see the composition of an input method: an Enter that
  * ends a composition must never send. The editor also gives a key event to this handler when a
- * virtual keyboard inserts a new paragraph, so mobile keyboards send the same way.
+ * virtual keyboard inserts a new paragraph, or on iOS a moment after the key press. That event
+ * has only the key: the last real events tell the rest.
  */
 export function submitPlugin(options: SubmitPluginOptions): Plugin {
+	const keyboard = watchKeyboard();
 	return new Plugin({
 		key: new PluginKey('composerSubmit'),
 		props: {
 			handleDOMEvents: {
 				// The Enter that ends a composition belongs to the input method: the editor leaves it
 				// alone (no new block, no send), and the browser commits the composition.
-				keydown: (_view, event) =>
-					event.key === 'Enter' && (event.isComposing || event.keyCode === 229)
+				keydown: (_view, event) => {
+					keyboard.see(event);
+					return event.key === 'Enter' && (event.isComposing || event.keyCode === 229);
+				},
+				keyup: (_view, event) => keyboard.see(event)
 			},
 			handleKeyDown(view: EditorView, event: KeyboardEvent) {
 				if (event.key !== 'Enter' && event.keyCode !== 13) return false;
@@ -152,10 +196,13 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 				if (mode === 'none' || event.altKey) return false;
 				const mod = MAC ? event.metaKey : event.ctrlKey;
 				if (mode === 'enter') {
-					if (event.shiftKey && !mod) {
+					// The Shift of an on-screen keyboard says nothing: it is on at each new sentence.
+					const onScreen = keyboard.isOnScreen();
+					const shift = !onScreen && (event.shiftKey || keyboard.isShift());
+					if (!mod && (shift || (onScreen && !options.sendsOnScreen?.()))) {
 						return newBlockCommand(view.state.schema)(view.state, view.dispatch, view);
 					}
-					if (event.shiftKey) return false;
+					if (shift) return false;
 					return options.submit();
 				}
 				if (mod && !event.shiftKey) return options.submit();

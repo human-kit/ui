@@ -18,6 +18,7 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `readonly`            | `boolean`                                     | `false`         | Stops the edits. The text stays selectable.                               |
 | `maxLength`           | `number`                                      | `undefined`     | The maximum number of characters.                                         |
 | `submitOn`            | `'enter' \| 'mod+enter' \| 'none'`            | `'none'`        | The key that sends the message.                                           |
+| `hasSendButton`       | `boolean`                                     | `true`          | Whether your application has a send button. See "Enter on a phone".       |
 | `onSubmit`            | `(detail: ComposerSubmitDetail) => void`      | `undefined`     | Called when the user sends the message.                                   |
 | `upload`              | `ComposerUpload`                              | `undefined`     | Uploads a file and returns its URL.                                       |
 | `attachmentMode`      | `'inline' \| 'attachments'`                   | `'attachments'` | Where an uploaded image goes.                                             |
