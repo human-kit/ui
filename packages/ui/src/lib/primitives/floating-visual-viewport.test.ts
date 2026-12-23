@@ -118,17 +118,14 @@ describe('floating follows the visual viewport, as Safari on iOS', () => {
 		expect(top).toBeGreaterThanOrEqual(fieldTop - 250 - 1);
 		screen.close();
 	});
-	it('follows the offset of the visual viewport that moves before its event', async () => {
+	it('follows the height and the offset of the visual viewport that change before any event', async () => {
 		const height = window.innerHeight;
 		const fieldTop = height - 120;
 		const screen = await open(fieldTop, 300);
-
-		// As on the phone: the height changes and its event comes, and the offset moves a moment later with
-		// no event. Its event comes with a frame, which the keyboard delays by a quarter of a second or more.
-		screen.viewport.height = 330;
-		screen.viewport.dispatchEvent(new Event('resize'));
-		await frame();
 		const stale = parseFloat(screen.panel.style.top);
+
+		// As on the phone: the keyboard changes the numbers, and the events come with a later frame, which
+		// the keyboard delays by a quarter of a second or more (the first events came 370 ms late).
 		const offsetTop = fieldTop - 160;
 		await screen.silent(offsetTop, 330);
 		await new Promise((resolve) => setTimeout(resolve, 200));
@@ -141,40 +138,73 @@ describe('floating follows the visual viewport, as Safari on iOS', () => {
 			offsetTop + 330 + 1
 		);
 
-		// The event that comes late finds the panel where it is.
+		// The events that come late find the panel where it is.
+		screen.viewport.dispatchEvent(new Event('resize'));
 		screen.viewport.dispatchEvent(new Event('scroll'));
 		await frame();
 		expect(parseFloat(screen.panel.style.top)).toBe(top);
 		screen.close();
 	});
 
+	it('follows the offset that moves after the event of the height', async () => {
+		const height = window.innerHeight;
+		const fieldTop = height - 120;
+		const screen = await open(fieldTop, 300);
+
+		screen.viewport.height = 330;
+		screen.viewport.dispatchEvent(new Event('resize'));
+		await frame();
+		const stale = parseFloat(screen.panel.style.top);
+		const offsetTop = fieldTop - 160;
+		await screen.silent(offsetTop, 330);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+
+		const top = parseFloat(screen.panel.style.top);
+		expect(top).not.toBe(stale);
+		expect(top).toBeGreaterThanOrEqual(offsetTop - 1);
+		screen.close();
+	});
+
 	/** The calls of the timer that reads the viewport: the function that it calls is named `poll`. */
 	const polls = (spy: { mock: { calls: unknown[][] } }) =>
 		spy.mock.calls.filter(([callback]) => (callback as () => void).name === 'poll').length;
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-	it('reads the viewport with a timer only for a while after it changes its size, and only on a phone', async () => {
+	it('reads the viewport with a timer only for a while after the panel opens or the focus moves, and only on a phone', async () => {
 		const timers = vi.spyOn(globalThis, 'setTimeout');
 		const screen = await open(window.innerHeight - 200, 120);
-		// At rest there is no timer.
-		expect(polls(timers)).toBe(0);
-
-		screen.viewport.dispatchEvent(new Event('resize'));
-		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(polls(timers)).toBeGreaterThan(0);
 
-		// Nothing moves: the timer stops by itself.
-		await new Promise((resolve) => setTimeout(resolve, 1800));
-		const settled = polls(timers);
-		await new Promise((resolve) => setTimeout(resolve, 300));
-		expect(polls(timers)).toBe(settled);
+		// Nothing moves: the timer stops by itself, after about two seconds and a half.
+		let settled = -1;
+		await vi.waitFor(
+			async () => {
+				const before = polls(timers);
+				await wait(300);
+				settled = polls(timers);
+				expect(settled).toBe(before);
+			},
+			{ timeout: 8000, interval: 0 }
+		);
+
+		// The focus moves, and the timer runs again for a while.
+		document.dispatchEvent(new Event('focusin'));
+		await wait(150);
+		expect(polls(timers)).toBeGreaterThan(settled);
 		screen.close();
+
+		// A closed panel leaves no timer.
+		await wait(100);
+		const closed = polls(timers);
+		await wait(300);
+		expect(polls(timers)).toBe(closed);
 
 		// A desktop has no timer.
 		vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(0);
 		timers.mockClear();
 		const desktop = await open(window.innerHeight - 200, 120);
-		desktop.viewport.dispatchEvent(new Event('resize'));
-		await new Promise((resolve) => setTimeout(resolve, 200));
+		document.dispatchEvent(new Event('focusin'));
+		await wait(200);
 		expect(polls(timers)).toBe(0);
 		desktop.close();
 		timers.mockRestore();
