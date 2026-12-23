@@ -102,10 +102,23 @@
 			if (event.pointerType === 'touch') return;
 			pointerPosition = { x: event.clientX, y: event.clientY };
 		};
+		// A pointer that leaves the trigger with no tooltip open takes its position away, so a
+		// later keyboard focus does not open the tooltip where the pointer was.
+		const handleLeave = () => {
+			if (!presence.isMounted) pointerPosition = null;
+		};
 		trigger.addEventListener('pointermove', handleMove);
+		trigger.addEventListener('pointerleave', handleLeave);
 		return () => {
 			trigger.removeEventListener('pointermove', handleMove);
+			trigger.removeEventListener('pointerleave', handleLeave);
 		};
+	});
+
+	// The position belongs to one open. Once the panel is gone, the next open starts at the center
+	// of the trigger, unless the pointer moves on the trigger again.
+	$effect(() => {
+		if (!presence.isMounted) pointerPosition = null;
 	});
 
 	const anchor = $derived.by<FloatingAnchor>(() => {

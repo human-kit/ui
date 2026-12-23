@@ -108,6 +108,10 @@ To show the state, use the data attributes or `Menu.ItemIndicator`:
 
 Put a `Menu.SubmenuRoot` in the menu. It contains a `Menu.SubmenuTrigger` and its own `Menu.Content`. The default placement is `right-start`. A submenu uses a safe triangle for the pointer. While the pointer moves at an angle to the open submenu, the items that the pointer goes over do not close it.
 
+The first row of the submenu is on the same line as its trigger. The padding and the border of the panel do not change that. If you set `offset`, the edge of the panel is on that line.
+
+When no side of the trigger has room, for example on a phone, the submenu opens under the trigger, or above it. The trigger stays in view, and a tap on it closes the submenu. If you set `placement`, the submenu stays at the side.
+
 <Demo source={submenuSource}><Submenu /></Demo>
 
 ## Searchable submenu
@@ -172,6 +176,7 @@ On a telephone, a menu is frequently a sheet at the bottom of the screen. Put `M
 - The `Escape` key closes the top menu and moves the focus back to its trigger. The `Tab` key and an interaction outside the menu close all of the menus.
 - A press outside the menu closes it and does nothing more. The press does not activate the element under it, for example a link on a card. This is true for a mouse, a touch, and a pen. A press in a parent menu closes only the submenu, and it activates the item that it hits.
 - In a submenu, the `ArrowLeft` key closes that submenu only. In a text input that contains text, `ArrowLeft` moves the caret and does not close the submenu. On a submenu trigger, the `ArrowRight` key opens the submenu.
+- From right to left, the submenus open to the left, and the two arrow keys change places. The panel gets the direction of its trigger, also when only a part of the page is from right to left.
 - A `Menu.Content` that contains the input of an `Autocomplete` or a `ComboBox` moves the focus to that input when it opens. A `Menu.Content` that contains no menu items moves the focus to its first focusable element, for example the option of a `ListBox`.
 - By default, `Menu.ContextTrigger` is a tab stop (`tabindex={0}`). Thus a keyboard user can go to it and push `Shift+F10`. Set `tabindex={-1}` when the trigger is in a component that already controls the focus with a roving tabindex, for example a table or a tree.
 - The surface has `aria-keyshortcuts="Shift+F10"` and no more. The `aria-haspopup` and `aria-expanded` properties are not global ARIA properties, thus they are not valid on a generic element. This is a true limit. **A context menu must never be the only route to an action.** Give the same `Menu.Root` a `Menu.Trigger` that the user sees, or put the same actions in a different part of the page.

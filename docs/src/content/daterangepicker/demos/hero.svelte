@@ -52,19 +52,18 @@
 			</DateRangePicker.Trigger>
 		</div>
 		<DateRangePicker.Popover
-			placement="bottom"
 			class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
 			<DateRangePicker.Calendar visibleMonths={isWide.current ? 2 : 1}>
 				<div class="flex items-center justify-between gap-2 p-2">
 					<DateRangePicker.TriggerPrevious
-						class="inline-flex size-8 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+						class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 					>
 						<ChevronLeft class="size-4" />
 					</DateRangePicker.TriggerPrevious>
 					<DateRangePicker.Heading class="text-sm font-medium text-neutral-900 dark:text-white" />
 					<DateRangePicker.TriggerNext
-						class="inline-flex size-8 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+						class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 					>
 						<ChevronRight class="size-4" />
 					</DateRangePicker.TriggerNext>
@@ -76,7 +75,7 @@
 					<DateRangePicker.GridHeader>
 						{#snippet children(dayLabel: string)}
 							<DateRangePicker.HeaderCell
-								class="size-8 text-xs font-medium text-neutral-500 dark:text-neutral-400"
+								class="size-8 pointer-coarse:size-10 text-xs font-medium text-neutral-500 dark:text-neutral-400"
 							>
 								{dayLabel}
 							</DateRangePicker.HeaderCell>
@@ -86,7 +85,7 @@
 						{#snippet children(date: string)}
 							<DateRangePicker.BodyCell
 								{date}
-								class="inline-flex size-8 items-center justify-center align-middle text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-[in-range=true]:bg-neutral-100 data-[range-end=true]:bg-neutral-900 data-[range-end=true]:text-white data-[range-start=true]:bg-neutral-900 data-[range-start=true]:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-[in-range=true]:bg-neutral-800 dark:data-[range-end=true]:bg-white dark:data-[range-end=true]:text-neutral-900 dark:data-[range-start=true]:bg-white dark:data-[range-start=true]:text-neutral-900"
+								class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center align-middle text-sm data-today:font-semibold data-today:underline data-today:underline-offset-4 text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-[in-range=true]:bg-neutral-100 data-[range-end=true]:bg-neutral-900 data-[range-end=true]:text-white data-[range-start=true]:bg-neutral-900 data-[range-start=true]:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-[in-range=true]:bg-neutral-800 dark:data-[range-end=true]:bg-white dark:data-[range-end=true]:text-neutral-900 dark:data-[range-start=true]:bg-white dark:data-[range-start=true]:text-neutral-900"
 							/>
 						{/snippet}
 					</DateRangePicker.GridBody>
