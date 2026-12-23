@@ -233,10 +233,11 @@ describe('ComboBox', () => {
 			input.element().blur();
 			await input.click();
 
-			// Should auto-focus the selected item (Brazil)
-			const activeDescendant = input.element().getAttribute('aria-activedescendant');
-			expect(activeDescendant).toBeTruthy();
-			expect(activeDescendant).toMatch(/combobox-item-.*-br/);
+			// Should auto-focus the selected item (Brazil). The list opens one frame after the focus, and
+			// in Firefox that frame comes after the click.
+			await expect
+				.poll(() => input.element().getAttribute('aria-activedescendant'))
+				.toMatch(/combobox-item-.*-br/);
 		});
 
 		it('navigates from selection immediately without double-press', async () => {
@@ -1534,6 +1535,11 @@ describe('ComboBox', () => {
 	});
 
 	describe('Focus Behavior', () => {
+		// Safari gives no focus to a button that the user presses, thus the focus goes to the body.
+		function expectFocusOutside(button: Element) {
+			expect([button, document.body]).toContain(document.activeElement);
+		}
+
 		it('allows input to lose focus when clicking outside with trigger="press"', async () => {
 			const screen = render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
@@ -1549,8 +1555,7 @@ describe('ComboBox', () => {
 			await outsideButton.click();
 
 			// Input should lose focus
-			expect(document.activeElement).not.toBe(input.element());
-			expect(document.activeElement).toBe(outsideButton.element());
+			expectFocusOutside(outsideButton.element());
 		});
 
 		it('allows input to lose focus when clicking outside with trigger="input"', async () => {
@@ -1566,8 +1571,7 @@ describe('ComboBox', () => {
 			await outsideButton.click();
 
 			// Input should lose focus
-			expect(document.activeElement).not.toBe(input.element());
-			expect(document.activeElement).toBe(outsideButton.element());
+			expectFocusOutside(outsideButton.element());
 		});
 
 		it('moves focus away from the input when clicking outside while the popover is open', async () => {
@@ -1636,8 +1640,8 @@ describe('ComboBox', () => {
 			// Now click outside - popover is closed so nothing blocks
 			await outsideButton.click();
 
-			// Focus should move to the button
-			expect(document.activeElement).toBe(outsideButton.element());
+			// The focus should leave the input
+			expectFocusOutside(outsideButton.element());
 		});
 
 		it('exposes root focus contract attributes and never serializes false', async () => {

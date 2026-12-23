@@ -21,6 +21,7 @@ Description: State container for segmented date input, popover lifecycle, calend
 | `isDateUnavailable` | `(date: DatePickerDateValue) => boolean`       | `undefined` | Optional predicate to block unavailable dates.            |
 | `disabled`          | `boolean`                                      | `false`     | Disables interaction and selection.                       |
 | `readonly`          | `boolean`                                      | `false`     | Prevents value changes while preserving navigation.       |
+| `required` | `boolean` | `false` | The user cannot send a form while the picker has no date. |
 | `children`          | `Snippet`                                      | `undefined` | Composed `DatePicker` parts.                              |
 | `class`             | `string`                                       | `''`        | CSS class names for root wrapper.                         |
 | `aria-label`        | `string`                                       | `undefined` | Accessible label for the root wrapper.                    |
