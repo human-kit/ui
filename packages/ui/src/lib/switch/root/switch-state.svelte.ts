@@ -60,11 +60,13 @@ export class SwitchState extends Checkable implements SwitchContext {
 
 	protected get status(): number {
 		const props = this.props;
+		// Read in each case: the first press writes it while `checked` still has the value.
+		const held = this.#held;
 		const checked = props.controlledChecked
 			? props.checked
 			: this.holds('checked')
-				? this.#held
-				: (props.checked ?? this.#held);
+				? held
+				: (props.checked ?? held);
 		return (
 			(checked ? CHECKED : 0) |
 			(props.disabled ? DISABLED : 0) |

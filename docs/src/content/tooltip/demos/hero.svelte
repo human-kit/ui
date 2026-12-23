@@ -10,7 +10,7 @@
 		B
 	</Tooltip.Trigger>
 	<Tooltip.Content
-		class="bg-neutral-900 px-2 py-1 text-xs text-white transition-opacity duration-150 data-[entering=true]:opacity-0 data-[exiting=true]:opacity-0 dark:bg-white dark:text-neutral-900"
+		class="bg-neutral-900 px-2 py-1 text-xs text-white transition-opacity duration-125 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-80 data-instant:duration-0 dark:bg-white dark:text-neutral-900"
 	>
 		Bold
 		<Tooltip.Arrow

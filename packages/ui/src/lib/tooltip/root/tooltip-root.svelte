@@ -23,6 +23,7 @@
 	} from './tooltip-group.js';
 	import { buildSafePolygon, isPointInPolygon, type Point, type Side } from './safe-polygon.js';
 	import { observeTrigger } from './trigger-events.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Tooltip.Root — the open state, the delays, and the interaction with the trigger.
@@ -37,7 +38,7 @@
 
 	let {
 		id: idProp,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		// No defaults (but where noted): a default makes Svelte wrap the prop in a signal of its own.
 		defaultOpen,
 		controlledOpen,
@@ -48,8 +49,16 @@
 		openOnLongPress: openOnLongPressProp,
 		triggerRef = $bindable(),
 		children,
-		context = $bindable()
+		context = $bindable(),
+		...rest
 	}: TooltipRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
 	let ownTrigger = $state.raw<HTMLElement | null>(null);
@@ -69,7 +78,9 @@
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
-	const isOpen = $derived(controlledOpen ? Boolean(open) : (open ?? isOpenInternal));
+	const isOpen = $derived(
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
+	);
 	// Read in the handlers only: functions, where a derived each cost three per tooltip.
 	const resolvedDelay = () => delay ?? provider?.delay ?? DEFAULT_TOOLTIP_DELAY;
 	const resolvedCloseDelay = () =>
@@ -101,7 +112,7 @@
 		if (controlledOpen) return;
 
 		isOpenInternal = value;
-		open = value;
+		keptOpen.value = value;
 	}
 
 	let openTimer: ReturnType<typeof setTimeout> | null = null;

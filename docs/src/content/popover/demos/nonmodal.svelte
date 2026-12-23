@@ -10,7 +10,7 @@
 			Modal (default)
 		</Popover.Trigger>
 		<Popover.Content
-			class="w-62.5 border border-neutral-200 bg-white p-4 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+			class="w-62.5 border border-neutral-200 bg-white p-4 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 		>
 			<h3 class="mb-2 font-semibold text-neutral-900 dark:text-white">Modal popover</h3>
 			<p class="text-sm text-neutral-600 dark:text-neutral-300">
@@ -27,7 +27,7 @@
 		</Popover.Trigger>
 		<Popover.Content
 			nonModal
-			class="w-62.5 border border-neutral-200 bg-white p-4 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+			class="w-62.5 border border-neutral-200 bg-white p-4 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 		>
 			<h3 class="mb-2 font-semibold text-neutral-900 dark:text-white">Non-modal popover</h3>
 			<p class="text-sm text-neutral-600 dark:text-neutral-300">

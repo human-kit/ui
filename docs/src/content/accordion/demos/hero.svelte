@@ -33,15 +33,18 @@
 				>
 					{section.label}
 					<ChevronDown
-						class="size-4 shrink-0 text-neutral-500 transition-transform duration-200 group-data-open:rotate-180"
+						class="size-4 shrink-0 text-neutral-500 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-open:rotate-180 group-data-open:duration-200 motion-reduce:transition-none"
 					/>
 				</Accordion.Trigger>
 			</Accordion.Header>
 			<Accordion.Panel
-				class="border-t border-neutral-200 px-4 py-3 text-sm leading-6 text-neutral-600 dark:border-neutral-800 dark:text-neutral-300"
+				class="h-(--accordion-panel-height) overflow-hidden transition-[height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:h-0 data-ending-style:h-0 data-ending-style:duration-150 motion-reduce:transition-none"
+				><div
+					class="border-t border-neutral-200 px-4 py-3 text-sm leading-6 text-neutral-600 dark:border-neutral-800 dark:text-neutral-300"
+				>
+					{section.body}
+				</div></Accordion.Panel
 			>
-				{section.body}
-			</Accordion.Panel>
 		</Accordion.Item>
 	{/each}
 </Accordion.Root>
