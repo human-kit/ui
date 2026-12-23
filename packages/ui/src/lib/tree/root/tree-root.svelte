@@ -16,6 +16,7 @@
 	import type { TreeEmptyStateRenderProps, TreeRootProps } from '../types.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	// Per-instance uid threaded into the context so generated DOM ids
 	// (`tree-item-*`, labels, headers) never collide across tree instances.
@@ -311,17 +312,25 @@
 			!!treeElement && !!document.activeElement && treeElement.contains(document.activeElement);
 	}
 
-	function handleFocusIn() {
+	function handleFocusIn(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		focusWithin = true;
 	}
 
-	function handleFocusOut() {
+	function handleFocusOut(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		queueMicrotask(syncFocusWithin);
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 		ctx.setFocusVisible(false);
+	}
+
+	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
+		focusFirstVisibleIfNeeded();
 	}
 
 	function focusFirstVisibleIfNeeded() {
@@ -425,6 +434,7 @@
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		if (event.defaultPrevented) return;
 
 		trackInteractionModality(event, event.target as HTMLElement | null);
@@ -625,7 +635,8 @@
 		});
 	}
 
-	function handleScroll() {
+	function handleScroll(event: Event) {
+		if (consumerPrevents(restProps.onscroll, event)) return;
 		if (isVirtual && treeElement) scrollTop = treeElement.scrollTop;
 	}
 
@@ -645,13 +656,13 @@
 	data-empty={hasMounted && isTreeEmpty() ? '' : undefined}
 	data-selection-mode={selectionMode !== 'none' ? selectionMode : undefined}
 	tabindex={focusWithin ? -1 : 0}
-	onfocus={focusFirstVisibleIfNeeded}
+	{...restProps}
+	onfocus={handleFocus}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}
 	onkeydown={handleKeyDown}
 	onscroll={handleScroll}
-	{...restProps}
 >
 	<div id={registrationId} hidden aria-hidden="true" data-tree-registration="true">
 		{#if items && children}
