@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isRtl } from '../../internal/rtl.js';
-	import type { Color } from '../color.js';
+	import type { Color } from '../root/color.js';
 	import { setColorPickerSliderContext, useColorPickerContext } from '../root/context.js';
 	import type { ColorPickerSliderProps } from '../types.js';
 

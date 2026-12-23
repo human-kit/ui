@@ -32,7 +32,7 @@
 	// A trigger with text keeps that text as its name, and an `aria-label` of the consumer, set
 	// after the default, replaces it.
 	// Read once the button is in the page; the text of a trigger does not change under it.
-	const hasText = $derived((buttonRef?.textContent ?? '').trim() !== '');
+	const hasText = $derived(((buttonRef as HTMLElement | null)?.textContent ?? '').trim() !== '');
 	const defaultLabel = $derived(
 		hasText ? undefined : localize(dateRangePicker.locale, DATE_PICKER_CHOOSE_DATE)
 	);
