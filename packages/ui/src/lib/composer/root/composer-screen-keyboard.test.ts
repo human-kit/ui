@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { setupComposer, textDoc } from '../../test-utils/composer.js';
-import type { ComposerRootProps, ComposerValue } from '../types.js';
+import type { ComposerRootProps } from '../types.js';
 import ComposerTest from './composer-test.svelte';
+import type { ComposerValue } from './context.svelte.js';
 
 type Key = KeyboardEventInit & { keyCode?: number };
 
