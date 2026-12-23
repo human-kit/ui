@@ -2,7 +2,7 @@
 	import { Drawer } from '@human-kit/ui';
 
 	const panel =
-		'border-t border-neutral-200 bg-white py-6 transition-[translate] duration-300 ease-out data-[state=closed]:[--drawer-closed:100%] data-[starting-style]:[--drawer-closed:100%] data-[swiping]:transition-none dark:border-neutral-800 dark:bg-neutral-900';
+		'border-t border-neutral-200 bg-white py-6 transition-[translate] duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] ease-[cubic-bezier(0.32,0.72,0,1)] motion-safe:data-[state=closed]:[--drawer-closed:100%] motion-safe:data-[starting-style]:[--drawer-closed:100%] data-[swiping]:transition-none motion-reduce:transition-opacity motion-reduce:data-[state=closed]:opacity-0 motion-reduce:data-[starting-style]:opacity-0 dark:border-neutral-800 dark:bg-neutral-900';
 	const translate =
 		'translate: 0 calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y) + var(--drawer-closed, 0px));';
 	const button =
@@ -18,7 +18,7 @@
 
 	<Drawer.Portal>
 		<Drawer.Overlay
-			class="transition-[opacity,background-color] duration-300 ease-out data-[state=closed]:opacity-0 data-[starting-style]:opacity-0 data-[swiping]:transition-none"
+			class="transition-[opacity,background-color] duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:opacity-0 data-[starting-style]:opacity-0 data-[swiping]:transition-none"
 			style="background: rgb(0 0 0 / calc(0.5 * (1 - var(--drawer-swipe-progress))));"
 		/>
 		<!-- `data-nested-drawer-open` lets the drawer behind step back while the one in
@@ -26,8 +26,8 @@
 		     each other. Scale only, no fade: a translucent panel shows the page through
 		     itself, which reads as a rendering fault rather than distance. -->
 		<Drawer.Content
-			class="{panel} data-[nested-drawer-open]:scale-[0.96]"
-			style="{translate} transform-origin: bottom center; transition-property: translate, scale;"
+			class="{panel} motion-safe:not-data-swiping:transition-[translate,scale] motion-safe:data-[nested-drawer-open]:scale-[0.96]"
+			style="{translate} transform-origin: bottom center;"
 		>
 			<!-- The panel spans the viewport because it is anchored to an edge; its
 			     contents should not grow with it. -->
@@ -47,7 +47,7 @@
 						<Drawer.Trigger class={button}>Edit profile</Drawer.Trigger>
 						<Drawer.Portal>
 							<Drawer.Overlay
-								class="transition-[opacity,background-color] duration-300 ease-out data-[state=closed]:opacity-0 data-[starting-style]:opacity-0 data-[swiping]:transition-none"
+								class="transition-[opacity,background-color] duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:opacity-0 data-[starting-style]:opacity-0 data-[swiping]:transition-none"
 								style="background: rgb(0 0 0 / calc(0.4 * (1 - var(--drawer-swipe-progress))));"
 							/>
 							<Drawer.Content class={panel} style={translate}>

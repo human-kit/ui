@@ -47,7 +47,7 @@
 				<!-- The Autocomplete brings its own padding, thus this panel has none. -->
 				<Menu.Content
 					aria-label="Switch bank"
-					class="w-60 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+					class="w-60 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0"
 				>
 					<Autocomplete.Root aria-label="Banks">
 						<Autocomplete.Input
