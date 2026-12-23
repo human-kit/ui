@@ -75,6 +75,8 @@ Give the number of items in `total` and the size of a page in `pageSize`. Then c
 
 `setPageSize` keeps the first row of the page in view. When a filter makes the list shorter than the current page, the page goes to the last one.
 
+The last page can have fewer rows. Keep the height of a full page, as in the demo: the steps then stay under the pointer.
+
 ## An unknown total
 
 When you do not know how many pages there are, give only `hasNext`. The list and the last button have nothing to show. `Previous` and `Next` work, and the status says "Page 2".

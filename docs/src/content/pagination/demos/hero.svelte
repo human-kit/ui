@@ -4,11 +4,11 @@
 
 	let page = $state(1);
 
-	// Seven places on a phone, eleven on a wide screen.
+	// Five places on a phone, seven on a wide screen.
 	const wide = new MediaQuery('min-width: 40rem', false);
 
 	const stepClass =
-		'inline-flex h-10 min-w-10 items-center justify-center text-sm tabular-nums text-neutral-900 outline-none hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 data-gap:hover:bg-transparent data-current:bg-neutral-900 data-current:text-white dark:text-white dark:hover:bg-neutral-800 dark:focus-visible:outline-white dark:data-current:bg-white dark:data-current:text-neutral-900';
+		'inline-flex h-8 min-w-8 pointer-coarse:h-10 pointer-coarse:min-w-10 items-center justify-center text-sm tabular-nums text-neutral-900 outline-none hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 data-gap:hover:bg-transparent data-current:bg-neutral-900 data-current:text-white dark:text-white dark:hover:bg-neutral-800 dark:focus-visible:outline-white dark:data-current:bg-white dark:data-current:text-neutral-900';
 </script>
 
 <LocaleProvider locale="en-US">

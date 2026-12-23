@@ -11,36 +11,42 @@
 	let pageSize = $state(5);
 	const rows = $derived(orders.slice((page - 1) * pageSize, page * pageSize));
 
-	const cellClass = 'h-10 px-3 text-left text-sm font-normal text-neutral-900 dark:text-white';
+	const cellClass = 'h-10 px-3 text-sm font-normal text-neutral-900 dark:text-white';
 	const stepClass =
-		'inline-flex h-10 items-center border border-neutral-300 px-3 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
+		'inline-flex h-8 pointer-coarse:h-10 items-center border border-neutral-300 px-3 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-disabled:opacity-40 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
 </script>
 
 <LocaleProvider locale="en-US">
 	<div class="w-full max-w-lg">
-		<Table.Root
-			aria-label="Orders"
-			class="w-full border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+		<!-- The last page has fewer rows. The box keeps the height, so Next stays under the pointer. -->
+		<div
+			class="border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+			style:min-height="calc({pageSize + 1} * 2.5rem + 2px)"
 		>
-			<Table.Header>
-				<Table.Row class="border-b border-neutral-200 dark:border-neutral-800">
-					{#each ['Order', 'Customer', 'Total'] as label (label)}
-						<Table.Column id={label} rowHeader={label === 'Order'} textValue={label}>
-							<Table.ColumnHeaderCell class={cellClass}>{label}</Table.ColumnHeaderCell>
-						</Table.Column>
-					{/each}
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each rows as order (order.id)}
-					<Table.Row id={order.id} class="border-b border-neutral-100 dark:border-neutral-800">
-						<Table.Cell class={cellClass}>{order.id}</Table.Cell>
-						<Table.Cell class={cellClass}>{order.customer}</Table.Cell>
-						<Table.Cell class="{cellClass} tabular-nums">${order.total}</Table.Cell>
+			<Table.Root aria-label="Orders" class="w-full">
+				<Table.Header>
+					<Table.Row class="border-b border-neutral-200 dark:border-neutral-800">
+						{#each ['Order', 'Customer', 'Total'] as label (label)}
+							<Table.Column id={label} rowHeader={label === 'Order'} textValue={label}>
+								<Table.ColumnHeaderCell
+									class="{cellClass} {label === 'Total' ? 'text-end' : 'text-start'}"
+									>{label}</Table.ColumnHeaderCell
+								>
+							</Table.Column>
+						{/each}
 					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
+				</Table.Header>
+				<Table.Body>
+					{#each rows as order (order.id)}
+						<Table.Row id={order.id} class="border-b border-neutral-100 dark:border-neutral-800">
+							<Table.Cell class={cellClass}>{order.id}</Table.Cell>
+							<Table.Cell class={cellClass}>{order.customer}</Table.Cell>
+							<Table.Cell class="{cellClass} text-end tabular-nums">${order.total}</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</div>
 
 		<Pagination.Root
 			bind:page
@@ -54,7 +60,7 @@
 					<select
 						value={pageSize}
 						onchange={(event) => setPageSize(Number(event.currentTarget.value))}
-						class="h-10 border border-neutral-300 bg-white px-2 text-base text-neutral-900 sm:text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+						class="h-8 pointer-coarse:h-10 border border-neutral-300 bg-white px-2 text-base text-neutral-900 sm:text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
 					>
 						{#each [5, 10, 20] as size (size)}<option value={size}>{size}</option>{/each}
 					</select>
