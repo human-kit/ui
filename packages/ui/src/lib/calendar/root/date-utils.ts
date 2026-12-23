@@ -67,17 +67,31 @@ export function getTodayUtcDate(): Date {
 	return createUtcDate(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
+// The regions (CLDR) where the week does not start on Monday, two letters each.
+const SUNDAY_REGIONS =
+	'AGASBDBRBSBTBUBWBZCACODMDOETGTGUHKHNIDILINJMJPKEKHKRLAMHMMMOMTMXMZNINPPAPEPHPKPRPTPYRHSASGSVTHTTTWUMUSVEVIWSYDYEZAZW';
+const SATURDAY_REGIONS = 'AFBHDJDZEGIQIRJOKWLYOMQASDSY';
+
+const hasRegion = (regions: string, region: string) =>
+	(regions.match(/../g) as string[]).includes(region);
+
 export function getFirstDayOfWeek(locale: string): number {
 	try {
 		const intlLocale = new Intl.Locale(locale) as Intl.Locale & {
 			weekInfo?: { firstDay?: number };
 			getWeekInfo?: () => { firstDay?: number };
 		};
-		// V8 exposes a `weekInfo` getter; Firefox implements the `getWeekInfo()` method.
+		// An older V8 has only the `weekInfo` getter; the standard is the `getWeekInfo()` method.
 		const weekInfo =
 			typeof intlLocale.getWeekInfo === 'function' ? intlLocale.getWeekInfo() : intlLocale.weekInfo;
 		if (weekInfo?.firstDay) {
 			return weekInfo.firstDay % 7;
+		}
+		// Firefox has no week information. The server has it: without this the days of the server
+		// HTML move to other columns there.
+		const region = intlLocale.maximize().region;
+		if (region && !hasRegion(SUNDAY_REGIONS, region)) {
+			return hasRegion(SATURDAY_REGIONS, region) ? 6 : 1;
 		}
 	} catch {
 		// ignore and fallback to sunday

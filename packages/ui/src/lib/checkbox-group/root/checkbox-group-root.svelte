@@ -140,6 +140,9 @@
 	);
 
 	writeBindable(ownProps, 'context', checkboxGroup);
+	// `ownProps` is a copy on the server. An assignment reaches the parent there, and Svelte renders
+	// the parent again: a "select all" outside of the group then has its state in the HTML.
+	if (!browser) context = checkboxGroup;
 
 	// Marks the window in which a checkbox disappearing is a real change rather than the group
 	// itself coming or going. `$effect.pre` because Svelte destroys an effect's children
