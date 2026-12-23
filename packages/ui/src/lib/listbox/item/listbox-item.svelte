@@ -72,6 +72,7 @@
 	import { browser } from '../../internal/environment.js';
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { hostContent, type ContentHost } from '../../primitives/content-host.svelte.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 	import {
 		focusWithModality,
 		shouldShowFocusVisible,
@@ -296,6 +297,7 @@
 		return () => {
 			releaseGlobalPointerEndListeners();
 			clearOwnedPointerPress();
+			leaveHoverRow(pointerPressOwnerKey);
 			listboxCtx.unregisterItem(id);
 			unsubscribeSelection?.();
 			unsubscribeFocus?.();
@@ -498,9 +500,23 @@
 		return !related || !elementRef?.contains(related);
 	}
 
+	/** Whether the event starts the hover: a still pointer after a key press does not. */
+	function startsHover(event: MouseEvent) {
+		return (
+			crossesBoundary(event) &&
+			enterHoverRow(event, {
+				key: pointerPressOwnerKey,
+				start: handleMouseEnter,
+				stop: () => {
+					isHovered = false;
+				}
+			})
+		);
+	}
+
 	function handlePointerOver(event: PointerEvent) {
 		(onpointerover as Handler)?.(event);
-		if (crossesBoundary(event)) handlePointerEnter(event);
+		if (startsHover(event)) handlePointerEnter(event);
 	}
 
 	function handlePointerOut(event: PointerEvent) {
@@ -510,7 +526,7 @@
 
 	function handleMouseOver(event: MouseEvent) {
 		(onmouseover as Handler)?.(event);
-		if (crossesBoundary(event)) handleMouseEnter(event);
+		if (startsHover(event)) handleMouseEnter(event);
 	}
 
 	function handleMouseOut(event: MouseEvent) {
@@ -528,7 +544,7 @@
 		if (event.target === elementRef) handleBlur();
 	}
 
-	function handlePointerEnter(event: PointerEvent) {
+	function handlePointerEnter(event: MouseEvent) {
 		if (isDisabledComputed()) return;
 
 		trackInteractionModality(event, elementRef);
@@ -551,24 +567,14 @@
 	}
 
 	function handleMouseEnter(event: MouseEvent) {
-		if (!isDisabledComputed()) {
-			trackInteractionModality(event, elementRef);
-			isHovered = true;
-			isFocusVisible = false;
-			if (!disableFocusHandling) {
-				listboxCtx.setFocusVisible(false);
-				transferHoverFocus();
-			}
-
-			if ((event.buttons & 1) === 1 && pressedKey === null) {
-				isPressed = ownsPointerPress(event);
-			} else {
-				clearOwnedPointerPress();
-			}
-		}
+		if (isDisabledComputed()) return;
+		handlePointerEnter(event);
+		isHovered = true;
+		isFocusVisible = false;
 	}
 
 	function handleMouseLeave() {
+		leaveHoverRow(pointerPressOwnerKey);
 		isHovered = false;
 		if (pressedKey === null) {
 			isPressed = false;
