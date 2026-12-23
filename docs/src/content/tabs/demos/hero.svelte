@@ -28,7 +28,7 @@
 		{#each tabs as tab (tab.value)}
 			<Tabs.Tab
 				value={tab.value}
-				class="relative z-10 flex-1 px-3 py-1 text-center text-sm font-medium text-neutral-600 outline-none transition-colors data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:text-neutral-900 dark:text-neutral-400 dark:data-selected:text-white dark:data-focus-visible:outline-white forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:forced-color-adjust-none"
+				class="relative z-10 flex-1 px-3 py-1 text-center text-sm font-medium text-neutral-600 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:text-neutral-900 dark:text-neutral-400 dark:data-selected:text-white dark:data-focus-visible:outline-white forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:forced-color-adjust-none"
 			>
 				{tab.label}
 			</Tabs.Tab>

@@ -20,7 +20,7 @@
 		<Autocomplete.Input
 			placeholder="Search fruits..."
 			aria-label="Search fruits"
-			class="h-8 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-500 data-[focused=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:data-[focused=true]:border-white pointer-coarse:h-10"
+			class="h-8 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-500 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus:border-white pointer-coarse:h-10"
 		/>
 		<Autocomplete.Status />
 		<Autocomplete.List

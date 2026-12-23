@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { createToastManager } from '../index.js';
@@ -18,6 +18,9 @@ const PARTS = [
 	'Toast'
 ];
 
+// The pointer stays where the test file before this one left it. On the tooltip, it was outside
+// when the panel became smaller, and the tooltip closed in the middle of the test.
+beforeEach(() => userEvent.hover(document.body, { position: { x: 0, y: 0 } }));
 afterEach(() => cleanup());
 
 const panel = () => document.querySelector<HTMLElement>('[data-testid="panel"]')!;

@@ -95,8 +95,10 @@
 
 	// Made only when it has something to do: an accordion without `value` saves the effect.
 	if (adoptsValueProp) {
+		// A derived stops a spread that changes and gives the same value.
+		const given = $derived(own.value);
 		$effect(() => {
-			accordion.setOpenValues(own.value);
+			accordion.setOpenValues(given);
 		});
 	}
 
