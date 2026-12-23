@@ -204,8 +204,8 @@ export type ChartCellProps<T> = ChartOwnData<T> & {
 	 */
 	domain?: [number, number];
 	/**
-	 * The number of equal steps of the color scale, or the limits between the steps. The default is
-	 * 5. Each cell shows its step in `data-step`, and its place in the domain in `--value`.
+	 * The number of steps of the color scale, or the limits between the steps. A number puts the
+	 * limits at round numbers. The default is 5. Each cell shows its step in `data-step`, and its place in the domain in `--value`.
 	 */
 	steps?: number | readonly number[];
 	/**

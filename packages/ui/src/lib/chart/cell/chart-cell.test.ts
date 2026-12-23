@@ -301,9 +301,9 @@ describe('Chart.Cell with the other parts', () => {
 
 	it('shows the steps in the color legend, and no series legend', () => {
 		render(CellTest, { cell: { steps: 2 } });
-		expect(texts('[data-color-legend] li')).toEqual(['0 – 50', '50 – 100']);
+		expect(texts('[data-color-legend] li')).toEqual(['0 – 49', '50 – 100']);
 		const items = [...document.querySelectorAll<HTMLElement>('[data-color-legend] li')];
-		expect(items.map((item) => item.style.getPropertyValue('--value'))).toEqual(['0.25', '0.75']);
+		expect(items.map((item) => item.style.getPropertyValue('--value'))).toEqual(['0.245', '0.75']);
 		expect(document.querySelector('[data-legend]')).toBeNull();
 	});
 
