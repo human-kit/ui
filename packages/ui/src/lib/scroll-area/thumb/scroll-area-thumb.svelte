@@ -24,7 +24,10 @@
 			const { area } = this;
 			const { axis } = this.#bar;
 			// The other side fills the track. The thumb has no size while nothing overflows.
-			const size = `${axis ? 'width: 100%; height' : 'height: 100%; width'}: ${area.thumbs[axis]}px;`;
+			const length = area.thumbs[axis];
+			let size = `${axis ? 'width: 100%; height' : 'height: 100%; width'}: ${length}px;`;
+			// The length comes after the first paint: with a `transition` of the opacity, it fades in.
+			if (!length) size += ' opacity: 0;';
 			// The scrollbar lets a touch through, and the thumb takes it back while it shows.
 			return area.touch && area.visible(axis) ? `${size} pointer-events: auto;` : size;
 		}

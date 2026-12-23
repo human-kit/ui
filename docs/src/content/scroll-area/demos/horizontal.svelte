@@ -22,6 +22,6 @@
 	<ScrollArea.Scrollbar
 		class="h-1.5 bg-neutral-200 pointer-coarse:h-5 pointer-coarse:p-0.5 dark:bg-neutral-800"
 	>
-		<ScrollArea.Thumb class="bg-neutral-900 dark:bg-white" />
+		<ScrollArea.Thumb class="bg-neutral-900 transition-opacity duration-200 dark:bg-white" />
 	</ScrollArea.Scrollbar>
 </ScrollArea.Root>

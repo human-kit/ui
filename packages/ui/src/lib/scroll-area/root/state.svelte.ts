@@ -1,6 +1,6 @@
 import { isRtl } from '../../internal/rtl.js';
 import type { ScrollAreaContext, ScrollAreaOrientation, ScrollAreaVisibility } from '../types.js';
-import { adoptScrollAreaStyles } from './styles.js';
+import { adoptScrollAreaStyles, UNMEASURED } from './styles.js';
 
 /** An axis is an index: the horizontal one is 0, and the vertical one is 1. */
 export type Axis = 0 | 1;
@@ -128,7 +128,8 @@ export class ScrollAreaState implements ScrollAreaContext {
 
 	constructor(props: RootProps) {
 		this.props = props;
-		this.variables = this.#edges(0, 0);
+		// Until the first measure, the rules that the server wrote in the head tell the edges.
+		this.variables = `${this.#edges(0, 0)} ${UNMEASURED}: ${props.visibility ?? 'hover'};`;
 	}
 
 	get orientation(): ScrollAreaOrientation {

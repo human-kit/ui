@@ -70,6 +70,8 @@ The root and the viewport show `data-overflow-y-start` and `data-overflow-y-end`
 
 The root also gives the distance to each edge in a CSS variable, such as `--scroll-area-overflow-y-start`. The first example uses the variables for a fade that grows with the scroll. The value goes from `0px` to `100px`. A longer distance does not change a fade, thus the browser does no work in the middle of a long content.
 
+The variables are correct before the page hydrates, in the browsers with scroll timelines. The data attributes come with the hydration. For a fade that is there from the first paint, use the variables.
+
 To read the edges in a script, use `bind:context` on the root. It has `hasOverflowX`, `hasOverflowY`, `overflowXStart`, `overflowXEnd`, `overflowYStart`, `overflowYEnd` and `scrolling`, and each one is reactive. In a component in the area, `getScrollAreaContext()` returns the same object.
 
 ```svelte
@@ -101,7 +103,7 @@ A plain element gets a tab stop while its content is longer than it is, as `Scro
 
 ## A page with no script
 
-Without scripting, nothing draws the scrollbars. The server then writes a rule in a `<noscript>` in the head of the page. A thin native scrollbar shows, and the other ones do not. For another width, give the viewport a class with `scrollbar-width: auto !important`. With scripting, the rule does nothing, and the page does not move when it hydrates.
+Without scripting, nothing draws the scrollbars. The server then writes a rule in a `<noscript>` in the head of the page. A thin native scrollbar shows, and the other ones do not. For another width, give the viewport a class with `scrollbar-width: auto !important`. With scripting, the rule does nothing, and the page does not move when it hydrates. Only the thumb comes after the page hydrates, because its length needs a measurement. Add `transition-opacity` to the thumb, and it fades in.
 
 ## Pointer and touch
 

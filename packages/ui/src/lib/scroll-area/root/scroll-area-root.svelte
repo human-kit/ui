@@ -3,7 +3,7 @@
 	import { syncedContent } from '../../primitives/synced-content.svelte.js';
 	import { overflowAttributes, ownProps, ScrollAreaPart, type PartProps } from './part.js';
 	import { DRAGGING, HOVERED, SCROLLING, ScrollAreaState } from './state.svelte.js';
-	import { withNoScriptStyles } from './styles.js';
+	import { withServerStyles } from './styles.js';
 
 	const OWN_PROPS = ownProps('orientation', 'visibility', 'hideDelay', 'viewport', 'context');
 
@@ -86,7 +86,7 @@
 		}
 	}
 
-	const render = browser ? clientRoot : withNoScriptStyles<RootPart>(serverDiv);
+	const render = browser ? clientRoot : withServerStyles<RootPart>(serverDiv);
 </script>
 
 {#snippet clientRoot(part: RootPart)}

@@ -31,7 +31,9 @@
 			{orientation}
 			class="bg-neutral-100 p-0.5 data-[orientation=horizontal]:h-2.5 data-[orientation=vertical]:w-2.5 pointer-coarse:data-[orientation=horizontal]:h-5 pointer-coarse:data-[orientation=vertical]:w-5 dark:bg-neutral-900"
 		>
-			<ScrollArea.Thumb class="bg-neutral-400 dark:bg-neutral-600" />
+			<ScrollArea.Thumb
+				class="bg-neutral-400 transition-opacity duration-200 dark:bg-neutral-600"
+			/>
 		</ScrollArea.Scrollbar>
 	{/each}
 	<ScrollArea.Corner class="bg-neutral-100 dark:bg-neutral-900" />

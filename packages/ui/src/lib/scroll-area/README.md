@@ -52,6 +52,7 @@
 - The viewport is a tab stop while the content overflows, thus the arrow keys, `Page Up`, `Page Down`, `Home` and `End` scroll it. It has no tab stop while the content fits.
 - An element that you give to `viewport` gets the same tab stop, unless it has a role, a `tabindex` or a control in it.
 - With scripting off, the native scrollbar shows, and the other ones do not.
+- The server writes a rule in the head of the page. It gives the edge variables and the scrollbars of the `auto` mode to the first paint, before the hydration. It needs scroll timelines.
 - With an `aria-label` or an `aria-labelledby`, the viewport is a `role="region"` with that name.
 - A press on a scrollbar does not move the focus.
 - The focus of the viewport is the native focus. Use `:focus-visible` for the ring.
