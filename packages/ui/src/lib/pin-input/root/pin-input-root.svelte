@@ -17,6 +17,7 @@
 <script lang="ts">
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import { storeReader } from '../../internal/store-reader.js';
 	import {
@@ -93,10 +94,9 @@
 
 	// Not reactive: `hostContent` hands the element over before the template effect first runs.
 	let rootRef: HTMLDivElement | null = null;
-	// The hidden input of the form, and the form whose reset it listens for. Not reactive: the
-	// template effect of the root keeps them (see `syncHiddenInput`).
+	// The hidden input of the form. Not reactive: the template effect of the root keeps it (see
+	// `syncHiddenInput`).
 	let hiddenInput: HTMLInputElement | null = null;
-	let resetForm: HTMLFormElement | null = null;
 	// The template effect has run: the children are in.
 	let ready = false;
 	// The label parts register their ids here (see `registerAtSetup`).
@@ -140,13 +140,13 @@
 				}
 				rootRef = node as HTMLDivElement;
 				element = rootRef;
+				onFormReset(node, reset);
 				// New children empty the element first (see `hostContent`): the input goes back.
 				if (ready) untrack(() => syncHiddenInput(rootRef!));
 			} else {
 				rootRef = null;
 				element = null;
 				stopRest(host);
-				listenForReset(null);
 			}
 		}
 	};
@@ -161,7 +161,6 @@
 		ready = true;
 		if (!name) {
 			hiddenInput?.remove();
-			listenForReset(null);
 			return;
 		}
 		if (!hiddenInput) {
@@ -174,14 +173,6 @@
 		if (form) hiddenInput.setAttribute('form', form);
 		else hiddenInput.removeAttribute('form');
 		hiddenInput.value = current;
-		listenForReset(hiddenInput.form);
-	}
-
-	function listenForReset(next: HTMLFormElement | null) {
-		if (next === resetForm) return;
-		resetForm?.removeEventListener('reset', handleFormReset);
-		resetForm = next;
-		next?.addEventListener('reset', handleFormReset);
 	}
 
 	// Read one time: the component writes the value back, thus a check that follows the value
@@ -274,18 +265,13 @@
 		focusVisible = false;
 	});
 
-	// --- Form reset ---------------------------------------------------------------------------
-
-	function handleFormReset() {
-		// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-		queueMicrotask(() => {
-			if (currentValue() === initialValue) return;
-			if (!controlledValue) {
-				valueInternal = initialValue;
-				value = initialValue;
-			}
-			onChange?.(initialValue, { reason: 'form-reset' });
-		});
+	function reset() {
+		if (currentValue() === initialValue) return;
+		if (!controlledValue) {
+			valueInternal = initialValue;
+			value = initialValue;
+		}
+		onChange?.(initialValue, { reason: 'form-reset' });
 	}
 
 	// --- Context ------------------------------------------------------------------------------
