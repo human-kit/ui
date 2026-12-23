@@ -14,6 +14,8 @@
 
 <Tree.Root aria-label="Files" {defaultExpandedKeys} {selectionMode} {onAction}>
 	<Tree.Item id="documents" title="Documents">
+		<Tree.Trigger aria-label="Toggle Documents" />
+		<Tree.Checkbox aria-label="Select Documents" />
 		<Tree.Label>Documents</Tree.Label>
 		<Tree.Children>
 			<Tree.Item id="reports" title="Reports">

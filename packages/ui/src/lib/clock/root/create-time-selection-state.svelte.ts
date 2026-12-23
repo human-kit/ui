@@ -209,6 +209,8 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 			: createEmptyTimePickerDraft()
 	);
 	let lastDraftHourCycle = initialHourCycle;
+	// The value before the last report, until the parent answers it.
+	let valueBeforeReport: TimePickerTimeValue | null | undefined;
 
 	// A time of the application that is outside the limits stays in its binding. The one of
 	// `defaultValue` goes there too, or the effect below reads an empty value and clears the draft.
@@ -225,6 +227,8 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		const nextHourCycle = resolvedHourCycle;
 		const didHourCycleChange = nextHourCycle !== lastDraftHourCycle;
 		lastDraftHourCycle = nextHourCycle;
+		const isRefusal = nextHeld === null && nextValue === valueBeforeReport;
+		valueBeforeReport = undefined;
 		if (nextValue === lastPublishedValue && nextHeld === lastHeldValue) {
 			// Keep the binding canonical (same policy as mount): when the prop is
 			// set to a valid but unpadded value whose normalized form is already
@@ -250,7 +254,8 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		segmentDraft = shown
 			? toDraftFromTimeValue(shown, nextHourCycle)
 			: createEmptyTimePickerDraft();
-		options.onDraftReplaced?.();
+		// After a refusal the typed digits stay, thus the user can still type a longer number.
+		if (!isRefusal) options.onDraftReplaced?.();
 	});
 
 	const isInvalidDraft = $derived.by(() => {
@@ -278,6 +283,7 @@ export function createTimeSelectionState(options: TimeSelectionStateOptions): Ti
 		if (!keepBinding) lastHeldValue = null;
 		if (!didInternalChange && !didBindableChange) return false;
 
+		if (emitChange && didInternalChange) valueBeforeReport = valueInternal;
 		valueInternal = nextValue;
 		lastPublishedValue = nextValue;
 		if (didBindableChange) {

@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-	import { arcPath, inArc, polar } from '../internal/arc.js';
+	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { dev } from '../../internal/environment.js';
 	import { round } from '../internal/path.js';
@@ -87,10 +87,7 @@
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		anchor: (_, i) => middle(i),
-		// A position in the slice has the distance 0. The hole and the space out of the circle
-		// are far from each slice, thus they open no tooltip.
-		distance: (_, i, px, py) =>
-			inArc(r0, r1, angles[i][0], angles[i][1], px - cx, py - cy) ? 0 : Infinity,
+		distance: (_, i, px, py) => arcDistance(r0, r1, angles[i][0], angles[i][1], px - cx, py - cy),
 		share: (p) => (total ? percent.format(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
