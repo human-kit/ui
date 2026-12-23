@@ -17,7 +17,7 @@
 	const contentClass =
 		'min-w-52 border border-neutral-200 bg-white p-1 shadow-md outline-none ' +
 		'dark:border-neutral-800 dark:bg-neutral-900 ' +
-		'transition-opacity duration-100 data-ending-style:opacity-0 data-instant:transition-none';
+		'transition-opacity duration-100 data-ending-style:opacity-0 data-instant:duration-0';
 	const itemClass =
 		'flex cursor-default items-center gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-700 outline-none ' +
 		'data-pressed:opacity-80 data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
