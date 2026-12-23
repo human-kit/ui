@@ -12,14 +12,12 @@
 >
 	<ScrollArea.Viewport
 		aria-label="Multiplication table"
-		class="h-64 outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-inset dark:focus-visible:ring-white"
+		class="h-64 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
 	>
-		<table
-			class="m-0! mr-2.5! mb-2.5! w-max! text-sm tabular-nums text-neutral-900 dark:text-white"
-		>
+		<table class="mr-2.5 mb-2.5 w-max text-sm tabular-nums text-neutral-900 dark:text-white">
 			<tbody>
 				{#each rows as row (row)}
-					<tr>
+					<tr class="border-b border-neutral-200 last:border-0 dark:border-neutral-800">
 						{#each columns as column (column)}
 							<td class="min-w-14 px-3 py-1.5 text-end">{row * column}</td>
 						{/each}

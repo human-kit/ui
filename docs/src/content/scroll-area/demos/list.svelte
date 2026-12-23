@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ListBox, ScrollArea } from '@human-kit/ui';
+	import Check from '@lucide/svelte/icons/check';
 
 	const items = Array.from({ length: 5000 }, (_, index) => ({
 		id: index + 1,
@@ -25,9 +26,10 @@
 			<ListBox.Item
 				id={item.id}
 				textValue={item.name}
-				class="px-3 py-1.5 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white dark:text-white dark:data-[focused=true]:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-black"
+				class="group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:text-white dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800 dark:data-[focus-visible=true]:outline-white"
 			>
 				{item.name}
+				<Check class="invisible size-4 shrink-0 group-data-[selected=true]:visible" />
 			</ListBox.Item>
 		{/snippet}
 	</ListBox.Root>

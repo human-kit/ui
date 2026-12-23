@@ -7,12 +7,12 @@
 <ScrollArea.Root orientation="horizontal" visibility="auto" class="w-72 max-w-full">
 	<ScrollArea.Viewport
 		aria-label="Cities"
-		class="outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-white"
+		class="outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
 	>
-		<ul class="m-0! flex w-max list-none! gap-3 p-0! pb-4!">
+		<ul class="flex w-max gap-3 pb-4">
 			{#each cities as city (city)}
 				<li
-					class="m-0! flex h-24 w-32 items-end border border-neutral-200 p-3 text-sm text-neutral-900 dark:border-neutral-800 dark:text-white"
+					class="flex h-24 w-32 items-end border border-neutral-200 p-3 text-sm text-neutral-900 dark:border-neutral-800 dark:text-white"
 				>
 					{city}
 				</li>
