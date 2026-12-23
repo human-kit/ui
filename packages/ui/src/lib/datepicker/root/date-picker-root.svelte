@@ -37,6 +37,7 @@
 		focusPreviousDatePickerSegment,
 		registerDatePickerSegmentRef
 	} from './segment-controller.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type DatePickerRootProps = {
 		id?: string;
@@ -63,7 +64,7 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		/**
 		 * Opt into fully controlled selection: the component stops writing back to `value`
@@ -79,7 +80,7 @@
 		minValue,
 		maxValue,
 		isDateUnavailable,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		/** Give your own code full control of the open state. Read `controlledValue`. */
 		controlledOpen = false,
@@ -87,8 +88,22 @@
 		closeOnSelect = true,
 		children,
 		class: className = '',
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: DatePickerRootProps = $props();
+
+	const keptValue = keptProp(
+		() => rest.valueOf(),
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => rest.valueOf(),
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
@@ -98,7 +113,7 @@
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
 
-	const initialValueProp = untrack(() => value);
+	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() =>
 		normalizeDatePickerValue(defaultValue, isValidDatePickerValue)
 	);
@@ -117,9 +132,9 @@
 	let lastPublishedValue = $state<DatePickerDateValue | null>(initialPropValue);
 
 	if (initialValueProp === undefined) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	} else if (initialValueProp !== initialPropValue) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	}
 
 	const localeContext = useLocaleContextOptional();
@@ -131,14 +146,14 @@
 	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
 
 	$effect(() => {
-		if (open !== undefined && open !== openInternal) {
-			openInternal = open;
+		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
+			openInternal = keptOpen.value;
 		}
 	});
 
 	$effect(() => {
-		if (value === undefined) return;
-		const nextValue = normalizeDatePickerValue(value, isValidDatePickerValue);
+		if (keptValue.value === undefined) return;
+		const nextValue = normalizeDatePickerValue(keptValue.value, isValidDatePickerValue);
 		if (nextValue === lastPublishedValue) return;
 		lastPublishedValue = nextValue;
 		valueInternal = nextValue;
@@ -179,7 +194,7 @@
 		nextValue: DatePickerDateValue | null,
 		emitChange: boolean
 	): boolean {
-		const normalizedBindableValue = normalizeBindableDatePickerValue(value);
+		const normalizedBindableValue = normalizeBindableDatePickerValue(keptValue.value);
 		const didInternalChange = valueInternal !== nextValue;
 		const didBindableValueChange = normalizedBindableValue !== nextValue;
 
@@ -195,7 +210,7 @@
 
 		valueInternal = nextValue;
 		if (didBindableValueChange) {
-			value = nextValue;
+			keptValue.value = nextValue;
 		}
 		lastPublishedValue = nextValue;
 
@@ -245,7 +260,7 @@
 		if (controlledOpen) return;
 
 		openInternal = nextOpen;
-		open = nextOpen;
+		keptOpen.value = nextOpen;
 	}
 
 	function setValue(nextValue: DatePickerDateValue, source: 'calendar' | 'input' = 'calendar') {

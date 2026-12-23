@@ -69,4 +69,9 @@
 		opacity: 0;
 		transition: opacity 100ms;
 	}
+
+	:global(.long .layer[data-exiting]) {
+		opacity: 0;
+		transition: opacity 1000ms;
+	}
 </style>

@@ -17,7 +17,7 @@ describe('Dialog Stack', () => {
 		while (getDialogCount() > 0) {
 			// We need to get the top dialog's ID to pop it
 			// Since we can't access the stack directly, we'll use a workaround
-			const { id } = pushDialog(() => {});
+			const { id } = pushDialog();
 			popDialog(id);
 			// This doesn't fully reset, so we need a different approach
 		}
@@ -25,8 +25,7 @@ describe('Dialog Stack', () => {
 
 	describe('pushDialog', () => {
 		it('returns unique id and level 0 for first dialog', () => {
-			const closeCallback = () => {};
-			const result = pushDialog(closeCallback);
+			const result = pushDialog();
 
 			expect(result.id).toBeDefined();
 			expect(typeof result.id).toBe('symbol');
@@ -37,13 +36,9 @@ describe('Dialog Stack', () => {
 		});
 
 		it('increments level for each nested dialog', () => {
-			const close1 = () => {};
-			const close2 = () => {};
-			const close3 = () => {};
-
-			const dialog1 = pushDialog(close1);
-			const dialog2 = pushDialog(close2);
-			const dialog3 = pushDialog(close3);
+			const dialog1 = pushDialog();
+			const dialog2 = pushDialog();
+			const dialog3 = pushDialog();
 
 			expect(dialog1.level).toBe(0);
 			expect(dialog2.level).toBe(1);
@@ -56,8 +51,8 @@ describe('Dialog Stack', () => {
 		});
 
 		it('each dialog gets a unique id', () => {
-			const dialog1 = pushDialog(() => {});
-			const dialog2 = pushDialog(() => {});
+			const dialog1 = pushDialog();
+			const dialog2 = pushDialog();
 
 			expect(dialog1.id).not.toBe(dialog2.id);
 
@@ -69,7 +64,7 @@ describe('Dialog Stack', () => {
 
 	describe('popDialog', () => {
 		it('removes dialog from stack', () => {
-			const dialog = pushDialog(() => {});
+			const dialog = pushDialog();
 			expect(getDialogCount()).toBeGreaterThan(0);
 
 			popDialog(dialog.id);
@@ -86,9 +81,9 @@ describe('Dialog Stack', () => {
 		});
 
 		it('can pop dialogs in any order', () => {
-			const dialog1 = pushDialog(() => {});
-			const dialog2 = pushDialog(() => {});
-			const dialog3 = pushDialog(() => {});
+			const dialog1 = pushDialog();
+			const dialog2 = pushDialog();
+			const dialog3 = pushDialog();
 
 			// Pop middle dialog first
 			popDialog(dialog2.id);
@@ -109,14 +104,14 @@ describe('Dialog Stack', () => {
 			// Make sure stack is empty first
 
 			// Even with a valid-looking symbol, should return false if not in stack
-			const dialog = pushDialog(() => {});
+			const dialog = pushDialog();
 			popDialog(dialog.id);
 
 			expect(isTopmostDialog(fakeId)).toBe(false);
 		});
 
 		it('returns true for only dialog in stack', () => {
-			const dialog = pushDialog(() => {});
+			const dialog = pushDialog();
 
 			expect(isTopmostDialog(dialog.id)).toBe(true);
 
@@ -124,9 +119,9 @@ describe('Dialog Stack', () => {
 		});
 
 		it('returns true only for topmost dialog', () => {
-			const dialog1 = pushDialog(() => {});
-			const dialog2 = pushDialog(() => {});
-			const dialog3 = pushDialog(() => {});
+			const dialog1 = pushDialog();
+			const dialog2 = pushDialog();
+			const dialog3 = pushDialog();
 
 			expect(isTopmostDialog(dialog1.id)).toBe(false);
 			expect(isTopmostDialog(dialog2.id)).toBe(false);
@@ -139,8 +134,8 @@ describe('Dialog Stack', () => {
 		});
 
 		it('updates when top dialog is popped', () => {
-			const dialog1 = pushDialog(() => {});
-			const dialog2 = pushDialog(() => {});
+			const dialog1 = pushDialog();
+			const dialog2 = pushDialog();
 
 			expect(isTopmostDialog(dialog2.id)).toBe(true);
 
@@ -190,14 +185,14 @@ describe('Dialog Stack', () => {
 
 	describe('getDialogLevel (current index)', () => {
 		it('re-derives distinct levels when a sibling closes and reopens', () => {
-			const a = pushDialog(() => {});
-			const b = pushDialog(() => {});
+			const a = pushDialog();
+			const b = pushDialog();
 			const levelA = a.level;
 			expect(b.level).toBe(levelA + 1);
 
 			// Close the FIRST sibling, then reopen it while the second stays open.
 			popDialog(a.id);
-			const a2 = pushDialog(() => {});
+			const a2 = pushDialog();
 
 			// The still-open sibling slid down into the freed slot...
 			expect(getDialogLevel(b.id)).toBe(levelA);
@@ -220,8 +215,8 @@ describe('Dialog Stack', () => {
 				if (bId) seen.push(getDialogLevel(bId));
 			});
 
-			const a = pushDialog(() => {});
-			const b = pushDialog(() => {});
+			const a = pushDialog();
+			const b = pushDialog();
 			bId = b.id;
 
 			popDialog(a.id); // b must observe its slide from level 1 to level 0
@@ -238,7 +233,7 @@ describe('Dialog Stack', () => {
 	describe('getDialogCount', () => {
 		it('returns 0 for empty stack', () => {
 			// Pop any existing dialogs
-			const dialog = pushDialog(() => {});
+			const dialog = pushDialog();
 			popDialog(dialog.id);
 
 			// Since we can't guarantee empty stack in unit tests due to module state,
@@ -249,10 +244,10 @@ describe('Dialog Stack', () => {
 		it('increases when dialogs are pushed', () => {
 			const initialCount = getDialogCount();
 
-			const dialog1 = pushDialog(() => {});
+			const dialog1 = pushDialog();
 			expect(getDialogCount()).toBe(initialCount + 1);
 
-			const dialog2 = pushDialog(() => {});
+			const dialog2 = pushDialog();
 			expect(getDialogCount()).toBe(initialCount + 2);
 
 			// Cleanup
@@ -261,8 +256,8 @@ describe('Dialog Stack', () => {
 		});
 
 		it('decreases when dialogs are popped', () => {
-			const dialog1 = pushDialog(() => {});
-			const dialog2 = pushDialog(() => {});
+			const dialog1 = pushDialog();
+			const dialog2 = pushDialog();
 			const countWith2 = getDialogCount();
 
 			popDialog(dialog2.id);

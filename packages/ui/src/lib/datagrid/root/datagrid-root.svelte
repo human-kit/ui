@@ -33,6 +33,7 @@
 		type DataGridSelectionKey,
 		type DataGridSortDescriptor
 	} from './context.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	let {
 		selectionMode = 'none',
@@ -40,13 +41,13 @@
 		selectionBehavior = 'toggle',
 		disabledBehavior = 'all',
 		disallowEmptySelection = false,
-		hiddenColumns = $bindable(),
+		hiddenColumns: hiddenColumnsProp = $bindable(),
 		defaultHiddenColumns,
-		selectedKeys = $bindable(),
+		selectedKeys: selectedKeysProp = $bindable(),
 		defaultSelectedKeys,
-		sortDescriptor = $bindable(),
+		sortDescriptor: sortDescriptorProp = $bindable(),
 		defaultSortDescriptor,
-		columnWidths = $bindable(),
+		columnWidths: columnWidthsProp = $bindable(),
 		defaultColumnWidths,
 		ssrMinDataGridWidth,
 		'aria-label': ariaLabel,
@@ -66,6 +67,31 @@
 		element = $bindable(),
 		...restProps
 	}: DataGridRootProps = $props();
+
+	const keptHiddenColumns = keptProp(
+		() => restProps.valueOf(),
+		'hiddenColumns',
+		() => hiddenColumnsProp,
+		(next) => (hiddenColumnsProp = next)
+	);
+	const keptSelectedKeys = keptProp(
+		() => restProps.valueOf(),
+		'selectedKeys',
+		() => selectedKeysProp,
+		(next) => (selectedKeysProp = next)
+	);
+	const keptSortDescriptor = keptProp(
+		() => restProps.valueOf(),
+		'sortDescriptor',
+		() => sortDescriptorProp,
+		(next) => (sortDescriptorProp = next)
+	);
+	const keptColumnWidths = keptProp(
+		() => restProps.valueOf(),
+		'columnWidths',
+		() => columnWidthsProp,
+		(next) => (columnWidthsProp = next)
+	);
 
 	const localeContext = useLocaleContextOptional();
 	const emptyLocaleStore = readable<string | undefined>(undefined);
@@ -95,30 +121,30 @@
 			selectionBehavior: (() => selectionBehavior)(),
 			disabledBehavior: (() => disabledBehavior)(),
 			disallowEmptySelection: (() => disallowEmptySelection)(),
-			initialHiddenColumns: (() => hiddenColumns ?? defaultHiddenColumns)(),
-			initialSelectedKeys: (() => selectedKeys ?? defaultSelectedKeys)(),
-			initialSortDescriptor: (() => sortDescriptor ?? defaultSortDescriptor)(),
-			initialColumnWidths: (() => columnWidths ?? defaultColumnWidths)(),
+			initialHiddenColumns: (() => keptHiddenColumns.value ?? defaultHiddenColumns)(),
+			initialSelectedKeys: (() => keptSelectedKeys.value ?? defaultSelectedKeys)(),
+			initialSortDescriptor: (() => keptSortDescriptor.value ?? defaultSortDescriptor)(),
+			initialColumnWidths: (() => keptColumnWidths.value ?? defaultColumnWidths)(),
 			disabledKeys: (() => disabledKeys)(),
 			onRowAction: (() => onRowAction)(),
 			onHiddenColumnsChange: (columnIds) => {
 				pendingControlledHiddenColumns = [...columnIds];
-				hiddenColumns = [...columnIds];
+				keptHiddenColumns.value = [...columnIds];
 				onHiddenColumnsChange?.([...columnIds]);
 			},
 			onSelectionChange: (keys) => {
 				pendingControlledSelection = new Set(keys);
-				selectedKeys = new Set(keys);
+				keptSelectedKeys.value = new Set(keys);
 				onSelectionChange?.(new Set(keys));
 			},
 			onSortChange: (descriptor) => {
 				pendingControlledSortDescriptor = { descriptor };
-				sortDescriptor = descriptor;
+				keptSortDescriptor.value = descriptor;
 				onSortChange?.(descriptor);
 			},
 			onColumnWidthsChange: (widths) => {
 				pendingControlledColumnWidths = new Map(widths);
-				columnWidths = new Map(widths);
+				keptColumnWidths.value = new Map(widths);
 				// During an active resize drag, skip the external consumer callback
 				// to avoid firing it at ~60 fps. The final widths are reported via
 				// onColumnResizeEnd. The bindable `columnWidths` is always kept in sync.
@@ -309,7 +335,7 @@
 		void ctx.layoutEpoch;
 		if (ctx.hasRelativeVisibleColumnWidths()) return undefined;
 
-		const widths = columnWidths ?? defaultColumnWidths;
+		const widths = keptColumnWidths.value ?? defaultColumnWidths;
 		if (!widths) return undefined;
 
 		let total = 0;
@@ -446,8 +472,8 @@
 	});
 
 	$effect(() => {
-		if (hiddenColumns !== undefined) {
-			const nextHiddenColumns = parseHiddenColumns(hiddenColumns);
+		if (keptHiddenColumns.value !== undefined) {
+			const nextHiddenColumns = parseHiddenColumns(keptHiddenColumns.value);
 			if (
 				pendingControlledHiddenColumns &&
 				hasSameHiddenColumns(pendingControlledHiddenColumns, nextHiddenColumns)
@@ -484,8 +510,8 @@
 	});
 
 	$effect(() => {
-		if (selectedKeys !== undefined) {
-			const nextSelection = parseSelection(selectedKeys);
+		if (keptSelectedKeys.value !== undefined) {
+			const nextSelection = parseSelection(keptSelectedKeys.value);
 			if (
 				pendingControlledSelection &&
 				hasSameSelection(pendingControlledSelection, nextSelection)
@@ -501,24 +527,24 @@
 	$effect(() => {
 		// Uncontrolled, `defaultSortDescriptor` seeded the context: only a switch away from a
 		// controlled value clears it. Clearing on every run dropped the default sort on mount.
-		if (sortDescriptor !== undefined) hasControlledSortDescriptor = true;
+		if (keptSortDescriptor.value !== undefined) hasControlledSortDescriptor = true;
 		else if (!hasControlledSortDescriptor) return;
 
 		if (
 			pendingControlledSortDescriptor &&
-			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, sortDescriptor)
+			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, keptSortDescriptor.value)
 		) {
 			pendingControlledSortDescriptor = null;
 			return;
 		}
 		pendingControlledSortDescriptor = null;
-		ctx.setSortDescriptor(sortDescriptor);
+		ctx.setSortDescriptor(keptSortDescriptor.value);
 	});
 
 	$effect(() => {
-		if (columnWidths !== undefined) {
+		if (keptColumnWidths.value !== undefined) {
 			hasControlledColumnWidths = true;
-			const nextWidths = new Map(columnWidths);
+			const nextWidths = new Map(keptColumnWidths.value);
 			if (
 				pendingControlledColumnWidths &&
 				hasSameColumnWidths(pendingControlledColumnWidths, nextWidths)

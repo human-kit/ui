@@ -19,6 +19,7 @@
 		type TimePickerSegmentType,
 		type TimePickerTimeValue
 	} from './time-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type TimePickerRootProps = {
 		id?: string;
@@ -50,7 +51,7 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -64,15 +65,29 @@
 		disabled = false,
 		readonly = false,
 		required = false,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
 		onOpenChange,
 		children,
 		class: className = '',
 		element = $bindable(),
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: TimePickerRootProps = $props();
+
+	const keptValue = keptProp(
+		() => rest.valueOf(),
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => rest.valueOf(),
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 
@@ -101,13 +116,13 @@
 	let wheel: WheelSelection | null = null;
 
 	const timeSelection = createTimeSelectionState({
-		value: () => value,
+		value: () => keptValue.value,
 		defaultValue: () => defaultValue,
 		writeValue: (next) => {
 			// Fully controlled: report only (via `onChange` below) and let the parent flow
 			// the value back down through the `value` prop.
 			if (controlledValue) return;
-			value = next;
+			keptValue.value = next;
 		},
 		onChange: (next) => onChange?.(next),
 		minValue: () => minValue,
@@ -129,8 +144,8 @@
 	});
 
 	$effect(() => {
-		if (open !== undefined && open !== openInternal) {
-			openInternal = open;
+		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
+			openInternal = keptOpen.value;
 		}
 	});
 
@@ -180,7 +195,7 @@
 		if (controlledOpen) return;
 
 		openInternal = nextOpen;
-		open = nextOpen;
+		keptOpen.value = nextOpen;
 	}
 
 	function setFocusVisible(visible: boolean) {

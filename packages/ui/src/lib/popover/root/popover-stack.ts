@@ -5,7 +5,12 @@
  * also closes its ancestors, across component kinds.
  */
 
-import { pushLayer, removeLayer, isTopmostLayer } from '../../primitives/layer-stack.js';
+import {
+	pushLayer,
+	removeLayer,
+	isTopmostLayer,
+	takesEscape
+} from '../../primitives/layer-stack.js';
 
 export function pushPopoverLayer(): symbol {
 	return pushLayer('popover');
@@ -17,4 +22,9 @@ export function removePopoverLayer(id: symbol): void {
 
 export function isTopmostPopover(id: symbol): boolean {
 	return isTopmostLayer(id);
+}
+
+/** Whether the next `Escape` is for this popover (see `takesEscape`). */
+export function isEscapeForPopover(id: symbol): boolean {
+	return takesEscape(id);
 }

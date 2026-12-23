@@ -8,6 +8,7 @@ import {
 	pushLayer,
 	removeLayer,
 	isTopmostLayer,
+	takesEscape,
 	getLayerCount,
 	getLayerKindIndex,
 	subscribeLayerStack
@@ -32,8 +33,8 @@ export {
  * siblings open/close, since a level frozen at push time can end up duplicated once
  * an earlier sibling closes and reopens.
  */
-export function pushDialog(_close?: () => void): { id: symbol; level: number } {
-	const id = pushLayer('dialog');
+export function pushDialog(isOpen?: () => boolean): { id: symbol; level: number } {
+	const id = pushLayer('dialog', isOpen);
 	return { id, level: getDialogLevel(id) };
 }
 
@@ -63,12 +64,17 @@ export function popDialog(id: symbol): void {
 }
 
 /**
- * Check if this dialog is the topmost dismissable layer (should handle events).
+ * Check if this dialog is the topmost dismissable layer (should handle an outside press).
  * A popover or menu opened inside the dialog sits above it in the unified stack,
  * so Escape/outside-press dismiss that layer first, not the dialog.
  */
 export function isTopmostDialog(id: symbol): boolean {
 	return isTopmostLayer(id);
+}
+
+/** Whether the next `Escape` is for this dialog (see `takesEscape`). */
+export function isEscapeForDialog(id: symbol): boolean {
+	return takesEscape(id);
 }
 
 /**

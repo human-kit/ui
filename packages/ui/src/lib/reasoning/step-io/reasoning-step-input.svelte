@@ -1,6 +1,7 @@
 <script lang="ts">
 	import StepBlock from './step-block.svelte';
 	import type { ReasoningStepInputProps } from '../types.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Reasoning.StepInput — the input of a tool call, as a block that is closed at the start.
@@ -10,10 +11,17 @@
 	 * the clipboard.
 	 */
 	let {
-		open = $bindable(),
+		open: openProp = $bindable(),
 		element = $bindable(),
 		...restProps
 	}: ReasoningStepInputProps = $props();
+
+	const keptOpen = keptProp(
+		() => restProps.valueOf(),
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 </script>
 
-<StepBlock {...restProps} bind:open bind:element block="input" />
+<StepBlock {...restProps} bind:open={keptOpen.value} bind:element block="input" />

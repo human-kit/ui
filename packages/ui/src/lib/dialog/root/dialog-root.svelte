@@ -10,6 +10,7 @@
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
 	import type { DialogCloseReason } from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Dialog.Root - State management wrapper for Dialog components.
@@ -43,8 +44,16 @@
 		controlledOpen = false,
 		onOpenChange,
 		triggerRef = $bindable(),
-		children
+		children,
+		...rest
 	}: DialogRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => rest.valueOf(),
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
 	let ownTrigger = $state.raw<HTMLElement | null>(null);
@@ -70,7 +79,9 @@
 	// Controlled-ness is NOT inferred from `open` being defined: `bind:open={value}` and
 	// `open={value}` are indistinguishable at runtime, so inferring it silently broke
 	// every `bind:open` seeded with `false`. It is opt-in via `controlledOpen` instead.
-	const isOpen = $derived(controlledOpen ? Boolean(openProp) : (openProp ?? isOpenInternal));
+	const isOpen = $derived(
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
+	);
 
 	function setOpen(value: boolean) {
 		onOpenChange?.(value);
@@ -82,7 +93,7 @@
 
 		isOpenInternal = value;
 		// Sync bindable prop
-		openProp = value;
+		keptOpen.value = value;
 	}
 
 	function toggle() {

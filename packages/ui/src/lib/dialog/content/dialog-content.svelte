@@ -29,6 +29,7 @@
 		pushDialog,
 		popDialog,
 		isTopmostDialog,
+		isEscapeForDialog,
 		getContentZIndex,
 		getDialogLevel,
 		subscribeDialogStack
@@ -105,9 +106,9 @@
 		// this Escape — a single keypress must dismiss at most one thing.
 		if (event.defaultPrevented) return;
 		if (event.key === 'Escape' && isOpen && shouldCloseOnEscape) {
-			// Only handle if this is the topmost dismissable layer (a popover or menu
-			// opened inside the dialog sits above it in the unified layer stack).
-			if (isTopmost()) {
+			// Only handle if no open layer is above it (a popover or menu opened inside the
+			// dialog sits above it in the unified layer stack).
+			if (dialogId !== null && isEscapeForDialog(dialogId)) {
 				event.preventDefault();
 				dialogCtx.close('escape-key', event);
 			}
@@ -119,7 +120,7 @@
 	onMount(() => {
 		if (!browser) return;
 		// Register this dialog in the stack
-		const { id, level } = pushDialog(() => dialogCtx.close('imperative-action'));
+		const { id, level } = pushDialog(() => isOpen);
 		dialogId = id;
 		dialogLevel = level;
 		// Share level with overlay via context

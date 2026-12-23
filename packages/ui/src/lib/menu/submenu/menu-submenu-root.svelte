@@ -3,6 +3,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { setMenuContext, useMenuContext, type MenuOpenChangeDetails } from '../root/context.js';
 	import { createMenuState } from '../root/menu-state.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Menu.SubmenuRoot - Provides a nested menu context for a submenu.
@@ -30,15 +31,23 @@
 	};
 
 	let {
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		onOpenChange,
 		loop,
 		typeahead,
 		closeOnSelect,
 		triggerRef = $bindable(),
-		children
+		children,
+		...rest
 	}: MenuSubmenuRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => rest.valueOf(),
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
 	let ownTrigger = $state.raw<HTMLElement | null>(null);
@@ -47,8 +56,8 @@
 	const parent = useMenuContext('Menu.SubmenuRoot');
 
 	const { ctx, destroy } = createMenuState({
-		getOpen: () => open,
-		setOpen: (value) => (open = value),
+		getOpen: () => keptOpen.value,
+		setOpen: (value) => (keptOpen.value = value),
 		defaultOpen: untrack(() => defaultOpen),
 		getOnOpenChange: () => onOpenChange,
 		getLoop: () => loop ?? parent.loop,

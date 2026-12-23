@@ -24,7 +24,7 @@
  */
 export type LayerKind = 'dialog' | 'popover' | 'menu';
 
-type LayerEntry = { id: symbol; kind: LayerKind };
+type LayerEntry = { id: symbol; kind: LayerKind; isOpen?: () => boolean };
 
 const layerStack: LayerEntry[] = [];
 
@@ -49,10 +49,13 @@ export function subscribeLayerStack(listener: () => void): () => void {
 	};
 }
 
-/** Register a layer when it opens. Returns its identity for later checks. */
-export function pushLayer(kind: LayerKind): symbol {
+/**
+ * Register a layer when it opens. Returns its identity for later checks. A layer that stays
+ * registered during its exit, for its place in the z-index scale, gives `isOpen`.
+ */
+export function pushLayer(kind: LayerKind, isOpen?: () => boolean): symbol {
 	const id = Symbol(`${kind}-layer`);
-	layerStack.push({ id, kind });
+	layerStack.push({ id, kind, isOpen });
 	notifyStackChanged();
 	return id;
 }
@@ -86,6 +89,15 @@ export function getLayerKindIndex(id: symbol): number {
 export function isTopmostLayer(id: symbol): boolean {
 	if (layerStack.length === 0) return false;
 	return layerStack[layerStack.length - 1].id === id;
+}
+
+/**
+ * Whether the next `Escape` is for this layer. A layer above it that plays its exit is closed for
+ * the user, thus it does not hold the key. It does hold an outside press (`isTopmostLayer`): the
+ * press lands on its overlay, and the second click of a double click must not close a second layer.
+ */
+export function takesEscape(id: symbol): boolean {
+	return layerStack.findLast((entry) => entry.isOpen?.() ?? true)?.id === id;
 }
 
 /** Number of open layers, optionally filtered by kind. */

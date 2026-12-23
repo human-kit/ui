@@ -5,6 +5,7 @@
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import type { BreadcrumbsRootProps } from '../types.js';
 	import { setBreadcrumbsContext, type BreadcrumbsContext } from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Breadcrumbs.Root — the trail of pages above the one the user is on.
@@ -22,11 +23,18 @@
 		class: className = '',
 		'aria-label': ariaLabelProp,
 		maxItems,
-		expanded = $bindable(false),
+		expanded: expandedProp = $bindable(false),
 		onExpandedChange,
 		element = $bindable(),
 		...restProps
 	}: BreadcrumbsRootProps = $props();
+
+	const keptExpanded = keptProp(
+		() => restProps.valueOf(),
+		'expanded',
+		() => expandedProp,
+		(next) => (expandedProp = next)
+	);
 
 	const localeContext = useLocaleContextOptional();
 	const emptyLocaleStore = readable<string | undefined>(undefined);
@@ -38,14 +46,14 @@
 
 	// Fewer than two in view would hide the current page, or the root of the site.
 	const limit = $derived(maxItems === undefined ? Infinity : Math.max(2, Math.floor(maxItems)));
-	const collapsed = $derived(!expanded && ids.length > limit);
+	const collapsed = $derived(!keptExpanded.value && ids.length > limit);
 	// The folded middle: after the first item, before the last `limit - 1`.
 	const hiddenEnd = $derived(collapsed ? ids.length - (limit - 1) : 0);
 	const hiddenCount = $derived(collapsed ? hiddenEnd - 1 : 0);
 
 	async function expand() {
-		if (expanded) return;
-		expanded = true;
+		if (keptExpanded.value) return;
+		keptExpanded.value = true;
 		onExpandedChange?.(true);
 		// The button that had the focus is gone: the first page that came into view takes it.
 		await tick();

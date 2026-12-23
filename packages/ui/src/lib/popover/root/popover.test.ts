@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import PopoverTest from './popover-test.svelte';
 import PopoverBindTest from './popover-bind-test.svelte';
 import PopoverTwoPopoversTest from './popover-two-popovers-test.svelte';
@@ -71,7 +71,9 @@ describe('Popover', () => {
 				await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
 				// The pressed element keeps its native focus, and the trigger shows no focus
 				// state it does not have.
-				await expect.poll(() => document.activeElement).toBe(outside);
+				// Safari gives the focus to no button on a press: it stays on the page there.
+				const holder = server.browser === 'webkit' ? document.body : outside;
+				await expect.poll(() => document.activeElement).toBe(holder);
 				expect(trigger.element()?.getAttribute('data-focused')).toBeNull();
 				expect(trigger.element()?.getAttribute('data-focus-visible')).toBeNull();
 			} finally {

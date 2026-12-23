@@ -10,7 +10,7 @@ import { focusWithModality, getInteractionModality } from './input-modality.js';
 // the place of its first control, which can be at the end of a long text.
 const FOCUS_WITHOUT_SCROLL: FocusOptions = { preventScroll: true };
 
-const FOCUSABLE_SELECTOR = [
+export const FOCUSABLE_SELECTOR = [
 	'a[href]',
 	'area[href]',
 	'button',
