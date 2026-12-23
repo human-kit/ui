@@ -200,7 +200,7 @@ importers:
   packages/ui:
     dependencies:
       svelte:
-        specifier: ^5.0.0
+        specifier: ^5.31.0
         version: 5.57.3(@typescript-eslint/types@8.62.1)
     devDependencies:
       '@floating-ui/dom':

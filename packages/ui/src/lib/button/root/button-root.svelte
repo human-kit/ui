@@ -135,7 +135,8 @@
 			(flags & HOVERED && !pending && !disabled ? VIEW_HOVERED : 0) |
 			(pressed ? VIEW_PRESSED : 0) |
 			(flags & FOCUSED ? VIEW_FOCUSED : 0) |
-			(flags & FOCUS_VISIBLE && !disabled ? VIEW_FOCUS_VISIBLE : 0)
+			// A disabled button that keeps its place in the tab order must show where the keyboard is.
+			(flags & FOCUS_VISIBLE && (!disabled || props.focusableWhenDisabled) ? VIEW_FOCUS_VISIBLE : 0)
 		);
 	}
 

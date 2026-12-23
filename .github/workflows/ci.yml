@@ -346,6 +346,11 @@ jobs:
         run: |
           node --input-type=module -e "await import('./dist/primitives/index.js'); await import('./dist/utils/index.js');"
 
+      # An application compiles the package with its own Svelte: the lowest one of the peer range
+      # must do it too.
+      - name: Compile the built package with the lowest Svelte of the range
+        run: pnpm run svelte-range:check
+
   size:
     name: Chart size
     runs-on: ubuntu-latest
