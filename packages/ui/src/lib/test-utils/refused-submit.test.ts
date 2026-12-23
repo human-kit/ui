@@ -6,7 +6,7 @@ import RefusedSubmitTest from './refused-submit-test.svelte';
 // A form that refuses a submit shows a message at the first invalid control. Firefox keeps it on
 // the page until that control loses the focus or gets an `input` event. A control that gives the
 // focus to another element left the message there, over the button that the user presses next, and
-// the message took the press.
+// the message took the press. `required-picker.test.ts` has the pickers.
 
 const count = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.textContent;
 const submit = () => document.querySelector<HTMLElement>('button[type="submit"]')!;
@@ -120,15 +120,11 @@ describe('one press submits after a refused submit and a correction', () => {
 		expect(document.activeElement).toBe(part('input'));
 	});
 
-	// The native input of a picker is read-only, and a browser never refuses a form for such an
-	// input. The `required` of a checkbox group is only for the styles, as its README tells.
-	it.each(['date', 'date-range', 'time', 'checkbox-group'] as const)(
-		'%s never refuses a form',
-		async (kind) => {
-			render(RefusedSubmitTest, { kind });
-			await userEvent.click(submit());
-			await expect.poll(() => count('submitted')).toBe('1');
-			expect(count('refused')).toBe('0');
-		}
-	);
+	// The `required` of a checkbox group is only for the styles, as its README tells.
+	it('a checkbox group never refuses a form', async () => {
+		render(RefusedSubmitTest, { kind: 'checkbox-group' });
+		await userEvent.click(submit());
+		await expect.poll(() => count('submitted')).toBe('1');
+		expect(count('refused')).toBe('0');
+	});
 });
