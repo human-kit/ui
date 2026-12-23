@@ -29,9 +29,9 @@
 		'focus-visible:outline-neutral-900 dark:focus-visible:outline-white ';
 	const entryClass =
 		focusClass +
-		'flex h-9 items-center px-3 text-sm text-neutral-700 hover:bg-neutral-100 ' +
-		'data-[state=open]:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
-		'dark:data-[state=open]:bg-neutral-800';
+		'flex h-9 items-center px-3 text-sm text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200 data-pressed:bg-neutral-200 ' +
+		'data-[state=open]:not-data-pressed:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
+		'dark:active:bg-neutral-700 dark:data-pressed:bg-neutral-700 dark:data-[state=open]:not-data-pressed:bg-neutral-800';
 </script>
 
 <NavigationMenu.Root aria-label="Demo with two levels">

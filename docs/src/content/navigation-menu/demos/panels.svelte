@@ -26,11 +26,11 @@
 	const entryClass =
 		focusClass +
 		'inline-flex h-10 items-center px-3 text-sm font-medium text-neutral-600 ' +
-		'hover:text-neutral-900 data-active:text-neutral-900 data-[state=open]:text-neutral-900 ' +
+		'hover:text-neutral-900 active:bg-neutral-100 data-pressed:bg-neutral-100 dark:active:bg-neutral-800 dark:data-pressed:bg-neutral-800 data-active:text-neutral-900 data-[state=open]:text-neutral-900 ' +
 		'dark:text-neutral-300 dark:hover:text-white dark:data-active:text-white dark:data-[state=open]:text-white';
 	const linkClass =
 		focusClass +
-		'block px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800';
+		'block px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:active:bg-neutral-700';
 </script>
 
 <NavigationMenu.Root
@@ -59,6 +59,6 @@
 		{/each}
 	</NavigationMenu.List>
 	<NavigationMenu.Indicator
-		class="-bottom-px left-(--active-trigger-left) h-0.5 w-(--active-trigger-width) bg-neutral-900 transition-[left,width] duration-200 motion-reduce:transition-none dark:bg-white"
+		class="-bottom-px left-(--active-trigger-left) h-0.5 w-(--active-trigger-width) bg-neutral-900 transition-[left,width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-white"
 	/>
 </NavigationMenu.Root>

@@ -25,9 +25,9 @@
 		'focus-visible:outline-neutral-900 dark:focus-visible:outline-white ';
 	const entryClass =
 		focusClass +
-		'flex h-9 w-full items-center justify-between px-3 text-sm text-neutral-700 hover:bg-neutral-100 ' +
-		'data-[state=open]:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
-		'dark:data-[state=open]:bg-neutral-800';
+		'flex h-9 w-full items-center justify-between px-3 text-sm text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200 data-pressed:bg-neutral-200 ' +
+		'data-[state=open]:not-data-pressed:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
+		'dark:active:bg-neutral-700 dark:data-pressed:bg-neutral-700 dark:data-[state=open]:not-data-pressed:bg-neutral-800';
 </script>
 
 <!-- On a phone the menu is at the start, so the panel at its side has room in the box. -->
@@ -55,8 +55,11 @@
 				<NavigationMenu.Link href="/docs/about" class={entryClass}>About</NavigationMenu.Link>
 			</NavigationMenu.Item>
 		</NavigationMenu.List>
+		<!-- At the start of the list: the first link is on the line of the first trigger. -->
 		<NavigationMenu.Viewport
-			class="z-10 border border-neutral-200 bg-white shadow-md transition-[top,height] duration-200 motion-reduce:transition-none dark:border-neutral-800 dark:bg-neutral-900"
+			anchor="list"
+			offset={4}
+			class="z-10 border border-neutral-200 bg-white shadow-md transition-[top,height] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:border-neutral-800 dark:bg-neutral-900"
 		/>
 	</NavigationMenu.Root>
 </div>

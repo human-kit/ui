@@ -80,7 +80,7 @@ Without a viewport, each panel goes under its own trigger. The `NavigationMenu.I
 
 ## Vertical menu
 
-Set `orientation="vertical"` for a menu at the side of the page. The panels open at the side, and the arrow keys change.
+Set `orientation="vertical"` for a menu at the side of the page. The panels open at the side, and the arrow keys change. With `anchor="list"` on the viewport, all the panels start at the top of the list.
 
 <Demo source={verticalSource}><Vertical /></Demo>
 
