@@ -106,7 +106,7 @@
 		const button = (this as Element & { [STATE]?: ButtonState })[STATE];
 		if (!button) return;
 		const props = button.props;
-		button.update(event, !!props.pending || !!props.disabled, handleButtonEvent);
+		button.update(event, !!props.pending || !!props.disabled);
 		forwardButtonEvent(props, event);
 	}
 

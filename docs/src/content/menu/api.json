@@ -94,6 +94,10 @@
 				{
 					"name": "data-menu-trigger",
 					"description": "Identifies the trigger button."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -947,6 +951,10 @@
 				{
 					"name": "data-navigation-item",
 					"description": "Marks the element as a keyboard-navigable item of the parent menu."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				},
 				{
 					"name": "data-submenu-trigger",
