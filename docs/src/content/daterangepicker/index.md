@@ -68,6 +68,7 @@ The `minValue` and `maxValue` props set the limits for the calendar and for the 
 - Always make one input with `part="start"` and one input with `part="end"`. Give the same `part` value to their segments.
 - Use `open`, `defaultOpen`, and `onOpenChange` to control the popover. Use `closeOnSelect` to keep the popover open after the range is complete.
 - The `isDateUnavailable` prop makes specified days unavailable in the inputs and in the calendar.
+- Give the field a fixed width. The segments change their text while the user types, for example `mm` becomes `12`. A field that fits its text then changes its width and moves. A font with tabular numbers (`tabular-nums`) keeps the digits at the same width.
 - `DateRangePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom-start`), `offset`, and `shouldFlip`. The popover hangs from the start edge of the `DateRangePicker.Input` that has `part="start"`. If there is no input, it hangs from the trigger. Use `anchorRef` to choose another element.
 - Set `visibleMonths` on `DateRangePicker.Calendar` to show more than one month. More than one month makes the range selection easier.
 - Put the picker in a `LocaleProvider` to localize the sequence of the segments, the placeholders, and the names in the calendar. The placeholders of an empty segment have the letters of the language, for example `dd/mm/aaaa` for `es-CO`. A language that has no letters in the package shows `dd`, `mm`, and `yyyy`.
