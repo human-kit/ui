@@ -35,9 +35,13 @@
 	const button =
 		'inline-flex h-8 items-center justify-center px-2 pointer-coarse:h-10 pointer-coarse:min-w-10 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-600 dark:text-neutral-200 dark:hover:bg-neutral-800';
 	const line = 'border-neutral-200 dark:border-neutral-800';
-	// Equal columns are too narrow for a title on a phone: each event goes partly over the one before it.
+	// Equal columns are too narrow for a title when the week has little room: each event then goes
+	// partly over the one before it. The scheduler measures its own width (`@container`).
 	const overlap =
-		'max-sm:z-(--scheduler-event-column) max-sm:ring-1 max-sm:ring-white max-sm:[--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] max-sm:[--scheduler-event-width:auto] max-sm:active:z-20 dark:max-sm:ring-neutral-950';
+		'@max-5xl:data-[view=week]:z-(--scheduler-event-column) @max-5xl:data-[view=week]:ring-1 @max-5xl:data-[view=week]:ring-white @max-5xl:data-[view=week]:[--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] @max-5xl:data-[view=week]:[--scheduler-event-width:auto] @max-5xl:data-[view=week]:active:z-20 dark:@max-5xl:data-[view=week]:ring-neutral-950';
+	// The time of the clock, for a card that has no room for two.
+	const clock = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'UTC' });
+	const startOf = (value: string) => clock.format(new Date(value));
 </script>
 
 <!-- One language for the dates and the buttons of the demo, not the language of the browser. -->
@@ -70,15 +74,16 @@
 			agendaDay: `flex flex-col gap-1 border-b p-2 ${line}`,
 			agendaHeader: 'text-xs text-neutral-500'
 		}}
-		class="w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
+		class="@container w-full border bg-white text-sm text-neutral-900 data-dragging:cursor-grabbing data-dragging:**:cursor-grabbing dark:bg-neutral-950 dark:text-neutral-100 {line}"
 	>
-		<div class="flex flex-wrap items-center gap-1 border-b p-2 [&_h2]:m-0 {line}">
+		<div class="flex flex-wrap items-center gap-x-1 gap-y-2 border-b p-2 [&_h2]:m-0 ${line}">
 			<Scheduler.TriggerPrevious class={button}
 				><ChevronLeft class="size-4" /></Scheduler.TriggerPrevious
 			>
 			<Scheduler.TriggerNext class={button}><ChevronRight class="size-4" /></Scheduler.TriggerNext>
+			<Scheduler.TriggerToday class="{button} border {line}">Today</Scheduler.TriggerToday>
 			<Scheduler.Heading class="px-2 text-sm font-medium" />
-			<div class="ms-auto flex">
+			<div class="grid w-full grid-cols-4 sm:ms-auto sm:flex sm:w-auto">
 				{#each views as name (name)}
 					<button
 						type="button"
@@ -103,13 +108,64 @@
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="{overlap} group overflow-hidden border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:cursor-grabbing data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 			>
-				<div class="truncate font-medium">{item.event.title}</div>
+				<div
+					class={item.bar || item.view === 'month' ? 'truncate font-medium' : 'title font-medium'}
+				>
+					{item.event.title}
+				</div>
 				{#if !item.bar && item.view !== 'month'}
-					<div class="truncate opacity-75">{item.timeText}</div>
+					<!-- A card of the time grid tells its size: the time takes what room there is. -->
+					<div class="range truncate opacity-75">{item.timeText}</div>
+					<div class="start truncate opacity-75">{startOf(item.event.start)}</div>
+				{/if}
+				{#if item.preview}
+					<!-- The new time stays whole, also over a card that is too small for it. -->
+					<div
+						class="absolute start-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded bg-neutral-900 px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap text-white shadow-md dark:bg-white dark:text-neutral-900"
+					>
+						{item.timeText}
+					</div>
 				{/if}
 			</Scheduler.Event>
 		{/snippet}
 	</Scheduler.Root>
 </LocaleProvider>
+
+<style>
+	.title {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+	.start {
+		display: none;
+	}
+	/* Not much width: the start time only. */
+	@container scheduler-event (width < 6.5rem) {
+		.range {
+			display: none;
+		}
+		.start {
+			display: block;
+		}
+	}
+	/* Not much height: one line for the title, then the time. */
+	@container scheduler-event (height < 3.5rem) {
+		.title {
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+		}
+	}
+	/* A short event: the title only. */
+	@container scheduler-event (height < 2.25rem) {
+		.range,
+		.start {
+			display: none !important;
+		}
+	}
+</style>

@@ -221,12 +221,17 @@ export function moveEntry<T>(
 	return timedEntry(event, resourceId, from, from + length, timeZone);
 }
 
-/** The entry after its start or its end goes to a place. It keeps one step of length. */
+/**
+ * The entry after its start or its end goes to a place. It keeps one step of length. With `grab`, the
+ * place where the pointer took the edge, the edge moves by the distance of the pointer: a finger holds
+ * the handle some pixels inside the edge, and the edge must not jump to the finger.
+ */
 export function resizeEntry<T>(
 	entry: Entry<T>,
 	edge: 'start' | 'end',
 	aim: Aim,
-	options: PlaceOptions
+	options: PlaceOptions,
+	grab?: Aim
 ): Entry<T> {
 	const { timeZone, snap, dayStart, dayEnd } = options;
 	const { event, resourceId, startDay, endDay } = entry;
@@ -235,12 +240,18 @@ export function resizeEntry<T>(
 			? allDayEntry(event, resourceId, Math.min(aim.day, endDay), endDay)
 			: allDayEntry(event, resourceId, startDay, Math.max(aim.day, startDay));
 	}
+	const own =
+		edge === 'start'
+			? { day: startDay, minutes: entry.startMinutes }
+			: { day: endDay, minutes: entry.endMinutes };
+	const target =
+		grab && !entry.bar
+			? { day: own.day + aim.day - grab.day, minutes: own.minutes + aim.minutes - grab.minutes }
+			: aim;
 	const minutes = entry.bar
-		? edge === 'start'
-			? entry.startMinutes
-			: entry.endMinutes
-		: clamp(Math.round(aim.minutes / snap) * snap, dayStart, dayEnd);
-	const instant = toInstant(aim.day, minutes, timeZone);
+		? own.minutes
+		: clamp(Math.round(target.minutes / snap) * snap, dayStart, dayEnd);
+	const instant = toInstant(target.day, minutes, timeZone);
 	const step = snap * MINUTE_MS;
 	return edge === 'start'
 		? timedEntry(event, resourceId, Math.min(instant, entry.to - step), entry.to, timeZone)

@@ -259,6 +259,31 @@ describe('resizeEntry', () => {
 		expect(late.startMinutes).toBe(585);
 	});
 
+	it('moves an edge by the distance of the pointer, from the place where it took the edge', () => {
+		// A finger holds the handle 10 minutes (more than half a step) inside the edge.
+		const grab = aim('2026-03-09', 590);
+		const still = resizeEntry(entry, 'end', aim('2026-03-09', 590), options(), grab);
+		expect(still.endMinutes).toBe(600);
+		const one = resizeEntry(entry, 'end', aim('2026-03-09', 590 + 30), options(), grab);
+		expect(one.endMinutes).toBe(630);
+		const back = resizeEntry(
+			entry,
+			'start',
+			aim('2026-03-09', 548 - 30),
+			options(),
+			aim('2026-03-09', 548)
+		);
+		expect(back.startMinutes).toBe(510);
+		const nothing = resizeEntry(
+			entry,
+			'start',
+			aim('2026-03-09', 543),
+			options(),
+			aim('2026-03-09', 548)
+		);
+		expect(nothing.startMinutes).toBe(540);
+	});
+
 	it('moves the last day of an event of full days', () => {
 		const days = one('2026-03-09', '2026-03-10');
 		const next = resizeEntry(days, 'end', aim('2026-03-12', 0, 'allday'), options());

@@ -32,13 +32,16 @@
 	// swipe on them scrolls. A mouse and a pen do not wait.
 	const active = $derived(resizable && scheduler.handlesId === id);
 	// A handle is no more than a quarter of the event (a third when active): the body stays free to
-	// move it, also for a short event.
+	// move it, also for a short event. An active handle goes this far outside of the event, thus a short
+	// event keeps a handle that a finger can hit.
+	const OUT = '0.5rem';
+	const outside = $derived(active ? `-${OUT}` : '0');
 	const handle = $derived(
 		`position:absolute;${active || scheduler.pointer === 'pen' ? 'touch-action:none;' : ''}` +
 			`cursor:${item.bar ? 'ew' : 'ns'}-resize;` +
 			(item.bar
-				? `inset-block:0;width:${active ? 'min(1.5rem,33.34%)' : 'min(var(--scheduler-resize-size,0.5rem),25%)'};`
-				: `inset-inline:0;height:${active ? 'min(1.5rem,33.34%)' : 'min(var(--scheduler-resize-size,0.375rem),25%)'};`)
+				? `inset-block:0;width:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--scheduler-resize-size,0.5rem),25%)'};`
+				: `inset-inline:0;height:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--scheduler-resize-size,0.375rem),25%)'};`)
 	); // The handles of the event that a finger holds must be over the events near it, also when your CSS
 	// puts them over one another. The month view has no stacking context of its own: it keeps its order.
 	// A long press must not select the text of an event, or open the menu of the system. The mouse
@@ -85,14 +88,14 @@
 			<span
 				class={classes.resizeHandle}
 				data-scheduler-resize="start"
-				style="{handle}{item.bar ? 'inset-inline-start:0;' : 'top:0;'}"
+				style="{handle}{item.bar ? `inset-inline-start:${outside};` : `top:${outside};`}"
 			></span>
 		{/if}
 		{#if !item.continuesAfter}
 			<span
 				class={classes.resizeHandle}
 				data-scheduler-resize="end"
-				style="{handle}{item.bar ? 'inset-inline-end:0;' : 'bottom:0;'}"
+				style="{handle}{item.bar ? `inset-inline-end:${outside};` : `bottom:${outside};`}"
 			></span>
 		{/if}
 	{/if}
