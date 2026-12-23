@@ -103,12 +103,12 @@ Remove the motion where the user does not expect it:
 
 ## Recommended times
 
-These values are a start point. The demos of this site use them.
+These values are a start point. The demos of this site use them for the parts that open and close.
 
 | Part                         | Enter  | Exit                              | Motion                                        |
 | ---------------------------- | ------ | --------------------------------- | --------------------------------------------- |
 | Press                        | 0 ms   | 100 ms                            | Color                                         |
-| Hover                        | 100 ms | 100 ms                            | Color                                         |
+| Hover                        | 150 ms | 150 ms                            | Color                                         |
 | Tooltip                      | 125 ms | 80 ms                             | Opacity. 0 ms under `data-instant`.           |
 | Popover, select, preview     | 150 ms | 100 ms                            | Opacity, and scale 0.97 from the trigger      |
 | Menu, menu bar               | 0 ms   | 100 ms                            | Opacity                                       |
