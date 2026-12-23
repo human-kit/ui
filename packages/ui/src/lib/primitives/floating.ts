@@ -192,8 +192,9 @@ function normalizeExtendedPlacement(placement: ExtendedPlacement): Placement {
 /**
  * Calculates the transform origin based on the final placement.
  * Used for animations that should originate from the anchor point.
+ * In a right-to-left panel, `start` is the right edge of a `top` or `bottom` placement.
  */
-function getTransformOrigin(placement: Placement): string {
+function getTransformOrigin(placement: Placement, rtl: boolean): string {
 	const [side, align] = placement.split('-') as [string, string | undefined];
 
 	const sideMap: Record<string, string> = {
@@ -204,8 +205,8 @@ function getTransformOrigin(placement: Placement): string {
 	};
 
 	const alignMap: Record<string, string> = {
-		start: 'left',
-		end: 'right'
+		start: rtl ? 'right' : 'left',
+		end: rtl ? 'left' : 'right'
 	};
 
 	const vertical = side === 'top' || side === 'bottom';
@@ -336,7 +337,7 @@ export function floating(
 			// which clip the panel leave.
 			size({
 				padding,
-				apply({ rects, availableWidth, availableHeight, placement }) {
+				apply({ rects, availableWidth, availableHeight, placement, rtl }) {
 					limit = NaN;
 					const clampedAvailableWidth = Math.max(0, availableWidth);
 					const clampedAvailableHeight = Math.max(0, availableHeight);
@@ -345,7 +346,7 @@ export function floating(
 					style.setProperty('--trigger-height', `${rects.reference.height}px`);
 					style.setProperty('--available-width', `${clampedAvailableWidth}px`);
 					style.setProperty('--available-height', `${clampedAvailableHeight}px`);
-					style.setProperty('--transform-origin', getTransformOrigin(placement));
+					style.setProperty('--transform-origin', getTransformOrigin(placement, rtl));
 					limitSize('maxWidth', ownLimits[0], clampedAvailableWidth);
 					limitSize('maxHeight', ownLimits[1], clampedAvailableHeight);
 					// A panel that does not fit in the room it has must scroll. Without it, the content

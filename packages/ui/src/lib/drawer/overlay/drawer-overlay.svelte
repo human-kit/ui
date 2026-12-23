@@ -4,6 +4,7 @@
 	import { getDrawerPresenceContext } from '../root/presence-context.js';
 	import { createStartingStyle } from '../root/starting-style.svelte.js';
 	import { getOverlayZIndex } from '../../primitives/layer-stack.js';
+	import { createPresence } from '../../primitives/presence.svelte.js';
 
 	/**
 	 * Drawer.Overlay — the backdrop behind the panel.
@@ -18,11 +19,19 @@
 
 	const ctx = requireDrawerContext('Drawer.Overlay');
 
-	// Present only inside Drawer.Portal. Mirrors the panel's enter/exit phase so the
-	// backdrop can fade in step with it.
+	// Present only inside Drawer.Portal, which times the exit for all the layers.
 	const presence = getDrawerPresenceContext();
+
+	let overlayRef: HTMLElement | null = $state(null);
+	// The enter is timed from the overlay itself, as in Dialog.Overlay: its motion can be of
+	// another kind than the motion of the panel.
+	const enter = createPresence(
+		() => presence?.state !== 'closed',
+		() => overlayRef,
+		{ initiallyMounted: !presence?.isEntering }
+	);
 	// Mounts as the drawer opens, so its first frame is the one to fade in from.
-	const startingStyle = createStartingStyle();
+	const startingStyle = createStartingStyle(() => overlayRef);
 
 	const zIndex = $derived(getOverlayZIndex(ctx.stackLevel));
 
@@ -53,14 +62,16 @@
 </script>
 
 <div
+	bind:this={overlayRef}
 	class={className}
 	data-drawer-overlay
 	data-state={presence ? presence.state : 'open'}
-	data-entering={presence?.isEntering || undefined}
+	data-entering={enter.isEntering || undefined}
 	data-exiting={presence?.isExiting || undefined}
 	data-starting-style={startingStyle.active || undefined}
+	data-ending-style={presence?.isExiting || undefined}
 	data-swiping={ctx.isSwiping || undefined}
-	data-nested={isStackedAbove || undefined}
+	data-nested={ctx.stackLevel > 0 || undefined}
 	data-side={ctx.side}
 	{style}
 	{...restProps}

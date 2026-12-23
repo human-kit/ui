@@ -232,7 +232,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, ctx.isDisabled, handleEvent);
+		interaction.update(event, ctx.isDisabled);
 		switch (event.type) {
 			case 'click':
 				if (!event.defaultPrevented) {
