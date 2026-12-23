@@ -58,6 +58,9 @@
 	$effect(() => {
 		const plot = ctx.plotElement;
 		if (!plot) return;
+		// A finger that slides to the side goes through the points, and one that slides up or down
+		// scrolls the page. Without this, Android takes each slide for the page.
+		plot.style.touchAction ||= 'pan-y pinch-zoom';
 		// One signal removes all of the listeners.
 		const controller = new AbortController();
 		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>

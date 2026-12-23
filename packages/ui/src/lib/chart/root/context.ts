@@ -253,6 +253,7 @@ export type ChartContext = {
 		onkeydown(event: KeyboardEvent): void;
 		onfocusin(event: FocusEvent): void;
 		onfocusout(event: FocusEvent): void;
+		onpointerup(event: PointerEvent): void;
 		onclick(event: MouseEvent): void;
 	};
 };

@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import Series from '#series';
-	import { arcPath, inArc, polar } from '../internal/arc.js';
+	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { dev } from '../../internal/environment.js';
 	import { percentFormat } from '../internal/number.js';
@@ -94,9 +94,7 @@
 			const [px, py] = middle(i);
 			return [cx + px, cy + py];
 		},
-		// A position in the slice has the distance 0. The hole and the space out of the circle
-		// are far from each slice, thus they open no tooltip.
-		distance: (_, i, px, py) => (inArc(r0, r1, ...angles[i], px - cx, py - cy) ? 0 : Infinity),
+		distance: (_, i, px, py) => arcDistance(r0, r1, ...angles[i], px - cx, py - cy),
 		share: (p) => (total && +p.y >= 0 ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);

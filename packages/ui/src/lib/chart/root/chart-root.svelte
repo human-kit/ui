@@ -466,14 +466,19 @@
 		let best: string | null = null;
 		let distance = 40 * 40;
 		// By index: to take an array apart runs an iterator, and this is for each point at each move.
-		const to = (at: readonly [number, number, ...unknown[]]) =>
-			(at[0] - px) ** 2 + (at[1] - py) ** 2;
+		const to = (at: readonly [number, number, ...unknown[]]) => {
+			const d = (at[0] - px) ** 2 + (at[1] - py) ** 2;
+			// A dot on a bar is a small part of it. Less than 8 pixels from the dot, the distance is
+			// below zero: the dot comes before the bar.
+			return d < 64 ? d / 64 - 1 : d;
+		};
 		for (const entry of entries) {
 			const mark = marks.all.get(entry.mark)!;
 			for (let index = 0; index < entry.points.length; index++) {
 				const d =
 					mark.distance?.(entry.series, index, px, py) ?? to(mark.anchor(entry.series, index));
-				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
+				// The pointer can be in two marks. The last one is on top.
+				if (d <= distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			}
 		}
 		return best;
@@ -543,6 +548,7 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
+	let lifted: MouseEvent | null = null;
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
 			const id = targetId(event);
@@ -582,8 +588,17 @@
 			focusVisible = false;
 			keptFocused.value = null;
 		},
+		onpointerup(event) {
+			lifted = event;
+		},
 		onclick(event) {
-			const id = targetId(event) ?? nearest(event.clientX, event.clientY);
+			// A pointer selects the point of the tooltip. A browser can move the click of a tap to an
+			// element near the finger, thus the place is the one where the finger lifted. A click
+			// without a pointer, as from a screen reader, is for its element.
+			const { clientX, clientY } = (event.detail && lifted) || event;
+			lifted = null;
+			const [at, target] = [nearest(clientX, clientY), targetId(event)];
+			const id = event.detail ? (at ?? target) : (target ?? at);
 			if (id) select(id);
 		}
 	};

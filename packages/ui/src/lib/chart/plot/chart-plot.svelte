@@ -16,6 +16,9 @@
 	 */
 	function attached(node: SVGSVGElement) {
 		element = ctx.plotElement = node;
+		const { style } = node;
+		// A finger that stays on a point must not select the text of a label near it.
+		style.userSelect ||= style.webkitUserSelect ||= 'none';
 		return () => {
 			element = ctx.plotElement = null;
 		};
