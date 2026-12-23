@@ -43,7 +43,8 @@
 			) as Omit<ComponentProps<typeof Calendar.Root>, ForbiddenCalendarProp>
 	);
 
-	function handleChange(nextValue: string) {
+	function handleChange(nextValue: string | null | undefined) {
+		if (!nextValue) return;
 		datePicker.setValue(nextValue, 'calendar');
 	}
 </script>

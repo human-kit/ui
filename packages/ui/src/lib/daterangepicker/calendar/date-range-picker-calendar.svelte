@@ -55,8 +55,8 @@
 			: null
 	);
 
-	function handleChange(nextValue: CalendarRangeValue) {
-		if (!nextValue.start || !nextValue.end) return;
+	function handleChange(nextValue: CalendarRangeValue | null | undefined) {
+		if (!nextValue?.start || !nextValue.end) return;
 		dateRangePicker.setValue({ start: nextValue.start, end: nextValue.end }, 'calendar');
 	}
 </script>
