@@ -110,6 +110,20 @@ describe('Tree.Item', () => {
 		await expect.element(documents).not.toHaveAttribute('data-pressed');
 	});
 
+	it('does not press the row with the press of its trigger or its checkbox', async () => {
+		render(TreeItemTest);
+		const row = document.querySelector<HTMLElement>('[role="treeitem"]')!;
+		for (const part of ['[data-tree-trigger]', '[data-tree-checkbox]']) {
+			const control = row.querySelector(part)!;
+			// A finger enters the row with its button down.
+			row.dispatchEvent(new PointerEvent('pointerenter', { buttons: 1, clientX: 5 }));
+			control.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+			await new Promise((resolve) => setTimeout(resolve, 30));
+			expect(row.hasAttribute('data-pressed')).toBe(false);
+			window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+		}
+	});
+
 	it('updates disabled semantics when the disabled prop changes after mount', async () => {
 		const screen = render(TreeItemDisabledTest);
 		const reports = document.querySelector<HTMLElement>(

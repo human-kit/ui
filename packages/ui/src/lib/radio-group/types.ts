@@ -20,9 +20,9 @@ export type RadioGroupRootProps = Omit<
 	 * The selected value. When you give this prop, it is the source of truth, with `bind:value` or
 	 * without it. The component writes each change here and reports it through `onChange`.
 	 *
-	 * Without a binding, that write stays local. Thus a parent that hears `onChange` and refuses the
-	 * change — it sends no new `value` down — sees the group move. The group then goes back to the
-	 * value of the parent at the next render.
+	 * Without a binding, that write stays local, and the group keeps it until the parent sends a
+	 * different `value`. To refuse a change, use `bind:value` and write the old value back
+	 * after `await tick()`.
 	 */
 	value?: RadioGroupValue | null;
 	/** The selected value at the start, for when you give no `value`. */

@@ -4,8 +4,11 @@ import type { ExtendedPlacement } from '../../primitives/floating.js';
 export type ToastPriority = 'low' | 'high';
 export type ToastStatus = 'open' | 'ending';
 
-/** The default time a toast stays, in milliseconds. `0` keeps a toast until a close. */
+/** The default time a toast stays, in milliseconds. `0` or `Infinity` keeps a toast until a close. */
 export const DEFAULT_TOAST_TIMEOUT = 5000;
+
+/** The longest delay of `setTimeout`. A browser runs a longer one at once. */
+const MAX_DELAY = 2 ** 31 - 1;
 /** The default count of toasts on the screen. The older ones wait behind. */
 export const DEFAULT_TOAST_LIMIT = 3;
 
@@ -21,7 +24,7 @@ export type ToastOptions<Data = unknown> = {
 	 * toast stays until an update, because a task that runs has no end that a timer knows.
 	 */
 	type?: string;
-	/** The time the toast stays, in milliseconds. `0` keeps it until a close. */
+	/** The time the toast stays, in milliseconds. `0` or `Infinity` keeps it until a close. */
 	timeout?: number;
 	/**
 	 * How the screen reader hears it. `low` is announced when the user is idle, and `high`
@@ -180,7 +183,10 @@ export function createToastManager<Data = unknown>(
 	}
 
 	function hasTimer(toast: ToastItem<Data>) {
-		return toast.timeout > 0 && toast.type !== 'loading' && toast.status !== 'ending';
+		const { timeout } = toast;
+		return (
+			timeout > 0 && timeout < Infinity && toast.type !== 'loading' && toast.status !== 'ending'
+		);
 	}
 
 	function clearTimer(id: string) {
@@ -199,10 +205,13 @@ export function createToastManager<Data = unknown>(
 
 	function run(id: string, timer: Timer) {
 		timer.startedAt = Date.now();
+		const wait = Math.min(timer.remaining, MAX_DELAY);
 		timer.timeoutId = setTimeout(() => {
+			timer.remaining -= wait;
+			if (timer.remaining > 0) return run(id, timer);
 			timers.delete(id);
 			close(id);
-		}, timer.remaining);
+		}, wait);
 	}
 
 	// A timer runs only for a toast the user can see. A hidden one that closes on its own is a
