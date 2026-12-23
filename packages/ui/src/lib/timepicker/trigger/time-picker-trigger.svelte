@@ -128,10 +128,8 @@
 	// A trigger with an icon and no text has no name. The default is in the locale of the picker.
 	// A trigger with text keeps that text as its name, and an `aria-label` of the consumer
 	// replaces the default.
-	let hasText = $state(false);
-	$effect(() => {
-		hasText = (buttonRef?.textContent ?? '').trim() !== '';
-	});
+	// Read once the button is in the page; the text of a trigger does not change under it.
+	const hasText = $derived((buttonRef?.textContent ?? '').trim() !== '');
 	const label = $derived(
 		restProps['aria-label'] ??
 			(hasText ? undefined : localize(timePicker.locale, TIME_PICKER_CHOOSE_TIME))

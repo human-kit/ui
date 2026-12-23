@@ -33,7 +33,12 @@ async function drag(
 ) {
 	const pointerId = nextPointerId++;
 	const stepDelay = options.stepDelay ?? 25;
-	const base = { bubbles: true, pointerId, pointerType: options.pointerType ?? ('touch' as const), isPrimary: true };
+	const base = {
+		bubbles: true,
+		pointerId,
+		pointerType: options.pointerType ?? ('touch' as const),
+		isPrimary: true
+	};
 
 	target.dispatchEvent(
 		new PointerEvent('pointerdown', { ...base, button: 0, clientX: from.x, clientY: from.y })

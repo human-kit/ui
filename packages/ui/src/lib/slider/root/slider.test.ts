@@ -862,7 +862,10 @@ describe('Slider, with a finger', () => {
 
 		await touch(track, 'pointerdown', start);
 		await touch(track, 'pointermove', { clientX: start.clientX + 2, clientY: start.clientY + 30 });
-		await touch(track, 'pointercancel', { clientX: start.clientX + 2, clientY: start.clientY + 60 });
+		await touch(track, 'pointercancel', {
+			clientX: start.clientX + 2,
+			clientY: start.clientY + 60
+		});
 
 		expect(input().value).toBe('25');
 		expect(changes).toEqual([]);
@@ -948,7 +951,10 @@ describe('Slider, with a finger', () => {
 
 		await touch(track, 'pointerdown', start);
 		await touch(track, 'pointermove', { clientX: start.clientX + 30, clientY: start.clientY + 2 });
-		await touch(track, 'pointercancel', { clientX: start.clientX + 60, clientY: start.clientY + 2 });
+		await touch(track, 'pointercancel', {
+			clientX: start.clientX + 60,
+			clientY: start.clientY + 2
+		});
 		expect(input().value).toBe('50');
 
 		await touch(track, 'pointerdown', start);
