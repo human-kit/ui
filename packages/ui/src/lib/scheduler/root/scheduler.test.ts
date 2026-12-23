@@ -1057,3 +1057,23 @@ describe('Scheduler: the mark of a drop', () => {
 		await expect.poll(dropped).toBe(0);
 	});
 });
+
+describe('Scheduler, two schedulers on one page', () => {
+	const roots = () => Array.from(document.querySelectorAll<HTMLElement>('[data-scheduler-root]'));
+
+	it('keeps the keys and the ids of one scheduler in that scheduler', async () => {
+		const one = show({ events: [meeting] });
+		const two = show({ events: [meeting] });
+		await expect.poll(() => eventsOf(1).length).toBe(2);
+		const ids = Array.from(document.querySelectorAll('[id]'), (node) => node.id);
+		expect(new Set(ids).size).toBe(ids.length);
+
+		eventsOf(1)[1].focus();
+		await press(' {ArrowRight}{Enter}');
+		await expect.poll(() => two.harness.read().events[0].start).toBe('2026-03-10T09:00:00+00:00');
+		expect(one.harness.read().events[0].start).toBe(meeting.start);
+		await press('{PageDown}');
+		await expect.poll(() => two.harness.read().date).not.toBe(one.harness.read().date);
+		expect(roots()).toHaveLength(2);
+	});
+});
