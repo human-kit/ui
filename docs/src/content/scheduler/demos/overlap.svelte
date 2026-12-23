@@ -57,7 +57,7 @@
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="{overlap} group overflow-hidden border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100"
+				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100"
 			>
 				<div class="truncate font-medium">{item.event.title}</div>
 				<div class="truncate opacity-75">{item.timeText}</div>

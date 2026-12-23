@@ -91,7 +91,7 @@
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="group overflow-hidden border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+				class="group border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none hover:bg-emerald-200 data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 			>
 				<div class="truncate font-medium">{item.event.title}</div>
 				<div class="truncate opacity-75">{item.timeText}</div>

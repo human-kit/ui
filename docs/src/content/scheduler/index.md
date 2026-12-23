@@ -181,7 +181,7 @@ These CSS variables set the sizes:
 | `--scheduler-column-width`     | `0rem`     | The smallest width of a day in the time grid.                 |
 | `--scheduler-event-height`     | `1.5rem`   | The height of an event in the month view and the all-day row. |
 | `--scheduler-day-label-height` | `2rem`     | The room for the number of a day in the month view.           |
-| `--scheduler-event-gap`        | `1px`      | The space between two events.                                 |
+| `--scheduler-event-gap`        | `1px`      | The space between two events, at their side and at the end of an event in the time grid. |
 | `--scheduler-resize-size` | `0.375rem` or `0.5rem` | The size of the edge that resizes an event. The smaller size is for the top and the bottom of a block. A bar across days uses the larger size. Your value applies to the two. An edge is a quarter of the event at the most, thus a short event keeps a part to move it. |
 
 The time grid sets `--scheduler-header-height`: the height of the box that stays at the top. Use it for a line or a shadow below that box.
@@ -240,7 +240,7 @@ On a phone, equal columns are too narrow for a title. This style puts each event
 
 A swipe that starts on the edge of an event scrolls the grid, as it does anywhere else. A tap on the event, or a press that starts a drag, sets `data-handles-active` on it. The edges of the event then resize it at once, and they stop a scroll.
 
-An active edge is 1.5rem, and no more than a third of the event. A short event keeps a part in the middle that a finger can move. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
+An active edge is 1.5rem, and no more than a third of the event. It also goes 0.5rem outside of the event, thus a short event keeps an edge that a finger can hit. The part in the middle stays free, and a finger can move the event with it. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
 
 ```css
 [data-scheduler-event][data-handles-active] [data-scheduler-resize] {
