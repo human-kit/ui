@@ -1120,7 +1120,44 @@
 		if (view && nearScrollEdge(current, scrollPoint(current, view), view)) requestFrame(current);
 	}
 
-	function scrollElement(node: Element, point: SortablePoint, view: Window): boolean {
+	/**
+	 * Shortens a step of a scroll so that it never takes the center of the item out of the box of
+	 * the lists that the scroller moves. Outside that box the item has no target, and a list can
+	 * grow while it takes the item (see `--sortable-list-shift`): the room that the drag itself
+	 * adds is not room to scroll to. Without this the target is lost at the end of the scroll, the
+	 * list shrinks, the scroll goes back, the target returns, and the loop never ends while the
+	 * pointer is still. The box has the sizes of the pick-up and the live positions.
+	 */
+	function limitStep(
+		current: PointerSession,
+		node: Element | null,
+		axis: 'x' | 'y',
+		step: number
+	): number {
+		let start = Infinity;
+		let end = -Infinity;
+		for (const m of measured) {
+			if (!m.aims || (node && !node.contains(m.node))) continue;
+			const now = m.node.getBoundingClientRect();
+			const from = axis === 'y' ? now.top : now.left;
+			start = Math.min(start, from);
+			end = Math.max(end, from + (axis === 'y' ? m.rect.height : m.rect.width));
+		}
+		// No list moves with this scroller.
+		if (start > end) return step;
+		const rect = getDragRect(current);
+		const center = axis === 'y' ? rect.top + rect.height / 2 : rect.left + rect.width / 2;
+		// A scroll forward moves the lists toward the start of the window by the step.
+		if (step > 0) return center > end ? step : Math.min(step, Math.max(0, end - center));
+		return center < start ? step : Math.max(step, -Math.max(0, center - start));
+	}
+
+	function scrollElement(
+		current: PointerSession,
+		node: Element,
+		point: SortablePoint,
+		view: Window
+	): boolean {
 		const style = view.getComputedStyle(node);
 		const scrollY =
 			/(auto|scroll|overlay)/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
@@ -1135,7 +1172,12 @@
 		const right = Math.min(rect.right, view.innerWidth);
 		let moved = false;
 		if (scrollY && point.x >= left && point.x <= right) {
-			const speed = getEdgeScrollSpeed(point.y, top, bottom, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
+			const speed = limitStep(
+				current,
+				node,
+				'y',
+				getEdgeScrollSpeed(point.y, top, bottom, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+			);
 			if (speed !== 0) {
 				const before = node.scrollTop;
 				node.scrollTop = before + speed;
@@ -1143,7 +1185,12 @@
 			}
 		}
 		if (scrollX && point.y >= top && point.y <= bottom) {
-			const speed = getEdgeScrollSpeed(point.x, left, right, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
+			const speed = limitStep(
+				current,
+				node,
+				'x',
+				getEdgeScrollSpeed(point.x, left, right, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+			);
 			if (speed !== 0) {
 				const before = node.scrollLeft;
 				node.scrollLeft = before + speed;
@@ -1171,11 +1218,22 @@
 		let node: Element | null =
 			stack.find((candidate) => !current.itemElement?.contains(candidate)) ?? null;
 		for (; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
-			if (scrollElement(node, point, view)) return true;
+			if (scrollElement(current, node, point, view)) return true;
 		}
-		const dy = getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
-		const dx = getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
-		if (dx !== 0 || dy !== 0) view.scrollBy(dx, dy);
+		const dy = limitStep(
+			current,
+			null,
+			'y',
+			getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		);
+		const dx = limitStep(
+			current,
+			null,
+			'x',
+			getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		);
+		if (dx === 0 && dy === 0) return false;
+		view.scrollBy(dx, dy);
 		return true;
 	}
 
