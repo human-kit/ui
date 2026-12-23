@@ -8,7 +8,7 @@
 <div class="flex h-40 w-full text-sm text-neutral-900 dark:text-white">
 	<div id="splitter-pane" class="overflow-hidden p-3" style="flex: 0 0 {value}%">
 		<p>Files</p>
-		<p class="text-neutral-500">{Math.round(value)}% of the row</p>
+		<p class="text-neutral-500 dark:text-neutral-400">{Math.round(value)}% of the row</p>
 	</div>
 	<Separator
 		orientation="vertical"

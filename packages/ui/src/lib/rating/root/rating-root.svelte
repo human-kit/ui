@@ -62,6 +62,7 @@
 <script lang="ts">
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -578,31 +579,14 @@
 		commitValue({ reason: 'keyboard', event });
 	}
 
-	// --- Form reset ---------------------------------------------------------------------------
-
-	$effect(() => {
-		// The hidden input renders with the content, before this effect runs.
-		const input = name
-			? rootRef?.querySelector<HTMLInputElement>(':scope > input[data-rating-input]')
-			: null;
-		const formElement = input?.form;
-		if (!formElement) return;
-
-		const handleFormReset = () => {
-			// The browser resets the native inputs after the `reset` event; re-sync afterwards.
-			queueMicrotask(() => {
-				if (currentValue === initialValue) return;
-				if (!controlledValue) {
-					valueInternal = initialValue;
-					value = initialValue;
-				}
-				onChange?.(initialValue, { reason: 'form-reset' });
-			});
-		};
-
-		formElement.addEventListener('reset', handleFormReset);
-		return () => formElement.removeEventListener('reset', handleFormReset);
-	});
+	function reset() {
+		if (currentValue === initialValue) return;
+		if (!controlledValue) {
+			valueInternal = initialValue;
+			value = initialValue;
+		}
+		onChange?.(initialValue, { reason: 'form-reset' });
+	}
 
 	// --- Context ------------------------------------------------------------------------------
 
@@ -765,6 +749,7 @@
 		(node) => {
 			if (node) {
 				rootRef = element = node as HTMLDivElement;
+				onFormReset(node, reset);
 				// The server gives the two names, because it does not know if there is a label. The
 				// first sync writes the right one.
 				node.removeAttribute('aria-label');

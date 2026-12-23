@@ -14,20 +14,20 @@
 </script>
 
 <LocaleProvider locale="en-US">
-	<DateRangePicker.Root bind:value class="group w-fit space-y-2">
+	<DateRangePicker.Root bind:value class="group w-72 max-w-full space-y-2">
 		<div
 			class="flex min-h-8 flex-wrap items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
 		>
 			<DateRangePicker.Input
 				part="start"
 				aria-label="Start date"
-				class="flex min-w-0 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+				class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
 			>
 				{#snippet children(segment)}
 					<DateRangePicker.Segment
 						part="start"
 						{segment}
-						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
 					/>
 				{/snippet}
 			</DateRangePicker.Input>
@@ -35,13 +35,13 @@
 			<DateRangePicker.Input
 				part="end"
 				aria-label="End date"
-				class="flex min-w-0 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+				class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
 			>
 				{#snippet children(segment)}
 					<DateRangePicker.Segment
 						part="end"
 						{segment}
-						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
 					/>
 				{/snippet}
 			</DateRangePicker.Input>

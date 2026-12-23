@@ -114,6 +114,8 @@ export type ListBoxContext = {
 	selectAll: () => void;
 	/** Sets the selection programmatically (for controlled mode). */
 	setSelection: (selection: Set<string | number>) => void;
+	/** Goes back to the selection at the start, as a change of the user does. */
+	resetSelection: () => void;
 	/** Sets the focused item ID. */
 	setFocusedId: (id: string | number | null) => void;
 	/** Sets whether the focused item should render keyboard focus-visible. */
@@ -195,7 +197,8 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 	for (const key of options.disabledKeys ?? []) disabledKeys.add(key);
 	const items = new Map<string | number, { textValue?: string; element?: HTMLElement }>();
 
-	let selectedKeys = new Set<string | number>(options.initialSelection ?? []);
+	const initialSelection = new Set<string | number>(options.initialSelection ?? []);
+	let selectedKeys = new Set<string | number>(initialSelection);
 	/** Where a Shift range starts: the last item selected without modifiers. */
 	let anchorId: string | number | null = null;
 	/** Set by a virtualized ListBox so ranges can reach rows that were never rendered. */
@@ -509,6 +512,14 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 		applySelection(newSelection);
 	}
 
+	function resetSelection() {
+		anchorId = null;
+		const isSame =
+			selectedKeys.size === initialSelection.size &&
+			Array.from(initialSelection).every((id) => selectedKeys.has(id));
+		if (!isSame) commitSelection(new Set(initialSelection));
+	}
+
 	let readVirtualized: () => boolean = () => false;
 	let collection: NavigationCollection | null = null;
 	let focusKeyImpl: (
@@ -588,6 +599,7 @@ export function createListBoxContext(options: CreateListBoxContextOptions = {}):
 		},
 		selectAll,
 		setSelection,
+		resetSelection,
 		setFocusedId,
 		setFocusVisible,
 		isVirtualized: () => readVirtualized(),
