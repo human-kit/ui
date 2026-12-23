@@ -57,6 +57,12 @@ Set `hourCycle={12}` to add an AM/PM segment and a day-period wheel column. In t
 
 <Demo source={twelveHourSource}><TwelveHour /></Demo>
 
+## Forms
+
+Give `TimePicker.Input` a `name`. The form then sends the time as `HH:mm`, or as `HH:mm:ss` with seconds.
+
+With `required` on the root, the browser refuses to send the form while the picker has no time. It shows its message at the input, and the focus goes to the first empty segment. A text that is not a valid time is no value, and it stops the form. A picker that is disabled or read-only never stops the form.
+
 ## Usage guidelines
 
 - When your own code controls the state, use `value` with `onChange`. When the component controls the state, use `defaultValue`. The empty state is `null`.
@@ -69,6 +75,7 @@ Set `hourCycle={12}` to add an AM/PM segment and a day-period wheel column. In t
 ## Accessibility
 
 - The accessible name of each segment comes from the active locale.
+- With `required`, each segment gets `aria-required`.
 - `TimePicker.Input` gets `aria-invalid` and `data-invalid` when the segments do not make a valid time.
 - Each wheel column has `role="spinbutton"` with `aria-valuenow`, `aria-valuetext`, `aria-valuemin`, and `aria-valuemax`.
 - In the popover, the `ArrowUp` key and the `ArrowDown` key change the column with the focus. The `ArrowLeft` key and the `ArrowRight` key move the focus between the columns. The `Home` key and the `End` key move to the first value and to the last value of the column.
