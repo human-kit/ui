@@ -22,7 +22,7 @@ This is a time picker that you assemble from parts. It puts a time input with se
 
 ## Anatomy
 
-`TimePicker.Root` holds the value and the open state. `TimePicker.Input` makes the segments for the locale. `TimePicker.Trigger` opens the popover. `TimePicker.Clock` calculates the wheel columns from the state of the root (`granularity` and `hourCycle`). The sequence is always the same: the hour, then the minute, then the second, then the day period. The `column` snippet changes each wheel. If you give no `column` snippet, the component makes the default columns.
+`TimePicker.Root` holds the value and the open state. `TimePicker.Input` makes the segments for the locale. `TimePicker.Trigger` opens the popover. `TimePicker.Clock` calculates the wheel columns from the state of the root (`granularity` and `hourCycle`). The sequence is always the same: the hour, then the minute, then the second, then the day period. The `column` snippet changes each wheel. `TimePicker.Axis` draws a band across all of the columns, for example on the selected items. Put it inside `TimePicker.Clock`. If you give no `column` snippet, the component makes the default columns.
 
 ```svelte
 <script>
@@ -45,7 +45,9 @@ This is a time picker that you assemble from parts. It puts a time input with se
 
 ## Minimum and maximum
 
-The `minValue` and `maxValue` props set the limits for the text that the user types and for the wheels. The component shows a wheel item that is out of the limits with `data-disabled`. If the user types a time that is out of the limits, the input becomes invalid. The component does not correct the time. A range that goes through midnight is not possible.
+The `minValue` and `maxValue` props set the limits for the text that the user types and for the wheels. The component shows a wheel item that is out of the limits with `data-disabled`. If the user types a time that is out of the limits, the input becomes invalid. Its segments get `aria-invalid` and the component publishes no value. The component does not correct the time. The arrow keys, the `Home` key, the `End` key, and the wheels stay in the limits.
+
+A time that your application sets can be out of the limits. The component shows it, marks it invalid, and keeps it in your `value` binding. It does not call `onChange`. A range that goes through midnight is not possible.
 
 <Demo source={boundsSource}><Bounds /></Demo>
 
@@ -61,7 +63,7 @@ Set `hourCycle={12}` to add an AM/PM segment and a day-period wheel column. In t
 - The `granularity` prop sets the units that the user can edit: `'hour'`, `'minute'` (the default), or `'second'`. With `granularity="hour"`, the value is `HH:00`.
 - Use `hourStep`, `minuteStep`, and `secondStep` to limit the values to given increments.
 - Use `open`, `defaultOpen`, and `onOpenChange` to control the popover. When a wheel stops on a value, the component immediately makes that value the new value.
-- `TimePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom`), `offset`, and `shouldFlip`.
+- `TimePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom-start`), `offset`, and `shouldFlip`. The popover hangs from the start edge of `TimePicker.Input`. If there is no input, it hangs from the trigger. Use `anchorRef` to choose another element.
 - Put the picker in a `LocaleProvider` to localize the sequence of the segments, the day-period names, and the default hour cycle.
 
 ## Accessibility

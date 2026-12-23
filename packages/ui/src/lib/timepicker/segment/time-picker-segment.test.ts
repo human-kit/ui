@@ -90,12 +90,12 @@ describe('TimePicker.Segment', () => {
 		await expect.poll(() => getLatestTestIdText('time-picker-value')).toBe('15:30');
 	});
 
-	it('renders minutes with leading zero while keeping hour unpadded', async () => {
+	it('renders the hour and the minutes with two digits, like the wheel', async () => {
 		render(TimePickerTest, { defaultValue: '05:05' });
 		const hourSegment = getSegment('hour');
 		const minuteSegment = getSegment('minute');
 
-		expect(hourSegment.element()?.textContent).toBe('5');
+		expect(hourSegment.element()?.textContent).toBe('05');
 		expect(minuteSegment.element()?.textContent).toBe('05');
 	});
 
@@ -131,7 +131,7 @@ describe('TimePicker.Segment', () => {
 		await userEvent.keyboard('1');
 		await userEvent.click(document.querySelector('[data-testid="outside-button"]') as HTMLElement);
 
-		await expect.poll(() => hourSegment.element()?.textContent).toBe('1');
+		await expect.poll(() => hourSegment.element()?.textContent).toBe('01');
 		await expect.poll(() => getLatestTestIdText('bind-value')).toBe('');
 	});
 

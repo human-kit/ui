@@ -38,6 +38,18 @@ describe('Clock.WheelColumn', () => {
 		expect(firstColumn?.className).not.toContain('h-55');
 	});
 
+	it('keeps a scroll that reaches the end of a wheel from moving the page behind it', async () => {
+		// A build of an engine without the property has no chain to cut.
+		if (!CSS.supports('overscroll-behavior-y', 'contain')) return;
+		render(ClockRootTest);
+
+		// A finger or a wheel that flicks past the first or the last value must not chain to the
+		// page: the page would then jump while the user spins the wheel.
+		for (const column of getClockColumns()) {
+			expect(getComputedStyle(column).overscrollBehaviorY).toBe('contain');
+		}
+	});
+
 	it('exposes aria values for selected option', async () => {
 		render(ClockRootTest);
 

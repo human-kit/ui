@@ -1840,3 +1840,34 @@ describe('Table.ColumnResizer', () => {
 		await expect.poll(() => emailResizer.getAttribute('data-focus-visible')).toBe('true');
 	});
 });
+
+describe('Table column resizer on a touch screen', () => {
+	it('widens the grip to 24 px for a coarse pointer, over its inline width', async () => {
+		render(ColumnResizerTest);
+		const rules: CSSStyleRule[] = [];
+		const collect = (list: CSSRuleList, coarse: boolean) => {
+			for (const rule of list) {
+				if (rule instanceof CSSMediaRule) {
+					collect(rule.cssRules, rule.conditionText.includes('any-pointer: coarse'));
+				} else if (coarse && rule instanceof CSSStyleRule) {
+					rules.push(rule);
+				}
+			}
+		};
+		for (const sheet of document.styleSheets) {
+			try {
+				collect(sheet.cssRules, false);
+			} catch {
+				// A sheet from another origin cannot be read.
+			}
+		}
+		const grip = rules.find((rule) => rule.selectorText.includes('data-table-column-resizer'));
+
+		// A mouse keeps the grip of 0.75rem: the inline width is the same.
+		expect(document.querySelector<HTMLElement>('[data-table-column-resizer]')?.style.width).toBe(
+			'0.75rem'
+		);
+		expect(grip?.style.getPropertyValue('width')).toBe('1.5rem');
+		expect(grip?.style.getPropertyPriority('width')).toBe('important');
+	});
+});

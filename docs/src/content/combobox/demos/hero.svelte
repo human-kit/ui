@@ -14,48 +14,45 @@
 		{ id: 'us', name: 'United States' }
 	];
 
-	let inputValue = $state('');
 	let value = $state<string | number | null>(null);
-
-	const filtered = $derived(
-		inputValue
-			? countries.filter((c) => c.name.toLowerCase().includes(inputValue.toLowerCase()))
-			: countries
-	);
 </script>
 
 <div class="w-full max-w-xs">
-	<ComboBox.Root trigger="focus" bind:inputValue bind:value>
+	<ComboBox.Root trigger="focus" autoHighlight bind:value>
 		<!-- One bordered field: the input is borderless and the Clear / Trigger are
 		     borderless icon buttons living inside it, so it reads as a single control. -->
 		<div
-			class="flex h-8 items-center gap-0.5 border border-neutral-300 bg-white pr-1 pl-2 transition-colors focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus-within:border-white"
+			class="flex h-8 items-center gap-0.5 border border-neutral-300 bg-white pr-1 pl-2 transition-colors focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus-within:border-white pointer-coarse:h-10"
 		>
 			<ComboBox.Input
 				placeholder="Search countries..."
-				class="min-w-0 flex-1 border-0 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-white dark:placeholder:text-neutral-500"
+				class="min-w-0 flex-1 border-0 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400"
 			/>
 			<ComboBox.Clear
-				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 data-[disabled=true]:invisible pointer-coarse:size-8"
 			/>
 			<ComboBox.Trigger
-				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 pointer-coarse:size-8"
 			/>
 		</div>
 
 		<ComboBox.Popover
 			class="mt-1 max-h-60 w-(--trigger-width) overflow-auto border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<ComboBox.List emptyPlaceholder="No countries found">
-				{#each filtered as country (country.id)}
+			<ComboBox.List>
+				{#each countries as country (country.id)}
 					<ComboBox.Item
 						id={country.id}
 						textValue={country.name}
-						class="cursor-default px-2 py-1 text-sm text-neutral-900 outline-none hover:bg-neutral-100 data-[focused=true]:bg-neutral-100 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-[focused=true]:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900"
+						class="flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 dark:text-white dark:data-[focused=true]:bg-neutral-800 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
 					>
 						{country.name}
+						<ComboBox.ItemIndicator />
 					</ComboBox.Item>
 				{/each}
+				<ComboBox.Empty class="px-2 py-1 text-sm text-neutral-500 dark:text-neutral-400">
+					No countries found
+				</ComboBox.Empty>
 			</ComboBox.List>
 		</ComboBox.Popover>
 	</ComboBox.Root>

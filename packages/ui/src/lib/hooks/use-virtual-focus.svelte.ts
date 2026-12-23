@@ -57,7 +57,8 @@ export type VirtualFocusReturn = {
 	// Navigation
 	next: () => void;
 	previous: () => void;
-	first: () => void;
+	/** Focuses the first item, or the first one that `accepts` returns true for. */
+	first: (accepts?: (id: string | number) => boolean) => void;
 	last: () => void;
 	pageUp: () => void;
 	pageDown: () => void;
@@ -125,12 +126,20 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 
 		const orderedIds: (string | number)[] = [];
 		const prefix = `${itemPrefix}-${instanceId}-`;
+		// One lookup table rather than a search of `itemIds` for each element: a combobox that
+		// highlights its first match reads the order again on each key.
+		// A plain map: it is made, read and dropped in this call.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const idsByText = new Map<string, string | number>();
+		for (const id of itemIds) {
+			if (!idsByText.has(String(id))) idsByText.set(String(id), id);
+		}
 
 		itemElements.forEach((el) => {
 			const fullId = el.getAttribute('id');
 			if (fullId && fullId.startsWith(prefix)) {
 				const rawId = fullId.substring(prefix.length);
-				const registeredId = itemIds.find((id) => String(id) === rawId);
+				const registeredId = idsByText.get(rawId);
 				if (registeredId !== undefined) {
 					orderedIds.push(registeredId);
 				}
@@ -176,11 +185,10 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		}
 	}
 
-	function first() {
+	function first(accepts?: (id: string | number) => boolean) {
 		const orderedIds = getItemIdsInOrder();
-		if (orderedIds.length > 0) {
-			focusedId = orderedIds[0];
-		}
+		const id = accepts ? orderedIds.find(accepts) : orderedIds[0];
+		if (id !== undefined) focusedId = id;
 	}
 
 	function last() {

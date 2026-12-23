@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ComboBoxMultiselectTest from '../root/combobox-multiselect-test.svelte';
@@ -280,6 +280,83 @@ describe('ComboBox.Tag', () => {
 
 			expect(tags[1]).not.toHaveAttribute('data-focused');
 			expect(document.activeElement).toBe(input.element());
+		});
+	});
+
+	describe('Right to left', () => {
+		function setup(value: string[], inputDir?: string) {
+			const wrapper = document.body.appendChild(document.createElement('div'));
+			wrapper.dir = 'rtl';
+			onTestFinished(() => wrapper.remove());
+			render(ComboBoxMultiselectTest, { target: wrapper, props: { value } });
+			const input = wrapper.querySelector('input') as HTMLInputElement;
+			if (inputDir) input.dir = inputDir;
+			input.focus();
+			const tagIds = () =>
+				[...wrapper.querySelectorAll<HTMLElement>('[data-tag-id]')].map((tag) => tag.dataset.tagId);
+			const focusedTag = () =>
+				wrapper.querySelector<HTMLElement>('[data-tag-id][data-focused]')?.dataset.tagId;
+			return { input, tagIds, focusedTag };
+		}
+
+		it('goes to the tags with the right arrow, and back with the left arrow', async () => {
+			const { focusedTag } = setup(['apple', 'banana']);
+
+			await userEvent.keyboard('{ArrowLeft}');
+			expect(focusedTag()).toBeUndefined();
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(focusedTag).toBe('banana');
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(focusedTag).toBe('apple');
+			await userEvent.keyboard('{ArrowRight}');
+			expect(focusedTag()).toBe('apple');
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(focusedTag).toBe('banana');
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(focusedTag).toBeUndefined();
+		});
+
+		it('goes to the tags only from the start of the text', async () => {
+			const { input, focusedTag } = setup(['apple']);
+			await userEvent.keyboard('שלום');
+
+			input.setSelectionRange(1, 1);
+			await userEvent.keyboard('{ArrowRight}');
+			expect(input.selectionStart).toBe(0);
+			expect(focusedTag()).toBeUndefined();
+			// At the start, the left arrow goes into the text.
+			await userEvent.keyboard('{ArrowLeft}');
+			expect(input.selectionStart).toBe(1);
+			expect(focusedTag()).toBeUndefined();
+
+			input.setSelectionRange(0, 0);
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(focusedTag).toBe('apple');
+		});
+
+		it('follows the direction of the input while it has text', async () => {
+			const { input, focusedTag } = setup(['apple'], 'ltr');
+			await userEvent.keyboard('test');
+
+			input.setSelectionRange(0, 0);
+			await userEvent.keyboard('{ArrowRight}');
+			expect(input.selectionStart).toBe(1);
+			expect(focusedTag()).toBeUndefined();
+			input.setSelectionRange(0, 0);
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(focusedTag).toBe('apple');
+		});
+
+		it('removes the last tag, and the focused tag, with Backspace', async () => {
+			const { tagIds, focusedTag } = setup(['apple', 'banana', 'cherry']);
+
+			await userEvent.keyboard('{Backspace}');
+			await expect.poll(tagIds).toEqual(['apple', 'banana']);
+			await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+			await expect.poll(focusedTag).toBe('apple');
+			await userEvent.keyboard('{Backspace}');
+			await expect.poll(tagIds).toEqual(['banana']);
+			expect(focusedTag()).toBe('banana');
 		});
 	});
 
