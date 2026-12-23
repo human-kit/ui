@@ -225,6 +225,30 @@ describe('rovingTabindex', () => {
 		expect(document.activeElement).toBe(items[0]);
 	});
 
+	it('mirrors the left and right arrow keys right to left, and no other key', () => {
+		container.dir = 'rtl';
+		const items = createItems(container, ['One', 'Two', 'Three']);
+		action = rovingTabindex(container, { orientation: 'horizontal' });
+		items[0].focus();
+		pressKey(items[0], 'ArrowLeft');
+		expect(document.activeElement).toBe(items[1]);
+		pressKey(items[1], 'ArrowRight');
+		expect(document.activeElement).toBe(items[0]);
+
+		action.update({ orientation: 'both' });
+		pressKey(items[0], 'ArrowLeft');
+		pressKey(items[1], 'ArrowDown');
+		expect(document.activeElement).toBe(items[2]);
+		pressKey(items[2], 'ArrowRight');
+		pressKey(items[1], 'ArrowUp');
+		expect(document.activeElement).toBe(items[0]);
+
+		// The direction can change after the mount.
+		container.dir = 'ltr';
+		pressKey(items[0], 'ArrowRight');
+		expect(document.activeElement).toBe(items[1]);
+	});
+
 	it('applies itemSelector changes passed through update()', () => {
 		const items = createItems(container, ['One', 'Two', 'Three']);
 		items[1].setAttribute('data-skip', '');
