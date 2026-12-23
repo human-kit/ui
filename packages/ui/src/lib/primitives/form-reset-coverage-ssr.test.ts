@@ -7,6 +7,7 @@ const LIB = join(import.meta.dirname, '..');
 
 /** The folders with a native field that need no reset, and why. */
 const NO_VALUE: Record<string, string> = {
+	command: 'its field searches the menu, and the text is not a value of the form',
 	dropzone: 'its file input opens the picker, and the form does not send it'
 };
 
