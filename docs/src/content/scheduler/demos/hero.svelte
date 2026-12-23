@@ -107,13 +107,13 @@
 		}}
 		classes={{
 			header: `border-b bg-white dark:bg-neutral-950 ${line}`,
-			columnHeader: `border-s p-1.5 text-center text-xs text-neutral-500 data-today:font-semibold data-today:text-blue-600 ${line}`,
+			columnHeader: `border-s p-1.5 text-center @max-xl:text-start text-xs text-neutral-500 data-today:font-semibold data-today:text-blue-600 ${line}`,
 			allDayCell: `border-s border-t ${line}`,
 			allDayLabel: 'bg-white px-1.5 text-end text-[0.6875rem] text-neutral-500 dark:bg-neutral-950',
 			axis: 'bg-white dark:bg-neutral-950',
 			timeLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
 			slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
-			column: `border-s ${line}`,
+			column: `border-s @max-xl:snap-start ${line}`,
 			hover: 'bg-neutral-500/10',
 			selection: 'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600',
 			resizeHandle: grip,
@@ -183,9 +183,9 @@
 			{/if}
 		</div>
 
-		<!-- In a small box the grid shows one day, and the next one starts at the edge: it scrolls. -->
+		<!-- In a small box the grid shows one day, and the next one starts at the edge: it scrolls, and a swipe stops at the start of a day. -->
 		<Scheduler.TimeGrid
-			class="h-[min(32rem,70svh)] [--scheduler-axis-width:3rem] [--scheduler-slot-height:1.375rem] @max-xl:[--scheduler-column-width:calc(100cqw_-_var(--scheduler-axis-width)_-_1.5rem)] @max-xl:[--scheduler-slot-height:2rem] @xl:[--scheduler-axis-width:3.5rem]"
+			class="h-[min(32rem,70svh)] @max-xl:snap-x @max-xl:snap-mandatory @max-xl:scroll-ps-(--scheduler-axis-width) [--scheduler-axis-width:3rem] [--scheduler-slot-height:1.375rem] @max-xl:[--scheduler-column-width:calc(100cqw_-_var(--scheduler-axis-width)_-_1.5rem)] @max-xl:[--scheduler-slot-height:2rem] @xl:[--scheduler-axis-width:3.5rem]"
 		/>
 		<Scheduler.MonthGrid
 			class="h-[30rem] overflow-auto pointer-coarse:[--scheduler-day-label-height:2.5rem]"
@@ -202,7 +202,7 @@
 				<div
 					class={item.bar || item.view === 'month'
 						? 'w-fit max-w-full truncate font-medium ' +
-							(item.bar ? 'sticky start-(--scheduler-axis-width)' : '')
+							(item.bar ? 'sticky start-[calc(var(--scheduler-axis-width)_+_0.375rem)]' : '')
 						: 'title font-medium'}
 				>
 					{item.event.title}
@@ -238,7 +238,7 @@
 		display: none;
 	}
 	/* Not much width: the start time only. */
-	@container scheduler-event (width < 6.5rem) {
+	@container scheduler-event (width < 8rem) {
 		.range {
 			display: none;
 		}
@@ -251,6 +251,13 @@
 		.title {
 			-webkit-line-clamp: 1;
 			line-clamp: 1;
+		}
+	}
+	/* A very narrow event, one of many that overlap: the title only. */
+	@container scheduler-event (width < 4.5rem) {
+		.range,
+		.start {
+			display: none !important;
 		}
 	}
 	/* A short event: the title only. */
