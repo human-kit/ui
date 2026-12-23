@@ -15,6 +15,7 @@
 		xScale?: ScaleOptions;
 		yScale?: ScaleOptions;
 		xFormat?: ValueFormat;
+		yFormat?: ValueFormat;
 		locale?: string;
 	};
 	let {
@@ -27,6 +28,7 @@
 		xScale,
 		yScale,
 		xFormat,
+		yFormat,
 		locale = 'en-US'
 	}: Props = $props();
 
@@ -44,6 +46,7 @@
 	{xScale}
 	{yScale}
 	{xFormat}
+	{yFormat}
 	{locale}
 	xLabel="X"
 	yLabel="Y"
@@ -58,5 +61,6 @@
 		{#if own}<Mark {...channels} />{:else}<Mark />{/if}
 		{#if second}<Chart.Line data={second} />{/if}
 	</Chart.Plot>
+	<Chart.Tooltip />
 	<Chart.DataTable />
 </Chart.Root>

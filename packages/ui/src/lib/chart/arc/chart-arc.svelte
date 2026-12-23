@@ -3,7 +3,7 @@
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { dev } from '../../internal/environment.js';
-	import { percentFormat } from '../internal/number.js';
+	import { shareFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows } from '../internal/series.js';
@@ -63,7 +63,7 @@
 		});
 	}
 
-	const percent = $derived(percentFormat(ctx.locale, 1));
+	const percent = $derived(shareFormat(ctx.locale, 1));
 	const slices = $derived(groups[0]?.points ?? []);
 	const total = $derived(slices.reduce((sum, p) => sum + +p.y, 0));
 

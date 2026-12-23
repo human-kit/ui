@@ -1,4 +1,4 @@
-import { numberFormat } from '../internal/number.js';
+import { exactFormat, numberFormat } from '../internal/number.js';
 import type { FormatOptions, Scale } from './types.js';
 
 /** A scale that maps numbers to positions in proportion. */
@@ -78,8 +78,16 @@ export function scaleLinear(
 			return numberFormat(locale, span && digits, digits);
 		},
 		valueFormat(_values: number[], locale?: string, options?: FormatOptions) {
-			// A value is more precise than its axis: a very small one must not have the name "0".
-			if (!options) return numberFormat(locale, 0, Math.max(3, decimals() + 1));
+			// A value is more precise than its axis, and a small one more than the large ones: it must
+			// not have the name "0".
+			if (!options) {
+				return exactFormat(
+					(max) => numberFormat(locale, 0, max),
+					Math.max(3, decimals() + 1),
+					3,
+					Math.max(Math.abs(d0), Math.abs(d1))
+				);
+			}
 			const format = new Intl.NumberFormat(locale, options as Intl.NumberFormatOptions);
 			return (value: number) => format.format(value);
 		},

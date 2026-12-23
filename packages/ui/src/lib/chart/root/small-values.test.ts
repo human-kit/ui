@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import ValuesTest from './values-test.svelte';
 
 const names = () =>
@@ -9,6 +10,17 @@ const labels = (axis: string) =>
 		(text) => text.textContent!
 	);
 const cells = () => [...document.querySelectorAll('tbody td')].map((td) => td.textContent!);
+
+/** The text of the value in the tooltip of each point, by the keyboard. */
+async function boxes() {
+	document.querySelector<SVGElement>('[data-point][tabindex="0"]')!.focus();
+	const out: string[] = [];
+	for (const [i] of names().entries()) {
+		await userEvent.keyboard(i ? '{ArrowRight}' : '{ArrowLeft}');
+		out.push(document.querySelector('[data-tooltip-value]')!.textContent!.trim().slice(2));
+	}
+	return out;
+}
 
 describe('Chart: the names of very small and very close values', () => {
 	const data = (values: number[]) => values.map((v, i) => ({ k: i + 1, v }));
@@ -42,6 +54,31 @@ describe('Chart: the names of very small and very close values', () => {
 		render(ValuesTest, { mark: 'Dot', data: [{ k: 0.00025, v: 5 }] });
 		expect(names()).toEqual(['X 0.00025, Y 5']);
 		expect(labels('bottom')).toEqual(['0.00025']);
+	});
+
+	it('shows a small value next to large ones in the box, the table and the name', async () => {
+		render(ValuesTest, { data: data([1000, 0.0004, -0.00012345, 0.05126, 0]) });
+		const texts = ['1,000', '0.0004', '-0.000123', '0.0513', '0'];
+		expect(cells()).toEqual(texts);
+		expect(names()).toEqual(texts.map((text, i) => `X ${i + 1}, Y ${text}`));
+		expect(await boxes()).toEqual(texts);
+		// The ticks keep the precision of their step.
+		expect(labels('left')).toEqual(['-200', '0', '200', '400', '600', '800', '1,000']);
+	});
+
+	it('uses the format of the consumer for a small value too', () => {
+		render(ValuesTest, { data: data([1000, 0.0004]), yFormat: { maximumFractionDigits: 1 } });
+		expect(cells()).toEqual(['1,000', '0']);
+		document.body.innerHTML = '';
+		render(ValuesTest, { data: data([1000, 0.0004]), yFormat: (v) => `${v} kg` });
+		expect(cells()).toEqual(['1000 kg', '0.0004 kg']);
+	});
+
+	it('writes zero for the rest of a calculation', () => {
+		// This is 5.55e-17: less than the error of a number near 1.
+		const rest = 0.1 + 0.2 - 0.3;
+		render(ValuesTest, { data: data([1, rest, -rest, -0]) });
+		expect(cells()).toEqual(['1', '0', '0', '0']);
 	});
 
 	it('writes the other values as before: three decimals at most', () => {

@@ -40,13 +40,15 @@ describe('scaleLinear', () => {
 		expect(scaleLinear([5, 5], [0, 100])(5)).toBe(50);
 	});
 
-	it('writes a value with one more decimal than the ticks, and three at least', () => {
+	it('writes a value with one more decimal than the ticks, and three digits at least', () => {
 		const texts = (domain: [number, number], value: number) => {
 			const scale = scaleLinear(domain, [0, 100]);
 			return [scale.tickFormat(10, 'en')(value), scale.valueFormat([], 'en')(value)];
 		};
 		expect(texts([0, 100], 12.3456)).toEqual(['12', '12.346']);
-		expect(texts([0, 0.1], 0.0123456)).toEqual(['0.01', '0.012']);
+		expect(texts([0, 0.1], 0.0123456)).toEqual(['0.01', '0.0123']);
+		expect(texts([0, 1000], 0.000123456)).toEqual(['0', '0.000123']);
+		expect(texts([-1000, 0], -0.05)).toEqual(['-0', '-0.05']);
 		expect(texts([0, 0.04], 0.0123456)).toEqual(['0.012', '0.0123']);
 		expect(texts([0, 0.0003], 0.000123456)).toEqual(['0.00012', '0.000123']);
 		expect(texts([1000, 1000.0004], 1000.00012345)).toEqual(['1,000.00012', '1,000.000123']);
@@ -69,6 +71,10 @@ describe('scaleLinear', () => {
 	it('does not ask Intl for more decimals than it has', () => {
 		const scale = scaleLinear([0, 1e-30], [0, 100]);
 		expect(scale.tickFormat(10, 'de')(0)).toBe('0,' + '0'.repeat(19));
-		expect(scale.valueFormat([], 'de')(5e-31)).toBe('0');
+		// A value on its own is never a false zero: with too many decimals, it has an exponent.
+		expect(scale.valueFormat([], 'de')(5e-31)).toBe('5E-31');
+		expect(scaleLinear([0, 1], [0, 100]).valueFormat([], 'en')(1.234e-15)).toBe(
+			'0.00000000000000123'
+		);
 	});
 });
