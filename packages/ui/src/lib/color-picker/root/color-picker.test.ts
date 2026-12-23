@@ -247,6 +247,21 @@ describe('ColorPicker', () => {
 		expect(boundValue()).toBe('#0000ff');
 	});
 
+	it('mirrors only the left and right arrows of the swatches, right to left', async () => {
+		render(ColorPickerTest, { defaultValue: '#ff0000', dir: 'rtl' });
+
+		byTestId('swatch-0').focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(document.activeElement).toBe(byTestId('swatch-1'));
+		await userEvent.keyboard('{ArrowRight}');
+		expect(document.activeElement).toBe(byTestId('swatch-0'));
+		// The order of the swatches does not change from top to bottom.
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(byTestId('swatch-1'));
+		await userEvent.keyboard('{ArrowUp}');
+		expect(document.activeElement).toBe(byTestId('swatch-0'));
+	});
+
 	it('holds one swatch in the tab order', async () => {
 		render(ColorPickerTest, { defaultValue: '#00ff00' });
 

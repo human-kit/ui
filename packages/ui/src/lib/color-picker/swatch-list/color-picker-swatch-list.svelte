@@ -2,7 +2,6 @@
 	import { readable } from 'svelte/store';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { COLOR_PICKER_SWATCHES, localize } from '../../internal/localized-strings.js';
-	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
 	import { colorsAreEqual, parseColor } from '../root/color.js';
@@ -94,9 +93,8 @@
 				focusIndex(indexes[indexes.length - 1]);
 				return;
 			}
-			const direction = isRtl(listRef) ? -step : step;
 			const at = indexes.indexOf(from);
-			const next = Math.min(Math.max(at + direction, 0), indexes.length - 1);
+			const next = Math.min(Math.max(at + step, 0), indexes.length - 1);
 			focusIndex(indexes[next]);
 		},
 		select(color, event) {

@@ -4,6 +4,7 @@
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
@@ -759,6 +760,12 @@
 		}
 	}
 
+	/** The key as it is left to right: right to left, the tags before the input are at its right. */
+	function mirrorArrow(key: string, element: HTMLElement | null) {
+		if ((key !== 'ArrowLeft' && key !== 'ArrowRight') || !isRtl(element)) return key;
+		return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (disabled) return;
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
@@ -771,7 +778,7 @@
 			const selectedIds = Array.from(currentSelection);
 			const currentIndex = selectedIds.indexOf(focusedTagId);
 
-			switch (event.key) {
+			switch (mirrorArrow(event.key, triggerRef)) {
 				case 'ArrowLeft': {
 					if (currentIndex > 0) {
 						focusedTagId = selectedIds[currentIndex - 1];
@@ -845,7 +852,8 @@
 			}
 		}
 
-		switch (event.key) {
+		// The text of the input has a direction of its own, and its caret follows that one.
+		switch (mirrorArrow(event.key, currentInputValue ? inputRef : triggerRef)) {
 			case 'ArrowDown':
 				if (!currentIsOpen) {
 					openPopover();

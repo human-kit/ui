@@ -50,7 +50,19 @@
 		...restProps
 	}: TimePickerInputProps = $props();
 
+	let groupRef: HTMLDivElement | null = $state(null);
+
 	const timePicker = useTimePickerContext();
+
+	// The popover hangs from the whole input, not from the small trigger button.
+	$effect(() => {
+		const element = groupRef;
+		if (!element) return;
+		timePicker.setInputRef(element);
+		return () => {
+			if (timePicker.inputRef === element) timePicker.setInputRef(null);
+		};
+	});
 	const segments = $derived(timePicker.getSegments());
 	// With an `id` the group keeps a derived one: the id itself belongs to the proxy input, so
 	// a `<label for>` points at something focusable. Mirrors `DatePicker.Input`.
@@ -153,6 +165,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <!-- svelte-ignore a11y_role_supports_aria_props -->
 <div
+	bind:this={groupRef}
 	id={groupId}
 	class={className}
 	{...attributes}

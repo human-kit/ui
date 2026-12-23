@@ -47,7 +47,19 @@
 		...restProps
 	}: DatePickerInputProps = $props();
 
+	let groupRef: HTMLDivElement | null = $state(null);
+
 	const datePicker = useDatePickerContext();
+
+	// The popover hangs from the whole input, not from the small trigger button.
+	$effect(() => {
+		const element = groupRef;
+		if (!element) return;
+		datePicker.setInputRef(element);
+		return () => {
+			if (datePicker.inputRef === element) datePicker.setInputRef(null);
+		};
+	});
 	const segments = $derived(datePicker.getSegments());
 	const field = datePicker.field;
 	const formName = $derived(name ?? field?.name);
@@ -162,6 +174,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
+	bind:this={groupRef}
 	id={groupId}
 	class={className}
 	{...attributes}

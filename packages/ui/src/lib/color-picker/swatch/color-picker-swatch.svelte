@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isRtl } from '../../internal/rtl.js';
 	import { parseColor, toCssColor } from '../root/color.js';
 	import { getColorPickerSwatchListContext, useColorPickerContext } from '../root/context.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
@@ -75,12 +76,9 @@
 				list.select(color, event);
 				break;
 			case 'ArrowRight':
-				event.preventDefault();
-				list.moveFocus(index, 1);
-				break;
 			case 'ArrowLeft':
 				event.preventDefault();
-				list.moveFocus(index, -1);
+				list.moveFocus(index, (event.key === 'ArrowRight') === isRtl(swatchRef) ? -1 : 1);
 				break;
 			case 'ArrowDown':
 				event.preventDefault();
