@@ -3,11 +3,11 @@ import { shouldShowFocusVisible, trackInteractionModality } from './input-modali
 import { followFocusVisible } from './focus-visible.svelte.js';
 import { followPress } from './press.js';
 import { writeBindable } from './bindable.js';
+import { onFormReset } from './form-reset.js';
 import { hostContent, type ContentHost } from './content-host.svelte.js';
 import {
 	crossesBoundary,
 	hiddenInputOf,
-	onFormReset,
 	pressKeyOf,
 	requestHiddenInputLabels
 } from './hidden-input.js';
@@ -408,14 +408,7 @@ export abstract class Checkable implements ContentHost, RestOwner {
 			const input = hiddenInputOf(element);
 			if (input) {
 				(input as WithState)[STATE] = this;
-				const reset = () => {
-					this.reset();
-					input.checked = this.isChecked;
-				};
-				// The element comes before it is in the document, and the form reset listens on the
-				// document that the input ends up in.
-				if (input.isConnected) onFormReset(input, reset);
-				else queueMicrotask(() => input.isConnected && onFormReset(input, reset));
+				onFormReset(input, () => this.reset());
 				if (!untrack(() => props['aria-label'] || props['aria-labelledby'])) {
 					requestHiddenInputLabels(input, this.id, (ids) => (this.#labelledBy = ids));
 				}

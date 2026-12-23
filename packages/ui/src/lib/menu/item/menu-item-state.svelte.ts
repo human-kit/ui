@@ -1,7 +1,8 @@
-import { untrack } from 'svelte';
+import { onDestroy, untrack } from 'svelte';
 import type { MouseEventHandler } from 'svelte/elements';
 import { storeReader } from '../../internal/store-reader.js';
 import { followKeyPress, followPress, isPressKey } from '../../primitives/press.js';
+import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 import { useMenuContext } from '../root/context.js';
 
 export type MenuItemStateOptions = {
@@ -40,6 +41,7 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 	// The pointer went down on this item and is still down. Not state: only the handlers read it.
 	let holdsPointer = false;
 	const isPressedComputed = $derived(isPressed && !options.getDisabled());
+	const rowKey = {};
 
 	function endPress() {
 		isPressed = holdsPointer = false;
@@ -66,6 +68,15 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 			untrack(() => ctx.unregisterItem(id));
 		};
 	});
+
+	onDestroy(() => leaveHoverRow(rowKey));
+
+	// Hovering a sibling collapses an open submenu — but defer while the pointer is travelling
+	// toward it (safe-triangle intent), so diagonal moves aren't interrupted.
+	function highlight(event: PointerEvent) {
+		if (options.getDisabled()) return;
+		ctx.highlightItemFromPointer(itemId, event.clientX, event.clientY, event.pointerType);
+	}
 
 	return {
 		get itemId() {
@@ -99,16 +110,19 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 		},
 		handlePointerEnter(event: PointerEvent) {
 			if (options.getDisabled()) return;
-			// Hovering a sibling collapses an open submenu — but defer while the pointer is
-			// travelling toward it (safe-triangle intent), so diagonal moves aren't interrupted.
-			ctx.highlightItemFromPointer(itemId, event.clientX, event.clientY, event.pointerType);
+			const row = { key: rowKey, start: highlight, stop: () => {} };
+			if (enterHoverRow(event, row)) highlight(event);
 
 			// Re-entering the item that started the press (button still held) restores its
 			// pressed look; arriving on an item that didn't start the press leaves it alone.
 			isPressed = holdsPointer && (event.buttons & 1) === 1;
 		},
-		handlePointerLeave() {
+		handlePointerLeave(event: PointerEvent) {
+			leaveHoverRow(rowKey);
 			isPressed = false;
+			// A mouse keeps the highlight where it rested, as a menu does. A finger has no hover,
+			// and its press gave the highlight: when the finger leaves, the item is not the target.
+			if (event.pointerType === 'touch') ctx.clearHighlightFromPointer(itemId);
 		}
 	};
 }

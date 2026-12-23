@@ -76,6 +76,13 @@
 					"description": "Vibrates the device for a short time when a finger picks up an item. It does nothing in a\nbrowser without the Vibration API, and some browsers vibrate only after a first tap on the\npage. The default is off."
 				},
 				{
+					"name": "dropAnimation",
+					"type": "boolean | SortableDropAnimationOptions",
+					"required": false,
+					"default": "false",
+					"description": "Slides the items from where they were shown to their new places after a drop, a cancel or a\nmove from a menu. Give `true` for 200 ms, or the duration in milliseconds and the easing.\nIt animates only the items on the screen, with `transform`, and it does nothing with\n`prefers-reduced-motion`. A new drag, or a new move, stops it at once. The default is off."
+				},
+				{
 					"name": "instructions",
 					"type": "string",
 					"required": false,

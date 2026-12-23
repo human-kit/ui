@@ -17,3 +17,10 @@ Description: The editable element. It makes a `div` with `role="textbox"` and `a
 | `...restProps`    | `HTMLAttributes<HTMLDivElement>` | `-`         | Other attributes of the element.        |
 
 Data attributes: `data-composer-content`, `data-empty`, `data-focused`, `data-disabled`, `data-readonly`. The empty paragraph of an empty document has `data-placeholder`.
+
+## Scroll
+
+- After a change by the user, the editor scrolls the caret into view. The composer then scrolls the end of `Composer.Root` into view too, such as a line of tools below the text. It uses the smallest distance, with no animation.
+- The same occurs when an on-screen keyboard opens.
+- The caret wins when both do not fit. A new `value`, a selection or a scroll by the user moves nothing.
+- Give the element a `max-height` and `overflow-y: auto` to make a long text scroll inside.

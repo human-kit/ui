@@ -9,6 +9,8 @@
 		PRESSED,
 		forwardButtonEvent
 	} from '../../primitives/button-interaction.svelte.js';
+	import { TIME_PICKER_CHOOSE_TIME, localize } from '../../internal/localized-strings.js';
+	import { createDefaultTriggerName } from '../../internal/default-trigger-name.svelte.js';
 	import { useTimePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -123,6 +125,14 @@
 		interaction.update(event, timePicker.isDisabled);
 		forwardButtonEvent(`on${event.type}` in ownHandlers ? ownHandlers : restProps, event);
 	}
+
+	// A trigger whose content has no name of its own (an icon) gets a default, in the locale of
+	// the picker. An `aria-label` of the consumer replaces it.
+	const triggerName = createDefaultTriggerName(() => buttonRef);
+	const label = $derived(
+		restProps['aria-label'] ??
+			(triggerName.needsName ? localize(timePicker.locale, TIME_PICKER_CHOOSE_TIME) : undefined)
+	);
 </script>
 
 {#if !timePicker.isReadOnly}
@@ -133,6 +143,7 @@
 		type="button"
 		disabled={timePicker.isDisabled}
 		class={className}
+		aria-label={label}
 		aria-haspopup="dialog"
 		aria-expanded={timePicker.open}
 		data-button-root="true"

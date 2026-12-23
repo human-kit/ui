@@ -2,6 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
+	import { DATE_PICKER_CHOOSE_DATE, localize } from '../../internal/localized-strings.js';
+	import { createDefaultTriggerName } from '../../internal/default-trigger-name.svelte.js';
 	import { useDateRangePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -16,11 +18,23 @@
 		class?: string;
 	};
 
-	let { children, class: className = '', ...restProps }: DateRangePickerTriggerProps = $props();
+	let {
+		children,
+		class: className = '',
+		'aria-label': ariaLabelProp,
+		...restProps
+	}: DateRangePickerTriggerProps = $props();
 
 	let buttonRef: HTMLButtonElement | null = $state(null);
 	let isFocused = $state(false);
 	const dateRangePicker = useDateRangePickerContext();
+
+	// A trigger whose content has no name of its own (an icon) gets a default, in the locale of
+	// the picker. An `aria-label` of the consumer replaces it.
+	const triggerName = createDefaultTriggerName(() => buttonRef);
+	const defaultLabel = $derived(
+		triggerName.needsName ? localize(dateRangePicker.locale, DATE_PICKER_CHOOSE_DATE) : undefined
+	);
 
 	$effect(() => {
 		if (dateRangePicker.isReadOnly) {
@@ -99,6 +113,7 @@
 		disabled={dateRangePicker.isDisabled}
 		pressed={dateRangePicker.open || undefined}
 		class={className}
+		aria-label={ariaLabelProp ?? defaultLabel}
 		aria-haspopup="dialog"
 		aria-expanded={dateRangePicker.open}
 		data-focused={isFocused || undefined}

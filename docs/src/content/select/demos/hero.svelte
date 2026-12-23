@@ -28,7 +28,10 @@
 		<Select.Trigger class={triggerClass}>
 			{#snippet children({ open })}
 				<Select.Value class="truncate" />
-				<span class="text-neutral-500 transition-transform" class:rotate-180={open}>▾</span>
+				<span
+					class="text-neutral-500 transition-transform dark:text-neutral-400"
+					class:rotate-180={open}>▾</span
+				>
 			{/snippet}
 		</Select.Trigger>
 		<Select.Popover
