@@ -1,3 +1,4 @@
+import ContentTest from './date-picker-trigger-content-test.svelte';
 import { describe, it, expect, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
@@ -140,5 +141,27 @@ describe('Trigger names of the pickers', () => {
 		const screen = render(DatePickerTest);
 		const trigger = screen.getByRole('button', { name: 'Open calendar' }).element();
 		expect(trigger.hasAttribute('aria-label')).toBe(false);
+	});
+});
+
+describe('Trigger name that follows the content', () => {
+	const trigger = () => document.querySelector<HTMLElement>('[data-testid="trigger"]')!;
+
+	it.each(['img', 'svg', 'inner'] as const)(
+		'gives no default when the content names itself (%s)',
+		async (content) => {
+			render(ContentTest, { content });
+			// The default is set once the button is in the page; wait for the frame.
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(trigger().hasAttribute('aria-label')).toBe(false);
+		}
+	);
+
+	it('names an empty trigger, and drops the name when the date shows up', async () => {
+		const screen = render(ContentTest, { content: 'later', shown: false });
+		await expect.poll(() => trigger().getAttribute('aria-label')).toBe('Choose date');
+
+		await screen.rerender({ content: 'later', shown: true });
+		await expect.poll(() => trigger().hasAttribute('aria-label')).toBe(false);
 	});
 });

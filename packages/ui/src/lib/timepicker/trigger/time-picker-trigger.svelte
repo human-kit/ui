@@ -10,6 +10,7 @@
 		forwardButtonEvent
 	} from '../../primitives/button-interaction.svelte.js';
 	import { TIME_PICKER_CHOOSE_TIME, localize } from '../../internal/localized-strings.js';
+	import { createDefaultTriggerName } from '../../internal/default-trigger-name.svelte.js';
 	import { useTimePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -125,14 +126,12 @@
 		forwardButtonEvent(`on${event.type}` in ownHandlers ? ownHandlers : restProps, event);
 	}
 
-	// A trigger with an icon and no text has no name. The default is in the locale of the picker.
-	// A trigger with text keeps that text as its name, and an `aria-label` of the consumer
-	// replaces the default.
-	// Read once the button is in the page; the text of a trigger does not change under it.
-	const hasText = $derived(((buttonRef as HTMLElement | null)?.textContent ?? '').trim() !== '');
+	// A trigger whose content has no name of its own (an icon) gets a default, in the locale of
+	// the picker. An `aria-label` of the consumer replaces it.
+	const triggerName = createDefaultTriggerName(() => buttonRef);
 	const label = $derived(
 		restProps['aria-label'] ??
-			(hasText ? undefined : localize(timePicker.locale, TIME_PICKER_CHOOSE_TIME))
+			(triggerName.needsName ? localize(timePicker.locale, TIME_PICKER_CHOOSE_TIME) : undefined)
 	);
 </script>
 

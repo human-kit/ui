@@ -3,6 +3,7 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
 	import { DATE_PICKER_CHOOSE_DATE, localize } from '../../internal/localized-strings.js';
+	import { createDefaultTriggerName } from '../../internal/default-trigger-name.svelte.js';
 	import { useDateRangePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -28,13 +29,11 @@
 	let isFocused = $state(false);
 	const dateRangePicker = useDateRangePickerContext();
 
-	// A trigger with an icon and no text has no name. The default is in the locale of the picker.
-	// A trigger with text keeps that text as its name, and an `aria-label` of the consumer, set
-	// after the default, replaces it.
-	// Read once the button is in the page; the text of a trigger does not change under it.
-	const hasText = $derived(((buttonRef as HTMLElement | null)?.textContent ?? '').trim() !== '');
+	// A trigger whose content has no name of its own (an icon) gets a default, in the locale of
+	// the picker. An `aria-label` of the consumer replaces it.
+	const triggerName = createDefaultTriggerName(() => buttonRef);
 	const defaultLabel = $derived(
-		hasText ? undefined : localize(dateRangePicker.locale, DATE_PICKER_CHOOSE_DATE)
+		triggerName.needsName ? localize(dateRangePicker.locale, DATE_PICKER_CHOOSE_DATE) : undefined
 	);
 
 	$effect(() => {
