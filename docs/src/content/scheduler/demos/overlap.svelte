@@ -70,7 +70,7 @@
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:opacity-40 data-pressed:bg-blue-200 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:data-pressed:bg-blue-900"
+				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:opacity-40 data-pressed:bg-blue-300 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-pressed:bg-blue-800"
 			>
 				<div class="truncate font-medium">{item.event.title}</div>
 				<!-- Only the time keeps out of the event after it: the title has the whole line. -->
