@@ -262,6 +262,7 @@ The root reads where each item shows before the change, and after the change it 
 
 - The default is 200 ms with `cubic-bezier(0.23, 1, 0.32, 1)`. Change them in the object.
 - Only the items on the screen slide, at most 100. A list that is off the screen costs one read.
+- The item of the move gets `z-index: 1` during its slide, thus it slides over the other items. A parent that makes a layer with `translate` or `transform` keeps its items under the next parent: see the style of Kanban.
 - A new drag stops the slide at once. A move in the middle of a slide goes on from where the item shows.
 - It does nothing when `prefers-reduced-motion: reduce` matches. Give your transitions `motion-reduce:transition-none` too.
 - It uses `transform`. If your items use `transform` for their own motion, animate them yourself: `onDragEnd` gives `dropRect`, the last rect of the overlay or of the item on the screen, before the page changes. It is null for a move without a drag.
