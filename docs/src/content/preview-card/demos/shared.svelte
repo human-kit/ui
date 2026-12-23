@@ -26,7 +26,7 @@
 
 	const linkClass =
 		'font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-4 outline-none ' +
-		'hover:decoration-neutral-900 active:opacity-60 focus-visible:outline-solid focus-visible:outline-2 ' +
+		'hover:decoration-neutral-900 data-pressed:opacity-60 focus-visible:outline-solid focus-visible:outline-2 ' +
 		'focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:text-white ' +
 		'dark:decoration-neutral-600 dark:hover:decoration-white dark:focus-visible:outline-white';
 </script>
@@ -38,7 +38,7 @@
 {/snippet}
 
 <PreviewCard.Root>
-	<p class="mt-0 max-w-sm text-sm leading-6 text-neutral-600 dark:text-neutral-300">
+	<p class="max-w-sm text-sm leading-6 text-neutral-600 dark:text-neutral-300">
 		For a list of actions, use {@render link(entries.menu)}. For a form or a filter, use
 		{@render link(entries.popover)}. For the name of an icon button, use
 		{@render link(entries.tooltip)}.
@@ -50,12 +50,12 @@
 		{#snippet children({ payload }: { payload: Entry })}
 			{#key payload}
 				<div class="shared-card-text">
-					<p class="mt-0 font-medium text-neutral-900 dark:text-white">{payload.title}</p>
+					<p class="font-medium text-neutral-900 dark:text-white">{payload.title}</p>
 					<p class="mt-1 min-h-10 text-neutral-500 dark:text-neutral-400">{payload.text}</p>
-					<ul class="m-0 mt-3 flex list-none flex-wrap gap-1 p-0">
+					<ul class="mt-3 flex flex-wrap gap-1">
 						{#each payload.parts as part (part)}
 							<li
-								class="mt-0 border border-neutral-200 px-1.5 py-0.5 text-xs text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
+								class="border border-neutral-200 px-1.5 py-0.5 text-xs text-neutral-600 dark:border-neutral-700 dark:text-neutral-300"
 							>
 								{part}
 							</li>

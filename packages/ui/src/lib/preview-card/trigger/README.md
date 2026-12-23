@@ -19,3 +19,4 @@ Data attributes:
 
 - `data-preview-card-trigger`: always present.
 - `data-state`: `open` while the card is open for this link, or `closed`.
+- `data-pressed`: present while a pointer or `Enter` presses the link.

@@ -103,6 +103,10 @@
 					"description": "Identifies a link of the card."
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				},
+				{
 					"name": "data-state",
 					"description": "\"open\" while the card is open for this link, and \"closed\" if not."
 				}

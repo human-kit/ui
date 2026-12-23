@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
+	import { pressable, trackPress } from '../../primitives/press.js';
 	import { observeTrigger } from '../../tooltip/root/trigger-events.js';
 	import { usePreviewCardContext } from '../root/context.svelte.js';
 
@@ -66,6 +67,7 @@
 <a
 	{...restProps}
 	bind:this={() => element, (node) => (elementProp = element = node)}
+	use:pressable={trackPress}
 	{id}
 	class={className}
 	aria-details={isShown ? card.contentId : undefined}
