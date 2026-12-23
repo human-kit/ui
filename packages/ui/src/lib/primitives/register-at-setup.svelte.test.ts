@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 import RegisterProbeTest from './register-probe-test.svelte';
 import RegisterSwapDrawerTest from './register-swap-drawer-test.svelte';
 import RegisterSwapGroupTest from './register-swap-group-test.svelte';
+import RegisterSwapPartsTest from './register-swap-parts-test.svelte';
 import RegisterSwapSortableTest from './register-swap-sortable-test.svelte';
 
 const content = () => document.querySelector<HTMLElement>('[data-testid="content"]')!;
@@ -184,5 +185,41 @@ describe('registerAtSetup with Sortable.List', () => {
 		api.swap?.();
 		await expect.poll(() => document.querySelector('[data-testid="own-list"]')).not.toBeNull();
 		await moveFirstItemDown();
+	});
+});
+
+// Parts that keep their own registration, not `registerAtSetup`, share the same root code.
+describe.each(['Progress', 'RadioGroup', 'Slider'] as const)('labels of %s', (part) => {
+	const root = () => document.querySelector<HTMLElement>('[data-testid="root"]')!;
+	const labelledBy = () => root().getAttribute('aria-labelledby');
+	const idOf = (testId: string) => document.querySelector(`[data-testid="${testId}"]`)?.id;
+
+	it('names the root after a label that replaces another one while the page mounts', async () => {
+		render(RegisterSwapPartsTest, { part, swapAtMount: true });
+		await expect.poll(() => idOf('own')).toBeTruthy();
+		await expect.poll(labelledBy).toBe(idOf('own'));
+	});
+
+	it('names the root after a swap later, also with the same id on the two labels', async () => {
+		const api: { swap?: () => void } = {};
+		render(RegisterSwapPartsTest, { part, api, ids: ['same'], ownId: 'same' });
+		await expect.poll(labelledBy).toBe('same');
+		api.swap?.();
+		await expect.poll(() => idOf('own')).toBe('same');
+		await expect.poll(labelledBy).toBe('same');
+	});
+
+	it('names the root after a swap at the mount with the same id on the two labels', async () => {
+		render(RegisterSwapPartsTest, { part, swapAtMount: true, ids: ['same'], ownId: 'same' });
+		await expect.poll(() => idOf('own')).toBe('same');
+		await expect.poll(labelledBy).toBe('same');
+	});
+
+	it('leaves no name when the only label is removed', async () => {
+		const api: { remove?: (index: number) => void } = {};
+		render(RegisterSwapPartsTest, { part, api });
+		await expect.poll(labelledBy).toBeTruthy();
+		api.remove?.(0);
+		await expect.poll(labelledBy).toBeNull();
 	});
 });
