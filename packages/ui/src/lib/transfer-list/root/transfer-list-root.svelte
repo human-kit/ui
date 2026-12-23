@@ -6,6 +6,7 @@
 	import { dev } from '../../internal/environment.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import {
 		oppositeSide,
 		type TransferListKey,
@@ -70,7 +71,7 @@
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledBy,
 		getKey = (item: T) => (item as { id: TransferListKey }).id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -82,19 +83,28 @@
 		...restProps
 	}: TransferListRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	// Controlled-ness is opt-in, never inferred from `value` being defined: `bind:value={keys}`
 	// and `value={keys}` are indistinguishable at runtime, and inferring it silently breaks
 	// every `bind:value` (the same trap documented in ListBox and Dialog).
 	const isControlled = untrack(() => controlledValue);
 
-	let internalValue = $state<TransferListKey[]>(untrack(() => [...(value ?? defaultValue ?? [])]));
+	let internalValue = $state<TransferListKey[]>(
+		untrack(() => [...(keptValue.value ?? defaultValue ?? [])])
+	);
 	const initialValue = untrack(() => internalValue.slice());
-	const targetKeys = $derived(isControlled ? (value ?? []) : internalValue);
+	const targetKeys = $derived(isControlled ? (keptValue.value ?? []) : internalValue);
 
 	// Keeps the uncontrolled copy in step when the parent assigns `value` directly.
 	$effect(() => {
-		if (isControlled || value === undefined) return;
-		const next = value;
+		if (isControlled || keptValue.value === undefined) return;
+		const next = keptValue.value;
 		untrack(() => {
 			if (!sameKeys(next, internalValue)) internalValue = [...next];
 		});
@@ -221,7 +231,7 @@
 
 		if (!isControlled) {
 			internalValue = next;
-			value = next;
+			keptValue.value = next;
 		}
 
 		onChange?.(next, details);

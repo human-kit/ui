@@ -33,7 +33,7 @@
 <div class="flex flex-col items-start gap-3">
 	<Menu.Root>
 		<Menu.Trigger
-			class="inline-flex h-8 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:focus-visible:outline-white"
+			class="inline-flex h-8 pointer-coarse:h-10 items-center justify-center gap-2 bg-black px-3 text-sm font-medium text-white outline-none transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-700 data-pressed:bg-neutral-600 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-pressed:bg-neutral-300 dark:focus-visible:outline-white"
 		>
 			Account
 		</Menu.Trigger>
@@ -47,7 +47,7 @@
 				<!-- The Autocomplete brings its own padding, thus this panel has none. -->
 				<Menu.Content
 					aria-label="Switch bank"
-					class="w-60 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+					class="w-60 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0"
 				>
 					<Autocomplete.Root aria-label="Banks">
 						<Autocomplete.Input
@@ -67,7 +67,7 @@
 								<Autocomplete.Item
 									id={item.id}
 									textValue={item.name}
-									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 dark:text-white dark:data-[focused=true]:bg-neutral-800 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
+									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 dark:text-white dark:data-[focused=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
 								>
 									{item.name}
 									<Autocomplete.ItemIndicator />

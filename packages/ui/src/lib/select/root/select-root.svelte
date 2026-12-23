@@ -41,12 +41,13 @@
 		type SelectOpenReason,
 		type SelectKey
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -76,6 +77,19 @@
 		context = $bindable(),
 		...restProps
 	}: SelectRootProps<T> = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	const localeContext = getLocaleContext();
 	const localeStore = localeContext?.locale;
@@ -125,15 +139,13 @@
 	const effectiveCloseOnSelect = $derived(closeOnSelect ?? selectionMode === 'single');
 	const resolvedPlaceholder = $derived(placeholder ?? localize($localeStore, SELECT_PLACEHOLDER));
 
-	if (dev) {
-		$effect(() => {
-			if (value !== undefined && defaultValue !== undefined) {
-				console.warn(
-					'[Select]: Both "value" and "defaultValue" are provided. ' +
-						'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
-				);
-			}
-		});
+	// Read one time: the component writes the value back, thus a check that follows the value
+	// would report the echo of its own write.
+	if (dev && untrack(() => keptValue.value !== undefined && defaultValue !== undefined)) {
+		console.warn(
+			'[Select]: Both "value" and "defaultValue" are provided. ' +
+				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
+		);
 	}
 
 	// --- Selection ---------------------------------------------------------------------------
@@ -154,14 +166,16 @@
 
 	let selectedInternal = $state<Set<SelectKey>>(parseSelection(untrack(() => defaultValue)));
 	const initialSelection = untrack(() =>
-		parseSelection(value === undefined ? defaultValue : value)
+		parseSelection(keptValue.value === undefined ? defaultValue : keptValue.value)
 	);
 
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever it is supplied, and the internal state carries only the
 	// fully uncontrolled case.
 	const currentSelection = $derived(
-		controlledValue || value !== undefined ? parseSelection(value) : selectedInternal
+		controlledValue || keptValue.value !== undefined
+			? parseSelection(keptValue.value)
+			: selectedInternal
 	);
 
 	// A `bind:value` that starts undefined gets the selection at mount, thus the parent reads
@@ -169,7 +183,7 @@
 	$effect(() => {
 		if (controlledValue) return;
 		untrack(() => {
-			if (value === undefined) value = toExternalValue(selectedInternal);
+			if (keptValue.value === undefined) keptValue.value = toExternalValue(selectedInternal);
 		});
 	});
 
@@ -198,7 +212,7 @@
 	function applySelection(keys: Set<SelectKey>) {
 		if (!controlledValue) {
 			selectedInternal = keys;
-			value = toExternalValue(keys);
+			keptValue.value = toExternalValue(keys);
 		}
 		onChange?.(toExternalValue(keys));
 	}
@@ -232,7 +246,9 @@
 	// --- Open state --------------------------------------------------------------------------
 
 	let isOpenInternal = $state(untrack(() => defaultOpen));
-	const currentIsOpen = $derived(controlledOpen ? Boolean(openProp) : (openProp ?? isOpenInternal));
+	const currentIsOpen = $derived(
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
+	);
 
 	let openFocusIntent: SelectOpenFocusIntent = 'selected';
 	let pendingTypeahead: string | null = null;
@@ -258,7 +274,7 @@
 		if (details.isCanceled) return false;
 		if (!controlledOpen) {
 			isOpenInternal = next;
-			openProp = next;
+			keptOpen.value = next;
 		}
 		return true;
 	}

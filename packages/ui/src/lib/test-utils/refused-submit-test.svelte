@@ -3,14 +3,11 @@
 	import { Checkbox } from '../checkbox/index.js';
 	import { CheckboxGroup } from '../checkbox-group/index.js';
 	import { ComboBox } from '../combobox/index.js';
-	import { DatePicker } from '../datepicker/index.js';
-	import { DateRangePicker } from '../daterangepicker/index.js';
 	import { NumberField } from '../numberfield/index.js';
 	import { PinInput } from '../pin-input/index.js';
 	import { RadioGroup } from '../radio-group/index.js';
 	import { Select } from '../select/index.js';
 	import { Switch } from '../switch/index.js';
-	import { TimePicker } from '../timepicker/index.js';
 
 	export type RefusedSubmitKind =
 		| 'select'
@@ -21,10 +18,7 @@
 		| 'pin-input'
 		| 'combobox'
 		| 'autocomplete'
-		| 'number'
-		| 'date'
-		| 'date-range'
-		| 'time';
+		| 'number';
 
 	let { kind = 'checkbox', record }: { kind?: RefusedSubmitKind; record?: (type: string) => void } =
 		$props();
@@ -105,19 +99,6 @@
 					<NumberField.Increment>+</NumberField.Increment>
 				</NumberField.Group>
 			</NumberField.Root>
-		{:else if kind === 'date'}
-			<DatePicker.Root>
-				<DatePicker.Input name="field" aria-label="Field" />
-			</DatePicker.Root>
-		{:else if kind === 'date-range'}
-			<DateRangePicker.Root>
-				<DateRangePicker.Input part="start" name="start" aria-label="Start" />
-				<DateRangePicker.Input part="end" name="end" aria-label="End" />
-			</DateRangePicker.Root>
-		{:else if kind === 'time'}
-			<TimePicker.Root required>
-				<TimePicker.Input name="field" aria-label="Field" />
-			</TimePicker.Root>
 		{/if}
 	</div>
 	<button type="submit" style="display: block; width: 260px; height: 24px">Submit</button>

@@ -11,7 +11,7 @@
 	</Tooltip.Trigger>
 	<Tooltip.Content
 		followPointer="x"
-		class="bg-neutral-900 px-2 py-1 text-xs whitespace-nowrap text-white dark:bg-white dark:text-neutral-900"
+		class="bg-neutral-900 px-2 py-1 text-xs whitespace-nowrap text-white dark:bg-white dark:text-neutral-900 transition-opacity duration-125 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-80 data-instant:duration-0"
 	>
 		8 of 12 steps
 	</Tooltip.Content>
