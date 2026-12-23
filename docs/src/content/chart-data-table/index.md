@@ -12,7 +12,7 @@ description: Chart.DataTable gives every value of a Svelte chart as an HTML tabl
 
 # DataTable
 
-`Chart.DataTable` makes a `<table>` with all of the values of the chart. A table is the most reliable way for a screen reader user to read and compare the data. Each chart must have one.
+`Chart.DataTable` makes a `<table>` with all of the values of the chart. A table is the most reliable way for a screen reader user to read and compare the data. Each chart must have one. The only exception is a [sparkline](/docs/chart-recipes) next to its value, with an `aria-label` that says the change.
 
 <Demo source={heroSource}><Hero /></Demo>
 
