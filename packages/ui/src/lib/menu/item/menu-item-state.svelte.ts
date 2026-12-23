@@ -1,6 +1,7 @@
 import { onMount, onDestroy, untrack } from 'svelte';
 import type { MouseEventHandler } from 'svelte/elements';
 import { storeReader } from '../../internal/store-reader.js';
+import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 import { useMenuContext } from '../root/context.js';
 
 type PointerPressOwner = {
@@ -109,6 +110,7 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 	onDestroy(() => {
 		releaseGlobalPointerEndListeners();
 		clearOwnedPointerPress();
+		leaveHoverRow(pointerPressOwnerKey);
 	});
 
 	function getEventPointerId(event: PointerEvent | MouseEvent) {
@@ -134,6 +136,13 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 	function clearPressedState() {
 		isPressed = false;
 		clearOwnedPointerPress();
+	}
+
+	// Hovering a sibling collapses an open submenu — but defer while the pointer is travelling
+	// toward it (safe-triangle intent), so diagonal moves aren't interrupted.
+	function highlight(event: PointerEvent) {
+		if (options.getDisabled()) return;
+		ctx.highlightItemFromPointer(itemId, event.clientX, event.clientY, event.pointerType);
 	}
 
 	return {
@@ -169,9 +178,8 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 		},
 		handlePointerEnter(event: PointerEvent) {
 			if (options.getDisabled()) return;
-			// Hovering a sibling collapses an open submenu — but defer while the pointer is
-			// travelling toward it (safe-triangle intent), so diagonal moves aren't interrupted.
-			ctx.highlightItemFromPointer(itemId, event.clientX, event.clientY, event.pointerType);
+			const row = { key: pointerPressOwnerKey, start: highlight, stop: () => {} };
+			if (enterHoverRow(event, row)) highlight(event);
 
 			// Re-entering the item that started the press (button still held) restores its
 			// pressed look; arriving on an item that didn't start the press leaves it alone.
@@ -182,6 +190,7 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 			}
 		},
 		handlePointerLeave(event: PointerEvent) {
+			leaveHoverRow(pointerPressOwnerKey);
 			isPressed = false;
 			// A mouse keeps the highlight where it rested, as a menu does. A finger has no hover,
 			// and its press gave the highlight: when the finger leaves, the item is not the target.
