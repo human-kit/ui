@@ -261,6 +261,28 @@ describe('Menubar vertical', () => {
 		}
 	);
 
+	it('puts the first row of each level on the line of its row in the parent', async () => {
+		render(MenubarTest, { orientation: 'vertical' });
+		const css = document.createElement('style');
+		css.textContent = '[role="menu"] { padding: 7px; border: 3px solid; }';
+		document.head.append(css);
+		try {
+			const top = (element: Element) => element.getBoundingClientRect().top;
+			const firstRow = (level: number) => panels()[level].querySelector('[role^="menuitem"]')!;
+			await userEvent.click(trigger('File'));
+			await expect.poll(() => panels()[0]?.getAttribute('data-placement')).toBe('right');
+			expect(top(firstRow(0))).toBeCloseTo(top(trigger('File')), 0);
+			await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+			await expect.poll(focusedText).toBe('Share');
+			const share = document.activeElement!;
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(() => panels()[1]?.getAttribute('data-placement')).toBe('right');
+			expect(top(firstRow(1))).toBeCloseTo(top(share), 0);
+		} finally {
+			css.remove();
+		}
+	});
+
 	it('opens with ArrowLeft in a right-to-left page', async () => {
 		render(MenubarTest, { orientation: 'vertical', dir: 'rtl' });
 		trigger('File').focus();

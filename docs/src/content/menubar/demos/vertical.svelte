@@ -33,7 +33,6 @@
 				<ChevronRight class="size-4 rtl:-scale-x-100" />
 			</Menubar.Trigger>
 			<Menubar.Content
-				offset={8}
 				class="min-w-40 border border-neutral-200 bg-white p-1 shadow-md outline-none dark:border-neutral-800 dark:bg-neutral-900"
 			>
 				{#each items as item (item)}
