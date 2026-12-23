@@ -27,8 +27,17 @@
 	]);
 	let nextId = 10;
 
+	// The new event is marked, and a message offers an undo. A tap on an empty slot is easy to do by mistake.
+	let added = $state<number | null>(null);
+
 	function add({ start, end }: SchedulerChange) {
-		events = [...events, { id: nextId++, title: 'New event', start, end }];
+		added = nextId++;
+		events = [...events, { id: added, title: 'New event', start, end }];
+	}
+
+	function undo() {
+		events = events.filter((event) => event.id !== added);
+		added = null;
 	}
 
 	const views: SchedulerView[] = ['day', 'week', 'month', 'agenda'];
@@ -97,6 +106,24 @@
 			</div>
 		</div>
 
+		<!-- The box stays in the page, thus a screen reader hears the message when it gets text. -->
+		<div role="status" class="empty:hidden">
+			{#if added !== null}
+				<div
+					class="flex items-center gap-2 border-b bg-blue-50 px-2 py-1 text-xs dark:bg-blue-950 {line}"
+				>
+					<span>New event added.</span>
+					<button
+						type="button"
+						class="{button} -my-1 font-medium text-blue-700 underline dark:text-blue-300"
+						onclick={undo}
+					>
+						Undo
+					</button>
+				</div>
+			{/if}
+		</div>
+
 		<Scheduler.TimeGrid
 			class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-slot-height:1.375rem] max-sm:[--scheduler-column-width:5rem]"
 		/>
@@ -108,7 +135,8 @@
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:cursor-grabbing data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+				data-new={item.event.id === added ? 'true' : undefined}
+				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 data-[new=true]:ring-2 data-[new=true]:ring-blue-600 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:cursor-grabbing data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 			>
 				<div
 					class={item.bar || item.view === 'month' ? 'truncate font-medium' : 'title font-medium'}
