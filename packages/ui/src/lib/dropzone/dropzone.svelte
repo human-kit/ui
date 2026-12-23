@@ -6,6 +6,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { pressable, trackPress } from '../primitives/press.js';
 	import { visuallyHiddenStyle } from '../primitives/visually-hidden.js';
 	import type { ClassValue } from '../utils/cn.js';
 	import { composeEventHandlers } from '../utils/compose-event-handlers.js';
@@ -262,6 +263,7 @@
 <button
 	{...restProps}
 	bind:this={buttonRef}
+	use:pressable={trackPress}
 	id={resolvedId}
 	type="button"
 	{disabled}

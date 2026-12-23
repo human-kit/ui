@@ -341,6 +341,10 @@
 				{
 					"name": "data-focus-visible",
 					"description": "Present when the focus came from the keyboard."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -386,6 +390,10 @@
 				{
 					"name": "data-focus-visible",
 					"description": "Present when the focus came from the keyboard."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -427,6 +435,10 @@
 				{
 					"name": "data-focus-visible",
 					"description": "Present when the focus came from the keyboard."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},

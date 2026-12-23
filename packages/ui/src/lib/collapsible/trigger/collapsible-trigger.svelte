@@ -49,7 +49,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, collapsible.isDisabled, handleEvent);
+		interaction.update(event, collapsible.isDisabled);
 		if (event.type === 'click' && !event.defaultPrevented) collapsible.toggle();
 		forwardButtonEvent(restProps, event);
 	}

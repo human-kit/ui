@@ -33,6 +33,8 @@
 		'data-ending',
 		'data-entering',
 		'data-exiting',
+		'data-starting-style',
+		'data-ending-style',
 		'data-swiping',
 		'data-swipe-direction',
 		'data-swipe-dismissed'
@@ -299,6 +301,8 @@
 			'data-ending': isEnding || undefined,
 			'data-entering': presence.isEntering || undefined,
 			'data-exiting': presence.isExiting || undefined,
+			'data-starting-style': presence.isStarting || undefined,
+			'data-ending-style': presence.isExiting || undefined,
 			'data-swiping': swiping || undefined,
 			'data-swipe-direction': swipeSide ?? undefined,
 			'data-swipe-dismissed': dismissedBySwipe || undefined

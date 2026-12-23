@@ -183,3 +183,65 @@ describe('swipe ignore scoping', () => {
 		cleanup();
 	});
 });
+
+describe('swipe gives way to a control that took the pointer', () => {
+	function setup() {
+		const panel = document.createElement('div');
+		const control = document.createElement('div');
+		panel.append(control);
+		document.body.append(panel);
+		return { panel, control, cleanup: () => panel.remove() };
+	}
+
+	function drag(
+		panel: HTMLElement,
+		control: HTMLElement,
+		onDown?: (event: PointerEvent) => void,
+		onMove?: () => void
+	) {
+		let started = false;
+		const action = swipeGesture(panel, {
+			side: 'bottom',
+			onStart: () => {
+				started = true;
+			}
+		});
+		if (onDown) control.addEventListener('pointerdown', onDown);
+		const base = {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 7,
+			pointerType: 'touch',
+			isPrimary: true
+		};
+		control.dispatchEvent(
+			new PointerEvent('pointerdown', { ...base, button: 0, clientX: 0, clientY: 0 })
+		);
+		onMove?.();
+		window.dispatchEvent(new PointerEvent('pointermove', { ...base, clientX: 0, clientY: 60 }));
+		window.dispatchEvent(new PointerEvent('pointerup', { ...base, clientX: 0, clientY: 60 }));
+		action.destroy();
+		return started;
+	}
+
+	it('drags from a control that does nothing with the press', () => {
+		const { panel, control, cleanup } = setup();
+		expect(drag(panel, control)).toBe(true);
+		cleanup();
+	});
+
+	it('does not drag from a press that a control called preventDefault on', () => {
+		const { panel, control, cleanup } = setup();
+		expect(drag(panel, control, (event) => event.preventDefault())).toBe(false);
+		cleanup();
+	});
+
+	it('does not drag when a control calls preventDefault on the moves', () => {
+		const { panel, control, cleanup } = setup();
+		const stop = (event: Event) => event.preventDefault();
+		window.addEventListener('pointermove', stop);
+		expect(drag(panel, control)).toBe(false);
+		window.removeEventListener('pointermove', stop);
+		cleanup();
+	});
+});

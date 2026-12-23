@@ -29,6 +29,19 @@ describe('TimePicker.Popover', () => {
 		expect(dialog.element()).toBeTruthy();
 	});
 
+	it('follows the props that change while it is open', async () => {
+		const { rerender } = render(TimePickerTest, {
+			defaultOpen: true,
+			popoverPlacement: 'bottom-start'
+		});
+		const panel = () => document.querySelector<HTMLElement>('[role="dialog"]');
+		await expect.poll(() => panel()?.dataset.placement).toBe('bottom');
+
+		await rerender({ popoverPlacement: 'right' });
+		await expect.poll(() => panel()?.dataset.wanted).toBe('right');
+		await expect.poll(() => panel()?.dataset.placement).toBe('right');
+	});
+
 	it('ignores unsafe forbidden Popover props and preserves internal dialog id', async () => {
 		render(TimePickerPopoverUnsafePropsTest);
 		await expect.poll(() => document.querySelector<HTMLElement>('[role="dialog"]')).toBeTruthy();
