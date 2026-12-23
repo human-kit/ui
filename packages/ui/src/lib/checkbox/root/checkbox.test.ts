@@ -118,7 +118,8 @@ describe('Checkbox.Root', () => {
 		checkbox.element()?.focus();
 		await userEvent.keyboard('{Enter}');
 
-		expect(submitted).toBe(1);
+		// The form is submitted in a task of its own, after the handlers of the key.
+		await expect.poll(() => submitted).toBe(1);
 		expect(prevented).toBe(false);
 		expect(checkbox.element()?.getAttribute('aria-checked')).toBe('false');
 
