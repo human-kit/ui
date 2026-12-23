@@ -35,6 +35,15 @@ describe('Reasoning.Content', () => {
 		expect(content.textContent).toContain('Hidden text');
 	});
 
+	it('closes with no frame more when nothing moves', async () => {
+		render(ReasoningTest, { defaultOpen: true, text: 'Some text' });
+		const content = byTestId('content')!;
+		expect(content.getBoundingClientRect().height).toBeGreaterThan(0);
+		byTestId('trigger')!.click();
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		expect(content.getBoundingClientRect().height).toBe(0);
+	});
+
 	it('follows the new text to the end while the run streams', async () => {
 		const screen = render(ReasoningTest, {
 			defaultOpen: true,
