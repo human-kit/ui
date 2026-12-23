@@ -91,10 +91,10 @@
 				},
 				{
 					"name": "children",
-					"type": "Snippet",
+					"type": "Snippet<[CalendarRangeState]>",
 					"required": false,
 					"default": null,
-					"description": "The calendar parts that you assemble in the root."
+					"description": "The parts of the calendar. The snippet gets `range` and `isPickingEnd`. `range` is the range\nthat the calendar shows, with the preview. `isPickingEnd` is true while the range waits for\nits last day."
 				},
 				{
 					"name": "class",

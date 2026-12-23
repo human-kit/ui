@@ -39,6 +39,14 @@ export type CalendarRangeValue = {
 	start?: CalendarDateValue;
 	end?: CalendarDateValue;
 };
+/** The range of a calendar as it shows it, also while the user selects it. */
+export type CalendarRangeState = {
+	/** The range, with the day under the pointer as its end while the user selects the end. */
+	readonly range: CalendarRangeValue | undefined;
+	/** True while the range has its first day and waits for the last one. */
+	readonly isPickingEnd: boolean;
+};
+
 export type CalendarValue = CalendarDateValue | CalendarRangeValue;
 export type CalendarValueBySelectionMode<TSelectionMode extends CalendarSelectionMode> =
 	TSelectionMode extends 'range' ? CalendarRangeValue : CalendarDateValue;
@@ -90,6 +98,8 @@ export type CalendarContext = {
 	months: CalendarMonth[];
 	selectedValue: CalendarDateValue | undefined;
 	rangeValue: CalendarRangeValue | undefined;
+	/** True while the range has its first day and waits for the last one. */
+	isPickingEnd: boolean;
 	focusedValue: CalendarDateValue;
 	focusVisible: boolean;
 	/** The choice that the calendar shows now. */
@@ -1125,6 +1135,9 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		},
 		get rangeValue() {
 			return selectionMode === 'range' ? getEffectiveRange() : undefined;
+		},
+		get isPickingEnd() {
+			return !!currentRangeStart && !currentRangeEnd;
 		},
 		get focusedValue() {
 			return currentFocused;

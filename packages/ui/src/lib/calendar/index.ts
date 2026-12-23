@@ -51,6 +51,7 @@ export {
 	type CalendarContext,
 	type CalendarMonth,
 	type CalendarSelectionMode,
+	type CalendarRangeState,
 	type CalendarRangeValue,
 	type CalendarValueBySelectionMode,
 	type CalendarValue,

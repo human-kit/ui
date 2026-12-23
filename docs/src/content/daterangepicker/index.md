@@ -60,6 +60,51 @@ This is a date range picker that you assemble from parts. It has two date inputs
 
 The range calendar has the same view parts as the standalone `Calendar`: `DateRangePicker.ViewTrigger`, `DateRangePicker.YearGrid`, and `DateRangePicker.MonthGrid`. The user can select a year and a month to reach a range far away. The view never changes the range or the range that is in progress, and it never closes the popover. The first `Escape` goes back to the days, and the next `Escape` closes the popover. Read the page of the `Calendar` for the markup.
 
+## On a phone
+
+On a phone, the panel can be a sheet at the bottom of the screen. The demos on this page do this. Put `DateRangePicker.Popover` in a `Drawer.Content` with `positioning={false}`, and give `DateRangePicker.Root` and `Drawer.Root` the same `bind:open` value. The drawer then gives the swipe, the focus trap, and the scroll lock. Set `role="group"` on the panel, because the drawer is the dialog.
+
+```svelte
+<script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
+	import { DateRangePicker, Drawer } from '@human-kit/ui';
+
+	const phone = new MediaQuery('(pointer: coarse) and (max-width: 40rem)');
+	let open = $state(false);
+	let trigger = $state<HTMLButtonElement | null>(null);
+</script>
+
+{#snippet panel()}
+	<DateRangePicker.Calendar>...</DateRangePicker.Calendar>
+{/snippet}
+
+<DateRangePicker.Root bind:open openOnTouch closeOnSelect={!phone.current}>
+	<DateRangePicker.Input part="start" aria-label="Start date" />
+	<DateRangePicker.Input part="end" aria-label="End date" />
+	<DateRangePicker.Trigger bind:element={trigger} />
+	{#if phone.current}
+		<Drawer.Root bind:open triggerRef={trigger}>
+			<Drawer.Portal>
+				<Drawer.Overlay />
+				<Drawer.Content>
+					<Drawer.Title>Dates</Drawer.Title>
+					<Drawer.Close>Done</Drawer.Close>
+					<DateRangePicker.Popover positioning={false} role="group">{@render panel()}</DateRangePicker.Popover>
+				</Drawer.Content>
+			</Drawer.Portal>
+		</Drawer.Root>
+	{:else}
+		<DateRangePicker.Popover>{@render panel()}</DateRangePicker.Popover>
+	{/if}
+</DateRangePicker.Root>
+```
+
+Set `openOnTouch` on the root. A press of a finger on the input then opens the sheet, and the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader continue to use the segments, so the user can always type the dates.
+
+The panel is closed when the page loads, so the page does not move when the browser finds the size of the screen. Give the `element` of the trigger to the `triggerRef` of the drawer. The focus then goes back to the trigger when the sheet closes.
+
+The sheet covers the input, so show the two dates in the sheet. The `children` snippet of `DateRangePicker.Calendar` gets `range` and `isPickingEnd`. `range` has the dates while the user selects them. `isPickingEnd` is `true` while the range waits for its last day. With `closeOnSelect={false}`, the user can examine the range before the sheet closes.
+
 ## Minimum and maximum
 
 The `minValue` and `maxValue` props set the limits for the calendar and for the text that the user types. If you give no `children` snippet, `DateRangePicker.Input` makes its segments with the default styles. This demo shows that.

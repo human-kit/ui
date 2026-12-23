@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
 	import {
 		CLOCK_DAY_PERIOD,
 		CLOCK_WHEEL_PICKER,
@@ -493,6 +494,7 @@
 	});
 </script>
 
+<!-- The wheel owns its drag, so a sheet around it does not close when the wheel is at its end. -->
 <div
 	bind:this={wheelRef}
 	role="spinbutton"
@@ -504,6 +506,7 @@
 	aria-valuetext={valueText}
 	aria-roledescription={wheelRoleDescription}
 	aria-disabled={clock.isDisabled || undefined}
+	{...{ [SWIPE_IGNORE_ATTRIBUTE]: '' }}
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
 	class={resolvedClassName}

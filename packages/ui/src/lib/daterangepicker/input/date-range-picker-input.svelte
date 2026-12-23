@@ -12,6 +12,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
+	import { openOnTouch } from '../../internal/open-on-touch.js';
 
 	type DateRangePickerInputProps = Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -67,6 +68,10 @@
 		return () => {
 			if (dateRangePicker.inputRef === element) dateRangePicker.setInputRef(null);
 		};
+	});
+	$effect(() => {
+		if (!groupRef || !dateRangePicker.opensOnTouch) return;
+		return openOnTouch(groupRef, (event) => dateRangePicker.openPopover('trigger-press', event));
 	});
 	const segments = $derived(dateRangePicker.getSegments(part));
 	const groupId = $derived(id ? `${id}-group` : `${dateRangePicker.id}-${part}-input`);

@@ -3,7 +3,10 @@
 	import { Calendar } from '../../calendar/index.js';
 	import { sanitizeDateRangePickerProps } from '../internal/strict-props.js';
 	import { useDateRangePickerContext } from '../root/context.js';
-	import type { CalendarRangeValue } from '../../calendar/root/context.svelte.js';
+	import type {
+		CalendarRangeState,
+		CalendarRangeValue
+	} from '../../calendar/root/context.svelte.js';
 
 	type ForbiddenCalendarProp =
 		| 'selectionMode'
@@ -19,7 +22,12 @@
 		ForbiddenCalendarProp
 	> & {
 		class?: string;
-		children?: Snippet;
+		/**
+		 * The parts of the calendar. The snippet gets `range` and `isPickingEnd`. `range` is the range
+		 * that the calendar shows, with the preview. `isPickingEnd` is true while the range waits for
+		 * its last day.
+		 */
+		children?: Snippet<[CalendarRangeState]>;
 	};
 
 	const forbiddenCalendarProps: ForbiddenCalendarProp[] = [
@@ -73,8 +81,5 @@
 	isDateUnavailable={dateRangePicker.isDateUnavailable}
 	class={className}
 	{...restProps}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</Calendar.Root>
+	{children}
+/>

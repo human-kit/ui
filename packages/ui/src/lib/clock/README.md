@@ -74,4 +74,5 @@ Visible columns are resolved automatically in stable order: `hour â†’ minute? â†
 - Internally, values are normalized to 24-hour representation; 12-hour rendering only affects UI segments.
 - `granularity='hour'` emits `HH:00` values.
 - Min/max comparisons do not support midnight-wrapping ranges.
+- A wheel controls its own drag (`data-hk-swipe-ignore`). A `Drawer` around it does not move when the finger drags the wheel past its first or last item.
 - Wheel selection commits immediately on snap.

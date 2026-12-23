@@ -59,6 +59,9 @@
 - Use `value` and `onChange` when your own code controls the state. Use `defaultValue` when the component controls it. The value is a `{ start, end }` pair, and the empty state is `null`. `DatePicker` uses the same contract.
 - Always render one input with `part="start"` and one with `part="end"`, and pass the same `part` to their segments.
 - Use `open` / `defaultOpen` / `onOpenChange` to control the popover, and `closeOnSelect` to keep it open after the range is confirmed.
+- `openOnTouch`: a finger on the input opens the panel, and no segment gets the focus, thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and the press of a screen reader (it has no size) use the segments as before. Set it when the panel is a sheet in a `Drawer`. A disabled or read-only picker ignores it.
+- `DateRangePicker.Trigger` has a bindable `element`. Give it to the `triggerRef` of a `Drawer`, thus the focus goes back to the trigger when the sheet closes.
+- The `children` snippet of `DateRangePicker.Calendar` gets `range` and `isPickingEnd`. `range` is the range that the calendar shows, also while the user selects it. `isPickingEnd` is true while the range waits for its last day.
 - Use `minValue` / `maxValue` (`YYYY-MM-DD`) to constrain both the calendar and the typed inputs, and `isDateUnavailable` to mark specific days as non-selectable.
 - `required`: a form refuses a submit while there is no range, as it does for an empty required `Select`. The message of the browser is at the input, and the focus goes to the first empty segment. Each segment gets `aria-required`. With `required`, the hidden input for the form is there also without `id` and `name`. A disabled or read-only picker never refuses a form. With only one of the two dates, the message is at the other input.
 - Set `visibleMonths` on `DateRangePicker.Calendar` to show more than one month, which makes range selection easier.

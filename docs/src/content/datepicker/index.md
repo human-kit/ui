@@ -61,6 +61,48 @@ The calendar in the popover has the same view parts as the standalone `Calendar`
 
 A press on a year or on a month never changes the value, and it never closes the popover. The first `Escape` goes back from the year list or from the month grid to the days. The next `Escape` closes the popover. The popover starts in the day view each time that it opens.
 
+## On a phone
+
+On a phone, the panel can be a sheet at the bottom of the screen. The demos on this page do this. Put `DatePicker.Popover` in a `Drawer.Content` with `positioning={false}`, and give `DatePicker.Root` and `Drawer.Root` the same `bind:open` value. The drawer then gives the swipe, the focus trap, and the scroll lock. Set `role="group"` on the panel, because the drawer is the dialog.
+
+```svelte
+<script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
+	import { DatePicker, Drawer } from '@human-kit/ui';
+
+	const phone = new MediaQuery('(pointer: coarse) and (max-width: 40rem)');
+	let open = $state(false);
+	let trigger = $state<HTMLButtonElement | null>(null);
+</script>
+
+{#snippet panel()}
+	<DatePicker.Calendar>...</DatePicker.Calendar>
+{/snippet}
+
+<DatePicker.Root bind:open openOnTouch>
+	<DatePicker.Input aria-label="Date" />
+	<DatePicker.Trigger bind:element={trigger} />
+	{#if phone.current}
+		<Drawer.Root bind:open triggerRef={trigger}>
+			<Drawer.Portal>
+				<Drawer.Overlay />
+				<Drawer.Content>
+					<Drawer.Title>Date</Drawer.Title>
+					<Drawer.Close>Done</Drawer.Close>
+					<DatePicker.Popover positioning={false} role="group">{@render panel()}</DatePicker.Popover>
+				</Drawer.Content>
+			</Drawer.Portal>
+		</Drawer.Root>
+	{:else}
+		<DatePicker.Popover>{@render panel()}</DatePicker.Popover>
+	{/if}
+</DatePicker.Root>
+```
+
+Set `openOnTouch` on the root. A press of a finger on the input then opens the sheet, and the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader continue to use the segments, so the user can always type the date.
+
+The panel is closed when the page loads, so the page does not move when the browser finds the size of the screen. Give the `element` of the trigger to the `triggerRef` of the drawer. The focus then goes back to the trigger when the sheet closes.
+
 ## Minimum and maximum
 
 The `minValue` and `maxValue` props set the limits for the calendar and for the text that the user types. The component never corrects a date that is out of the limits. The input gets `aria-invalid` and `data-invalid`, and the value stays `null`. Thus the user sees the exact text that the user typed.
