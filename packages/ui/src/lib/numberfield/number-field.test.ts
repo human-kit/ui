@@ -50,6 +50,21 @@ async function expectRepeatStopsOn(stopEvent: 'pointerup' | 'pointercancel' | 'p
 }
 
 describe('NumberField', () => {
+	it.each([undefined, 'own-input'])(
+		'points the steppers to the input with aria-controls (input id %s)',
+		async (inputId) => {
+			render(NumberFieldTest, { inputId });
+			const input = document.querySelector('input[aria-label="Amount"]')!;
+			if (inputId) expect(input.id).toBe(inputId);
+			const steppers = [...document.querySelectorAll('button[aria-controls]')];
+			expect(steppers).toHaveLength(2);
+			for (const stepper of steppers) {
+				await expect.poll(() => stepper.getAttribute('aria-controls')).toBe(input.id);
+				expect(document.getElementById(stepper.getAttribute('aria-controls')!)).toBe(input);
+			}
+		}
+	);
+
 	it('renders a spinbutton input and grouped steppers', () => {
 		const screen = render(NumberFieldTest);
 		const input = screen.getByRole('spinbutton', { name: 'Amount' });

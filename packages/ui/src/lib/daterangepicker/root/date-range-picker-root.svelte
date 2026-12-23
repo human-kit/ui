@@ -98,6 +98,7 @@
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
@@ -431,6 +432,11 @@
 		setOpen(!openInternal, { reason, event });
 	}
 
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
+	}
+
 	function setTriggerRef(element: HTMLElement | null) {
 		// The trigger calls this from an effect. A tracked read here made that effect depend on the
 		// ref it writes, and its cleanup and body then cleared and set it in a loop.
@@ -672,6 +678,10 @@
 			return triggerRef;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,

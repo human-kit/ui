@@ -52,7 +52,6 @@
 			</DateRangePicker.Trigger>
 		</div>
 		<DateRangePicker.Popover
-			placement="bottom"
 			class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
 			<DateRangePicker.Calendar visibleMonths={isWide.current ? 2 : 1}>
