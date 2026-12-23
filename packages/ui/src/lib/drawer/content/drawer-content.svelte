@@ -265,7 +265,10 @@
 	const nestedDrawerSwiping = $derived(stackId ? hasSwipingDrawerAbove(stackId) : false);
 	const depthFromFront = $derived(stackId ? getDepthFromFront(stackId) : 0);
 
+	let settleFrame = 0;
+
 	function handleSwipeStart() {
+		cancelAnimationFrame(settleFrame);
 		isSwiping = true;
 		releaseStrength = 1;
 	}
@@ -277,7 +280,9 @@
 	 */
 	function settle() {
 		offset = 0;
-		requestAnimationFrame(() => requestAnimationFrame(() => (releaseStrength = 1)));
+		settleFrame = requestAnimationFrame(() => {
+			settleFrame = requestAnimationFrame(() => (releaseStrength = 1));
+		});
 	}
 
 	/** Displacement range the drag may cover freely, before resistance kicks in. */
@@ -557,6 +562,7 @@
 
 	onDestroy(() => {
 		if (!browser) return;
+		cancelAnimationFrame(settleFrame);
 		unsubscribeStack?.();
 		unsubscribeStack = null;
 		if (layerId) removeLayer(layerId);

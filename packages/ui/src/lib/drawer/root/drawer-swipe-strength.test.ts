@@ -52,4 +52,30 @@ describe('Drawer, the strength of a swipe between snap points', () => {
 		await expect.poll(strength).toBe(1);
 		expect(panel().getAnimations()[0]?.effect!.getComputedTiming().duration).toBe(duration);
 	});
+
+	it('keeps the strength of a swipe that comes directly after another', async () => {
+		render(DrawerTest, { defaultOpen: true });
+		await expect.poll(panel).toBeTruthy();
+		await wait(50);
+		const { left, top } = panel().getBoundingClientRect();
+		const base = { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true };
+		const swipe = (distance: number) => {
+			const at = (step: number) => ({ ...base, clientX: left + 20, clientY: top + 10 + step });
+			panel().dispatchEvent(new PointerEvent('pointerdown', { ...at(0), button: 0 }));
+			window.dispatchEvent(new PointerEvent('pointermove', at(distance)));
+			window.dispatchEvent(new PointerEvent('pointerup', at(distance)));
+		};
+
+		// The first goes against the closing direction, thus the panel settles.
+		swipe(-40);
+		swipe(80);
+		await expect.poll(() => panel().dataset.state).toBe('closed');
+		const flick = strength();
+		for (let frame = 0; frame < 3; frame++) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+		}
+
+		expect(flick).toBeLessThan(1);
+		expect(strength()).toBe(flick);
+	});
 });

@@ -136,6 +136,8 @@ const HARD_THROW = 5;
  */
 export function getReleaseStrength(velocity: number): number {
 	const speed = Math.abs(velocity);
+	// An invalid value would make the whole `transition-duration` invalid.
+	if (Number.isNaN(speed)) return 1;
 	if (speed <= SOFT_RELEASE) return 1 - speed * 2.25;
 	return Math.max(0.1, 0.55 - ((speed - SOFT_RELEASE) / (HARD_THROW - SOFT_RELEASE)) * 0.45);
 }

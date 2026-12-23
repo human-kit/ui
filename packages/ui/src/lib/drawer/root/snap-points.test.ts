@@ -193,6 +193,11 @@ describe('getReleaseStrength', () => {
 		expect(getReleaseStrength(Infinity)).toBe(0.1);
 	});
 
+	it('gives a number for a speed that is not one', () => {
+		expect(getReleaseStrength(NaN)).toBe(1);
+		expect(getReleaseStrength(-Infinity)).toBe(0.1);
+	});
+
 	it('gives the same value in the two directions', () => {
 		expect(getReleaseStrength(-1)).toBe(getReleaseStrength(1));
 	});
