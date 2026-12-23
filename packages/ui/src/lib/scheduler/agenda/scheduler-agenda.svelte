@@ -14,7 +14,7 @@
 		dayHeader,
 		class: className = '',
 		style = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: SchedulerAgendaProps = $props();
 
