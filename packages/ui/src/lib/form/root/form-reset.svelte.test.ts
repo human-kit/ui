@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import FormResetTest, { CONTROLS, type Style } from '../../primitives/form-reset-test.svelte';
+import FormResetTest, { type Style } from '../../primitives/form-reset-test.svelte';
+import { CONTROLS } from '../../test-utils/form-controls.js';
 import { byId, CASES, read, settle } from '../../test-utils/form-reset-cases.js';
 
 const STYLES: Style[] = ['default', 'bind'];

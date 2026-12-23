@@ -329,14 +329,13 @@
 		role="spinbutton"
 		aria-valuetext={valueText}
 		aria-required={datePicker.field?.required || undefined}
-		aria-invalid={datePicker.field?.invalid || undefined}
 		aria-valuemin={valueMin}
 		aria-valuemax={valueMax}
 		aria-valuenow={currentNumericValue}
 		aria-label={segmentLabel}
 		aria-readonly={datePicker.isReadOnly || undefined}
 		aria-disabled={datePicker.isDisabled || undefined}
-		aria-invalid={datePicker.isRejectedDraft || undefined}
+		aria-invalid={datePicker.isRejectedDraft || datePicker.field?.invalid || undefined}
 		contenteditable={!datePicker.isDisabled && !datePicker.isReadOnly}
 		spellcheck="false"
 		enterkeyhint="next"
