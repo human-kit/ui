@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { useReasoningStepContext } from '../root/context.js';
 	import type { ReasoningStepRetryProps } from '../types.js';
 
@@ -11,9 +12,12 @@
 	let {
 		children,
 		onclick,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: ReasoningStepRetryProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<HTMLButtonElement | null>(null);
 
 	const step = useReasoningStepContext('Reasoning.StepRetry');
 
@@ -49,7 +53,8 @@
 {#if visible}
 	<button
 		{...restProps}
-		bind:this={element}
+		bind:this={() => element, (node) => (elementProp = element = node)}
+		use:pressable={followPress}
 		type="button"
 		onclick={handleClick}
 		data-reasoning-step-retry="true"

@@ -51,7 +51,7 @@
 		children,
 		class: className = '',
 
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: ChartRootProps<T> = $props();
@@ -71,6 +71,8 @@
 	let reserveCount = 0;
 	const sameNeeds = (a: Partial<ChartMargin>, b: Partial<ChartMargin>) =>
 		SIDES.every((side) => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1);
+	const sizesOf = (needs: Partial<ChartMargin>) =>
+		SIDES.map((side) => Math.max(MIN_MARGIN, Math.ceil(needs[side] ?? 0))).join();
 	const margin = $derived.by(() => {
 		const out: ChartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 		for (const side of SIDES) {
@@ -78,6 +80,10 @@
 			for (const needs of reserved.values()) size = Math.max(size, Math.ceil(needs[side] ?? 0));
 			out[side] = marginProp?.[side] ?? size;
 		}
+		// In a box that is too small for the labels, the plot has no size. A larger margin would turn
+		// the ranges around, and the marks would go out of the chart.
+		out.right = Math.min(out.right, width - out.left);
+		out.bottom = Math.min(out.bottom, height - out.top);
 		return out;
 	});
 
@@ -523,9 +529,21 @@
 			// pass is all of the updates before the next microtask: a flush of effects.
 			let seen: Partial<ChartMargin>[] | null = null;
 			let circled = false;
+			let measuredAt: number | undefined;
 			return {
 				update(next) {
-					const last = reserved.get(id);
+					let last = reserved.get(id);
+					// A need belongs to the width of its measure. Another width starts again: a need of
+					// the last width, in this pass or before it, says nothing about this one.
+					const now = untrack(() => width);
+					if (measuredAt !== now) {
+						measuredAt = now;
+						seen = null;
+						circled = false;
+						// The same margins in whole pixels: nothing moves.
+						if (last && sizesOf(last) === sizesOf(next)) return;
+						last = undefined;
+					}
 					// A change below one pixel does not count: it stops a loop of measures.
 					if (last && sameNeeds(last, next)) return;
 					if (!seen) {

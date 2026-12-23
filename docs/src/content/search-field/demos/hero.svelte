@@ -19,9 +19,9 @@
 				class="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-white dark:placeholder:text-neutral-500 [&::-webkit-search-cancel-button]:hidden"
 			/>
 			<SearchField.Clear
-				class="flex size-5 items-center justify-center text-neutral-500 data-[empty=true]:invisible data-[hovered=true]:text-neutral-900 dark:data-[hovered=true]:text-white"
+				class="touch-target flex size-5 items-center justify-center text-neutral-500 data-[empty=true]:invisible data-[hovered=true]:text-neutral-900 dark:data-[hovered=true]:text-white"
 			/>
 		</div>
 	</SearchField.Root>
-	<p class="text-xs text-neutral-500">Value: {JSON.stringify(value)}</p>
+	<p class="text-xs text-neutral-500 dark:text-neutral-400">Value: {JSON.stringify(value)}</p>
 </div>

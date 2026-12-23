@@ -21,6 +21,8 @@ export type DatePickerContext = {
 	focusVisible: boolean;
 	focusWithin: boolean;
 	isInvalidDraft: boolean;
+	/** True when the segments spell a full date that the picker rejects (not a date still in typing). */
+	isRejectedDraft: boolean;
 	activeSegment: Exclude<DatePickerSegmentType, 'literal'> | null;
 	value: DatePickerDateValue | null;
 	locale: string;
@@ -30,6 +32,9 @@ export type DatePickerContext = {
 	maxValue: DatePickerDateValue | undefined;
 	triggerRef: HTMLElement | null;
 	setTriggerRef: (element: HTMLElement | null) => void;
+	/** The element of the input. The popover hangs from it. */
+	inputRef: HTMLElement | null;
+	setInputRef: (element: HTMLElement | null) => void;
 	setFocusVisible: (visible: boolean) => void;
 	syncFocusWithin: () => void;
 	setActiveSegment: (segment: Exclude<DatePickerSegmentType, 'literal'> | null) => void;

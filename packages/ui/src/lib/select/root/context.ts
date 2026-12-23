@@ -22,8 +22,11 @@ export type SelectOpenChangeDetails = {
 	isCanceled: boolean;
 };
 
-/** Where the focus lands in the list when the popover opens. */
-export type SelectOpenFocusIntent = 'selected' | 'first' | 'last';
+/**
+ * Where the focus lands in the list when the popover opens. `'pointer'` is the open of a press:
+ * the selected option, and when there is none, the list itself with no option highlighted.
+ */
+export type SelectOpenFocusIntent = 'selected' | 'first' | 'last' | 'pointer';
 
 /**
  * Context shared between Select.Root and its parts.

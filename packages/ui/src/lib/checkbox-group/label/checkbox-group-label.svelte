@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import type { CheckboxGroupLabelProps } from '../types.js';
 	import { getCheckboxGroupContext } from '../root/context.svelte.js';
 
@@ -25,10 +27,17 @@
 
 	const group = checkboxGroup;
 	const generatedId = $props.id();
-	const id = $derived(idProp ?? generatedId);
+	// The first label takes the id that the server gave to the group (see `CheckboxGroup.Root`).
+	const defaultId = untrack(() =>
+		group.id && !group.labelledBy ? `${group.id}-label` : generatedId
+	);
+	const id = $derived(idProp ?? defaultId);
 
-	// The returned unregister runs on destroy, and again whenever the id changes.
-	$effect(() => group.registerLabel(id));
+	// Registered at setup: a second label then sees that the first one took the id.
+	registerAtSetup(
+		(key) => group.registerLabel(key),
+		() => id
+	);
 </script>
 
 <span {...restProps} {id} class={className} data-checkbox-group-label="true">

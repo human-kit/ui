@@ -77,11 +77,12 @@
 		touchDelay = 250,
 		autoScroll = true,
 		haptics = false,
+		dropAnimation = false,
 		instructions,
 		getAnnouncement,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: SortableRootProps = $props();
@@ -167,6 +168,8 @@
 		gap: number;
 		scroll: SortablePoint;
 		items: Array<{ id: SortableKey; rect: SortableRect }>;
+		/** The ids of `items`, for `getReach`. */
+		known?: Set<SortableKey>;
 		/** The lists inside this list. */
 		inner: MeasuredList[];
 		/**
@@ -380,14 +383,115 @@
 		const destination = { listId: target.id, index };
 		if (samePosition(from, destination)) return false;
 		const label = located.item.label();
+		// Read before the stop: a move in the middle of an animation goes on from where the item shows.
+		const before = readShown();
+		stopMotions();
 		sayPosition('drop', itemId, label, destination, reason);
 		commitMove(itemId, from, destination, reason);
 		onDragEnd?.({ itemId, from, to: destination, reason, outcome: 'drop', dropRect: null });
+		void playMotions(before, null, itemId);
 		// A menu keeps the modality of the click or of the key that chose the target.
 		const modality =
 			reason === 'pointer' ? 'pointer' : reason === 'menu' ? getInteractionModality() : 'keyboard';
 		requestFocus(itemId, modality);
 		return true;
+	}
+
+	// --- Drop animation ------------------------------------------------------------------------
+
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- the animations of this root.
+	const motions = new Set<Animation>();
+	const MAX_MOTIONS = 100;
+
+	function stopMotions() {
+		for (const motion of motions) motion.cancel();
+		motions.clear();
+	}
+
+	$effect(() => stopMotions);
+
+	type Shown = { element: HTMLElement; rect: DOMRect };
+
+	/**
+	 * Reads where the items on the screen are shown now, with their running animations. Nothing
+	 * off the screen is read or animated, and a list off the screen costs one read.
+	 */
+	function readShown(): Map<SortableKey, Shown> | null {
+		const view = rootRef?.ownerDocument.defaultView;
+		if (!dropAnimation || !view || view.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			return null;
+		}
+		const inside = (rect: DOMRect) =>
+			rect.bottom > 0 &&
+			rect.top < view.innerHeight &&
+			rect.right > 0 &&
+			rect.left < view.innerWidth;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read in this call only.
+		const shown = new Map<SortableKey, Shown>();
+		for (const list of lists.values()) {
+			const node = list.element();
+			if (!node || !inside(node.getBoundingClientRect())) continue;
+			for (const item of list.getItems()) {
+				const element = item.element();
+				const rect = element?.getBoundingClientRect();
+				if (element && rect && inside(rect)) shown.set(item.id, { element, rect });
+			}
+		}
+		return shown;
+	}
+
+	/**
+	 * Slides the items from the places that `before` has to the places where they are now. The item
+	 * `lifted` slides over the others.
+	 */
+	async function playMotions(
+		before: Map<SortableKey, Shown> | null,
+		placeholder: HTMLElement | null = null,
+		lifted: SortableKey | null = null
+	) {
+		if (!before) return;
+		await tick();
+		const options = typeof dropAnimation === 'object' ? dropAnimation : {};
+		const now = readShown();
+		if (!now) return;
+		let count = 0;
+		const moves: Array<{ element: HTMLElement; dx: number; dy: number; over: boolean }> = [];
+		for (const [itemId, to] of now) {
+			const from = before.get(itemId);
+			if (!from) continue;
+			// The items inside the placeholder of an overlay go with it: they stay inside their column.
+			if (placeholder?.contains(to.element) && to.element !== placeholder) continue;
+			const dx = from.rect.left - to.rect.left;
+			const dy = from.rect.top - to.rect.top;
+			if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)
+				moves.push({ element: to.element, dx, dy, over: itemId === lifted });
+		}
+		// An item inside another item, as a card in a column, moves with its ancestor: it slides only
+		// the difference.
+		const byElement = new Map(moves.map((move) => [move.element, move]));
+		for (const { element, dx, dy, over } of moves) {
+			if (count >= MAX_MOTIONS) break;
+			let parent = element.parentElement;
+			while (parent && !byElement.has(parent)) parent = parent.parentElement;
+			const outer = parent && byElement.get(parent);
+			const x = dx - (outer?.dx ?? 0);
+			const y = dy - (outer?.dy ?? 0);
+			if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
+			count++;
+			const z = over ? { zIndex: '1' } : {};
+			const motion = element.animate(
+				[
+					{ transform: `translate(${x}px, ${y}px)`, ...z },
+					{ transform: 'none', ...z }
+				],
+				{
+					duration: options.duration ?? 200,
+					easing: options.easing ?? 'cubic-bezier(0.23, 1, 0.32, 1)'
+				}
+			);
+			motions.add(motion);
+			motion.onfinish = motion.oncancel = () => motions.delete(motion);
+		}
 	}
 
 	/** Ends the drag. A drop moves the item to its target; a cancel keeps it at its place. */
@@ -405,7 +509,11 @@
 		// Where the item shows now: the overlay, or the item itself. Read before the overlay goes.
 		let shown: Element | null | undefined = node;
 		for (const getOverlay of overlays) if (wasPointer) shown = getOverlay() ?? shown;
-		const dropRect = onDragEnd && shown?.isConnected ? shown.getBoundingClientRect() : null;
+		const before = readShown();
+		const dropRect =
+			(onDragEnd || before) && shown?.isConnected ? shown.getBoundingClientRect() : null;
+		// The item goes from where it shows now, the overlay or the item itself.
+		if (before && node && dropRect) before.set(current.itemId, { element: node, rect: dropRect });
 		stopSession();
 		drag = null;
 		syncItems();
@@ -431,12 +539,17 @@
 		node?.style.removeProperty('--sortable-drag-x');
 		node?.style.removeProperty('--sortable-drag-y');
 		measured = [];
+		listObserver?.disconnect();
+		listObserver = null;
 		// A keyboard drag keeps the focus on the item. A pointer drag gives the item the focus
 		// without a ring, thus the keyboard goes on from the item.
 		if (to || wasPointer) requestFocus(current.itemId, wasPointer ? 'pointer' : 'keyboard');
+		void playMotions(before, shown !== node ? (node ?? null) : null, current.itemId);
 	}
 
 	function begin(located: Located, reason: SortableMoveReason, event?: Event) {
+		// The measure below needs the items at their places, not in the middle of a slide.
+		stopMotions();
 		const from = { listId: located.list.id, index: located.index };
 		drag = {
 			itemId: located.item.id,
@@ -711,6 +824,8 @@
 		sourceStart: SortableRect | null;
 		/** The item in the layout at the pick-up, for the distance of a scroll. */
 		layoutStart: SortableRect | null;
+		/** How far the slide of a drop had the item from its place when this drag took it. */
+		lift: SortablePoint;
 		/** The containers around the lists that can scroll, found at the first frame. */
 		scrollers: Element[] | null;
 	};
@@ -756,6 +871,7 @@
 			dirty: false,
 			sourceStart: null,
 			layoutStart: null,
+			lift: { x: 0, y: 0 },
 			scrollers: null
 		};
 
@@ -836,11 +952,17 @@
 		pointerDrag = true;
 		// A short vibration tells a finger that the item is picked up. Not all browsers have it.
 		if (haptics && current.pointerType === 'touch') navigator.vibrate?.(10);
+		// Read before `begin` stops the slide of a drop: the item stays under the pointer.
+		const shown = current.itemElement?.getBoundingClientRect() ?? null;
+		const sliding = current.itemElement?.getAnimations?.().some((motion) => motions.has(motion));
 		begin(located, 'pointer', event);
 		current.layoutStart = itemRect;
 		// The overlay starts where the user sees the item, also while an animation of your own
 		// still moves it.
-		current.sourceStart = current.itemElement?.getBoundingClientRect() ?? itemRect;
+		current.sourceStart = shown ?? itemRect;
+		if (sliding && shown && itemRect) {
+			current.lift = { x: shown.left - itemRect.left, y: shown.top - itemRect.top };
+		}
 		wakeScroll();
 		updatePointerTarget();
 		paintOverlaySize();
@@ -888,6 +1010,21 @@
 				(!m.inner.some((other) => other.accepts) &&
 					!measured.some((other) => other.accepts && other.inner.includes(m)));
 		}
+		watchLists();
+	}
+
+	let listObserver: ResizeObserver | null = null;
+
+	/**
+	 * A list that grows by itself, for example one that loads more items at its end, gives the
+	 * scroll more room while the pointer is still. A resize of a list starts the frames again.
+	 */
+	function watchLists() {
+		listObserver?.disconnect();
+		listObserver = null;
+		if (typeof ResizeObserver === 'undefined') return;
+		listObserver = new ResizeObserver(wakeScroll);
+		for (const m of measured) listObserver.observe(m.node);
 	}
 
 	const offset = (rect: SortableRect, x: number, y: number): SortableRect => ({
@@ -1072,8 +1209,8 @@
 			const now = itemRect ?? layoutStart;
 			setDragOffset(
 				current.itemElement,
-				dx - (now.left - layoutStart.left),
-				dy - (now.top - layoutStart.top)
+				dx - (now.left - layoutStart.left) + current.lift.x,
+				dy - (now.top - layoutStart.top) + current.lift.y
 			);
 		}
 	}
@@ -1120,7 +1257,73 @@
 		if (view && nearScrollEdge(current, scrollPoint(current, view), view)) requestFrame(current);
 	}
 
-	function scrollElement(node: Element, point: SortablePoint, view: Window): boolean {
+	/**
+	 * How far a list reaches from its start along an axis, for the box of a scroll. It is the size
+	 * of the pick-up, and further when the list got items since: the end of the last of them, and
+	 * the space after the items as at the pick-up. The size of the list now is no part of this:
+	 * the room that the drag adds to a list, with a padding or a transition, depends on the target,
+	 * and the target depends on the scroll. An item that the root did not measure has no shift.
+	 */
+	function getReach(m: MeasuredList, axis: 'x' | 'y'): number {
+		const own = axis === 'y' ? m.rect.height : m.rect.width;
+		if (m.rtl) return own;
+		// Compared by id: a list that lost an item and got another still grew.
+		const known = (m.known ??= new Set(m.items.map((item) => item.id)));
+		const trailing =
+			axis === 'y' ? m.rect.bottom - m.content.bottom : m.rect.right - m.content.right;
+		const now = m.node.getBoundingClientRect();
+		const from = axis === 'y' ? now.top : now.left;
+		let reach = own;
+		for (const item of m.list.getItems()) {
+			if (known.has(item.id)) continue;
+			const rect = item.element()?.getBoundingClientRect();
+			if (!rect) continue;
+			reach = Math.max(reach, (axis === 'y' ? rect.bottom : rect.right) - from + trailing);
+		}
+		return reach;
+	}
+
+	/**
+	 * Shortens a step of a scroll so that it never takes the item out of the box of the lists that
+	 * the scroller moves. Outside that box the item has no target, and a list can
+	 * grow while it takes the item (see `--sortable-list-shift`): the room that the drag itself
+	 * adds is not room to scroll to. Without this the target is lost at the end of the scroll, the
+	 * list shrinks, the scroll goes back, the target returns, and the loop never ends while the
+	 * pointer is still. The box has the live positions of the lists, and their reach (`getReach`).
+	 */
+	function limitStep(
+		current: PointerSession,
+		node: Element | null,
+		axis: 'x' | 'y',
+		step: number
+	): number {
+		let start = Infinity;
+		let end = -Infinity;
+		for (const m of measured) {
+			if (!m.aims || (node && !node.contains(m.node))) continue;
+			const now = m.node.getBoundingClientRect();
+			const from = axis === 'y' ? now.top : now.left;
+			start = Math.min(start, from);
+			end = Math.max(end, from + getReach(m, axis));
+		}
+		// No list moves with this scroller.
+		if (start > end) return step;
+		const rect = getDragRect(current);
+		const first = axis === 'y' ? rect.top : rect.left;
+		const last = axis === 'y' ? rect.bottom : rect.right;
+		// The item keeps a target while it covers a part of a list. A scroll forward moves the lists
+		// toward the start of the window by the step, thus the first edge of the item must stay before
+		// the end of the box. One pixel stays covered: at the exact edge, a rounding loses the list.
+		if (step > 0) return first >= end ? step : Math.min(step, Math.max(0, end - first - 1));
+		return last <= start ? step : Math.max(step, -Math.max(0, last - start - 1));
+	}
+
+	function scrollElement(
+		current: PointerSession,
+		node: Element,
+		point: SortablePoint,
+		view: Window
+	): boolean {
 		const style = view.getComputedStyle(node);
 		const scrollY =
 			/(auto|scroll|overlay)/.test(style.overflowY) && node.scrollHeight > node.clientHeight;
@@ -1135,7 +1338,12 @@
 		const right = Math.min(rect.right, view.innerWidth);
 		let moved = false;
 		if (scrollY && point.x >= left && point.x <= right) {
-			const speed = getEdgeScrollSpeed(point.y, top, bottom, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
+			const speed = limitStep(
+				current,
+				node,
+				'y',
+				getEdgeScrollSpeed(point.y, top, bottom, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+			);
 			if (speed !== 0) {
 				const before = node.scrollTop;
 				node.scrollTop = before + speed;
@@ -1143,7 +1351,12 @@
 			}
 		}
 		if (scrollX && point.y >= top && point.y <= bottom) {
-			const speed = getEdgeScrollSpeed(point.x, left, right, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
+			const speed = limitStep(
+				current,
+				node,
+				'x',
+				getEdgeScrollSpeed(point.x, left, right, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+			);
 			if (speed !== 0) {
 				const before = node.scrollLeft;
 				node.scrollLeft = before + speed;
@@ -1171,11 +1384,22 @@
 		let node: Element | null =
 			stack.find((candidate) => !current.itemElement?.contains(candidate)) ?? null;
 		for (; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
-			if (scrollElement(node, point, view)) return true;
+			if (scrollElement(current, node, point, view)) return true;
 		}
-		const dy = getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
-		const dx = getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
-		if (dx !== 0 || dy !== 0) view.scrollBy(dx, dy);
+		const dy = limitStep(
+			current,
+			null,
+			'y',
+			getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		);
+		const dx = limitStep(
+			current,
+			null,
+			'x',
+			getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		);
+		if (dx === 0 && dy === 0) return false;
+		view.scrollBy(dx, dy);
 		return true;
 	}
 

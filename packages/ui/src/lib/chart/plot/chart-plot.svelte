@@ -5,9 +5,12 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<SVGSVGElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: ChartPlotProps = $props();
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<SVGSVGElement | null>(null);
 
 	const ctx = useChartContext('Chart.Plot');
 	$effect(() => {
@@ -23,7 +26,7 @@
 	must not make the page wider.
 -->
 <svg
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	class={className}
 	width={ctx.fluid ? '100%' : ctx.width}
 	height={ctx.height}

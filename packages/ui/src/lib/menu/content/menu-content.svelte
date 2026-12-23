@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, tick } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import {
 		createPointAnchor,
 		floating,
@@ -16,10 +17,12 @@
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMenuContext } from '../root/context.js';
+	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
 	import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
@@ -33,11 +36,17 @@
 		/**
 		 * The distance from the trigger element, on the main axis. The default is `4`. For a context
 		 * menu it is `0`, because that menu goes at the pointer, like a native one.
+		 *
+		 * Without a value, the first row of a submenu is on the line of its trigger. With a value, the
+		 * edge of the panel is on that line.
 		 */
 		offset?: number;
 		/**
 		 * The position against the trigger element. The default is `bottom-start` for a root menu, and
-		 * `right-start` for a submenu.
+		 * `right-start` for a submenu, or `left-start` from right to left.
+		 *
+		 * Without a value, a submenu with no room at the two sides of its trigger goes under it, or
+		 * above it. A tap on the trigger closes it. A value keeps the submenu at the side.
 		 */
 		placement?: ExtendedPlacement;
 		/** Moves the panel to the opposite side when the space is not sufficient. */
@@ -72,6 +81,7 @@
 		positioning = true,
 		children,
 		class: className = '',
+		style,
 		...restProps
 	}: MenuContentProps = $props();
 
@@ -79,8 +89,15 @@
 
 	const isOpen = $derived(ctx.isOpen);
 	const triggerRef = $derived(ctx.triggerRef);
+	// The panel is in a portal, thus it gets the direction of its trigger and not the one of the
+	// page. It is read at the open and kept through the exit animation.
+	let shownRtl = false;
+	const rtl = $derived.by(() => {
+		if (ctx.isOpen) shownRtl = isRtl(triggerRef);
+		return shownRtl;
+	});
 	const resolvedPlacementProp = $derived(
-		placement ?? (ctx.parent ? 'right-start' : 'bottom-start')
+		placement ?? (ctx.parent ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')
 	);
 	// A context menu opens AT the pointer, so the anchor is a zero-size point rather than
 	// the surface, and it sits flush against it — the 4px gap a dropdown keeps from its
@@ -88,6 +105,12 @@
 	// (`bottom-start`) already matches how a native context menu unfolds down and to the
 	// right, and `flip`/`shift` handle the viewport edges.
 	const resolvedOffset = $derived(offset ?? (ctx.isContextMenu ? 0 : 4));
+	const dropsWithoutRoom = $derived(!!ctx.parent && !placement && shouldFlip);
+	const dropStep = dropWithoutRoom(() => ({
+		gap: resolvedOffset,
+		boundary: boundaryElement,
+		parent: ctx.parent?.contentRef
+	}));
 	// The point the menu is shown at, held through its exit: the state drops the point as soon as
 	// the menu closes (a later keyboard open must land on the trigger), and following it then
 	// moved a leaving context menu onto its surface for the frames of its exit animation.
@@ -108,11 +131,16 @@
 	// Resolved when the menu opens so it stacks above whatever dialog (if any) it was
 	// opened inside — a fixed z-index renders behind nested dialogs (mirrors Popover.Content).
 	let zIndex = $state(getFloatingLayerZIndex());
+	const panelStyle = $derived(positioning ? layerStyle(zIndex, style) : (style ?? undefined));
 
 	function removeLayer() {
 		if (layerId === null) return;
 		removeMenuLayer(layerId);
 		layerId = null;
+	}
+
+	function isUnderRow(value: string) {
+		return value.startsWith('top') || value.startsWith('bottom');
 	}
 
 	function resolvePlacementSide(value: string) {
@@ -168,7 +196,7 @@
 	});
 
 	/**
-	 * A text field keeps `ArrowLeft` for its caret. Only an empty field gives it to the submenu,
+	 * A text field keeps the arrow keys for its caret. Only an empty field gives them to the submenu,
 	 * which then goes back to its parent menu.
 	 */
 	function isTextFieldWithText(target: EventTarget | null) {
@@ -205,10 +233,12 @@
 			ctx.close('escape-key', event);
 			return;
 		}
-		// ArrowLeft closes a submenu (single level) and returns focus to its trigger.
+		// ArrowLeft (ArrowRight from right to left) closes a submenu (single level) and returns
+		// focus to its trigger.
 		// 'submenu-back' is internal: consumers observe 'imperative-action', not a fake
 		// 'escape-key', while the trigger refocus/styling still matches an Escape.
-		if (event.key === 'ArrowLeft' && ctx.parent && !isTextFieldWithText(event.target)) {
+		const backKey = isRtl(menuRef) ? 'ArrowRight' : 'ArrowLeft';
+		if (event.key === backKey && ctx.parent && !isTextFieldWithText(event.target)) {
 			event.preventDefault();
 			event.stopPropagation();
 			ctx.close('submenu-back', event);
@@ -347,6 +377,7 @@
 		{
 			onOpen: () => {
 				if (layerId === null) {
+					holdHover();
 					layerId = pushMenuLayer();
 					zIndex = getFloatingLayerZIndex();
 				}
@@ -396,6 +427,7 @@
 		bind:this={menuRef}
 		class={className}
 		role="menu"
+		dir={rtl ? 'rtl' : undefined}
 		tabindex="-1"
 		aria-orientation="vertical"
 		aria-hidden={isOpen ? undefined : 'true'}
@@ -408,8 +440,19 @@
 		use:floating={{
 			// Without an anchor the action computes nothing and writes no style.
 			anchor: positioning ? resolvedAnchor : null,
-			offset: resolvedOffset,
+			offset: (state) => {
+				// Under its row the panel touches it: with a gap, a part of the next row shows.
+				if (dropsWithoutRoom && isUnderRow(state.placement)) {
+					return [0, rowOffset(state, ctx.parent!.contentRef)];
+				}
+				// The trigger is a row of a menu, or of a menu bar. Another trigger has no line of text
+				// to share with the panel.
+				const isRow = offset === undefined && triggerRef?.getAttribute('role') === 'menuitem';
+				return [resolvedOffset, isRow ? rowOffset(state) : 0];
+			},
+			firstStep: dropsWithoutRoom ? dropStep : undefined,
 			placement: resolvedPlacementProp,
+			style: positioning ? panelStyle : undefined,
 			shouldFlip,
 			boundaryElement,
 			onPositionUpdate: (_, __, finalPlacement) => {
@@ -446,8 +489,8 @@
 		use:scrollLock={presence.isMounted && positioning}
 		use:ctx.keyboardNav.action
 		onpointerenter={() => ctx.parent?.cancelPendingHighlight()}
-		style={positioning ? `position: fixed; z-index: ${zIndex};` : undefined}
 		{...restProps}
+		style={panelStyle}
 	>
 		{#if children}
 			{@render children()}

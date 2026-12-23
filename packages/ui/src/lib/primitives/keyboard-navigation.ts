@@ -1,4 +1,5 @@
 import type { Writable } from 'svelte/store';
+import { isRtl } from '../internal/rtl.js';
 
 /**
  * A writable store with the contract of `svelte/store` (and its `safe_not_equal` check), without
@@ -77,7 +78,7 @@ export type KeyboardNavigationOptions = {
 	/**
 	 * Orientation of the navigation
 	 * - 'vertical': ArrowUp/ArrowDown for navigation
-	 * - 'horizontal': ArrowLeft/ArrowRight for navigation
+	 * - 'horizontal': ArrowLeft/ArrowRight for navigation, mirrored in a right-to-left container
 	 * - 'both': All arrow keys for navigation
 	 * Accepts a getter so the value can change reactively after creation.
 	 */
@@ -576,19 +577,26 @@ export function createKeyboardNavigation(
 
 		const orientation = getOrientation();
 
+		// The left and right arrows are places on the screen. Right to left, the next item is at
+		// the left.
+		const [forward, back] =
+			orientation !== 'vertical' && isRtl(container)
+				? ['ArrowLeft', 'ArrowRight']
+				: ['ArrowRight', 'ArrowLeft'];
+
 		const nextKeys =
 			orientation === 'horizontal'
-				? ['ArrowRight']
+				? [forward]
 				: orientation === 'vertical'
 					? ['ArrowDown']
-					: ['ArrowDown', 'ArrowRight'];
+					: ['ArrowDown', forward];
 
 		const prevKeys =
 			orientation === 'horizontal'
-				? ['ArrowLeft']
+				? [back]
 				: orientation === 'vertical'
 					? ['ArrowUp']
-					: ['ArrowUp', 'ArrowLeft'];
+					: ['ArrowUp', back];
 
 		// Shift turns a move into an extension of the selection from the anchor — the
 		// multi-select listbox pattern. The move itself is unchanged; only consumers that

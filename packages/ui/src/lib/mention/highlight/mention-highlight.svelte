@@ -27,7 +27,7 @@
 	let {
 		token,
 		syncStyles = true,
-		element = $bindable(null),
+		element = $bindable(),
 		...restProps
 	}: MentionHighlightProps = $props();
 

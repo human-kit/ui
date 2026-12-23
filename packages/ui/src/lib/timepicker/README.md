@@ -14,6 +14,7 @@
 - `TimePicker.Clock`
 - `TimePicker.WheelColumn`
 - `TimePicker.WheelItem`
+- `TimePicker.Axis`
 
 ```svelte
 <TimePicker.Root>
@@ -71,7 +72,7 @@
 - `TimePicker.Popover` forwards `Popover.Content` props (for example `placement`, `offset`, `shouldFlip`, `boundaryElement`, `isNonModal`, and close behavior props).
 - The following are controlled internally by `TimePicker` and are not accepted on `TimePicker.Popover`: `open`, `triggerRef`, `onOpenChange`, `id`.
 - Defaults:
-  - `placement` defaults to `bottom`.
+  - `placement` defaults to `bottom-start`, against the input. Without an input, the anchor is the trigger. `anchorRef` sets another anchor.
   - `aria-label` defaults to `Time picker`.
   - `initialFocus` defaults to the first wheel column (`role="spinbutton"`).
 
@@ -94,5 +95,6 @@
 - Locale is read from `LocaleProvider` when available.
 - Internally, values are normalized to 24-hour representation; 12-hour rendering only affects UI segments.
 - `granularity='hour'` emits `HH:00` values.
+- A typed time that is out of `minValue`/`maxValue` stays as typed, is invalid, and publishes no value. A `value` or `defaultValue` that is out of the limits stays in its binding and is shown as invalid. Steps (arrows, Home, End) and the wheels stay inside the limits.
 - Min/max comparisons do not support midnight-wrapping ranges (`minValue > maxValue` is treated as out-of-range).
 - Wheel selection commits immediately on snap; popover close is controlled by standard popover interactions (escape, outside press, programmatic close).

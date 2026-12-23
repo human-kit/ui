@@ -94,6 +94,10 @@
 				{
 					"name": "data-menu-trigger",
 					"description": "Identifies the trigger button."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -186,14 +190,14 @@
 					"type": "number",
 					"required": false,
 					"default": null,
-					"description": "The distance from the trigger element, on the main axis. The default is `4`. For a context\nmenu it is `0`, because that menu goes at the pointer, like a native one."
+					"description": "The distance from the trigger element, on the main axis. The default is `4`. For a context\nmenu it is `0`, because that menu goes at the pointer, like a native one.\n\nWithout a value, the first row of a submenu is on the line of its trigger. With a value, the\nedge of the panel is on that line."
 				},
 				{
 					"name": "placement",
 					"type": "ExtendedPlacement",
 					"required": false,
 					"default": null,
-					"description": "The position against the trigger element. The default is `bottom-start` for a root menu, and\n`right-start` for a submenu."
+					"description": "The position against the trigger element. The default is `bottom-start` for a root menu, and\n`right-start` for a submenu, or `left-start` from right to left.\n\nWithout a value, a submenu with no room at the two sides of its trigger goes under it, or\nabove it. A tap on the trigger closes it. A value keeps the submenu at the side."
 				},
 				{
 					"name": "shouldFlip",
@@ -947,6 +951,10 @@
 				{
 					"name": "data-navigation-item",
 					"description": "Marks the element as a keyboard-navigable item of the parent menu."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				},
 				{
 					"name": "data-submenu-trigger",

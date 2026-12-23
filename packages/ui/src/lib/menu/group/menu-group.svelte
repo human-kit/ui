@@ -15,7 +15,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: MenuGroupProps = $props();
 

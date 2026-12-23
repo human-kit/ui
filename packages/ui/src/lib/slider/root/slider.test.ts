@@ -32,10 +32,17 @@ function boundValue(): SliderValue {
 type PointerInit = { clientX: number; clientY: number };
 
 /** Dispatches a pointer event, and waits for the DOM to catch up with the state. */
-async function pointer(target: Element, type: string, init: PointerInit, pointerId = 1) {
+async function pointer(
+	target: Element,
+	type: string,
+	init: PointerInit,
+	pointerId = 1,
+	pointerType = ''
+) {
 	target.dispatchEvent(
 		new PointerEvent(type, {
 			...init,
+			pointerType,
 			pointerId,
 			button: 0,
 			buttons: type === 'pointerup' ? 0 : 1,
@@ -336,10 +343,44 @@ describe('Slider', () => {
 			expect(changes).toEqual([]);
 			expect(thumb.getAttribute('data-dragging')).toBe('true');
 
-			await pointer(thumb, 'pointermove', at(track, 0.6));
-			expect(input().value).toBe('60');
-			await pointer(thumb, 'pointerup', at(track, 0.6));
-			expect(changes).toEqual([60]);
+			// The press was 7 px right of the center. The thumb keeps that distance to the pointer, thus
+			// 80 px of travel (40 units on this track) end at 65 and not at the pointer's own 68.5.
+			await pointer(thumb, 'pointermove', {
+				clientX: thumbRect.left + thumbRect.width - 1 + 80,
+				clientY: thumbRect.top + thumbRect.height / 2
+			});
+			expect(input().value).toBe('65');
+			await pointer(thumb, 'pointerup', at(track, 0.65));
+			expect(changes).toEqual([65]);
+		});
+
+		it('does not move the thumb by the distance between its center and the finger', async () => {
+			const changes: SliderValue[] = [];
+			render(SliderTest, { defaultValue: 50, onChange: (value) => changes.push(value) });
+			const thumb = byTestId('thumb-0');
+			const rect = thumb.getBoundingClientRect();
+			const y = rect.top + rect.height / 2;
+
+			// A finger takes the thumb at its edge. A move of 2 px (1 unit) is a change of 1 unit.
+			await pointer(thumb, 'pointerdown', { clientX: rect.right - 1, clientY: y });
+			await pointer(thumb, 'pointermove', { clientX: rect.right - 1 + 2, clientY: y });
+			expect(input().value).toBe('51');
+			await pointer(thumb, 'pointermove', { clientX: rect.right - 1 - 6, clientY: y });
+			expect(input().value).toBe('47');
+			await pointer(thumb, 'pointerup', { clientX: rect.right - 1 - 6, clientY: y });
+			expect(changes).toEqual([51, 47]);
+		});
+
+		it('keeps the distance of the press on a vertical thumb too', async () => {
+			render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+			const thumb = byTestId('thumb-0');
+			const rect = thumb.getBoundingClientRect();
+			const x = rect.left + rect.width / 2;
+
+			await pointer(thumb, 'pointerdown', { clientX: x, clientY: rect.top + 1 });
+			await pointer(thumb, 'pointermove', { clientX: x, clientY: rect.top + 1 - 10 });
+			expect(input().value).toBe('55');
+			await pointer(thumb, 'pointerup', { clientX: x, clientY: rect.top + 1 - 10 });
 		});
 
 		it('ignores a press with a button that is not the main one', async () => {
@@ -781,5 +822,143 @@ describe('Slider', () => {
 			expect(byTestId('thumb-0').hasAttribute('data-focused')).toBe(false);
 			expect(byTestId('thumb-1').getAttribute('data-focused')).toBe('true');
 		});
+	});
+});
+
+describe('Slider, with a finger', () => {
+	const touch = (target: Element, type: string, init: PointerInit) =>
+		pointer(target, type, init, 1, 'touch');
+
+	it('lets the page scroll across the slider, and keeps the other axis for the thumb', () => {
+		const { unmount } = render(SliderTest, { defaultValue: 50 });
+		expect(byTestId('track').style.touchAction).toBe('pan-y');
+		expect(byTestId('thumb-0').style.touchAction).toBe('pan-y');
+		unmount();
+
+		render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+		expect(byTestId('track').style.touchAction).toBe('pan-x');
+		expect(byTestId('thumb-0').style.touchAction).toBe('pan-x');
+	});
+
+	it('sets the value with a tap on the track', async () => {
+		const ends: SliderValue[] = [];
+		render(SliderTest, { defaultValue: 25, onChangeEnd: (value) => ends.push(value) });
+		const track = byTestId('track');
+
+		await touch(track, 'pointerdown', at(track, 0.75));
+		// The track waits to know if the finger wants the slider or the page.
+		expect(input().value).toBe('25');
+		await touch(track, 'pointerup', at(track, 0.75));
+
+		expect(input().value).toBe('75');
+		expect(ends).toEqual([75]);
+	});
+
+	it('keeps the value for a swipe that starts on the track and goes across it', async () => {
+		const changes: SliderValue[] = [];
+		render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
+		const track = byTestId('track');
+		const start = at(track, 0.75);
+
+		await touch(track, 'pointerdown', start);
+		await touch(track, 'pointermove', { clientX: start.clientX + 2, clientY: start.clientY + 30 });
+		await touch(track, 'pointercancel', {
+			clientX: start.clientX + 2,
+			clientY: start.clientY + 60
+		});
+
+		expect(input().value).toBe('25');
+		expect(changes).toEqual([]);
+	});
+
+	it('drags from a press on the track along the slider', async () => {
+		render(SliderTest, { defaultValue: 25 });
+		const track = byTestId('track');
+
+		await touch(track, 'pointerdown', at(track, 0.5));
+		await touch(track, 'pointermove', at(track, 0.6));
+		expect(input().value).toBe('60');
+		await touch(track, 'pointerup', at(track, 0.6));
+		expect(input().value).toBe('60');
+	});
+
+	it('goes back to the value before the press when the touch is cancelled', async () => {
+		const changes: SliderValue[] = [];
+		const ends: SliderValue[] = [];
+		render(SliderTest, {
+			defaultValue: 25,
+			onChange: (value) => changes.push(value),
+			onChangeEnd: (value) => ends.push(value)
+		});
+		const thumb = byTestId('thumb-0');
+		const track = byTestId('track');
+		const rect = thumb.getBoundingClientRect();
+		const y = rect.top + rect.height / 2;
+
+		await touch(thumb, 'pointerdown', { clientX: rect.left + rect.width / 2, clientY: y });
+		await touch(thumb, 'pointermove', at(track, 0.6));
+		expect(input().value).toBe('60');
+		await touch(thumb, 'pointercancel', at(track, 0.6));
+
+		expect(input().value).toBe('25');
+		expect(changes).toEqual([60, 25]);
+		expect(ends).toEqual([]);
+	});
+
+	it('never changes the value for a page scroll that starts on the thumb', async () => {
+		const changes: SliderValue[] = [];
+		const ends: SliderValue[] = [];
+		render(SliderTest, {
+			defaultValue: 25,
+			onChange: (value) => changes.push(value),
+			onChangeEnd: (value) => ends.push(value)
+		});
+		const thumb = byTestId('thumb-0');
+		const rect = thumb.getBoundingClientRect();
+		const x = rect.left + rect.width / 2;
+		const y = rect.top + rect.height / 2;
+
+		await touch(thumb, 'pointerdown', { clientX: x, clientY: y });
+		// The first pixels of a diagonal scroll, before the browser takes the touch.
+		await touch(thumb, 'pointermove', { clientX: x + 3, clientY: y + 2 });
+		expect(input().value).toBe('25');
+		await touch(thumb, 'pointermove', { clientX: x + 5, clientY: y + 20 });
+		await touch(thumb, 'pointercancel', { clientX: x + 5, clientY: y + 40 });
+
+		expect(input().value).toBe('25');
+		expect(changes).toEqual([]);
+		expect(ends).toEqual([]);
+	});
+
+	it('does not move the value when a finger taps the thumb', async () => {
+		const changes: SliderValue[] = [];
+		render(SliderTest, { defaultValue: 25, onChange: (value) => changes.push(value) });
+		const thumb = byTestId('thumb-0');
+		const rect = thumb.getBoundingClientRect();
+		const point = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+
+		await touch(thumb, 'pointerdown', point);
+		await touch(thumb, 'pointerup', point);
+
+		expect(input().value).toBe('25');
+		expect(changes).toEqual([]);
+	});
+
+	it('moves a vertical slider with a tap, and ignores a swipe across it', async () => {
+		render(SliderTest, { defaultValue: 50, orientation: 'vertical' });
+		const track = byTestId('track');
+		const start = at(track, 0.25, 'vertical');
+
+		await touch(track, 'pointerdown', start);
+		await touch(track, 'pointermove', { clientX: start.clientX + 30, clientY: start.clientY + 2 });
+		await touch(track, 'pointercancel', {
+			clientX: start.clientX + 60,
+			clientY: start.clientY + 2
+		});
+		expect(input().value).toBe('50');
+
+		await touch(track, 'pointerdown', start);
+		await touch(track, 'pointerup', start);
+		expect(input().value).toBe('25');
 	});
 });
