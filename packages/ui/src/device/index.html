@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Composer on a device</title>
+		<style>
+			body {
+				margin: 0;
+				padding: 16px 16px 900px;
+				font: 20px/32px sans-serif;
+			}
+			[data-composer-content] {
+				min-height: 96px;
+				border: 2px solid;
+				padding: 8px;
+				outline: none;
+			}
+			p,
+			ul {
+				margin: 0;
+			}
+			button {
+				height: 44px;
+			}
+			[data-mention-popup] {
+				background: #fff;
+				border: 1px solid;
+			}
+			[role='option'] {
+				padding: 8px 40px;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="app"></div>
+		<script type="module" src="./main.ts"></script>
+	</body>
+</html>
