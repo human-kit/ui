@@ -1,4 +1,10 @@
-import type { ChartMissing, ChartSeries, ChartSeriesList, ChartValue } from '../root/context.js';
+import type {
+	ChartMissing,
+	ChartPoint,
+	ChartSeries,
+	ChartSeriesList,
+	ChartValue
+} from '../root/context.js';
 import { read, type Channel } from './channel.js';
 import { dev } from '../../internal/environment.js';
 
