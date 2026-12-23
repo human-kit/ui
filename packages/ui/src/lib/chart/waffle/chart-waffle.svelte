@@ -1,8 +1,8 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
-	import { read, type Channel } from '../internal/channel.js';
 	import { shareFormat } from '../internal/number.js';
+	import { read, type Channel } from '../internal/channel.js';
 	import { point } from '../internal/point.svelte';
 	import { rectPath } from '../internal/rect.js';
 	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';

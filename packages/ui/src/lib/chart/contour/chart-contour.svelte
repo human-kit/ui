@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { shareFormat } from '../internal/number.js';
 	import { channelName, type Channel } from '../internal/channel.js';
 	import {
 		contourRings,
@@ -78,9 +79,7 @@
 		});
 	});
 
-	const percent = $derived(
-		new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
-	);
+	const percent = $derived(shareFormat(ctx.locale, 1));
 	/** The values at the two ends of a region, from the smaller to the larger one. */
 	const ends = (axis: 'x' | 'y', region: readonly number[]) => {
 		const scale = axis === 'x' ? ctx.xScale : ctx.yScale;
@@ -115,7 +114,7 @@
 		}))
 	);
 	const texts = (si: number, i: number, xName = '', yName = ''): ChartTexts => ({
-		key: percent.format(shares[i]),
+		key: percent(shares[i]),
 		values: [
 			[ctx.xLabel ?? xName, ends('x', regions[si].parts[i].x)],
 			[ctx.yLabel ?? yName, ends('y', regions[si].parts[i].y)]
@@ -156,7 +155,7 @@
 				from: share,
 				to: share,
 				value: 1 - share,
-				label: percent.format(share)
+				label: percent(share)
 			}))
 	});
 	$effect(() => registration.unregister);

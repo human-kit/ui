@@ -1,3 +1,4 @@
+import { exactFormat, numberFormat } from './number.js';
 import { inDataOrder, inPlace, isValue } from './series.js';
 import type {
 	ChartContext,
@@ -9,7 +10,6 @@ import type {
 	ChartValue
 } from '../root/context.js';
 import type { FormatOptions } from '../scales/types.js';
-import { exactFormat, numberFormat } from './number.js';
 
 /** The format of a number: the options of `Intl.NumberFormat`, or a function that writes the text. */
 export type NumberFormat = Intl.NumberFormatOptions | ((value: number) => string);
@@ -20,8 +20,8 @@ export function numberFormatter(
 	locale: string | undefined
 ): (value: number) => string {
 	if (typeof format === 'function') return format;
-	// Without a format, a small value does not read "0".
-	if (!format) return exactFormat((max) => numberFormat(locale, 0, max), 3);
+	// Without the other values, the rest of a calculation is what a number near 1 leaves.
+	if (!format) return exactFormat((max) => numberFormat(locale, 0, max), 3, 3, 1);
 	const intl = new Intl.NumberFormat(locale, format as FormatOptions as Intl.NumberFormatOptions);
 	return (value) => intl.format(value);
 }
