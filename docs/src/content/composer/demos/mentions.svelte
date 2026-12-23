@@ -81,6 +81,7 @@
 			bind:context={composer}
 			placeholder="Type @ for people, # for topics or / for commands"
 			submitOn="enter"
+			hasSendButton={false}
 			{onSubmit}
 			class="border border-neutral-300 bg-white focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:focus-within:border-white"
 		>

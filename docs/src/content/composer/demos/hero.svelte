@@ -98,7 +98,7 @@
 
 	<Composer.Root
 		bind:context={composer}
-		placeholder="Write a message. Press Enter to send."
+		placeholder="Write a message"
 		submitOn="enter"
 		maxLength={500}
 		{upload}

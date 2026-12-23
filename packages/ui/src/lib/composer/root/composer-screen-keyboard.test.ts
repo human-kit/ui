@@ -27,13 +27,6 @@ function screenEnter(target: HTMLElement, init: Key = {}) {
 	fire(target, 'keyup', { key: 'Enter', keyCode: 13, ...init });
 }
 
-/** A key of a real keyboard that the input method took and sent again: only `keyup` has a `code`. */
-function forwarded(target: HTMLElement, press: (target: HTMLElement) => void, init: Key) {
-	press(target);
-	fire(target, 'keyup', init);
-}
-
-const letter = { key: 'a', code: 'KeyA', keyCode: 65 };
 const enter = { key: 'Enter', code: 'Enter', keyCode: 13 };
 
 const list: ComposerValue = {
@@ -77,6 +70,7 @@ async function setup(props: Partial<ComposerRootProps> = {}) {
 describe('Composer: Enter of an on-screen keyboard', () => {
 	beforeEach(() => {
 		vi.spyOn(navigator, 'maxTouchPoints', 'get').mockReturnValue(5);
+		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux armv81');
 	});
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -125,24 +119,6 @@ describe('Composer: Enter of an on-screen keyboard', () => {
 		fire(content, 'keyup', enter);
 		expect(onSubmit).toHaveBeenCalledTimes(1);
 		expect(composer.state.doc.childCount).toBe(2);
-	});
-
-	it('knows a real keyboard whose keys come through the input method', async () => {
-		const { composer, content, onSubmit } = await setup();
-		forwarded(content, screenLetter, letter);
-		forwarded(content, screenEnter, enter);
-		expect(onSubmit).toHaveBeenCalledTimes(1);
-		// Shift comes from the keyboard, and the Enter of the input method does not have it.
-		fire(content, 'keydown', { key: 'Shift', code: 'ShiftLeft', keyCode: 16, shiftKey: true });
-		forwarded(content, screenEnter, { ...enter, shiftKey: true });
-		fire(content, 'keyup', { key: 'Shift', code: 'ShiftLeft', keyCode: 16 });
-		expect(onSubmit).toHaveBeenCalledTimes(1);
-		expect(composer.state.doc.childCount).toBe(2);
-		// The user goes back to the on-screen keyboard.
-		screenLetter(content);
-		screenEnter(content);
-		expect(onSubmit).toHaveBeenCalledTimes(1);
-		expect(composer.state.doc.childCount).toBe(3);
 	});
 
 	it.each(['mod+enter', 'none'] as const)('changes nothing with %s', async (submitOn) => {

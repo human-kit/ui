@@ -18,7 +18,7 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `readonly`            | `boolean`                                     | `false`         | Stops the edits. The text stays selectable.                               |
 | `maxLength`           | `number`                                      | `undefined`     | The maximum number of characters.                                         |
 | `submitOn`            | `'enter' \| 'mod+enter' \| 'none'`            | `'none'`        | The key that sends the message.                                           |
-| `hasSendButton`       | `boolean`                                     | `true`          | Whether your application has a send button. See "Enter on a phone".       |
+| `hasSendButton`       | `boolean`                                     | `true`          | Set it to `false` when there is no send button. See the notes.            |
 | `onSubmit`            | `(detail: ComposerSubmitDetail) => void`      | `undefined`     | Called when the user sends the message.                                   |
 | `upload`              | `ComposerUpload`                              | `undefined`     | Uploads a file and returns its URL.                                       |
 | `attachmentMode`      | `'inline' \| 'attachments'`                   | `'attachments'` | Where an uploaded image goes.                                             |
@@ -31,6 +31,13 @@ Description: Holds the editor state, the commands and the attachments. It makes 
 | `...restProps`        | `HTMLAttributes<HTMLDivElement>`              | `-`             | Other attributes of the element.                                          |
 
 Data attributes: `data-disabled`, `data-readonly`, `data-empty`, `data-focused`, `data-uploading`, `data-failed`, `data-limit-reached`.
+
+### Notes
+
+- With `submitOn="enter"`, Enter on a real keyboard sends, and Shift+Enter starts a new block. The Enter key of an on-screen keyboard starts a new block, because the page cannot see its Shift key.
+- With `hasSendButton={false}`, the Enter key of the on-screen keyboard sends too.
+- `Composer.Content` sets `enterkeyhint` to agree with this. `submitOn="mod+enter"` and `submitOn="none"` set nothing.
+- An Android keyboard can hide which keyboard a key comes from. An Enter that is the first key of a real keyboard then starts a new block.
 
 ### Context utilities
 

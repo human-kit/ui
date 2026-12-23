@@ -25,6 +25,7 @@ import { splitListItem } from 'prosemirror-schema-list';
 import { Plugin, PluginKey, type Command, type EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { insertHardBreak, type ComposerCommandName } from './commands.js';
+import { watchKeyboard } from './keyboard.js';
 
 /** When a key press sends the message. `'none'` leaves Enter to the editor. */
 export type ComposerSubmitOn = 'enter' | 'mod+enter' | 'none';
@@ -130,40 +131,6 @@ export type SubmitPluginOptions = {
 };
 
 /**
- * Tells an on-screen keyboard from a real one, from the key events before Enter.
- *
- * `code` names the physical key, and an on-screen keyboard has none: its `code` is empty, also
- * while a real keyboard is connected. The pointer type cannot tell, because a tablet can have a
- * keyboard and a laptop a touch screen.
- *
- * On Android, the input method can take a real key and send it again with no `code` and no Shift.
- * Then only the `keyup` keeps its `code`, thus each letter says which keyboard the user types on.
- * Enter as the first key of a real keyboard has nothing before it and counts as on-screen, as do
- * the keys of a remote keyboard with no `code`. That Enter adds a line, which loses nothing.
- */
-function watchKeyboard() {
-	let real = false;
-	let shift = false;
-	// The key presses with no `code` since the last event with one.
-	let loose = 0;
-	return {
-		see(event: KeyboardEvent) {
-			if (event.code) {
-				real = true;
-				shift = event.shiftKey;
-				loose = 0;
-			} else if (event.type === 'keydown' && ++loose > 2) {
-				// One Enter can give two of them.
-				real = false;
-			}
-			return false;
-		},
-		isOnScreen: () => !real && navigator.maxTouchPoints > 0,
-		isShift: () => real && shift
-	};
-}
-
-/**
  * The Enter key. With `submitOn: 'enter'`, Enter sends and Shift+Enter starts a new block. With
  * `'mod+enter'`, Mod+Enter sends, Enter starts a new block and Shift+Enter adds a line break.
  *
@@ -187,7 +154,9 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 					keyboard.see(event);
 					return event.key === 'Enter' && (event.isComposing || event.keyCode === 229);
 				},
-				keyup: (_view, event) => keyboard.see(event)
+				keyup: (_view, event) => {
+					keyboard.see(event);
+				}
 			},
 			handleKeyDown(view: EditorView, event: KeyboardEvent) {
 				if (event.key !== 'Enter' && event.keyCode !== 13) return false;
@@ -196,7 +165,7 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 				if (mode === 'none' || event.altKey) return false;
 				const mod = MAC ? event.metaKey : event.ctrlKey;
 				if (mode === 'enter') {
-					// The Shift of an on-screen keyboard says nothing: it is on at each new sentence.
+					// The Shift of an on-screen keyboard is on at each new sentence: it says nothing.
 					const onScreen = keyboard.isOnScreen();
 					const shift = !onScreen && (event.shiftKey || keyboard.isShift());
 					if (!mod && (shift || (onScreen && !options.sendsOnScreen?.()))) {
