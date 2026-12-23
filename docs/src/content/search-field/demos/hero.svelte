@@ -23,5 +23,5 @@
 			/>
 		</div>
 	</SearchField.Root>
-	<p class="text-xs text-neutral-500">Value: {JSON.stringify(value)}</p>
+	<p class="text-xs text-neutral-500 dark:text-neutral-400">Value: {JSON.stringify(value)}</p>
 </div>
