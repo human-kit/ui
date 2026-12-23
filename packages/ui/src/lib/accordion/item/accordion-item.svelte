@@ -46,7 +46,8 @@
 			return accordion.isOpen(own.value);
 		},
 		get disabled() {
-			return accordion.isItemDisabled(own.value);
+			// The trigger registers the item with this value, but on the server it renders after it.
+			return own.disabled || accordion.isItemDisabled(own.value);
 		}
 	};
 
