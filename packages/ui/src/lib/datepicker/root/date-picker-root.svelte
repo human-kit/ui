@@ -165,11 +165,14 @@
 	$effect(() => {
 		if (keptValue.value === undefined) return;
 		const nextValue = normalizeDatePickerValue(keptValue.value, isValidDatePickerValue);
+		// A controlled parent that refuses a change: the value is the same, and only the fields go
+		// back. The digits stay in the buffer, thus the user can still type a longer number.
+		const isRefusal = nextValue === untrack(() => valueInternal);
+		valueInternal = nextValue;
 		if (nextValue === lastPublishedValue) return;
 		lastPublishedValue = nextValue;
-		valueInternal = nextValue;
 		segmentDraft = nextValue ? toDraftFromValue(nextValue) : createEmptySegmentDraft();
-		segmentTypeBuffer = createEmptySegmentDraft();
+		if (!isRefusal) segmentTypeBuffer = createEmptySegmentDraft();
 	});
 
 	const normalizedMinValue = $derived(isValidDatePickerValue(minValue) ? minValue : undefined);
@@ -211,9 +214,11 @@
 
 		if (!didInternalChange && !didBindableValueChange) return false;
 
-		// Fully controlled: report only, and let the parent flow the value back down.
+		// Fully controlled: report only, and let the parent flow the value back down. The effect
+		// above compares the report with the value of the parent.
 		if (controlledValue) {
 			if (emitChange && didInternalChange) {
+				lastPublishedValue = nextValue;
 				onChange?.(nextValue);
 			}
 			return true;
@@ -235,7 +240,9 @@
 	function reset() {
 		publishCommittedValue(initialPropValue, true);
 		// Also with no change of the value: a part of a date is not a value yet.
-		segmentDraft = valueInternal ? toDraftFromValue(valueInternal) : createEmptySegmentDraft();
+		segmentDraft = initialPropValue
+			? toDraftFromValue(initialPropValue)
+			: createEmptySegmentDraft();
 		segmentTypeBuffer = createEmptySegmentDraft();
 	}
 
