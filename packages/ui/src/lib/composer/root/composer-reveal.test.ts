@@ -22,7 +22,7 @@ async function setup({ area = 'box', tools = 40, props = {} } = {}) {
 	const edge = () =>
 		area === 'box' ? container.getBoundingClientRect().top + HEIGHT : window.innerHeight;
 	/** How far the end of the composer is below the edge of the area. */
-	const hidden = () => Math.round(byTestId('root').getBoundingClientRect().bottom - edge());
+	const hidden = () => Math.round(byTestId('root').getBoundingClientRect().bottom - edge()) + 0;
 	const caretHidden = () => Math.round(result.composer.caretRect()!.bottom - edge());
 	const lines = async (count: number) => {
 		for (let i = 0; i < count; i++) await userEvent.keyboard('a{Enter}');
