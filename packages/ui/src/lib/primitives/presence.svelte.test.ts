@@ -2,6 +2,8 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { framesUntil, nextFrame } from '../test-utils/motion-frames.js';
+import type { ToastManager } from '../toast/index.js';
+import ToastTest from '../toast/provider/toast-test.svelte';
 import PresenceMotionTest from './presence-motion-test.svelte';
 import PresenceSwapTest from './presence-swap-test.svelte';
 
@@ -264,5 +266,64 @@ describe('an exit with no motion', () => {
 
 		expect(find('panel')).toBeNull();
 		await expect.poll(() => document.activeElement).toBe(trigger);
+	});
+});
+
+// A surface can open under a tab panel that is hidden, or a `details` that is closed. The browser
+// runs no motion there and sends no end event.
+describe('a surface with display: none', () => {
+	for (const surface of ['popover', 'menu', 'tooltip', 'dialog', 'drawer'] as const) {
+		for (const [name, motion] of [
+			['a transition', fade('panel', 'data-starting-style', 'data-ending-style', 100)],
+			['a transition on data-entering', fade('panel', 'data-entering', 'data-exiting', 100)],
+			[
+				'keyframes',
+				`@keyframes hk-in { from { opacity: 0; } }
+				[data-testid='panel'][data-entering], [data-testid='panel'][data-exiting] { animation: hk-in 100ms; }`
+			]
+		] as const) {
+			it(`of ${surface} finishes its enter and its exit, with ${name}`, async () => {
+				css(`${motion} [data-testid='panel'] { display: none !important; }`);
+				render(PresenceMotionTest, { surface });
+				await nextFrame();
+
+				toggle();
+				await framesUntil(() => !!find('panel'));
+				await framesUntil(() => !get('panel').hasAttribute('data-entering'), 2000);
+				expect(get('panel').hasAttribute('data-starting-style')).toBe(false);
+
+				toggle();
+				await framesUntil(() => !find('panel'), 2000);
+			});
+		}
+	}
+
+	it('of a toast finishes its enter and its exit', async () => {
+		css(`[data-toast-root] { transition: opacity 100ms; }
+			[data-toast-root][data-starting-style], [data-toast-root][data-ending-style] { opacity: 0; }
+			[data-toast-viewport] { display: none !important; }`);
+		let manager: ToastManager | undefined;
+		render(ToastTest, { timeout: 0, onManager: (value: ToastManager) => (manager = value) });
+		await framesUntil(() => !!manager);
+		const toast = () => document.querySelector('[data-toast-root]');
+
+		const id = manager!.add({ title: 'Saved' });
+		await framesUntil(() => !!toast());
+		await framesUntil(() => !toast()!.hasAttribute('data-entering'), 2000);
+
+		manager!.close(id);
+		await framesUntil(() => !toast(), 2000);
+	});
+
+	it('that hides in the middle of its exit goes away', async () => {
+		css(fade('panel', 'data-starting-style', 'data-ending-style', 300));
+		render(PresenceMotionTest, { surface: 'popover', open: true });
+		await framesUntil(() => opacity('panel') === 1, 3000);
+
+		toggle();
+		await framesUntil(() => opacity('panel') < 1);
+		get('panel').style.setProperty('display', 'none', 'important');
+
+		await framesUntil(() => !find('panel'), 2000);
 	});
 });
