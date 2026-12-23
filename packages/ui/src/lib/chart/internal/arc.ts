@@ -30,11 +30,18 @@ export function arcPath(r0: number, r1: number, a0: number, a1: number): string 
 }
 
 /**
- * Whether a position, from the center, is in the slice. The start angle is in the slice and the
- * end angle is not, thus a position on the line between two slices is in one slice only.
+ * The distance from a position to a slice, for the search of the nearest point: 0 in the slice.
+ * The start angle is in the slice and the end angle is not, thus a position on the line between two
+ * slices is in one slice only.
+ *
+ * A ring can be thinner than a finger, thus a position near it is enough. The chart takes a point
+ * less than 40 pixels away. The factor makes that 12 pixels, and the rest of the hole stays free.
  */
-export function inArc(r0: number, r1: number, a0: number, a1: number, x: number, y: number) {
+export function arcDistance(r0: number, r1: number, a0: number, a1: number, x: number, y: number) {
 	const r = Math.hypot(x, y);
-	const angle = (Math.atan2(x, -y) + TAU) % TAU;
-	return r >= r0 && r <= r1 && angle >= a0 && angle < a1;
+	// From the start of the slice, clockwise.
+	const angle = (Math.atan2(x, -y) - a0 + 2 * TAU) % TAU;
+	const past = angle - a1 + a0;
+	const beside = past < 0 ? 0 : Math.min(past, TAU - angle) * r + 1e-6;
+	return (Math.hypot(Math.max(r0 - r, 0, r - r1), beside) / 0.3) ** 2;
 }
