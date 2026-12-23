@@ -17,11 +17,12 @@
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
+	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMenuContext } from '../root/context.js';
 	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
-	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle, ownsKeys } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
 	import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
@@ -225,7 +226,7 @@
 	function handleKeydown(event: KeyboardEvent) {
 		// Another layer already consumed this key — one keypress dismisses one thing.
 		if (event.defaultPrevented) return;
-		if (!isOpen || !isTopmost()) return;
+		if (!isOpen || !ownsKeys(layerId)) return;
 		if (event.key === 'Escape' && shouldCloseOnEscape) {
 			event.preventDefault();
 			event.stopPropagation();
@@ -376,6 +377,7 @@
 		{
 			onOpen: () => {
 				if (layerId === null) {
+					holdHover();
 					layerId = pushMenuLayer();
 					zIndex = getFloatingLayerZIndex();
 				}
@@ -434,6 +436,8 @@
 		data-state={isOpen ? 'open' : 'closed'}
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
+		data-starting-style={presence.isStarting || undefined}
+		data-ending-style={presence.isExiting || undefined}
 		data-placement={positioning ? resolvedPlacement : undefined}
 		use:floating={{
 			// Without an anchor the action computes nothing and writes no style.
