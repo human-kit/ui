@@ -48,3 +48,46 @@ describe('floating position', () => {
 		expect(arrow.style.left).toBe('46.5px');
 	});
 });
+
+// A panel that grows from `--transform-origin` must start at its anchor. The point is thus on the
+// edges that the two share, or in the middle of a placement with no alignment.
+describe('the transform origin', () => {
+	afterEach(() => (document.body.innerHTML = ''));
+
+	const SIDES = ['top', 'bottom', 'left', 'right'] as const;
+	const PLACEMENTS = SIDES.flatMap((side) => [side, `${side}-start`, `${side}-end`] as const);
+
+	describe.each(['ltr', 'rtl'])('in a %s page', (dir) => {
+		it.each(PLACEMENTS)('is at the anchor for %s', async (placement) => {
+			const anchor = document.createElement('button');
+			anchor.style.cssText =
+				'position:fixed;left:180px;top:400px;width:40px;height:40px;padding:0;border:0;';
+			const panel = document.createElement('div');
+			panel.dir = dir;
+			panel.style.cssText = 'position:fixed;width:120px;height:90px;';
+			document.body.append(anchor, panel);
+			const action = floating(panel, { anchor, placement, offset: 0 });
+			await vi.waitFor(() => expect(panel.style.left).not.toBe(''));
+			action?.destroy?.();
+
+			const box = panel.getBoundingClientRect();
+			const target = anchor.getBoundingClientRect();
+			const [x, y] = panel.style.getPropertyValue('--transform-origin').split(' ');
+			const center = ({ left, top, width, height }: DOMRect) => [
+				left + width / 2,
+				top + height / 2
+			];
+			const side = placement.split('-')[0];
+			const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+			for (const [axis, name] of [x, y].entries()) {
+				if (name === 'center') expect(center(box)[axis]).toBeCloseTo(center(target)[axis], 0);
+				else {
+					const edge = name as (typeof SIDES)[number];
+					// On the main axis the panel touches the opposite edge of the anchor.
+					const isMain = opposite[edge] === side;
+					expect(box[edge]).toBeCloseTo(target[isMain ? opposite[edge] : edge], 0);
+				}
+			}
+		});
+	});
+});

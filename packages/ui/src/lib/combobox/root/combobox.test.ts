@@ -233,10 +233,11 @@ describe('ComboBox', () => {
 			input.element().blur();
 			await input.click();
 
-			// Should auto-focus the selected item (Brazil)
-			const activeDescendant = input.element().getAttribute('aria-activedescendant');
-			expect(activeDescendant).toBeTruthy();
-			expect(activeDescendant).toMatch(/combobox-item-.*-br/);
+			// Should auto-focus the selected item (Brazil). The list opens one frame after the focus, and
+			// in Firefox that frame comes after the click.
+			await expect
+				.poll(() => input.element().getAttribute('aria-activedescendant'))
+				.toMatch(/combobox-item-.*-br/);
 		});
 
 		it('navigates from selection immediately without double-press', async () => {

@@ -41,6 +41,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { isClosingRefusalMessage, watchRefusalMessage } from '../../primitives/refused-submit.js';
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { getComboBoxTagDomId, useComboBoxContext } from '../root/context.js';
 	import {
@@ -119,6 +120,7 @@
 		ctx.setInputRef(node);
 		ctx.setTriggerRef(node);
 		typed.settle(node);
+		watchRefusalMessage(node);
 		// Native `autofocus` focuses only the first such element that a document inserts, so it
 		// fails for an input that mounts inside an open popover or dialog.
 		if (autofocus) node.focus();
@@ -198,6 +200,7 @@
 	// One handler for every event of the input: the one of the combobox runs first, then the one
 	// of the consumer, as before.
 	function handleEvent(event: Event) {
+		if (isClosingRefusalMessage()) return;
 		let external: Handler<never> | undefined;
 		switch (event.type) {
 			case 'input':
