@@ -14,6 +14,7 @@
 		Dropzone,
 		ListBox,
 		Menu,
+		NavigationMenu,
 		NumberField,
 		Popover,
 		RadioGroup,
@@ -88,6 +89,23 @@
 				</Breadcrumbs.Item>
 			</Breadcrumbs.List>
 		</Breadcrumbs.Root>
+		<NavigationMenu.Root aria-label="Site">
+			<NavigationMenu.List>
+				<NavigationMenu.Item>
+					<NavigationMenu.Trigger data-testid="nav-trigger" {disabled}
+						>Products list</NavigationMenu.Trigger
+					>
+					<NavigationMenu.Content>Panel</NavigationMenu.Content>
+				</NavigationMenu.Item>
+				<NavigationMenu.Item>
+					<NavigationMenu.Link
+						href="#press"
+						data-testid="nav-link"
+						onclick={(event) => event.preventDefault()}>Pricing page</NavigationMenu.Link
+					>
+				</NavigationMenu.Item>
+			</NavigationMenu.List>
+		</NavigationMenu.Root>
 		<Dropzone data-testid="dropzone" onclick={(event) => event.preventDefault()} {disabled}>
 			Choose some files
 		</Dropzone>

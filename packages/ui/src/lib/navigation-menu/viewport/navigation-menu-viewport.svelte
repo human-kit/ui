@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { isRtl } from '../../internal/rtl.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
@@ -78,9 +79,12 @@
 	const item = $derived(menu.shownItem);
 	const presence = createPresence(
 		() => menu.value !== null,
-		() => element
+		() => element,
+		{ initiallyMounted: untrack(() => menu.value !== null) }
 	);
 	const isVisible = $derived(menu.value !== null || presence.isMounted);
+	// In view with its start state from the first update (see `NavigationMenu.Content`).
+	const isStarting = $derived(presence.isStarting || (menu.value !== null && !presence.isMounted));
 	const target = $derived(
 		anchor === 'list'
 			? (item?.trigger?.closest<HTMLElement>('[data-navigation-menu-list]') ?? null)
@@ -148,6 +152,20 @@
 		}
 	}
 
+	const floatingOptions = $derived.by((): Parameters<typeof floating>[1] => {
+		// A new size gives new options, thus a new position in the same frame. From the observer of
+		// `floating`, it comes one frame later, and the box jumps.
+		void size;
+		return {
+			anchor: target,
+			placement: placement ?? defaultPlacement,
+			offset,
+			shouldFlip,
+			boundaryElement,
+			onPositionUpdate: (_x, _y, finalPlacement) => place(finalPlacement)
+		};
+	});
+
 	const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
 </script>
 
@@ -158,14 +176,7 @@
 		style="position:absolute;visibility:hidden;pointer-events:none;"
 		style:width={px(size.width + extra.width)}
 		style:height={px(size.height + extra.height)}
-		use:floating={{
-			anchor: target,
-			placement: placement ?? defaultPlacement,
-			offset,
-			shouldFlip,
-			boundaryElement,
-			onPositionUpdate: (_x, _y, finalPlacement) => place(finalPlacement)
-		}}
+		use:floating={floatingOptions}
 	></div>
 {/if}
 <div
@@ -176,6 +187,8 @@
 	data-navigation-menu-viewport="true"
 	data-orientation={menu.orientation}
 	data-state={menu.value === null ? 'closed' : 'open'}
+	data-starting-style={isStarting || undefined}
+	data-ending-style={presence.isExiting || undefined}
 	data-entering={presence.isEntering || undefined}
 	data-exiting={presence.isExiting || undefined}
 	data-placement={side}

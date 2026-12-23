@@ -26,6 +26,8 @@ Data attributes:
 - `data-placement`: the side of the anchor that the box is on.
 - `data-entering`: present during the enter animation.
 - `data-exiting`: present during the exit animation.
+- `data-starting-style`: present for the first painted frame of an enter. A CSS transition starts from the styles that you give it.
+- `data-ending-style`: present during the exit. A CSS transition goes to the styles that you give it.
 
 CSS variables:
 

@@ -213,6 +213,10 @@
 				{
 					"name": "data-state",
 					"description": "\"open\" while the panel is open, and \"closed\" if not."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -298,6 +302,14 @@
 					"description": "Present during the exit animation."
 				},
 				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-navigation-menu-content",
 					"description": "Identifies the panel of an item."
 				},
@@ -367,6 +379,10 @@
 				{
 					"name": "data-navigation-menu-link",
 					"description": "Identifies a link."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -434,6 +450,14 @@
 					"description": "Present during the exit animation."
 				},
 				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-navigation-menu-viewport",
 					"description": "Identifies the box of the panels."
 				},
@@ -485,6 +509,14 @@
 				{
 					"name": "data-exiting",
 					"description": "Present during the exit animation."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
 				},
 				{
 					"name": "data-navigation-menu-indicator",

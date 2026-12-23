@@ -9,7 +9,8 @@ import {
 	openNames,
 	point,
 	restCursor,
-	trigger
+	trigger,
+	wait
 } from '../../test-utils/navigation-menu.js';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 import NavigationMenuTest from '../root/navigation-menu-test.svelte';
@@ -56,4 +57,17 @@ it('does nothing while it is disabled, and the arrow keys go over it', async () 
 	trigger('Products').focus();
 	await userEvent.keyboard('{ArrowRight}');
 	expect(focusedText()).toBe('Pricing');
+});
+
+it('does not open for a pointer at rest that a key brought to it', async () => {
+	render(NavigationMenuTest, { delay: 0 });
+	const at = middleOf(trigger('Products'));
+	point(window, 'pointermove', at);
+	await userEvent.keyboard('{Escape}');
+	// The browser sends this event when the page moves under the pointer, such as after a scroll.
+	point(trigger('Products'), 'pointerenter', at);
+	await wait(30);
+	expect(openNames()).toEqual([]);
+	point(trigger('Products'), 'pointermove', { x: at.x + 1, y: at.y });
+	await expect.poll(openNames).toEqual(['Products']);
 });

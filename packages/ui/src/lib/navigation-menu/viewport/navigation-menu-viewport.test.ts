@@ -156,3 +156,53 @@ it('opens next to a different trigger with no move from the old place', async ()
 	await expect.poll(inner).toEqual([260, 100]);
 	expect(middleOf(viewport()).x).toBeGreaterThan(middleOf(trigger('Company')).x);
 });
+
+it('comes in from its start state each time, and goes out to its end state', async () => {
+	addStyles(
+		'[data-navigation-menu-viewport] { transition: opacity 200ms linear, left 200ms, width 200ms; } ' +
+			'[data-navigation-menu-viewport]:is([data-starting-style], [data-ending-style]) { opacity: 0; }'
+	);
+	render(NavigationMenuTest);
+	const opacity = () => Number(getComputedStyle(viewport()).opacity);
+	for (const name of ['Products', 'Company']) {
+		trigger(name).click();
+		await expect.poll(() => isShown(viewport())).toBe(true);
+		expect(opacity()).toBeLessThan(0.9);
+		// In its place from the first frame, at its full size.
+		await expect.poll(() => viewport().getAnimations().length).toBe(1);
+		await expect.poll(opacity).toBe(1);
+		trigger(name).click();
+		await expect.poll(opacity).toBeLessThan(0.9);
+		await expect.poll(() => isShown(viewport())).toBe(false);
+	}
+});
+
+it('gets its place in the same frame as its size', async () => {
+	render(NavigationMenuTest);
+	const seen: string[] = [];
+	const read = () => {
+		const { left, width } = box(viewport());
+		if (width > 2) seen.push(`${Math.round(left)} ${Math.round(width)}`);
+	};
+	/** Reads each frame after its layout, as the user sees it. */
+	const watch = async (change: () => void) => {
+		change();
+		for (let frame = 0; frame < 8; frame++) {
+			await new Promise((resolve) =>
+				requestAnimationFrame(() => {
+					const channel = new MessageChannel();
+					channel.port1.onmessage = resolve;
+					channel.port2.postMessage(0);
+				})
+			);
+			read();
+		}
+		return [...new Set(seen.splice(0))];
+	};
+	const products = await watch(() => trigger('Products').click());
+	expect(products.length).toBe(1);
+	const company = await watch(() => trigger('Company').click());
+	expect(company.filter((place) => !products.includes(place)).length).toBe(1);
+	const wider = await watch(() => (panelOf('Company')!.style.width = '120px'));
+	expect(wider.filter((place) => !company.includes(place)).length).toBe(1);
+});

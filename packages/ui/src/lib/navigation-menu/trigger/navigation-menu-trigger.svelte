@@ -1,8 +1,9 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
 	import { focusPressed } from '../../primitives/focus-pressed.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 	import { useNavigationMenuItem } from '../root/context.svelte.js';
 
 	/**
@@ -42,6 +43,12 @@
 	const item = useNavigationMenuItem('NavigationMenu.Trigger');
 	const menu = item.root;
 
+	function startHover(event: PointerEvent) {
+		if (!disabled) menu.enterTrigger(item, event);
+	}
+
+	onDestroy(() => leaveHoverRow(item));
+
 	$effect(() => {
 		item.trigger = element;
 		return () => (item.trigger = null);
@@ -65,10 +72,13 @@
 	}}
 	onpointerenter={(event) => {
 		onPointerEnterExternal?.(event);
-		if (!disabled) menu.enterTrigger(item, event);
+		// A panel that covered this trigger can go away under a pointer at rest: that is no hover.
+		const row = { key: item, start: startHover, stop: () => {} };
+		if (enterHoverRow(event, row)) startHover(event);
 	}}
 	onpointerleave={(event) => {
 		onPointerLeaveExternal?.(event);
+		leaveHoverRow(item);
 		menu.leaveTrigger(item, event);
 	}}
 	{children}

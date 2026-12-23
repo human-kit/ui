@@ -147,3 +147,44 @@ it('shows the direction of the move', async () => {
 		.poll(() => panelOf('Products')?.getAttribute('data-activation-direction'))
 		.toBe('left');
 });
+
+it('comes in from its start state, with a transition', async () => {
+	const styles = document.createElement('style');
+	styles.textContent =
+		'[data-navigation-menu-content] { transition: opacity 200ms linear; } ' +
+		'[data-navigation-menu-content]:is([data-starting-style], [data-ending-style]) { opacity: 0; }';
+	document.head.append(styles);
+	try {
+		render(NavigationMenuTest);
+		const panels = [...contents()] as HTMLElement[];
+		for (const [name, panel] of [
+			['Products', panels[0]],
+			['Company', panels[1]]
+		] as const) {
+			const seen: number[] = [];
+			trigger(name).click();
+			await expect
+				.poll(() => {
+					if (isShown(panel)) seen.push(Number(getComputedStyle(panel).opacity));
+					return isShown(panel) && !panel.hasAttribute('data-entering');
+				})
+				.toBe(true);
+			expect(panel.hasAttribute('data-starting-style')).toBe(false);
+			expect(Number(getComputedStyle(panel).opacity)).toBe(1);
+			expect(seen[0]).toBeLessThan(0.9);
+			expect(seen).toEqual([...seen].sort((a, b) => a - b));
+		}
+	} finally {
+		styles.remove();
+	}
+});
+
+it('has no enter when it is open from the start', async () => {
+	render(NavigationMenuTest, { defaultValue: 'products' });
+	const panel = panelOf('Products')!;
+	for (const part of [panel, viewport()]) {
+		expect(part.hasAttribute('data-starting-style')).toBe(false);
+		expect(part.hasAttribute('data-entering')).toBe(false);
+	}
+	await expect.poll(() => isShown(panel)).toBe(true);
+});

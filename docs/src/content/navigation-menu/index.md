@@ -56,7 +56,9 @@ It is a `<nav>` element with a list, and not a menu of commands. Each link stays
 
 ## One viewport for all of the panels
 
-With a `NavigationMenu.Viewport`, the open panel is in one box. The box takes the size of the panel, and it goes under the trigger. When a different panel opens, the box stays and only its values change. Add a CSS transition to animate them:
+With a `NavigationMenu.Viewport`, the open panel is in one box. The box takes the size of the panel, and it goes under the trigger. When a different panel opens, the box stays and only its `left`, `top`, `width` and `height` change.
+
+In the demo above, the box goes to its new place at once, and the new panel fades in. This is the best motion for a small screen. To move the box from one panel to the next, add a CSS transition:
 
 ```css
 .viewport {
@@ -68,7 +70,9 @@ With a `NavigationMenu.Viewport`, the open panel is in one box. The box takes th
 }
 ```
 
-The box has no transition when the menu opens, because it starts with no size. The panels have `data-activation-direction` for a slide in the direction of the move. They also have `data-switching` after the user goes from one open panel to a different one.
+The box does not move when the menu opens, because it starts with no size. The panels have `data-switching` after the user goes from one open panel to a different one. They also have `data-activation-direction` for a slide in the direction of the move.
+
+A slide is relative to the box. When the box moves in the same direction, the slide is hard to see. Use it with a box that stays in one place.
 
 Set `anchor="list"` to keep the box in one place. Put the root in an element with `position: relative` when the page scrolls below a sticky header.
 

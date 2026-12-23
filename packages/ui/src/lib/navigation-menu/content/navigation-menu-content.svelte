@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { isRtl } from '../../internal/rtl.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
@@ -76,8 +76,13 @@
 
 	const presence = createPresence(
 		() => item.isOpen,
-		() => element
+		() => element,
+		// A panel that is open from the start does not come in: the server sends it as it stays.
+		{ initiallyMounted: untrack(() => item.isOpen) }
 	);
+	// The presence starts one update after `isOpen`. The viewport measures the panel before that, and
+	// without its start state this fixes the final styles: the transition would not run.
+	const isStarting = $derived(presence.isStarting || (item.isOpen && !presence.isMounted));
 	const isVisible = $derived(
 		item.isOpen ||
 			presence.isMounted ||
@@ -145,6 +150,8 @@
 		data-navigation-menu-content="true"
 		data-orientation={menu.orientation}
 		data-state={item.isOpen ? 'open' : 'closed'}
+		data-starting-style={isStarting || undefined}
+		data-ending-style={presence.isExiting || undefined}
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
 		data-switching={((item.isOpen || presence.isExiting) && menu.activationDirection !== null) ||

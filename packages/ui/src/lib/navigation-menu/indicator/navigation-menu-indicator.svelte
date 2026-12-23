@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { useNavigationMenuContext } from '../root/context.svelte.js';
@@ -33,7 +33,8 @@
 
 	const presence = createPresence(
 		() => menu.value !== null,
-		() => element
+		() => element,
+		{ initiallyMounted: untrack(() => menu.value !== null) }
 	);
 
 	$effect(() => {
@@ -65,6 +66,8 @@
 		data-navigation-menu-indicator="true"
 		data-orientation={menu.orientation}
 		data-state={menu.value === null ? 'closed' : 'open'}
+		data-starting-style={presence.isStarting || undefined}
+		data-ending-style={presence.isExiting || undefined}
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
 		style:position="absolute"

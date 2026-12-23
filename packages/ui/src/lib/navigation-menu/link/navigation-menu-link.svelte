@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
+	import { pressable, trackPress } from '../../primitives/press.js';
 	import { useNavigationMenuContext } from '../root/context.svelte.js';
 
 	/**
@@ -42,6 +43,7 @@
 	aria-current={active ? 'page' : undefined}
 	{...restProps}
 	bind:this={element}
+	use:pressable={trackPress}
 	class={className}
 	data-navigation-menu-link="true"
 	data-active={active || undefined}

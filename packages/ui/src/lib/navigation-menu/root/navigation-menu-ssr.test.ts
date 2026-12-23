@@ -31,6 +31,13 @@ describe('NavigationMenu SSR', () => {
 		expect(body).toContain('#pricing');
 	});
 
+	it('shows a panel that is open from the start, with no start state to hide it', () => {
+		const { body } = render(NavigationMenuTest, { props: { defaultValue: 'products' } });
+		expect(panels(body)[0]).not.toMatch(/\shidden/);
+		expect(body).not.toContain('data-starting-style');
+		expect(body).not.toContain('data-entering');
+	});
+
 	it('marks the active link', () => {
 		const { body } = render(NavigationMenuTest, { props: { active: '#about' } });
 		expect(body.match(/aria-current="page"/g)?.length).toBe(1);

@@ -20,3 +20,4 @@ Data attributes:
 
 - `data-navigation-menu-link`: always present.
 - `data-active`: present on the active link.
+- `data-pressed`: present while a pointer or `Enter` presses the link.

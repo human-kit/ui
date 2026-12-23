@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
 	import { clickOutside } from '../../primitives/click-outside.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import {
 		getNavigationMenuContext,
 		NavigationMenuContext,
@@ -56,7 +57,7 @@
 	} & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'>;
 
 	let {
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue = null,
 		onChange,
 		orientation = 'horizontal',
@@ -71,6 +72,13 @@
 		...restProps
 	}: NavigationMenuRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
 	let element = $state.raw<HTMLElement | null>(null);
 
@@ -80,8 +88,8 @@
 	const menu = setNavigationMenuContext(
 		new NavigationMenuContext(
 			{
-				getValue: () => (value === undefined ? ownValue : value),
-				setValue: (next) => (ownValue = value = next),
+				getValue: () => (keptValue.value === undefined ? ownValue : keptValue.value),
+				setValue: (next) => (ownValue = keptValue.value = next),
 				onChange: (next, details) => onChange?.(next, details),
 				getOrientation: () => orientation,
 				getDelay: () => delay,
