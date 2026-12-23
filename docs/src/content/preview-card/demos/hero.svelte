@@ -15,22 +15,28 @@
 		'data-instant:transition-none';
 </script>
 
-<p class="max-w-sm text-sm text-neutral-600 dark:text-neutral-300">
-	Each overlay of the library goes back to its trigger when it closes. The
-	<PreviewCard.Root>
-		<PreviewCard.Trigger href="/docs/accessibility" class={linkClass}>
-			accessibility guide
-		</PreviewCard.Trigger>
-		<PreviewCard.Content class={cardClass}>
-			<PreviewCard.Arrow
-				class="size-2 rotate-45 border-neutral-200 bg-white data-[placement=bottom]:-top-[5px] data-[placement=bottom]:border-t data-[placement=bottom]:border-l data-[placement=top]:-bottom-[5px] data-[placement=top]:border-r data-[placement=top]:border-b dark:border-neutral-800 dark:bg-neutral-900"
-			/>
-			<p class="font-medium text-neutral-900 dark:text-white">Accessibility</p>
-			<p class="mt-1 text-neutral-500 dark:text-neutral-400">
-				The keys, the focus and the names that each component gives you, and what stays for your
-				page to do.
-			</p>
-		</PreviewCard.Content>
-	</PreviewCard.Root>
-	tells you how.
-</p>
+<div class="max-w-sm">
+	<p class="text-sm text-neutral-600 dark:text-neutral-300">
+		Each overlay of the library goes back to its trigger when it closes. The
+		<PreviewCard.Root>
+			<PreviewCard.Trigger href="/docs/accessibility" class={linkClass}>
+				accessibility guide
+			</PreviewCard.Trigger>
+			<PreviewCard.Content class={cardClass}>
+				<PreviewCard.Arrow
+					class="size-2 rotate-45 border-neutral-200 bg-white data-[placement=bottom]:-top-[5px] data-[placement=bottom]:border-t data-[placement=bottom]:border-l data-[placement=top]:-bottom-[5px] data-[placement=top]:border-r data-[placement=top]:border-b dark:border-neutral-800 dark:bg-neutral-900"
+				/>
+				<p class="font-medium text-neutral-900 dark:text-white">Accessibility</p>
+				<p class="mt-1 text-neutral-500 dark:text-neutral-400">
+					The keys, the focus and the names that each component gives you, and what stays for your
+					page to do.
+				</p>
+			</PreviewCard.Content>
+		</PreviewCard.Root>
+		tells you how.
+	</p>
+	<!-- Only where the finger is the pointer: there, the card does not open. -->
+	<p class="hidden mt-3 text-xs text-neutral-500 pointer-coarse:block dark:text-neutral-400">
+		On a touch screen, the link opens the page.
+	</p>
+</div>

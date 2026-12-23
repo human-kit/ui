@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { onDestroy, untrack } from 'svelte';
 	import {
 		getPreviewCardContext,
@@ -50,15 +51,23 @@
 	const id = $props.id();
 
 	let {
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		onOpenChange,
 		delay = 600,
 		closeDelay = 300,
 		disabled = false,
 		triggerRef = $bindable(),
-		children
+		children,
+		...rest
 	}: PreviewCardRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
 	let ownTrigger = $state.raw<HTMLElement | null>(null);
@@ -68,8 +77,8 @@
 		new PreviewCardContext(
 			`preview-card-${id}`,
 			{
-				getOpen: () => open ?? ownOpen,
-				setOpen: (next) => (ownOpen = open = next),
+				getOpen: () => keptOpen.value ?? ownOpen,
+				setOpen: (next) => (ownOpen = keptOpen.value = next),
 				getTrigger: () => (triggerRef === undefined ? ownTrigger : triggerRef),
 				setTrigger: (trigger) => (ownTrigger = triggerRef = trigger),
 				onOpenChange: (next, details) => onOpenChange?.(next, details),

@@ -14,6 +14,7 @@
 		'MenuCheckbox',
 		'MenuRadio',
 		'Popover',
+		'PreviewCard',
 		'Separator',
 		'Tabs',
 		'Toggle',
@@ -35,6 +36,7 @@
 	import { ListBox } from '../listbox/index.js';
 	import { Menu } from '../menu/index.js';
 	import { Popover } from '../popover/index.js';
+	import { PreviewCard } from '../preview-card/index.js';
 	import Separator from '../separator/index.js';
 	import { Tabs } from '../tabs/index.js';
 	import { Toggle } from '../toggle/index.js';
@@ -121,6 +123,14 @@
 		<Popover.Trigger>one</Popover.Trigger>
 		<Popover.Content aria-label="Layer">Panel</Popover.Content>
 	</Popover.Root>
+{:else if state === 'PreviewCard'}
+	<PreviewCard.Root delay={0} {...more}>
+		<!-- Not under the pointer of the test before this one. -->
+		<PreviewCard.Trigger href="#one" style="position: fixed; inset: auto 0 0 auto"
+			>one</PreviewCard.Trigger
+		>
+		<PreviewCard.Content>Panel</PreviewCard.Content>
+	</PreviewCard.Root>
 {:else if state === 'Separator'}
 	<Separator orientation="vertical" aria-label="Width" min={0} max={100} {...more} />
 {:else if state === 'Tabs'}

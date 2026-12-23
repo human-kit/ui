@@ -47,11 +47,17 @@
 {/snippet}
 
 <PreviewCard.Root>
-	<p class="max-w-sm text-sm leading-6 text-neutral-600 dark:text-neutral-300">
-		For a list of actions, use {@render link(entries.menu)}. For a form or a filter, use
-		{@render link(entries.popover)}. For the name of an icon button, use
-		{@render link(entries.tooltip)}.
-	</p>
+	<div class="max-w-sm">
+		<p class="text-sm leading-6 text-neutral-600 dark:text-neutral-300">
+			For a list of actions, use {@render link(entries.menu)}. For a form or a filter, use
+			{@render link(entries.popover)}. For the name of an icon button, use
+			{@render link(entries.tooltip)}.
+		</p>
+		<!-- Only where the finger is the pointer: there, the card does not open. -->
+		<p class="hidden mt-3 text-xs text-neutral-500 pointer-coarse:block dark:text-neutral-400">
+			On a touch screen, the link opens the page.
+		</p>
+	</div>
 	<PreviewCard.Content placement="top" class={cardClass}>
 		{#snippet children({ payload }: { payload: Entry })}
 			{#key payload}
