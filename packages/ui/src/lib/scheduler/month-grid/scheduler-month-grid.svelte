@@ -16,7 +16,7 @@
 		dayLabel,
 		more,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style = '',
 		...restProps
 	}: SchedulerMonthGridProps = $props();

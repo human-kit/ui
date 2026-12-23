@@ -42,7 +42,7 @@
 		scrollTime = '08:00',
 		nowLabel = false,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style = '',
 		...restProps
 	}: SchedulerTimeGridProps<R> = $props();
