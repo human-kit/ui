@@ -427,7 +427,12 @@ export class TagsInputContext {
 
 	/** For a reset of the form. The browser empties the field, but it sends no `input` event. */
 	reset = () => {
-		this.#write(this.#reconcile(this.options.initialTags), 'reset');
+		const next = this.#reconcile(this.options.initialTags);
+		// A reset is not a motion of one tag: the tags go at once, as a native field does.
+		for (const { id } of this.items) {
+			if (!next.some((item) => item.id === id)) this.#elements.delete(id);
+		}
+		this.#write(next, 'reset');
 		this.rejection = null;
 		this.editing = null;
 		this.#active = null;

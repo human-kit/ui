@@ -5,7 +5,7 @@
 	import { TAGS_INPUT_PENDING, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
-	import { onFormReset } from '../../primitives/hidden-input.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
 	import {
