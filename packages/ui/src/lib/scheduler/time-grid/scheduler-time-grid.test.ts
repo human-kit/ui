@@ -113,7 +113,8 @@ describe('Scheduler.TimeGrid', () => {
 			ranges: [{ start: '2026-03-10', end: '2026-03-10' }]
 		});
 		const counts = keys.map((key) => all(`.my-${key}`).length);
-		expect(counts).toEqual([1, 7, 1, 1, 7, 1, 1, 24, 48, 7, 1]);
+		// The axis has two parts: the hours and the corner above them.
+		expect(counts).toEqual([1, 7, 1, 1, 7, 1, 2, 24, 48, 7, 1]);
 	});
 
 	it('changes only the elements of the class that changes', async () => {

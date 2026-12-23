@@ -137,36 +137,36 @@ Each part is plain. The root takes `classes`, an object with one key for each el
 <Scheduler.Root classes={{ header: 'bg-white', slot: 'border-t', now: 'h-0.5 bg-red-500' }}>
 ```
 
-| Key | Element |
-| --- | --- |
-| `event` | Each event, together with the class of `Scheduler.Event`. |
-| `eventTitle` | The title in an event without your own content. |
-| `eventTime` | The time in an event without your own content. |
-| `resizeHandle` | The two edges that resize an event. An event has them only while a mouse or a pen is over it, or while its handles are active. |
-| `header` | The box that stays at the top of the time grid. Give it a background. |
-| `columnHeader` | The header of a column of the time grid. |
-| `resourceHeader` | The header of a resource. |
-| `allDayRow` | The row of the events that take full days. |
-| `allDayCell` | One day of that row. |
-| `allDayLabel` | The label of that row. |
-| `axis` | The column of the hours. It stays at the side. |
-| `timeLabel` | The label of an hour. |
-| `slot` | A line of the time grid, across all of the columns. |
-| `column` | A column of the time grid. |
-| `range` | A range of `ranges`. |
-| `clockChange` | The hour that goes or comes back when the clock changes. |
-| `now` | The line of the current time. |
-| `nowLabel` | The label of the current time, with `nowLabel` of the time grid. |
-| `hover` | The empty slot under the pointer, with `onCreate`. |
-| `selection` | The empty time that the user selects. |
-| `weekdays` | The row of the names of the days in the month view. |
-| `weekday` | The name of a day of the week. |
-| `week` | The row of a week in the month view. |
-| `day` | A day of the month view. |
-| `dayLabel` | The number of a day. |
-| `more` | The button for the events that do not fit. |
-| `agendaDay` | A day of the agenda. |
-| `agendaHeader` | The header of a day of the agenda. |
+| Key              | Element                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `event`          | Each event, together with the class of `Scheduler.Event`.                                                                      |
+| `eventTitle`     | The title in an event without your own content.                                                                                |
+| `eventTime`      | The time in an event without your own content.                                                                                 |
+| `resizeHandle`   | The two edges that resize an event. An event has them only while a mouse or a pen is over it, or while its handles are active. |
+| `header`         | The box that stays at the top of the time grid. Give it a background.                                                          |
+| `columnHeader`   | The header of a column of the time grid.                                                                                       |
+| `resourceHeader` | The header of a resource.                                                                                                      |
+| `allDayRow`      | The row of the events that take full days.                                                                                     |
+| `allDayCell`     | One day of that row.                                                                                                           |
+| `allDayLabel`    | The label of that row. It stays at the side, thus give it a background.                                                        |
+| `axis`           | The column of the hours, and the corner above it. It stays at the side, thus give it a background.                             |
+| `timeLabel`      | The label of an hour.                                                                                                          |
+| `slot`           | A line of the time grid, across all of the columns.                                                                            |
+| `column`         | A column of the time grid.                                                                                                     |
+| `range`          | A range of `ranges`.                                                                                                           |
+| `clockChange`    | The hour that goes or comes back when the clock changes.                                                                       |
+| `now`            | The line of the current time.                                                                                                  |
+| `nowLabel`       | The label of the current time, with `nowLabel` of the time grid.                                                               |
+| `hover`          | The empty slot under the pointer, with `onCreate`.                                                                             |
+| `selection`      | The empty time that the user selects.                                                                                          |
+| `weekdays`       | The row of the names of the days in the month view.                                                                            |
+| `weekday`        | The name of a day of the week.                                                                                                 |
+| `week`           | The row of a week in the month view.                                                                                           |
+| `day`            | A day of the month view.                                                                                                       |
+| `dayLabel`       | The number of a day.                                                                                                           |
+| `more`           | The button for the events that do not fit.                                                                                     |
+| `agendaDay`      | A day of the agenda.                                                                                                           |
+| `agendaHeader`   | The header of a day of the agenda.                                                                                             |
 
 A change of one key changes only its elements. `event` joins the class of `Scheduler.Event`, and the two apply.
 
@@ -174,15 +174,15 @@ A `slot` goes across all of the columns. For the cell under the pointer, use `ho
 
 These CSS variables set the sizes:
 
-| Variable                       | Default    | Size                                                          |
-| ------------------------------ | ---------- | ------------------------------------------------------------- |
-| `--scheduler-slot-height`      | `1.5rem`   | The height of one slot in the time grid.                      |
-| `--scheduler-axis-width`       | `4rem`     | The width of the column of hours.                             |
-| `--scheduler-column-width`     | `0rem`     | The smallest width of a day in the time grid.                 |
-| `--scheduler-event-height`     | `1.5rem`   | The height of an event in the month view and the all-day row. |
-| `--scheduler-day-label-height` | `2rem`     | The room for the number of a day in the month view.           |
-| `--scheduler-event-gap`        | `1px`      | The space between two events, at their side and at the end of an event in the time grid. |
-| `--scheduler-resize-size` | `0.375rem` or `0.5rem` | The size of the edge that resizes an event. The smaller size is for the top and the bottom of a block. A bar across days uses the larger size. Your value applies to the two. An edge is a quarter of the event at the most, thus a short event keeps a part to move it. |
+| Variable                       | Default                | Size                                                                                                                                                                                                                                                                     |
+| ------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--scheduler-slot-height`      | `1.5rem`               | The height of one slot in the time grid.                                                                                                                                                                                                                                 |
+| `--scheduler-axis-width`       | `4rem`                 | The width of the column of hours.                                                                                                                                                                                                                                        |
+| `--scheduler-column-width`     | `0rem`                 | The smallest width of a day in the time grid.                                                                                                                                                                                                                            |
+| `--scheduler-event-height`     | `1.5rem`               | The height of an event in the month view and the all-day row.                                                                                                                                                                                                            |
+| `--scheduler-day-label-height` | `2rem`                 | The room for the number of a day in the month view.                                                                                                                                                                                                                      |
+| `--scheduler-event-gap`        | `1px`                  | The space between two events, at their side and at the end of an event in the time grid.                                                                                                                                                                                 |
+| `--scheduler-resize-size`      | `0.375rem` or `0.5rem` | The size of the edge that resizes an event. The smaller size is for the top and the bottom of a block. A bar across days uses the larger size. Your value applies to the two. An edge is a quarter of the event at the most, thus a short event keeps a part to move it. |
 
 The time grid sets `--scheduler-header-height`: the height of the box that stays at the top. Use it for a line or a shadow below that box.
 
@@ -198,17 +198,17 @@ The browser measures this height, thus the page of a server does not have it. Gi
 
 The time grid puts events at the same time side by side, with equal widths. Each event has three CSS variables that tell its place:
 
-| Variable | Value |
-| --- | --- |
-| `--scheduler-event-column` | The number of the column of the event. The first one is `0`. |
-| `--scheduler-event-columns` | The number of columns at that time. |
-| `--scheduler-event-span` | The number of columns that the event takes. |
+| Variable                    | Value                                                        |
+| --------------------------- | ------------------------------------------------------------ |
+| `--scheduler-event-column`  | The number of the column of the event. The first one is `0`. |
+| `--scheduler-event-columns` | The number of columns at that time.                          |
+| `--scheduler-event-span`    | The number of columns that the event takes.                  |
 
 Set two variables in the class of the event to put it at a different place:
 
-| Variable | Default |
-| --- | --- |
-| `--scheduler-event-inset` | The space before the event: `column / columns`. |
+| Variable                  | Default                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| `--scheduler-event-inset` | The space before the event: `column / columns`.                                    |
 | `--scheduler-event-width` | The width: `span / columns`, less the gap. Use `auto` to go to the end of the day. |
 
 On a phone, equal columns are too narrow for a title. This style puts each event partly over the one before it:
@@ -243,15 +243,15 @@ Each event of the time grid is a size container with the name `scheduler-event`.
 ```css
 /* A short event: the title only. */
 @container scheduler-event (height < 2.25rem) {
-  .time {
-    display: none;
-  }
+	.time {
+		display: none;
+	}
 }
 /* A narrow card: the start time, and not the whole range. */
 @container scheduler-event (width < 6.5rem) {
-  .range {
-    display: none;
-  }
+	.range {
+		display: none;
+	}
 }
 ```
 

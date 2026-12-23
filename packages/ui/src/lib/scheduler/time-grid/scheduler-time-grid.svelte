@@ -431,6 +431,15 @@
 			style="position:sticky;top:0;z-index:3;{tracks}"
 			data-scheduler-header="true"
 		>
+			<!-- The corner above the hours: the names of the columns go under it when the grid scrolls. -->
+			<div
+				class={classes.axis}
+				style="grid-row:1 / {hasResources
+					? 3
+					: 2};grid-column:1;position:sticky;inset-inline-start:0;z-index:2;"
+				aria-hidden="true"
+				data-scheduler-corner="true"
+			></div>
 			{#if hasResources}
 				{#each scheduler.resources as resource, group (resource!.id)}
 					<div
@@ -470,7 +479,7 @@
 				>
 					<div
 						class={classes.allDayLabel}
-						style="grid-row:1;grid-column:1;"
+						style="grid-row:1;grid-column:1;position:sticky;inset-inline-start:0;z-index:2;"
 						data-scheduler-all-day-label="true"
 					>
 						{#if allDayLabel}{@render allDayLabel()}{:else}{scheduler.text(ALL_DAY)}{/if}

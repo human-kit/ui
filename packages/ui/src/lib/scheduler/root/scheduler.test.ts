@@ -302,6 +302,16 @@ describe('Scheduler: a grid that scrolls sideways', () => {
 		await expect.poll(() => Math.abs(startOf('2026-03-18'))).toBeLessThan(1);
 	});
 
+	it('keeps the corner and the label of the all-day row at the start', async () => {
+		show({ date: '2026-03-11', view: 'week', events: [trip], grid });
+		await expect.poll(() => get('time-grid').scrollLeft).toBeGreaterThan(0);
+		const left = get('time-grid').getBoundingClientRect().left;
+		for (const selector of ['[data-scheduler-corner]', '[data-scheduler-all-day-label]']) {
+			const part = get('time-grid').querySelector(selector)!;
+			expect(Math.abs(part.getBoundingClientRect().left - left)).toBeLessThan(1);
+		}
+	});
+
 	it('leaves the place of a user who scrolled', async () => {
 		show({ date: '2026-03-11', view: 'week', grid });
 		await expect.poll(() => Math.abs(startOf('2026-03-11'))).toBeLessThan(1);

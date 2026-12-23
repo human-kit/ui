@@ -142,9 +142,9 @@ export type SchedulerClasses = {
 	allDayRow?: string;
 	/** One day of that row. */
 	allDayCell?: string;
-	/** The label of that row. */
+	/** The label of that row. It stays at the side, thus give it a background. */
 	allDayLabel?: string;
-	/** The column of the hours. It stays at the side. */
+	/** The column of the hours, and the corner above it. It stays at the side: give it a background. */
 	axis?: string;
 	/** The label of an hour. */
 	timeLabel?: string;
