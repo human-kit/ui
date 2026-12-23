@@ -43,7 +43,7 @@
 					{#snippet children(segment)}
 						<DatePicker.Segment
 							{segment}
-							class="px-0.5 tabular-nums outline-none data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900"
+							class="px-0.5 tabular-nums outline-none data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:text-neutral-500 dark:data-[type=literal]:text-neutral-400 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900"
 						/>
 					{/snippet}
 				</DatePicker.Input>

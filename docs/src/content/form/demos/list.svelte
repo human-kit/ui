@@ -20,10 +20,10 @@
 	const inputClass =
 		'h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-3 text-base text-neutral-900 outline-none placeholder:text-neutral-500 data-[invalid=true]:border-red-600 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid sm:text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:data-[invalid=true]:border-red-400 dark:data-[focus-visible=true]:outline-white';
 	const baseClass =
-		'h-8 pointer-coarse:h-10 shrink-0 border px-3 text-sm outline-none data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:data-[focus-visible=true]:outline-white';
-	const buttonClass = `${baseClass} border-neutral-300 text-neutral-900 dark:border-neutral-700 dark:text-white`;
+		'h-8 pointer-coarse:h-10 shrink-0 border text-sm outline-none data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:data-[focus-visible=true]:outline-white';
+	const buttonClass = `${baseClass} px-3 border-neutral-300 text-neutral-900 dark:border-neutral-700 dark:text-white`;
 	const quietClass = `${baseClass} border-transparent text-neutral-600 underline underline-offset-4 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white`;
-	const submitClass = `${baseClass} border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900`;
+	const submitClass = `${baseClass} px-3 border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900`;
 </script>
 
 <Form.Root
