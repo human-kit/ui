@@ -63,8 +63,8 @@
 			: null
 	);
 
-	function handleChange(nextValue: CalendarRangeValue) {
-		if (!nextValue.start || !nextValue.end) return;
+	function handleChange(nextValue: CalendarRangeValue | null | undefined) {
+		if (!nextValue?.start || !nextValue.end) return;
 		dateRangePicker.setValue({ start: nextValue.start, end: nextValue.end }, 'calendar');
 	}
 </script>
@@ -72,8 +72,7 @@
 <Calendar.Root
 	selectionMode="range"
 	showOutsideDays={false}
-	value={calendarValue}
-	onChange={handleChange}
+	bind:value={() => calendarValue, handleChange}
 	disabled={dateRangePicker.isDisabled}
 	readonly={dateRangePicker.isReadOnly}
 	minValue={dateRangePicker.minValue}
