@@ -63,6 +63,25 @@ describe('Sortable dropAnimation', () => {
 		expect(byTestId('item-a').getBoundingClientRect().top).toBeCloseTo(dropped.top, 0);
 	});
 
+	it('slides the item of the drop over the items that move with it', async () => {
+		render(SortableTest, { dropAnimation: true, follow: true });
+		const item = byTestId('item-a');
+		const point = below(byTestId('item-c'));
+		await startDrag(item, point);
+		firePointer(item, 'pointerup', point);
+		await tick();
+		await tick();
+
+		expect(motions().length).toBeGreaterThan(1);
+		expect(getComputedStyle(byTestId('item-a')).zIndex).toBe('1');
+		expect(getComputedStyle(byTestId('item-b')).zIndex).toBe('auto');
+		expect(getComputedStyle(byTestId('item-c')).zIndex).toBe('auto');
+		// The layer goes with the slide.
+		await vi.waitFor(() => expect(getComputedStyle(byTestId('item-a')).zIndex).toBe('auto'), {
+			timeout: 2000
+		});
+	});
+
 	it('takes the duration and the easing of the options', async () => {
 		render(SortableTest, { dropAnimation: { duration: 90, easing: 'linear' } });
 		await dragTo(byTestId('item-a'), below(byTestId('item-c')));
