@@ -188,6 +188,8 @@ describe('Scheduler: events one over the other, with CSS only', () => {
 		const screen = show({ classes });
 		await ready();
 		const { left, bottom } = box(eventOf(2));
+		await userEvent.hover(eventOf(2), { position: { x: 5, y: box(eventOf(2)).height - 2 } });
+		await expect.poll(() => eventOf(2).querySelector('[data-scheduler-resize]')).not.toBeNull();
 		const edge = document.elementFromPoint(left + 5, bottom - 2) as HTMLElement;
 		expect(edge.dataset.schedulerResize).toBe('end');
 		expect(edge.closest<HTMLElement>('[data-event-id]')!.dataset.eventId).toBe('2');

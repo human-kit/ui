@@ -154,6 +154,13 @@ export class SchedulerState {
 	pointer = $state('');
 	/** The id of the event that has active handles: a finger tapped it, or held it. */
 	handlesId: SchedulerKey | null = $state.raw(null);
+	/**
+	 * The id of the event under a mouse or a pen, as text. Only this event has its edges: a screen
+	 * with hundreds of events builds none of them until the pointer comes.
+	 */
+	edgesId: string | null = $state.raw(null);
+	/** The event under the pointer now. While a drag runs, `edgesId` waits for the end of the drag. */
+	edgesOver: string | null = null;
 	/** The changes that wait for the promise of `onEventChange`. */
 	readonly pending = new PendingChanges<Entry<SchedulerEvent>>();
 	readonly dropped = new Dropped();

@@ -2,7 +2,7 @@
 	lang="ts"
 	generics="T extends SchedulerEvent = SchedulerEvent, R extends SchedulerResource = SchedulerResource"
 >
-	import { tick, untrack } from 'svelte';
+	import { flushSync, tick, untrack } from 'svelte';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { followClock } from '../../internal/timeline/clock.js';
@@ -218,7 +218,8 @@
 		if (target) {
 			const entry = scheduler.entryOf(target);
 			if (!entry || !scheduler.canEdit(entry)) return;
-			let edge = closest(event, '[data-scheduler-resize]')?.dataset.schedulerResize;
+			let edge = (closest(event, '[data-scheduler-resize]') ?? (edgeUnder(event, target) || null))
+				?.dataset.schedulerResize;
 			// Before a tap or a hold selects the event, a finger on an edge is a finger on the body.
 			if (edge && event.pointerType === 'touch' && scheduler.handlesId !== entry.event?.id) {
 				edge = undefined;
@@ -229,6 +230,43 @@
 		const empty = scheduler.canCreate ? closest(event, EMPTY) : null;
 		if (empty) scheduler.pressEmpty(event, empty);
 	}
+
+	/**
+	 * The edge under a press that came before the pointer came over the event: a view that opens
+	 * under a still pointer, an event that moved there, a script. The event builds its edges now,
+	 * and the page tells which one is under the pointer: the same answer as when they were there.
+	 */
+	function edgeUnder(event: PointerEvent, target: HTMLElement): HTMLElement | undefined {
+		if (event.pointerType === 'touch' || !rootRef) return;
+		const id = target.getAttribute('data-event-id');
+		if (scheduler.edgesId === id) return;
+		scheduler.edgesOver = scheduler.edgesId = id;
+		flushSync();
+		const hit = rootRef.ownerDocument.elementFromPoint(event.clientX, event.clientY);
+		return hit?.closest<HTMLElement>('[data-scheduler-resize]') ?? undefined;
+	}
+
+	// A mouse and a pen get the edges of the event that they are over, and no more than that one. While
+	// a drag runs, the event of the drag keeps them: the end of the drag moves them to the event under
+	// the pointer.
+	function handlePointerOver(event: PointerEvent) {
+		// A pen comes over the edge of an event before it presses, and it needs the edge to stop a scroll.
+		if (scheduler.pointer !== event.pointerType) scheduler.pointer = event.pointerType;
+		if (event.pointerType === 'touch') return;
+		scheduler.edgesOver = closest(event, EVENT)?.getAttribute('data-event-id') ?? null;
+		if (!scheduler.draft) scheduler.edgesId = scheduler.edgesOver;
+	}
+
+	function handlePointerOut(event: PointerEvent) {
+		const from = closest(event, EVENT);
+		if (!from || from.contains(event.relatedTarget as Node | null)) return;
+		scheduler.edgesOver = null;
+		if (!scheduler.draft) scheduler.edgesId = null;
+	}
+
+	$effect(() => {
+		if (!scheduler.draft) scheduler.edgesId = scheduler.edgesOver;
+	});
 
 	function press(target: HTMLElement, nativeEvent: Event, reason: 'pointer' | 'keyboard') {
 		const entry = scheduler.entryOf(target);
@@ -359,8 +397,11 @@
 	}}
 	onpointerover={(event) => {
 		restProps.onpointerover?.(event);
-		// A pen comes over the edge of an event before it presses, and it needs the edge to stop a scroll.
-		if (scheduler.pointer !== event.pointerType) scheduler.pointer = event.pointerType;
+		handlePointerOver(event);
+	}}
+	onpointerout={(event) => {
+		restProps.onpointerout?.(event);
+		handlePointerOut(event);
 	}}
 	onclick={(event) => {
 		restProps.onclick?.(event);

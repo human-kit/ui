@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import SchedulerTest from '../root/scheduler-test.svelte';
 
 const show = (props: Record<string, unknown> = {}) =>
@@ -27,6 +28,8 @@ describe('Scheduler.Event', () => {
 	it('has an edge to resize on each side, but not where the event goes on', async () => {
 		show({ events: [{ id: 1, start: '2026-03-01', end: '2026-03-11' }] });
 		await expect.poll(node).not.toBeNull();
+		await userEvent.hover(node());
+		await expect.poll(() => node().querySelector('[data-scheduler-resize]')).not.toBeNull();
 		const edges = node().querySelectorAll<HTMLElement>('[data-scheduler-resize]');
 		expect(Array.from(edges, (edge) => edge.dataset.schedulerResize)).toEqual(['end']);
 	});
@@ -40,6 +43,8 @@ describe('Scheduler.Event', () => {
 		};
 		const screen = show({ events: [event], classes });
 		await expect.poll(node).not.toBeNull();
+		await userEvent.hover(node());
+		await expect.poll(() => node().querySelectorAll('.edge')).toHaveLength(2);
 		expect(node().className).toBe('my-event');
 		expect(node().querySelector('.my-title')?.textContent).toBe('Talk');
 		expect(node().querySelector('.my-time')?.textContent).toMatch(/^9:00/);

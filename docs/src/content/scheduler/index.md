@@ -142,7 +142,7 @@ Each part is plain. The root takes `classes`, an object with one key for each el
 | `event` | Each event, together with the class of `Scheduler.Event`. |
 | `eventTitle` | The title in an event without your own content. |
 | `eventTime` | The time in an event without your own content. |
-| `resizeHandle` | The two edges that resize an event. |
+| `resizeHandle` | The two edges that resize an event. An event has them only while a mouse or a pen is over it, or while its handles are active. |
 | `header` | The box that stays at the top of the time grid. Give it a background. |
 | `columnHeader` | The header of a column of the time grid. |
 | `resourceHeader` | The header of a resource. |
@@ -258,6 +258,45 @@ Each event of the time grid is a size container with the name `scheduler-event`.
 The first demo does this, and it lets a long title use two lines. Do not use `overflow: hidden` on the event itself when it has an active edge, because the edge goes 0.5rem outside of the event. Let the title and the time clip themselves with `truncate`.
 
 Events that touch keep a gap of `--scheduler-event-gap` between them. While the user drags an event, show the new time in a label that is bigger than the card, such as the demo does. A card that is small can then not hide it.
+
+### The edges of an event
+
+The edges that resize an event (`data-scheduler-resize`) exist only for one event at a time. This is the event under a mouse or a pen, or the event with active handles. A page with many events builds none of them until the pointer comes, thus it loads faster. A press on an edge always works. This is true also when the pointer did not move before the press, for example when a view opens under it.
+
+CSS that selects `[data-scheduler-resize]` shows only for that event. For a grip that is always on the screen, use a pseudo-element of the event. Each event that the user can resize has `data-resizable`. `data-continues-before` and `data-continues-after` tell which edge the event does not have:
+
+```css
+/* A grip at the bottom of a block in the day and week views. */
+[data-scheduler-event][data-resizable]:not([data-bar]):not([data-continues-after])::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	bottom: 2px;
+	margin-inline: auto;
+	width: 1.5rem;
+	height: 3px;
+	border-radius: 2px;
+	background: currentColor;
+	opacity: 0.4;
+	pointer-events: none;
+}
+
+/* A grip at the end of a bar over several days. */
+[data-scheduler-event][data-resizable][data-bar]:not([data-continues-after])::after {
+	content: '';
+	position: absolute;
+	inset-inline-end: 2px;
+	top: 0;
+	bottom: 0;
+	margin-block: auto;
+	width: 3px;
+	height: 1rem;
+	border-radius: 2px;
+	background: currentColor;
+	opacity: 0.4;
+	pointer-events: none;
+}
+```
 
 ### The handles for a finger
 

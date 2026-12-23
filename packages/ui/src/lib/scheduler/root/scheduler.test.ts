@@ -23,6 +23,12 @@ const day = (date: string) =>
 	document.querySelector<HTMLElement>(`[data-scheduler-day="${date}"]`)!;
 const announced = () => document.querySelector('[data-live-announcer]')?.textContent ?? '';
 const press = (keys: string) => userEvent.keyboard(keys);
+/** The mouse comes over an event: it has its edges then, and not before. */
+function hover(node: HTMLElement) {
+	const { left, top, width, height } = node.getBoundingClientRect();
+	fire(node, 'pointerover', { x: left + width / 2, y: top + height / 2 });
+	flushSync();
+}
 
 const meeting = {
 	id: 1,
@@ -308,6 +314,7 @@ describe('Scheduler pointer', () => {
 	it('resizes an event at its end and at its start', async () => {
 		const { harness } = show({ events: [meeting] });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
+		hover(eventOf(1));
 		const edge = (name: string) =>
 			eventOf(1).querySelector<HTMLElement>(`[data-scheduler-resize="${name}"]`)!;
 		await drag(edge('end'), at('2026-03-09', 600), at('2026-03-09', 690)).drop();
@@ -441,6 +448,7 @@ describe('Scheduler pointer', () => {
 		async (props) => {
 			show({ events: [meeting], ...props });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
+			hover(eventOf(1));
 			const { drop } = drag(eventOf(1), at('2026-03-09', 550), at('2026-03-11', 670));
 			expect(preview()).toBeNull();
 			await drop();
@@ -556,11 +564,14 @@ describe('Scheduler pointer', () => {
 		it('does not take an edge before a tap, and a swipe on it scrolls', async () => {
 			show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
-			const handle = edgeOf('end');
-			expect(handle.style.touchAction).not.toBe('none');
+			fire(eventOf(1), 'pointerover', middle(eventOf(1)), touch);
+			flushSync();
+			// A finger has no edge before the tap: its swipe on the bottom of the event is a swipe on a body.
+			expect(eventOf(1).querySelector('[data-scheduler-resize]')).toBeNull();
 			expect(eventOf(1).dataset.handlesActive).toBeUndefined();
-			const from = middle(handle);
-			fire(handle, 'pointerdown', from, touch);
+			const { left, bottom, width } = eventOf(1).getBoundingClientRect();
+			const from = { x: left + width / 2, y: bottom - 2 };
+			fire(eventOf(1), 'pointerdown', from, touch);
 			fire(window, 'pointermove', { x: from.x, y: from.y + 40 }, touch);
 			await wait(300);
 			expect(preview()).toBeNull();
@@ -570,8 +581,9 @@ describe('Scheduler pointer', () => {
 		it('moves the event when a finger holds an edge that is not active', async () => {
 			show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
-			const from = middle(edgeOf('end'));
-			fire(edgeOf('end'), 'pointerdown', from, touch);
+			const { left, bottom, width } = eventOf(1).getBoundingClientRect();
+			const from = { x: left + width / 2, y: bottom - 2 };
+			fire(eventOf(1), 'pointerdown', from, touch);
 			await expect.poll(preview).not.toBeNull();
 			expect(get('root').dataset.dragging).toBe('move');
 			fire(window, 'pointercancel', from, touch);
@@ -643,6 +655,7 @@ describe('Scheduler pointer', () => {
 		it('does not make a handle for a mouse wait, and does not select with a click', async () => {
 			const { harness } = show({ events: [meeting] });
 			await expect.poll(() => eventOf(1)).toBeTruthy();
+			hover(eventOf(1));
 			await drag(edgeOf('end'), at('2026-03-09', 600), at('2026-03-09', 690)).drop();
 			expect(harness.read().events[0].end).toBe('2026-03-09T11:30:00+00:00');
 			await wait(10);
@@ -743,6 +756,157 @@ describe('Scheduler pointer', () => {
 			reason: 'pointer',
 			nativeEvent: expect.any(MouseEvent)
 		});
+	});
+});
+
+describe('Scheduler: the edges on demand', () => {
+	const edgesOf = (node: HTMLElement) =>
+		Array.from(
+			node.querySelectorAll<HTMLElement>('[data-scheduler-resize]'),
+			(edge) => edge.dataset.schedulerResize
+		);
+	const other = { ...meeting, id: 3, start: '2026-03-10T09:00:00Z', end: '2026-03-10T10:00:00Z' };
+	const out = (node: HTMLElement, to: Element | null = null, point = { x: 1, y: 1 }) =>
+		node.dispatchEvent(
+			new PointerEvent('pointerout', {
+				bubbles: true,
+				relatedTarget: to,
+				clientX: point.x,
+				clientY: point.y,
+				pointerId: 1,
+				pointerType: 'mouse'
+			})
+		);
+	/** A point at the bottom or at the top of an event, at the middle of its width. */
+	const edgePoint = (node: HTMLElement, where: 'start' | 'end') => {
+		const { left, top, bottom, width } = node.getBoundingClientRect();
+		return { x: left + width / 2, y: where === 'end' ? bottom - 2 : top + 2 };
+	};
+
+	it('builds no edge before the pointer comes, and builds them for one event', async () => {
+		show({ events: [meeting, other] });
+		await expect.poll(() => eventOf(3)).toBeTruthy();
+		expect(document.querySelectorAll('[data-scheduler-resize]')).toHaveLength(0);
+		expect(eventOf(1).dataset.resizable).toBe('true');
+		hover(eventOf(1));
+		expect(edgesOf(eventOf(1))).toEqual(['start', 'end']);
+		expect(edgesOf(eventOf(3))).toEqual([]);
+		out(eventOf(1), eventOf(3));
+		hover(eventOf(3));
+		flushSync();
+		expect(edgesOf(eventOf(1))).toEqual([]);
+		expect(edgesOf(eventOf(3))).toEqual(['start', 'end']);
+	});
+
+	it('keeps the edges while the pointer goes over a part of the event, and drops them when it leaves', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		hover(eventOf(1));
+		out(eventOf(1), eventOf(1).querySelector('[data-scheduler-event-title]'));
+		flushSync();
+		expect(edgesOf(eventOf(1))).toEqual(['start', 'end']);
+		out(eventOf(1), document.body);
+		flushSync();
+		expect(edgesOf(eventOf(1))).toEqual([]);
+	});
+
+	it('gives the edges to a pen, and not to a finger', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'), { pointerType: 'touch' });
+		flushSync();
+		expect(edgesOf(eventOf(1))).toEqual([]);
+		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'), { pointerType: 'pen' });
+		flushSync();
+		expect(edgesOf(eventOf(1))).toEqual(['start', 'end']);
+		expect(
+			eventOf(1).querySelector<HTMLElement>('[data-scheduler-resize]')!.style.touchAction
+		).toBe('none');
+	});
+
+	it('has the edge under the pointer at once, and the cursor of it', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'));
+		flushSync();
+		const { x, y } = edgePoint(eventOf(1), 'end');
+		const under = document.elementFromPoint(x, y) as HTMLElement;
+		expect(under.dataset.schedulerResize).toBe('end');
+		expect(getComputedStyle(under).cursor).toBe('ns-resize');
+	});
+
+	it.each([
+		['end', '2026-03-09T11:00:00+00:00', 'end'],
+		['start', '2026-03-09T08:00:00+00:00', 'start']
+	] as const)(
+		'resizes with a press on the %s edge that comes before the pointer came over the event',
+		async (edge, expected, field) => {
+			const { harness } = show({ events: [meeting] });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			expect(edgesOf(eventOf(1))).toEqual([]);
+			const from = edgePoint(eventOf(1), edge);
+			// No pointerover: the event is under a pointer that did not move.
+			fire(eventOf(1), 'pointerdown', from);
+			expect(get('root').dataset.dragging).toBeUndefined();
+			const hour = eventOf(1).getBoundingClientRect().height;
+			const to = { x: from.x, y: from.y + (edge === 'end' ? hour : -hour) };
+			fire(window, 'pointermove', { x: from.x + 1, y: from.y + (edge === 'end' ? 12 : -12) });
+			fire(window, 'pointermove', to);
+			expect(get('root').dataset.dragging).toBe('resize');
+			fire(window, 'pointerup', to);
+			await tick();
+			expect(harness.read().events[0][field]).toBe(expected);
+		}
+	);
+
+	it('moves the event with a press on the body that comes before the pointer', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const from = edgePoint(eventOf(1), 'end');
+		fire(eventOf(1), 'pointerdown', { x: from.x, y: from.y - 20 });
+		fire(window, 'pointermove', { x: from.x + 20, y: from.y - 20 });
+		fire(window, 'pointermove', { x: from.x + 40, y: from.y - 20 });
+		expect(get('root').dataset.dragging).toBe('move');
+		fire(window, 'pointercancel', from);
+	});
+
+	it('keeps the edges while a resize runs outside of the event, and drops them at the end', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		hover(eventOf(1));
+		const from = edgePoint(eventOf(1), 'end');
+		fire(eventOf(1).querySelector('[data-scheduler-resize="end"]')!, 'pointerdown', from);
+		fire(window, 'pointermove', { x: from.x, y: from.y + 10 });
+		fire(window, 'pointermove', { x: from.x, y: from.y + 60 });
+		out(eventOf(1), document.body);
+		flushSync();
+		expect(get('root').dataset.dragging).toBe('resize');
+		expect(edgesOf(eventOf(1))).toEqual(['start', 'end']);
+		fire(window, 'pointerup', { x: from.x, y: from.y + 60 });
+		await tick();
+		flushSync();
+		expect(edgesOf(eventOf(1))).toEqual([]);
+	});
+
+	it('does not build edges for an event that cannot be edited, or that has no edge to pull', async () => {
+		show({ events: [meeting], readonly: true });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		hover(eventOf(1));
+		expect(edgesOf(eventOf(1))).toEqual([]);
+		expect(eventOf(1).dataset.resizable).toBeUndefined();
+	});
+
+	it('resizes with a real mouse: it comes over the edge, presses, moves and lets go', async () => {
+		const { harness } = show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const { height } = eventOf(1).getBoundingClientRect();
+		const target = column('2026-03-09');
+		await userEvent.dragAndDrop(eventOf(1), target, {
+			sourcePosition: { x: 20, y: height - 2 },
+			targetPosition: { x: 20, y: (target.getBoundingClientRect().height * 690) / 1440 }
+		});
+		await expect.poll(() => harness.read().events[0].end).toBe('2026-03-09T11:30:00+00:00');
+		expect(harness.read().events[0].start).toBe('2026-03-09T09:00:00+00:00');
 	});
 });
 
@@ -861,6 +1025,7 @@ describe('Scheduler keyboard', () => {
 			]
 		});
 		await expect.poll(() => eventOf(9)).toBeTruthy();
+		hover(eventOf(9));
 		const height = eventOf(9).getBoundingClientRect().height;
 		for (const edge of eventOf(9).querySelectorAll<HTMLElement>('[data-scheduler-resize]')) {
 			expect(edge.getBoundingClientRect().height).toBeLessThanOrEqual(height / 4 + 0.01);

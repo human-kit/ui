@@ -697,6 +697,10 @@
 					"description": "Present after a drop at a new place, until the animations of the event end."
 				},
 				{
+					"name": "data-resizable",
+					"description": "Present when the user can resize the event. Use it for a grip that is always on the screen."
+				},
+				{
 					"name": "data-editable",
 					"description": "Present when the user can move or resize the event."
 				},
@@ -730,7 +734,7 @@
 				},
 				{
 					"name": "data-scheduler-resize",
-					"description": "The edge that resizes the event: \"start\" or \"end\"."
+					"description": "The edge that resizes the event: \"start\" or \"end\". It exists while a mouse or a pen is over the event, and while its handles are active."
 				},
 				{
 					"name": "data-view",
