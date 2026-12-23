@@ -3,6 +3,8 @@ name: Editor on Android
 # The composer with the on-screen keyboard of an Android emulator. It is slow, so it runs only for
 # a change of the editor, and one time each week for a change of Chrome or of the emulator.
 on:
+  push:
+    branches: ["throwaway/editor-android-*"]
   pull_request:
     branches: [main]
     paths:
