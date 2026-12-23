@@ -6,6 +6,8 @@
 		'Calendar',
 		'Clock',
 		'Collapsible',
+		'CommandOpen',
+		'CommandQuery',
 		'Composer',
 		'Dialog',
 		'Drawer',
@@ -29,6 +31,7 @@
 	import { Calendar } from '../calendar/index.js';
 	import { Clock } from '../clock/index.js';
 	import { Collapsible } from '../collapsible/index.js';
+	import { Command } from '../command/index.js';
 	import { Composer } from '../composer/index.js';
 	import { Dialog } from '../dialog/index.js';
 	import { Drawer } from '../drawer/index.js';
@@ -80,6 +83,22 @@
 	<Collapsible.Root {...more}>
 		<Collapsible.Trigger>one</Collapsible.Trigger><Collapsible.Panel>Panel</Collapsible.Panel>
 	</Collapsible.Root>
+{:else if state === 'CommandOpen'}
+	<Command.Root items={names.map((name) => ({ id: name, label: name }))} {...more}>
+		<Command.Dialog>
+			<Command.Trigger>one</Command.Trigger>
+			<Command.Portal>
+				<Command.Content aria-label="Layer"><Command.Input aria-label="Search" /></Command.Content>
+			</Command.Portal>
+		</Command.Dialog>
+	</Command.Root>
+{:else if state === 'CommandQuery'}
+	<Command.Root items={names.map((name) => ({ id: name, label: name }))} {...more}>
+		<Command.Input aria-label="Search" />
+		<Command.List>
+			{#snippet children(item)}<Command.Item {item}>{item.label}</Command.Item>{/snippet}
+		</Command.List>
+	</Command.Root>
 {:else if state === 'Composer'}
 	<Composer.Root {...more}><Composer.Content aria-label="Message" /></Composer.Root>
 {:else if state === 'Dialog'}

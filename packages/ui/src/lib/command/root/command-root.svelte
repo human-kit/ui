@@ -9,6 +9,7 @@
 		localize
 	} from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { announcePolite } from '../../primitives/live-announcer.js';
 	import { isTypedKeys, matchesKeys } from '../keys.js';
 	import type { CommandContext, CommandItem, CommandRootProps } from '../types.js';
@@ -26,9 +27,9 @@
 		load,
 		loadDelay = 150,
 		loading = false,
-		query = $bindable(),
+		query: queryProp = $bindable(),
 		filter,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		hotkey,
 		registerShortcuts = false,
 		escape = 'close',
@@ -36,8 +37,22 @@
 		onQueryChange,
 		onOpenChange,
 		onAction,
-		children
+		children,
+		...rest
 	}: CommandRootProps<T> = $props();
+
+	const query = keptProp(
+		() => [rest.valueOf(), rest],
+		'query',
+		() => queryProp,
+		(next) => (queryProp = next)
+	);
+	const open = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	const locale = useLocaleContextOptional()?.locale ?? readable<string | undefined>(undefined);
 	const id = $props.id();
@@ -68,20 +83,20 @@
 			return escape;
 		},
 		get query() {
-			return query ?? ownQuery;
+			return query.value ?? ownQuery;
 		},
 		set query(next) {
-			if (next === (query ?? ownQuery)) return;
+			if (next === (query.value ?? ownQuery)) return;
 			ownQuery = next;
-			query = next;
+			query.value = next;
 			onQueryChange?.(next);
 		},
 		get open() {
-			return open ?? ownOpen;
+			return open.value ?? ownOpen;
 		},
 		set open(next) {
 			ownOpen = next;
-			open = next;
+			open.value = next;
 			onOpenChange?.(next);
 		},
 		onAction: (item) => onAction?.(item as T)
