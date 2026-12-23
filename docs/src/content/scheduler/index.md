@@ -287,12 +287,12 @@ An event that the user drops at a new place gets `data-dropped`. It keeps the at
 
 ## Accessibility
 
-- All of the events are one tab stop. The arrow keys go to the next event, and `Home` and `End` go to the ends.
+- All of the events are one tab stop. The arrow keys go to the next event. In the day and week views and in the agenda, `Home` and `End` go to the first and the last event of the same day. In the month view, they go to the first and the last day of the same week.
 - `Page Up` and `Page Down` go to a different day, week or month.
 - `Enter` opens an event. `Space` picks it up. The arrow keys then move it, and `Shift` with the arrow keys changes its end. `Space` drops the event, and `Escape` cancels.
 - `Page Up` and `Page Down` move a picked up event to a different page.
 - With `onCreate`, the empty time of the time grid is a second tab stop. The arrow keys move it, `Shift` with the arrow keys selects more, and `Enter` creates the event.
-- The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first.
+- The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first. With `onCreate`, `Enter` or `Space` on an empty day creates an event on that day. Without `onCreate`, they open the day view.
 - A screen reader hears each move, each drop and each refused change.
 - A finger drags an event after a short press. A swipe before that scrolls the page.
 - A finger that stays on an event and lifts with no move is a tap. It gives `onEventPress` and drags nothing.
