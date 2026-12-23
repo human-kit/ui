@@ -3,6 +3,7 @@
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { followClock } from '../../internal/timeline/clock.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import type { GanttRootProps, GanttRow, GanttTask } from '../types.js';
 	import { setGanttContext } from './context.js';
 	import { GanttState } from './state.svelte.js';
@@ -42,11 +43,32 @@
 	const localeStore = getLocaleContext()?.locale;
 	const locale = $derived($localeStore ?? getSystemLocale());
 
+	// A spread that changes must not undo a write of the component: the tasks of a drag, the zoom or
+	// the rows that the user opened.
+	const keptTasks = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'tasks',
+		() => tasks,
+		(next) => (tasks = next)
+	);
+	const keptScale = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'scale',
+		() => scale,
+		(next) => (scale = next)
+	);
+	const keptExpanded = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'expandedKeys',
+		() => expandedKeys,
+		(next) => (expandedKeys = next)
+	);
+
 	// The state does not know the fields that your tasks add.
 	type Props = ConstructorParameters<typeof GanttState>[0];
 	const settings = {
 		get tasks() {
-			return tasks;
+			return keptTasks.value;
 		},
 		get controlledTasks() {
 			return controlledTasks;
@@ -58,7 +80,7 @@
 			return dependencies;
 		},
 		get scale() {
-			return scale;
+			return keptScale.value;
 		},
 		get scales() {
 			return scales;
@@ -82,7 +104,7 @@
 			return defaultDate;
 		},
 		get expandedKeys() {
-			return expandedKeys;
+			return keptExpanded.value;
 		},
 		get snapMinutes() {
 			return snapMinutes;
@@ -109,13 +131,13 @@
 
 	const gantt = setGanttContext(
 		new GanttState(settings, {
-			setTasks: (next) => (tasks = next as T[]),
+			setTasks: (next) => (keptTasks.value = next as T[]),
 			setScale: (next) => {
-				scale = next;
+				keptScale.value = next;
 				onScaleChange?.(next);
 			},
 			setExpanded: (next) => {
-				expandedKeys = next;
+				keptExpanded.value = next;
 				onExpandedKeysChange?.(next);
 			}
 		})
@@ -145,7 +167,7 @@
 	bind:this={rootRef}
 	class={className}
 	data-gantt-root="true"
-	data-scale={scale}
+	data-scale={keptScale.value}
 	data-readonly={readonly ? 'true' : undefined}
 	data-dragging={gantt.draft?.kind}
 >
