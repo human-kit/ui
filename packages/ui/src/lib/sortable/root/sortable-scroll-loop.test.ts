@@ -17,7 +17,7 @@ async function hold(
 	grows: boolean,
 	end: End,
 	from?: number,
-	options: { count?: number; spacer?: number } = {}
+	options: { count?: number; spacer?: number; animated?: boolean } = {}
 ) {
 	const horizontal = orientation === 'horizontal';
 	render(ScrollLoopTest, { orientation, grows, ...options });
@@ -136,6 +136,17 @@ describe('Sortable autoscroll at an end of a scroller', () => {
 			expect(samples.at(-1)!).toBeGreaterThan(oldEnd + 400);
 			// It stops before the end of the scroller, with no loop, when the pointer is still.
 			expect(new Set(samples.slice(-10)).size).toBe(1);
+		}
+	);
+
+	// A consumer can animate the room of the drag with a transition on the padding.
+	it.each(['vertical', 'horizontal'] as const)(
+		'settles when the padding of the shift goes by a transition (%s)',
+		async (orientation) => {
+			const { samples } = await hold(orientation, true, 'end', undefined, { animated: true });
+			expect(changes(samples.slice(25), 'scroll')).toBe(0);
+			expect(changes(samples.slice(25), 'size')).toBe(0);
+			expect(changes(samples.slice(25), 'target')).toBe(0);
 		}
 	);
 });

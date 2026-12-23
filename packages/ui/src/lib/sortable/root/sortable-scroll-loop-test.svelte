@@ -10,8 +10,16 @@
 		count?: number;
 		/** A tall list with few mounted items, as a windowed list: its height is a spacer. */
 		spacer?: number;
+		/** The padding of the shift goes by a transition, as a consumer can write it. */
+		animated?: boolean;
 	};
-	let { orientation = 'vertical', grows = true, count = 12, spacer }: Props = $props();
+	let {
+		orientation = 'vertical',
+		grows = true,
+		count = 12,
+		spacer,
+		animated = false
+	}: Props = $props();
 
 	const horizontal = $derived(orientation === 'horizontal');
 	let short = $state([
@@ -29,7 +37,8 @@
 	);
 	const listStyle = $derived(
 		`display: flex; gap: 8px; flex-direction: ${horizontal ? 'row' : 'column'}; ${pad}` +
-			(horizontal ? ' width: max-content;' : ' width: 200px;')
+			(horizontal ? ' width: max-content;' : ' width: 200px;') +
+			(animated ? ' transition: padding 200ms;' : '')
 	);
 	const itemStyle = $derived(
 		horizontal

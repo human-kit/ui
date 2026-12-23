@@ -156,8 +156,6 @@
 
 	let drag: SortableDragState | null = $state.raw(null);
 
-	type SortableSize = { width: number; height: number };
-
 	type MeasuredList = {
 		list: SortableListRegistration;
 		node: HTMLElement;
@@ -179,10 +177,6 @@
 		aims: boolean;
 		/** The area that the item of the drag covers, at the last move. */
 		overlap: number;
-		/** The size of the list at the last read without a shift, to tell its growth from the shift. */
-		calm?: SortableSize;
-		/** How much longer the shift made the list, once the list shows it. */
-		room?: SortableSize;
 	};
 
 	// The rects of the drag, from the pick-up. Not reactive: `drag` is the reactive part.
@@ -1002,31 +996,6 @@
 	const OVERLAP_HYSTERESIS = 0.1;
 
 	/**
-	 * The size of a list without the room that the drag adds to it, and never less than at the
-	 * pick-up. A list that takes the item shows `--sortable-list-shift`, and a consumer can make
-	 * the list longer by it, for example with padding. That room is not a part of the list. It is
-	 * the change of the size between a read without the shift and a read with it. The state of the
-	 * DOM decides which read it is, not the state of the drag: the DOM changes after the drag.
-	 */
-	function getOwnSize(m: MeasuredList, now: DOMRect): SortableSize {
-		const shown = parseFloat(m.node.style.getPropertyValue('--sortable-list-shift')) || 0;
-		if (shown === 0) {
-			m.calm = { width: now.width, height: now.height };
-			m.room = undefined;
-			return m.calm;
-		}
-		const base = m.calm ?? m.rect;
-		m.room ??= {
-			width: Math.max(0, now.width - base.width),
-			height: Math.max(0, now.height - base.height)
-		};
-		return {
-			width: Math.max(m.rect.width, now.width - m.room.width),
-			height: Math.max(m.rect.height, now.height - m.room.height)
-		};
-	}
-
-	/**
 	 * Finds the target from the rect of the item, not from the pointer: the list that the item
 	 * covers most, and the place of the center of the item in that list. An item over no list
 	 * aims at the nearest list, but only inside the area of the lists. Further out there is no
@@ -1169,6 +1138,33 @@
 	}
 
 	/**
+	 * How far a list reaches from its start along an axis, for the box of a scroll. It is the size
+	 * of the pick-up, and further when the list got items since: the end of the last of them, and
+	 * the space after the items as at the pick-up. The size of the list now is no part of this:
+	 * the room that the drag adds to a list, with a padding or a transition, depends on the target,
+	 * and the target depends on the scroll. An item that the root did not measure has no shift.
+	 */
+	function getReach(m: MeasuredList, axis: 'x' | 'y'): number {
+		const own = axis === 'y' ? m.rect.height : m.rect.width;
+		if (m.rtl) return own;
+		const items = m.list.getItems();
+		if (items.length === m.items.length) return own;
+		const known = new Set(m.items.map((item) => item.id));
+		const trailing =
+			axis === 'y' ? m.rect.bottom - m.content.bottom : m.rect.right - m.content.right;
+		const now = m.node.getBoundingClientRect();
+		const from = axis === 'y' ? now.top : now.left;
+		let reach = own;
+		for (const item of items) {
+			if (known.has(item.id)) continue;
+			const rect = item.element()?.getBoundingClientRect();
+			if (!rect) continue;
+			reach = Math.max(reach, (axis === 'y' ? rect.bottom : rect.right) - from + trailing);
+		}
+		return reach;
+	}
+
+	/**
 	 * Shortens a step of a scroll so that it never takes the item out of the box of the lists that
 	 * the scroller moves. Outside that box the item has no target, and a list can
 	 * grow while it takes the item (see `--sortable-list-shift`): the room that the drag itself
@@ -1188,10 +1184,9 @@
 		for (const m of measured) {
 			if (!m.aims || (node && !node.contains(m.node))) continue;
 			const now = m.node.getBoundingClientRect();
-			const own = getOwnSize(m, now);
 			const from = axis === 'y' ? now.top : now.left;
 			start = Math.min(start, from);
-			end = Math.max(end, from + (axis === 'y' ? own.height : own.width));
+			end = Math.max(end, from + getReach(m, axis));
 		}
 		// No list moves with this scroller.
 		if (start > end) return step;

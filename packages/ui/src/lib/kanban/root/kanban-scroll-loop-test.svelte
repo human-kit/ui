@@ -2,6 +2,7 @@
 	import { Kanban } from '../index.js';
 
 	type Card = { id: string; title: string };
+	let { animated = false }: { animated?: boolean } = $props();
 	let columns = $state([
 		{ id: 'short', cards: [1, 2].map((n): Card => ({ id: `s${n}`, title: `Short ${n}` })) },
 		{
@@ -26,7 +27,7 @@
 				>
 					<Kanban.CardList
 						data-testid={`list-${column.id}`}
-						style="display: flex; flex-direction: column; gap: 8px; padding: 8px; padding-bottom: calc(8px + max(0px, var(--sortable-list-shift, 0px)));"
+						style={`display: flex; flex-direction: column; gap: 8px; padding: 8px; padding-bottom: calc(8px + max(0px, var(--sortable-list-shift, 0px)));${animated ? ' transition: padding 200ms;' : ''}`}
 					>
 						{#each column.cards as card (card.id)}
 							<Kanban.Card
