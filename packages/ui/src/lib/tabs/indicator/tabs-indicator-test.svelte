@@ -29,5 +29,8 @@
 				style="position: absolute; top: 0; left: 0; pointer-events: none; translate: var(--active-tab-left) var(--active-tab-top); width: var(--active-tab-width); height: var(--active-tab-height)"
 			/>
 		</Tabs.List>
+		{#each values as value (value)}
+			<Tabs.Panel {value}>{value} panel</Tabs.Panel>
+		{/each}
 	</Tabs.Root>
 </div>
