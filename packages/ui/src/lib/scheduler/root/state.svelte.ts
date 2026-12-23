@@ -393,6 +393,30 @@ export class SchedulerState {
 		return entry.event?.title || this.text(NO_TITLE);
 	}
 
+	// A change of view builds the entries again from the same events: the text of an event for a
+	// day stays here until the events, the language, the time zone or the resources change. `Intl`
+	// is slow, and it was the most of the time of a change of view with many events.
+	readonly #texts = $derived.by(() => {
+		void [this.props.locale, this.timeZone, this.props.resources];
+		return new WeakMap<object, Map<string, { timeText: string; label: string }>>();
+	});
+	#textsOf(entry: Entry<SchedulerEvent>, day: number | undefined) {
+		const { event, from, to, allDay, startDay, endDay, resourceId } = entry;
+		const cache = this.#texts;
+		let kinds = cache.get(event!);
+		if (!kinds) cache.set(event!, (kinds = new Map()));
+		const key = `${from}|${to}|${allDay}|${startDay}|${endDay}|${resourceId}|${day}`;
+		let texts = kinds.get(key);
+		if (!texts) {
+			texts = {
+				timeText: this.timeText(entry, day),
+				label: `${this.titleOf(entry)}, ${this.placeText(entry)}`
+			};
+			kinds.set(key, texts);
+		}
+		return texts;
+	}
+
 	itemOf(
 		entry: Entry<SchedulerEvent>,
 		column: number,
@@ -405,8 +429,7 @@ export class SchedulerState {
 			event: entry.event!,
 			view: this.props.view,
 			bar: entry.bar,
-			timeText: this.timeText(entry, day),
-			label: `${this.titleOf(entry)}, ${this.placeText(entry)}`,
+			...this.#textsOf(entry, day),
 			continuesBefore: false,
 			continuesAfter: false,
 			preview: false,
