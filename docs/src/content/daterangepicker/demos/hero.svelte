@@ -14,14 +14,14 @@
 </script>
 
 <LocaleProvider locale="en-US">
-	<DateRangePicker.Root bind:value class="group w-fit space-y-2">
+	<DateRangePicker.Root bind:value class="group w-72 max-w-full space-y-2">
 		<div
 			class="flex min-h-8 flex-wrap items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
 		>
 			<DateRangePicker.Input
 				part="start"
 				aria-label="Start date"
-				class="flex min-w-0 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+				class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
 			>
 				{#snippet children(segment)}
 					<DateRangePicker.Segment
@@ -35,7 +35,7 @@
 			<DateRangePicker.Input
 				part="end"
 				aria-label="End date"
-				class="flex min-w-0 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+				class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
 			>
 				{#snippet children(segment)}
 					<DateRangePicker.Segment
