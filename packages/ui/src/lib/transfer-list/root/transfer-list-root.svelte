@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { dev } from '../../internal/environment.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
@@ -82,6 +83,7 @@
 	const isControlled = untrack(() => controlledValue);
 
 	let internalValue = $state<TransferListKey[]>(untrack(() => [...(value ?? defaultValue ?? [])]));
+	const initialValue = untrack(() => internalValue.slice());
 	const targetKeys = $derived(isControlled ? (value ?? []) : internalValue);
 
 	// Keeps the uncontrolled copy in step when the parent assigns `value` directly.
@@ -214,6 +216,15 @@
 		onChange?.(next, details);
 	}
 
+	function reset() {
+		sourceSelection = [];
+		targetSelection = [];
+		if (sameKeys(initialValue, targetKeys)) return;
+		commit(initialValue.slice(), { type: 'form-reset', keys: [], from: 'target', to: 'target' });
+		// The status part announces what the user did in the lists, and this is not a move.
+		lastMove = null;
+	}
+
 	/**
 	 * Shuffles the selected keys one position within the right-hand order.
 	 *
@@ -337,6 +348,7 @@
 	aria-labelledby={ariaLabelledBy}
 	data-transfer-list
 	{...restProps}
+	use:onFormReset={reset}
 >
 	{@render children?.()}
 

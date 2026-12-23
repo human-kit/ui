@@ -19,6 +19,7 @@
 	import { getDialogContext } from '../root/context.js';
 	import { getDialogPresenceContext } from '../root/presence-context.js';
 	import { getOverlayZIndex } from '../root/dialog-stack.js';
+	import { overlayStyle } from '../../primitives/layer-stack.js';
 	import { DialogPart } from '../root/dialog-part.js';
 
 	/**
@@ -30,7 +31,7 @@
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class'>;
 
-	let { class: className = '', ...restProps }: DialogOverlayProps = $props();
+	let { class: className = '', style, ...restProps }: DialogOverlayProps = $props();
 
 	const ctx = getDialogContext();
 
@@ -66,7 +67,7 @@
 		'data-starting-style': enter.isStarting ? 'true' : undefined,
 		'data-ending-style': presence?.isExiting ? 'true' : undefined,
 		'data-nested': isNested ? 'true' : undefined,
-		style: `position: fixed; inset: 0; z-index: ${zIndex};`
+		style: overlayStyle(zIndex, style)
 	}));
 	function bindOverlay(node: HTMLElement | null) {
 		overlayRef = node;
@@ -90,11 +91,7 @@
 		data-starting-style={enter.isStarting || undefined}
 		data-ending-style={presence?.isExiting || undefined}
 		data-nested={isNested || undefined}
-		style="
-			position: fixed;
-			inset: 0;
-			z-index: {zIndex};
-		"
+		style={overlayStyle(zIndex, style)}
 		{...restProps}
 	></div>
 {/snippet}

@@ -37,7 +37,7 @@
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "The reference to the trigger element. Set it in your own code, or let Popover.Trigger set it."
 				},
 				{
@@ -146,6 +146,13 @@
 					"description": "The open state, when you use the part alone."
 				},
 				{
+					"name": "anchorRef",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field."
+				},
+				{
 					"name": "triggerRef",
 					"type": "HTMLElement | null",
 					"required": false,
@@ -184,6 +191,10 @@
 				{
 					"name": "data-state",
 					"description": "\"open\" while the popover is open, \"closed\" during exit."
+				},
+				{
+					"name": "data-top-layer",
+					"description": ""
 				}
 			]
 		},
@@ -209,7 +220,7 @@
 					"name": "element",
 					"type": "HTMLButtonElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the button element."
 				}
 			],

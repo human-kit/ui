@@ -14,8 +14,7 @@
 		'data-exiting',
 		'data-starting-style',
 		'data-ending-style',
-		'data-placement',
-		'style'
+		'data-placement'
 	]);
 </script>
 
@@ -42,7 +41,7 @@
 		type PopoverCloseReason
 	} from '../root/context.js';
 	import { pushPopoverLayer, removePopoverLayer, isTopmostPopover } from '../root/popover-stack.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import {
 		addTriggerBlurCleanup,
 		applyTriggerCloseFocusState,
@@ -116,6 +115,11 @@
 		// Standalone mode props (used when not inside Popover.Root)
 		/** The open state, when you use the part alone. */
 		open?: boolean;
+		/**
+		 * The element that the panel is positioned against. The default is the trigger. Use it when the
+		 * panel must hang from a larger element, for example the whole field.
+		 */
+		anchorRef?: HTMLElement | null;
 		/** The reference to the trigger element, when you use the part alone. */
 		triggerRef?: HTMLElement | null;
 		/** The component calls it when the open state changes, when you use the part alone. */
@@ -129,6 +133,7 @@
 		boundaryElement,
 		children,
 		class: className,
+		style,
 		nonModal,
 		shouldCloseOnInteractOutside,
 		shouldCloseOnEscape,
@@ -138,6 +143,7 @@
 		// Standalone mode props
 		open: openProp,
 		triggerRef: triggerRefProp = null,
+		anchorRef = null,
 		onOpenChange: onOpenChangeProp,
 		...restProps
 	}: PopoverContentProps = $props();
@@ -187,6 +193,7 @@
 	// Resolved when the popover opens so it stacks above whatever dialog (if any) it
 	// was opened inside — a fixed z-index renders behind nested dialogs.
 	let zIndex = $state(getFloatingLayerZIndex());
+	const panelStyle = $derived(positioning ? layerStyle(zIndex, style) : (style ?? undefined));
 
 	function removeLayer() {
 		if (layerId === null) return;
@@ -329,8 +336,11 @@
 		const isInsidePopover = popoverRef?.contains(target) || target === popoverRef;
 		const isInsideTrigger = triggerRef?.contains(target) || target === triggerRef;
 
-		// Only close on external scroll
-		if (!isInsidePopover && !isInsideTrigger) {
+		// Only a scroll that moves the trigger closes the popover: the page, or a scroller that
+		// holds the trigger. A scroller elsewhere (a log that fills, a sidebar) does not move it.
+		const movesTrigger =
+			!triggerRef || target === document || (target instanceof Node && target.contains(triggerRef));
+		if (!isInsidePopover && !isInsideTrigger && movesTrigger) {
 			close('scroll', event);
 		}
 	}
@@ -481,11 +491,12 @@
 		data-placement={attr('data-placement', positioning ? resolvedPlacement : undefined)}
 		use:floating={{
 			// Without an anchor the action computes nothing and writes no style.
-			anchor: positioning ? triggerRef : null,
+			anchor: positioning ? (anchorRef ?? triggerRef) : null,
 			offset: offset ?? 4,
 			placement,
 			shouldFlip,
 			boundaryElement,
+			style: positioning ? panelStyle : undefined,
 			onPositionUpdate: (_, __, finalPlacement) => {
 				resolvedPlacement = resolvePlacementSide(finalPlacement);
 			}
@@ -514,7 +525,7 @@
 		use:modalActions.scrollLock={(isOpen || presence.isExiting) && holdsFocus}
 		use:allowScrollWithin={isOpen && !isModal && positioning}
 		use:modalActions.ariaHideOutside={isOpen && holdsFocus}
-		style={attr('style', positioning ? `position: fixed; z-index: ${zIndex};` : undefined)}
+		style={panelStyle}
 	>
 		{@render children?.()}
 	</div>
@@ -534,7 +545,7 @@
 		data-starting-style={presence.isStarting || undefined}
 		data-ending-style={presence.isExiting || undefined}
 		data-placement={positioning ? resolvedPlacement : undefined}
-		style={positioning ? `position: fixed; z-index: ${zIndex};` : undefined}
+		style={panelStyle}
 		{...restProps}
 	>
 		{@render children?.()}

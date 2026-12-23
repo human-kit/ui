@@ -77,7 +77,7 @@ required state, and it reports the counts a parent "select all" checkbox needs.
   registers. Thus it writes the id that the first label takes: the id of the group, and `-label`.
   A label with an `id` of its own gives the name at hydration. Give `aria-labelledby` on the root
   when that name must be there on the first paint.
-- Every checkbox keeps its own tab stop, and `Space` toggles the focused one. The group adds no
+- Every checkbox keeps its own tab stop, and `Space` toggles the focused one. `Enter` does not: in a form, it submits the form as for a native checkbox. The group adds no
   arrow-key navigation. This matches the APG, React Aria and Base UI: React Aria gives each
   checkbox of a group `tabindex="0"`, measured on its own live example. Arrow keys and one tab
   stop for a full set belong to a radio group, which is the `radiogroup` role.

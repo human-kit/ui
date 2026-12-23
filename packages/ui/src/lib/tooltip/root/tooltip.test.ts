@@ -759,6 +759,35 @@ describe('Tooltip', () => {
 			expect(panel.getAttribute('data-placement')).toBe('bottom');
 		});
 
+		it('opens at the center of the trigger on a keyboard focus after a hover at one end', async () => {
+			render(TooltipTest, { delay: 0, followPointer: 'x', wide: true, placement: 'bottom' });
+			const trigger = byTestId('trigger');
+			const rect = trigger.getBoundingClientRect();
+
+			trigger.dispatchEvent(
+				new PointerEvent('pointermove', {
+					clientX: rect.left + 10,
+					clientY: rect.top + rect.height / 2,
+					pointerType: 'mouse',
+					pointerId: 1
+				})
+			);
+			await pointer(trigger, 'pointerenter');
+			expect(content()).not.toBeNull();
+			await leaveAway(trigger);
+			await advance(500);
+			await expect.poll(() => content()).toBeNull();
+
+			byTestId('before').focus();
+			await userEvent.keyboard('{Tab}');
+			expect(document.activeElement).toBe(trigger);
+
+			const panel = content() as HTMLElement;
+			await expect.poll(() => panel.style.left).toMatch(/px$/);
+			const center = parseFloat(panel.style.left) + panel.offsetWidth / 2;
+			expect(Math.abs(center - (rect.left + rect.width / 2))).toBeLessThan(2);
+		});
+
 		it('places the panel and the arrow against the trigger', async () => {
 			render(TooltipTest, { delay: 0, withArrow: true, placement: 'bottom' });
 

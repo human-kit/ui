@@ -10,6 +10,6 @@ Start the enter transition of a floating part or an overlay at once, and add att
 - A part that closes with no motion goes away before the next paint. Before, it stayed for one frame next to the content that took its place.
 - `Tooltip.Content` has `data-instant` when it shows with no delay, and when the next tooltip of the group replaces it.
 - `Dialog.Overlay` has `data-nested` when a dialog or a drawer is open behind it, and `Drawer.Overlay` has it also in front of a dialog.
-- A `Drawer` that opens again in the middle of a swipe exit goes back to its place, and `--drawer-swipe-strength` returns to `1` for a close that no swipe made.
+- A `Drawer` that opens again in the middle of a swipe exit goes back to its place.
 
 If your code uses `data-entering` with a transition for more than the start values, for example to stop the pointer during the enter, that rule now applies for one frame only. Use a keyframe animation to keep the attribute through the motion.

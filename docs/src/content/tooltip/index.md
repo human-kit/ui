@@ -64,7 +64,7 @@ Set `openOnLongPress={false}` on the root for a control where a long press has a
 
 One tooltip at most is open. When a second one opens, the first one closes.
 
-The first tooltip of a row waits `delay`; the next ones open at once while the user moves along the row. That window after a close is `skipDelay`. Put a `Tooltip.Provider` around a toolbar to give the same delays to each tooltip in it.
+The first tooltip of a row waits `delay`; the next ones open at once while the user moves along the row. That window after a close is `skipDelay`. Put a `Tooltip.Provider` around a row of buttons to give the same delays to each tooltip in it.
 
 <Demo source={toolbarSource}><Toolbar /></Demo>
 

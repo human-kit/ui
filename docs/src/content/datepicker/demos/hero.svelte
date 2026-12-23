@@ -21,7 +21,7 @@
 					{#snippet children(segment)}
 						<DatePicker.Segment
 							{segment}
-							class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+							class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
 						/>
 					{/snippet}
 				</DatePicker.Input>
@@ -32,19 +32,18 @@
 				</DatePicker.Trigger>
 			</div>
 			<DatePicker.Popover
-				placement="bottom"
 				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 			>
 				<DatePicker.Calendar>
 					<div class="flex items-center justify-between gap-2 p-2">
 						<DatePicker.TriggerPrevious
-							class="inline-flex size-8 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+							class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 						>
 							<ChevronLeft class="size-4" />
 						</DatePicker.TriggerPrevious>
 						<DatePicker.Heading class="text-sm font-medium text-neutral-900 dark:text-white" />
 						<DatePicker.TriggerNext
-							class="inline-flex size-8 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+							class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 						>
 							<ChevronRight class="size-4" />
 						</DatePicker.TriggerNext>
@@ -63,7 +62,7 @@
 							{#snippet children(date: string)}
 								<DatePicker.BodyCell
 									{date}
-									class="inline-flex size-8 items-center justify-center align-middle text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white data-[unavailable=true]:opacity-40 dark:text-white dark:hover:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900"
+									class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center align-middle text-sm data-today:font-semibold data-today:underline data-today:underline-offset-4 text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white data-[unavailable=true]:opacity-40 dark:text-white dark:hover:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900"
 								/>
 							{/snippet}
 						</DatePicker.GridBody>
