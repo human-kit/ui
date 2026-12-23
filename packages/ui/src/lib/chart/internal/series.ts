@@ -89,12 +89,46 @@ export function uniqueKeys(points: { key: string | number; index: number }[]) {
  */
 export function withMissing<T>(
 	series: ChartSeries<T>[],
-	rows: ChartSeriesList<T>,
+	rows: { missing?: ChartMissing[] },
 	single = false
 ): ChartSeriesList<T> {
 	const [first] = series;
 	const missing = rows.missing?.filter((p) => !single || !first || p.series === first.name);
 	return Object.assign(series, { missing });
+}
+
+/**
+ * Takes out the points that `draws` refuses, for a mark that cannot draw them. They go in `missing`:
+ * the data table shows them, and the keyboard does not stop on them. A series without a point goes.
+ */
+export function onlyDrawn<T>(
+	rows: ChartSeriesList<T>,
+	draws: (point: ChartPoint<T>) => boolean
+): ChartSeriesList<T> {
+	const hidden = rows.flatMap((s) => s.points.filter((p) => !draws(p)));
+	const series = rows
+		.map((s) => ({ ...s, points: s.points.filter(draws) }))
+		.filter((s) => s.points.length);
+	return Object.assign(series, { missing: [...(rows.missing ?? []), ...hidden] });
+}
+
+/** Whether a mark that shows the value as a size can draw the point: a size is not negative. */
+export const hasSize = (point: ChartPoint) => +point.y >= 0;
+
+/**
+ * Sorts the items, which are in the order of the data, by their place. An item without a place, thus
+ * with `NaN`, stays after the item before it in the data.
+ */
+export function inPlace<I>(items: readonly I[], place: (item: I) => number): I[] {
+	let last = -Infinity;
+	return items
+		.map((item) => {
+			const at = place(item);
+			if (!isNaN(at)) last = at;
+			return [last, item] as const;
+		})
+		.sort(([a], [b]) => a - b)
+		.map(([, item]) => item);
 }
 
 /**

@@ -4,8 +4,8 @@
 	import { placed, round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance, rectPath } from '../internal/rect.js';
-	import { isValue, uniqueKeys } from '../internal/series.js';
-	import { numberFormatter, pointName } from '../internal/texts.js';
+	import { inPlace, isValue, stackKey, uniqueKeys } from '../internal/series.js';
+	import { axisText, numberFormatter, pointName } from '../internal/texts.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -134,24 +134,28 @@
 		},
 		// One row for each category of y, and one column for each category of x, as on the screen.
 		table(rowHeader) {
-			const columns = [...new Set(rows.flatMap((group) => group.map((cell) => cell.column)))].sort(
-				(a, b) => a - b
-			);
+			// A category without a cell has no place on its axis, but the table has its row or column.
+			const names = (channel: Channel<T, ChartValue>, place: (v: ChartValue) => number) => {
+				const all = data.map((row, i) => read(channel, row, i)).filter(isValue);
+				return inPlace([...new Map(all.map((v) => [stackKey(v), category(v)])).values()], place);
+			};
+			const [xc, yc] = [x ?? ctx.x, y ?? ctx.y] as Channel<T, ChartValue>[];
+			const id = (column: ChartValue, row: ChartValue) =>
+				JSON.stringify([column, row].map((v) => stackKey(category(v))));
+			const found = new Map(cells.map((cell) => [id(cell.point.x, cell.point.y), cell]));
+			const columns = xc ? names(xc, ctx.toX) : [];
 			return {
 				head: [
-					rowHeader ?? ctx.yLabel ?? channelName(y ?? ctx.y, 'y'),
-					...columns.map((column) => ctx.formatX(column))
+					rowHeader ?? ctx.yLabel ?? channelName(yc, 'y'),
+					...columns.map((column) => axisText(ctx, 'x', column))
 				],
-				rows: rows.map((group) => {
-					const cells = new Map(group.map((cell) => [cell.column, cell]));
-					return {
-						header: ctx.formatY(at(group[0].point as ChartPoint)[1]),
-						cells: columns.map((column) => {
-							const cell = cells.get(column);
-							return cell ? [format(cell.value), cell.point as ChartPoint] : [''];
-						})
-					};
-				})
+				rows: (yc ? names(yc, ctx.toY) : []).map((row) => ({
+					header: axisText(ctx, 'y', row),
+					cells: columns.map((column) => {
+						const cell = found.get(id(column, row));
+						return cell ? [format(cell.value), cell.point as ChartPoint] : [''];
+					})
+				}))
 			};
 		},
 		steps: () =>

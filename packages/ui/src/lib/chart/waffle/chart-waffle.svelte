@@ -5,7 +5,7 @@
 	import { shareFormat } from '../internal/number.js';
 	import { point } from '../internal/point.svelte';
 	import { rectPath } from '../internal/rect.js';
-	import { groupRows, withMissing } from '../internal/series.js';
+	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
 	import { cellCounts } from '../internal/waffle.js';
 	import {
 		getChartPointState,
@@ -45,9 +45,7 @@
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
-		const out = rows.slice(0, 1);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return withMissing(out, rows, true);
+		return onlyDrawn(withMissing(rows.slice(0, 1), rows, true), hasSize);
 	});
 	$effect(() => {
 		if (dev && yChannel && source.some((row, i) => Number(read(yChannel, row, i)) < 0)) {
@@ -104,7 +102,7 @@
 			const cell = row * across + column;
 			return cell >= starts[i] && cell < starts[i] + counts[i] ? 0 : Infinity;
 		},
-		share: (p) => (total ? percent(+p.y / total) : '')
+		share: (p) => (total && hasSize(p) ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;

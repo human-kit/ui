@@ -44,7 +44,7 @@ A share is often not a whole number of cells. The mark rounds the shares, and th
 
 With many small parts, this rule would make the large parts too small. Then the smallest parts have no cell. The keyboard and the data table still have them. Put such parts together in one part, for example "Other".
 
-A negative value is not a part of a whole, and it has no cells.
+A negative value is not a part of a whole, and it has no cells. Its row stays in the data table, without a share.
 
 ## Keyboard
 

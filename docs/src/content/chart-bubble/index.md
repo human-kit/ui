@@ -38,7 +38,7 @@ description: Chart.Bubble draws dots with a size — an accessible Svelte bubble
 </Chart.Root>
 ```
 
-`size` is a field of the rows, thus the mark needs the rows: give `data` to the mark. A row without a size of zero or more has no bubble.
+`size` is a field of the rows, thus the mark needs the rows: give `data` to the mark. A row without a size of zero or more has no bubble. It is one of the last rows of the data table, with the values that it has.
 
 `r` is the radius of the largest bubble, in pixels. The area is in proportion to the size, not the radius. A value that is four times larger makes a radius that is two times larger.
 

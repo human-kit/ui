@@ -5,7 +5,14 @@
 	import { point } from '../internal/point.svelte';
 	import { clampTo, rectDistance, rectPath, type Rect } from '../internal/rect.js';
 	import { groupRows, inDataOrder } from '../internal/series.js';
-	import { pointName, pointTable, toNumber, type PointRow } from '../internal/texts.js';
+	import {
+		axisText,
+		pointName,
+		pointRows,
+		pointTable,
+		rangeText,
+		toNumber
+	} from '../internal/texts.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -119,11 +126,23 @@
 		horizontal: () => horizontal,
 		table: (rowHeader) =>
 			pointTable(
-				groups.flatMap((s, si) =>
-					s.points.map((p, i): PointRow => [
-						p as ChartPoint,
-						{ ...texts(si, i), key: placeText(p) }
-					])
+				pointRows(
+					groups,
+					(si, i, p) => ({ ...texts(si, i), key: placeText(p) }),
+					// `label` is for a row with a span. This row shows the end that it has.
+					({ datum, index, x: xv, y: yv }) => ({
+						key: axisText(ctx, horizontal ? 'y' : 'x', horizontal ? yv : xv),
+						values: [
+							[
+								valueLabel,
+								rangeText(
+									...([start, end].map((channel) =>
+										axisText(ctx, horizontal ? 'x' : 'y', read(channel, datum as T, index))
+									) as [string, string])
+								)
+							]
+						]
+					})
 				),
 				rowHeader ??
 					placeLabel ??

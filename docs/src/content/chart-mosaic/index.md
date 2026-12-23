@@ -39,7 +39,7 @@ The mark needs its own `data`. The x scale must be a band scale, because it give
 
 Do not add a bottom axis: its bands have one width, and the columns do not. The mark writes the names of the categories below the columns. A name without room is hidden, and the tooltip shows it.
 
-The first series is at the top of each column. A negative value is not a part of a whole, and it is not in the chart.
+The first series is at the top of each column. A negative value is not a part of a whole, and it has no area. Its row stays in the data table, without a share.
 
 ## Keyboard
 

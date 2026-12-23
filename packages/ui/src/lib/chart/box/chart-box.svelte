@@ -4,11 +4,12 @@
 	import { point } from '../internal/point.svelte';
 	import { clampTo, rectDistance, type Rect } from '../internal/rect.js';
 	import { groupRows, inDataOrder } from '../internal/series.js';
-	import { pointName, pointTable, type PointRow } from '../internal/texts.js';
+	import { axisText, pointName, pointRows, pointTable, rangeText } from '../internal/texts.js';
 	import { OUTLIERS_WORD, SUMMARY_WORDS, useWords } from '../internal/words.js';
 	import {
 		getChartPointState,
 		useChartContext,
+		type ChartMissing,
 		type ChartPoint,
 		type ChartSeries,
 		type ChartTexts,
@@ -113,15 +114,16 @@
 
 	const words = useWords(ctx, { ...SUMMARY_WORDS, outliers: OUTLIERS_WORD }, () => valueLabels);
 	const labels = $derived(words());
-	const format = (value: number) => (horizontal ? ctx.formatX(value) : ctx.formatY(value));
+	// A row without a box can have some of its numbers. The text of the others is empty.
+	const format = (value: number) => axisText(ctx, horizontal ? 'x' : 'y', value);
 	const placeLabel = $derived(horizontal ? ctx.yLabel : ctx.xLabel);
 	const placeText = (p: ChartPoint<T>) =>
 		horizontal ? ctx.formatY(ctx.toY(p.y)) : ctx.formatX(ctx.toX(p.x));
 	function values(row: T, others: string): ChartTexts['values'] {
 		const out: ChartTexts['values'] = [
 			[labels.median, format(row.median)],
-			[labels.quartiles, `${format(row.q1)} – ${format(row.q3)}`],
-			[labels.range, `${format(row.low)} – ${format(row.high)}`]
+			[labels.quartiles, rangeText(format(row.q1), format(row.q3))],
+			[labels.range, rangeText(format(row.low), format(row.high))]
 		];
 		if (others) out.push([labels.outliers, others]);
 		return out;
@@ -131,6 +133,14 @@
 		key: placeLabel ? `${placeLabel} ${placeText(p)}` : placeText(p),
 		values: values(p.datum, `${outliers(p.datum).length || ''}`)
 	});
+
+	const rowTexts = (row: ChartMissing): ChartTexts => {
+		const datum = row.datum as T;
+		return {
+			key: axisText(ctx, horizontal ? 'y' : 'x', horizontal ? row.y : row.x),
+			values: values(datum, outliers(datum).map(format).join(', '))
+		};
+	};
 
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
@@ -148,12 +158,7 @@
 		horizontal: () => horizontal,
 		table: (rowHeader) =>
 			pointTable(
-				groups.flatMap((s) =>
-					s.points.map((p): PointRow => [
-						p as ChartPoint,
-						{ key: placeText(p), values: values(p.datum, outliers(p.datum).map(format).join(', ')) }
-					])
-				),
+				pointRows(groups, (_, __, p) => rowTexts(p), rowTexts),
 				rowHeader ??
 					placeLabel ??
 					(horizontal ? channelName(yChannel, 'y') : channelName(xChannel, 'x')),

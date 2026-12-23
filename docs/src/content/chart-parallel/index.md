@@ -46,7 +46,7 @@ Each dimension has a channel, a name and its own scale. The order of the array i
 
 `domain` sets the two ends of an axis. A domain in the reverse order puts the smallest value at the top. In the demo, the top of each axis is the better value.
 
-A row without a value has a gap at that axis. The value is then not in the name of the line.
+A row without a value has a gap at that axis. The value is then not in the name of the line. A row without any value has no line, but its row stays in the data table.
 
 ## Many rows
 

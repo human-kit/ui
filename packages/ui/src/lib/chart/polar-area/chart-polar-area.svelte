@@ -7,7 +7,7 @@
 	import { createLabelWidths } from '../internal/label-size.svelte.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows, inDataOrder, withMissing } from '../internal/series.js';
+	import { groupRows, hasSize, inDataOrder, onlyDrawn, withMissing } from '../internal/series.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -37,7 +37,7 @@
 
 	// A negative value has no area, thus it is not in the chart. The domains come from these points.
 	const rows = $derived.by(() => {
-		const out = groupRows(
+		const all = groupRows(
 			source,
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			yChannel,
@@ -45,11 +45,7 @@
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return withMissing(
-			out.filter((s) => s.points.length),
-			out
-		);
+		return onlyDrawn(all, hasSize);
 	});
 	$effect(() => {
 		if (dev && yChannel && source.some((row, i) => Number(read(yChannel, row, i)) < 0)) {

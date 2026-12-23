@@ -6,7 +6,7 @@
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance } from '../internal/rect.js';
-	import { groupRows, withMissing } from '../internal/series.js';
+	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -42,9 +42,7 @@
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
-		const out = rows.slice(0, 1);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return withMissing(out, rows, true);
+		return onlyDrawn(withMissing(rows.slice(0, 1), rows, true), hasSize);
 	});
 	const points = $derived(groups[0]?.points ?? []);
 
@@ -78,7 +76,7 @@
 		distance: (_, i, px, py) =>
 			rectDistance({ x: middle - space / 2, y: top(i), width: space, height }, px, py),
 		// The part of the first stage that comes to each stage.
-		share: (p) => (first ? percent(+p.y / first) : '')
+		share: (p) => (first && hasSize(p) ? percent(+p.y / first) : '')
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;

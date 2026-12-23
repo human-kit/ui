@@ -75,14 +75,14 @@ export type ChartTexts = {
 };
 
 /** A cell of the data table: its text, and the point that it shows. */
-export type ChartTableCell = [text: string | undefined, point?: ChartPoint];
+export type ChartTableCell = [text: string | undefined, point?: ChartMissing];
 
 /** The content of the data table. */
 export type ChartTable = {
 	/** The headers of the columns. */
 	head: string[];
 	/** The rows. A row of one point has the `point`, and then the row holds the selection. */
-	rows: { header?: string; cells: ChartTableCell[]; point?: ChartPoint }[];
+	rows: { header?: string; cells: ChartTableCell[]; point?: ChartMissing }[];
 };
 
 /** The points of one series of a mark. */
@@ -100,7 +100,13 @@ export type ChartAnchor = [x: number, y: number, texts?: ChartTexts];
  * A row without a valid x or y value. It has no point: only the data table shows it. `x` and `y`
  * are the values as the row has them.
  */
-export type ChartMissing = { index: number; series: string; x: unknown; y: unknown };
+export type ChartMissing = {
+	datum: unknown;
+	index: number;
+	series: string;
+	x: unknown;
+	y: unknown;
+};
 
 /** The series of a mark, with the rows that have no point. */
 export type ChartSeriesList<T = unknown> = ChartSeries<T>[] & { missing?: ChartMissing[] };

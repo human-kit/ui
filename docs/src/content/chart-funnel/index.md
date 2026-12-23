@@ -34,7 +34,7 @@ description: Chart.Funnel draws the stages of a process — an accessible Svelte
 </Chart.Root>
 ```
 
-The stages are in the order of the rows, and all of them have the same height. The largest value fills the width of the plot. A row with a negative value has no stage.
+The stages are in the order of the rows, and all of them have the same height. The largest value fills the width of the plot. A row with a negative value has no stage. Its row stays in the data table, without a share.
 
 `shape="taper"` goes from the width of a stage to the width of the next one. `shape="bar"` keeps one width for each stage.
 
