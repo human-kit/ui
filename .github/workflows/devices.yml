@@ -29,13 +29,14 @@ jobs:
           const run = JSON.parse(require("fs").readFileSync("device/run.json", "utf8"));
           const os = { "ios-18": "macos-15-intel", "ios-26": "macos-26-intel", "ios-18-arm": "macos-15", "ios-26-arm": "macos-26", "android-36": "ubuntu-24.04", "android-34": "ubuntu-24.04", "macos-15": "macos-15-intel", "macos-26": "macos-26" };
           const include = run.platforms.map((name) => ({ name, os: os[name], kind: name.split("-")[0], version: name.split("-")[1] }));
-          console.log(`matrix=${JSON.stringify({ include })}\nsite=${run.site}\nscenarios=${run.scenarios}\nonly=${run.only ?? ""}\nvariants=${run.variants ?? ""}`);
+          console.log(`matrix=${JSON.stringify({ include })}\nsite=${run.site}\nold=${run.old ?? process.env.OLD_REF}\nnew=${run.new ?? ""}\nscenarios=${run.scenarios}\nonly=${run.only ?? ""}\nvariants=${run.variants ?? ""}`);
           ' >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: bash device/build.sh "${{ steps.plan.outputs.site }}"
+        env: { OLD_REF: "${{ steps.plan.outputs.old }}", NEW_REF: "${{ steps.plan.outputs.new }}" }
       - uses: actions/upload-artifact@v4
         with: { name: site, path: site, retention-days: 3 }
   device:

@@ -48,7 +48,7 @@ function find(text: string, offset: number) {
 		};
 	},
 	commands: {
-		mount({ name, value, submitOn }: any) {
+		mount({ name, value, submitOn, hasSendButton }: any) {
 			if (app) unmount(app);
 			(document.activeElement as HTMLElement | null)?.blur?.();
 			scenario = name;
@@ -57,7 +57,7 @@ function find(text: string, offset: number) {
 			app = mount(App, {
 				target: document.getElementById('app')!,
 				props: {
-					engine, name, value, submitOn,
+					engine, name, value, submitOn, hasSendButton,
 					onContext: (next: unknown) => { context = next; push(); },
 					onChange: push,
 					onSubmit: (detail: { text: string }) => { sent.push(detail.text); push(); }

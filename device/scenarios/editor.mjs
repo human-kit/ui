@@ -134,7 +134,7 @@ export default {
 		});
 	},
 	async open(d, scenario) {
-		await d.host.command('mount', { name: scenario.name, value: scenario.value, submitOn: scenario.submitOn });
+		await d.host.command('mount', { name: scenario.name, value: scenario.value, submitOn: scenario.submitOn, hasSendButton: scenario.hasSendButton });
 		await d.wait(400);
 	},
 	/** Each run starts with a keyboard that learned nothing. */
