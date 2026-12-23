@@ -1,18 +1,7 @@
-/**
- * The demos of the Composer page on a phone: do the caret and the line of tools stay visible while
- * the text grows? REVEAL is the code that the page gets for a trial before it is in the demos.
- */
-const REVEAL = (how) => `(() => {
-	const root = document.querySelector('#it'), content = root.querySelector('[data-composer-content]');
-	const reveal = () => requestAnimationFrame(() => { if (!root.contains(document.activeElement)) return; ${how} });
-	content.addEventListener('input', reveal);
-	visualViewport.addEventListener('resize', reveal);
-})()`;
-const NATIVE = REVEAL("root.lastElementChild.scrollIntoView({ block: 'nearest' })");
-const COMPUTED = REVEAL("const more = root.getBoundingClientRect().bottom - visualViewport.height; if (more > 0) { let e = root; while ((e = e.parentElement) && !(e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY))); (e ?? window).scrollBy(0, more); }");
+/** The demos of the Composer page on a phone: do the caret and the line of tools stay visible while the text grows? */
 const CHAT = `(() => {
 	const root = document.querySelector('#it');
-	document.querySelector('body > div').append(root);
+	document.body.append(root);
 	Object.assign(root.style, { position: 'fixed', inset: 'auto 0 0 0', zIndex: 99 });
 })()`;
 // The default of Chrome: the keyboard covers the page, and the window does not shrink.
@@ -58,18 +47,17 @@ function lines({ demo = `document.querySelector('[data-composer-root]')`, setup 
 }
 const attachment = async (d, take) => { await d.eval(ATTACH); await d.wait(1500); await take('9 lines and an attachment'); await d.press('enter'); await d.type('ab'); await take('typed on'); };
 const mention = async (d, take) => { await d.type(' '); await d.eval(`document.querySelector('#it [aria-label="Mention a person"]').click()`); await d.wait(800); await take('9 lines and the list'); };
-const url = '/docs/composer';
-const trial = process.env.TRIAL !== '0';
+// The driver opens a page again only when the address changes.
+const url = (name) => `/docs/composer?${name}`;
 export default {
 	open: (d) => d.wait(4000),
 	brief: (step) => JSON.stringify(step.extra),
 	scenarios: [
-		{ name: 'page', url, run: lines({}) },
-		...(trial ? [{ name: 'page, native', url, run: lines({ setup: [NATIVE] }) }, { name: 'page, computed', url, run: lines({ setup: [COMPUTED] }) }] : []),
-		{ name: 'covered page', url, run: lines({ setup: [COVER] }) },
-		...(trial ? [{ name: 'covered page, native', url, run: lines({ setup: [COVER, NATIVE] }) }, { name: 'covered page, computed', url, run: lines({ setup: [COVER, COMPUTED] }) }] : []),
-		{ name: 'page, attachment', url, run: lines({ setup: trial ? [NATIVE] : [], extra: attachment }) },
-		{ name: 'page, mention list', url, run: lines({ demo: `document.querySelector('[aria-label="Mention a person"]').closest('[data-composer-root]')`, setup: trial ? [NATIVE] : [], extra: mention }) },
-		{ name: 'chat', url, run: lines({ setup: [CHAT] }) }
+		{ name: 'page', url: url('page'), run: lines({}) },
+		{ name: 'covered page', only: ['android'], url: url('covered'), run: lines({ setup: [COVER] }) },
+		{ name: 'page, attachment', url: url('attachment'), run: lines({ extra: attachment }) },
+		{ name: 'page, mention list', url: url('mention'), run: lines({ demo: `document.querySelector('[aria-label="Mention a person"]').closest('[data-composer-root]')`, extra: mention }) },
+		{ name: 'chat', url: url('chat'), run: lines({ setup: [CHAT] }) },
+		{ name: 'covered chat', only: ['android'], url: url('covered-chat'), run: lines({ setup: [COVER, CHAT] }) }
 	]
 };
