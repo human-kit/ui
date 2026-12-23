@@ -6,6 +6,7 @@ import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import ButtonRoot from './button-root.svelte';
 import ButtonTest from './button-test.svelte';
 import ButtonExpandedTest from './button-expanded-test.svelte';
 import ButtonCopiesTest from './button-copies-test.svelte';
@@ -244,6 +245,19 @@ describe('Button.Root', () => {
 		await userEvent.keyboard('a');
 		await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
 	});
+
+	it.each([true, false])(
+		'keeps the focus ring when it becomes disabled only if it keeps the focus: %s',
+		async (focusableWhenDisabled) => {
+			const props = { 'aria-label': 'Next', focusableWhenDisabled };
+			const screen = render(ButtonRoot, props);
+			const element = screen.getByRole('button').element() as HTMLElement;
+			await userEvent.tab();
+			await expect.poll(() => element.getAttribute('data-focus-visible')).toBe('true');
+			await screen.rerender({ ...props, disabled: true });
+			expect(element.hasAttribute('data-focus-visible')).toBe(focusableWhenDisabled);
+		}
+	);
 
 	describe('the copies of the button', () => {
 		it('renders the same attributes of its own, and works, without attributes to spread', async () => {
