@@ -53,6 +53,8 @@ export type DrawerContext = {
 
 	/** How far the panel has been dragged toward dismissal, 0–1. */
 	readonly swipeProgress: number;
+	/** The value of `--drawer-swipe-strength`, for the panel and the overlay. Written by `Drawer.Content`. */
+	swipeStrength: number;
 	/** Whether a drag is currently in flight. */
 	readonly isSwiping: boolean;
 	/** Published by `Drawer.Content`, which owns the gesture. */
