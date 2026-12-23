@@ -100,7 +100,9 @@
 		</div>
 
 		<!-- The names take a part of the box, and the bars scroll to the side beside them. -->
-		<Gantt.Chart class="h-[min(24rem,70svh)] [--gantt-indent:0.5rem] [--gantt-label-width:clamp(6rem,42cqw,11rem)] @xl:[--gantt-indent:1rem]">
+		<Gantt.Chart
+			class="h-[min(24rem,70svh)] [--gantt-indent:0.5rem] [--gantt-label-width:clamp(6rem,42cqw,11rem)] @xl:[--gantt-indent:1rem]"
+		>
 			{#snippet bar(item)}
 				<Gantt.Bar
 					{item}
