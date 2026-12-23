@@ -8,9 +8,11 @@ import FormResetTest from './form-reset-test.svelte';
 const valueProp = (control: string) =>
 	control === 'Autocomplete'
 		? 'inputValue'
-		: control === 'Checkbox' || control === 'Switch'
-			? 'checked'
-			: 'value';
+		: control === 'Command'
+			? 'query'
+			: control === 'Checkbox' || control === 'Switch'
+				? 'checked'
+				: 'value';
 
 describe('a control with a spread that changes', () => {
 	describe.each(CONTROLS)('%s', (control) => {

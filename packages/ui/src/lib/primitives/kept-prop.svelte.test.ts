@@ -38,6 +38,13 @@ const CASES: Record<StateName, Case> = {
 		}
 	},
 	Collapsible: { prop: 'open', given: false, change: () => press('one') },
+	CommandOpen: { prop: 'open', given: false, change: () => press('one') },
+	CommandQuery: {
+		prop: 'query',
+		given: 'o',
+		other: '',
+		change: () => userEvent.fill(page.getByRole('combobox'), 'five')
+	},
 	Composer: {
 		prop: 'value',
 		given: 'first',

@@ -12,6 +12,7 @@ export { CheckboxGroup } from './checkbox-group/index.js';
 export { Collapsible } from './collapsible/index.js';
 export { ColorPicker } from './color-picker/index.js';
 export { ComboBox } from './combobox/index.js';
+export { Command } from './command/index.js';
 export { Calendar } from './calendar/index.js';
 export { Clock } from './clock/index.js';
 export { DatePicker } from './datepicker/index.js';

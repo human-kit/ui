@@ -12,6 +12,7 @@
 	import { CheckboxGroup } from '../checkbox-group/index.js';
 	import { ColorPicker } from '../color-picker/index.js';
 	import { ComboBox } from '../combobox/index.js';
+	import { Command } from '../command/index.js';
 	import { DatePicker } from '../datepicker/index.js';
 	import { DateRangePicker } from '../daterangepicker/index.js';
 	import Input from '../input/index.js';
@@ -76,6 +77,7 @@
 
 {#snippet number()}<NumberField.Input aria-label="Number" />{/snippet}
 {#snippet search()}<SearchField.Input aria-label="Search" />{/snippet}
+{#snippet command()}<Command.Input name="value" aria-label="Search" />{/snippet}
 {#snippet select()}
 	<Select.Trigger aria-label="Fruit"><Select.Value placeholder="Choose" /></Select.Trigger>
 	<Select.Popover><Select.List>{@render items(Select.Item)}</Select.List></Select.Popover>
@@ -182,6 +184,9 @@
 					</Autocomplete.List>
 				</Autocomplete.Root>
 			{/if}
+		{:else if control === 'Command'}
+			{#if bound}<Command.Root bind:query={value} children={command} />
+			{:else}<Command.Root query={first} {...more} children={command} />{/if}
 		{:else if control === 'Checkbox'}
 			{#if bound}
 				<Checkbox.Root name="value" aria-label="Yes" style={box} bind:checked={value} {disabled} />
