@@ -1,4 +1,4 @@
-import { hydrate, mount, unmount } from 'svelte';
+import { hydrate, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -84,14 +84,105 @@ describe('the reset of a form', () => {
 		}
 	});
 
-	it('follows a call to the method of the form', async () => {
-		render(FormResetTest, { control: 'NumberField', style: 'bind', first: 12 });
+	// Code reads the values in the line after the call, as it can with a native field.
+	it.each(TABLE)('%s, %s, is at its first value when `reset()` returns', async (control, style) => {
+		const { first, change } = CASES[control];
+		render(FormResetTest, { control, style, first });
 		await settle();
 		const before = read();
-		await CASES.NumberField.change();
-		(byId('form') as HTMLFormElement).reset();
+		await change();
+		await settle();
+		const form = byId('form') as HTMLFormElement;
+		form.reset();
+		const { sent, native } = read();
+		expect({ sent, native }).toEqual({ sent: before.sent, native: before.native });
+		await tick();
+		expect(read()).toEqual(before);
 		await settle();
 		expect(read()).toEqual(before);
+	});
+
+	const defaults = () =>
+		Array.from(
+			byId('control').querySelectorAll<HTMLInputElement>('input:not([type=hidden]), textarea'),
+			(field) => [field.defaultValue, field.defaultChecked]
+		);
+
+	it.each(TABLE)('%s, %s, keeps the native defaults after two resets', async (control, style) => {
+		const { first, change } = CASES[control];
+		render(FormResetTest, { control, style, first });
+		await settle();
+		const before = read();
+		const native = defaults();
+		const form = byId('form') as HTMLFormElement;
+		for (let round = 0; round < 2; round++) {
+			await change();
+			await settle();
+			form.reset();
+			form.reset();
+			await settle();
+			expect(read()).toEqual(before);
+			expect(defaults()).toEqual(native);
+		}
+	});
+
+	it.each(['Input', 'Checkbox', 'PinInput'] as const)(
+		'%s goes back after a reset that a handler stopped, in the same task',
+		async (control) => {
+			const { first, change } = CASES[control];
+			let stop = true;
+			const onreset = (event: Event) => stop && event.preventDefault();
+			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await settle();
+			const before = read();
+			const native = defaults();
+			await change();
+			await settle();
+			const changed = read();
+			const form = byId('form') as HTMLFormElement;
+			form.reset();
+			expect(read()).toEqual(changed);
+			stop = false;
+			form.reset();
+			await settle();
+			expect(read()).toEqual(before);
+			expect(defaults()).toEqual(native);
+		}
+	);
+
+	it.each(['Input', 'Checkbox', 'PinInput', 'Select'] as const)(
+		'%s goes back when a handler stops the event before the window',
+		async (control) => {
+			const { first, change } = CASES[control];
+			const onreset = (event: Event) => event.stopPropagation();
+			render(FormResetTest, { control, style: 'bind', first, onreset });
+			await settle();
+			const before = read();
+			await change();
+			await settle();
+			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			await settle();
+			expect(read()).toEqual(before);
+		}
+	);
+
+	it('goes back when an effect resets the form', async () => {
+		const { first, change } = CASES.NumberField;
+		render(FormResetTest, { control: 'NumberField', style: 'bind', first });
+		await settle();
+		const before = read();
+		await change();
+		await settle();
+		let sent = $state(false);
+		const stop = $effect.root(() => {
+			$effect(() => {
+				if (sent) (byId('form') as HTMLFormElement).reset();
+			});
+		});
+		sent = true;
+		await settle();
+		expect(read()).toEqual(before);
+		stop();
 	});
 
 	it.each(['Input', 'NumberField', 'Checkbox'] as const)(
