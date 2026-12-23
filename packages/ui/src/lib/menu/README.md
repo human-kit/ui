@@ -24,7 +24,10 @@ primitives as `Popover`.
 - Group related items with `Menu.Group` + `Menu.GroupLabel`, and divide sections with
   `Menu.Separator`.
 - Nest a `Menu.SubmenuRoot` containing a `Menu.SubmenuTrigger` and its own `Menu.Content` to build
-  submenus (default placement `right-start`).
+  submenus (default placement `right-start`). The first row of the submenu is on the line of its
+  trigger. An explicit `offset` puts the edge of the panel there.
+- When no side of the trigger has room, the submenu opens under the trigger, or above it. A tap on
+  the trigger closes it. An explicit `placement` keeps the submenu at the side.
 
 ## Behaviour
 

@@ -186,14 +186,14 @@
 					"type": "number",
 					"required": false,
 					"default": null,
-					"description": "The distance from the trigger element, on the main axis. The default is `4`. For a context\nmenu it is `0`, because that menu goes at the pointer, like a native one."
+					"description": "The distance from the trigger element, on the main axis. The default is `4`. For a context\nmenu it is `0`, because that menu goes at the pointer, like a native one.\n\nWithout a value, a submenu at the side of its trigger also moves along it by its own border\nand padding: its first row is on the line of the trigger. A value removes that move."
 				},
 				{
 					"name": "placement",
 					"type": "ExtendedPlacement",
 					"required": false,
 					"default": null,
-					"description": "The position against the trigger element. The default is `bottom-start` for a root menu, and\n`right-start` for a submenu."
+					"description": "The position against the trigger element. The default is `bottom-start` for a root menu, and\n`right-start` for a submenu.\n\nWithout a value, a submenu with no room at the two sides of its trigger goes under it, or\nabove it. A tap on the trigger closes it. A value keeps the submenu at the side."
 				},
 				{
 					"name": "shouldFlip",

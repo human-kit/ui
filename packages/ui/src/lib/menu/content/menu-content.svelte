@@ -18,6 +18,7 @@
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMenuContext } from '../root/context.js';
+	import { dropWithoutRoom, parentEdgeOffset, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
@@ -33,11 +34,17 @@
 		/**
 		 * The distance from the trigger element, on the main axis. The default is `4`. For a context
 		 * menu it is `0`, because that menu goes at the pointer, like a native one.
+		 *
+		 * Without a value, a submenu at the side of its trigger also moves along it by its own border
+		 * and padding: its first row is on the line of the trigger. A value removes that move.
 		 */
 		offset?: number;
 		/**
 		 * The position against the trigger element. The default is `bottom-start` for a root menu, and
 		 * `right-start` for a submenu.
+		 *
+		 * Without a value, a submenu with no room at the two sides of its trigger goes under it, or
+		 * above it. A tap on the trigger closes it. A value keeps the submenu at the side.
 		 */
 		placement?: ExtendedPlacement;
 		/** Moves the panel to the opposite side when the space is not sufficient. */
@@ -88,6 +95,12 @@
 	// (`bottom-start`) already matches how a native context menu unfolds down and to the
 	// right, and `flip`/`shift` handle the viewport edges.
 	const resolvedOffset = $derived(offset ?? (ctx.isContextMenu ? 0 : 4));
+	const dropsWithoutRoom = $derived(!!ctx.parent && !placement && shouldFlip);
+	const dropStep = dropWithoutRoom(() => ({
+		gap: resolvedOffset,
+		boundary: boundaryElement,
+		parent: ctx.parent?.contentRef ?? null
+	}));
 	// The point the menu is shown at, held through its exit: the state drops the point as soon as
 	// the menu closes (a later keyboard open must land on the trigger), and following it then
 	// moved a leaving context menu onto its surface for the frames of its exit animation.
@@ -113,6 +126,10 @@
 		if (layerId === null) return;
 		removeMenuLayer(layerId);
 		layerId = null;
+	}
+
+	function isUnderRow(value: string) {
+		return value.startsWith('top') || value.startsWith('bottom');
 	}
 
 	function resolvePlacementSide(value: string) {
@@ -408,7 +425,17 @@
 		use:floating={{
 			// Without an anchor the action computes nothing and writes no style.
 			anchor: positioning ? resolvedAnchor : null,
-			offset: resolvedOffset,
+			offset: (state) => {
+				// Under its row the panel touches it: with a gap, a part of the next row shows.
+				if (dropsWithoutRoom && isUnderRow(state.placement)) {
+					return [0, parentEdgeOffset(state, ctx.parent!.contentRef)];
+				}
+				// The trigger is a row of a menu, or of a menu bar. Another trigger has no line of text
+				// to share with the panel.
+				const isRow = offset === undefined && triggerRef?.getAttribute('role') === 'menuitem';
+				return [resolvedOffset, isRow ? rowOffset(state) : 0];
+			},
+			firstStep: dropsWithoutRoom ? dropStep : undefined,
 			placement: resolvedPlacementProp,
 			shouldFlip,
 			boundaryElement,

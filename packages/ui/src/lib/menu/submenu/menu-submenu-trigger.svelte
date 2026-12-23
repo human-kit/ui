@@ -31,6 +31,7 @@
 		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeydownExternal,
+		onpointerdown: onPointerDownExternal,
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		...restProps
@@ -114,8 +115,23 @@
 
 	function handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		if (disabled) return;
-		openSubmenu('pointer');
+		if (closesOnTap && submenuCtx.isOpen) submenuCtx.close('submenu-back', event);
+		else openSubmenu('pointer');
+		closesOnTap = false;
 		onClickExternal?.(event);
+	}
+
+	/**
+	 * A finger has no hover: a tap on the trigger of an open submenu is its way back. A mouse opens
+	 * the submenu before it clicks, and that click must not close it.
+	 */
+	let closesOnTap = false;
+
+	function handlePointerDown(
+		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
+	) {
+		closesOnTap = event.pointerType !== 'mouse' && submenuCtx.isOpen;
+		onPointerDownExternal?.(event);
 	}
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
@@ -174,6 +190,7 @@
 	data-submenu-trigger="true"
 	onclick={handleClick}
 	onkeydown={handleKeydown}
+	onpointerdown={handlePointerDown}
 	onpointerenter={handlePointerEnter}
 	onpointerleave={handlePointerLeave}
 	{...restProps}

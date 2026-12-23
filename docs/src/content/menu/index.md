@@ -108,6 +108,10 @@ To show the state, use the data attributes or `Menu.ItemIndicator`:
 
 Put a `Menu.SubmenuRoot` in the menu. It contains a `Menu.SubmenuTrigger` and its own `Menu.Content`. The default placement is `right-start`. A submenu uses a safe triangle for the pointer. While the pointer moves at an angle to the open submenu, the items that the pointer goes over do not close it.
 
+The first row of the submenu is on the same line as its trigger. The padding and the border of the panel do not change that. If you set `offset`, the edge of the panel is on that line.
+
+When no side of the trigger has room, for example on a phone, the submenu opens under the trigger, or above it. The trigger stays in view, and a tap on it closes the submenu. If you set `placement`, the submenu stays at the side.
+
 <Demo source={submenuSource}><Submenu /></Demo>
 
 ## Searchable submenu
