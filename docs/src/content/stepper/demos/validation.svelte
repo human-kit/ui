@@ -83,7 +83,7 @@
 					oninput={() => (nameError = '')}
 					class="h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none transition-colors duration-100 placeholder:text-neutral-500 data-[focused=true]:border-neutral-900 data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:data-[focused=true]:border-white dark:data-[invalid=true]:border-red-400"
 				/>
-				<p id="name-error" class="mt-1.5 text-xs text-red-600 dark:text-red-400">{nameError}</p>
+				<p id="name-error" class="mt-1.5 min-h-4 text-xs text-red-600 dark:text-red-400">{nameError}</p>
 			</Stepper.Content>
 		</div>
 
