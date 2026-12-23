@@ -8,6 +8,7 @@
 	import { followClock } from '../../internal/timeline/clock.js';
 	import { formatDay, parseDay } from '../../internal/timeline/zoned-time.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
@@ -63,11 +64,32 @@
 	const localeStore = getLocaleContext()?.locale;
 	const locale = $derived($localeStore ?? getSystemLocale());
 
+	// A spread that changes must not undo a write of the component: the events of a drag, the date or
+	// the view that the user chose.
+	const keptEvents = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'events',
+		() => events,
+		(next) => (events = next)
+	);
+	const keptDate = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'date',
+		() => date,
+		(next) => (date = next)
+	);
+	const keptView = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'view',
+		() => view,
+		(next) => (view = next)
+	);
+
 	// The state does not know the fields that your events add.
 	type Props = ConstructorParameters<typeof SchedulerState>[0];
 	const settings = {
 		get events() {
-			return events;
+			return keptEvents.value;
 		},
 		get controlledEvents() {
 			return controlledEvents;
@@ -76,10 +98,10 @@
 			return timeZone;
 		},
 		get date() {
-			return date;
+			return keptDate.value;
 		},
 		get view() {
-			return view;
+			return keptView.value;
 		},
 		get days() {
 			return Math.max(1, days);
@@ -136,13 +158,13 @@
 
 	const scheduler = setSchedulerContext(
 		new SchedulerState(settings, {
-			setEvents: (next) => (events = next as T[]),
+			setEvents: (next) => (keptEvents.value = next as T[]),
 			setDate: (next) => {
-				date = next;
+				keptDate.value = next;
 				onDateChange?.(next);
 			},
 			setView: (next) => {
-				view = next;
+				keptView.value = next;
 				onViewChange?.(next);
 			}
 		})
@@ -167,16 +189,16 @@
 	});
 
 	const visibleRange = $derived(
-		`${view}|${formatDay(scheduler.firstDay)}|${formatDay(scheduler.lastDay)}`
+		`${keptView.value}|${formatDay(scheduler.firstDay)}|${formatDay(scheduler.lastDay)}`
 	);
 	$effect(() => {
 		const [, start, end] = visibleRange.split('|');
-		untrack(() => onRangeChange?.({ start, end, view }));
+		untrack(() => onRangeChange?.({ start, end, view: keptView.value }));
 	});
 
 	// One tab stop for all of the events, as the views draw them.
 	$effect(() => {
-		void [scheduler.entries, scheduler.days, view];
+		void [scheduler.entries, scheduler.days, keptView.value];
 		if (rootRef) syncTabStop(rootRef);
 	});
 
@@ -317,7 +339,7 @@
 				return;
 			}
 			const entry = scheduler.entryOf(target);
-			if (key === ' ' && entry && view !== 'agenda' && scheduler.canEdit(entry)) {
+			if (key === ' ' && entry && keptView.value !== 'agenda' && scheduler.canEdit(entry)) {
 				scheduler.pickUp(entry, isRtl(target));
 			} else press(target, event, 'keyboard');
 			return;
@@ -329,8 +351,8 @@
 			void tick().then(() => rootRef && syncTabStop(rootRef, scheduler.day)?.focus());
 			return;
 		}
-		if (rootRef && moveFocus(rootRef, target, key, view)) event.preventDefault();
-		else if (view === 'month' && key.startsWith('Arrow')) {
+		if (rootRef && moveFocus(rootRef, target, key, keptView.value)) event.preventDefault();
+		else if (keptView.value === 'month' && key.startsWith('Arrow')) {
 			// Past the first or the last week: the next day is in a different month.
 			const day = target.closest<HTMLElement>('[data-scheduler-day]')?.dataset.schedulerDay;
 			if (!day) return;
@@ -371,7 +393,7 @@
 	bind:this={rootRef}
 	class={className}
 	data-scheduler-root="true"
-	data-view={view}
+	data-view={keptView.value}
 	data-readonly={readonly ? 'true' : undefined}
 	data-dragging={scheduler.draft ? scheduler.draft.kind : undefined}
 	onpointerdown={(event) => {
@@ -404,7 +426,7 @@
 	}}
 >
 	{@render children?.()}
-	{#if !readonly && view !== 'agenda'}
+	{#if !readonly && keptView.value !== 'agenda'}
 		<div id={instructionsId} hidden data-scheduler-instructions>{scheduler.text(INSTRUCTIONS)}</div>
 	{/if}
 </div>
