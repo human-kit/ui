@@ -27,18 +27,22 @@ type HoverRow = {
 let row: HoverRow | null = null;
 /** A key press or an open came after the last move of the pointer. */
 let isStill = false;
-let lastX = Number.NaN;
-let lastY = Number.NaN;
+/** The last position. It is `undefined` until the pointer sends its first event on the page. */
+let lastX: number | undefined;
+let lastY: number | undefined;
 
-/** Whether the pointer moved since its last event. */
+/**
+ * Whether the pointer moved since its last event. The first event has nothing to compare with: it
+ * can come from a list that opened under a pointer at rest, thus it is not a move.
+ */
 function moved(event: MouseEvent) {
 	// Only a pointer event: the mouse event that follows it has the same position in whole pixels,
 	// and would read as a move.
 	if (!event.type.startsWith('pointer')) return false;
-	const still = event.clientX === lastX && event.clientY === lastY;
+	const hasMoved = lastX !== undefined && (event.clientX !== lastX || event.clientY !== lastY);
 	lastX = event.clientX;
 	lastY = event.clientY;
-	return !still;
+	return hasMoved;
 }
 
 function handleInput(event: PointerEvent | KeyboardEvent) {
@@ -67,7 +71,8 @@ if (browser) {
  * be the submenu trigger that opens this list.
  */
 export function holdHover() {
-	isStill = true;
+	// A list that is on the page from the start does not take the first hover of the page.
+	if (lastX !== undefined) isStill = true;
 }
 
 /**
