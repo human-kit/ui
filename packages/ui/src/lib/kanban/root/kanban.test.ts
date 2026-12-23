@@ -504,3 +504,23 @@ describe('Kanban accessibility', () => {
 		await expect.poll(order).toEqual({ todo: ['b', 'c'], doing: ['d'], done: ['a', 'e'] });
 	});
 });
+
+describe('Kanban dropAnimation', () => {
+	it('slides a card and a column after a drop, only with the prop', async () => {
+		const sliding = () =>
+			Array.from(
+				document.querySelectorAll<HTMLElement>('[data-testid^="card-"], [data-testid^="column-"]')
+			).filter((node) => node.getAnimations().length > 0);
+
+		const off = render(KanbanTest);
+		await dragTo(byTestId('card-a'), center(byTestId('list-done')));
+		expect(order().done).toContain('a');
+		expect(sliding()).toEqual([]);
+		off.unmount();
+
+		render(KanbanTest, { dropAnimation: true });
+		await dragTo(byTestId('card-a'), center(byTestId('list-done')));
+		await tick();
+		expect(sliding().length).toBeGreaterThan(0);
+	});
+});

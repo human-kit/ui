@@ -77,6 +77,7 @@
 		touchDelay = 250,
 		autoScroll = true,
 		haptics = false,
+		dropAnimation = false,
 		instructions,
 		getAnnouncement,
 		children,
@@ -167,6 +168,8 @@
 		gap: number;
 		scroll: SortablePoint;
 		items: Array<{ id: SortableKey; rect: SortableRect }>;
+		/** The ids of `items`, for `getReach`. */
+		known?: Set<SortableKey>;
 		/** The lists inside this list. */
 		inner: MeasuredList[];
 		/**
@@ -380,14 +383,88 @@
 		const destination = { listId: target.id, index };
 		if (samePosition(from, destination)) return false;
 		const label = located.item.label();
+		// Read before the stop: a move in the middle of an animation goes on from where the item shows.
+		const before = readShown();
+		stopMotions();
 		sayPosition('drop', itemId, label, destination, reason);
 		commitMove(itemId, from, destination, reason);
 		onDragEnd?.({ itemId, from, to: destination, reason, outcome: 'drop', dropRect: null });
+		void playMotions(before);
 		// A menu keeps the modality of the click or of the key that chose the target.
 		const modality =
 			reason === 'pointer' ? 'pointer' : reason === 'menu' ? getInteractionModality() : 'keyboard';
 		requestFocus(itemId, modality);
 		return true;
+	}
+
+	// --- Drop animation ------------------------------------------------------------------------
+
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- the animations of this root.
+	const motions = new Set<Animation>();
+	const MAX_MOTIONS = 100;
+
+	function stopMotions() {
+		for (const motion of motions) motion.cancel();
+		motions.clear();
+	}
+
+	$effect(() => stopMotions);
+
+	type Shown = { element: HTMLElement; rect: DOMRect };
+
+	/**
+	 * Reads where the items on the screen are shown now, with their running animations. Nothing
+	 * off the screen is read or animated, and a list off the screen costs one read.
+	 */
+	function readShown(): Map<SortableKey, Shown> | null {
+		const view = rootRef?.ownerDocument.defaultView;
+		if (!dropAnimation || !view || view.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			return null;
+		}
+		const inside = (rect: DOMRect) =>
+			rect.bottom > 0 &&
+			rect.top < view.innerHeight &&
+			rect.right > 0 &&
+			rect.left < view.innerWidth;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read in this call only.
+		const shown = new Map<SortableKey, Shown>();
+		for (const list of lists.values()) {
+			const node = list.element();
+			if (!node || !inside(node.getBoundingClientRect())) continue;
+			for (const item of list.getItems()) {
+				const element = item.element();
+				const rect = element?.getBoundingClientRect();
+				if (element && rect && inside(rect)) shown.set(item.id, { element, rect });
+			}
+		}
+		return shown;
+	}
+
+	/** Slides the items from the places that `before` has to the places where they are now. */
+	async function playMotions(before: Map<SortableKey, Shown> | null) {
+		if (!before) return;
+		await tick();
+		const options = typeof dropAnimation === 'object' ? dropAnimation : {};
+		const now = readShown();
+		if (!now) return;
+		let count = 0;
+		for (const [itemId, to] of now) {
+			const from = before.get(itemId);
+			if (!from) continue;
+			const dx = from.rect.left - to.rect.left;
+			const dy = from.rect.top - to.rect.top;
+			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+			if (++count > MAX_MOTIONS) break;
+			const motion = to.element.animate(
+				[{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+				{
+					duration: options.duration ?? 200,
+					easing: options.easing ?? 'cubic-bezier(0.23, 1, 0.32, 1)'
+				}
+			);
+			motions.add(motion);
+			motion.onfinish = motion.oncancel = () => motions.delete(motion);
+		}
 	}
 
 	/** Ends the drag. A drop moves the item to its target; a cancel keeps it at its place. */
@@ -405,7 +482,11 @@
 		// Where the item shows now: the overlay, or the item itself. Read before the overlay goes.
 		let shown: Element | null | undefined = node;
 		for (const getOverlay of overlays) if (wasPointer) shown = getOverlay() ?? shown;
-		const dropRect = onDragEnd && shown?.isConnected ? shown.getBoundingClientRect() : null;
+		const before = readShown();
+		const dropRect =
+			(onDragEnd || before) && shown?.isConnected ? shown.getBoundingClientRect() : null;
+		// The item goes from where it shows now, the overlay or the item itself.
+		if (before && node && dropRect) before.set(current.itemId, { element: node, rect: dropRect });
 		stopSession();
 		drag = null;
 		syncItems();
@@ -436,9 +517,12 @@
 		// A keyboard drag keeps the focus on the item. A pointer drag gives the item the focus
 		// without a ring, thus the keyboard goes on from the item.
 		if (to || wasPointer) requestFocus(current.itemId, wasPointer ? 'pointer' : 'keyboard');
+		void playMotions(before);
 	}
 
 	function begin(located: Located, reason: SortableMoveReason, event?: Event) {
+		// The measure below needs the items at their places, not in the middle of a slide.
+		stopMotions();
 		const from = { listId: located.list.id, index: located.index };
 		drag = {
 			itemId: located.item.id,
@@ -1147,15 +1231,14 @@
 	function getReach(m: MeasuredList, axis: 'x' | 'y'): number {
 		const own = axis === 'y' ? m.rect.height : m.rect.width;
 		if (m.rtl) return own;
-		const items = m.list.getItems();
-		if (items.length === m.items.length) return own;
-		const known = new Set(m.items.map((item) => item.id));
+		// Compared by id: a list that lost an item and got another still grew.
+		const known = (m.known ??= new Set(m.items.map((item) => item.id)));
 		const trailing =
 			axis === 'y' ? m.rect.bottom - m.content.bottom : m.rect.right - m.content.right;
 		const now = m.node.getBoundingClientRect();
 		const from = axis === 'y' ? now.top : now.left;
 		let reach = own;
-		for (const item of items) {
+		for (const item of m.list.getItems()) {
 			if (known.has(item.id)) continue;
 			const rect = item.element()?.getBoundingClientRect();
 			if (!rect) continue;
@@ -1170,8 +1253,7 @@
 	 * grow while it takes the item (see `--sortable-list-shift`): the room that the drag itself
 	 * adds is not room to scroll to. Without this the target is lost at the end of the scroll, the
 	 * list shrinks, the scroll goes back, the target returns, and the loop never ends while the
-	 * pointer is still. A list that grows by itself, as a list that loads more at its end, is part of
-	 * the box. The box has the live positions, and the size of each list less the room of the drag.
+	 * pointer is still. The box has the live positions of the lists, and their reach (`getReach`).
 	 */
 	function limitStep(
 		current: PointerSession,
