@@ -136,7 +136,9 @@ export function getLocalizedDayPeriod(locale: string, period: 'AM' | 'PM'): stri
 		.formatToParts(sampleDate)
 		.find((part) => part.type === 'dayPeriod')
 		?.value?.trim();
-	return dayPeriod && dayPeriod.length > 0 ? dayPeriod : period;
+	// The space in `a. m.` is a no-break space in some versions of ICU: the server and the browser
+	// must write the same one.
+	return dayPeriod ? dayPeriod.replace(/\s+/g, ' ') : period;
 }
 
 function getDayPeriodPlaceholder(locale: string): string {
