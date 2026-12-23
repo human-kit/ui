@@ -4,6 +4,7 @@
 	import { localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { statusOf } from '../../primitives/upload-queue.svelte.js';
 	import type { FileUploadRootProps, UploadFile } from '../types.js';
 	import { setFileUpload } from './context.js';
@@ -16,7 +17,7 @@
 	 * with the form around the component.
 	 */
 	let {
-		files = $bindable(),
+		files: filesProp = $bindable(),
 		defaultFiles,
 		upload,
 		autoUpload = true,
@@ -39,6 +40,13 @@
 		...props
 	}: FileUploadRootProps = $props();
 
+	const keptFiles = keptProp(
+		() => [props.valueOf(), props],
+		'files',
+		() => filesProp,
+		(next) => (filesProp = next)
+	);
+
 	const locale = useLocaleContextOptional()?.locale ?? readable<string | undefined>(undefined);
 
 	let own = $state.raw<UploadFile[]>(untrack(() => defaultFiles ?? []));
@@ -47,11 +55,11 @@
 
 	const uploads = new FileUploadState({
 		get files() {
-			return files ?? own;
+			return keptFiles.value ?? own;
 		},
 		set files(next) {
 			own = next;
-			files = next;
+			keptFiles.value = next;
 			onFilesChange?.(next);
 		},
 		get upload() {
@@ -116,7 +124,7 @@
 			uploads.clearRejections();
 			if (defaultFiles?.length) {
 				own = defaultFiles;
-				files = defaultFiles;
+				keptFiles.value = defaultFiles;
 			}
 		});
 	});

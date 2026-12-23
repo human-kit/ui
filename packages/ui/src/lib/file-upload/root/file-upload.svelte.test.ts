@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { commands, page, userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
 import type { FileUploadContext, UploadFile, UploadOptions } from '../types.js';
+import FileUploadSpreadTest from './file-upload-spread-test.svelte';
 import FileUploadTest from './file-upload-test.svelte';
 
 const file = (name: string, options: { type?: string; size?: number } = {}) =>
@@ -293,6 +294,19 @@ describe('FileUpload', () => {
 		await userEvent.click(button('Reset'));
 		await expect.poll(rows).toHaveLength(0);
 		expect(form().getAll('doc')).toEqual([]);
+	});
+
+	it.each([
+		['no files', undefined, []],
+		['files with no binding', [{ id: '1', name: 'old.pdf', url: '/old.pdf' }], ['old.pdf']]
+	])('keeps the files when a spread changes, from %s', async (_name, files, first) => {
+		const { rerender } = render(FileUploadSpreadTest, { files, 'data-n': 1 });
+		await pick(file('a.txt'));
+		expect(names()).toEqual([...first, 'a.txt']);
+		await rerender({ 'data-n': 2 });
+		expect(names()).toEqual([...first, 'a.txt']);
+		await rerender({ files: [{ id: '2', name: 'new.pdf', url: '/new.pdf' }] });
+		expect(names()).toEqual(['new.pdf']);
 	});
 
 	it('goes back to the first files on a reset', async () => {

@@ -18,9 +18,9 @@
 	}
 
 	const buttonClass =
-		'inline-flex h-8 shrink-0 pointer-coarse:h-10 items-center justify-center border border-neutral-300 px-4 text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-white dark:focus-visible:outline-white';
+		'inline-flex h-8 shrink-0 pointer-coarse:h-10 items-center justify-center border border-neutral-300 px-4 text-sm text-neutral-900 outline-none transition-[color,background-color,border-color,opacity] duration-100 data-pressed:duration-0 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-white dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:focus-visible:outline-white';
 	const iconClass =
-		'flex size-8 shrink-0 items-center justify-center pointer-coarse:size-10 text-neutral-600 outline-none hover:text-neutral-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:text-neutral-300 dark:hover:text-white dark:focus-visible:outline-white';
+		'flex size-8 shrink-0 items-center justify-center pointer-coarse:size-10 text-neutral-600 outline-none transition-[color,opacity] duration-100 hover:text-neutral-900 data-pressed:opacity-60 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:text-neutral-300 dark:hover:text-white dark:focus-visible:outline-white';
 </script>
 
 {#snippet icon(path: string)}
@@ -48,7 +48,7 @@
 	class="flex w-full max-w-100 flex-col gap-3"
 >
 	<FileUpload.Dropzone
-		class="flex w-full flex-col items-center gap-1 border border-dashed border-neutral-400 px-4 py-8 text-center text-sm text-neutral-900 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-drop-target:border-solid data-drop-target:bg-neutral-100 dark:border-neutral-600 dark:text-white dark:focus-visible:outline-white dark:data-drop-target:bg-neutral-800"
+		class="flex w-full flex-col items-center gap-1 border border-dashed border-neutral-400 px-4 py-8 text-center text-sm text-neutral-900 outline-none transition-[background-color,border-color] duration-100 data-pressed:bg-neutral-100 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 data-drop-target:border-solid data-drop-target:bg-neutral-100 dark:border-neutral-600 dark:text-white dark:focus-visible:outline-white dark:data-pressed:bg-neutral-800 dark:data-drop-target:bg-neutral-800"
 	>
 		{#snippet children({ dragging })}
 			<span class="font-medium"
@@ -64,13 +64,13 @@
 		Take a photo
 	</FileUpload.Trigger>
 
-	<FileUpload.Rejections class="m-0 list-none p-0 text-sm text-red-600 dark:text-red-400" />
+	<FileUpload.Rejections class="text-sm text-red-600 dark:text-red-400" />
 
-	<FileUpload.List class="m-0 flex list-none flex-col gap-2 p-0">
+	<FileUpload.List class="flex flex-col gap-2">
 		{#snippet children(file)}
 			<FileUpload.Item
 				{file}
-				class="relative m-0 flex items-center gap-3 border border-neutral-200 p-2 dark:border-neutral-800"
+				class="relative flex items-center gap-3 border border-neutral-200 p-2 dark:border-neutral-800"
 			>
 				<FileUpload.Preview class="size-10 shrink-0 object-cover">
 					<span
