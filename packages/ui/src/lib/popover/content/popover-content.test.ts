@@ -148,44 +148,100 @@ describe('Popover.Content', () => {
 			expect(document.activeElement).toBe(innerButton);
 		});
 
-		it('closes on outside scroll reporting the dedicated "scroll" reason', async () => {
+		/** Opens the popover in a scroller of its own, or in a page that scrolls. */
+		async function openInScroller(scrolled: 'page' | 'holder', scrollTop = 0, position = '') {
 			const { vi } = await import('vitest');
 			const onOpenChange = vi.fn();
 			const screen = render(PopoverContentTest, { nonModal: true, onOpenChange });
-			const trigger = screen.getByRole('button', { name: 'Open Popover' });
-
-			await trigger.click();
+			const trigger = screen.getByRole('button', { name: 'Open Popover' }).element() as HTMLElement;
+			const holder = trigger.parentElement!;
+			trigger.style.position = position;
+			trigger.style.top = '10px';
+			const above = document.createElement('div');
+			above.style.height = '100px';
+			holder.prepend(above);
+			const below = document.createElement('div');
+			below.style.height = '3000px';
+			holder.append(below);
+			if (scrolled === 'holder') holder.style.cssText = 'height: 300px; overflow: auto;';
+			const scroller = scrolled === 'page' ? document.scrollingElement! : holder;
+			scroller.scrollTop = scrollTop;
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			trigger.click();
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			return { screen, onOpenChange, trigger, above, scroller };
+		}
 
-			document.body.dispatchEvent(new Event('scroll', { bubbles: true }));
-
-			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
-			// Consumers can distinguish a scroll-away dismissal from a real outside press.
-			expect(onOpenChange).toHaveBeenLastCalledWith(
-				false,
-				expect.objectContaining({ reason: 'scroll' })
-			);
-		});
-
-		it('closes on the scroll of the page or of a scroller that holds the trigger', async () => {
-			const { vi } = await import('vitest');
-			for (const scrolled of ['document', 'holder'] as const) {
-				const onOpenChange = vi.fn();
-				const screen = render(PopoverContentTest, { nonModal: true, onOpenChange });
-				const trigger = screen.getByRole('button', { name: 'Open Popover' });
-				await trigger.click();
-				await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
-
-				const target = scrolled === 'document' ? document : trigger.element().parentElement!;
-				target.dispatchEvent(new Event('scroll', { bubbles: true }));
-
+		it.each(['page', 'holder'] as const)(
+			'closes on the scroll of the %s, with the dedicated "scroll" reason',
+			async (scrolled) => {
+				const { screen, onOpenChange, scroller } = await openInScroller(scrolled);
+				scroller.scrollTop = 40;
 				await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+				// Consumers can distinguish a scroll-away dismissal from a real outside press.
 				expect(onOpenChange).toHaveBeenLastCalledWith(
 					false,
 					expect.objectContaining({ reason: 'scroll' })
 				);
+				scroller.scrollTop = 0;
 				screen.unmount();
 			}
+		);
+
+		// The browser scrolls to keep the content in place when something above it changes its height.
+		it('stays open for a scroll that keeps the trigger in its place', async () => {
+			const { screen, onOpenChange, trigger, above, scroller } = await openInScroller('holder', 60);
+			const { top } = trigger.getBoundingClientRect();
+			let scrolls = 0;
+			scroller.addEventListener('scroll', () => scrolls++);
+			above.style.height = '130px';
+			// Not every engine does it by itself.
+			const moved = trigger.getBoundingClientRect().top - top;
+			if (moved) scroller.scrollTop += moved;
+
+			await expect.poll(() => scrolls).toBeGreaterThan(0);
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			expect(trigger.getBoundingClientRect().top).toBeCloseTo(top, 0);
+			expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+			expect(onOpenChange).not.toHaveBeenCalledWith(false, expect.anything());
+
+			scroller.scrollTop += 40;
+			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+			screen.unmount();
+		});
+
+		it('closes on a slow scroll, one pixel at a time', async () => {
+			const { screen, scroller } = await openInScroller('holder');
+			for (let top = 1; top <= 3; top++) {
+				scroller.scrollTop = top;
+				await new Promise((resolve) => setTimeout(resolve, 60));
+			}
+			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+			screen.unmount();
+		});
+
+		it.each(['fixed', 'sticky'])(
+			'closes on the scroll of the page under a %s trigger',
+			async (p) => {
+				const { screen, trigger, scroller } = await openInScroller('page', 200, p);
+				const { top } = trigger.getBoundingClientRect();
+				scroller.scrollTop = 240;
+				await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+				expect(trigger.getBoundingClientRect().top).toBeCloseTo(top, 0);
+				scroller.scrollTop = 0;
+				screen.unmount();
+			}
+		);
+
+		it('closes on a scroll that moves only the visual viewport of a page with a zoom', async () => {
+			const { screen } = await openInScroller('holder');
+			const viewport = window.visualViewport!;
+			Object.defineProperty(viewport, 'offsetTop', { value: 40, configurable: true });
+			document.dispatchEvent(new Event('scroll'));
+			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+			delete (viewport as { offsetTop?: number }).offsetTop;
+			screen.unmount();
 		});
 
 		it('stays open for the scroll of a scroller that does not hold the trigger', async () => {
@@ -207,22 +263,18 @@ describe('Popover.Content', () => {
 		});
 
 		it('stays open for the scroll that follows the on-screen keyboard', async () => {
-			const { vi } = await import('vitest');
-			const onOpenChange = vi.fn();
-			const screen = render(PopoverContentTest, { nonModal: true, onOpenChange });
-			const trigger = screen.getByRole('button', { name: 'Open Popover' });
-
-			await trigger.click();
-			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
+			const { screen, onOpenChange, scroller } = await openInScroller('holder');
 
 			// The keyboard resizes the visual viewport, and then the browser scrolls the focused
 			// field into view. The user did not scroll.
 			window.visualViewport?.dispatchEvent(new Event('resize'));
-			document.body.dispatchEvent(new Event('scroll', { bubbles: true }));
+			scroller.scrollTop = 40;
+			expect(scroller.scrollTop).toBeCloseTo(40, 0);
 
 			await new Promise((resolve) => setTimeout(resolve, 100));
 			expect(document.querySelector('[role="dialog"]')).toBeTruthy();
 			expect(onOpenChange).not.toHaveBeenCalledWith(false, expect.anything());
+			screen.unmount();
 		});
 
 		it('restores standalone trigger focus attrs by close reason and clears on blur', async () => {
