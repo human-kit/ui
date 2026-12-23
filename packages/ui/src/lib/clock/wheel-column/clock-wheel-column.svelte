@@ -497,7 +497,7 @@
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
 	class={resolvedClassName}
-	style="overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch"
+	style="overflow-y:auto;overscroll-behavior-y:contain;position:relative;-webkit-overflow-scrolling:touch"
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}

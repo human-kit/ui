@@ -44,7 +44,9 @@ This is a calendar that you assemble from parts. The user can select one date or
 
 ## Range selection
 
-Set `selectionMode="range"` to select a `{ start, end }` pair. The first click starts the range. While the pointer moves, the calendar shows the range. The second click completes the range. If the user selects the two dates in the opposite sequence, the component corrects them. The `isDateUnavailable` prop makes specified days unavailable — in this example, the weekend days.
+Set `selectionMode="range"` to select a `{ start, end }` pair. The first click starts the range. While the pointer moves, the calendar shows the range. The second click completes the range. If the user selects the two dates in the opposite sequence, the component corrects them. The `isDateUnavailable` prop makes specified days unavailable — in this example, the weekend days. After the first click, the calendar also disables each day that would put an unavailable day inside the range. For example, after a click on a Monday, the days after the next weekend are disabled. The user cannot select a disabled day with the pointer or with the keyboard.
+
+The calendar opens on the month of the value. With no value, it opens on today. Sometimes today is outside `minValue` and `maxValue`. Then the calendar opens on the nearest day that the limits permit. The first month always has a day to select.
 
 <Demo source={rangeSource}><Range /></Demo>
 
@@ -67,7 +69,7 @@ Put the calendar in a `LocaleProvider` to localize the month heading, the weekda
 
 - Each grid has an accessible name. The name comes from the month heading that the user sees. The day of today has `aria-current="date"`.
 - An unavailable cell has `aria-disabled="true"`, but it keeps the focus. Thus a screen reader user can move to it and read it.
-- The `ArrowRight` key and the `ArrowLeft` key move the focus by one day. The `ArrowDown` key and the `ArrowUp` key move the focus by one week.
+- The `ArrowRight` key and the `ArrowLeft` key move the focus by one day. In a right-to-left layout, the `ArrowLeft` key moves to the next day. The `ArrowDown` key and the `ArrowUp` key move the focus by one week.
 - The `Home` key and the `End` key move the focus to the first day and to the last day of the month. The `PageUp` key and the `PageDown` key move the focus to the previous month and to the next month. The day number stays the same.
 - The `Enter` key and the `Space` key select the date with the focus. In the range mode, they complete the range.
 
