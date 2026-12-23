@@ -178,6 +178,8 @@
 
 	setMeterContext(meter);
 	writeBindable(own, 'context', meter);
+	// On the server the props are a copy: only an assignment reaches the parent.
+	if (!browser) context = meter;
 
 	const render = browser ? clientRoot : serverDiv;
 </script>

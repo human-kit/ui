@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
+import MeterContextTest from './meter-context-test.svelte';
 import MeterTest from './meter-test.svelte';
 
 const tag = (body: string, id: string) =>
@@ -34,6 +35,12 @@ describe('Meter SSR', () => {
 		expect(names({ id: 'disk' })).toEqual(['disk-label', 'disk-label']);
 		expect(names({ 'aria-labelledby': 'title' })[0]).toBe('title');
 		expect(names({ label: null, 'aria-label': 'Disk' })[0]).toBe(undefined);
+	});
+
+	it('gives its numbers to the parent that binds the context', () => {
+		const { body } = render(MeterContextTest);
+		expect(tag(body, 'before')).toContain('data-percent="68"');
+		expect(tag(body, 'inside')).toContain('data-percent="68"');
 	});
 
 	it('has no status without low, high and optimum', () => {

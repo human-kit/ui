@@ -18,6 +18,7 @@
 	} from '../root/context.js';
 	import { OpenState } from '../root/open-state.svelte.js';
 	import type { ReasoningStepProps, ReasoningStepState } from '../types.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Reasoning.Step — one thing that the agent did, such as a search or a tool call.
@@ -44,12 +45,19 @@
 		...restProps
 	}: ReasoningStepProps = $props();
 
+	const keptOpen = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
 	const reasoning = getReasoningContext();
 	const openState = new OpenState(
 		untrack(() => defaultOpen),
-		() => openProp,
+		() => keptOpen.value,
 		() => controlledOpen,
-		(next) => (openProp = next),
+		(next) => (keptOpen.value = next),
 		() => onOpenChange
 	);
 	const mountedAt = Date.now();
