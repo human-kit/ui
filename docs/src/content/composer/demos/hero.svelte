@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { Input, Progress, Separator } from '@human-kit/ui';
 	import {
 		Composer,
+		type ComposerAttachment,
 		type ComposerContext,
 		type ComposerSubmitDetail,
 		type ComposerUploadOptions
@@ -23,11 +25,30 @@
 	import Unlink from '@lucide/svelte/icons/unlink';
 	import X from '@lucide/svelte/icons/x';
 
-	let inline = $state(false);
+	const marks = [
+		{ mark: 'bold', label: 'Bold', Icon: Bold },
+		{ mark: 'italic', label: 'Italic', Icon: Italic },
+		{ mark: 'strike', label: 'Strikethrough', Icon: Strikethrough },
+		{ mark: 'code', label: 'Code', Icon: Code }
+	] as const;
+	const blocks = [
+		{ node: 'bulletList', label: 'Bulleted list', Icon: List },
+		{ node: 'orderedList', label: 'Numbered list', Icon: ListOrdered },
+		{ node: 'blockquote', label: 'Quote', Icon: Quote },
+		{ node: 'codeBlock', label: 'Code block', Icon: SquareCode }
+	] as const;
+
 	let composer = $state<ComposerContext>();
-	let linkOpen = $state(false);
-	let href = $state('');
 	let sent = $state<{ id: number; html: string; images: string[] }[]>([]);
+
+	// The counter shows only when it helps: for the last 50 characters.
+	const nearLimit = $derived((composer?.remaining ?? Infinity) <= 50);
+	const status = $derived.by(() => {
+		if (composer?.failed) return 'An upload failed. Retry it or remove it to send the message.';
+		if (composer?.uploading) return 'Uploading.';
+		if (composer?.remaining === 0) return 'You are at the character limit.';
+		return nearLimit ? 'You are near the character limit.' : '';
+	});
 
 	// A fake upload: it reports progress for about a second, fails for a file named "fail",
 	// and returns the image as a data URL.
@@ -53,43 +74,79 @@
 	}
 
 	function onSubmit(detail: ComposerSubmitDetail) {
-		if (detail.uploading || (detail.isEmpty && detail.attachments.length === 0)) return;
+		if (detail.isEmpty) return;
 		sent = [
 			...sent,
 			{
 				id: Date.now(),
-				html: toHTML(detail.value),
-				images: detail.attachments.flatMap((attachment) => (attachment.url ? [attachment.url] : []))
+				html: detail.text.trim() ? toHTML(detail.value) : '',
+				images: detail.attachments.flatMap((attachment) => attachment.url ?? [])
 			}
 		];
 		composer?.clear();
 	}
 
-	function openLink() {
+	let linkOpen = $state(false);
+	let linkInvalid = $state(false);
+	let href = $state('');
+
+	function toggleLink() {
+		if (linkOpen) return closeLink();
 		href = composer?.link.href ?? '';
+		linkInvalid = false;
 		linkOpen = true;
+	}
+
+	function closeLink() {
+		linkOpen = false;
+		composer?.focus();
 	}
 
 	function applyLink(event: SubmitEvent) {
 		event.preventDefault();
-		if (composer?.setLink(href)) linkOpen = false;
+		if (composer?.setLink(href)) closeLink();
+		else linkInvalid = true;
 	}
 
-	const control =
-		'inline-flex size-8 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 data-[active=true]:bg-neutral-900 data-[active=true]:text-white data-[disabled=true]:opacity-40 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-[active=true]:bg-white dark:data-[active=true]:text-neutral-900 dark:data-[focus-visible=true]:outline-white';
+	let attachmentList = $state<HTMLDivElement | null>(null);
+
+	// The button goes away with its card. If it had the focus, the editor takes it.
+	function removeAttachment(id: string, remove: (id: string) => void) {
+		const focused = attachmentList?.contains(document.activeElement);
+		remove(id);
+		if (focused) composer?.focus();
+	}
+
+	function describe(attachment: ComposerAttachment) {
+		if (attachment.status === 'error') return 'Upload failed';
+		if (attachment.status === 'done') return `${Math.ceil(attachment.size / 1024)} KB`;
+		return `Uploading ${Math.round(attachment.progress * 100)}%`;
+	}
+
+	// 32px for a mouse, 40px for a finger.
+	const button =
+		'inline-flex size-8 shrink-0 items-center justify-center outline-none transition-colors pointer-coarse:size-10 data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white';
+	const quiet = `${button} text-neutral-600 hover:bg-neutral-100 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
+	const tool = `${quiet} data-active:bg-neutral-100 data-active:text-neutral-900 data-active:inset-shadow-[0_-2px_0_currentColor] dark:data-active:bg-neutral-800 dark:data-active:text-white`;
+	const send = `${button} bg-neutral-900 text-white hover:bg-neutral-700 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
+	const line = 'mx-1 h-5 w-px shrink-0 bg-neutral-200 dark:bg-neutral-800';
 </script>
 
-<div class="flex w-full max-w-xl flex-col gap-3">
+<div class="flex w-full max-w-2xl flex-col gap-3">
 	{#if sent.length}
-		<ul class="flex flex-col gap-2" aria-label="Sent messages">
+		<ul class="m-0 flex list-none flex-col items-end gap-2 p-0" aria-label="Sent messages">
 			{#each sent as message (message.id)}
 				<li
-					class="composer-prose border border-neutral-200 bg-neutral-50 p-3 text-sm dark:border-neutral-800 dark:bg-neutral-900"
+					class="flex max-w-[85%] flex-col gap-2 bg-neutral-100 px-3 py-2 text-sm text-neutral-900 transition-[opacity,translate] duration-200 motion-reduce:transition-none starting:translate-y-2 starting:opacity-0 dark:bg-neutral-800 dark:text-neutral-100"
 				>
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -- toHTML writes only the schema -->
-					{@html message.html}
+					{#if message.html}
+						<div class="composer-prose">
+							<!-- eslint-disable-next-line svelte/no-at-html-tags -- toHTML writes only the schema -->
+							{@html message.html}
+						</div>
+					{/if}
 					{#each message.images as image, index (index)}
-						<img src={image} alt="" class="mt-2 max-h-24" />
+						<img src={image} alt="" class="max-h-40 max-w-full self-start" />
 					{/each}
 				</li>
 			{/each}
@@ -102,200 +159,255 @@
 		submitOn="enter"
 		maxLength={500}
 		{upload}
-		attachmentMode={inline ? 'inline' : 'attachments'}
 		{onSubmit}
-		class="flex flex-col border border-neutral-300 bg-white focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:focus-within:border-white"
+		class="flex flex-col border border-neutral-300 bg-white transition-colors data-focused:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:data-focused:border-neutral-400"
 	>
 		{#snippet children(editor)}
-			<Composer.Toolbar
-				aria-label="Formatting"
-				class="flex flex-wrap items-center gap-0.5 border-b border-neutral-200 p-1 dark:border-neutral-800"
-			>
-				<Composer.Toggle mark="bold" aria-label="Bold" class={control}
-					><Bold size={16} /></Composer.Toggle
-				>
-				<Composer.Toggle mark="italic" aria-label="Italic" class={control}>
-					<Italic size={16} />
-				</Composer.Toggle>
-				<Composer.Toggle mark="strike" aria-label="Strikethrough" class={control}>
-					<Strikethrough size={16} />
-				</Composer.Toggle>
-				<Composer.Toggle mark="code" aria-label="Code" class={control}
-					><Code size={16} /></Composer.Toggle
-				>
-				<Composer.Button
-					aria-label="Link"
-					aria-expanded={linkOpen}
-					disabled={!editor.link.canSet}
-					onPress={openLink}
-					class={control}
-				>
-					<Link size={16} />
-				</Composer.Button>
-				<Composer.Button command="unlink" aria-label="Remove link" class={control}>
-					<Unlink size={16} />
-				</Composer.Button>
-				<Composer.Toggle node="bulletList" aria-label="Bulleted list" class={control}>
-					<List size={16} />
-				</Composer.Toggle>
-				<Composer.Toggle node="orderedList" aria-label="Numbered list" class={control}>
-					<ListOrdered size={16} />
-				</Composer.Toggle>
-				<Composer.Toggle node="blockquote" aria-label="Quote" class={control}>
-					<Quote size={16} />
-				</Composer.Toggle>
-				<Composer.Toggle node="codeBlock" aria-label="Code block" class={control}>
-					<SquareCode size={16} />
-				</Composer.Toggle>
-				<Composer.Button command="undo" aria-label="Undo" class={control}
-					><Undo2 size={16} /></Composer.Button
-				>
-				<Composer.Button command="redo" aria-label="Redo" class={control}
-					><Redo2 size={16} /></Composer.Button
-				>
-				<Composer.UploadTrigger aria-label="Attach an image" class={control}>
-					<Paperclip size={16} />
-				</Composer.UploadTrigger>
-			</Composer.Toolbar>
-
-			{#if linkOpen}
-				<form
-					class="flex items-center gap-2 border-b border-neutral-200 p-2 text-sm dark:border-neutral-800"
-					onsubmit={applyLink}
-				>
-					<input
-						bind:value={href}
-						type="url"
-						placeholder="https://example.com"
-						aria-label="Link URL"
-						class="min-w-0 flex-1 border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
-					/>
-					<button type="submit" class="border border-neutral-300 px-2 py-1 dark:border-neutral-700">
-						Apply
-					</button>
-					<button
-						type="button"
-						class="px-2 py-1"
-						onclick={() => {
-							linkOpen = false;
-							editor.focus();
-						}}
-					>
-						Cancel
-					</button>
-				</form>
-			{/if}
-
 			<Composer.Content
 				aria-label="Message"
-				class="composer-prose max-h-64 min-h-24 overflow-y-auto p-3 text-sm text-neutral-900 outline-none dark:text-neutral-100"
+				onfocus={() => (linkOpen = false)}
+				class="composer-prose max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
 			/>
 
-			<Composer.Attachments class="flex flex-wrap gap-2 px-3 data-[empty=true]:hidden">
+			<Composer.Attachments
+				bind:element={attachmentList}
+				role="group"
+				aria-label="Attachments"
+				class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-1 px-1 pb-1 data-empty:hidden"
+			>
 				{#snippet children({ attachments, remove, retry })}
 					{#each attachments as attachment (attachment.id)}
+						{@const failed = attachment.status === 'error'}
 						<div
-							class="relative flex w-32 flex-col gap-1 border border-neutral-200 p-1 text-xs dark:border-neutral-800"
+							class={[
+								'relative flex h-12 min-w-0 items-center border text-xs',
+								failed
+									? 'border-red-600 dark:border-red-400'
+									: 'border-neutral-200 dark:border-neutral-800'
+							]}
 						>
 							{#if attachment.previewUrl}
-								<img src={attachment.previewUrl} alt="" class="h-16 w-full object-cover" />
+								<img src={attachment.previewUrl} alt="" class="h-full w-12 shrink-0 object-cover" />
 							{/if}
-							<span class="truncate">{attachment.name}</span>
-							{#if attachment.status === 'uploading'}
-								<progress
-									value={attachment.progress}
-									max="1"
-									class="h-1 w-full"
-									aria-label="Upload of {attachment.name}"
-								></progress>
-							{:else if attachment.status === 'error'}
-								<button
-									type="button"
-									class="inline-flex items-center gap-1 text-red-700 dark:text-red-400"
-									onclick={() => retry(attachment.id)}
+							<div class="flex min-w-0 flex-1 flex-col px-2">
+								<span class="truncate text-neutral-900 dark:text-white">{attachment.name}</span>
+								<span
+									class={[
+										'truncate tabular-nums',
+										failed
+											? 'text-red-700 dark:text-red-400'
+											: 'text-neutral-500 dark:text-neutral-400'
+									]}
 								>
-									<RotateCw size={12} /> Retry
-								</button>
+									{describe(attachment)}
+								</span>
+							</div>
+							{#if failed}
+								<Composer.Button
+									aria-label="Retry {attachment.name}"
+									onPress={() => retry(attachment.id)}
+									class={quiet}
+								>
+									<RotateCw size={16} />
+								</Composer.Button>
 							{/if}
-							<button
-								type="button"
+							<Composer.Button
 								aria-label="Remove {attachment.name}"
-								class="absolute top-1 right-1 bg-white/90 p-0.5 dark:bg-neutral-900/90"
-								onclick={() => remove(attachment.id)}
+								onPress={() => removeAttachment(attachment.id, remove)}
+								class={quiet}
 							>
-								<X size={12} />
-							</button>
+								<X size={16} />
+							</Composer.Button>
+							{#if attachment.status === 'uploading'}
+								<Progress.Root
+									value={attachment.progress}
+									max={1}
+									aria-label="Upload of {attachment.name}"
+									class="absolute inset-x-0 bottom-0"
+								>
+									<Progress.Track class="h-0.5 bg-neutral-200 dark:bg-neutral-800">
+										<Progress.Indicator
+											class="bg-neutral-900 transition-[width] duration-200 motion-reduce:transition-none dark:bg-white"
+										/>
+									</Progress.Track>
+								</Progress.Root>
+							{/if}
 						</div>
 					{/each}
 				{/snippet}
 			</Composer.Attachments>
 
-			<div class="flex items-center justify-between gap-2 p-2 text-xs text-neutral-500">
-				<label class="inline-flex items-center gap-1.5">
-					<input type="checkbox" bind:checked={inline} />
-					Images in the text
-				</label>
-				<span class="ml-auto tabular-nums">{editor.characterCount} / {editor.maxLength}</span>
-				<button
-					type="button"
+			{#if linkOpen}
+				<form
+					class="flex flex-wrap items-center gap-1 border-t border-neutral-200 p-1 dark:border-neutral-800"
+					onsubmit={applyLink}
+				>
+					<Input
+						bind:value={href}
+						autofocus
+						inputmode="url"
+						autocapitalize="none"
+						autocomplete="off"
+						enterkeyhint="done"
+						placeholder="example.com"
+						aria-label="Link URL"
+						aria-describedby={linkInvalid ? 'composer-link-error' : undefined}
+						invalid={linkInvalid}
+						oninput={() => (linkInvalid = false)}
+						onkeydown={(event) => event.key === 'Escape' && closeLink()}
+						class="h-8 min-w-0 flex-1 border border-transparent bg-transparent px-2 text-base text-neutral-900 outline-none placeholder:text-neutral-500 data-focused:border-neutral-500 data-invalid:border-red-600 sm:text-sm pointer-coarse:h-10 pointer-coarse:px-3 dark:text-white dark:placeholder:text-neutral-400 dark:data-focused:border-neutral-400 dark:data-invalid:border-red-400"
+					/>
+					{#if editor.link.active}
+						<Composer.Button
+							command="unlink"
+							aria-label="Remove link"
+							onPress={closeLink}
+							class={quiet}
+						>
+							<Unlink size={16} />
+						</Composer.Button>
+					{/if}
+					<button
+						type="submit"
+						class="h-8 border border-neutral-300 px-3 text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 pointer-coarse:h-10 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+					>
+						Apply
+					</button>
+					{#if linkInvalid}
+						<span
+							id="composer-link-error"
+							role="alert"
+							class="w-full px-2 pb-1 text-xs text-red-700 pointer-coarse:px-3 dark:text-red-400"
+						>
+							This is not a link. Try example.com.
+						</span>
+					{/if}
+				</form>
+			{/if}
+
+			<div class="flex items-center p-1">
+				<Composer.UploadTrigger aria-label="Attach an image" class={quiet}>
+					<Paperclip size={16} />
+				</Composer.UploadTrigger>
+				<Separator decorative orientation="vertical" class={line} />
+
+				<!-- One line at each width. When the tools do not fit, the line scrolls. On a phone, its
+				     width ends in the middle of a 40px tool, so the reader sees that there are more. -->
+				<div class="flex min-w-0 flex-1">
+					<Composer.Toolbar
+						aria-label="Formatting"
+						class="flex items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none] pointer-coarse:w-[calc(round(down,100%-2rem,2.5rem)+1.5rem)]"
+					>
+						{#each marks as { mark, label, Icon } (mark)}
+							<Composer.Toggle {mark} aria-label={label} class={tool}>
+								<Icon size={16} />
+							</Composer.Toggle>
+						{/each}
+						<Composer.Button
+							aria-label={editor.link.active ? 'Edit link' : 'Link'}
+							aria-expanded={linkOpen}
+							disabled={!editor.link.canSet}
+							onPress={toggleLink}
+							class={tool}
+						>
+							<Link size={16} />
+						</Composer.Button>
+						<Separator decorative orientation="vertical" class="{line} pointer-coarse:hidden" />
+						{#each blocks as { node, label, Icon } (node)}
+							<Composer.Toggle {node} aria-label={label} class={tool}>
+								<Icon size={16} />
+							</Composer.Toggle>
+						{/each}
+						<Separator decorative orientation="vertical" class="{line} pointer-coarse:hidden" />
+						<Composer.Button command="undo" aria-label="Undo" class={quiet}>
+							<Undo2 size={16} />
+						</Composer.Button>
+						<Composer.Button command="redo" aria-label="Redo" class={quiet}>
+							<Redo2 size={16} />
+						</Composer.Button>
+					</Composer.Toolbar>
+					<Separator
+						decorative
+						orientation="vertical"
+						class="{line} ms-0 self-center not-pointer-coarse:hidden"
+					/>
+				</div>
+
+				{#if nearLimit}
+					<span
+						class={[
+							'px-2 text-xs tabular-nums',
+							editor.remaining === 0
+								? 'font-medium text-red-700 dark:text-red-400'
+								: 'text-neutral-500 dark:text-neutral-400'
+						]}
+					>
+						{editor.remaining} <span class="sr-only">characters left</span>
+					</span>
+				{/if}
+				<Composer.Button
 					aria-label="Send"
-					disabled={editor.uploading}
-					class="inline-flex size-8 items-center justify-center bg-neutral-900 text-white disabled:opacity-40 dark:bg-white dark:text-neutral-900"
-					onclick={() => editor.submit()}
+					disabled={editor.isEmpty || editor.uploading || editor.failed}
+					onPress={() => editor.submit()}
+					class={send}
 				>
 					<Send size={16} />
-				</button>
+				</Composer.Button>
 			</div>
 		{/snippet}
 	</Composer.Root>
+	<span class="sr-only" role="status">{status}</span>
 </div>
 
 <style>
-	:global(.composer-prose p[data-placeholder]:first-child::before) {
-		content: attr(data-placeholder);
-		float: left;
-		height: 0;
-		pointer-events: none;
-		color: var(--color-neutral-400);
-	}
-	:global(.composer-prose :where(p, ul, ol, blockquote, pre) + :where(p, ul, ol, blockquote, pre)) {
-		margin-top: 0.5rem;
-	}
-	:global(.composer-prose ul) {
-		list-style: disc;
-		padding-left: 1.25rem;
-	}
-	:global(.composer-prose ol) {
-		list-style: decimal;
-		padding-left: 1.25rem;
-	}
-	:global(.composer-prose blockquote) {
-		border-left: 2px solid var(--color-neutral-300);
-		padding-left: 0.75rem;
-		color: var(--color-neutral-600);
-	}
-	:global(.composer-prose pre) {
-		background: var(--color-neutral-100);
-		padding: 0.5rem;
-		font-family: var(--font-mono);
-		white-space: pre-wrap;
-	}
-	:global(.composer-prose code) {
-		font-family: var(--font-mono);
-		font-size: 0.9em;
-	}
-	:global(.composer-prose a) {
-		text-decoration: underline;
-	}
-	:global(.composer-prose img) {
-		display: inline-block;
-		max-height: 8rem;
-	}
-	:global(.composer-prose [data-composer-upload-placeholder] img) {
-		max-height: 4rem;
-		opacity: 0.5;
-	}
-	:global(.dark .composer-prose pre) {
-		background: var(--color-neutral-900);
+	:global {
+		.composer-prose {
+			:where(p, ul, ol, li, blockquote, pre) {
+				margin: 0;
+			}
+			:where(p, ul, ol, blockquote, pre) + :where(p, ul, ol, blockquote, pre) {
+				margin-top: 0.5rem;
+			}
+			p[data-placeholder]:first-child::before {
+				content: attr(data-placeholder);
+				float: inline-start;
+				height: 0;
+				pointer-events: none;
+				opacity: 0.6;
+			}
+			ul,
+			ol {
+				list-style: disc;
+				padding: 0;
+				padding-inline-start: 1.25rem;
+			}
+			ol {
+				list-style: decimal;
+			}
+			li + li {
+				margin-top: 0.25rem;
+			}
+			blockquote {
+				border-inline-start: 2px solid color-mix(in oklab, currentColor 30%, transparent);
+				padding-inline-start: 0.75rem;
+			}
+			pre,
+			:not(pre) > code {
+				background: color-mix(in oklab, currentColor 8%, transparent);
+				font-family: var(--font-mono);
+				font-size: 0.9em;
+			}
+			pre {
+				padding: 0.5rem;
+				white-space: pre-wrap;
+			}
+			:not(pre) > code {
+				padding: 0.125em 0.25em;
+			}
+			a {
+				text-decoration: underline;
+				text-underline-offset: 2px;
+			}
+		}
 	}
 </style>

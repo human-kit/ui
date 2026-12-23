@@ -6,8 +6,15 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	let value = $state<string | null>(null);
-	const minValue = '2026-02-10';
-	const maxValue = '2026-02-20';
+	// The bounds follow today, so that the demo has days to select on every date.
+	function daysFromToday(days: number) {
+		const now = new Date();
+		return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).toLocaleDateString(
+			'sv-SE'
+		);
+	}
+	const minValue = daysFromToday(-3);
+	const maxValue = daysFromToday(10);
 </script>
 
 <div class="w-full max-w-xs">
