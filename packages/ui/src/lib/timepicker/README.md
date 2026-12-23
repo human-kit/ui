@@ -71,7 +71,7 @@
 - `TimePicker.Popover` forwards `Popover.Content` props (for example `placement`, `offset`, `shouldFlip`, `boundaryElement`, `isNonModal`, and close behavior props).
 - The following are controlled internally by `TimePicker` and are not accepted on `TimePicker.Popover`: `open`, `triggerRef`, `onOpenChange`, `id`.
 - Defaults:
-  - `placement` defaults to `bottom`.
+  - `placement` defaults to `bottom-start`, against the input. Without an input, the anchor is the trigger. `anchorRef` sets another anchor.
   - `aria-label` defaults to `Time picker`.
   - `initialFocus` defaults to the first wheel column (`role="spinbutton"`).
 

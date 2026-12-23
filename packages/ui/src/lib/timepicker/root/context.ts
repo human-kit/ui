@@ -32,6 +32,9 @@ export type TimePickerContext = {
 	triggerRef: HTMLElement | null;
 	activeSegment: Exclude<TimePickerSegmentType, 'literal'> | null;
 	setTriggerRef: (element: HTMLElement | null) => void;
+	/** The element of the input. The popover hangs from it. */
+	inputRef: HTMLElement | null;
+	setInputRef: (element: HTMLElement | null) => void;
 	setFocusVisible: (visible: boolean) => void;
 	syncFocusWithin: () => void;
 	setActiveSegment: (segment: Exclude<TimePickerSegmentType, 'literal'> | null) => void;

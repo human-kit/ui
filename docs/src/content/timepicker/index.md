@@ -61,7 +61,7 @@ Set `hourCycle={12}` to add an AM/PM segment and a day-period wheel column. In t
 - The `granularity` prop sets the units that the user can edit: `'hour'`, `'minute'` (the default), or `'second'`. With `granularity="hour"`, the value is `HH:00`.
 - Use `hourStep`, `minuteStep`, and `secondStep` to limit the values to given increments.
 - Use `open`, `defaultOpen`, and `onOpenChange` to control the popover. When a wheel stops on a value, the component immediately makes that value the new value.
-- `TimePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom`), `offset`, and `shouldFlip`.
+- `TimePicker.Popover` accepts the props of `Popover.Content`, for example `placement` (the default is `bottom-start`), `offset`, and `shouldFlip`. The popover hangs from the start edge of `TimePicker.Input`. If there is no input, it hangs from the trigger. Use `anchorRef` to choose another element.
 - Put the picker in a `LocaleProvider` to localize the sequence of the segments, the day-period names, and the default hour cycle.
 
 ## Accessibility
