@@ -66,6 +66,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'drawer', title: 'Drawer' },
 			{ slug: 'menu', title: 'Menu' },
 			{ slug: 'popover', title: 'Popover' },
+			{ slug: 'preview-card', title: 'PreviewCard' },
 			{ slug: 'toast', title: 'Toast' },
 			{ slug: 'tooltip', title: 'Tooltip' }
 		]

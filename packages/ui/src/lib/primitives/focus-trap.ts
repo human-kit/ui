@@ -4,7 +4,7 @@
  */
 
 import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE } from './aria-hide-outside.js';
-import { focusWithModality, getInteractionModality } from './input-modality.js';
+import { focusWithModality, getInteractionModality, returnFocusTo } from './input-modality.js';
 
 // The panel can be taller than its box and scroll inside. A focus that scrolls would open it at
 // the place of its first control, which can be at the end of a long text.
@@ -239,7 +239,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		// with the lower one, and the focus goes to where that one would return it.
 		let { previous, parent } = trap;
 		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
-		if (previous?.isConnected) previous.focus();
+		if (previous?.isConnected) returnFocusTo(previous);
 		owesFocus = document.activeElement !== previous;
 	}
 

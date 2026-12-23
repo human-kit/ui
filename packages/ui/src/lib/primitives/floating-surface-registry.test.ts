@@ -26,6 +26,7 @@ const REGISTRY: Record<string, string> = {
 	menu: 'menu',
 	popover: 'popover, bare-popover, modal-popover container',
 	tooltip: 'tooltip',
+	'preview-card': 'preview-card',
 	datepicker: 'datepicker',
 	daterangepicker: 'daterangepicker',
 	timepicker: 'timepicker',

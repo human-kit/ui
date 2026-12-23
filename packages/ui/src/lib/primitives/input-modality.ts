@@ -39,6 +39,23 @@ let forcedFocusModality: InputModality | null = null;
  */
 let programmaticFocusTarget: HTMLElement | null = null;
 
+let returnedFocusTarget: HTMLElement | null = null;
+
+/** A plain `focus()` that `isFocusFromLibrary` can tell from one of the page. */
+export function returnFocusTo(target: HTMLElement): void {
+	returnedFocusTarget = target;
+	target.focus();
+	returnedFocusTarget = null;
+}
+
+/**
+ * Whether the focus event that runs now comes from the library, for example when a layer closes
+ * and gives the focus back to its trigger. The user did not go to `target`.
+ */
+export function isFocusFromLibrary(target: HTMLElement): boolean {
+	return programmaticFocusTarget === target || returnedFocusTarget === target;
+}
+
 export function isModifierOnlyKey(event: KeyboardEvent): boolean {
 	return (
 		event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta'

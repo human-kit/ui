@@ -8,6 +8,7 @@ const PARTS = [
 	'Popover',
 	'Menu',
 	'Tooltip',
+	'PreviewCard',
 	'Select',
 	'ComboBox',
 	'DatePicker',
