@@ -201,7 +201,7 @@ The name of a group in the header stays whole at the start of its group, and the
 
 The edges that resize a bar (`data-gantt-resize`) exist only for one bar at a time. This is the bar under a mouse or a pen, or the bar with active handles. A chart with many bars builds none of them until the pointer comes, thus it changes its scale faster. A press on an edge always works. This is true also when the pointer did not move before the press, for example when a chart opens under it. A pen that touches the screen with no hover before it acts as a finger.
 
-CSS that selects `[data-gantt-resize]` shows only for that bar. For a grip that is always on the screen, use a pseudo-element of the bar. Each bar that the user can resize has `data-resizable`:
+CSS that selects `[data-gantt-resize]` shows only for that bar. The edge has no look of its own: it is only the place that takes the press. For a grip that is always on the screen, use a pseudo-element of the bar. Each bar that the user can resize has `data-resizable`:
 
 ```css
 /* A grip at the end of each bar that the user can resize. */
@@ -225,15 +225,36 @@ CSS that selects `[data-gantt-resize]` shows only for that bar. For a grip that 
 
 A swipe that starts on the edge of a bar scrolls the chart, as it does anywhere else. A tap on the bar, or a press that starts a drag, sets `data-handles-active` on it. The edges of the bar then resize it at once, and they stop a scroll.
 
-An active edge is 1.5rem, and no more than a third of the bar. It also goes 0.5rem outside of the bar, thus a short bar keeps an edge that a finger can hit. Do not use `overflow: hidden` on the bar. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
+An active edge is 1.5rem, and no more than a third of the bar. It also goes 0.5rem outside of the bar, thus a short bar keeps an edge that a finger can hit. Do not use `overflow: hidden` on the bar. A press on a different place, or `Escape`, removes the attribute.
+
+Use the attribute to show a grip on the line of the bar. Do not paint all of the edge. It is larger than the line, and a band of color over the bar looks like a second bar. The demos draw a circle of 0.875rem. The edge goes 0.5rem outside, thus the grip is 1px from the outer side of it:
 
 ```css
-[data-gantt-bar][data-handles-active] [data-gantt-resize] {
-	background: rgb(37 99 235 / 0.4);
+[data-gantt-bar][data-handles-active] [data-gantt-resize]::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	translate: 0 -50%;
+	width: 0.875rem;
+	height: 0.875rem;
+	border: 2px solid rgb(37 99 235);
+	border-radius: 9999px;
+	background: white;
+	pointer-events: none;
+}
+[data-gantt-resize='start']::after {
+	inset-inline-start: 1px;
+}
+[data-gantt-resize='end']::after {
+	inset-inline-end: 1px;
 }
 ```
 
 The mouse and the keyboard do not use the attribute.
+
+### The press
+
+A bar has `data-pressed` from the moment that a finger, a mouse or a pen goes down on it until it goes up. A finger has no hover, thus use it for the feedback of a touch. A touch that becomes a scroll ends the press at once.
 
 ### A milestone
 
@@ -268,7 +289,8 @@ A bar that the user drops at a new place gets `data-dropped`. It keeps the attri
 - Give `title` to each task. A screen reader reads it with the dates.
 - Do not use only a color for the state of a task. Put the state in the content of the bar or of the name.
 - Use `onTaskPress` to open the details of a task. It gives you the element, for example to anchor a [Popover](/docs/popover).
-- Make `--gantt-label-width` small on a phone.
+- Make `--gantt-label-width` small on a phone. Use the width of the root, for example `clamp(6rem, 42cqw, 11rem)` in a root with `@container`. The page then needs no script to know the screen, and it has no jump when it opens.
+- Make `--gantt-indent` small on a phone too, thus the names of the levels keep their room.
 
 ## Accessibility
 

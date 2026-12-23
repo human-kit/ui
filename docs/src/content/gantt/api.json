@@ -450,6 +450,10 @@
 					"description": "Present when a finger tapped the bar or held it. A finger then pulls the edges at once."
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a finger, a mouse or a pen presses the bar."
+				},
+				{
 					"name": "data-gantt-bar",
 					"description": "Identifies a bar."
 				},

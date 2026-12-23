@@ -42,6 +42,10 @@
 	const canChange = ({ rowId }: GanttTaskChange) => rowId !== 'floor-1';
 
 	const line = 'border-neutral-200 dark:border-neutral-800';
+	// A grip on the edge of the bar that a finger or a mouse selects. The handle itself is only the
+	// place that takes the press: it has no color, and it reaches 0.5rem outside of the bar.
+	const grip =
+		"after:pointer-events-none after:absolute after:top-1/2 after:hidden after:size-3.5 after:-translate-y-1/2 after:rounded-full after:border-2 after:border-emerald-600 after:bg-white after:content-[''] group-data-handles-active:after:block data-[gantt-resize=start]:after:start-px data-[gantt-resize=end]:after:end-px dark:after:bg-neutral-950";
 	const surface = 'bg-white dark:bg-neutral-950';
 </script>
 
@@ -55,7 +59,7 @@
 		unitWidth={64}
 		timeZone="UTC"
 		classes={{
-			resizeHandle: 'group-data-handles-active:bg-emerald-600/40',
+			resizeHandle: grip,
 			header: `border-b text-xs text-neutral-500 ${surface} ${line}`,
 			labelHeader: `flex items-end border-e px-3 pb-1.5 ${surface} ${line}`,
 			columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,
@@ -65,14 +69,14 @@
 			column: 'border-s border-neutral-100 dark:border-neutral-900',
 			now: 'w-px bg-red-600'
 		}}
-		class="[--gantt-row-height:2.125rem] [--gantt-bar-height:1.75rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
+		class="@container [--gantt-row-height:2.125rem] [--gantt-bar-height:1.75rem] pointer-coarse:[--gantt-row-height:2.75rem] w-full border text-sm text-neutral-900 dark:text-neutral-100 {surface} {line}"
 	>
-		<Gantt.Chart class="[--gantt-label-width:7.5rem] sm:[--gantt-label-width:10rem]">
+		<Gantt.Chart class="[--gantt-label-width:clamp(5.5rem,36cqw,10rem)]">
 			{#snippet labelHeader()}Room{/snippet}
 			{#snippet bar(item)}
 				<Gantt.Bar
 					{item}
-					class="group border-s-2 border-emerald-600 bg-emerald-100 px-2 text-xs leading-7 text-emerald-950 outline-none select-none data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+					class="group border-s-2 border-emerald-600 bg-emerald-100 px-2 text-xs leading-7 text-emerald-950 outline-none select-none data-dragging:opacity-40 data-pressed:bg-emerald-200 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-pressed:bg-emerald-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 				>
 					<div class="sticky start-(--gantt-label-width) truncate">{item.task.title}</div>
 				</Gantt.Bar>
