@@ -10,16 +10,11 @@
 	 *
 	 * 1. `overscroll-behavior: contain`, so a scroll that reaches the end of the body
 	 *    does not chain out to the page behind the drawer.
-	 * 2. The drawer cannot be dragged from it. At all, by any pointer — not "it can
-	 *    but it resists", which still moves the panel a little and springs it back.
-	 *
-	 * On the second: Base UI scopes the equivalent rule to a mouse, on the reasoning
-	 * that a finger has no drag-to-select to compete with. That leaves the same
-	 * square of the panel behaving three different ways depending on the pointer, the
-	 * region and the direction of travel, and nobody can build a mental model of
-	 * that. One rule instead: the body is content, the panel around it — grab bar,
-	 * header, padding — is the handle. Which is also how the sheets people already
-	 * know behave.
+	 * 2. A mouse cannot drag the drawer from it. A mouse drag inside the body selects
+	 *    text, and the two would compete. A finger has no drag-to-select, so it drags
+	 *    the drawer from the body as it does from the rest of the panel. The scroll of
+	 *    the body comes first: while the body can scroll in the direction of the finger,
+	 *    the finger scrolls it, and the drawer moves only from the end of that scroll.
 	 *
 	 * Bring your own `overflow`: whether the body scrolls is a layout decision, and
 	 * forcing it here would fight consumers whose panel sizes to its content.
@@ -37,7 +32,7 @@
 <div
 	class={className}
 	data-drawer-body
-	{...{ [SWIPE_IGNORE_ATTRIBUTE]: '' }}
+	{...{ [SWIPE_IGNORE_ATTRIBUTE]: 'mouse' }}
 	style="overscroll-behavior: contain;"
 	{...restProps}
 >

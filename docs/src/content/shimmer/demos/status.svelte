@@ -8,7 +8,7 @@
 	<Shimmer.Root
 		active={working}
 		duration={1500}
-		class="shimmer-cycle text-sm [--shimmer-base:var(--color-neutral-400)] [--shimmer-shine:var(--color-neutral-900)] dark:[--shimmer-base:var(--color-neutral-500)] dark:[--shimmer-shine:var(--color-white)]"
+		class="shimmer-cycle text-sm [--shimmer-base:var(--color-neutral-500)] [--shimmer-shine:var(--color-neutral-900)] dark:[--shimmer-base:var(--color-neutral-400)] dark:[--shimmer-shine:var(--color-white)]"
 	>
 		<Shimmer.Status labels={['Searching the web', 'Reading 4 pages', 'Writing the answer']} />
 	</Shimmer.Root>
