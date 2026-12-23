@@ -19,7 +19,7 @@
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMenuContext } from '../root/context.js';
-	import { dropWithoutRoom, parentEdgeOffset, rowOffset } from './submenu-position.js';
+	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
@@ -80,6 +80,7 @@
 		positioning = true,
 		children,
 		class: className = '',
+		style: styleExternal,
 		...restProps
 	}: MenuContentProps = $props();
 
@@ -107,7 +108,7 @@
 	const dropStep = dropWithoutRoom(() => ({
 		gap: resolvedOffset,
 		boundary: boundaryElement,
-		parent: ctx.parent?.contentRef ?? null
+		parent: ctx.parent?.contentRef
 	}));
 	// The point the menu is shown at, held through its exit: the state drops the point as soon as
 	// the menu closes (a later keyboard open must land on the trigger), and following it then
@@ -439,7 +440,7 @@
 			offset: (state) => {
 				// Under its row the panel touches it: with a gap, a part of the next row shows.
 				if (dropsWithoutRoom && isUnderRow(state.placement)) {
-					return [0, parentEdgeOffset(state, ctx.parent!.contentRef)];
+					return [0, rowOffset(state, ctx.parent!.contentRef)];
 				}
 				// The trigger is a row of a menu, or of a menu bar. Another trigger has no line of text
 				// to share with the panel.
@@ -447,7 +448,9 @@
 				return [resolvedOffset, isRow ? rowOffset(state) : 0];
 			},
 			firstStep: dropsWithoutRoom ? dropStep : undefined,
-			placement: resolvedPlacementProp,
+			// Svelte writes all of the styles again when the ones of the consumer change: read them here,
+			// thus the action puts the position back.
+			placement: (void styleExternal, resolvedPlacementProp),
 			shouldFlip,
 			boundaryElement,
 			onPositionUpdate: (_, __, finalPlacement) => {
@@ -484,8 +487,10 @@
 		use:scrollLock={presence.isMounted && positioning}
 		use:ctx.keyboardNav.action
 		onpointerenter={() => ctx.parent?.cancelPendingHighlight()}
-		style={positioning ? `position: fixed; z-index: ${zIndex};` : undefined}
 		{...restProps}
+		style={positioning
+			? `position: fixed; z-index: ${zIndex}; ${styleExternal ?? ''}`
+			: styleExternal}
 	>
 		{#if children}
 			{@render children()}

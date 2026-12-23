@@ -174,6 +174,121 @@ describe('Menu: a submenu with no room at the sides', () => {
 		expect(rect(part('child')).width).toBe(110);
 	});
 
+	describe('with inline sizes of the consumer', () => {
+		const style = 'min-width: 150px; min-height: 130px';
+		const size = () => {
+			const { width, height } = rect(part('child'));
+			return [width, height].map(Math.round);
+		};
+		const inline = () => [part('child').style.minWidth, part('child').style.minHeight];
+
+		it('keeps them at the side of the row', async () => {
+			await page.viewport(900, 700);
+			await openSubmenu({ style, class: 'position-narrow', items: 1 });
+			expect(getComputedStyle(part('child')).position).toBe('fixed');
+			expect(part('child').dataset.placement).toBe('right');
+			expect(inline()).toEqual(['150px', '130px']);
+			expect(size()).toEqual([150, 130]);
+		});
+
+		it('uses them as the lower limit under the row', async () => {
+			await page.viewport(390, 700);
+			await openSubmenu({ style: 'min-width: 220px; min-height: 130px', items: 1 });
+			expect(part('child').dataset.placement).toBe('bottom');
+			expect(size()[0]).toBe(220);
+			expect(size()[1]).toBeGreaterThanOrEqual(130);
+			expect(cutRows()).toEqual([]);
+		});
+
+		it('gives them back when the window gets the room, and at each open', async () => {
+			await page.viewport(390, 700);
+			await openSubmenu({ style, class: 'position-narrow', items: 1 });
+			expect(part('child').dataset.placement).toBe('bottom');
+			expect(size()[0]).toBe(180);
+			for (const width of [900, 390, 900]) {
+				await page.viewport(width, 700);
+				const side = width === 900 ? 'right' : 'bottom';
+				await expect.poll(() => part('child').dataset.placement).toBe(side);
+				expect(size()[0]).toBe(width === 900 ? 150 : 180);
+			}
+			expect(inline()).toEqual(['150px', '130px']);
+			press('Escape');
+			await expect.poll(() => !!part('child')).toBe(false);
+			part('row').click();
+			await expect.poll(() => part('child')?.dataset.placement).toBe('right');
+			expect(size()).toEqual([150, 130]);
+			expect(inline()).toEqual(['150px', '130px']);
+		});
+
+		it.each([900, 390])('follows a change of them at %s px', async (width) => {
+			await page.viewport(width, 700);
+			const screen = await openSubmenu({ style, class: 'position-narrow', items: 1 });
+			await screen.rerender({ style: 'min-width: 210px' });
+			await expect.poll(() => size()[0]).toBe(210);
+			const child = rect(part('child'));
+			const row = rect(part('row'));
+			if (width === 900) expect(Math.abs(child.left - row.right - 4)).toBeLessThan(1);
+			else expect(Math.abs(child.top - row.bottom)).toBeLessThan(1);
+			await page.viewport(900, 700);
+			await expect.poll(() => part('child').dataset.placement).toBe('right');
+			expect(inline()).toEqual(['210px', '']);
+		});
+	});
+
+	it('stays over the keyboard of the screen, next to its row', async () => {
+		await page.viewport(390, 700);
+		await openSubmenu({ triggerStyle: 'left: 100px; top: 190px', class: 'position-short' });
+		const before = rect(part('child')).bottom;
+		expect(before).toBeGreaterThan(352);
+		// A keyboard on the screen makes only the visual viewport smaller.
+		const viewport = window.visualViewport!;
+		Object.defineProperty(viewport, 'height', { value: 360, configurable: true });
+		try {
+			viewport.dispatchEvent(new Event('resize'));
+			await expect.poll(() => rect(part('child')).bottom).toBeLessThanOrEqual(352);
+			const child = rect(part('child'));
+			const row = rect(part('row'));
+			expect(Math.min(child.top, row.top)).toBeGreaterThanOrEqual(7);
+			expect(row.bottom).toBeLessThanOrEqual(352);
+			const side = part('child').dataset.placement;
+			const distance = side === 'top' ? row.top - child.bottom : child.top - row.bottom;
+			expect(Math.abs(distance)).toBeLessThan(1);
+			expect(cutRows()).toEqual([]);
+		} finally {
+			Reflect.deleteProperty(viewport, 'height');
+			viewport.dispatchEvent(new Event('resize'));
+		}
+		await expect.poll(() => rect(part('child')).bottom).toBe(before);
+	});
+
+	it('stays open when the pen that opened it with its hover taps the row', async () => {
+		await page.viewport(390, 700);
+		render(SubmenuPositionTest);
+		document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!.click();
+		await expect.poll(() => !!part('row')).toBe(true);
+		const init = { bubbles: true, pointerType: 'pen' };
+		part('row').dispatchEvent(new PointerEvent('pointerenter', init));
+		await expect.poll(() => part('row').getAttribute('aria-expanded')).toBe('true');
+		part('row').dispatchEvent(new PointerEvent('pointerdown', init));
+		part('row').dispatchEvent(new PointerEvent('click', init));
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(part('row').getAttribute('aria-expanded')).toBe('true');
+	});
+
+	it('stays open when the finger that opened it holds the row before it goes up', async () => {
+		await page.viewport(390, 700);
+		render(SubmenuPositionTest);
+		document.querySelector<HTMLElement>('[aria-haspopup="menu"]')!.click();
+		await expect.poll(() => !!part('row')).toBe(true);
+		const init = { bubbles: true, pointerType: 'touch' };
+		part('row').dispatchEvent(new PointerEvent('pointerenter', init));
+		part('row').dispatchEvent(new PointerEvent('pointerdown', init));
+		await expect.poll(() => part('row').getAttribute('aria-expanded')).toBe('true');
+		part('row').dispatchEvent(new PointerEvent('click', init));
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(part('row').getAttribute('aria-expanded')).toBe('true');
+	});
+
 	it('closes with a second tap on its row, and keeps the parent open', async () => {
 		await page.viewport(390, 700);
 		const onOpenChange = vi.fn();

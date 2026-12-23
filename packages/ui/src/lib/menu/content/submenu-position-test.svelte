@@ -15,6 +15,8 @@
 		/** A submenu in the submenu. */
 		nested?: boolean;
 		class?: string;
+		/** The inline styles of the submenu. */
+		style?: string;
 		onOpenChange?: (open: boolean) => void;
 	};
 
@@ -28,6 +30,7 @@
 		dir,
 		nested = false,
 		class: className = '',
+		style,
 		onOpenChange
 	}: Props = $props();
 </script>
@@ -51,6 +54,7 @@
 				data-testid="child"
 				{placement}
 				{offset}
+				{style}
 			>
 				{#if first === 'separator'}<Menu.Separator class="position-line" />{/if}
 				<Menu.Group>

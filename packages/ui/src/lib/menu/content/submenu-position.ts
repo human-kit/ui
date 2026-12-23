@@ -4,33 +4,29 @@ import { RESET_RECTS, type State, type Step } from '../../internal/floating/type
 
 /** The gap to the limits of the page, the same as the default of the `floating` action. */
 const PADDING = 8;
-const ROW_SELECTOR = '[data-navigation-item], [data-menu-group-label]';
+
+type StyleName = 'minWidth' | 'minHeight' | 'boxSizing';
 
 /**
- * The offset that puts the content of a panel, and not its border, on the line of the row that
- * opened it: the first row for a `start` placement, and the last row for an `end` one.
+ * How far a panel moves along its row. At the side of the row it is the border and the padding of
+ * the panel, thus its first row (the last one for an `end` placement) is on the line of that row.
+ * Under or above the row, it goes to the edge of the parent: the panels of all levels are in line.
  */
-export function rowOffset({ floating, placement }: State): number {
-	const alignment = alignmentOf(placement);
-	if (sideAxisOf(placement) === 'y' || !alignment) return 0;
-	const css = getComputedStyle(floating);
-	return alignment === 'start'
-		? -parseFloat(css.borderTopWidth) - parseFloat(css.paddingTop)
-		: parseFloat(css.borderBottomWidth) + parseFloat(css.paddingBottom);
-}
-
-/**
- * The offset that puts a submenu that is under or above its row on the edge of the parent panel.
- * Thus the panels of all levels have the same edges.
- */
-export function parentEdgeOffset(
-	{ reference, placement, rtl }: State,
-	parent: HTMLElement | null
+export function rowOffset(
+	{ floating, reference, placement, rtl }: State,
+	parent?: HTMLElement | null
 ): number {
-	const edge = (alignmentOf(placement) === 'start') === rtl ? 'right' : 'left';
-	return parent
-		? parent.getBoundingClientRect()[edge] - reference.getBoundingClientRect()[edge]
-		: 0;
+	const alignment = alignmentOf(placement);
+	const isStart = alignment === 'start';
+	if (parent) {
+		const edge = isStart === rtl ? 'right' : 'left';
+		return parent.getBoundingClientRect()[edge] - reference.getBoundingClientRect()[edge];
+	}
+	if (!alignment || sideAxisOf(placement) === 'y') return 0;
+	const css = getComputedStyle(floating);
+	const side = isStart ? 'Top' : 'Bottom';
+	const inset = parseFloat(css[`border${side}Width`]) + parseFloat(css[`padding${side}`]);
+	return isStart ? -inset : inset;
 }
 
 /**
@@ -42,46 +38,73 @@ export function parentEdgeOffset(
  * least, and it goes on to the end of a row that it would cut.
  */
 export function dropWithoutRoom(
-	options: () => { gap: number; boundary: Element | null; parent: HTMLElement | null }
+	getOptions: () => {
+		gap: number;
+		boundary: Element | null;
+		parent: HTMLElement | null | undefined;
+	}
 ): Step {
-	/** The size that the content gives to the panel. */
+	/** The size that the content and the styles of the consumer give to the panel. */
 	let width = 0;
 	let height = 0;
+	/** The inline styles that this step wrote: the name, the value before, and the new one. */
+	let own: Array<[name: StyleName, before: string, written: string]> = [];
+	/** The sizes of the last pass. A style that is read back can have fewer digits. */
+	let last = '';
 
 	return (state) => {
 		const { floating, reference, rects, placement } = state;
 		const { style } = floating;
-		const { gap, boundary, parent } = options();
+		const { gap, boundary, parent } = getOptions();
 		const row = reference.getBoundingClientRect();
 		const limits = clippingRect(state, boundary);
+		const isAtSide = sideAxisOf(placement) === 'x';
+		let sizes = '';
+		let next: Array<[StyleName, string]> = [];
 
-		if (sideAxisOf(placement) === 'x') {
-			// The choice needs the size of the content, not the one of an earlier pass.
-			if (style.minWidth) {
-				style.minWidth = style.minHeight = style.boxSizing = '';
-				return RESET_RECTS;
-			}
+		if (isAtSide && !last) {
 			({ width, height } = rects.floating);
 			const room = Math.max(row.left - limits.x, limits.x + limits.width - row.right);
 			if (room - gap - PADDING >= width) return;
 			return (state.initialPlacement = 'bottom-start');
 		}
-
-		const above = sideOf(placement) === 'top';
-		const edge = above ? row.top - height : row.bottom + height;
-		const limit = parent?.getBoundingClientRect();
-		let full = height;
-		for (const item of parent?.querySelectorAll(ROW_SELECTOR) ?? []) {
-			const { top, bottom } = item.getBoundingClientRect();
-			// One pixel of tolerance: a row that only touches the edge is not cut.
-			if (limit && top < edge - 1 && bottom > edge + 1) {
-				full += above ? edge - Math.max(top, limit.top) : Math.min(bottom, limit.bottom) - edge;
+		// At the side, the choice needs the size without the styles of an earlier pass.
+		if (!isAtSide) {
+			const above = sideOf(placement) === 'top';
+			const edge = above ? row.top - height : row.bottom + height;
+			let minHeight = height;
+			for (const item of parent!.querySelectorAll('[data-navigation-item]')) {
+				const { top, bottom } = item.getBoundingClientRect();
+				// One pixel of tolerance: a row that only touches the edge is not cut.
+				if (top < edge - 1 && bottom > edge + 1) {
+					minHeight += above
+						? edge - Math.max(top, limits.y + PADDING)
+						: Math.min(bottom, limits.y + limits.height - PADDING) - edge;
+				}
 			}
+			const minWidth = Math.min(
+				Math.max(width, parent!.getBoundingClientRect().width),
+				limits.width - 2 * PADDING
+			);
+			sizes = `${minWidth} ${minHeight}`;
+			if (last === sizes) return;
+			next = [
+				['minWidth', `${minWidth}px`],
+				// Only for a row that is cut: a panel that is higher than its room must scroll.
+				['minHeight', minHeight > height ? `${minHeight}px` : ''],
+				['boxSizing', 'border-box']
+			];
 		}
-		const minWidth = `${Math.min(Math.max(width, (limit ?? row).width), limits.width - 2 * PADDING)}px`;
-		const minHeight = full > height ? `${full}px` : '';
-		if (style.minWidth === minWidth && style.minHeight === minHeight) return;
-		Object.assign(style, { minWidth, minHeight, boxSizing: 'border-box' });
+		last = sizes;
+		for (const [name, before, written] of own) {
+			// A different value is a new one of the consumer.
+			if (style[name] === written) style[name] = before;
+		}
+		own = next.map(([name, value]) => {
+			const before = style[name];
+			style[name] = value || before;
+			return [name, before, style[name]];
+		});
 		return RESET_RECTS;
 	};
 }

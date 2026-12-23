@@ -32,7 +32,6 @@
 		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeydownExternal,
-		onpointerdown: onPointerDownExternal,
 		onpointerenter: onPointerEnterExternal,
 		onpointerleave: onPointerLeaveExternal,
 		...restProps
@@ -123,17 +122,11 @@
 	}
 
 	/**
-	 * A finger has no hover: a tap on the trigger of an open submenu is its way back. A mouse opens
-	 * the submenu before it clicks, and that click must not close it.
+	 * A tap on the trigger of an open submenu is the way back of a finger. A touch enters the trigger
+	 * again at each tap. A mouse, or a pen that hovers, opened the submenu when it entered: its click
+	 * must not close it.
 	 */
 	let closesOnTap = false;
-
-	function handlePointerDown(
-		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
-	) {
-		closesOnTap = event.pointerType !== 'mouse' && submenuCtx.isOpen;
-		onPointerDownExternal?.(event);
-	}
 
 	function handleKeydown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		// Enter/Space bubble to the parent menu's keyboard navigation, whose onSelect already
@@ -148,6 +141,7 @@
 	function handlePointerEnter(
 		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
 	) {
+		closesOnTap = event.pointerType !== 'mouse' && submenuCtx.isOpen;
 		if (!disabled) {
 			// Landing on the trigger resolves any deferred sibling highlight.
 			parentCtx.cancelPendingHighlight();
@@ -191,7 +185,6 @@
 	data-submenu-trigger="true"
 	onclick={handleClick}
 	onkeydown={handleKeydown}
-	onpointerdown={handlePointerDown}
 	onpointerenter={handlePointerEnter}
 	onpointerleave={handlePointerLeave}
 	{...restProps}
