@@ -10,6 +10,7 @@
 		type ReasoningScroller
 	} from './context.js';
 	import { OpenState } from './open-state.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Reasoning.Root — the reasoning and the activity of an agent, behind its status line.
@@ -33,11 +34,18 @@
 		...restProps
 	}: ReasoningRootProps = $props();
 
+	const keptOpen = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
 	const openState = new OpenState(
 		untrack(() => defaultOpen),
-		() => openProp,
+		() => keptOpen.value,
 		() => controlledOpen,
-		(next) => (openProp = next),
+		(next) => (keptOpen.value = next),
 		() => onOpenChange
 	);
 

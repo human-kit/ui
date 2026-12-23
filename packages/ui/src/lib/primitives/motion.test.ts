@@ -53,6 +53,49 @@ describe('getMotionTime', () => {
 	it('is zero when nothing moves', () => {
 		expect(getMotionTime(mount())).toBe(0);
 	});
+
+	// Each property and each animation has the duration and the delay at its own place in the
+	// lists. A shorter list repeats, and the values that are left over have no use.
+	it.each<[string, Partial<CSSStyleDeclaration>, number]>([
+		[
+			'no property',
+			{ transitionProperty: 'none', transitionDuration: '150ms', transitionDelay: '50ms' },
+			0
+		],
+		['no animation', { animationName: 'none', animationDuration: '150ms' }, 0],
+		[
+			'no property, with an animation',
+			{ transition: 'none 400ms', animation: 'hk-motion-test-fade 120ms' },
+			120
+		],
+		[
+			'a list of animations with a gap',
+			{ animationName: 'none, hk-motion-test-fade', animationDuration: '400ms, 100ms' },
+			100
+		],
+		[
+			'more durations than properties',
+			{ transitionProperty: 'opacity', transitionDuration: '100ms, 400ms' },
+			100
+		],
+		[
+			'more delays than properties',
+			{ transitionProperty: 'opacity', transitionDuration: '100ms', transitionDelay: '0s, 400ms' },
+			100
+		],
+		[
+			'durations and delays that repeat',
+			{
+				transitionProperty: 'opacity, scale, translate',
+				transitionDuration: '200ms, 100ms',
+				transitionDelay: '0s, 50ms, 100ms'
+			},
+			300
+		],
+		['a delay under zero', { transition: 'opacity 100ms -200ms' }, 0]
+	])('reads the lists by place: %s', (_name, style, time) => {
+		expect(getMotionTime(mount(style))).toBeCloseTo(time);
+	});
 });
 
 describe('watchMotionEnd', () => {
