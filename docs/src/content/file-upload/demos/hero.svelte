@@ -32,8 +32,9 @@
 {#snippet fileName(name: string)}
 	<!-- A long name is cut in the middle: the end and the extension stay. -->
 	<span class="inline-flex max-w-full align-bottom whitespace-pre" dir="auto" title={name}>
-		<span class="overflow-hidden text-ellipsis">{name.slice(0, -8)}</span>
-		<span class="shrink-0">{name.slice(-8)}</span>
+		<span class="overflow-hidden text-ellipsis">{name.slice(0, -8)}</span><span class="shrink-0"
+			>{name.slice(-8)}</span
+		>
 	</span>
 {/snippet}
 
