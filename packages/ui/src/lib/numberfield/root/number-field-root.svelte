@@ -10,6 +10,7 @@
 		localize
 	} from '../../internal/localized-strings.js';
 	import { untrack } from 'svelte';
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { ElementPart } from '../../primitives/element-part.js';
 	import type { NumberFieldInputState } from './context.js';
 
@@ -236,7 +237,8 @@
 
 	const rootId = untrack(() => id) ?? generatedId;
 	const field = takeField();
-	const inputId = field?.id ?? `${rootId}-input`;
+	const generatedInputId = field?.id ?? `${rootId}-input`;
+	const inputIds = new IdRegistry();
 	const initialValueProp = untrack(() => value);
 	const initialDefaultValue = untrack(() => defaultValue) ?? null;
 	const initialFormatOptions = untrack(() => formatOptions);
@@ -486,9 +488,10 @@
 			return rootId;
 		},
 		get inputId() {
-			return inputId;
+			return inputIds.last ?? generatedInputId;
 		},
 		field,
+		registerInput: (id) => (id === undefined ? () => {} : inputIds.register(id)),
 		get value() {
 			return valueInternal;
 		},

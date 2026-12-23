@@ -18,9 +18,12 @@ export type NumberFieldInputState = 'synced' | 'empty' | 'partial' | 'invalid' |
 
 export type NumberFieldContext = {
 	id: string;
+	/** The id of the input: the one that `NumberField.Input` registered, else the generated one. */
 	inputId: string;
 	/** The `Field.Root` around the control. */
 	field: FieldControl | undefined;
+	/** Registers the own id of the input. The returned function removes it. */
+	registerInput: (id: string | undefined) => () => void;
 	value: number | null;
 	inputValue: string;
 	inputState: NumberFieldInputState;

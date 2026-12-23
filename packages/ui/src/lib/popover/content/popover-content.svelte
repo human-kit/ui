@@ -327,8 +327,11 @@
 		const isInsidePopover = popoverRef?.contains(target) || target === popoverRef;
 		const isInsideTrigger = triggerRef?.contains(target) || target === triggerRef;
 
-		// Only close on external scroll
-		if (!isInsidePopover && !isInsideTrigger) {
+		// Only a scroll that moves the trigger closes the popover: the page, or a scroller that
+		// holds the trigger. A scroller elsewhere (a log that fills, a sidebar) does not move it.
+		const movesTrigger =
+			!triggerRef || target === document || (target instanceof Node && target.contains(triggerRef));
+		if (!isInsidePopover && !isInsideTrigger && movesTrigger) {
 			close('scroll', event);
 		}
 	}

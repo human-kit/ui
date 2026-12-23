@@ -63,6 +63,7 @@
 
 <script lang="ts">
 	import { browser } from '../../internal/environment.js';
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import {
 		shouldShowFocusVisible,
@@ -113,6 +114,9 @@
 	}: NumberFieldInputProps = $props();
 
 	const numberField = useNumberFieldContext();
+	// The steppers point to the input with `aria-controls`: they need its own id.
+	registerAtSetup(numberField.registerInput, () => id ?? undefined);
+
 	// svelte-ignore state_referenced_locally
 	const attributes = numberField.field?.named(restProps) ?? restProps;
 

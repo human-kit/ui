@@ -230,7 +230,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Locks the column: its cards do not move, it takes no card, and the column does not move."
+					"description": "Locks the column: its cards do not move, it takes no card, and the user cannot drag the column.\nOther columns can still move past it."
 				},
 				{
 					"name": "children",

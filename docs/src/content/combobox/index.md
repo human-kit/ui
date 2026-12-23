@@ -98,7 +98,7 @@ Set `selectionMode="multiple"`, and show the selected values with `ComboBox.Tags
 
 ## Open modes
 
-The `trigger` prop controls when the popover opens. With `"focus"`, the popover opens when the input gets the focus. With `"input"`, the popover opens when the user starts to type. With `"press"`, the popover opens only when the user pushes `ComboBox.Trigger`. Change the mode below, then open the field again to see the difference.
+The `trigger` prop controls when the popover opens. With `"focus"`, the popover opens when the input gets the focus. With `"input"`, the popover opens when the user starts to type. With `"press"` (the default), the popover opens when the user pushes the input or `ComboBox.Trigger`. In all modes, the popover also opens when the user types, and `ComboBox.Trigger` always opens it. Change the mode below, then open the field again to see the difference.
 
 <Demo source={modesSource}><Modes /></Demo>
 
