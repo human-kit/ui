@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
@@ -32,6 +33,34 @@ describe('TagsInput.Tag', () => {
 		await expect.poll(() => first.isConnected).toBe(false);
 		expect(tagsOf(container)).toEqual(['b', 'a']);
 		expect(last.isConnected).toBe(true);
+	});
+
+	it('comes in and goes out with a transition', async () => {
+		const styles = document.createElement('style');
+		styles.textContent = `
+			[data-tags-input-tag] { transition: opacity 100ms linear; }
+			[data-tags-input-tag]:is([data-starting-style], [data-ending-style]) { opacity: 0; }`;
+		document.head.append(styles);
+		try {
+			const { container, field, getByTestId } = renderTagsInput({ initial: ['a'] });
+			const opacity = (tag: Element) => Number(getComputedStyle(tag).opacity);
+			expect(opacity(getByTestId('tag-a').element())).toBe(1);
+			await userEvent.type(field, 'b');
+			field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+			flushSync();
+			const tag = getByTestId('tag-b').element();
+			expect(tag.hasAttribute('data-starting-style')).toBe(true);
+			// This read is the first style of the tag, and it must be the one of the start.
+			expect(opacity(tag)).toBe(0);
+			await expect.poll(() => opacity(tag)).toBe(1);
+			expect(tag.hasAttribute('data-starting-style')).toBe(false);
+			await expect.poll(() => tag.hasAttribute('data-entering')).toBe(false);
+			await userEvent.keyboard('{Backspace}');
+			expect(tagsOf(container)).toEqual(['a']);
+			await expect.poll(() => tag.isConnected).toBe(false);
+		} finally {
+			styles.remove();
+		}
 	});
 
 	it('marks the tag that is already in the list until the text changes', async () => {

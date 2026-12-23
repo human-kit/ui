@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { TAG_CONTEXT_KEY, type TagContext } from '../../combobox/tag/combobox-tag.svelte';
 	import { TAGS_INPUT_EDIT, localize } from '../../internal/localized-strings.js';
-	import { trackMotionEnd } from '../../primitives/motion.js';
+	import { trackPhase } from '../../primitives/presence.svelte.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { useTagsInputContext } from '../root/context.svelte.js';
 
@@ -45,16 +45,28 @@
 	const editing = $derived(ctx.editing === id);
 	const exiting = $derived(ctx.isExiting(id));
 	let entering = $state(ctx.isMounted);
+	let starting = $state(ctx.isMounted);
 	let editRef = $state<HTMLInputElement | null>(null);
 
 	$effect(() => ctx.registerTag(id));
 
 	$effect(() => {
 		if (!element || !(exiting || untrack(() => entering))) return;
-		return trackMotionEnd(element, () => {
-			if (exiting) ctx.endExit(id);
-			else entering = false;
-		}).cancel;
+		if (exiting) {
+			entering = starting = false;
+			return trackPhase(
+				element,
+				'exit',
+				() => {},
+				() => ctx.endExit(id)
+			);
+		}
+		return trackPhase(
+			element,
+			'enter',
+			() => (starting = false),
+			() => (entering = false)
+		);
 	});
 
 	$effect(() => {
@@ -116,6 +128,8 @@
 	data-duplicate={ctx.duplicate === id || undefined}
 	data-entering={(entering && !exiting) || undefined}
 	data-exiting={exiting || undefined}
+	data-starting-style={(starting && !exiting) || undefined}
+	data-ending-style={exiting || undefined}
 	inert={exiting}
 	onmousedown={composeEventHandlers(handleMouseDown, onmousedown ?? undefined)}
 	onclick={composeEventHandlers(handleClick, onclick ?? undefined)}

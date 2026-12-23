@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { TagsInput } from '@human-kit/ui';
+	import { Button, TagsInput } from '@human-kit/ui';
 	import X from '@lucide/svelte/icons/x';
 
 	let tags = $state(['design', 'svelte']);
@@ -13,7 +13,7 @@
 	}
 
 	const action =
-		'relative ms-auto shrink-0 text-xs font-medium text-neutral-900 underline-offset-4 outline-none after:absolute after:-inset-x-2 after:-inset-y-[5px] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 data-[disabled=true]:hidden pointer-coarse:after:-inset-y-[13px] dark:text-white dark:focus-visible:outline-white';
+		'relative ms-auto shrink-0 text-xs font-medium text-neutral-900 underline-offset-4 outline-none transition-opacity duration-100 data-pressed:opacity-60 data-pressed:duration-0 after:absolute after:-inset-x-2 after:-inset-y-[5px] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 data-[disabled=true]:hidden pointer-coarse:after:-inset-y-[13px] dark:text-white dark:focus-visible:outline-white';
 </script>
 
 <TagsInput.Root
@@ -26,7 +26,7 @@
 			Labels
 		</TagsInput.Label>
 		<TagsInput.Control
-			class="flex min-h-8 cursor-text flex-wrap items-center gap-1 pointer-coarse:min-h-10 pointer-coarse:gap-2 border border-neutral-300 bg-white py-[3px] px-1 transition-colors data-[focus-within=true]:border-neutral-900 data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:data-[focus-within=true]:border-white dark:data-[invalid=true]:border-red-400"
+			class="flex min-h-8 cursor-text flex-wrap items-center gap-1 pointer-coarse:min-h-10 pointer-coarse:gap-2 border border-neutral-300 bg-white py-[3px] px-1 transition-colors duration-100 data-[focus-within=true]:border-neutral-900 data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:data-[focus-within=true]:border-white dark:data-[invalid=true]:border-red-400"
 		>
 			<TagsInput.Tags class="contents">
 				{#snippet children({ item })}
@@ -35,7 +35,7 @@
 					>
 						<span class="truncate">{item.label}</span>
 						<TagsInput.TagRemove
-							class="relative shrink-0 opacity-60 transition-opacity after:absolute after:-inset-[5px] hover:opacity-100 data-[pressed=true]:opacity-40 pointer-coarse:grid pointer-coarse:size-8 pointer-coarse:place-items-center pointer-coarse:after:-inset-1"
+							class="relative shrink-0 opacity-60 transition-opacity duration-100 after:absolute after:-inset-[5px] hover:opacity-100 data-pressed:opacity-40 data-pressed:duration-0 pointer-coarse:grid pointer-coarse:size-8 pointer-coarse:place-items-center pointer-coarse:after:-inset-1"
 						>
 							<X class="size-3.5" />
 						</TagsInput.TagRemove>
@@ -46,13 +46,13 @@
 				bind:element={field}
 				aria-describedby="labels-help"
 				placeholder={tags.length === 0 ? 'Add a label…' : undefined}
-				class="min-w-12 flex-1 border-0 bg-transparent px-1 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-white dark:placeholder:text-neutral-500"
+				class="min-w-12 flex-1 border-0 bg-transparent px-1 text-base sm:text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400"
 			/>
 		</TagsInput.Control>
 		<div class="mt-1.5 flex items-start gap-4 text-xs text-neutral-500 dark:text-neutral-400">
 			<p
 				id="labels-help"
-				class="mt-0 data-[error=true]:text-red-600 dark:data-[error=true]:text-red-400"
+				class="data-[error=true]:text-red-600 dark:data-[error=true]:text-red-400"
 				data-error={rejection !== null}
 			>
 				{rejection?.message ??
@@ -61,7 +61,7 @@
 						: 'Press Enter or a comma to add a label.')}
 			</p>
 			{#if cleared}
-				<button type="button" class={action} onclick={undo}>Undo</button>
+				<Button.Root class={action} onclick={undo}>Undo</Button.Root>
 			{:else}
 				<TagsInput.Clear class={action} aria-label="Clear the labels">Clear</TagsInput.Clear>
 			{/if}

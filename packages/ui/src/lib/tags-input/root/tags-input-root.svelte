@@ -7,6 +7,7 @@
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
 	import {
 		TagsInputContext,
@@ -78,7 +79,7 @@
 		children,
 		class: className,
 		id,
-		value = $bindable<string[] | undefined>(undefined),
+		value: valueProp = $bindable<string[] | undefined>(undefined),
 		defaultValue = [],
 		onChange,
 		onReject,
@@ -101,11 +102,18 @@
 		...restProps
 	}: TagsInputRootProps = $props();
 
-	const rootId = untrack(() => id) ?? generatedId;
-	const initialValue = untrack(() => value ?? defaultValue);
-	if (untrack(() => value) === undefined) value = initialValue;
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
 
-	const tags = $derived(value ?? []);
+	const rootId = untrack(() => id) ?? generatedId;
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (untrack(() => keptValue.value) === undefined) keptValue.value = initialValue;
+
+	const tags = $derived(keptValue.value ?? []);
 	const isInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalid)));
 
 	const ctx = new TagsInputContext({
@@ -151,7 +159,7 @@
 		},
 		initialTags: initialValue,
 		setTags(next, details) {
-			value = next;
+			keptValue.value = next;
 			onChange?.(next, details);
 		},
 		onReject: (rejection) => onReject?.(rejection)

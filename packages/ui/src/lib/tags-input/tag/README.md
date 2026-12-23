@@ -23,6 +23,7 @@ Data attributes:
 - `data-editing`: the tag shows its edit field.
 - `data-duplicate`: the field did not accept a second tag with the same text. It goes away when the text changes.
 - `data-entering`, `data-exiting`: the tag comes in or goes out. It stays on the page until its CSS motion ends.
+- `data-starting-style`, `data-ending-style`: the start of the enter, and the exit. A CSS transition uses the styles that you give them.
 - `data-disabled`, `data-readonly`: the state from the props of the root.
 
 The edit field has `data-tags-input-edit`.

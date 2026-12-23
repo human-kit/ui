@@ -367,6 +367,14 @@
 					"description": "Present while the tag goes out. The tag stays on the page until its motion ends."
 				},
 				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-focus-visible",
 					"description": "Present when the arrow keys are on the tag and the user works with the keyboard."
 				},
@@ -418,6 +426,10 @@
 				{
 					"name": "data-tags-input-tag-remove",
 					"description": "Identifies the button that removes a tag."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -508,6 +520,10 @@
 				{
 					"name": "data-tags-input-clear",
 					"description": "Identifies the clear button."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		}

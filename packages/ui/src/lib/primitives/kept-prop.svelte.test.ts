@@ -63,6 +63,12 @@ const CASES: Record<StateName, Case> = {
 		}
 	},
 	Tabs: { prop: 'value', given: 'one', change: () => press('two', 'tab') },
+	TagsInput: {
+		prop: 'value',
+		given: ['one'],
+		other: ['one', 'two'],
+		change: () => userEvent.type(page.getByRole('textbox'), 'three{Enter}')
+	},
 	Toggle: { prop: 'selected', given: false, change: () => press('one') },
 	ToggleGroup: { prop: 'value', given: ['one'], change: () => press('two') },
 	Tree: {
