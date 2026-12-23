@@ -107,7 +107,7 @@
 	// tab gets its activations prevented by `interaction`.
 	function handleEvent(event: Event) {
 		const button = event.currentTarget as HTMLButtonElement;
-		interaction.update(event, (view & DISABLED) !== 0, handleEvent);
+		interaction.update(event, (view & DISABLED) !== 0);
 		const allowed = !event.defaultPrevented;
 		switch (event.type) {
 			case 'click':
