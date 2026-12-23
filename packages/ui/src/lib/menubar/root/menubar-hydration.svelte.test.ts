@@ -1,9 +1,12 @@
 import { flushSync, hydrate, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
+import { restCursor } from '../../test-utils/menubar.js';
 import MenubarTest from './menubar-test.svelte';
 
 const FIXTURE = 'src/lib/menubar/root/menubar-test.svelte';
+
+restCursor();
 
 let target: HTMLElement | null = null;
 let app: ReturnType<typeof hydrate> | null = null;
