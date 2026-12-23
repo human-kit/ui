@@ -56,6 +56,15 @@ description: A text field that makes tags from free text, with delimiters, paste
 
 The component does not use the keys of an input method editor (IME), such as the one for Japanese.
 
+## Undo
+
+`onChange` gets the new list and the details of the change: the `reason`, the tags in `added` and `removed`, and all of the `previous` tags. To undo a change, write `previous` back. The first demo does this for `TagsInput.Clear`.
+
+```svelte
+<TagsInput.Root bind:value onChange={(_, { previous }) => (last = previous)}>…</TagsInput.Root>
+<button onclick={() => (value = last)}>Undo</button>
+```
+
 ## Checks
 
 A tag that is already in the list is not accepted, unless you set `allowDuplicates`. `max` is the largest number of tags. `validate` is a regular expression, or a function that returns `true`, `false` or a message.

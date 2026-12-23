@@ -19,7 +19,19 @@ const KEY = Symbol('tags-input');
 
 export type TagsInputRejectReason = 'duplicate' | 'max' | 'invalid';
 
-/** A tag that the field did not accept, and why. */
+export type TagsInputChangeReason = 'add' | 'edit' | 'remove' | 'clear' | 'reset';
+
+export type TagsInputChangeDetails = {
+	/** What caused the change. */
+	reason: TagsInputChangeReason;
+	/** The new tags. An edit has the new text here, and the old one in `removed`. */
+	added: string[];
+	/** The tags that went away. */
+	removed: string[];
+	/** All of the tags from before the change. To undo the change, write them back. */
+	previous: string[];
+};
+
 /** The props for the text field of a different component, such as a `ComboBox.Input`. */
 export type TagsInputFieldProps = Omit<
 	HTMLInputAttributes,
@@ -31,6 +43,7 @@ export type TagsInputFieldProps = Omit<
 	'aria-describedby'?: string;
 };
 
+/** A tag that the field did not accept, and why. */
 export type TagsInputRejection = {
 	/** The text that the field did not accept. */
 	tag: string;
@@ -81,9 +94,9 @@ export type TagsInputOptions = {
 	readonly delimiters: string[];
 	readonly validate: TagsInputValidate | undefined;
 	readonly normalize: ((tag: string) => string) | undefined;
-	setTags: (tags: string[]) => void;
-	/** Puts back the tags of the start. */
-	resetTags: () => void;
+	/** The tags at the start, for a reset of the form. */
+	readonly initialTags: string[];
+	setTags: (tags: string[], details: TagsInputChangeDetails) => void;
 	onReject: (rejection: TagsInputRejection) => void;
 };
 
@@ -213,9 +226,23 @@ export class TagsInputContext {
 		return items;
 	}
 
-	#write(items: TagsInputItem[]) {
+	#write(items: TagsInputItem[], reason: TagsInputChangeReason) {
+		const before = this.items;
+		const without = (list: TagsInputItem[], other: TagsInputItem[]) => {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to one call.
+			const known = new Map(other.map(({ id, value }) => [id, value]));
+			return list.filter(({ id, value }) => known.get(id) !== value).map(({ value }) => value);
+		};
 		this.#next = items;
-		this.options.setTags(items.map((item) => item.value));
+		this.options.setTags(
+			items.map((item) => item.value),
+			{
+				reason,
+				added: without(items, before),
+				removed: without(before, items),
+				previous: before.map((item) => item.value)
+			}
+		);
 	}
 
 	isExiting(id: string): boolean {
@@ -316,7 +343,7 @@ export class TagsInputContext {
 
 		const messages: string[] = [];
 		if (added.length > 0 && !(removed > 0 && rejections.length > 0)) {
-			this.#write(items);
+			this.#write(items, removed > 0 ? 'edit' : 'add');
 			messages.push(
 				added.length > 1
 					? localize(locale, TAGS_INPUT_ADDED_MANY, { count: added.length })
@@ -371,7 +398,10 @@ export class TagsInputContext {
 		const { tags, locale } = this.options;
 		const hadFocus = this.root?.contains(this.root.ownerDocument.activeElement);
 
-		this.#write(this.items.filter((item) => item.id !== id));
+		this.#write(
+			this.items.filter((item) => item.id !== id),
+			'remove'
+		);
 		this.#active = stay && tags.length > 1 ? Math.min(index, tags.length - 2) : null;
 		this.rejection = null;
 		this.#announce(localize(locale, TAGS_INPUT_REMOVED, { tag: tags[index] }));
@@ -387,7 +417,7 @@ export class TagsInputContext {
 	clear = () => {
 		if (!this.canEdit || this.isEmpty) return;
 		if (this.options.tags.length > 0) {
-			this.#write([]);
+			this.#write([], 'clear');
 			this.#announce(localize(this.options.locale, TAGS_INPUT_CLEARED));
 		}
 		this.rejection = null;
@@ -397,7 +427,7 @@ export class TagsInputContext {
 
 	/** For a reset of the form. The browser empties the field, but it sends no `input` event. */
 	reset = () => {
-		this.options.resetTags();
+		this.#write(this.#reconcile(this.options.initialTags), 'reset');
 		this.rejection = null;
 		this.editing = null;
 		this.#active = null;

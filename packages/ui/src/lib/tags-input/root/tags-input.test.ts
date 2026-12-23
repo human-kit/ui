@@ -20,7 +20,9 @@ describe('TagsInput: add', () => {
 		await userEvent.keyboard('  svelte {Enter}');
 		expect(tagsOf(container)).toEqual(['svelte']);
 		expect(field.value).toBe('');
-		expect(onChange.mock.calls).toEqual([[['svelte']]]);
+		expect(onChange.mock.calls).toEqual([
+			[['svelte'], { reason: 'add', added: ['svelte'], removed: [], previous: [] }]
+		]);
 		expect(onsubmit).not.toHaveBeenCalled();
 		await expect.poll(announcement).toBe('svelte added');
 	});
@@ -462,5 +464,37 @@ describe('TagsInput: state', () => {
 		expect(() => render(Orphan, { props: { part } })).toThrow(
 			`TagsInput.${part} must be used inside a ${parent}`
 		);
+	});
+});
+
+describe('TagsInput: the details of a change', () => {
+	it('gives the tags that came and went, and an undo is one write', async () => {
+		const onChange = vi.fn();
+		const { container, field, fixture } = renderTagsInput({
+			initial: ['a', 'b', 'a'],
+			root: { onChange, editable: true, allowDuplicates: true }
+		});
+		const last = () => onChange.mock.lastCall;
+		const change = (reason: string, added: string[], removed: string[], previous: string[]) => ({
+			reason,
+			added,
+			removed,
+			previous
+		});
+		await userEvent.click(field);
+
+		await userEvent.keyboard('{Backspace}');
+		expect(last()).toEqual([['a', 'b'], change('remove', [], ['a'], ['a', 'b', 'a'])]);
+
+		await userEvent.keyboard('{ArrowLeft}{Enter}');
+		await userEvent.keyboard('{Backspace}c{Enter}');
+		expect(last()).toEqual([['a', 'c'], change('edit', ['c'], ['b'], ['a', 'b'])]);
+
+		container.querySelector<HTMLElement>('[data-tags-input-clear]')!.click();
+		expect(last()).toEqual([[], change('clear', [], ['a', 'c'], ['a', 'c'])]);
+
+		const { previous } = last()![1];
+		fixture.setValue(previous);
+		await expect.poll(() => tagsOf(container)).toEqual(['a', 'c']);
 	});
 });

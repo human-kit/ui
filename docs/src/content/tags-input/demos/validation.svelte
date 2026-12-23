@@ -34,7 +34,7 @@
 					>
 						<span class="truncate">{item.label}</span>
 						<TagsInput.TagRemove
-							class="relative shrink-0 opacity-60 hover:opacity-100 pointer-coarse:grid pointer-coarse:size-8 pointer-coarse:place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-1"
+							class="relative shrink-0 opacity-60 transition-opacity after:absolute after:-inset-[5px] hover:opacity-100 data-[pressed=true]:opacity-40 pointer-coarse:grid pointer-coarse:size-8 pointer-coarse:place-items-center pointer-coarse:after:-inset-1"
 						>
 							<X class="size-3.5" />
 						</TagsInput.TagRemove>

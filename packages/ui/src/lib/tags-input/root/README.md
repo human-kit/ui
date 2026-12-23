@@ -11,7 +11,7 @@ Description: The tags, the checks and the keys of the field.
 | ----------------- | ---------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
 | `value`           | `string[]`                                                       | `undefined` | The tags. You can bind it with `bind:value`.                                                  |
 | `defaultValue`    | `string[]`                                                       | `[]`        | The tags at the start, for when you give no `value`. A form reset goes back to them.          |
-| `onChange`        | `(value: string[]) => void`                                      | `undefined` | The component calls it when the list of the tags changes.                                     |
+| `onChange`        | `(value: string[], details: TagsInputChangeDetails) => void`     | `undefined` | The component calls it when the list of the tags changes.                                     |
 | `onReject`        | `(rejection: TagsInputRejection) => void`                        | `undefined` | The component calls it for each tag that it does not accept, with the reason and a message.   |
 | `delimiters`      | `string[]`                                                       | `[',']`     | The texts that end a tag. `Enter` always ends a tag, and a line break does in a paste.        |
 | `addOnBlur`       | `boolean`                                                        | `false`     | Makes a tag from the typed text when the focus leaves the field.                              |
@@ -30,6 +30,8 @@ Description: The tags, the checks and the keys of the field.
 | `class`           | `string`                                                         | `undefined` | The CSS class names of the element.                                                           |
 | `element`         | `HTMLDivElement \| null`                                         | `null`      | The element. Use `bind:element` to read it.                                                   |
 | `...restProps`    | `HTMLAttributes<HTMLDivElement>`                                 | `-`         | Other attributes go to the `<div>`.                                                           |
+
+The `TagsInputChangeDetails` of `onChange` have the `reason` (`add`, `edit`, `remove`, `clear` or `reset`), the tags in `added` and `removed`, and all of the `previous` tags. To undo, write `previous` back.
 
 A `TagsInputRejection` has the `tag`, the `reason` (`duplicate`, `max` or `invalid`) and a `message` for the user.
 

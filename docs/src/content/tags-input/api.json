@@ -42,10 +42,10 @@
 				},
 				{
 					"name": "onChange",
-					"type": "(value: string[]) => void",
+					"type": "(value: string[], details: TagsInputChangeDetails) => void",
 					"required": false,
 					"default": null,
-					"description": "The component calls it when the list of the tags changes."
+					"description": "The component calls it when the list of the tags changes. The details have the `reason`, the tags in `added` and `removed`, and all of the `previous` tags. To undo, write `previous` back."
 				},
 				{
 					"name": "onReject",

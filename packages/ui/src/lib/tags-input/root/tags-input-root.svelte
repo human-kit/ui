@@ -11,6 +11,7 @@
 	import {
 		TagsInputContext,
 		setTagsInputContext,
+		type TagsInputChangeDetails,
 		type TagsInputHelpers,
 		type TagsInputRejection,
 		type TagsInputValidate
@@ -27,8 +28,11 @@
 		value?: string[];
 		/** The tags at the start, for when you give no `value`. A form reset goes back to them. */
 		defaultValue?: string[];
-		/** The component calls it when the list of the tags changes. */
-		onChange?: (value: string[]) => void;
+		/**
+		 * The component calls it when the list of the tags changes. The details have the `reason`, the
+		 * tags in `added` and `removed`, and all of the `previous` tags. To undo, write `previous` back.
+		 */
+		onChange?: (value: string[], details: TagsInputChangeDetails) => void;
 		/** The component calls it for each tag that it does not accept, with the reason and a message. */
 		onReject?: (rejection: TagsInputRejection) => void;
 		/** The texts that end a tag. `Enter` always ends a tag, and a line break does in a paste. */
@@ -104,11 +108,6 @@
 	const tags = $derived(value ?? []);
 	const isInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalid)));
 
-	const setTags = (next: string[]) => {
-		value = next;
-		onChange?.(next);
-	};
-
 	const ctx = new TagsInputContext({
 		inputId: `${rootId}-input`,
 		get locale() {
@@ -150,8 +149,11 @@
 		get normalize() {
 			return normalize;
 		},
-		setTags,
-		resetTags: () => setTags(initialValue),
+		initialTags: initialValue,
+		setTags(next, details) {
+			value = next;
+			onChange?.(next, details);
+		},
 		onReject: (rejection) => onReject?.(rejection)
 	});
 	setTagsInputContext(ctx);
