@@ -301,6 +301,21 @@ The composer is headless. Give the empty paragraph its placeholder with CSS:
 }
 ```
 
+### Long messages
+
+A composer with no limit grows with its text. Give `Composer.Content` a maximum height and its own scroll. The text then scrolls inside, and the caret stays visible:
+
+```css
+[data-composer-content] {
+	max-height: min(16rem, 40dvh);
+	overflow-y: auto;
+}
+```
+
+The part with `dvh` makes the limit smaller on a low screen. On iOS, and on Android by default, `dvh` does not change when the on-screen keyboard opens. On Android, `interactive-widget=resizes-content` in the viewport `meta` tag makes it change.
+
+The composer also keeps its own end visible, such as a line of tools below the text. When the user types, pastes or opens the on-screen keyboard, the page scrolls down by the smallest distance that shows it. It does not move when all is visible, or when the user scrolls away. When the caret and the end do not both fit, the caret stays. Put your tools inside `Composer.Root`: the composer does not know the elements outside it.
+
 ## Accessibility
 
 - `Composer.Content` has `role="textbox"` and `aria-multiline="true"`. Give it a name with `aria-label` or `aria-labelledby`.
