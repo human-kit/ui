@@ -7,8 +7,7 @@
 	 * Toolbar.Separator — a line between two sets of controls. It is a `Separator` that crosses the
 	 * toolbar: vertical in a horizontal toolbar, and horizontal in a vertical one.
 	 */
-	let { element = $bindable(), ...props }: ToolbarSeparatorProps =
-		$props();
+	let { element = $bindable(), ...props }: ToolbarSeparatorProps = $props();
 
 	const toolbar = useToolbarContext('Toolbar.Separator');
 </script>
