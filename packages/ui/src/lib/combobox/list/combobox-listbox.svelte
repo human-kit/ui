@@ -49,6 +49,7 @@
 		items,
 		virtualizer,
 		header,
+		emptyPlaceholder,
 		...props
 	}: ComboBoxListBoxProps = $props();
 
@@ -221,8 +222,12 @@
 	}
 </script>
 
+<!-- `ComboBox.Empty` is the empty state of a list that has one, thus the default text goes. -->
+{#snippet blankPlaceholder()}{/snippet}
+
 <ListBox
 	{...props}
+	emptyPlaceholder={emptyPlaceholder ?? (ctx.hasEmptyPart ? blankPlaceholder : undefined)}
 	bind:context={listboxCtx}
 	bind:element={listboxElement}
 	id={`combobox-listbox-${ctx.instanceId}`}
