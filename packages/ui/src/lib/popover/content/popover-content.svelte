@@ -23,7 +23,7 @@
 	import { browser } from '../../internal/environment.js';
 	import { setSelectionHost } from '../../primitives/selection-host.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
-	import { floating, floatingStyle, type ExtendedPlacement } from '../../primitives/floating.js';
+	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
 	import type { FocusTrapOptions } from '../../primitives/focus-trap.js';
 	import { allowScrollWithin } from '../../primitives/scroll-lock.js';
 	import { clickOutside, TOP_LAYER_SELECTOR } from '../../primitives/click-outside.js';
@@ -39,7 +39,7 @@
 		type PopoverCloseReason
 	} from '../root/context.js';
 	import { pushPopoverLayer, removePopoverLayer, isTopmostPopover } from '../root/popover-stack.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import {
 		addTriggerBlurCleanup,
 		applyTriggerCloseFocusState,
@@ -191,7 +191,7 @@
 	// Resolved when the popover opens so it stacks above whatever dialog (if any) it
 	// was opened inside — a fixed z-index renders behind nested dialogs.
 	let zIndex = $state(getFloatingLayerZIndex());
-	const panelStyle = $derived(positioning ? floatingStyle(zIndex, style) : (style ?? undefined));
+	const panelStyle = $derived(positioning ? layerStyle(zIndex, style) : (style ?? undefined));
 
 	function removeLayer() {
 		if (layerId === null) return;

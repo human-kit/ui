@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { floating, floatingStyle, type ExtendedPlacement } from '../../primitives/floating.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { useToastProviderContext } from '../provider/context.js';
 	import type { ToastPositionerProps } from '../types.js';
 
@@ -27,7 +27,7 @@
 	let resolvedPlacement = $state<string | undefined>(undefined);
 	// Resolved when the toast appears, thus it draws above the topmost dialog of that moment.
 	const zIndex = getFloatingLayerZIndex();
-	const anchoredStyle = $derived(floatingStyle(zIndex, style));
+	const anchoredStyle = $derived(layerStyle(zIndex, style));
 
 	const anchor = $derived(toast.anchor && toast.anchor.isConnected ? toast.anchor : null);
 	const placement = $derived<ExtendedPlacement>(toast.placement ?? 'top');

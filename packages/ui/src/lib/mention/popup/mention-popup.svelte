@@ -3,12 +3,11 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import {
 		floating,
-		floatingStyle,
 		type ExtendedPlacement,
 		type VirtualElement
 	} from '../../primitives/floating.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMentionContext } from '../root/context.js';
 
@@ -54,7 +53,7 @@
 	let popupRef = $state<HTMLDivElement | null>(null);
 	let side = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
 	let zIndex = $state(getFloatingLayerZIndex());
-	const popupStyle = $derived(floatingStyle(zIndex, style));
+	const popupStyle = $derived(layerStyle(zIndex, style));
 
 	$effect(() => {
 		element = popupRef;

@@ -120,7 +120,7 @@ export type FloatingOptions = {
 	 */
 	arrow?: HTMLElement | null;
 	/**
-	 * The inline style of the element, from `floatingStyle`. A new value replaces all the inline
+	 * The inline style of the element, from `layerStyle`. A new value replaces all the inline
 	 * styles, and the action then writes its own ones again before the paint.
 	 */
 	style?: string;
@@ -148,14 +148,6 @@ function withContentHeight(step: Step, limit: () => number): Step {
 		rects.floating.height -= extra;
 		return result;
 	};
-}
-
-/**
- * The inline style of a fixed panel. The style of the application can change the level of the
- * panel and all the rest, but not the position.
- */
-export function floatingStyle(zIndex: number, style?: string | null): string {
-	return `z-index: ${zIndex}; ${style ? `${style};` : ''} position: fixed;`;
 }
 
 /** Viewport gutter applied when no `collisionPadding` is given. */
@@ -293,14 +285,19 @@ export function floating(
 		const { style } = floatingElement;
 		ownsOverflow = false;
 		ownLimits = [style.maxWidth, style.maxHeight];
-		// Not only in `floatingStyle`: this one also wins against `!important`.
+		// Not only in `layerStyle`: this one also wins against `!important`.
 		style.position = 'fixed';
 		style.right = style.bottom = 'auto';
 	}
 
-	/** The available space, or the limit of the application when that is smaller. */
-	function limitTo(own: string, available: number) {
-		return own && own !== 'none' ? `min(${own}, ${available}px)` : `${available}px`;
+	/**
+	 * Writes the limit of the application and the one of the space together. `min()` takes no
+	 * keyword, such as `max-content`: the browser then keeps the first write, the space.
+	 */
+	function limitSize(name: 'maxWidth' | 'maxHeight', own: string, available: number) {
+		const { style } = floatingElement;
+		style[name] = `${available}px`;
+		if (own) style[name] = `min(${own}, ${available}px)`;
 	}
 
 	function buildSteps() {
@@ -349,8 +346,8 @@ export function floating(
 					style.setProperty('--available-width', `${clampedAvailableWidth}px`);
 					style.setProperty('--available-height', `${clampedAvailableHeight}px`);
 					style.setProperty('--transform-origin', getTransformOrigin(placement));
-					style.maxWidth = limitTo(ownLimits[0], clampedAvailableWidth);
-					style.maxHeight = limitTo(ownLimits[1], clampedAvailableHeight);
+					limitSize('maxWidth', ownLimits[0], clampedAvailableWidth);
+					limitSize('maxHeight', ownLimits[1], clampedAvailableHeight);
 					// A panel that does not fit in the room it has must scroll. Without it, the content
 					// goes out of the box, over the trigger, for example the calendar of a date picker
 					// on a phone that is turned on its side. The measure is only made for a panel that

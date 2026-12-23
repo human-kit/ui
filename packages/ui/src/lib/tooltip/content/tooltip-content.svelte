@@ -16,9 +16,9 @@
 </script>
 
 <script lang="ts">
-	import { floating, floatingStyle, type FloatingAnchor } from '../../primitives/floating.js';
+	import { floating, type FloatingAnchor } from '../../primitives/floating.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { Portal } from '../../portal/index.js';
 	import { useTooltipContext } from '../root/context.js';
@@ -52,7 +52,7 @@
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('top');
 	// Resolved when the tooltip opens, thus it draws above the topmost dialog of that moment.
 	let zIndex = $state(getFloatingLayerZIndex());
-	const panelStyle = $derived(floatingStyle(zIndex, style));
+	const panelStyle = $derived(layerStyle(zIndex, style));
 	// The last position of the pointer on the trigger, for a panel that follows it. Null while
 	// the pointer was never on the trigger: a keyboard focus opened the tooltip.
 	let pointerPosition = $state<{ x: number; y: number } | null>(null);

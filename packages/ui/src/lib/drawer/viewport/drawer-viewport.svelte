@@ -4,7 +4,7 @@
 	import { requireDrawerContext } from '../root/context.js';
 	import { getDrawerPresenceContext } from '../root/presence-context.js';
 	import { markDrawerViewport } from '../root/viewport-context.js';
-	import { getContentZIndex } from '../../primitives/layer-stack.js';
+	import { COVER, getContentZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import type { DrawerSide } from '../root/types.js';
 
 	/**
@@ -46,10 +46,12 @@
 		return `flex-direction: ${direction}; justify-content: ${justify}; align-items: stretch;`;
 	}
 
-	// A consumer `style` is appended rather than spread through `restProps`, which
-	// would land after this attribute and drop the positioning with it.
 	const style = $derived(
-		`position: fixed; inset: 0; z-index: ${zIndex}; display: flex; pointer-events: none; ${layoutFor(ctx.side)} ${styleProp ?? ''}`
+		layerStyle(
+			zIndex,
+			`display: flex; pointer-events: none; ${layoutFor(ctx.side)} ${styleProp ?? ''}`,
+			COVER
+		)
 	);
 </script>
 

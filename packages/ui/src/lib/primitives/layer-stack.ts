@@ -133,3 +133,20 @@ export function getFloatingLayerZIndex(): number {
 export function getFloatingLayerOverlayZIndex(): number {
 	return getFloatingLayerZIndex() - 1;
 }
+
+/* ── inline style ───────────────────────────────────────────────────── */
+
+/** The position of a layer that covers the page. */
+export const COVER = 'position: fixed; inset: 0;';
+
+/**
+ * The inline style of a layer. The style of the application comes before `position`, thus it can
+ * change the level and all the rest, but not the place that the layer needs to work.
+ */
+export function layerStyle(
+	zIndex: number,
+	style: string | null | undefined,
+	position = 'position: fixed;'
+): string {
+	return `z-index: ${zIndex}; ${style ? `${style}; ` : ''}${position}`;
+}

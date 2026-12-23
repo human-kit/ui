@@ -15,6 +15,7 @@
 	import { getDialogContext } from '../root/context.js';
 	import { getDialogPresenceContext } from '../root/presence-context.js';
 	import { getOverlayZIndex } from '../root/dialog-stack.js';
+	import { COVER, layerStyle } from '../../primitives/layer-stack.js';
 	import { DialogPart } from '../root/dialog-part.js';
 
 	/**
@@ -26,7 +27,7 @@
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class'>;
 
-	let { class: className = '', ...restProps }: DialogOverlayProps = $props();
+	let { class: className = '', style, ...restProps }: DialogOverlayProps = $props();
 
 	const ctx = getDialogContext();
 
@@ -49,7 +50,7 @@
 		'data-state': presence ? presence.state : 'open',
 		'data-entering': presence?.isEntering ? 'true' : undefined,
 		'data-exiting': presence?.isExiting ? 'true' : undefined,
-		style: `position: fixed; inset: 0; z-index: ${zIndex};`
+		style: layerStyle(zIndex, style, COVER)
 	}));
 	// The client renders the overlay without a spread; the server renders it with one.
 	const render = browser ? clientOverlay : serverOverlay;
@@ -70,11 +71,7 @@
 		data-state={presence ? presence.state : 'open'}
 		data-entering={presence?.isEntering || undefined}
 		data-exiting={presence?.isExiting || undefined}
-		style="
-			position: fixed;
-			inset: 0;
-			z-index: {zIndex};
-		"
+		style={layerStyle(zIndex, style, COVER)}
 		{...restProps}
 	></div>
 {/snippet}

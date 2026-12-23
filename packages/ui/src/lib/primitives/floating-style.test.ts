@@ -96,4 +96,17 @@ describe.each(PARTS)('The style of a floating panel: %s', (part) => {
 		expect(panel().offsetWidth).toBeLessThanOrEqual(260);
 		expect(getComputedStyle(panel()).maxHeight).toContain('80px');
 	});
+
+	it('limits an inline `max-width` with the available space, also a keyword', async () => {
+		// The indent makes the content wider than the page.
+		const wide = 'width: max-content; white-space: nowrap; text-indent: 3000px; max-width: ';
+		for (const limit of ['max-content', 'fit-content', 'none', '4000px']) {
+			const { rerender } = await open(part, { style: wide + limit });
+			expect(panel().offsetWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+			await rerender({ part, style: 'width: 5000px; max-width: 150px' });
+			await new Promise(requestAnimationFrame);
+			expect(panel().offsetWidth).toBe(150);
+			cleanup();
+		}
+	});
 });

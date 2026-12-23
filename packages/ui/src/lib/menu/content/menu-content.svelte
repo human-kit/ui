@@ -7,7 +7,6 @@
 	import {
 		createPointAnchor,
 		floating,
-		floatingStyle,
 		type ExtendedPlacement
 	} from '../../primitives/floating.js';
 	import {
@@ -22,7 +21,7 @@
 	import { useMenuContext } from '../root/context.js';
 	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
 	import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 	import { canReturnFocusTo } from '../../primitives/trigger-focus-state.js';
@@ -131,7 +130,7 @@
 	// Resolved when the menu opens so it stacks above whatever dialog (if any) it was
 	// opened inside — a fixed z-index renders behind nested dialogs (mirrors Popover.Content).
 	let zIndex = $state(getFloatingLayerZIndex());
-	const panelStyle = $derived(positioning ? floatingStyle(zIndex, style) : (style ?? undefined));
+	const panelStyle = $derived(positioning ? layerStyle(zIndex, style) : (style ?? undefined));
 
 	function removeLayer() {
 		if (layerId === null) return;
