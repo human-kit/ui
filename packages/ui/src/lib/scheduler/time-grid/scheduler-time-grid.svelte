@@ -637,10 +637,10 @@
 				></div>
 			{/if}
 			{#if cursorEntry}
-				<!-- The empty time for the keyboard. It shows only with the focus. -->
+				<!-- The empty time for the keyboard. It shows only with the focus, and it has the class of a selection only then. -->
 				<button
 					type="button"
-					class={classes.selection}
+					class={cursorFocused ? classes.selection : undefined}
 					style="{box(
 						Math.min(cursorAims.start, cursorAims.end),
 						Math.min(
