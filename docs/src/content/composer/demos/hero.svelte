@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Input, Progress, Separator } from '@human-kit/ui';
+	import { Button, Input, Progress, Separator } from '@human-kit/ui';
 	import {
 		Composer,
 		type ComposerAttachment,
@@ -267,12 +267,12 @@
 							<Unlink size={16} />
 						</Composer.Button>
 					{/if}
-					<button
+					<Button.Root
 						type="submit"
-						class="h-8 border border-neutral-300 px-3 text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 pointer-coarse:h-10 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+						class="h-8 border border-neutral-300 px-3 text-sm text-neutral-900 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 pointer-coarse:h-10 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:focus-visible:outline-white"
 					>
 						Apply
-					</button>
+					</Button.Root>
 					{#if linkInvalid}
 						<span
 							id="composer-link-error"
