@@ -33,19 +33,22 @@
 			placement="bottom"
 			class="mt-1 border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<TimePicker.Clock class="flex gap-2">
+			<TimePicker.Clock class="relative flex gap-2">
 				{#snippet column(col)}
-					<TimePicker.WheelColumn type={col.type} class="h-44 w-16">
+					<TimePicker.WheelColumn type={col.type} class="z-20 h-44 w-16">
 						{#snippet children(option, selected)}
 							<TimePicker.WheelItem
 								type={col.type}
 								{option}
 								{selected}
-								class="flex min-h-8 items-center justify-center px-2 text-sm opacity-50 transition-opacity data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-30 data-[selected=true]:font-medium data-[selected=true]:text-neutral-900 data-[selected=true]:opacity-100 dark:data-[selected=true]:text-white"
+								class="relative z-30 flex min-h-8 items-center justify-center px-2 text-sm opacity-50 transition-opacity data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-30 data-[selected=true]:font-medium data-[selected=true]:text-neutral-900 data-[selected=true]:opacity-100 dark:data-[selected=true]:text-white"
 							/>
 						{/snippet}
 					</TimePicker.WheelColumn>
 				{/snippet}
+				<TimePicker.Axis
+					class="z-10 h-8 bg-neutral-100 ring-1 ring-neutral-300 ring-inset dark:bg-neutral-800 dark:ring-neutral-600"
+				/>
 			</TimePicker.Clock>
 		</TimePicker.Popover>
 	</TimePicker.Root>

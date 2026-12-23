@@ -68,7 +68,7 @@ describe('TimePicker typed outside the limits', () => {
 		segment('hour').focus();
 		await userEvent.keyboard('1');
 		segment('minute').focus();
-		expect(segment('hour').textContent).toBe('1');
+		expect(segment('hour').textContent).toBe('01');
 		await expect.poll(published).toBe('');
 		expect(group().getAttribute('data-invalid')).toBe('true');
 	});
@@ -172,5 +172,21 @@ describe('TimePicker with a time of the application outside the limits', () => {
 		await userEvent.keyboard('11');
 		await expect.poll(bound).toBe('11:30');
 		expect(changes()).toBe('1');
+	});
+});
+
+describe('TimePicker hour text', () => {
+	it('is the same text in the field and in the wheel', async () => {
+		render(TimePickerTest, { defaultValue: '09:05' });
+		await userEvent.click(
+			Array.from(document.querySelectorAll('button')).find(
+				(element) => element.textContent?.trim() === 'Open time picker'
+			)!
+		);
+		await expect.poll(() => document.querySelector('[role="dialog"]')).not.toBeNull();
+		const hourColumn = document.querySelector<HTMLElement>('[role="dialog"] [role="spinbutton"]')!;
+		const selected = hourColumn.querySelector<HTMLElement>('[data-wheel-item][data-value="9"]')!;
+		expect(selected.textContent?.trim()).toBe(segment('hour').textContent);
+		expect(segment('hour').textContent).toBe('09');
 	});
 });

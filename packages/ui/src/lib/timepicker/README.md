@@ -14,6 +14,7 @@
 - `TimePicker.Clock`
 - `TimePicker.WheelColumn`
 - `TimePicker.WheelItem`
+- `TimePicker.Axis`
 
 ```svelte
 <TimePicker.Root>

@@ -22,7 +22,7 @@ This is a time picker that you assemble from parts. It puts a time input with se
 
 ## Anatomy
 
-`TimePicker.Root` holds the value and the open state. `TimePicker.Input` makes the segments for the locale. `TimePicker.Trigger` opens the popover. `TimePicker.Clock` calculates the wheel columns from the state of the root (`granularity` and `hourCycle`). The sequence is always the same: the hour, then the minute, then the second, then the day period. The `column` snippet changes each wheel. If you give no `column` snippet, the component makes the default columns.
+`TimePicker.Root` holds the value and the open state. `TimePicker.Input` makes the segments for the locale. `TimePicker.Trigger` opens the popover. `TimePicker.Clock` calculates the wheel columns from the state of the root (`granularity` and `hourCycle`). The sequence is always the same: the hour, then the minute, then the second, then the day period. The `column` snippet changes each wheel. `TimePicker.Axis` draws a band across all of the columns, for example on the selected items. Put it inside `TimePicker.Clock`, and give `TimePicker.Clock` a position such as `relative`. If you give no `column` snippet, the component makes the default columns.
 
 ```svelte
 <script>
