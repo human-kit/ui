@@ -22,7 +22,7 @@
 - Use `bind:value` to hand the group your state, or plain `value` + `onChange` to own it
   yourself. There is no flag to declare which: supplying `value` makes it the source of
   truth either way, and `onChange` always reports.
-- Without a binding, the group follows the parent when it sends a different content. A new array with the same content is no change, and the selection of the user stays. To refuse a change, use `bind:value` and write the old value back in `onChange`.
+- A parent that holds `value` and refuses a change — it sends no new value down — still sees the group move. The group then goes back to the value of the parent at the next render. Refuse a change with a render, and not with silence. An array made new at each change, such as `value={['one']}` in a spread, is a new value here. Thus keep the array in a variable.
 - Use `selectionMode="single"` when only one toggle can be selected.
 - Use `selectionMode="multiple"` when several toggles can be selected.
 - Use `disallowEmptySelection` when at least one enabled toggle must remain selected.

@@ -14,7 +14,8 @@ type Case = {
 	/** A value and a different one. Each call gives new objects. */
 	given: () => unknown;
 	other: () => unknown;
-	mount: (value: unknown) => (value: unknown) => Promise<void>;
+	/** `extra`: more props, for the controlled mode. */
+	mount: (value: unknown, extra?: object) => (value: unknown) => Promise<void>;
 	change: () => unknown;
 	read: () => unknown;
 };
@@ -44,8 +45,8 @@ const state = (
 	other,
 	change,
 	read: readState,
-	mount(value) {
-		const all = (next: unknown) => ({ ...props, ...more(prop, next) });
+	mount(value, extra) {
+		const all = (next: unknown) => ({ ...props, ...extra, ...more(prop, next) });
 		const { rerender } = render(KeptPropTest, { state: name, more: all(value) });
 		return (next) => rerender({ more: all(next) });
 	}
@@ -56,10 +57,11 @@ const control = (name: ControlName, given: () => unknown, other: () => unknown):
 	other,
 	change: CASES[name].change,
 	read: readControl,
-	mount(value) {
+	mount(value, extra) {
 		const props = { control: name, style: 'default' as const, first: undefined };
-		const { rerender } = render(FormResetTest, { ...props, more: more('value', value) });
-		return (next) => rerender({ more: more('value', next) });
+		const all = (next: unknown) => ({ ...extra, ...more('value', next) });
+		const { rerender } = render(FormResetTest, { ...props, more: all(value) });
+		return (next) => rerender({ more: all(next) });
 	}
 });
 
@@ -116,7 +118,6 @@ const cases: Record<string, Case> = {
 		() => new Set(),
 		() => press('two', 'option')
 	),
-	ToggleGroup: state('ToggleGroup', 'value', one, none, () => press('two')),
 	Tree: state('Tree', 'selectedKeys', one, none, () => userEvent.click(page.getByText('two'))),
 	'Tree with a Set': state(
 		'Tree',
@@ -133,12 +134,12 @@ const cases: Record<string, Case> = {
 			await userEvent.keyboard('{ArrowLeft}');
 		},
 		read: () => page.getByRole('treeitem').elements().length,
-		mount(value) {
-			const { rerender } = render(KeptContentTreeTest, { more: more('expandedKeys', value) });
-			return (next) => rerender({ more: more('expandedKeys', next) });
+		mount(value, extra) {
+			const all = (next: unknown) => ({ ...extra, ...more('expandedKeys', next) });
+			const { rerender } = render(KeptContentTreeTest, { more: all(value) });
+			return (next) => rerender({ more: all(next) });
 		}
 	},
-	CheckboxGroup: control('CheckboxGroup', apple, none),
 	Select: control('SelectMultiple', apple, none),
 	ComboBox: control('ComboBoxMultiple', apple, none),
 	TransferList: control('TransferList', apple, none),
@@ -217,44 +218,103 @@ describe('a new object with the content that the parent gave last', () => {
 		});
 	});
 
-	// With a binding the parent has the value of the user, thus the first content is a change.
+	// The parent has two ways to refuse a change. The first one is the controlled mode.
 	it.each([
-		['Accordion', 'button'],
-		['CheckboxGroup', 'checkbox'],
-		['ListBox', 'option'],
-		['ToggleGroup', 'button']
+		['Accordion', 'controlledValue'],
+		['ComboBox', 'controlledValue'],
+		['DateRangePicker', 'controlledValue'],
+		['ListBox', 'controlledValue'],
+		['Select', 'controlledValue'],
+		['Slider', 'controlledValue'],
+		['TransferList', 'controlledValue'],
+		['Tree', 'controlledSelectedKeys'],
+		['Tree, expandedKeys', 'controlledExpandedKeys']
+	])('%s refuses a change with `%s`', async (name, flag) => {
+		const { given, other, mount, change, read: readAll } = cases[name];
+		// The fields of the picker show the dates that the user chose, also when the parent
+		// refuses them. The value is what the form sends.
+		const read = name === 'DateRangePicker' ? () => readControl().sent : readAll;
+		const give = mount(given(), { [flag]: true });
+		await settle();
+		const before = read();
+		await change();
+		await settle();
+		expect(read()).toEqual(before);
+		await give(given());
+		await settle();
+		expect(read()).toEqual(before);
+		await give(other());
+		await settle();
+		expect(read()).not.toEqual(before);
+	});
+
+	// The second one is a binding: the parent then has the value of the user, thus the first
+	// content is a change.
+	const text = (name: string) => () => userEvent.click(page.getByText(name, { exact: true }));
+	const resize = async () => {
+		(page.getByTestId('resize-name').element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}{ArrowRight}{ArrowRight}{Enter}');
+	};
+	it.each([
+		['Accordion', 'value', () => press('two')],
+		['ListBox', 'value', () => press('two', 'option')],
+		['Calendar', 'value', cases.Calendar.change],
+		['Table', 'selectedKeys', text('two')],
+		['Table', 'sortDescriptor', () => press('role')],
+		['Table', 'hiddenColumns', () => context.setHiddenColumns(['name'])],
+		['Table', 'columnWidths', resize],
+		['DataGrid', 'selectedKeys', text('two')],
+		['DataGrid', 'sortDescriptor', () => press('role')],
+		['DataGrid', 'hiddenColumns', () => context.setHiddenColumns(['name'])],
+		['DataGrid', 'columnWidths', resize]
 	] as const)(
-		'%s takes the first content back from a parent with a binding',
-		async (part, role) => {
-			render(KeptContentBoundTest, { part });
+		'%s takes the first %s back from a parent with a binding',
+		async (part, prop, act) => {
+			let refused = 0;
+			render(KeptContentBoundTest, {
+				part,
+				prop,
+				onContext: (next: TableContext) => (context = next),
+				onRefuse: () => refused++
+			});
 			await settle();
-			const read = () =>
-				page
-					.getByRole(role)
-					.elements()
-					.map((element) => ATTRIBUTES.map((name) => element.getAttribute(name)));
+			const table = part === 'Table' || part === 'DataGrid';
+			const read = () => (table ? cases[`${part}, ${prop}`].read() : readState());
 			const before = read();
-			for (let round = 0; round < 2; round++) {
-				await press('two', role);
+			for (let round = 1; round <= 2; round++) {
+				await act();
 				await settle();
+				expect(refused).toBeGreaterThanOrEqual(round);
 				expect(read()).toEqual(before);
 			}
 		}
 	);
 
-	it('CheckboxGroup keeps what the user did after the parent gave a second value', async () => {
-		const { given, other, mount, change, read } = cases.CheckboxGroup;
-		const give = mount(other());
-		const value = given();
-		await give(value);
-		await settle();
-		await change();
-		await settle();
-		const changed = read();
-		await give(value);
-		await settle();
-		expect(read()).toEqual(changed);
-	});
+	// The docs of the two groups say it: a parent refuses a change with a new array.
+	it.each(['CheckboxGroup', 'ToggleGroup'] as const)(
+		'is a new value for %s, but the same array is not',
+		async (name) => {
+			const { mount, change, read } =
+				name === 'CheckboxGroup'
+					? control(name, apple, none)
+					: state(name, 'value', one, none, () => press('two'));
+			const value = name === 'CheckboxGroup' ? apple() : one();
+			const give = mount([]);
+			await give(value);
+			await settle();
+			const before = read();
+			await change();
+			await settle();
+			const changed = read();
+			expect(changed).not.toEqual(before);
+			await give(value);
+			await settle();
+			expect(read()).toEqual(changed);
+			await give([...value]);
+			await settle();
+			expect(read()).toEqual(before);
+		}
+	);
 
 	it('follows a list that the parent changed in place, then gave again as a copy', async () => {
 		const { given, mount, change, read } = cases.ListBox;

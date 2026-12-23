@@ -32,7 +32,10 @@ required state, and it reports the counts a parent "select all" checkbox needs.
 - Use `bind:value` to hand the group your state, or plain `value` + `onChange` to own it
   yourself. There is no flag to declare which: supplying `value` makes it the source of
   truth either way, and `onChange` always reports.
-- Without a binding, the group follows the parent when it sends a different content. A new array with the same content is no change, and the selection of the user stays. To refuse a change, use `bind:value` and write the old value back in `onChange`.
+- A parent that holds `value` and refuses a change — it sends no new value down — still sees the
+  group move. The group then goes back to the value of the parent at the next render. Refuse a
+  change with a render, and not with silence. An array made new at each change, such as
+  `value={['one']}` in a spread, is a new value here. Thus keep the array in a variable.
 - Give the group a `name` to submit the checked values as one field. Each `Checkbox.Root` puts its
   own `value` on a hidden input under that name, which is what a native checkbox group does.
 - `CheckboxGroup.Item` is `Checkbox.Root` under the namespace of the group, and the two names

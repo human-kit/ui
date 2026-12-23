@@ -94,8 +94,6 @@
 
 <script lang="ts">
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
-	import { givenValue } from '../../primitives/kept-prop.svelte.js';
-	import { sameContent } from '../../primitives/same-content.js';
 	import type { CheckboxGroupRootProps } from '../types.js';
 	import { createCheckboxGroupContext, setCheckboxGroupContext } from './context.svelte.js';
 
@@ -161,7 +159,7 @@
 	// echo of its own changes.
 	if (untrack(() => ownProps.value !== undefined)) {
 		// A derived stops a spread that changes and gives the same value.
-		const given = $derived.by(givenValue<typeof ownProps.value>(ownProps, 'value', sameContent));
+		const given = $derived(ownProps.value);
 		// The group starts with this value already: the first run has nothing to adopt.
 		let adopted = untrack(() => given);
 		$effect(() => {

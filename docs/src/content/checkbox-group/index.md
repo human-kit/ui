@@ -42,7 +42,7 @@ description: A group of checkboxes with one array value, a shared name for the f
 
 Use `bind:value` to give the group your state. Use `value` with `onChange` to hold the state yourself. There is no prop to declare which of the two you use: `value` is the source of truth in both, and `onChange` always reports the change.
 
-Without a binding, the group follows the parent when it sends a different content. A new array with the same content is no change, and the selection of the user stays. To refuse a change, use `bind:value` and write the old value back in `onChange`.
+A parent that holds `value` and refuses a change still sees the group move. The group goes back to the value of the parent at the next render. Thus you refuse a change with a render, and not with silence. An array made new at each change, such as `value={['one']}` in a spread, is a new value here. Thus keep the array in a variable.
 
 Use `defaultValue` when the group holds its own state.
 
