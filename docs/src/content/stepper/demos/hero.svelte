@@ -14,7 +14,7 @@
 		'h-8 w-full border border-neutral-300 bg-white px-2 text-sm text-neutral-900 outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white';
 	const label = 'grid gap-1.5 text-sm font-medium text-neutral-900 dark:text-white';
 	const button =
-		'h-8 px-3 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 disabled:opacity-40 dark:focus-visible:outline-white';
+		'h-8 pointer-coarse:h-10 px-3 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-neutral-900 disabled:opacity-40 dark:focus-visible:outline-white';
 </script>
 
 <form
@@ -28,17 +28,21 @@
 	<Stepper.Root>
 		<Stepper.List class="m-0 flex list-none items-center gap-3 p-0">
 			{#each steps as { value, title } (value)}
-				<Stepper.Item {value} class="mt-0 flex items-center gap-3 not-last:flex-1">
+				<Stepper.Item {value} class="mt-0 flex items-center gap-3 not-last:grow">
 					<Stepper.Trigger
-						class="group flex items-center gap-2 text-sm text-neutral-500 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid data-[state=current]:font-medium data-[state=current]:text-neutral-900 dark:text-neutral-400 dark:focus-visible:outline-white dark:data-[state=current]:text-white"
+						class="group relative flex items-center gap-2 text-sm text-neutral-500 outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900 focus-visible:outline-solid data-[state=current]:font-medium data-[state=current]:text-neutral-900 dark:text-neutral-400 dark:focus-visible:outline-white dark:data-[state=current]:text-white"
 					>
 						<Stepper.Indicator
 							class="grid size-6 shrink-0 place-items-center border border-neutral-300 text-xs tabular-nums transition-colors data-[state=completed]:border-neutral-900 data-[state=completed]:bg-neutral-900 data-[state=completed]:text-white data-[state=current]:border-neutral-900 dark:border-neutral-700 dark:data-[state=completed]:border-white dark:data-[state=completed]:bg-white dark:data-[state=completed]:text-neutral-900 dark:data-[state=current]:border-white"
 						/>
-						<Stepper.Title>{title}</Stepper.Title>
+						<!-- On a phone only the current step has its title, so the three steps and the two lines
+						     between them fit in 340px. The other titles stay for a screen reader. -->
+						<Stepper.Title class="max-sm:group-not-data-[state=current]:sr-only"
+							>{title}</Stepper.Title
+						>
 					</Stepper.Trigger>
 					<Stepper.Separator
-						class="h-px flex-1 bg-neutral-300 transition-colors data-[state=completed]:bg-neutral-900 in-[li:last-child]:hidden dark:bg-neutral-700 dark:data-[state=completed]:bg-white"
+						class="h-px min-w-4 flex-1 bg-neutral-300 transition-colors data-[state=completed]:bg-neutral-900 in-[li:last-child]:hidden dark:bg-neutral-700 dark:data-[state=completed]:bg-white"
 					/>
 				</Stepper.Item>
 			{/each}
