@@ -48,6 +48,12 @@ describe('one press submits after a refused submit and a correction', () => {
 		],
 		['checkbox', 'the Space key', keys(' ')],
 		['checkbox', 'a press', () => userEvent.click(part('[role="checkbox"]'))],
+		['checkbox-group', 'the Space key', keys(' ')],
+		[
+			'checkbox-group',
+			'a press on the last box',
+			() => userEvent.click(part('[role="checkbox"]:last-of-type'))
+		],
 		['switch', 'the Space key', keys(' ')],
 		['switch', 'a press', () => userEvent.click(part('[role="switch"]'))],
 		['radio', 'the Space key', keys(' ')],
@@ -98,6 +104,7 @@ describe('one press submits after a refused submit and a correction', () => {
 	it.each([
 		'select',
 		'checkbox',
+		'checkbox-group',
 		'switch',
 		'radio',
 		'rating',
@@ -129,13 +136,5 @@ describe('one press submits after a refused submit and a correction', () => {
 		await expect.poll(() => document.querySelector('[role="option"]')).toBeTruthy();
 		expect(events).toEqual(['focus']);
 		expect(document.activeElement).toBe(part('input'));
-	});
-
-	// The `required` of a checkbox group is only for the styles, as its README tells.
-	it('a checkbox group never refuses a form', async () => {
-		render(RefusedSubmitTest, { kind: 'checkbox-group' });
-		await userEvent.click(submit());
-		await expect.poll(() => count('submitted')).toBe('1');
-		expect(count('refused')).toBe('0');
 	});
 });
