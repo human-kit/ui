@@ -13,7 +13,7 @@ describe('Drawer, the strength of a swipe between snap points', () => {
 		sheet = document.createElement('style');
 		sheet.textContent = `[data-drawer-content] {
 			translate: 0 calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y));
-			transition: translate calc(var(--drawer-swipe-strength) * 1000ms) linear;
+			transition: translate calc(var(--drawer-swipe-strength) * 5000ms) linear;
 		}
 		[data-drawer-content][data-swiping] { transition: none; }`;
 		document.head.append(sheet);
@@ -46,8 +46,8 @@ describe('Drawer, the strength of a swipe between snap points', () => {
 		await expect.poll(() => snaps).toEqual(['100px']);
 		await expect.poll(() => panel().getAnimations().length).toBe(1);
 		const duration = Number(panel().getAnimations()[0].effect!.getComputedTiming().duration);
-		expect(duration).toBeGreaterThan(250);
-		expect(duration).toBeLessThan(600);
+		expect(duration).toBeGreaterThan(1250);
+		expect(duration).toBeLessThan(3000);
 
 		await expect.poll(strength).toBe(1);
 		expect(panel().getAnimations()[0]?.effect!.getComputedTiming().duration).toBe(duration);
