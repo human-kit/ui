@@ -35,9 +35,15 @@ export const scrollEdgesX: Action<HTMLElement> = (node) => {
 	resizeObserver.observe(node);
 	// The children change the width of the content without a resize of the box.
 	for (const child of node.children) resizeObserver.observe(child);
+	// A demo that moves writes a style in each frame, and to measure here is one more layout of the
+	// page: it made the movement lose frames on a phone.
+	let timer: ReturnType<typeof setTimeout> | undefined;
 	const mutationObserver = new MutationObserver(() => {
-		for (const child of node.children) resizeObserver.observe(child);
-		update();
+		timer ??= setTimeout(() => {
+			timer = undefined;
+			for (const child of node.children) resizeObserver.observe(child);
+			update();
+		}, 200);
 	});
 	mutationObserver.observe(node, { childList: true, subtree: true, attributes: true });
 
@@ -46,6 +52,7 @@ export const scrollEdgesX: Action<HTMLElement> = (node) => {
 			node.removeEventListener('scroll', update);
 			resizeObserver.disconnect();
 			mutationObserver.disconnect();
+			clearTimeout(timer);
 		}
 	};
 };
