@@ -60,6 +60,10 @@
 		<input
 			class={inputClass}
 			type="search"
+			enterkeyhint="search"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
 			placeholder="Filter…"
 			aria-label="Filter available people"
 			bind:value={availableQuery}
@@ -82,6 +86,10 @@
 		<input
 			class={inputClass}
 			type="search"
+			enterkeyhint="search"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
 			placeholder="Filter…"
 			aria-label="Filter selected people"
 			bind:value={selectedQuery}
