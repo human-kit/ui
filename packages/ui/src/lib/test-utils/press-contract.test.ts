@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { server, userEvent } from 'vitest/browser';
+import { followPress } from '../primitives/press.js';
 import PressPartsTest from './press-parts-test.svelte';
 import { createFinger, dragMouseOver, wait } from './real-input.js';
 
@@ -292,5 +293,48 @@ describe('Press with a mouse and with the keyboard', () => {
 		pointer(document.body, 'pointerup');
 		pointer(element, 'pointerenter');
 		expect(isPressed('eye-dropper')).toBe(false);
+	});
+});
+
+describe('Press on a page with a Content Security Policy', () => {
+	/** Touches a button of a page that has the policy, and gives the button and its window. */
+	async function touchIn(policy: string) {
+		const frame = document.createElement('iframe');
+		frame.srcdoc = `<!doctype html><head>${policy}</head><button>Save</button>`;
+		const loaded = new Promise((resolve) => (frame.onload = resolve));
+		document.body.append(frame);
+		await loaded;
+		const page = frame.contentWindow!;
+		const button = frame.contentDocument!.querySelector('button')!;
+		const refused: string[] = [];
+		frame.contentDocument!.addEventListener('securitypolicyviolation', (event) =>
+			refused.push(event.effectiveDirective)
+		);
+		let error: unknown;
+		button.addEventListener('pointerdown', (event) => {
+			try {
+				followPress(event, () => {});
+			} catch (thrown) {
+				error = thrown;
+			}
+		});
+		button.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 7 }));
+		await wait(50);
+		const userSelect = page.getComputedStyle(button).getPropertyValue('-webkit-user-select');
+		window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 7 }));
+		frame.remove();
+		return { error, refused, userSelect };
+	}
+
+	it('does not throw when the policy refuses the style, and leaves the long press as it was', async () => {
+		const policy = `<meta http-equiv="Content-Security-Policy" content="style-src 'none'">`;
+		const { error, refused, userSelect } = await touchIn(policy);
+		expect(error).toBeUndefined();
+		expect(refused).toHaveLength(1);
+		expect(userSelect).not.toBe('none');
+	});
+
+	it('has the style on a page with no policy', async () => {
+		expect(await touchIn('')).toEqual({ error: undefined, refused: [], userSelect: 'none' });
 	});
 });
