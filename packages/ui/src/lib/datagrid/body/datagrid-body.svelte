@@ -2,6 +2,7 @@
 	lang="ts"
 	generics="T extends Record<string, unknown> & { id: string | number } = Record<string, unknown> & { id: string | number }"
 >
+	import { browser } from '../../internal/environment.js';
 	import { flushSync, tick, type Snippet } from 'svelte';
 	import { setDataGridSectionContext, useDataGridContext } from '../root/context.svelte.js';
 	import type { DataGridBodyProps } from '../types.js';
@@ -252,6 +253,8 @@
 	});
 
 	const isEmpty = $derived.by(() => {
+		// On the server, the rows register after this element: only the items tell.
+		if (!browser) return items?.length === 0;
 		void table.layoutEpoch;
 		return table.getLogicalBodyRowCount() === 0;
 	});

@@ -32,6 +32,9 @@
 		type TableSelectionKey,
 		type TableSortDescriptor
 	} from './context.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let {
 		selectionMode = 'none',
@@ -39,13 +42,13 @@
 		selectionBehavior = 'toggle',
 		disabledBehavior = 'all',
 		disallowEmptySelection = false,
-		hiddenColumns = $bindable(),
+		hiddenColumns: hiddenColumnsProp = $bindable(),
 		defaultHiddenColumns,
-		selectedKeys = $bindable(),
+		selectedKeys: selectedKeysProp = $bindable(),
 		defaultSelectedKeys,
-		sortDescriptor = $bindable(),
+		sortDescriptor: sortDescriptorProp = $bindable(),
 		defaultSortDescriptor,
-		columnWidths = $bindable(),
+		columnWidths: columnWidthsProp = $bindable(),
 		defaultColumnWidths,
 		ssrMinTableWidth,
 		'aria-label': ariaLabel,
@@ -64,6 +67,35 @@
 		element = $bindable(),
 		...restProps
 	}: TableRootProps = $props();
+
+	const keptHiddenColumns = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'hiddenColumns',
+		() => hiddenColumnsProp,
+		(next) => (hiddenColumnsProp = next),
+		sameContent
+	);
+	const keptSelectedKeys = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'selectedKeys',
+		() => selectedKeysProp,
+		(next) => (selectedKeysProp = next),
+		sameContent
+	);
+	const keptSortDescriptor = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'sortDescriptor',
+		() => sortDescriptorProp,
+		(next) => (sortDescriptorProp = next),
+		sameContent
+	);
+	const keptColumnWidths = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'columnWidths',
+		() => columnWidthsProp,
+		(next) => (columnWidthsProp = next),
+		sameContent
+	);
 
 	const localeContext = useLocaleContextOptional();
 	const emptyLocaleStore = readable<string | undefined>(undefined);
@@ -93,31 +125,31 @@
 			selectionBehavior: (() => selectionBehavior)(),
 			disabledBehavior: (() => disabledBehavior)(),
 			disallowEmptySelection: (() => disallowEmptySelection)(),
-			initialHiddenColumns: (() => hiddenColumns ?? defaultHiddenColumns)(),
-			initialSelectedKeys: (() => selectedKeys ?? defaultSelectedKeys)(),
-			initialSortDescriptor: (() => sortDescriptor ?? defaultSortDescriptor)(),
-			initialColumnWidths: (() => columnWidths ?? defaultColumnWidths)(),
+			initialHiddenColumns: (() => keptHiddenColumns.value ?? defaultHiddenColumns)(),
+			initialSelectedKeys: (() => keptSelectedKeys.value ?? defaultSelectedKeys)(),
+			initialSortDescriptor: (() => keptSortDescriptor.value ?? defaultSortDescriptor)(),
+			initialColumnWidths: (() => keptColumnWidths.value ?? defaultColumnWidths)(),
 			ssrFloorRelativeColumns: (() => ssrMinTableWidth !== undefined)(),
 			disabledKeys: (() => disabledKeys)(),
 			onRowAction: (() => onRowAction)(),
 			onHiddenColumnsChange: (columnIds) => {
 				pendingControlledHiddenColumns = [...columnIds];
-				hiddenColumns = [...columnIds];
+				keptHiddenColumns.value = [...columnIds];
 				onHiddenColumnsChange?.([...columnIds]);
 			},
 			onSelectionChange: (keys) => {
 				pendingControlledSelection = new Set(keys);
-				selectedKeys = new Set(keys);
+				keptSelectedKeys.value = new Set(keys);
 				onSelectionChange?.(new Set(keys));
 			},
 			onSortChange: (descriptor) => {
 				pendingControlledSortDescriptor = { descriptor };
-				sortDescriptor = descriptor;
+				keptSortDescriptor.value = descriptor;
 				onSortChange?.(descriptor);
 			},
 			onColumnWidthsChange: (widths) => {
 				pendingControlledColumnWidths = new Map(widths);
-				columnWidths = new Map(widths);
+				keptColumnWidths.value = new Map(widths);
 				// During an active resize drag, skip the external consumer callback
 				// to avoid firing it at ~60 fps. The final widths are reported via
 				// onColumnResizeEnd. The bindable `columnWidths` is always kept in sync.
@@ -259,7 +291,7 @@
 		void ctx.layoutEpoch;
 		if (ctx.hasRelativeVisibleColumnWidths()) return undefined;
 
-		const widths = columnWidths ?? defaultColumnWidths;
+		const widths = keptColumnWidths.value ?? defaultColumnWidths;
 		if (!widths) return undefined;
 
 		let total = 0;
@@ -390,8 +422,8 @@
 	});
 
 	$effect(() => {
-		if (hiddenColumns !== undefined) {
-			const nextHiddenColumns = parseHiddenColumns(hiddenColumns);
+		if (keptHiddenColumns.value !== undefined) {
+			const nextHiddenColumns = parseHiddenColumns(keptHiddenColumns.value);
 			if (
 				pendingControlledHiddenColumns &&
 				hasSameHiddenColumns(pendingControlledHiddenColumns, nextHiddenColumns)
@@ -428,8 +460,8 @@
 	});
 
 	$effect(() => {
-		if (selectedKeys !== undefined) {
-			const nextSelection = parseSelection(selectedKeys);
+		if (keptSelectedKeys.value !== undefined) {
+			const nextSelection = parseSelection(keptSelectedKeys.value);
 			if (
 				pendingControlledSelection &&
 				hasSameSelection(pendingControlledSelection, nextSelection)
@@ -445,24 +477,24 @@
 	$effect(() => {
 		// Uncontrolled, `defaultSortDescriptor` seeded the context: only a switch away from a
 		// controlled value clears it. Clearing on every run dropped the default sort on mount.
-		if (sortDescriptor !== undefined) hasControlledSortDescriptor = true;
+		if (keptSortDescriptor.value !== undefined) hasControlledSortDescriptor = true;
 		else if (!hasControlledSortDescriptor) return;
 
 		if (
 			pendingControlledSortDescriptor &&
-			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, sortDescriptor)
+			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, keptSortDescriptor.value)
 		) {
 			pendingControlledSortDescriptor = null;
 			return;
 		}
 		pendingControlledSortDescriptor = null;
-		ctx.setSortDescriptor(sortDescriptor);
+		ctx.setSortDescriptor(keptSortDescriptor.value);
 	});
 
 	$effect(() => {
-		if (columnWidths !== undefined) {
+		if (keptColumnWidths.value !== undefined) {
 			hasControlledColumnWidths = true;
-			const nextWidths = new Map(columnWidths);
+			const nextWidths = new Map(keptColumnWidths.value);
 			if (
 				pendingControlledColumnWidths &&
 				hasSameColumnWidths(pendingControlledColumnWidths, nextWidths)
@@ -510,6 +542,7 @@
 	}
 
 	function handleFocusIn(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		focusWithin = true;
 		setFocusVisible(shouldShowFocusVisible(event.target as HTMLElement | null));
 	}
@@ -536,11 +569,13 @@
 		set: setFocusVisible
 	});
 
-	function handleFocusOut() {
+	function handleFocusOut(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		queueMicrotask(syncFocusWithin);
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 		setFocusVisible(false);
 	}
@@ -549,6 +584,7 @@
 	// and the watch above answers. A key that carries a modifier is not a modality change, and
 	// must leave the ring as the pointer left it.
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 	}
 
@@ -558,6 +594,7 @@
 	// Two quick taps on adjacent rows reach the second row as one double click: the row acts
 	// only when both presses landed on it.
 	function handleDoubleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.ondblclick, event)) return;
 		if (!(event.target instanceof Element)) return;
 		const row = event.target.closest('tr');
 		if (row && !isSameTargetDoublePress(row)) return;
@@ -597,12 +634,12 @@
 	data-disabled-behavior={disabledBehavior}
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
+	{...restProps}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}
 	onkeydown={handleKeyDown}
 	ondblclick={handleDoubleClick}
-	{...restProps}
 >
 	{#if layoutColumns.length > 0}
 		<colgroup>

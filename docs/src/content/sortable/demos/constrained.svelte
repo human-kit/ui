@@ -22,7 +22,7 @@
 
 	const itemClass =
 		'flex h-10 cursor-grab items-center justify-between rounded-md bg-neutral-100 px-3 text-sm text-neutral-800 ' +
-		'outline-none select-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 ' +
+		'outline-none select-none data-pressed:bg-neutral-200 dark:data-pressed:bg-neutral-700 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 ' +
 		'data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
 		'data-[focus-visible=true]:outline-neutral-900 dark:bg-neutral-800 dark:text-neutral-100 ' +
 		'dark:data-[focus-visible=true]:outline-white';
@@ -34,7 +34,7 @@
 	const motion =
 		'translate-y-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) ' +
 		'data-[dragging=true]:translate-y-(--sortable-drag-y) in-data-[dragging=true]:transition-[translate] ' +
-		'in-data-[dragging=true]:duration-150 motion-reduce:transition-none data-[dragging=true]:z-10 ' +
+		'in-data-[dragging=true]:duration-200 motion-reduce:transition-none data-[dragging=true]:z-10 ' +
 		'data-[dragging=true]:shadow-md data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[dragging=true]:bg-neutral-200 dark:data-[dragging=true]:bg-neutral-700 ' +
 		'data-[placeholder=true]:opacity-0 ' +
 		'data-[placeholder=true]:translate-none!';

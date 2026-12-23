@@ -164,6 +164,7 @@
 		type NumberFieldChangeReason,
 		type NumberFieldContext
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type NumberFieldRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'id'> & {
 		children?: Snippet;
@@ -211,7 +212,7 @@
 	let {
 		children,
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		onChange,
 		formatOptions,
@@ -234,10 +235,17 @@
 		...restProps
 	}: NumberFieldRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const rootId = untrack(() => id) ?? generatedId;
 	const generatedInputId = `${rootId}-input`;
 	const inputIds = new IdRegistry();
-	const initialValueProp = untrack(() => value);
+	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() => defaultValue) ?? null;
 	const initialFormatOptions = untrack(() => formatOptions);
 	const initialLocale = resolveNumberFieldLocale(readContextLocale());
@@ -288,7 +296,7 @@
 	});
 
 	if (initialValueProp === undefined || initialValueProp !== initialValue) {
-		value = initialValue;
+		keptValue.value = initialValue;
 	}
 
 	// One effect for three duties, each a no-op unless its input changed: a disabled field drops
@@ -297,7 +305,7 @@
 	$effect(() => {
 		if (disabled) setFlag(FOCUSED | FOCUS_VISIBLE | FOCUS_WITHIN | SCRUBBING, false);
 
-		const nextValue = normalizeValue(value);
+		const nextValue = normalizeValue(keptValue.value);
 		if (nextValue !== lastPublishedValue) {
 			valueInternal = nextValue;
 			lastPublishedValue = nextValue;
@@ -328,7 +336,7 @@
 	function publishValue(nextValue: number | null, emitChange: boolean) {
 		const normalizedValue = normalizeValue(nextValue);
 		const didInternalChange = valueInternal !== normalizedValue;
-		const didBindableChange = normalizeValue(value) !== normalizedValue;
+		const didBindableChange = normalizeValue(keptValue.value) !== normalizedValue;
 
 		if (!didInternalChange && !didBindableChange) return;
 
@@ -336,7 +344,7 @@
 		lastPublishedValue = normalizedValue;
 
 		if (didBindableChange) {
-			value = normalizedValue;
+			keptValue.value = normalizedValue;
 		}
 
 		if (emitChange && didInternalChange) {
@@ -609,7 +617,22 @@
 	);
 	// The template reads `sync` as a property (`sync ?? value`), not through a call: Svelte memoizes
 	// a call in an attribute with a derived of its own, one more per instance.
-	const render = browser ? rootClient : rootServer;
+	// svelte-ignore state_referenced_locally
+	const render = browser ? rootClient : name ? rootServer : rootServerWithoutName;
+
+	function serverAttributes() {
+		return {
+			...restProps,
+			id: rootId,
+			'data-number-field-root': 'true',
+			'data-disabled': (view & DISABLED) !== 0 || undefined,
+			'data-readonly': (view & READONLY) !== 0 || undefined,
+			'data-required': (view & REQUIRED) !== 0 || undefined,
+			'data-invalid': (view & INVALID) !== 0 || undefined,
+			'data-focus-within': (view & FOCUS_WITHIN) !== 0 || undefined,
+			'data-scrubbing': (view & SCRUBBING) !== 0 || undefined
+		};
+	}
 </script>
 
 {#snippet rootClient()}
@@ -627,20 +650,11 @@
 	</div>
 {/snippet}
 
+<!-- Two snippets and not a block around the input, which would leave its markers after the
+     children, where the client finds nothing. Without a `name` there is no input: one that the
+     client takes away moves the children of a root with a rule for its last child. -->
 {#snippet rootServer()}
-	<div
-		{...restProps}
-		id={rootId}
-		data-number-field-root="true"
-		data-disabled={(view & DISABLED) !== 0 || undefined}
-		data-readonly={(view & READONLY) !== 0 || undefined}
-		data-required={(view & REQUIRED) !== 0 || undefined}
-		data-invalid={(view & INVALID) !== 0 || undefined}
-		data-focus-within={(view & FOCUS_WITHIN) !== 0 || undefined}
-		data-scrubbing={(view & SCRUBBING) !== 0 || undefined}
-	>
-		<!-- Without a block, which would leave its markers after the children: the client drops
-		     the input when there is no `name`. -->
+	<div {...serverAttributes()}>
 		{@render children?.()}<input
 			type="hidden"
 			{name}
@@ -648,6 +662,12 @@
 			disabled={disabled || undefined}
 			data-number-field-hidden-input="true"
 		/>
+	</div>
+{/snippet}
+
+{#snippet rootServerWithoutName()}
+	<div {...serverAttributes()}>
+		{@render children?.()}
 	</div>
 {/snippet}
 

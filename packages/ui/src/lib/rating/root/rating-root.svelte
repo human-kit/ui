@@ -63,6 +63,7 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import RequiredSelect from '../../primitives/required-select.svelte';
 	import { browser, dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -90,6 +91,7 @@
 		normalizeRatingPrecision,
 		snapRatingValue
 	} from './rating-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Rating.Root — the scale, the value and the keyboard.
@@ -103,7 +105,7 @@
 
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -133,6 +135,13 @@
 		...restProps
 	}: RatingRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	// Read through a subscriber, not `$store`: no effect per rating without a provider.
 	const readLocale = storeReader(getLocaleContext()?.locale);
 
@@ -159,7 +168,7 @@
 
 	// Read one time: the component writes the value back, thus a check that follows the value
 	// would report the echo of its own write.
-	if (dev && untrack(() => value !== undefined && defaultValue !== undefined)) {
+	if (dev && untrack(() => keptValue.value !== undefined && defaultValue !== undefined)) {
 		console.warn(
 			'[Rating]: Both "value" and "defaultValue" are provided. ' +
 				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
@@ -168,13 +177,15 @@
 
 	// --- Value --------------------------------------------------------------------------------
 
-	const initialValue = untrack(() => value) ?? untrack(() => defaultValue) ?? 0;
+	const initialValue = untrack(() => keptValue.value) ?? untrack(() => defaultValue) ?? 0;
 	let valueInternal = $state(initialValue);
 
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever the consumer supplies it.
 	const currentValue = $derived(
-		controlledValue || value !== undefined ? (value ?? valueInternal) : valueInternal
+		controlledValue || keptValue.value !== undefined
+			? (keptValue.value ?? valueInternal)
+			: valueInternal
 	);
 	const displayValue = $derived(hoverValue ?? currentValue);
 
@@ -183,7 +194,7 @@
 	$effect(() => {
 		if (controlledValue) return;
 		untrack(() => {
-			if (value === undefined) value = valueInternal;
+			if (keptValue.value === undefined) keptValue.value = valueInternal;
 		});
 	});
 
@@ -193,7 +204,7 @@
 		if (next === currentValue) return false;
 		if (!controlledValue) {
 			valueInternal = next;
-			value = next;
+			keptValue.value = next;
 		}
 		onChange?.(next, details);
 		return true;
@@ -512,6 +523,11 @@
 		focusWithModality(node, modality);
 	}
 
+	/** The element with the tab stop. */
+	function tabStop() {
+		return isRadioGroup ? items.get(tabIndexValue - 1)?.elementRef() : rootRef;
+	}
+
 	// The focus ring must appear when a pointer press is followed by a key press, and the
 	// modality alone changes there: no focus event fires to re-read it. In a radio group the
 	// focus is on an item, and the item watches its own.
@@ -583,7 +599,7 @@
 		if (currentValue === initialValue) return;
 		if (!controlledValue) {
 			valueInternal = initialValue;
-			value = initialValue;
+			keptValue.value = initialValue;
 		}
 		onChange?.(initialValue, { reason: 'form-reset' });
 	}
@@ -828,4 +844,13 @@ stop of the rating. -->
 	{@render children?.()}
 {/snippet}
 
+{#if required && !readonly}
+	<RequiredSelect
+		missing={!currentValue}
+		{form}
+		{disabled}
+		control={() => rootRef}
+		target={tabStop}
+	/>
+{/if}
 {@render render(part)}

@@ -42,12 +42,14 @@
 		normalizeSliderStep,
 		snapSliderValue
 	} from './slider-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	const generatedId = $props.id();
 
 	let {
 		id: idProp,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue,
 		onChange,
@@ -74,6 +76,14 @@
 		context = $bindable(),
 		...restProps
 	}: SliderRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next),
+		sameContent
+	);
 
 	// No defaults in the destructuring: a default wraps the prop in closures of its own, per
 	// instance. The defaults live where the value is read.
@@ -122,7 +132,7 @@
 
 	// The shape of the value is the consumer's: one thumb reports a number, and a range reports
 	// an array, also when the array has one element.
-	const initialProp = untrack(() => value);
+	const initialProp = untrack(() => keptValue.value);
 	const initialDefault = untrack(() => defaultValue);
 	const initialSource: SliderValue = initialProp ?? initialDefault ?? untrack(getMin);
 	const initialValues = toValues(initialSource) as number[];
@@ -142,10 +152,16 @@
 	// at runtime. The prop wins whenever it is supplied, and the internal state carries only the
 	// fully uncontrolled case.
 	const currentValues = $derived(
-		controlledValue || value !== undefined ? (toValues(value) ?? valuesInternal) : valuesInternal
+		controlledValue || keptValue.value !== undefined
+			? (toValues(keptValue.value) ?? valuesInternal)
+			: valuesInternal
 	);
 	const isRange = $derived(
-		Array.isArray(controlledValue || value !== undefined ? value : (defaultValue ?? initialSource))
+		Array.isArray(
+			controlledValue || keptValue.value !== undefined
+				? keptValue.value
+				: (defaultValue ?? initialSource)
+		)
 	);
 
 	function toExternal(values: number[]): SliderValue {
@@ -155,13 +171,13 @@
 	// A `bind:value` that starts undefined gets the value at setup, thus the parent reads the
 	// default without a first change.
 	if (!untrack(() => controlledValue) && initialProp === undefined) {
-		value = toExternal(initialValues.slice());
+		keptValue.value = toExternal(initialValues.slice());
 	}
 
 	function publish(nextValues: number[], details: SliderChangeDetails) {
 		if (!controlledValue) {
 			valuesInternal = nextValues;
-			value = toExternal(nextValues);
+			keptValue.value = toExternal(nextValues);
 		}
 		onChange?.(toExternal(nextValues), details);
 	}

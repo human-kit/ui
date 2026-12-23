@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../internal/environment.js';
 	import { tick, untrack } from 'svelte';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	import {
@@ -10,6 +11,7 @@
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
 	import { composeEventHandlers } from '../utils/compose-event-handlers.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type AriaInvalidValue = HTMLTextareaAttributes['aria-invalid'];
 	type TextAreaValue = HTMLTextareaAttributes['value'];
@@ -66,7 +68,7 @@
 		invalid = false,
 		'aria-invalid': ariaInvalidProp,
 		autofocus = false,
-		value = $bindable<TextAreaValue>(),
+		value: valueProp = $bindable<TextAreaValue>(),
 		defaultValue,
 		element = $bindable(),
 		autoResize = false,
@@ -83,9 +85,16 @@
 		...restProps
 	}: TextAreaProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const resolvedId = untrack(() => id) ?? generatedId;
-	const initialValue = untrack(() => value ?? defaultValue);
-	if (initialValue !== untrack(() => value)) value = initialValue;
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
 	let textAreaRef: HTMLTextAreaElement | null = $state(null);
 	const typed = new TypedBeforeHydration(() => textAreaRef);
@@ -103,7 +112,7 @@
 
 	$effect(() => {
 		element = textAreaRef;
-		if (textAreaRef) onFormReset(textAreaRef, () => (value = initialValue));
+		if (textAreaRef) onFormReset(textAreaRef, () => (keptValue.value = initialValue));
 		return () => {
 			element = null;
 		};
@@ -126,7 +135,7 @@
 	});
 
 	$effect(() => {
-		const currentValue = value;
+		const currentValue = keptValue.value;
 		const currentMinRows = minRows;
 		const currentMaxRows = maxRows;
 
@@ -194,6 +203,34 @@
 			maxHeight !== undefined && desiredHeight > maxHeight ? 'auto' : 'hidden';
 	}
 
+	/** The characters that fit on a line of a narrow field: more of them can wrap. */
+	const SHORT_LINE = 30;
+
+	/**
+	 * The size of the server render with `autoResize`. The server cannot measure the text. When it
+	 * surely has fewer or more lines than the limits, `rows` gives the exact height. If not, the
+	 * browser sizes the field to its content, and `rows` is for a browser without `field-sizing`.
+	 */
+	function getServerSize(): { rows?: number; style?: string } {
+		// As the measurement: the native height of the field, which has 2 rows, is a minimum too.
+		const min = Math.max(Number(restProps.rows) || 2, minRows ?? 0);
+		const max = maxRows === undefined ? Infinity : Math.max(maxRows, minRows ?? 0);
+		const lines = String(keptValue.value ?? '').split('\n');
+		if (lines.length >= max) return { rows: max };
+		const mostLines = lines.reduce(
+			(sum, line) => sum + Math.max(1, Math.ceil(line.length / SHORT_LINE)),
+			0
+		);
+		if (mostLines <= min) return { rows: Math.min(min, max) };
+		const limits = `min-height: ${min}lh;${max === Infinity ? '' : ` max-height: ${max}lh;`}`;
+		return {
+			rows: Math.min(Math.max(min, lines.length), max),
+			style: `field-sizing: content; ${limits} ${restProps.style ?? ''}`
+		};
+	}
+
+	const serverSize = !browser && untrack(() => autoResize) ? getServerSize() : undefined;
+
 	function handleFocus() {
 		if (disabled) return;
 		focused = true;
@@ -206,7 +243,7 @@
 	}
 
 	function handleInput(event: Event) {
-		value = (event.currentTarget as HTMLTextAreaElement).value;
+		keptValue.value = (event.currentTarget as HTMLTextAreaElement).value;
 		resizeTextArea();
 	}
 
@@ -241,9 +278,11 @@
 
 <textarea
 	{...restProps}
+	rows={serverSize?.rows ?? restProps.rows}
+	style={serverSize?.style ?? restProps.style}
 	bind:this={textAreaRef}
 	id={resolvedId}
-	bind:value={() => typed.read(value), typed.adopt}
+	bind:value={() => typed.read(keptValue.value), typed.adopt}
 	{disabled}
 	{readonly}
 	{required}

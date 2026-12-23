@@ -14,6 +14,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { getContext } from 'svelte';
 	import { getComboBoxTagDomId, useComboBoxContext } from '../root/context.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	/**
 	 * ComboBox.Tag - Individual tag representing a selected value.
@@ -43,6 +44,7 @@
 	const tagDomId = $derived(getComboBoxTagDomId(comboboxCtx.instanceId, tagCtx.id));
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		// Prevent focus theft - tags use virtual focus only via arrow keys
 		event.preventDefault();
 	}
@@ -53,9 +55,9 @@
 	data-tag-id={tagCtx.id}
 	data-disabled={tagCtx.disabled || undefined}
 	data-focused={isFocused || undefined}
-	onmousedown={handleMouseDown}
 	class={className}
 	{...restProps}
+	onmousedown={handleMouseDown}
 	id={tagDomId}
 >
 	{@render children()}

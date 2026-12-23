@@ -21,6 +21,7 @@
 		type ChartTick,
 		type ChartValue
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
@@ -37,8 +38,8 @@
 		height = 300,
 		margin: marginProp,
 
-		focused = $bindable(null),
-		selected = $bindable(null),
+		focused: focusedProp = $bindable(null),
+		selected: selectedProp = $bindable(null),
 		onSelect,
 		locale,
 		xFormat,
@@ -55,6 +56,19 @@
 		context = $bindable(),
 		...restProps
 	}: ChartRootProps<T> = $props();
+
+	const keptFocused = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'focused',
+		() => focusedProp,
+		(next) => (focusedProp = next)
+	);
+	const keptSelected = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'selected',
+		() => selectedProp,
+		(next) => (selectedProp = next)
+	);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 
@@ -340,7 +354,11 @@
 	 * and a proxy is not equal to its row.
 	 */
 	function isSelected(point: ChartPoint) {
-		return !!selected && selected.key === point.key && selected.series === point.series;
+		return (
+			!!keptSelected.value &&
+			keptSelected.value.key === point.key &&
+			keptSelected.value.series === point.series
+		);
 	}
 
 	function targetId(event: Event) {
@@ -363,11 +381,16 @@
 			const mark = marks.get(entry.mark);
 			entry.points.forEach((_, index) => {
 				if (!mark) return;
-				const anchor = mark.distance ? null : mark.anchor(entry.series, index);
-				const d = anchor
-					? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
-					: mark.distance!(entry.series, index, px, py);
-				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
+				let d = mark.distance?.(entry.series, index, px, py);
+				if (d === undefined) {
+					const anchor = mark.anchor(entry.series, index);
+					d = (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2;
+					// A dot on a bar is a small part of it. Less than 8 pixels from the dot, the distance
+					// is below zero: the dot comes before the bar.
+					if (d < 64) d = d / 64 - 1;
+				}
+				// The pointer can be in two marks. The last one is on top.
+				if (d <= distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			});
 		}
 		return best;
@@ -377,7 +400,7 @@
 	function select(id: string) {
 		const point = pointAt(id) as ChartPoint<T> | null;
 		if (!point) return;
-		selected = isSelected(point) ? null : point;
+		keptSelected.value = isSelected(point) ? null : point;
 		onSelect?.(point);
 	}
 
@@ -402,7 +425,7 @@
 		activeId = element.id;
 		if (hadFocus) {
 			focusedId = element.id;
-			focused = pointAt(element.id) as ChartPoint<T> | null;
+			keptFocused.value = pointAt(element.id) as ChartPoint<T> | null;
 			(element as HTMLElement).focus();
 		}
 	});
@@ -424,6 +447,9 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
+	// A handler in `plotHandlers` would replace the one that the consumer gives to the plot.
+	let lifted: MouseEvent | null = null;
+	$effect(() => plotElement?.addEventListener('pointerup', (event) => (lifted = event)));
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
 			const id = targetId(event);
@@ -455,7 +481,7 @@
 			activeId = id;
 			focusedId = id;
 			focusVisible = isFocusVisible(event.target as Element);
-			focused = pointAt(id) as ChartPoint<T> | null;
+			keptFocused.value = pointAt(id) as ChartPoint<T> | null;
 		},
 		onfocusout(event) {
 			// A move to another point keeps the state, and focusin changes it. A move to another
@@ -463,10 +489,16 @@
 			if (positions.has((event.relatedTarget as Element | null)?.id ?? '')) return;
 			focusedId = null;
 			focusVisible = false;
-			focused = null;
+			keptFocused.value = null;
 		},
 		onclick(event) {
-			const id = targetId(event) ?? nearest(event.clientX, event.clientY);
+			// A pointer selects the point of the tooltip. A browser can move the click of a tap to an
+			// element near the finger, thus the place is the one where the finger lifted. A click
+			// without a pointer, as from a screen reader, is for its element.
+			const { clientX, clientY } = (event.detail && lifted) || event;
+			lifted = null;
+			const [at, target] = [nearest(clientX, clientY), targetId(event)];
+			const id = event.detail ? (at ?? target) : (target ?? at);
 			if (id) select(id);
 		}
 	};
@@ -675,7 +707,7 @@
 			return focusVisible ? focusedId : null;
 		},
 		get selected() {
-			return selected ?? none;
+			return keptSelected.value ?? none;
 		},
 		label: (mark, point) => pointLabel(point, marks.get(mark))
 	});

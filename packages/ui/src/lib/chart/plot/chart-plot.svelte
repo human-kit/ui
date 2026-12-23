@@ -15,6 +15,10 @@
 	const ctx = useChartContext('Chart.Plot');
 	$effect(() => {
 		ctx.plotElement = element;
+		if (!element) return;
+		const { style } = element;
+		// A finger that stays on a point must not select the text of a label near it.
+		style.userSelect ||= style.webkitUserSelect ||= 'none';
 	});
 </script>
 

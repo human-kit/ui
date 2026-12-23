@@ -4,6 +4,7 @@
 	import { untrack } from 'svelte';
 	import { createMenuItemState } from '../item/menu-item-state.svelte.js';
 	import { setMenuItemCheckedContext } from '../item/checked-context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Menu.CheckboxItem - A menu item that turns a setting on or off (role="menuitemcheckbox").
@@ -44,7 +45,7 @@
 	const generatedId = $props.id();
 
 	let {
-		checked = $bindable(),
+		checked: checkedProp = $bindable(),
 		defaultChecked = false,
 		onCheckedChange,
 		value,
@@ -54,19 +55,30 @@
 		children,
 		class: className = '',
 		element = $bindable(),
-		onclick: onClickExternal,
+		onclick,
+		onpointerdown,
+		onkeydown,
+		onpointerenter,
+		onpointerleave,
 		...restProps
 	}: MenuCheckboxItemProps = $props();
 
+	const keptChecked = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'checked',
+		() => checkedProp,
+		(next) => (checkedProp = next)
+	);
+
 	let checkedInternal = $state(untrack(() => defaultChecked));
-	const isControlled = $derived(checked !== undefined);
-	const isChecked = $derived(isControlled ? checked === true : checkedInternal);
+	const isControlled = $derived(keptChecked.value !== undefined);
+	const isChecked = $derived(isControlled ? keptChecked.value === true : checkedInternal);
 	const isDisabled = $derived(disabled);
 
 	function toggle() {
 		const next = !isChecked;
 		if (isControlled) {
-			checked = next;
+			keptChecked.value = next;
 		} else {
 			checkedInternal = next;
 		}
@@ -88,7 +100,7 @@
 		getCloseOnSelect: () => closeOnSelect,
 		getOnAction: () => toggle,
 		getElement: () => itemRef,
-		getOnClick: () => onClickExternal
+		getHandlers: () => ({ onclick, onpointerdown, onkeydown, onpointerenter, onpointerleave })
 	});
 
 	let itemRef: HTMLElement | null = $state(null);

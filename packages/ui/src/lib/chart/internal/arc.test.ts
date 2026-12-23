@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arcPath, inArc, polar } from './arc.js';
+import { arcDistance, arcPath, polar } from './arc.js';
 
 describe('arcPath', () => {
 	it('starts a slice at the top and goes clockwise', () => {
@@ -29,19 +29,35 @@ describe('arcPath', () => {
 	});
 });
 
-describe('inArc', () => {
-	it('finds a position in the slice', () => {
-		expect(inArc(0, 10, 0, Math.PI / 2, 5, -5)).toBe(true);
-		expect(inArc(0, 10, Math.PI / 2, Math.PI, 5, -5)).toBe(false);
+describe('arcDistance', () => {
+	const RIGHT = Math.PI / 2;
+	/** The distance in pixels that the chart allows around a slice. */
+	const inReach = (d: number) => d > 0 && d < 40 * 40;
+
+	it('is zero in the slice', () => {
+		expect(arcDistance(0, 100, 0, RIGHT, 50, -50)).toBe(0);
+		expect(arcDistance(0, 100, 3 * RIGHT, 4 * RIGHT, -50, -50)).toBe(0);
+		expect(arcDistance(50, 100, 0, 4 * RIGHT, -60, 60)).toBe(0);
 	});
 
-	it('does not find a position in the hole or out of the circle', () => {
-		expect(inArc(5, 10, 0, Math.PI / 2, 1, -1)).toBe(false);
-		expect(inArc(5, 10, 0, Math.PI / 2, 10, -10)).toBe(false);
+	it('is more than zero in the slice beside it, and on the line between the two', () => {
+		expect(arcDistance(0, 100, RIGHT, 2 * RIGHT, 50, -50)).toBeGreaterThan(0);
+		expect(arcDistance(0, 100, 0, RIGHT, 50, 0)).toBeGreaterThan(0);
+		expect(arcDistance(0, 100, RIGHT, 2 * RIGHT, 50, 0)).toBe(0);
 	});
 
-	it('puts the line between two slices in the second slice', () => {
-		expect(inArc(0, 10, 0, Math.PI / 2, 5, 0)).toBe(false);
-		expect(inArc(0, 10, Math.PI / 2, Math.PI, 5, 0)).toBe(true);
+	it('reaches 12 pixels around a thin ring, and not the rest of the hole', () => {
+		const at = (x: number, y = -1) => arcDistance(90, 100, 0, 2 * RIGHT, x, y);
+		expect(inReach(at(111))).toBe(true);
+		expect(inReach(at(79))).toBe(true);
+		expect(inReach(at(113))).toBe(false);
+		expect(inReach(at(77))).toBe(false);
+		// Beside the start of the slice, across the angle zero.
+		expect(inReach(at(-11, -95))).toBe(true);
+		expect(inReach(at(-13, -95))).toBe(false);
+	});
+
+	it('gives no space to a slice without an angle', () => {
+		expect(arcDistance(0, 100, RIGHT, RIGHT, 50, 0)).toBeGreaterThan(0);
 	});
 });

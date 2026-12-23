@@ -14,16 +14,19 @@
 	} from './context.svelte.js';
 	import { setTreeRenderMode } from './render-mode.js';
 	import type { TreeEmptyStateRenderProps, TreeRootProps } from '../types.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	// Per-instance uid threaded into the context so generated DOM ids
 	// (`tree-item-*`, labels, headers) never collide across tree instances.
 	const uid = $props.id();
 
 	let {
-		expandedKeys = $bindable(),
+		expandedKeys: expandedKeysProp = $bindable(),
 		defaultExpandedKeys,
 		controlledExpandedKeys = false,
-		selectedKeys = $bindable(),
+		selectedKeys: selectedKeysProp = $bindable(),
 		defaultSelectedKeys,
 		controlledSelectedKeys = false,
 		disabledKeys,
@@ -47,6 +50,21 @@
 		...restProps
 	}: TreeRootProps<T> = $props();
 
+	const keptExpandedKeys = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'expandedKeys',
+		() => expandedKeysProp,
+		(next) => (expandedKeysProp = next),
+		sameContent
+	);
+	const keptSelectedKeys = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'selectedKeys',
+		() => selectedKeysProp,
+		(next) => (selectedKeysProp = next),
+		sameContent
+	);
+
 	let treeElement = $state<HTMLElement>();
 	let hasMounted = $state(false);
 	let focusWithin = $state(false);
@@ -59,14 +77,14 @@
 	const initialDisabledBehavior = untrack(() => disabledBehavior);
 	const initialSelectionPropagation = untrack(() => selectionPropagation);
 	const initialDisallowEmptySelection = untrack(() => disallowEmptySelection);
-	const initialSelectedKeys = untrack(() => selectedKeys ?? defaultSelectedKeys);
-	const initialExpandedKeys = untrack(() => expandedKeys ?? defaultExpandedKeys);
+	const initialSelectedKeys = untrack(() => keptSelectedKeys.value ?? defaultSelectedKeys);
+	const initialExpandedKeys = untrack(() => keptExpandedKeys.value ?? defaultExpandedKeys);
 	const initialDisabledKeys = untrack(() => disabledKeys);
 	const initialPartiallySelectedKeys = untrack(() => partiallySelectedKeys);
 	const initialOnAction = untrack(() => onAction);
 
-	const isExpandedControlled = $derived(expandedKeys !== undefined);
-	const isSelectionControlled = $derived(selectedKeys !== undefined);
+	const isExpandedControlled = $derived(keptExpandedKeys.value !== undefined);
+	const isSelectionControlled = $derived(keptSelectedKeys.value !== undefined);
 	// These gate the write-back, and are opt-in rather than inferred. The old heuristic —
 	// prop supplied AND a change callback supplied — could not tell `bind:selectedKeys`
 	// plus a listener apart from genuine parent-owned state, so the binding silently
@@ -94,8 +112,8 @@
 
 	function syncExpandedStateFromControlledProp(expectedKeys: Set<TreeNodeId>) {
 		queueMicrotask(() => {
-			if (!usesExpandedCallbackControl || expandedKeys === undefined) return;
-			const propExpandedKeys = getSetFromKeys(expandedKeys);
+			if (!usesExpandedCallbackControl || keptExpandedKeys.value === undefined) return;
+			const propExpandedKeys = getSetFromKeys(keptExpandedKeys.value);
 			if (setsEqual(propExpandedKeys, expectedKeys)) return;
 			suppressNextExpandedChange = true;
 			ctx.setExpandedKeys(propExpandedKeys);
@@ -104,8 +122,8 @@
 
 	function syncSelectionStateFromControlledProp(expectedKeys: Set<TreeNodeId>) {
 		queueMicrotask(() => {
-			if (!usesSelectionCallbackControl || selectedKeys === undefined) return;
-			const propSelectedKeys = getSetFromKeys(selectedKeys);
+			if (!usesSelectionCallbackControl || keptSelectedKeys.value === undefined) return;
+			const propSelectedKeys = getSetFromKeys(keptSelectedKeys.value);
 			if (setsEqual(propSelectedKeys, expectedKeys)) return;
 			suppressNextSelectionChange = true;
 			ctx.setSelectedKeys(propSelectedKeys);
@@ -131,7 +149,7 @@
 			}
 			const nextSelectedKeys = new Set(keys);
 			if (!usesSelectionCallbackControl) {
-				selectedKeys = nextSelectedKeys;
+				keptSelectedKeys.value = nextSelectedKeys;
 			}
 			onSelectionChange?.(new Set(nextSelectedKeys));
 			if (usesSelectionCallbackControl) {
@@ -145,7 +163,7 @@
 			}
 			const nextExpandedKeys = new Set(keys);
 			if (!usesExpandedCallbackControl) {
-				expandedKeys = nextExpandedKeys;
+				keptExpandedKeys.value = nextExpandedKeys;
 			}
 			onExpandedKeysChange?.(new Set(nextExpandedKeys));
 			if (usesExpandedCallbackControl) {
@@ -219,8 +237,8 @@
 	// they compare against is read untracked so user-driven state changes don't
 	// re-run them and clobber fresh state with a stale prop value.
 	$effect(() => {
-		if (isExpandedControlled && expandedKeys !== undefined) {
-			const nextExpandedKeys = getSetFromKeys(expandedKeys);
+		if (isExpandedControlled && keptExpandedKeys.value !== undefined) {
+			const nextExpandedKeys = getSetFromKeys(keptExpandedKeys.value);
 			if (
 				!setsEqual(
 					untrack(() => ctx.getExpandedKeys()),
@@ -233,8 +251,8 @@
 	});
 
 	$effect(() => {
-		if (isSelectionControlled && selectedKeys !== undefined) {
-			const nextSelectedKeys = getSetFromKeys(selectedKeys);
+		if (isSelectionControlled && keptSelectedKeys.value !== undefined) {
+			const nextSelectedKeys = getSetFromKeys(keptSelectedKeys.value);
 			if (
 				!setsEqual(
 					untrack(() => ctx.getSelectedKeys()),
@@ -294,17 +312,25 @@
 			!!treeElement && !!document.activeElement && treeElement.contains(document.activeElement);
 	}
 
-	function handleFocusIn() {
+	function handleFocusIn(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		focusWithin = true;
 	}
 
-	function handleFocusOut() {
+	function handleFocusOut(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		queueMicrotask(syncFocusWithin);
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 		ctx.setFocusVisible(false);
+	}
+
+	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
+		focusFirstVisibleIfNeeded();
 	}
 
 	function focusFirstVisibleIfNeeded() {
@@ -408,6 +434,7 @@
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		if (event.defaultPrevented) return;
 
 		trackInteractionModality(event, event.target as HTMLElement | null);
@@ -608,7 +635,8 @@
 		});
 	}
 
-	function handleScroll() {
+	function handleScroll(event: Event) {
+		if (consumerPrevents(restProps.onscroll, event)) return;
 		if (isVirtual && treeElement) scrollTop = treeElement.scrollTop;
 	}
 
@@ -628,13 +656,13 @@
 	data-empty={hasMounted && isTreeEmpty() ? '' : undefined}
 	data-selection-mode={selectionMode !== 'none' ? selectionMode : undefined}
 	tabindex={focusWithin ? -1 : 0}
-	onfocus={focusFirstVisibleIfNeeded}
+	{...restProps}
+	onfocus={handleFocus}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}
 	onkeydown={handleKeyDown}
 	onscroll={handleScroll}
-	{...restProps}
 >
 	<div id={registrationId} hidden aria-hidden="true" data-tree-registration="true">
 		{#if items && children}

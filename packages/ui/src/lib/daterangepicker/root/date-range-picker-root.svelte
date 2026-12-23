@@ -51,6 +51,8 @@
 		registerDatePickerSegmentRef,
 		type DatePickerSegmentRefs
 	} from '../../datepicker/root/segment-controller.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	type DateRangePickerRootProps = {
 		id?: string;
@@ -83,7 +85,7 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -93,15 +95,30 @@
 		minValue,
 		maxValue,
 		isDateUnavailable,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
 		onOpenChange,
 		closeOnSelect = true,
 		children,
 		class: className = '',
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: DateRangePickerRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next),
+		sameContent
+	);
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
@@ -111,7 +128,7 @@
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
 
-	const initialValueProp = untrack(() => value);
+	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() => normalizeDateRangePickerValue(defaultValue));
 	const initialPropValue =
 		initialValueProp === undefined
@@ -136,9 +153,9 @@
 	let lastPublishedValue = $state<DateRangePickerRangeValue | null>(initialPropValue);
 
 	if (initialValueProp === undefined) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	} else if (!areRangesEqual(initialValueProp, initialPropValue)) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	}
 
 	const localeContext = useLocaleContextOptional();
@@ -150,19 +167,26 @@
 	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
 
 	$effect(() => {
-		if (open !== undefined && open !== openInternal) {
-			openInternal = open;
+		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
+			openInternal = keptOpen.value;
 		}
 	});
 
 	$effect(() => {
-		if (value === undefined) return;
-		const nextValue = normalizeDateRangePickerValue(value);
+		if (keptValue.value === undefined) return;
+		const nextValue = normalizeDateRangePickerValue(keptValue.value);
+		// A controlled parent that refuses a change: the value is the same, and only the fields go
+		// back. The digits stay in the buffer, thus the user can still type a longer number.
+		const isRefusal = areRangesEqual(
+			nextValue,
+			untrack(() => valueInternal)
+		);
+		if (!isRefusal) valueInternal = nextValue;
 		if (areRangesEqual(nextValue, lastPublishedValue)) return;
 		lastPublishedValue = nextValue;
-		valueInternal = nextValue;
 		startSegmentDraft = nextValue ? toDraftFromValue(nextValue.start) : createEmptySegmentDraft();
 		endSegmentDraft = nextValue ? toDraftFromValue(nextValue.end) : createEmptySegmentDraft();
+		if (isRefusal) return;
 		startSegmentTypeBuffer = createEmptySegmentDraft();
 		endSegmentTypeBuffer = createEmptySegmentDraft();
 	});
@@ -287,15 +311,17 @@
 		emitChange: boolean
 	): boolean {
 		const normalizedNextValue = normalizeDateRangePickerValue(nextValue);
-		const normalizedBindableValue = normalizeDateRangePickerValue(value);
+		const normalizedBindableValue = normalizeDateRangePickerValue(keptValue.value);
 		const didInternalChange = !areRangesEqual(valueInternal, normalizedNextValue);
 		const didBindableValueChange = !areRangesEqual(normalizedBindableValue, normalizedNextValue);
 
 		if (!didInternalChange && !didBindableValueChange) return false;
 
-		// Fully controlled: report only, and let the parent flow the value back down.
+		// Fully controlled: report only, and let the parent flow the value back down. The effect
+		// above compares the report with the value of the parent.
 		if (controlledValue) {
 			if (emitChange && didInternalChange) {
+				lastPublishedValue = normalizedNextValue;
 				onChange?.(normalizedNextValue);
 			}
 			return true;
@@ -303,7 +329,7 @@
 
 		valueInternal = normalizedNextValue;
 		if (didBindableValueChange) {
-			value = normalizedNextValue;
+			keptValue.value = normalizedNextValue;
 		}
 		lastPublishedValue = normalizedNextValue;
 
@@ -317,7 +343,7 @@
 	function reset() {
 		publishCommittedValue(initialPropValue, true);
 		// Also with no change of the value: a part of a date is not a value yet.
-		const current = valueInternal;
+		const current = initialPropValue;
 		startSegmentDraft = current ? toDraftFromValue(current.start) : createEmptySegmentDraft();
 		endSegmentDraft = current ? toDraftFromValue(current.end) : createEmptySegmentDraft();
 		startSegmentTypeBuffer = createEmptySegmentDraft();
@@ -395,7 +421,7 @@
 		if (controlledOpen) return;
 
 		openInternal = nextOpen;
-		open = nextOpen;
+		keptOpen.value = nextOpen;
 	}
 
 	function setValue(

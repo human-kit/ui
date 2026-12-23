@@ -5,7 +5,7 @@
 
 	const itemClass =
 		'flex h-9 shrink-0 cursor-grab items-center rounded-full border border-neutral-200 bg-white px-4 text-sm ' +
-		'text-neutral-800 outline-none select-none ' +
+		'text-neutral-800 outline-none select-none data-pressed:bg-neutral-100 dark:data-pressed:bg-neutral-800 ' +
 		'data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
 		'data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:data-[focus-visible=true]:outline-white';
@@ -17,7 +17,7 @@
 	const motion =
 		'translate-x-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) ' +
 		'data-[dragging=true]:translate-y-(--sortable-drag-y) in-data-[dragging=true]:transition-[translate] ' +
-		'in-data-[dragging=true]:duration-150 motion-reduce:transition-none data-[dragging=true]:z-10 ' +
+		'in-data-[dragging=true]:duration-200 motion-reduce:transition-none data-[dragging=true]:z-10 ' +
 		'data-[dragging=true]:shadow-md data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[dragging=true]:bg-neutral-100 dark:data-[dragging=true]:bg-neutral-800 ' +
 		'data-[placeholder=true]:opacity-0 ' +
 		'data-[placeholder=true]:translate-none!';

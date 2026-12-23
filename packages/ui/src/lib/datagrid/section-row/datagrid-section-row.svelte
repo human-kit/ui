@@ -8,6 +8,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { handleDataGridBodyKeydown } from '../utils/handle-body-keydown.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let {
 		id,
@@ -128,7 +129,8 @@
 		});
 	}
 
-	function handleRowFocus() {
+	function handleRowFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		if (!isRowFocusTarget) return;
 		if (!table.isRowTabStop(rowToken)) return;
 		table.setFocusedRow(rowToken, table.getRowFocusEdge(rowToken) ?? 'start');
@@ -136,6 +138,7 @@
 	}
 
 	function handleRowKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		if (!isRowFocusTarget) return;
 		if (event.target !== rowElement) return;
 		handlePress(event);
@@ -194,9 +197,9 @@
 	style:left={top === undefined ? undefined : '0'}
 	style:right={top === undefined ? undefined : '0'}
 	style:transform={top === undefined ? undefined : `translateY(${top}px)`}
+	{...restProps}
 	onfocus={handleRowFocus}
 	onkeydown={handleRowKeyDown}
-	{...restProps}
 >
 	<div
 		bind:this={cellElement}
