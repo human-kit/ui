@@ -3,6 +3,7 @@
 	import { readable } from 'svelte/store';
 	import { localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { statusOf } from '../../primitives/upload-queue.svelte.js';
 	import type { FileUploadRootProps, UploadFile } from '../types.js';
 	import { setFileUpload } from './context.js';
@@ -109,18 +110,15 @@
 	});
 
 	$effect(() => {
-		const form = root?.closest('form');
-		if (!form) return;
-		const reset = () => {
+		if (!root) return;
+		onFormReset(root, () => {
 			uploads.clear();
 			uploads.clearRejections();
 			if (defaultFiles?.length) {
 				own = defaultFiles;
 				files = defaultFiles;
 			}
-		};
-		form.addEventListener('reset', reset);
-		return () => form.removeEventListener('reset', reset);
+		});
 	});
 
 	// The drop zone has its own paste, for the time that it has the focus.

@@ -9,12 +9,14 @@
 		previews = false,
 		current = $bindable(),
 		files = $bindable(),
+		onreset,
 		...props
 	}: Omit<FileUploadRootProps, 'children'> & {
 		locale?: string;
 		dropzone?: boolean;
 		previews?: boolean;
 		current?: FileUploadContext;
+		onreset?: (event: Event) => void;
 	} = $props();
 </script>
 
@@ -39,10 +41,11 @@
 {/snippet}
 
 <LocaleProvider {locale}>
-	<form onsubmit={(event) => event.preventDefault()}>
+	<form onsubmit={(event) => event.preventDefault()} {onreset}>
 		<input name="title" aria-label="Title" />
 		<FileUpload.Root {...props} bind:files>
 			{#snippet children(state)}{@render parts(state)}{/snippet}
 		</FileUpload.Root>
+		<button type="reset">Reset</button>
 	</form>
 </LocaleProvider>

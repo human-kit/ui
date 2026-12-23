@@ -290,10 +290,27 @@ describe('FileUpload', () => {
 		render(FileUploadTest, { name: 'doc' });
 		await pick(file('a.txt'), file('b.txt'));
 		expect(form().getAll('doc')).toMatchObject([{ name: 'a.txt' }, { name: 'b.txt' }]);
-		document.querySelector('form')!.reset();
-		await tick();
-		expect(rows()).toHaveLength(0);
+		await userEvent.click(button('Reset'));
+		await expect.poll(rows).toHaveLength(0);
 		expect(form().getAll('doc')).toEqual([]);
+	});
+
+	it('goes back to the first files on a reset', async () => {
+		const defaultFiles = [{ id: '1', name: 'old.pdf', url: '/old.pdf' }];
+		render(FileUploadTest, { name: 'doc', defaultFiles });
+		await pick(file('a.txt'));
+		await userEvent.click(button('Reset'));
+		await expect.poll(names).toEqual(['old.pdf']);
+		expect(form().getAll('doc')).toEqual(['/old.pdf']);
+	});
+
+	it('keeps the files when a handler stops the reset', async () => {
+		render(FileUploadTest, { name: 'doc', onreset: (event: Event) => event.preventDefault() });
+		await pick(file('a.txt'));
+		await userEvent.click(button('Reset'));
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(names()).toEqual(['a.txt']);
+		expect(form().getAll('doc')).toMatchObject([{ name: 'a.txt' }]);
 	});
 
 	describe('paste', () => {
