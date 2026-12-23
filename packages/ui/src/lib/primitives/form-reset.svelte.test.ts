@@ -166,23 +166,73 @@ describe('the reset of a form', () => {
 		}
 	);
 
-	it('goes back when an effect resets the form', async () => {
-		const { first, change } = CASES.NumberField;
-		render(FormResetTest, { control: 'NumberField', style: 'bind', first });
-		await settle();
-		const before = read();
-		await change();
-		await settle();
-		let sent = $state(false);
-		const stop = $effect.root(() => {
-			$effect(() => {
-				if (sent) (byId('form') as HTMLFormElement).reset();
+	describe('in an effect', () => {
+		const form = () => byId('form') as HTMLFormElement;
+		let stop = () => {};
+		afterEach(() => stop());
+
+		/** Changes a NumberField, then runs `effect`, which has to reset the form one time. */
+		async function run(
+			effect: () => void,
+			onChange?: (value: unknown) => void,
+			start?: () => void
+		) {
+			const { first, change } = CASES.NumberField;
+			render(FormResetTest, { control: 'NumberField', style: 'bind', first, more: { onChange } });
+			await settle();
+			const before = read();
+			await change();
+			await settle();
+			stop = $effect.root(() => {
+				$effect(effect);
 			});
+			await settle();
+			start?.();
+			await settle();
+			expect(read()).toEqual(before);
+		}
+
+		it('has the values when `reset()` returns, and does not run again after a change', async () => {
+			let sent: unknown[] = [];
+			const effect = vi.fn(() => {
+				form().reset();
+				sent = [...new FormData(form()).values()];
+			});
+			await run(effect);
+			expect(sent).toEqual(CASES.NumberField.sent);
+			await CASES.NumberField.change();
+			await settle();
+			expect(effect).toHaveBeenCalledTimes(1);
+			expect(read().sent).not.toEqual(CASES.NumberField.sent);
 		});
-		sent = true;
-		await settle();
-		expect(read()).toEqual(before);
-		stop();
+
+		it.each(['before', 'after'])('can write the state that it reads %s the reset', async (when) => {
+			let done = $state(false);
+			const seen: boolean[] = [];
+			await run(() => {
+				seen.push(done);
+				if (done) return;
+				if (when === 'before') done = true;
+				form().reset();
+				done = true;
+			});
+			expect(seen).toEqual([false, true]);
+		});
+
+		it('can read the value that the reset changes', async () => {
+			let value = $state<unknown>('none');
+			let sent = $state(false);
+			const seen: unknown[] = [];
+			await run(
+				() => {
+					seen.push(value);
+					if (sent) form().reset();
+				},
+				(next) => (value = next),
+				() => (sent = true)
+			);
+			expect(seen).toEqual(['none', 'none', CASES.NumberField.first]);
+		});
 	});
 
 	it.each(['Input', 'NumberField', 'Checkbox'] as const)(

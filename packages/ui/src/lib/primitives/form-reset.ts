@@ -1,4 +1,5 @@
-import { flushSync } from 'svelte';
+import { untrack } from 'svelte';
+import { flushNow } from './flush-now.svelte.js';
 
 /**
  * The reset of a form, for the controls that keep their value in state.
@@ -58,9 +59,12 @@ function handleReset(event: Event) {
 	const holdForm = () => hold(form);
 	const finish = () => {
 		if (event.defaultPrevented) return;
-		for (const control of controls) control[RESET]();
-		controls.clear();
-		flushSync();
+		// An effect that resets a form does not depend on the state of the controls.
+		untrack(() => {
+			for (const control of controls) control[RESET]();
+			controls.clear();
+			flushNow();
+		});
 		holdForm();
 	};
 
