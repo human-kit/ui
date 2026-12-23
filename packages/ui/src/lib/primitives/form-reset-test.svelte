@@ -186,7 +186,7 @@
 					</Autocomplete.List>
 				</Autocomplete.Root>
 			{:else}
-				<Autocomplete.Root defaultInputValue={first?.text} {disabled}>
+				<Autocomplete.Root defaultInputValue={first?.text} {disabled} {...more}>
 					<Autocomplete.Input {name} aria-label="Fruit" />
 					<Autocomplete.List selectionMode="single" defaultValue={first?.keys}>
 						{@render items(Autocomplete.Item)}
@@ -197,13 +197,27 @@
 			{#if bound}
 				<Checkbox.Root {name} aria-label="Yes" style={box} bind:checked={value} {disabled} />
 			{:else}
-				<Checkbox.Root {name} aria-label="Yes" style={box} defaultChecked={first} {disabled} />
+				<Checkbox.Root
+					{name}
+					aria-label="Yes"
+					style={box}
+					defaultChecked={first}
+					{disabled}
+					{...more}
+				/>
 			{/if}
 		{:else if control === 'Switch'}
 			{#if bound}
 				<Switch.Root {name} aria-label="Yes" style={box} bind:checked={value} {disabled} />
 			{:else}
-				<Switch.Root {name} aria-label="Yes" style={box} defaultChecked={first} {disabled} />
+				<Switch.Root
+					{name}
+					aria-label="Yes"
+					style={box}
+					defaultChecked={first}
+					{disabled}
+					{...more}
+				/>
 			{/if}
 		{:else if control === 'CheckboxGroup'}
 			{#if bound}<CheckboxGroup.Root {name} bind:value {disabled} children={checkboxes} />
@@ -243,7 +257,7 @@
 		{:else if control === 'TransferList'}
 			{#if bound}<TransferList.Root items={fruits} {name} bind:value children={lists} />
 			{:else}
-				<TransferList.Root items={fruits} {name} defaultValue={first} children={lists} />
+				<TransferList.Root items={fruits} {name} defaultValue={first} {...more} children={lists} />
 			{/if}
 		{:else if control === 'Mention'}
 			<Mention.Root>

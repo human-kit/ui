@@ -52,6 +52,7 @@
 		registerDatePickerSegmentRef,
 		type DatePickerSegmentRefs
 	} from '../../datepicker/root/segment-controller.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type DateRangePickerRootProps = {
 		id?: string;
@@ -61,6 +62,12 @@
 		onChange?: (value: DateRangePickerRangeValue | null) => void;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no range. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
+		required?: boolean;
 		minValue?: DatePickerDateValue;
 		maxValue?: DatePickerDateValue;
 		isDateUnavailable?: (date: DatePickerDateValue) => boolean;
@@ -78,28 +85,44 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
 		disabled: disabledProp = false,
 		readonly = false,
+		required: requiredProp = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
 		onOpenChange,
 		closeOnSelect = true,
 		children,
 		class: className = '',
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: DateRangePickerRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 	const field = takeField();
 	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 
 	let triggerRef: HTMLElement | null = $state(null);
 	let inputRef: HTMLElement | null = $state(null);
@@ -107,7 +130,7 @@
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
 
-	const initialValueProp = untrack(() => value);
+	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() => normalizeDateRangePickerValue(defaultValue));
 	const initialPropValue =
 		initialValueProp === undefined
@@ -132,9 +155,9 @@
 	let lastPublishedValue = $state<DateRangePickerRangeValue | null>(initialPropValue);
 
 	if (initialValueProp === undefined) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	} else if (!areRangesEqual(initialValueProp, initialPropValue)) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	}
 
 	const localeContext = useLocaleContextOptional();
@@ -146,14 +169,14 @@
 	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
 
 	$effect(() => {
-		if (open !== undefined && open !== openInternal) {
-			openInternal = open;
+		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
+			openInternal = keptOpen.value;
 		}
 	});
 
 	$effect(() => {
-		if (value === undefined) return;
-		const nextValue = normalizeDateRangePickerValue(value);
+		if (keptValue.value === undefined) return;
+		const nextValue = normalizeDateRangePickerValue(keptValue.value);
 		if (areRangesEqual(nextValue, lastPublishedValue)) return;
 		lastPublishedValue = nextValue;
 		valueInternal = nextValue;
@@ -225,6 +248,15 @@
 		return part === 'start' ? isStartPartInvalid : isEndPartInvalid;
 	}
 
+	// There is a value only when the two parts have a date. While one part waits for its date, the
+	// form must point at that part, and not at the one that the user already filled.
+	function isPartRequired(part: DateRangePickerRangePart): boolean {
+		if (!required) return false;
+		const own = part === 'start' ? startDraftEvaluation : endDraftEvaluation;
+		const other = part === 'start' ? endDraftEvaluation : startDraftEvaluation;
+		return !own.value || !!other.value;
+	}
+
 	function areRangesEqual(
 		left: DateRangePickerRangeValue | null | undefined,
 		right: DateRangePickerRangeValue | null | undefined
@@ -274,7 +306,7 @@
 		emitChange: boolean
 	): boolean {
 		const normalizedNextValue = normalizeDateRangePickerValue(nextValue);
-		const normalizedBindableValue = normalizeDateRangePickerValue(value);
+		const normalizedBindableValue = normalizeDateRangePickerValue(keptValue.value);
 		const didInternalChange = !areRangesEqual(valueInternal, normalizedNextValue);
 		const didBindableValueChange = !areRangesEqual(normalizedBindableValue, normalizedNextValue);
 
@@ -290,7 +322,7 @@
 
 		valueInternal = normalizedNextValue;
 		if (didBindableValueChange) {
-			value = normalizedNextValue;
+			keptValue.value = normalizedNextValue;
 		}
 		lastPublishedValue = normalizedNextValue;
 
@@ -382,7 +414,7 @@
 		if (controlledOpen) return;
 
 		openInternal = nextOpen;
-		open = nextOpen;
+		keptOpen.value = nextOpen;
 	}
 
 	function setValue(
@@ -661,6 +693,9 @@
 		get isReadOnly() {
 			return readonly;
 		},
+		get isRequired() {
+			return required;
+		},
 		get open() {
 			return openInternal;
 		},
@@ -674,6 +709,7 @@
 			return isInvalidDraft;
 		},
 		isPartInvalid,
+		isPartRequired,
 		get activeSegment() {
 			return activeSegment;
 		},

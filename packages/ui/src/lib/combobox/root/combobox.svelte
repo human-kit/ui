@@ -19,6 +19,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type ComboBoxProps<T> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -93,10 +94,10 @@
 		disabled: disabledProp = false,
 		pending = false,
 		readonly = false,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
-		inputValue = $bindable(),
+		inputValue: inputValueProp = $bindable(),
 		defaultInputValue = '',
 		controlledInputValue = false,
 		selectionBehavior,
@@ -115,8 +116,28 @@
 		children,
 		class: className = '',
 		'aria-label': ariaLabel,
-		'aria-labelledby': ariaLabelledby
+		'aria-labelledby': ariaLabelledby,
+		...rest
 	}: ComboBoxProps<T> = $props();
+
+	const keptValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptInputValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'inputValue',
+		() => inputValueProp,
+		(next) => (inputValueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	/**
 	 * Substring match, blind to case *and* to accents: typing `tulua` finds `TULUÁ` and
@@ -191,6 +212,15 @@
 	// When false, all items are shown regardless of inputValue
 	let shouldFilter: boolean = $state(true);
 
+	// Read one time: the component writes the value back, thus a check that follows the value
+	// would report the echo of its own write.
+	if (dev && untrack(() => keptValue.value !== undefined && defaultValue !== undefined)) {
+		console.warn(
+			'[ComboBox]: Both "value" and "defaultValue" are provided. ' +
+				'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
+		);
+	}
+
 	// Dev-mode prop validation warnings
 	if (dev) {
 		$effect(() => {
@@ -205,18 +235,12 @@
 						'Toggle behavior is only meaningful for multiple selection.'
 				);
 			}
-			if (value !== undefined && defaultValue !== undefined) {
-				console.warn(
-					'[ComboBox]: Both "value" and "defaultValue" are provided. ' +
-						'Use "value" for controlled mode or "defaultValue" for uncontrolled mode, not both.'
-				);
-			}
 		});
 	}
 
 	$effect(() => {
-		if (selectionMode === 'single' && value === undefined && defaultValue === undefined) {
-			value = null;
+		if (selectionMode === 'single' && keptValue.value === undefined && defaultValue === undefined) {
+			keptValue.value = null;
 		}
 	});
 
@@ -277,7 +301,7 @@
 	}
 
 	function getInitialSelection() {
-		return parseSelection(value !== undefined ? value : defaultValue);
+		return parseSelection(keptValue.value !== undefined ? keptValue.value : defaultValue);
 	}
 
 	function getInitialInputValue() {
@@ -293,7 +317,7 @@
 	let selectedInternal = $state<Set<string | number>>((() => parseSelection(defaultValue))());
 
 	const initialSelection = getInitialSelection();
-	const initialText = untrack(() => inputValue) ?? getInitialInputValue();
+	const initialText = untrack(() => keptInputValue.value) ?? getInitialInputValue();
 
 	// Controlled-ness is opt-in per prop, not inferred from the prop being defined:
 	// `bind:value` and `value={...}` are indistinguishable at runtime. These used to be
@@ -306,13 +330,15 @@
 	// The prop wins whenever it is supplied — that covers both `bind:` and a plain
 	// value — and the internal state only carries the fully uncontrolled case.
 	const currentIsOpen = $derived(
-		isOpenControlled ? Boolean(openProp) : (openProp ?? isOpenInternal)
+		isOpenControlled ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
 	);
 	const currentInputValue = $derived(
-		isInputControlled ? inputValue! : (inputValue ?? inputValueInternal)
+		isInputControlled ? keptInputValue.value! : (keptInputValue.value ?? inputValueInternal)
 	);
 	const currentSelection = $derived(
-		isSelectionControlled || value !== undefined ? parseSelection(value) : selectedInternal
+		isSelectionControlled || keptValue.value !== undefined
+			? parseSelection(keptValue.value)
+			: selectedInternal
 	);
 
 	// Input value used for filtering - empty when shouldFilter is false
@@ -382,7 +408,7 @@
 		if (open === currentIsOpen) return;
 		if (!isOpenControlled) {
 			isOpenInternal = open;
-			openProp = open; // Update bindable prop
+			keptOpen.value = open; // Update bindable prop
 		}
 		onOpenChange?.(open);
 		// Reset focus and pending when closing
@@ -397,7 +423,7 @@
 		focusedTagId = null;
 		if (!isInputControlled) {
 			inputValueInternal = val;
-			inputValue = val; // Update bindable prop
+			keptInputValue.value = val; // Update bindable prop
 		}
 		onInputChange?.(val); // Notify parent of input change
 		// Reset focus when filter changes (user typing)
@@ -414,7 +440,7 @@
 			const emptySelection = new Set<string | number>();
 			if (!isSelectionControlled) {
 				selectedInternal = emptySelection;
-				value = toExternalValue(emptySelection);
+				keptValue.value = toExternalValue(emptySelection);
 			}
 			onChange?.(toExternalValue(emptySelection));
 			selectedLabel = '';
@@ -424,7 +450,7 @@
 	function syncInputValue(val: string, options?: { notifyInputChange?: boolean }) {
 		if (!isInputControlled) {
 			inputValueInternal = val;
-			inputValue = val;
+			keptInputValue.value = val;
 		}
 
 		if (options?.notifyInputChange ?? true) {
@@ -506,7 +532,7 @@
 			}
 			// Clear input after selection in multiple mode (to continue searching)
 			inputValueInternal = '';
-			inputValue = '';
+			keptInputValue.value = '';
 			onInputChange?.('');
 			if (effectiveCloseOnSelect) {
 				closePopover(true); // Close and keep focus on input
@@ -516,7 +542,7 @@
 		if (!isSelectionControlled) {
 			selectedInternal = newSelection;
 			// Update bindable value
-			value = toExternalValue(newSelection);
+			keptValue.value = toExternalValue(newSelection);
 		}
 		onChange?.(toExternalValue(newSelection));
 	}
@@ -534,7 +560,7 @@
 
 		if (!isSelectionControlled) {
 			selectedInternal = newSelection;
-			value = toExternalValue(newSelection);
+			keptValue.value = toExternalValue(newSelection);
 		}
 		onChange?.(toExternalValue(newSelection));
 
@@ -549,7 +575,7 @@
 
 		if (!isSelectionControlled) {
 			selectedInternal = emptySelection;
-			value = toExternalValue(emptySelection);
+			keptValue.value = toExternalValue(emptySelection);
 		}
 		onChange?.(toExternalValue(emptySelection));
 		selectedLabel = '';
@@ -557,7 +583,7 @@
 		// Also clear the input
 		if (!isInputControlled) {
 			inputValueInternal = '';
-			inputValue = '';
+			keptInputValue.value = '';
 		}
 		onInputChange?.('');
 	}
@@ -572,7 +598,7 @@
 			const next = toExternalValue(initialSelection);
 			if (!isSelectionControlled) {
 				selectedInternal = initialSelection;
-				value = next;
+				keptValue.value = next;
 			}
 			onChange?.(next);
 		}
@@ -735,7 +761,7 @@
 		if (selectionMode === 'multiple') {
 			if (currentInputValue.trim() !== '') {
 				inputValueInternal = '';
-				inputValue = '';
+				keptInputValue.value = '';
 				onInputChange?.('');
 			}
 			return;
@@ -745,7 +771,7 @@
 		if (currentSelection.size === 0) {
 			if (currentInputValue.trim() !== '') {
 				inputValueInternal = '';
-				inputValue = '';
+				keptInputValue.value = '';
 				onInputChange?.('');
 			}
 			return;

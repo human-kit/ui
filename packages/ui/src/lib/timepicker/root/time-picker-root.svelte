@@ -20,6 +20,7 @@
 		type TimePickerSegmentType,
 		type TimePickerTimeValue
 	} from './time-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type TimePickerRootProps = {
 		id?: string;
@@ -36,6 +37,11 @@
 		secondStep?: number;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no time. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
 		required?: boolean;
 		open?: boolean;
 		defaultOpen?: boolean;
@@ -51,7 +57,7 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
@@ -65,15 +71,29 @@
 		disabled: disabledProp = false,
 		readonly = false,
 		required: requiredProp = false,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
 		onOpenChange,
 		children,
 		class: className = '',
 		element = $bindable(),
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: TimePickerRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 
@@ -105,13 +125,13 @@
 	let wheel: WheelSelection | null = null;
 
 	const timeSelection = createTimeSelectionState({
-		value: () => value,
+		value: () => keptValue.value,
 		defaultValue: () => defaultValue,
 		writeValue: (next) => {
 			// Fully controlled: report only (via `onChange` below) and let the parent flow
 			// the value back down through the `value` prop.
 			if (controlledValue) return;
-			value = next;
+			keptValue.value = next;
 		},
 		onChange: (next) => onChange?.(next),
 		minValue: () => minValue,
@@ -133,8 +153,8 @@
 	});
 
 	$effect(() => {
-		if (open !== undefined && open !== openInternal) {
-			openInternal = open;
+		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
+			openInternal = keptOpen.value;
 		}
 	});
 
@@ -184,7 +204,7 @@
 		if (controlledOpen) return;
 
 		openInternal = nextOpen;
-		open = nextOpen;
+		keptOpen.value = nextOpen;
 	}
 
 	function setFocusVisible(visible: boolean) {

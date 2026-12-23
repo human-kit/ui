@@ -11,6 +11,7 @@
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
 	import { composeEventHandlers } from '../utils/compose-event-handlers.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type AriaInvalidValue = HTMLTextareaAttributes['aria-invalid'];
 	type TextAreaValue = HTMLTextareaAttributes['value'];
@@ -67,7 +68,7 @@
 		invalid = false,
 		'aria-invalid': ariaInvalidProp,
 		autofocus = false,
-		value = $bindable<TextAreaValue>(),
+		value: valueProp = $bindable<TextAreaValue>(),
 		defaultValue,
 		element = $bindable(),
 		autoResize = false,
@@ -84,14 +85,21 @@
 		...restProps
 	}: TextAreaProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const field = takeField();
 	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
 	// svelte-ignore state_referenced_locally
 	const attributes = field?.rest(restProps) ?? restProps;
 	const disabled = $derived(disabledProp || field?.disabled);
 	const required = $derived(requiredProp || field?.required);
-	const initialValue = untrack(() => value ?? defaultValue);
-	if (initialValue !== untrack(() => value)) value = initialValue;
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
 	let textAreaRef: HTMLTextAreaElement | null = $state(null);
 	const typed = new TypedBeforeHydration(() => textAreaRef);
@@ -111,7 +119,7 @@
 
 	$effect(() => {
 		element = textAreaRef;
-		if (textAreaRef) onFormReset(textAreaRef, () => (value = initialValue));
+		if (textAreaRef) onFormReset(textAreaRef, () => (keptValue.value = initialValue));
 		return () => {
 			element = null;
 		};
@@ -134,7 +142,7 @@
 	});
 
 	$effect(() => {
-		const currentValue = value;
+		const currentValue = keptValue.value;
 		const currentMinRows = minRows;
 		const currentMaxRows = maxRows;
 
@@ -214,7 +222,7 @@
 	}
 
 	function handleInput(event: Event) {
-		value = (event.currentTarget as HTMLTextAreaElement).value;
+		keptValue.value = (event.currentTarget as HTMLTextAreaElement).value;
 		resizeTextArea();
 	}
 
@@ -241,7 +249,7 @@
 	{...attributes}
 	bind:this={textAreaRef}
 	id={resolvedId}
-	bind:value={() => typed.read(value), typed.adopt}
+	bind:value={() => typed.read(keptValue.value), typed.adopt}
 	{disabled}
 	{readonly}
 	{required}

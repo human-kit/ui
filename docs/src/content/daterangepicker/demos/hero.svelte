@@ -14,20 +14,20 @@
 </script>
 
 <LocaleProvider locale="en-US">
-	<DateRangePicker.Root bind:value class="group w-fit space-y-2">
+	<DateRangePicker.Root bind:value class="group w-72 max-w-full space-y-2">
 		<div
 			class="flex min-h-8 flex-wrap items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
 		>
 			<DateRangePicker.Input
 				part="start"
 				aria-label="Start date"
-				class="flex min-w-0 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+				class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
 			>
 				{#snippet children(segment)}
 					<DateRangePicker.Segment
 						part="start"
 						{segment}
-						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
 					/>
 				{/snippet}
 			</DateRangePicker.Input>
@@ -35,13 +35,13 @@
 			<DateRangePicker.Input
 				part="end"
 				aria-label="End date"
-				class="flex min-w-0 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+				class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
 			>
 				{#snippet children(segment)}
 					<DateRangePicker.Segment
 						part="end"
 						{segment}
-						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+						class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
 					/>
 				{/snippet}
 			</DateRangePicker.Input>
@@ -52,7 +52,7 @@
 			</DateRangePicker.Trigger>
 		</div>
 		<DateRangePicker.Popover
-			class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+			class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 		>
 			<DateRangePicker.Calendar visibleMonths={isWide.current ? 2 : 1}>
 				<div class="flex items-center justify-between gap-2 p-2">

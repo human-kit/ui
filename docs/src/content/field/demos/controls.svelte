@@ -26,9 +26,9 @@
 	const errorClass = 'text-sm text-red-600 dark:text-red-400';
 	const fieldClass = 'flex flex-col gap-1.5';
 	const controlClass =
-		'h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-3 text-base text-neutral-900 outline-none placeholder:text-neutral-500 data-[invalid=true]:border-red-600 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid sm:text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:data-[invalid=true]:border-red-400 dark:data-[focus-visible=true]:outline-white';
+		'h-8 pointer-coarse:h-10 w-full border border-neutral-300 bg-white px-3 text-sm text-neutral-900 outline-none transition-colors duration-100 placeholder:text-neutral-500 focus-within:border-neutral-900 not-focus-within:data-[invalid=true]:border-red-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:focus-within:border-white dark:not-focus-within:data-[invalid=true]:border-red-400';
 	const boxClass =
-		'touch-target inline-flex size-5 shrink-0 items-center justify-center border border-neutral-300 bg-white text-white outline-none data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[invalid=true]:border-red-600 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[invalid=true]:border-red-400 dark:data-[focus-visible=true]:outline-white';
+		'touch-target inline-flex size-5 shrink-0 items-center justify-center border border-neutral-300 bg-white text-white outline-none transition-[color,background-color,border-color,opacity] duration-100 data-[pressed=true]:opacity-60 data-[pressed=true]:duration-0 data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[invalid=true]:border-red-600 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[invalid=true]:border-red-400 dark:data-[focus-visible=true]:outline-white';
 </script>
 
 <LocaleProvider locale="en-US">
@@ -61,13 +61,13 @@
 					/><span aria-hidden="true">▾</span>
 				</Select.Trigger>
 				<Select.Popover
-					class="mt-1 w-(--trigger-width) border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+					class="mt-1 w-(--trigger-width) border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 				>
 					<Select.List class="outline-none">
 						{#each rooms as room (room.id)}
 							<Select.Item
 								id={room.id}
-								class="flex h-8 cursor-default pointer-coarse:h-10 items-center px-2 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[selected=true]:font-medium dark:text-white dark:data-[focused=true]:bg-neutral-800"
+								class="flex h-8 cursor-default pointer-coarse:h-10 items-center px-2 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[selected=true]:font-medium dark:text-white dark:data-[focused=true]:bg-neutral-800 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
 							>
 								{room.label}
 							</Select.Item>
@@ -124,7 +124,7 @@
 
 		<Button.Root
 			type="submit"
-			class="h-8 pointer-coarse:h-10 border border-neutral-900 bg-neutral-900 px-4 text-sm text-white outline-none data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid data-[pending=true]:opacity-60 dark:border-white dark:bg-white dark:text-neutral-900 dark:data-[focus-visible=true]:outline-white"
+			class="h-8 pointer-coarse:h-10 border border-neutral-900 bg-neutral-900 px-4 text-sm text-white outline-none transition-colors duration-100 data-[pressed=true]:duration-0 data-[hovered=true]:bg-neutral-700 data-[pressed=true]:bg-neutral-600 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid data-[pending=true]:opacity-60 dark:border-white dark:bg-white dark:text-neutral-900 dark:data-[hovered=true]:bg-neutral-200 dark:data-[pressed=true]:bg-neutral-300 dark:data-[focus-visible=true]:outline-white"
 			>Book</Button.Root
 		>
 		<output class="text-xs break-words text-neutral-500 dark:text-neutral-400">{result}</output>

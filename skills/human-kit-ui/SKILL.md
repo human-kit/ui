@@ -87,7 +87,7 @@ Common attributes are `data-state`, `data-disabled`, `data-focus-visible`, `data
 
 Use `data-focus-visible` for the focus ring, not `:focus`. It shows only for keyboard focus.
 
-Overlays have an enter motion and an exit motion. Write them with `data-entering` and `data-exiting`. During the exit, the element stays in the DOM until your CSS transition or CSS animation is complete.
+Overlays have an enter motion and an exit motion. For a CSS transition, give the hidden state to `data-starting-style` and `data-ending-style`. For a keyframe animation, use `data-entering` and `data-exiting`. During the exit, the element stays in the DOM until the motion is complete. Read the `motion` page for the times and for reduced motion.
 
 ## Forms
 

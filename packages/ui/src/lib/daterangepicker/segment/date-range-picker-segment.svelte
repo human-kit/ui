@@ -346,9 +346,9 @@
 		aria-valuenow={currentNumericValue}
 		aria-label={segmentLabel}
 		aria-readonly={dateRangePicker.isReadOnly || undefined}
+		aria-required={dateRangePicker.isRequired || undefined}
 		aria-disabled={dateRangePicker.isDisabled || undefined}
 		aria-invalid={isPartInvalid || dateRangePicker.field?.invalid || undefined}
-		aria-required={dateRangePicker.field?.required || undefined}
 		contenteditable={!dateRangePicker.isDisabled && !dateRangePicker.isReadOnly}
 		spellcheck="false"
 		enterkeyhint="next"

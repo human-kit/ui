@@ -40,6 +40,7 @@
 
 	const key = $derived(ctx.getKey(item));
 	const disabled = $derived(ctx.isDisabled(key));
+	const moved = $derived((ctx.moved?.to === side && ctx.moved.keys.has(key)) || undefined);
 
 	trackDoublePresses();
 
@@ -72,6 +73,7 @@
 	disableFocusHandling={ctx.disabled}
 	{textValue}
 	class={className}
+	data-moved={moved}
 	ondblclick={handleDoubleClick}
 	{...restProps}
 >

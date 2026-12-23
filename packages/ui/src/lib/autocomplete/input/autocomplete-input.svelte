@@ -73,6 +73,8 @@
 	function handleFocus() {
 		isFocused = true;
 		isFocusVisible = shouldShowFocusVisible(inputRef);
+		// The active option shows the focus in the place of the input.
+		ctx.setFocusVisible(isFocusVisible);
 	}
 
 	function handleBlur() {
@@ -95,6 +97,7 @@
 	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, inputRef);
 		isFocusVisible = isFocused ? true : shouldShowFocusVisible(inputRef);
+		ctx.setFocusVisible(isFocusVisible);
 		ctx.handleKeydown(event);
 	}
 </script>

@@ -328,12 +328,12 @@
 		data-focus-visible={isFocusVisible ? 'true' : undefined}
 		role="spinbutton"
 		aria-valuetext={valueText}
-		aria-required={datePicker.field?.required || undefined}
 		aria-valuemin={valueMin}
 		aria-valuemax={valueMax}
 		aria-valuenow={currentNumericValue}
 		aria-label={segmentLabel}
 		aria-readonly={datePicker.isReadOnly || undefined}
+		aria-required={datePicker.isRequired || undefined}
 		aria-disabled={datePicker.isDisabled || undefined}
 		aria-invalid={datePicker.isRejectedDraft || datePicker.field?.invalid || undefined}
 		contenteditable={!datePicker.isDisabled && !datePicker.isReadOnly}

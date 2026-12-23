@@ -20,6 +20,7 @@ export type DatePickerContext = {
 	field: FieldControl | undefined;
 	isDisabled: boolean;
 	isReadOnly: boolean;
+	isRequired: boolean;
 	open: boolean;
 	focusVisible: boolean;
 	focusWithin: boolean;

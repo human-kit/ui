@@ -33,6 +33,7 @@
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type AriaInvalidValue = HTMLInputAttributes['aria-invalid'];
 
@@ -80,7 +81,7 @@
 		invalid,
 		'aria-invalid': ariaInvalidProp,
 		autofocus,
-		value = $bindable<HTMLInputElement['value']>(),
+		value: valueProp = $bindable<HTMLInputElement['value']>(),
 		defaultValue,
 		element = $bindable(),
 		oninput: onInputExternal,
@@ -92,12 +93,19 @@
 		...restProps
 	}: InputProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const field = takeField();
 	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
 	// svelte-ignore state_referenced_locally
 	const attributes = field?.rest(restProps) ?? restProps;
-	const initialValue = untrack(() => value ?? defaultValue);
-	if (initialValue !== untrack(() => value)) value = initialValue;
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
 	let inputRef: HTMLInputElement | null = $state(null);
 	// Handed the element by `bindElement` rather than in an effect of its own.
@@ -136,7 +144,7 @@
 			return;
 		}
 		typed.settle(node);
-		onFormReset(node, () => (value = initialValue));
+		onFormReset(node, () => (keptValue.value = initialValue));
 		// Native `autofocus` only focuses the first autofocus element inserted per document, so
 		// it silently fails for inputs that mount inside an already-open popover/dialog or remount
 		// as a view swaps. Focus the element on mount instead so it works every time it appears.
@@ -154,7 +162,7 @@
 	// The binding below compares a number input's value as a number (`bind:value` does), so it
 	// is handed one; the value itself stays the string the input writes.
 	function boundValue() {
-		const shown = typed.read(value);
+		const shown = typed.read(keptValue.value);
 		if (type !== 'number' && type !== 'range') return shown;
 		if (shown === '' || shown === null || shown === undefined) return null;
 		const numeric = Number(shown);
@@ -172,7 +180,7 @@
 		let external: unknown;
 		switch (event.type) {
 			case 'input':
-				value = input.value;
+				keptValue.value = input.value;
 				external = onInputExternal;
 				break;
 			case 'focusin':
@@ -253,7 +261,7 @@
 		{...attributes}
 		id={resolvedId}
 		{type}
-		{value}
+		value={keptValue.value}
 		disabled={disabled || field?.disabled}
 		{readonly}
 		required={required || field?.required}

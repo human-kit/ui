@@ -165,6 +165,7 @@
 		type NumberFieldChangeReason,
 		type NumberFieldContext
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type NumberFieldRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'id'> & {
 		children?: Snippet;
@@ -212,7 +213,7 @@
 	let {
 		children,
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		onChange,
 		formatOptions,
@@ -235,11 +236,18 @@
 		...restProps
 	}: NumberFieldRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const rootId = untrack(() => id) ?? generatedId;
 	const field = takeField();
 	const generatedInputId = field?.id ?? `${rootId}-input`;
 	const inputIds = new IdRegistry();
-	const initialValueProp = untrack(() => value);
+	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() => defaultValue) ?? null;
 	const initialFormatOptions = untrack(() => formatOptions);
 	const initialLocale = resolveNumberFieldLocale(readContextLocale());
@@ -290,7 +298,7 @@
 	});
 
 	if (initialValueProp === undefined || initialValueProp !== initialValue) {
-		value = initialValue;
+		keptValue.value = initialValue;
 	}
 
 	// One effect for three duties, each a no-op unless its input changed: a disabled field drops
@@ -300,7 +308,7 @@
 		if (disabled || field?.disabled)
 			setFlag(FOCUSED | FOCUS_VISIBLE | FOCUS_WITHIN | SCRUBBING, false);
 
-		const nextValue = normalizeValue(value);
+		const nextValue = normalizeValue(keptValue.value);
 		if (nextValue !== lastPublishedValue) {
 			valueInternal = nextValue;
 			lastPublishedValue = nextValue;
@@ -331,7 +339,7 @@
 	function publishValue(nextValue: number | null, emitChange: boolean) {
 		const normalizedValue = normalizeValue(nextValue);
 		const didInternalChange = valueInternal !== normalizedValue;
-		const didBindableChange = normalizeValue(value) !== normalizedValue;
+		const didBindableChange = normalizeValue(keptValue.value) !== normalizedValue;
 
 		if (!didInternalChange && !didBindableChange) return;
 
@@ -339,7 +347,7 @@
 		lastPublishedValue = normalizedValue;
 
 		if (didBindableChange) {
-			value = normalizedValue;
+			keptValue.value = normalizedValue;
 		}
 
 		if (emitChange && didInternalChange) {

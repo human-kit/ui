@@ -14,6 +14,7 @@
 	import { ElementPart } from '../../primitives/element-part.js';
 	import type { TabsRootProps } from '../types.js';
 	import { createTabsContext, setTabsContext } from './context.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
@@ -21,7 +22,7 @@
 		keyboardActivation = 'automatic',
 		orientation = 'horizontal',
 		disabled = false,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		disabledKeys,
@@ -33,6 +34,13 @@
 		context = $bindable(),
 		...restProps
 	}: TabsRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
 
 	// Controlled-ness is opt-in, not inferred from `value` being defined: `bind:value` and
 	// `value={...}` are indistinguishable at runtime. It used to be inferred here, and the
@@ -50,16 +58,16 @@
 			isDisabled: (() => disabled)(),
 			disabledKeys: (() => disabledKeys)(),
 			// `value` seeds the initial selection whenever it is supplied, bound or not.
-			initialValue: untrack(() => value) ?? untrack(() => defaultValue),
+			initialValue: untrack(() => keptValue.value) ?? untrack(() => defaultValue),
 			onValueChange: (nextValue) => {
 				if (!isValueControlled) {
-					value = nextValue;
+					keptValue.value = nextValue;
 				}
 				onChange?.(nextValue);
 			},
 			onValueSync: (nextValue) => {
 				if (isValueControlled) return;
-				value = nextValue;
+				keptValue.value = nextValue;
 			}
 		})
 	);
@@ -90,11 +98,11 @@
 	// that supplies `value` drives the selection, bound or not. Latched, not reactive —
 	// re-checking `value !== undefined` would switch this on the moment our own write-back
 	// defines it, and the component would then re-adopt the echo of its own change.
-	const adoptsValueProp = untrack(() => value !== undefined);
+	const adoptsValueProp = untrack(() => keptValue.value !== undefined);
 
 	if (adoptsValueProp) {
 		$effect(() => {
-			tabs.setSelectedValue(value ?? null);
+			tabs.setSelectedValue(keptValue.value ?? null);
 		});
 	}
 

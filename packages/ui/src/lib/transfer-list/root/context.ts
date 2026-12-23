@@ -1,6 +1,11 @@
 import { getContext, setContext } from 'svelte';
 import type { ListBoxContext } from '../../listbox/root/context.js';
-import type { TransferListKey, TransferListMoveDetails, TransferListSide } from './types.js';
+import type {
+	TransferListKey,
+	TransferListMoved,
+	TransferListMoveDetails,
+	TransferListSide
+} from './types.js';
 
 /**
  * Shared state for the two lists and the move buttons.
@@ -64,6 +69,8 @@ export type TransferListContext<T = unknown> = {
 	moveShortcut: boolean;
 	/** The last completed move, or `null` before the first one. Drives the live region. */
 	lastMove: TransferListMoveDetails | null;
+	/** The rows that `data-moved` marks: gone at the next move or change of the selection. */
+	moved: TransferListMoved | null;
 
 	/**
 	 * Focuses the row at `index` on `side`, clamped to the last one. Returns `false` when
