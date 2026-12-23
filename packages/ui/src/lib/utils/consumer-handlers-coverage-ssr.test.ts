@@ -42,10 +42,16 @@ describe('the event handlers of the consumer, in all of the library', () => {
 			const props = /let \{([\s\S]*?)\.\.\.(\w+)\s*\}(?:: [^=]+)? =\s*\$props\(\)/.exec(code);
 			if (!props || FORWARDED.has(file)) continue;
 			const [, own, rest] = props;
+			// A part can give the rest props to its field first, and spread what the field returns.
+			const derived = code.matchAll(
+				new RegExp(`(?:const|let) (\\w+)[^=;]* =[^;]*\\b${rest}\\b`, 'g')
+			);
+			const spreads = [rest, ...Array.from(derived, ([, name]) => name)];
 			for (const { attributes } of elements(parse(code, { modern: true }).fragment)) {
 				const spread = attributes.findIndex(
 					(item) =>
-						item.type === 'SpreadAttribute' && code.slice(item.start, item.end).includes(rest)
+						item.type === 'SpreadAttribute' &&
+						spreads.some((name) => code.slice(item.start, item.end).includes(name))
 				);
 				if (spread === -1) continue;
 				attributes.forEach(({ name }, at) => {
