@@ -64,6 +64,7 @@
 				{:else}
 					<div
 						data-testid="scroller"
+						tabindex="0"
 						style="width: 200px; height: 60px; overflow-x: auto; overflow-y: hidden; white-space: nowrap;"
 					>
 						<div style="width: 800px; height: 40px;">A wide row</div>
