@@ -1537,7 +1537,7 @@ describe('ComboBox', () => {
 		it('allows input to lose focus when clicking outside with trigger="press"', async () => {
 			const screen = render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
-			const outsideButton = screen.getByTestId('outside-button');
+			const outsideField = screen.getByTestId('outside-field');
 
 			// Focus the input using focus() method (not click, which opens popover with trigger=press)
 			input.element().focus();
@@ -1546,46 +1546,46 @@ describe('ComboBox', () => {
 			await expect.element(input).toHaveAttribute('aria-expanded', 'false');
 
 			// Click outside (popover is closed so nothing is blocking)
-			await outsideButton.click();
+			await outsideField.click();
 
 			// Input should lose focus
 			expect(document.activeElement).not.toBe(input.element());
-			expect(document.activeElement).toBe(outsideButton.element());
+			expect(document.activeElement).toBe(outsideField.element());
 		});
 
 		it('allows input to lose focus when clicking outside with trigger="input"', async () => {
 			const screen = render(ComboBoxTest, { trigger: 'input' });
 			const input = screen.getByRole('combobox');
-			const outsideButton = screen.getByTestId('outside-button');
+			const outsideField = screen.getByTestId('outside-field');
 
 			// Focus the input (without typing so popover doesn't open)
 			await input.click();
 			expect(document.activeElement).toBe(input.element());
 
 			// Click outside
-			await outsideButton.click();
+			await outsideField.click();
 
 			// Input should lose focus
 			expect(document.activeElement).not.toBe(input.element());
-			expect(document.activeElement).toBe(outsideButton.element());
+			expect(document.activeElement).toBe(outsideField.element());
 		});
 
 		it('moves focus away from the input when clicking outside while the popover is open', async () => {
 			const screen = render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
-			const outsideButton = screen.getByTestId('outside-button');
+			const outsideField = screen.getByTestId('outside-field');
 			const wrapper = screen.getByRole('group');
 
 			await input.click();
 			await expect.element(input).toHaveAttribute('aria-expanded', 'true');
 			await expect.element(wrapper).toHaveAttribute('data-focus-within');
 
-			outsideButton
+			outsideField
 				.element()
 				.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
 
 			await expect.element(input).toHaveAttribute('aria-expanded', 'false');
-			await expect.poll(() => document.activeElement).toBe(outsideButton.element());
+			await expect.poll(() => document.activeElement).toBe(outsideField.element());
 			await expect.element(wrapper).not.toHaveAttribute('data-focus-within');
 		});
 
@@ -1622,7 +1622,7 @@ describe('ComboBox', () => {
 		it('input can be blurred after popover closes with Escape', async () => {
 			const screen = render(ComboBoxTest, { trigger: 'press' });
 			const input = screen.getByRole('combobox');
-			const outsideButton = screen.getByTestId('outside-button');
+			const outsideField = screen.getByTestId('outside-field');
 
 			// Open popover
 			await input.click();
@@ -1634,10 +1634,10 @@ describe('ComboBox', () => {
 			await expect.element(input).toHaveAttribute('aria-expanded', 'false');
 
 			// Now click outside - popover is closed so nothing blocks
-			await outsideButton.click();
+			await outsideField.click();
 
-			// Focus should move to the button
-			expect(document.activeElement).toBe(outsideButton.element());
+			// Focus should move to the field
+			expect(document.activeElement).toBe(outsideField.element());
 		});
 
 		it('exposes root focus contract attributes and never serializes false', async () => {
