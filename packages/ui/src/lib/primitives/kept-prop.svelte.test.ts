@@ -29,6 +29,12 @@ const CASES: Record<StateName, Case> = {
 		given: '2026-02-10',
 		change: () => userEvent.click(page.getByText('17', { exact: true }))
 	},
+	CalendarView: {
+		prop: 'view',
+		given: 'days',
+		other: 'months',
+		change: () => userEvent.click(page.getByText('one'))
+	},
 	Clock: {
 		prop: 'value',
 		given: '09:30',

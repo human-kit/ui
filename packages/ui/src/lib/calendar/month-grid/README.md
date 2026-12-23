@@ -20,10 +20,13 @@ Description: Month view of the calendar: the twelve months of one year. The part
 ### Notes
 
 Name: Cell attributes  
-Description: A cell has `data-month` (`YYYY-MM`), `data-current` (the month that the heading shows, in any year), `data-selected`, `data-today`, `data-disabled`, `data-focused`, and `data-focus-visible`. Its accessible name is the full month and year. A month that the bounds exclude is disabled.
+Description: A cell has `data-month` (`YYYY-MM`), `data-current` (the month that the heading shows, in any year), `data-selected`, `data-today`, `data-disabled`, `data-hovered`, `data-pressed`, `data-focused`, and `data-focus-visible`. Its accessible name is the full month and year. A month that the bounds exclude is disabled.
 
 Name: Keyboard  
-Description: The arrow keys move by one month or by one row. `Home` and `End` go to the ends of the row. With `Control`, they go to January and December. `PageUp` and `PageDown` change the year. `Enter` and `Space` pick a month. `Escape` goes back to the days.
+Description: The arrow keys move by one month or by one row. `Home` and `End` go to the ends of the row. With `Control`, they go to January and December. They stop at the first month and at the last month in the bounds. `PageUp` and `PageDown` change the year. `Enter` and `Space` pick a month. `Escape` goes back to the days. A key that stays down picks nothing.
+
+Name: A year that the bounds cut  
+Description: If the bounds exclude the month with the focus, the focus goes to the nearest month in the bounds. The next full year has the first month again.
 
 Name: Previous and next triggers  
 Description: In the month view, `Calendar.TriggerPrevious` and `Calendar.TriggerNext` change the year.

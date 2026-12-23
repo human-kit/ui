@@ -112,11 +112,13 @@ A list that fits its height exactly does not show that it scrolls. The container
 
 A year cell and a month cell have three separate marks. `data-selected` marks the year or the month of the selected date. `data-current` marks the year or the month that the heading shows. `data-today` marks today. In the month view, `data-current` marks the same month in every year, also after the user selects another year. Give each mark its own style, as in the demo: a filled cell, an outline, and an underline. Then the user can tell them apart in the light theme and in the dark theme.
 
+A cell also has `data-hovered` and `data-pressed`. Use them and not `:hover`: after a key, a pointer at rest shows no hover, and a finger leaves none.
+
 ### Size and motion
 
 The three views must have the same size, so that a popover does not move. The library cannot know the size of your cells, so put the parts in one element with a fixed height, as in the demo. The root has `data-view` in the month view and in the year view. Use it, or the `data-view` of a trigger, to change the style of the other parts.
 
-A short fade between the views is only CSS, on the mount of each part. The demo uses a 120 ms fade of the opacity and no motion with `prefers-reduced-motion`. The input never waits for it.
+A short fade between the views is only CSS, on the mount of each part. The demo uses a 150 ms fade of the opacity. The input never waits for it. A key shows the view at once: the cell with the focus has `data-focus-visible`, and the demo removes the fade then.
 
 ## Range selection
 
@@ -150,12 +152,13 @@ Put the calendar in a `LocaleProvider` to localize the month heading, the weekda
 - The `Home` key and the `End` key move the focus to the first day and to the last day of the month. The `PageUp` key and the `PageDown` key move the focus to the previous month and to the next month. The day number stays the same.
 - The `Enter` key and the `Space` key select the date with the focus. In the range mode, they complete the range.
 - The month view and the year view use the same grid pattern as the days. The arrow keys move the focus by one cell or by one row. In a right-to-left page, the left arrow and the right arrow follow the visual direction.
-- In the month view, `Home` and `End` go to the ends of the row, and `Control` with them goes to January and December. `PageUp` and `PageDown` change the year.
+- In the month view, `Home` and `End` go to the ends of the row, and `Control` with them goes to January and December. They stop at the bounds. `PageUp` and `PageDown` change the year.
+- If `minValue` or `maxValue` excludes the month with the focus, the focus goes to the nearest month in the bounds.
 - In the year view, `Home` and `End` go to the ends of the row, and `Control` with them goes to the ends of the list. `PageUp` and `PageDown` move by the rows in view.
 - `Escape` in the month view or in the year view goes back to the days. In a popover, the popover stays open, and the next `Escape` closes it.
 - When the view changes, the focus moves to the current year, to the current month, or to the focused day. It never falls to the page.
 - A view trigger shows its text, and its label says what a press does. It has `aria-haspopup="grid"` and `aria-expanded`. The current cell has `aria-current="date"` when it is today, and a selected cell has `aria-selected`.
-- Each cell of the year list and of the month grid picks on `click`. A scroll with a finger does not pick a year.
+- Each cell of the year list and of the month grid picks on `click`. A scroll with a finger does not pick a year. A key that stays down picks one time, thus it does not go through the views to a day.
 
 ## API reference
 

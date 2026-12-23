@@ -25,10 +25,10 @@ Name: Scroll attributes
 Description: The container has `data-overflow-start` while rows are out of view before the first row in view. It has `data-overflow-end` while rows are out of view after the last row in view. Use them for an edge fade.
 
 Name: Cell attributes  
-Description: A cell has `data-year`, `data-current` (the visible year), `data-selected`, `data-today`, `data-disabled`, `data-focused`, and `data-focus-visible`. A cell for today has `aria-current="date"`. A year that the bounds exclude is disabled.
+Description: A cell has `data-year`, `data-current` (the visible year), `data-selected`, `data-today`, `data-disabled`, `data-hovered`, `data-pressed`, `data-focused`, and `data-focus-visible`. A cell for today has `aria-current="date"`. A year that the bounds exclude is disabled.
 
 Name: Keyboard  
-Description: The arrow keys move by one year or by one row. `Home` and `End` go to the ends of the row. With `Control`, they go to the ends of the list. `PageUp` and `PageDown` move by the rows in view. `Enter` and `Space` pick a year. `Escape` goes back to the days.
+Description: The arrow keys move by one year or by one row. `Home` and `End` go to the ends of the row. With `Control`, they go to the ends of the list. `PageUp` and `PageDown` move by the rows in view. `Enter` and `Space` pick a year. `Escape` goes back to the days. A key that stays down picks nothing.
 
 ```svelte
 <Calendar.YearGrid class="h-full" cellClass="h-10 data-selected:bg-black" />

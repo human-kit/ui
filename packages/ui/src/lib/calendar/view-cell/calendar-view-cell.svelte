@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import { useCalendarContext } from '../root/context.svelte.js';
 	import {
 		focusWithModality,
@@ -8,6 +8,8 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
+	import { followPress, isPressKey, showPress } from '../../primitives/press.js';
 	import { scrollToItem } from '../root/view-utils.js';
 
 	// One cell of the year view or of the month view. The two views share the focus, the pointer
@@ -46,6 +48,7 @@
 	const calendar = useCalendarContext();
 	let element = $state<HTMLDivElement | undefined>(undefined);
 	let hasFocus = $state(false);
+	let isHovered = $state(false);
 	let stopFollowing: (() => void) | undefined;
 	const isFocusVisible = $derived(hasFocus && calendar.focusVisible);
 
@@ -81,23 +84,45 @@
 
 	function handleKeydown(event: KeyboardEvent) {
 		trackInteractionModality(event, element ?? null);
-		switch (event.key) {
-			case 'Enter':
-			case ' ':
-			case 'Spacebar':
-				event.preventDefault();
-				calendar.setFocusVisible(true);
-				if (!disabled) onpick();
-				return;
-			default:
-				onnavigate(event);
+		if (!isPressKey(event)) {
+			onnavigate(event);
+			return;
 		}
+		event.preventDefault();
+		calendar.setFocusVisible(true);
+		// A pick opens the next view and moves the focus into it. A key that stays down would pick
+		// there too, and go through the views to a day that the user did not choose.
+		if (event.repeat || disabled) return;
+		showPress(event, followPress);
+		onpick();
 	}
 
-	function handlePointerdown(event: Event) {
+	function handlePointerdown(event: PointerEvent) {
+		handleMousedown(event);
+		showPress(event, followPress);
+	}
+
+	function handleMousedown(event: MouseEvent) {
 		trackInteractionModality(event, element ?? null);
 		calendar.setFocusVisible(false);
 	}
+
+	// A key ends the hover of a pointer at rest, also when the key scrolls another year under it.
+	const hoverKey = {};
+	const startHover = () => (isHovered = true);
+	const endHover = () => (isHovered = false);
+
+	function handlePointerenter(event: PointerEvent) {
+		if (disabled || event.pointerType === 'touch') return;
+		if (enterHoverRow(event, { key: hoverKey, start: startHover, stop: endHover })) startHover();
+	}
+
+	function handlePointerleave() {
+		leaveHoverRow(hoverKey);
+		endHover();
+	}
+
+	onDestroy(() => leaveHoverRow(hoverKey));
 
 	// A press picks on `click`, which a scroll gesture never produces: a flick through the list on a
 	// touch screen picks nothing.
@@ -118,6 +143,7 @@
 		data-current={current || undefined}
 		data-today={today || undefined}
 		data-disabled={disabled || undefined}
+		data-hovered={(isHovered && !disabled) || undefined}
 		data-focused={hasFocus || undefined}
 		data-focus-visible={isFocusVisible || undefined}
 		aria-label={ariaLabel}
@@ -125,7 +151,9 @@
 		aria-current={today ? 'date' : undefined}
 		style={isFocusVisible ? undefined : 'outline: none;'}
 		onpointerdown={handlePointerdown}
-		onmousedown={handlePointerdown}
+		onmousedown={handleMousedown}
+		onpointerenter={handlePointerenter}
+		onpointerleave={handlePointerleave}
 		onclick={handleClick}
 		onfocus={handleFocus}
 		onblur={handleBlur}

@@ -905,6 +905,42 @@
 				{
 					"name": "data-calendar-months",
 					"description": "Identifies the container of the month view."
+				},
+				{
+					"name": "data-current",
+					"description": "On a cell: present on the month that the heading shows, in each year."
+				},
+				{
+					"name": "data-disabled",
+					"description": "On a cell: present when the bounds exclude the month."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On a cell: present while the focus must be visible (keyboard modality)."
+				},
+				{
+					"name": "data-focused",
+					"description": "On a cell: present while the cell has focus."
+				},
+				{
+					"name": "data-hovered",
+					"description": "On a cell: present while the mouse or the pen is over the cell. A key removes it, until the pointer moves."
+				},
+				{
+					"name": "data-month",
+					"description": "On a cell: the `YYYY-MM` month."
+				},
+				{
+					"name": "data-pressed",
+					"description": "On a cell: present while the user presses the cell. A scroll with a finger removes it."
+				},
+				{
+					"name": "data-selected",
+					"description": "On a cell: present on the month of the selected date."
+				},
+				{
+					"name": "data-today",
+					"description": "On a cell: present on the month of today."
 				}
 			]
 		},
@@ -951,12 +987,48 @@
 					"description": "Identifies the container of the year view."
 				},
 				{
+					"name": "data-current",
+					"description": "On a cell: present on the year that the heading shows."
+				},
+				{
+					"name": "data-disabled",
+					"description": "On a cell: present when the bounds exclude the year."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On a cell: present while the focus must be visible (keyboard modality)."
+				},
+				{
+					"name": "data-focused",
+					"description": "On a cell: present while the cell has focus."
+				},
+				{
+					"name": "data-hovered",
+					"description": "On a cell: present while the mouse or the pen is over the cell. A key removes it, until the pointer moves."
+				},
+				{
 					"name": "data-overflow-end",
 					"description": "Present while rows are out of view after the rows in view. Use it for an edge fade."
 				},
 				{
 					"name": "data-overflow-start",
 					"description": "Present while rows are out of view before the rows in view. Use it for an edge fade."
+				},
+				{
+					"name": "data-pressed",
+					"description": "On a cell: present while the user presses the cell. A scroll with a finger removes it."
+				},
+				{
+					"name": "data-selected",
+					"description": "On a cell: present on the year of the selected date."
+				},
+				{
+					"name": "data-today",
+					"description": "On a cell: present on the year of today."
+				},
+				{
+					"name": "data-year",
+					"description": "On a cell: the year."
 				}
 			]
 		}

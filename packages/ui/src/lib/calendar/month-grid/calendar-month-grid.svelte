@@ -81,23 +81,26 @@
 		return result;
 	});
 
-	// The nearest month that the bounds allow, from `month` towards `direction` or the other way.
-	function nearestEnabled(year: number, month: number, direction: 1 | -1): number {
-		for (let step = month; step >= 0 && step < 12; step += direction) {
-			if (!isMonthDisabled(calendar, year, step)) return step;
+	// The month that the user chose stays in the calendar: a year that the bounds cut moves only the
+	// target, and the next full year has the month again.
+	const targetMonth = $derived.by(() => {
+		const { navMonth, navYear } = calendar;
+		for (let distance = 0; distance < 12; distance++) {
+			for (const month of [navMonth - distance, navMonth + distance]) {
+				if (month >= 0 && month < 12 && !isMonthDisabled(calendar, navYear, month)) return month;
+			}
 		}
-		for (let step = month; step >= 0 && step < 12; step -= direction) {
-			if (!isMonthDisabled(calendar, year, step)) return step;
-		}
-		return month;
-	}
+		return navMonth;
+	});
 
 	function handleNavigate(event: KeyboardEvent) {
 		const rtl = isRtl(element);
-		const month = calendar.navMonth;
+		const month = targetMonth;
 		const year = calendar.navYear;
 		const rowStart = Math.floor(month / columnCount) * columnCount;
 		let next: number;
+		// An arrow at the edge stays where it is. `Home` and `End` stop at the last month in the bounds.
+		let step = 0;
 		switch (event.key) {
 			case 'ArrowRight':
 				next = month + (rtl ? -1 : 1);
@@ -113,9 +116,11 @@
 				break;
 			case 'Home':
 				next = event.ctrlKey || event.metaKey ? 0 : rowStart;
+				step = 1;
 				break;
 			case 'End':
 				next = event.ctrlKey || event.metaKey ? 11 : Math.min(rowStart + columnCount - 1, 11);
+				step = -1;
 				break;
 			case 'PageUp':
 			case 'PageDown': {
@@ -125,7 +130,6 @@
 				const direction = event.key === 'PageUp' ? -1 : 1;
 				if (isYearDisabled(calendar, year + direction)) return;
 				moveYearTarget(calendar, year + direction);
-				moveMonthTarget(calendar, nearestEnabled(year + direction, month, direction));
 				return;
 			}
 			default:
@@ -133,12 +137,18 @@
 		}
 		event.preventDefault();
 		calendar.setFocusVisible(true);
-		// An arrow at the edge of the year stays where it is.
+		while (step && next !== month && isMonthDisabled(calendar, year, next)) next += step;
 		if (next < 0 || next > 11 || isMonthDisabled(calendar, year, next)) return;
 		if (next !== month) moveMonthTarget(calendar, next);
 	}
 </script>
 
+<!--
+	The attributes of a cell, which `calendar-view-cell.svelte` writes. The names are here so that
+	`docs:api` keeps them in the table of this part:
+	data-current data-disabled data-focus-visible data-focused data-hovered data-month data-pressed
+	data-selected data-today
+-->
 {#if active}
 	<div bind:this={element} class={className} data-calendar-months {...restProps}>
 		<table role="grid" aria-label={label}>
@@ -166,7 +176,7 @@
 								current={item.current}
 								today={item.today}
 								disabled={item.disabled}
-								roving={month === calendar.navMonth}
+								roving={month === targetMonth}
 								class={cellClass}
 								onpick={() => pickMonth(calendar, month)}
 								onnavigate={handleNavigate}

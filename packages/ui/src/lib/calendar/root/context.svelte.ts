@@ -96,7 +96,10 @@ export type CalendarContext = {
 	view: CalendarView;
 	/** The year that the month view shows and that the year view marks as the focus target. */
 	navYear: number;
-	/** The month (0 to 11) that the month view marks as the focus target. */
+	/**
+	 * The month (0 to 11) that the user chose last. The month view marks it as the focus target, or
+	 * the nearest month in the bounds.
+	 */
 	navMonth: number;
 	/** The first date and the last date that the user can select, when they exist. */
 	minValue: CalendarDateValue | undefined;
@@ -479,6 +482,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 			if (next.view) applyView(next.view);
 		}
 
+		const visibleMonthBefore = currentVisibleMonth.getTime();
 		const nextValue = next.value;
 		const nextDefaultValue = next.defaultValue;
 		// Only re-apply the external value when it actually changed, so parent
@@ -595,6 +599,15 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 
 			currentSelected = undefined;
 		}
+
+		// A form reset or a typed date can change the value while the month view or the year view is
+		// open: that view shows the new date too.
+		if (currentVisibleMonth.getTime() !== visibleMonthBefore) startNavFromVisibleMonth();
+	}
+
+	function startNavFromVisibleMonth() {
+		navYear = currentVisibleMonth.getUTCFullYear();
+		navMonth = currentVisibleMonth.getUTCMonth();
 	}
 
 	function getFirstOfVisibleRange(): Date {
@@ -869,10 +882,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	// other one of the two (unless `fresh`).
 	function applyView(next: CalendarView, fresh = false) {
 		if (next === currentView) return;
-		if (fresh || currentView === 'days') {
-			navYear = currentVisibleMonth.getUTCFullYear();
-			navMonth = currentVisibleMonth.getUTCMonth();
-		}
+		if (fresh || currentView === 'days') startNavFromVisibleMonth();
 		currentView = next;
 	}
 

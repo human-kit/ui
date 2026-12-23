@@ -49,7 +49,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useCalendarContext } from '../root/context.svelte.js';
 	import { getCalendarMonthIndex } from '../grid/month-scope.js';
@@ -59,6 +59,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 	import { followPress } from '../../primitives/press.js';
 
 	type CalendarBodyCellProps = Omit<HTMLAttributes<HTMLTableCellElement>, 'children'> & {
@@ -203,16 +204,28 @@
 		}
 	}
 
-	function handleMouseenter() {
-		if (isFocusDisabled) {
-			isHovered = false;
-			return;
-		}
+	// A key can put another month under a pointer at rest. That is no hover: it would move the end of
+	// the range away from the day that the keyboard has reached.
+	const hoverKey = {};
+
+	function startHover() {
 		isHovered = true;
 		calendar.setHoveredValue(date);
 	}
 
+	function handleMouseenter(event: MouseEvent) {
+		if (isFocusDisabled) {
+			isHovered = false;
+			return;
+		}
+		const row = { key: hoverKey, start: startHover, stop: () => (isHovered = false) };
+		if (enterHoverRow(event, row)) startHover();
+	}
+
+	onDestroy(() => leaveHoverRow(hoverKey));
+
 	function handleMouseleave() {
+		leaveHoverRow(hoverKey);
 		isHovered = false;
 		if (pressedKey === null) {
 			clearPressState();
@@ -239,10 +252,14 @@
 				return;
 			}
 
-			if (!(event.repeat && isPressed && pressedKey === key)) {
-				isPressed = true;
-				pressedKey = key;
+			// A key that stays down picks one time. After `Enter` on a month, it is on a day that the
+			// user did not choose.
+			if (event.repeat) {
+				event.preventDefault();
+				return;
 			}
+			isPressed = true;
+			pressedKey = key;
 		}
 
 		calendar.handleCellKeydown(event, date);

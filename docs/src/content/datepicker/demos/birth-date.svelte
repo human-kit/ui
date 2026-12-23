@@ -12,13 +12,13 @@
 	const maxValue = new Date().toLocaleDateString('sv-SE');
 
 	const nav =
-		'inline-flex size-10 items-center justify-center text-neutral-600 outline-none transition-colors data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 data-disabled:opacity-40 dark:text-neutral-300 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:ring-white';
+		'inline-flex size-10 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-disabled:opacity-40 dark:text-neutral-300';
 	const heading =
-		'group inline-flex h-10 items-center gap-1 px-2 text-sm font-medium text-neutral-900 outline-none transition-colors data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 dark:text-white dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:ring-white';
+		'group inline-flex h-10 items-center gap-1 px-2 text-sm font-medium text-neutral-900 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:text-white';
 	// Three marks that do not hide each other: the filled cell is the selected one, the outline is the
 	// month or the year that the heading shows, and the underline is today.
 	const cell =
-		'flex h-10 w-full items-center justify-center border border-transparent text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-current:border-neutral-400 data-current:font-semibold data-today:underline data-today:underline-offset-4 data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-neutral-900 data-disabled:pointer-events-none data-disabled:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-current:border-neutral-500 dark:data-focus-visible:ring-white dark:data-selected:bg-white dark:data-selected:text-neutral-900';
+		'flex w-full items-center justify-center border border-transparent text-sm text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-current:border-neutral-400 data-current:font-semibold data-today:underline data-today:underline-offset-4 data-disabled:pointer-events-none data-disabled:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:text-white dark:data-current:border-neutral-500';
 </script>
 
 <div class="w-full max-w-xs">
@@ -34,30 +34,30 @@
 					{#snippet children(segment)}
 						<DatePicker.Segment
 							{segment}
-							class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+							class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
 						/>
 					{/snippet}
 				</DatePicker.Input>
 				<DatePicker.Trigger
-					class="inline-flex size-8 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+					class="inline-flex size-8 shrink-0 items-center justify-center pointer-coarse:-me-1.5 pointer-coarse:size-10 text-neutral-500 outline-none transition-colors hover:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 				>
 					<CalendarIcon class="size-4" />
 				</DatePicker.Trigger>
 			</div>
 			<DatePicker.Popover
-				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 			>
-				<DatePicker.Calendar class="w-[20.5rem]">
+				<DatePicker.Calendar class="group/calendar w-[20.5rem] max-w-[calc(100vw-1rem)]">
 					<div class="flex items-center justify-between gap-1 p-2">
 						<DatePicker.TriggerPrevious class={nav}>
-							<ChevronLeft class="size-4" />
+							<ChevronLeft class="size-4 rtl:-scale-x-100" />
 						</DatePicker.TriggerPrevious>
 						<div class="flex items-center">
 							<DatePicker.ViewTrigger target="month" class={heading}>
 								{#snippet children({ label })}
 									{label}
 									<ChevronDown
-										class="size-3.5 text-neutral-500 transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
+										class="size-3.5 text-neutral-500 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-open:rotate-180 group-has-data-focus-visible/calendar:transition-none motion-reduce:transition-none"
 									/>
 								{/snippet}
 							</DatePicker.ViewTrigger>
@@ -65,19 +65,19 @@
 								{#snippet children({ label })}
 									{label}
 									<ChevronDown
-										class="size-3.5 text-neutral-500 transition-transform group-data-open:rotate-180 motion-reduce:transition-none"
+										class="size-3.5 text-neutral-500 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-open:rotate-180 group-has-data-focus-visible/calendar:transition-none motion-reduce:transition-none"
 									/>
 								{/snippet}
 							</DatePicker.ViewTrigger>
 						</div>
 						<DatePicker.TriggerNext class={nav}>
-							<ChevronRight class="size-4" />
+							<ChevronRight class="size-4 rtl:-scale-x-100" />
 						</DatePicker.TriggerNext>
 					</div>
 					<!-- One fixed height for the three views, so the popover never moves. -->
 					<div class="h-[19.25rem] px-2 pb-2">
 						<DatePicker.Grid
-							class="calendar-view h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
+							class="calendar-view h-full [&_table]:w-full [&_table]:table-fixed [&_table]:border-separate [&_table]:border-spacing-1"
 						>
 							<DatePicker.GridHeader>
 								{#snippet children(dayLabel: string)}
@@ -92,18 +92,18 @@
 								{#snippet children(date: string)}
 									<DatePicker.BodyCell
 										{date}
-										class="inline-flex size-10 items-center justify-center align-middle text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-focus-visible:ring-2 data-focus-visible:ring-neutral-900 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-selected:bg-neutral-900 data-selected:text-white data-today:font-semibold data-today:underline data-today:underline-offset-4 data-[unavailable=true]:opacity-40 dark:text-white dark:hover:bg-neutral-800 dark:data-focus-visible:ring-white dark:data-selected:bg-white dark:data-selected:text-neutral-900"
+										class="flex h-10 w-full items-center justify-center text-sm text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-today:font-semibold data-today:underline data-today:underline-offset-4 data-selected:bg-neutral-900 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:text-white data-disabled:cursor-not-allowed data-disabled:opacity-40 data-unavailable:opacity-40"
 									/>
 								{/snippet}
 							</DatePicker.GridBody>
 						</DatePicker.Grid>
 						<DatePicker.YearGrid
 							class="calendar-view scroll-fade-y h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
-							cellClass={cell}
+							cellClass="{cell} h-10"
 						/>
 						<DatePicker.MonthGrid
-							class="calendar-view h-full [&_table]:h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
-							cellClass="{cell} h-full"
+							class="calendar-view h-full [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-1"
+							cellClass="{cell} h-[4.375rem]"
 						/>
 					</div>
 				</DatePicker.Calendar>

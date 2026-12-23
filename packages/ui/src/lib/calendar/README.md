@@ -23,6 +23,7 @@
 - In the month view and in the year view, the arrows move by one cell or by one row. `Home` and `End` go to the ends of the row.
 - `PageUp` and `PageDown` change the year in the month view. In the year view, they move by the rows in view.
 - `Escape` goes back to the day view.
+- `Enter` and `Space` pick one time. A key that stays down picks nothing in the view that it opens.
 - Keyboard navigation uses `Arrow` keys for day/week movement and `Home/End` for month edges.
 
 ## Accessibility

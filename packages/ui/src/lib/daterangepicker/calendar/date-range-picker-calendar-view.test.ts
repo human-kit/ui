@@ -26,6 +26,8 @@ describe('DateRangePicker with the month and year views', () => {
 		render(DateRangePickerCalendarViewTest);
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
+		// The popover gives its first focus late. It would take it back from the trigger.
+		await expect.poll(() => dialog()!.contains(active())).toBe(true);
 
 		dayCell('2026-02-14').click();
 		await expect.poll(() => dayCell('2026-02-14').hasAttribute('data-range-start')).toBe(true);
@@ -49,6 +51,7 @@ describe('DateRangePicker with the month and year views', () => {
 		render(DateRangePickerCalendarViewTest);
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
+		await expect.poll(() => dialog()!.contains(active())).toBe(true);
 		dayCell('2026-02-14').click();
 		await expect.poll(() => dayCell('2026-02-14').hasAttribute('data-range-start')).toBe(true);
 
@@ -73,12 +76,14 @@ describe('DateRangePicker with the month and year views', () => {
 		render(DateRangePickerCalendarViewTest);
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
+		await expect.poll(() => dialog()!.contains(active())).toBe(true);
 		await userEvent.click(trigger());
 		await expect.poll(() => calendarView()).toBe('years');
 		await userEvent.click(document.body);
 		await expect.poll(() => dialog()).toBeNull();
 		await userEvent.click(opener());
 		await expect.poll(() => dialog()).not.toBeNull();
+		await expect.poll(() => dialog()!.contains(active())).toBe(true);
 		expect(calendarView()).toBe('days');
 	});
 });

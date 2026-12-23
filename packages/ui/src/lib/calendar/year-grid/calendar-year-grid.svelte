@@ -173,6 +173,12 @@
 	}
 </script>
 
+<!--
+	The attributes of a cell, which `calendar-view-cell.svelte` writes. The names are here so that
+	`docs:api` keeps them in the table of this part:
+	data-current data-disabled data-focus-visible data-focused data-hovered data-pressed
+	data-selected data-today data-year
+-->
 {#if active}
 	<div
 		bind:this={element}

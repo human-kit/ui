@@ -153,7 +153,34 @@ describe('Calendar.MonthGrid', () => {
 		await userEvent.click(monthCell('2026-12'), { force: true });
 		expect(view()).toBe('months');
 		await userEvent.keyboard('{Control>}{End}{/Control}');
-		expect(active()).toBe(monthCell('2026-12'));
+		expect(active()).toBe(monthCell('2026-09'));
+		await userEvent.keyboard('{Control>}{Home}{/Control}');
+		expect(active()).toBe(monthCell('2026-03'));
+	});
+
+	it('puts the focus on an allowed month in a year that the bounds cut', async () => {
+		render(CalendarViewTest, {
+			defaultValue: '2025-12-10',
+			minValue: '2024-03-15',
+			maxValue: '2026-06-20'
+		});
+		await openMonths(2026);
+		await expect.poll(active).toBe(monthCell('2026-06'));
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(active()).toBe(monthCell('2026-05'));
+	});
+
+	it('keeps the month of the user through a year that the bounds cut', async () => {
+		render(CalendarViewTest, { defaultValue: '2025-12-10', maxValue: '2026-06-20' });
+		await openMonths(2025);
+		await userEvent.click(button('Next'));
+		await expect.poll(active).toBe(monthCell('2026-06'));
+		await userEvent.click(button('Previous'));
+		await expect.poll(active).toBe(monthCell('2025-12'));
+		await userEvent.keyboard('{PageDown}');
+		expect(active()).toBe(monthCell('2026-06'));
+		await userEvent.keyboard('{PageUp}');
+		expect(active()).toBe(monthCell('2025-12'));
 	});
 
 	it('disables the triggers at the first and the last year of the bounds', async () => {

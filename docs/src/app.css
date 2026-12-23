@@ -104,18 +104,21 @@
  * A short fade for a calendar view that opens (the day grid, the month grid or the year list). The
  * element is in the page and live from its first frame: the fade changes only its opacity, so a
  * press never waits for it, and the list keeps the size that the scroll code measures.
+ *
+ * A key shows the view at once: the cell with the focus has `data-focus-visible`. It is a transition
+ * and not a keyframe animation, because an animation would start again when that attribute goes away.
+ * A view that opens together with its popover has the fade of the popover only.
  */
-@keyframes calendar-view-in {
-	from {
+@utility calendar-view {
+	transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+
+	@starting-style {
 		opacity: 0;
 	}
-}
 
-@utility calendar-view {
-	animation: calendar-view-in 120ms ease-out;
-
-	@media (prefers-reduced-motion: reduce) {
-		animation: none;
+	&:has([data-focus-visible]),
+	[data-starting-style] & {
+		transition: none;
 	}
 }
 

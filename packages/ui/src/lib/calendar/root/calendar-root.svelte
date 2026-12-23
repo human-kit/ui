@@ -120,6 +120,12 @@
 		() => valueProp,
 		(next) => (valueProp = next)
 	);
+	const keptView = keptProp(
+		() => [rest.valueOf(), rest],
+		'view',
+		() => view,
+		(next) => (view = next)
+	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 
@@ -160,10 +166,10 @@
 			maxValue:
 				typeof maxValue === 'string' && isValidCalendarDateValue(maxValue) ? maxValue : undefined,
 			isDateUnavailable,
-			view,
+			view: keptView.value,
 			onViewChange: (nextView: CalendarView) => {
-				view = nextView;
 				onViewChange?.(nextView);
+				keptView.value = nextView;
 			},
 			isDisabled: disabled,
 			isReadOnly: readonly,
