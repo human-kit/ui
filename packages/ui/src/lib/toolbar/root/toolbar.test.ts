@@ -402,6 +402,23 @@ describe('Toolbar: disabled items', () => {
 		expect(focused()).toBe('bold');
 	});
 
+	it('ends the press of an item when the toolbar becomes disabled', async () => {
+		const screen = render(ToolbarTest);
+		const undo = get('undo');
+		const touch = (type: string, target: EventTarget) =>
+			target.dispatchEvent(
+				new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 })
+			);
+		touch('pointerdown', undo);
+		await expect.poll(() => undo.getAttribute('data-pressed')).toBe('true');
+		await screen.rerender({ disabled: true });
+		await expect.poll(() => undo.hasAttribute('data-pressed')).toBe(false);
+		// The end of the finger does not reach the item, and nothing stays pressed later.
+		touch('pointerup', undo);
+		await screen.rerender({ disabled: false });
+		expect(undo.hasAttribute('data-pressed')).toBe(false);
+	});
+
 	it('shows the tooltip of a disabled item on hover and on focus', async () => {
 		render(ToolbarTest, { disabled: true });
 		const tooltip = () => document.querySelector('[role="tooltip"]')?.textContent?.trim();

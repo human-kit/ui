@@ -14,7 +14,7 @@
 	];
 
 	const itemClass =
-		'inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-700 outline-none transition-colors hover:bg-neutral-100 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900 dark:data-[focus-visible=true]:outline-white';
+		'inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-700 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white data-[selected=true]:data-pressed:bg-neutral-700 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-[selected=true]:bg-white dark:data-[selected=true]:text-neutral-900 dark:data-[selected=true]:data-pressed:bg-neutral-300 dark:data-[focus-visible=true]:outline-white';
 </script>
 
 <Toolbar.Root

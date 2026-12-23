@@ -5,7 +5,7 @@
 	let result = $state('No action');
 
 	const itemClass =
-		'h-8 pointer-coarse:h-10 px-3 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-[focus-visible=true]:outline-white';
+		'h-8 pointer-coarse:h-10 px-3 text-sm text-neutral-700 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-[focus-visible=true]:outline-white';
 </script>
 
 <div class="flex flex-col items-center gap-4">
@@ -23,13 +23,13 @@
 
 	<Switch.Root
 		bind:checked={hasSelection}
-		class="group inline-flex items-center gap-2 text-sm text-neutral-900 outline-none dark:text-white"
+		class="group inline-flex items-center gap-2 text-sm text-neutral-900 outline-none transition-opacity duration-100 data-pressed:opacity-60 data-pressed:duration-0 dark:text-white"
 	>
 		<span
 			class="flex h-5 w-9 items-center border border-neutral-400 p-0.5 group-data-[focus-visible=true]:outline-2 group-data-[focus-visible=true]:outline-offset-2 group-data-[focus-visible=true]:outline-neutral-900 group-data-[focus-visible=true]:outline-solid dark:group-data-[focus-visible=true]:outline-white"
 		>
 			<Switch.Thumb
-				class="size-3.5 bg-neutral-400 transition-transform group-data-[state=checked]:translate-x-4 group-data-[state=checked]:bg-neutral-900 dark:group-data-[state=checked]:bg-white"
+				class="size-3.5 bg-neutral-400 transition-[translate,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-[state=checked]:translate-x-4 group-data-[focus-visible=true]:duration-0 motion-reduce:transition-none group-data-[state=checked]:bg-neutral-900 dark:group-data-[state=checked]:bg-white"
 			/>
 		</span>
 		A message is selected
