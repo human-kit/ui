@@ -65,7 +65,7 @@ export type GanttTaskChange<T extends GanttTask = GanttTask> = GanttPlacement & 
 /** One bar on the screen. Give it to `Gantt.Bar`. */
 export type GanttItem<T extends GanttTask = GanttTask> = {
 	task: T;
-	/** The dates, in the language of the page. */
+	/** The dates, in the language of `LocaleProvider`, or in English without it. */
 	timeText: string;
 	/** The name for a screen reader: the title, the dates, the progress and the dependencies. */
 	label: string;
