@@ -1024,6 +1024,26 @@ describe('Gantt from right to left, at the edge of the chart', () => {
 	});
 });
 
+describe('Gantt, the title of a bar that is cut', () => {
+	it('stays in view at the right of the names', async () => {
+		show({ tasks: [task(1, '2026-03-02', '2026-03-20')] });
+		await ready();
+		const chart = get('chart');
+		const names = 200;
+		// The start of the bar goes under the names.
+		chart.scrollLeft +=
+			bar(1).getBoundingClientRect().left - chart.getBoundingClientRect().left - names + 120;
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(bar(1).getBoundingClientRect().left).toBeLessThan(
+			chart.getBoundingClientRect().left + names - 100
+		);
+		const title = bar(1).querySelector<HTMLElement>('[data-gantt-bar-title]')!;
+		expect(title.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			chart.getBoundingClientRect().left + names - 1
+		);
+	});
+});
+
 describe('Gantt, the edges of a narrow bar', () => {
 	it.each(['quarter', 'year'])(
 		'gives no edges to a bar under 24 px, and the middle moves it, with the %s scale',

@@ -101,13 +101,13 @@
 						? 'before:absolute before:inset-0 before:scale-75 before:rotate-45 before:bg-amber-500 data-invalid:before:bg-red-600'
 						: item.summary
 							? 'bg-neutral-800 dark:bg-neutral-300'
-							: 'overflow-hidden bg-blue-200 text-xs text-blue-950 data-invalid:bg-red-200 dark:bg-blue-900 dark:text-blue-50'}"
+							: 'bg-blue-200 text-xs text-blue-950 data-invalid:bg-red-200 dark:bg-blue-900 dark:text-blue-50'}"
 				>
 					{#if !item.summary && !item.milestone}
 						<span
 							class="absolute inset-y-0 start-0 w-(--gantt-progress) bg-blue-400 dark:bg-blue-700"
 						></span>
-						<span class="relative truncate px-2">{item.task.title}</span>
+						<span class="sticky start-(--gantt-label-width) truncate px-2">{item.task.title}</span>
 					{/if}
 				</Gantt.Bar>
 			{/snippet}

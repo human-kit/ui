@@ -73,7 +73,13 @@
 	{#if children}
 		{@render children()}
 	{:else if !item.milestone}
-		<span class={classes.barTitle} data-gantt-bar-title>{item.task.title}</span>
+		<!-- The title stays in view when the left of the bar is under the names. The browser does it, with no work for each scroll. -->
+		<span
+			class={classes.barTitle}
+			data-gantt-bar-title
+			style="position:sticky;inset-inline-start:var(--gantt-label-width,14rem);"
+			>{item.task.title}</span
+		>
 	{/if}
 	{#if resizable}
 		<span

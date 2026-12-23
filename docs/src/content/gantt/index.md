@@ -177,6 +177,12 @@ The chart sets these variables for your styles:
 
 The page of a server has a first value for `--gantt-header-height`: the height of the time scale, without your borders and padding. The browser then measures the real height. Inside the chart, you do not need a fallback in `var()`.
 
+### The title of a bar that is cut
+
+When the user scrolls, the left of a bar goes under the names. The title of a bar without your own content stays at the right of the names, as long as the bar is wide enough.
+
+For your own content, give the title `position: sticky` and `inset-inline-start: var(--gantt-label-width)`. Do not set `overflow: hidden` on the bar. The bar then becomes the scroll box of the title, and the title does not move. Let the title clip itself with `truncate`. The browser moves a sticky title, so the scroll costs nothing more.
+
 ### The handles for a finger
 
 A swipe that starts on the edge of a bar scrolls the chart, as it does anywhere else. A tap on the bar, or a press that starts a drag, sets `data-handles-active` on it. The edges of the bar then resize it at once, and they stop a scroll.
