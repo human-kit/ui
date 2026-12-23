@@ -30,6 +30,8 @@ export function watchKeyboard(page: Page = globalThis as unknown as Page) {
 	const ios = /Mac|iP/.test(page.navigator?.platform);
 	let real = ios;
 	let shift = false;
+	// The Shift of the last press: on iOS, the editor gets Enter when Shift can be up already.
+	let pressed = false;
 	// The key presses with no `code` since the last event with one. One Enter can give two.
 	let loose = 0;
 	return {
@@ -41,11 +43,12 @@ export function watchKeyboard(page: Page = globalThis as unknown as Page) {
 				shift = event.shiftKey;
 				loose = 0;
 			} else if (down && ++loose > 2) real = false;
+			if (down) pressed = shift;
 		},
 		/** Whether the next Enter comes from an on-screen keyboard. */
 		isOnScreen: () =>
 			page.navigator.maxTouchPoints > 0 && (!real || ((ios || loose > 0) && isCovered(page))),
-		/** Whether the user holds the Shift key of a real keyboard. */
-		isShift: () => real && shift
+		/** Whether the last press had the Shift key of a real keyboard. */
+		isShift: () => real && pressed
 	};
 }

@@ -73,7 +73,7 @@ describe('watchKeyboard', () => {
 			expect(keyboard.isShift()).toBe(false);
 			expect(play('up Enter Enter', ANDROID_SHIFT, ...ANDROID_ENTER)).toBe(false);
 			expect(keyboard.isShift()).toBe(true);
-			play('up Enter Enter shift', 'up Shift ShiftLeft');
+			play('up Enter Enter shift', 'up Shift ShiftLeft', ...ANDROID_ENTER);
 			expect(keyboard.isShift()).toBe(false);
 		});
 
@@ -118,6 +118,15 @@ describe('watchKeyboard', () => {
 
 		it('finds the on-screen keyboard with a zoom', () => {
 			expect(watch({ height: COVERED / 2, scale: 2 }).play('down Enter Enter')).toBe(true);
+		});
+
+		it('keeps the Shift of the press after the user let it go', () => {
+			const { play, keyboard } = watch({});
+			play('down Shift ShiftLeft shift', 'down Enter Enter shift', 'up Enter Enter shift');
+			play('up Shift ShiftLeft');
+			expect(keyboard.isShift()).toBe(true);
+			play('down Enter Enter');
+			expect(keyboard.isShift()).toBe(false);
 		});
 
 		it('is in doubt in a frame, and says on-screen', () => {
