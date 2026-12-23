@@ -22,6 +22,9 @@ export type TransferListMoveDetails = {
 	direction?: 'up' | 'down';
 };
 
+/** The items of the last move, and the list they went to. */
+export type TransferListMoved = { to: TransferListSide; keys: ReadonlySet<TransferListKey> };
+
 /** The list opposite `side`. */
 export function oppositeSide(side: TransferListSide): TransferListSide {
 	return side === 'source' ? 'target' : 'source';

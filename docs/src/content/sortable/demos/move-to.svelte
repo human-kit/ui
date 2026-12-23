@@ -48,10 +48,11 @@
 	const contentClass =
 		'min-w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900';
 	const menuItemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
-		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
-		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
-		'dark:data-highlighted:text-neutral-900';
+		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
+		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
+		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 
 	// A move from the menu is a drop with the reason `menu`. The same slide animates it.
 	async function slide({

@@ -9,7 +9,9 @@
 
 	const itemClass =
 		'flex cursor-default items-center px-4 py-3 text-base text-neutral-800 outline-none ' +
-		'data-highlighted:bg-neutral-100 dark:text-neutral-100 dark:data-highlighted:bg-neutral-800';
+		'data-highlighted:bg-neutral-100 dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 </script>
 
 <div class="flex flex-col items-center gap-3">
