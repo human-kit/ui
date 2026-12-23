@@ -46,6 +46,9 @@
 	const line = 'border-neutral-200 dark:border-neutral-800';
 	// Equal columns are too narrow for a title when the week has little room: each event then goes
 	// partly over the one before it. The scheduler measures its own width (`@container`).
+	// Padding at the end: a card with a card after it keeps its text in the part that stays visible.
+	const room =
+		'@max-5xl:data-[view=week]:pe-[calc((100%_-_55%_*_(var(--scheduler-event-column)_+_1)_/_max(var(--scheduler-event-columns)_-_1,1))_*_min(1,var(--scheduler-event-columns)_-_1_-_var(--scheduler-event-column)))]';
 	const overlap =
 		'@max-5xl:data-[view=week]:z-(--scheduler-event-column) @max-5xl:data-[view=week]:ring-1 @max-5xl:data-[view=week]:ring-white @max-5xl:data-[view=week]:[--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] @max-5xl:data-[view=week]:[--scheduler-event-width:auto] @max-5xl:data-[view=week]:active:z-20 dark:@max-5xl:data-[view=week]:ring-neutral-950';
 	// The time of the clock, for a card that has no room for two.
@@ -90,8 +93,10 @@
 				><ChevronLeft class="size-4" /></Scheduler.TriggerPrevious
 			>
 			<Scheduler.TriggerNext class={button}><ChevronRight class="size-4" /></Scheduler.TriggerNext>
-			<Scheduler.TriggerToday class="{button} border {line}">Today</Scheduler.TriggerToday>
-			<Scheduler.Heading class="px-2 text-sm font-medium" />
+			<Scheduler.Heading class="min-w-0 flex-1 truncate px-2 text-sm font-medium sm:flex-none" />
+			<Scheduler.TriggerToday class="{button} border {line} max-sm:ms-auto"
+				>Today</Scheduler.TriggerToday
+			>
 			<div class="grid w-full grid-cols-4 sm:ms-auto sm:flex sm:w-auto">
 				{#each views as name (name)}
 					<button
@@ -136,7 +141,7 @@
 			<Scheduler.Event
 				{item}
 				data-new={item.event.id === added ? 'true' : undefined}
-				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 data-[new=true]:ring-2 data-[new=true]:ring-blue-600 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:cursor-grabbing data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+				class="{overlap} {room} data-preview:[--scheduler-event-inset:0px]! data-preview:[--scheduler-event-width:calc(100%_-_var(--scheduler-event-gap,1px))]! data-preview:pe-1.5! group border-s-2 border-blue-600 bg-blue-100 data-[new=true]:ring-2 data-[new=true]:ring-blue-600 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:cursor-grabbing data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 			>
 				<div
 					class={item.bar || item.view === 'month' ? 'truncate font-medium' : 'title font-medium'}
@@ -151,7 +156,7 @@
 				{#if item.preview}
 					<!-- The new time stays whole, also over a card that is too small for it. -->
 					<div
-						class="absolute start-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded bg-neutral-900 px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap text-white shadow-md dark:bg-white dark:text-neutral-900"
+						class="absolute start-1/2 top-1/2 z-30 w-max max-w-[calc(100%_-_4px)] -translate-x-1/2 -translate-y-1/2 rounded bg-neutral-900 px-1.5 py-0.5 text-center text-[0.6875rem] leading-tight font-medium text-white shadow-md dark:bg-white dark:text-neutral-900"
 					>
 						{item.timeText}
 					</div>
