@@ -52,6 +52,8 @@
 			data-state={isOpen ? 'open' : 'closed'}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
+			data-starting-style={presence.isStarting || undefined}
+			data-ending-style={presence.isExiting || undefined}
 			style="position: fixed; inset: 0; z-index: {zIndex};"
 			{...restProps}
 		></div>

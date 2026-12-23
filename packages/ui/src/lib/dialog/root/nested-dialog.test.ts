@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import DialogDrawerNestedTest from './dialog-drawer-nested-test.svelte';
 import NestedDialogTest from './nested-dialog-test.svelte';
 
 describe('Nested Dialogs', () => {
@@ -260,5 +261,41 @@ describe('Nested Dialogs', () => {
 			// Dialog 1 should still be open
 			expect(document.querySelector('[data-testid="content-1"]')).toBeTruthy();
 		});
+	});
+
+	describe('data-nested', () => {
+		const find = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+		const isNested = (id: string) => find(id)?.hasAttribute('data-nested');
+
+		it('is on the overlay of a dialog above another, and not on the first', async () => {
+			const screen = render(NestedDialogTest);
+			await screen.getByTestId('trigger-1').click();
+			await expect.poll(() => isNested('overlay-1')).toBe(false);
+			find('trigger-2')!.click();
+
+			await expect.poll(() => isNested('overlay-2')).toBe(true);
+			expect(isNested('overlay-1')).toBe(false);
+
+			find('close-2')!.click();
+			await expect.poll(() => find('overlay-2')).toBeNull();
+			expect(isNested('overlay-1')).toBe(false);
+		});
+
+		for (const [outer, inner] of [
+			['dialog', 'drawer'],
+			['drawer', 'dialog']
+		] as const) {
+			it(`counts a ${inner} in a ${outer}, and keeps its overlay on the page`, async () => {
+				render(DialogDrawerNestedTest, { outer });
+				find(`${outer}-trigger`)!.click();
+				await expect.poll(() => isNested(`${outer}-overlay`)).toBe(false);
+				find(`${inner}-trigger`)!.click();
+
+				await expect.poll(() => isNested(`${inner}-overlay`)).toBe(true);
+				expect(isNested(`${outer}-overlay`)).toBe(false);
+				// The attribute only: the look stays with the CSS of the app.
+				expect(getComputedStyle(find(`${inner}-overlay`)!).display).toBe('block');
+			});
+		}
 	});
 });

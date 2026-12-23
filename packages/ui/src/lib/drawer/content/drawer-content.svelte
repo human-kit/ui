@@ -91,7 +91,7 @@
 	// Present only under a Drawer.VirtualKeyboardProvider.
 	const keyboard = getDrawerKeyboardContext();
 	// The panel only mounts as it opens, so its first frame IS the starting frame.
-	const startingStyle = createStartingStyle();
+	const startingStyle = createStartingStyle(() => panelRef);
 
 	// Present only when rendered inside Drawer.Portal. Drives the enter/exit animation
 	// and lets the Portal time the exit from this element. Falls back to "always open".
@@ -203,6 +203,15 @@
 			return Math.max(0, panelExtent - ctx.swipeOpenDistance) - restingOffset;
 		}
 		return offset;
+	});
+
+	// A drawer that opens again in the middle of its exit keeps its panel, and the swipe that
+	// closed it is over: the panel goes back to its place, and not to where the finger left it.
+	$effect(() => {
+		if (!isOpen) return;
+		offset = 0;
+		releaseStrength = 1;
+		dismissedBySwipe = false;
 	});
 
 	const isDragging = $derived(isSwiping || ctx.swipeOpenDistance !== null);
@@ -438,7 +447,9 @@
 			`--drawer-swipe-movement-x: ${axis === 'x' ? movement * outwardSign : 0}px;`,
 			`--drawer-swipe-movement-y: ${axis === 'y' ? movement * outwardSign : 0}px;`,
 			`--drawer-swipe-progress: ${swipeProgress};`,
-			`--drawer-swipe-strength: ${releaseStrength};`,
+			// The speed of a release belongs to what it started: a close from a key or a button after
+			// it has a time of its own.
+			`--drawer-swipe-strength: ${isOpen || dismissedBySwipe ? releaseStrength : 1};`,
 			`--drawer-overdrag: ${overdrag}px;`,
 			`--drawer-snap-point-offset: ${restingOffset * outwardSign}px;`,
 			`--drawer-width: ${panelWidth}px;`,
@@ -578,6 +589,7 @@
 	data-entering={presence?.isEntering || undefined}
 	data-exiting={presence?.isExiting || undefined}
 	data-starting-style={startingStyle.active || undefined}
+	data-ending-style={presence?.isExiting || undefined}
 	data-swiping={isDragging || undefined}
 	data-swipe-dismiss={dismissedBySwipe || undefined}
 	data-swipe-direction={directionFor(ctx.side)}

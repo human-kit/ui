@@ -81,7 +81,7 @@ The rest position is the snap point plus the live drag. Keep the closed offset i
 />
 ```
 
-The panel has `data-starting-style` for the first painted frame after it goes into the DOM, and for no other frame. A transition needs a start value, and a node that goes directly to its final position has none. Without this rule, the drawer has an exit animation but no entrance animation. Give it the same value as the closed state.
+The panel has `data-starting-style` for the first painted frame after it goes into the DOM, and for no other frame. A transition needs a start value, and a node that goes directly to its final position has none. Without this rule, the drawer has an exit animation but no entrance animation. Give it the same value as the closed state. See [Motion](/docs/motion) for the other attributes and the times.
 
 The `data-swiping` rule removes the transition. This is what makes the panel follow the finger, and not stay one frame behind it.
 

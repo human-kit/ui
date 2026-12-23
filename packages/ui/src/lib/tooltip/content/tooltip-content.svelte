@@ -9,6 +9,9 @@
 		'data-state',
 		'data-entering',
 		'data-exiting',
+		'data-starting-style',
+		'data-ending-style',
+		'data-instant',
 		'data-placement',
 		'style',
 		'onpointerenter',
@@ -143,7 +146,12 @@
 	// Mounted through the exit animation, with the phases timed from the CSS motion of the panel.
 	const presence = createPresence(
 		() => ctx.isOpen,
-		() => contentRef,
+		() => {
+			// `data-instant` can come in the middle of the exit, when the next tooltip shows. The exit
+			// then reads its motion again, and ends at once when the CSS has none for that state.
+			void ctx.isInstant;
+			return contentRef;
+		},
 		{
 			onOpen: () => {
 				zIndex = getFloatingLayerZIndex();
@@ -164,6 +172,9 @@
 			data-state={ctx.isOpen ? 'open' : 'closed'}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
+			data-starting-style={presence.isStarting || undefined}
+			data-ending-style={presence.isExiting || undefined}
+			data-instant={ctx.isInstant || undefined}
 			data-placement={resolvedPlacement}
 			use:floating={{
 				anchor,

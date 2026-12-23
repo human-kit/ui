@@ -4,14 +4,19 @@
  * Overlay-style components (popover/menu/dialog panels and backdrops) keep their node mounted
  * across the exit animation: `isMounted` outlives the `open` signal by one exit, and the
  * enter/exit phases end when the tracked element's CSS motion actually finishes (via
- * `trackMotionEnd`), collapsing to a single frame under prefers-reduced-motion.
+ * `watchMotionEnd`). An exit with no motion, such as under prefers-reduced-motion, ends before the
+ * browser paints.
+ *
+ * Two pairs of states come from it. `isStarting` and `isExiting` are for a CSS transition: the
+ * start values for the first painted frame, and the end values through the exit. `isEntering` and
+ * `isExiting` are for a keyframe animation, which runs while its state is on.
  *
  * Must be called during component initialization — it wires its own `$effect`s, so the machine
  * starts on mount and tears down (canceling any in-flight motion tracker) on destroy.
  */
 
-import { untrack } from 'svelte';
-import { trackMotionEnd, type MotionTracker } from './motion.js';
+import { tick, untrack } from 'svelte';
+import { getMotionTime, hasEnterMotion, watchMotionEnd } from './motion.js';
 
 export type PresenceOptions = {
 	/**
@@ -38,11 +43,77 @@ export type PresenceOptions = {
 export type Presence = {
 	/** Whether the node should be in the DOM (true through the whole exit animation). */
 	readonly isMounted: boolean;
+	/**
+	 * Whether the element shows the values that its enter starts from. True for the first painted
+	 * frame only, and never for a node that opens again in the middle of its exit: that one turns
+	 * back from where it is.
+	 */
+	readonly isStarting: boolean;
 	/** Whether the enter animation is currently playing. */
 	readonly isEntering: boolean;
 	/** Whether the exit animation is currently playing. */
 	readonly isExiting: boolean;
 };
+
+type Phase = 'enter' | 'turn-back' | 'exit';
+
+/**
+ * Follows a phase of the element: calls `release` when its start values can go, and `done` when
+ * the motion of the phase ends. Returns a function that cancels it.
+ *
+ * Only an `enter` has start values. A `turn-back` is an open in the middle of an exit: the element
+ * goes back from where it is, in the same frame.
+ */
+function trackPhase(
+	element: HTMLElement,
+	phase: Phase,
+	release: () => void,
+	done: () => void
+): () => void {
+	let live = true;
+	let frame: number | undefined;
+	let stop: (() => void) | undefined;
+
+	function watch() {
+		stop = watchMotionEnd(element, done);
+	}
+
+	async function follow() {
+		// The effect that starts a phase runs before its state is in the DOM. After the tick the
+		// styles tell whether something moves, still before the browser paints.
+		await tick();
+		if (!live) return;
+		const isMotionDeclared = getMotionTime(element) > 0;
+		if (phase === 'exit') {
+			// With no motion, the exit ends here. A frame more would show the node that goes next to
+			// the one that takes its place, and the page around them would jump.
+			if (isMotionDeclared) frame = requestAnimationFrame(watch);
+			else done();
+		} else if (isMotionDeclared && hasEnterMotion(element, phase === 'turn-back') === false) {
+			// The enter started no motion: a transition is written on `isEntering`, and it waits for
+			// that state to go. It goes now, so the transition runs.
+			done();
+		} else watch();
+	}
+
+	if (phase === 'enter') {
+		frame = requestAnimationFrame(() => {
+			// A transition runs from the last values that the browser computed. This read computes
+			// the start values, so they can go in the frame that paints them.
+			const isMotionDeclared = getMotionTime(element) > 0;
+			release();
+			// With no motion, the enter state goes in the same update, for one style pass and not two.
+			if (isMotionDeclared) void follow();
+			else done();
+		});
+	} else void follow();
+
+	return () => {
+		live = false;
+		if (frame !== undefined) cancelAnimationFrame(frame);
+		stop?.();
+	};
+}
 
 /**
  * Creates a presence machine driven by `getOpen`, timing enter/exit phases from `getElement`'s
@@ -62,86 +133,64 @@ export function createPresence(
 	// in the enter state. The effect below runs after the mount, and a layout read in between
 	// (a measure, a floating position) would fix the final styles first: the enter would then
 	// play backwards before it plays forwards. So the enter state starts here, at creation.
-	let isEntering = $state(!(options.initiallyMounted ?? false) && untrack(getOpen));
-	let isExiting = $state(false);
-	let tracker: MotionTracker | undefined;
-
-	function clearTracker() {
-		tracker?.cancel();
-		tracker = undefined;
-	}
+	let isStarting = $state(!options.initiallyMounted && untrack(getOpen));
+	let phase = $state<Phase | undefined>(untrack(() => isStarting) ? 'enter' : undefined);
 
 	// Mount on open; flip to the exit phase on close while staying mounted for the animation.
 	$effect(() => {
 		if (getOpen()) {
 			options.onOpen?.();
-			const shouldAnimateIn = !isMounted || isExiting;
-			isMounted = true;
-			isExiting = false;
-			if (shouldAnimateIn) {
-				isEntering = true;
+			if (!isMounted || phase === 'exit') {
+				isStarting = !isMounted;
+				phase = isMounted ? 'turn-back' : 'enter';
 			}
+			isMounted = true;
 			return;
 		}
 
 		options.onClose?.();
-
-		if (!isMounted) {
-			isEntering = false;
-			isExiting = false;
-			return;
-		}
-
-		isEntering = false;
-		isExiting = true;
+		isStarting = false;
+		phase = isMounted ? 'exit' : undefined;
 	});
 
-	// End the active phase once the element's motion finishes — unmounting after exit.
+	// End the active phase once the element's motion finishes — unmounting after exit. The
+	// teardown cancels the tracker, also when the owning component is destroyed.
 	$effect(() => {
 		const element = getElement();
-		if (!isMounted || !element) {
-			clearTracker();
-			// Without an element there is no motion to measure — resolve the exit
-			// immediately so the node doesn't stay mounted forever.
-			if (isExiting && !element) {
-				isExiting = false;
-				isMounted = false;
-			}
-			return;
+		if (!isMounted || !phase) return;
+
+		function done() {
+			if (phase === 'exit') isMounted = false;
+			phase = undefined;
 		}
 
-		if (isEntering) {
-			clearTracker();
-			tracker = trackMotionEnd(element, () => {
-				isEntering = false;
-			});
-			return;
+		if (element) {
+			return trackPhase(
+				element,
+				phase,
+				() => {
+					isStarting = false;
+				},
+				done
+			);
 		}
-
-		if (isExiting) {
-			clearTracker();
-			tracker = trackMotionEnd(element, () => {
-				isExiting = false;
-				isMounted = false;
-			});
-			return;
-		}
-
-		clearTracker();
+		// Without an element there is no motion to measure — resolve the exit
+		// immediately so the node doesn't stay mounted forever.
+		if (phase === 'exit') done();
 	});
-
-	// Cancel any in-flight tracker when the owning component is destroyed.
-	$effect(() => () => clearTracker());
 
 	return {
 		get isMounted() {
 			return isMounted;
 		},
+		get isStarting() {
+			return isStarting;
+		},
 		get isEntering() {
-			return isEntering;
+			return phase === 'enter' || phase === 'turn-back';
 		},
 		get isExiting() {
-			return isExiting;
+			return phase === 'exit';
 		}
 	};
 }

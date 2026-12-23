@@ -8,7 +8,9 @@
 		'inert',
 		'data-state',
 		'data-entering',
-		'data-exiting'
+		'data-exiting',
+		'data-starting-style',
+		'data-ending-style'
 	]);
 </script>
 
@@ -166,7 +168,9 @@
 		inert: isOpen ? undefined : '',
 		'data-state': isOpen ? 'open' : 'closed',
 		'data-entering': presence?.isEntering ? 'true' : undefined,
-		'data-exiting': presence?.isExiting ? 'true' : undefined
+		'data-exiting': presence?.isExiting ? 'true' : undefined,
+		'data-starting-style': presence?.isStarting ? 'true' : undefined,
+		'data-ending-style': presence?.isExiting ? 'true' : undefined
 	}));
 
 	function bindDialog(node: HTMLElement | null) {
@@ -234,6 +238,8 @@
 		data-state={isOpen ? 'open' : 'closed'}
 		data-entering={presence?.isEntering || undefined}
 		data-exiting={presence?.isExiting || undefined}
+		data-starting-style={presence?.isStarting || undefined}
+		data-ending-style={presence?.isExiting || undefined}
 		{...restProps}
 	>
 		{#if children}

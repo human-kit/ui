@@ -404,6 +404,8 @@
 		data-state={isOpen ? 'open' : 'closed'}
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
+		data-starting-style={presence.isStarting || undefined}
+		data-ending-style={presence.isExiting || undefined}
 		data-placement={positioning ? resolvedPlacement : undefined}
 		use:floating={{
 			// Without an anchor the action computes nothing and writes no style.
