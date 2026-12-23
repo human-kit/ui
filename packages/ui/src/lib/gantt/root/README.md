@@ -38,20 +38,20 @@ It shows `data-gantt-root`, `data-scale`, `data-readonly` and `data-dragging` (`
 
 `classes` has these keys:
 
-| Key            | Element                                                            |
-| -------------- | ------------------------------------------------------------------ |
-| `bar`          | Each bar, together with the class of `Gantt.Bar`.                  |
-| `barTitle`     | The title in a bar without your own content.                       |
-| `resizeHandle` | The two edges that resize a bar.                                   |
-| `header`       | The box that stays at the top of the chart. Give it a background.  |
-| `labelHeader`  | The header of the names. Give it a background.                     |
-| `axis`         | The time scale, with all of its units.                             |
-| `columnGroup`  | A unit of the row at the top, such as a month.                     |
-| `columnHeader` | A unit of the scale, such as a day.                                |
-| `row`          | A row.                                                             |
-| `label`        | The name of a row. It stays at the side. Give it a background.     |
-| `toggle`       | The icon of each group, together with the class of `Gantt.Toggle`. |
-| `column`       | A column behind the bars.                                          |
-| `link`         | A line between two tasks.                                          |
-| `now`          | The line of the current time.                                      |
-| `nowLabel`     | The label of the current time, with `nowLabel` of the chart.       |
+| Key            | Element                                                                        |
+| -------------- | ------------------------------------------------------------------------------ |
+| `bar`          | Each bar, together with the class of `Gantt.Bar`.                              |
+| `barTitle`     | The title in a bar without your own content.                                   |
+| `resizeHandle` | The two edges that resize a bar. They exist while a mouse or a pen is over it. |
+| `header`       | The box that stays at the top of the chart. Give it a background.              |
+| `labelHeader`  | The header of the names. Give it a background.                                 |
+| `axis`         | The time scale, with all of its units.                                         |
+| `columnGroup`  | A unit of the row at the top, such as a month.                                 |
+| `columnHeader` | A unit of the scale, such as a day.                                            |
+| `row`          | A row.                                                                         |
+| `label`        | The name of a row. It stays at the side. Give it a background.                 |
+| `toggle`       | The icon of each group, together with the class of `Gantt.Toggle`.             |
+| `column`       | A column behind the bars.                                                      |
+| `link`         | A line between two tasks.                                                      |
+| `now`          | The line of the current time.                                                  |
+| `nowLabel`     | The label of the current time, with `nowLabel` of the chart.                   |

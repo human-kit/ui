@@ -1,4 +1,4 @@
-import { tick } from 'svelte';
+import { flushSync, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -65,6 +65,15 @@ function drag(target: HTMLElement, x: number, y = 0, { drop = true, touch = fals
 	target.dispatchEvent(pointer('pointerdown', from.x, from.y, init));
 	window.dispatchEvent(pointer('pointermove', from.x + x, from.y + y, init));
 	if (drop) window.dispatchEvent(pointer('pointerup', from.x + x, from.y + y, init));
+}
+
+/** The mouse comes over a bar: it has its edges then, and not before. */
+async function hover(node: HTMLElement) {
+	const box = node.getBoundingClientRect();
+	node.dispatchEvent(
+		pointer('pointerover', box.left + box.width / 2, box.top + box.height / 2, { buttons: 0 })
+	);
+	await tick();
 }
 
 const ready = () =>
@@ -310,6 +319,7 @@ describe('Gantt pointer', () => {
 	it('changes each side of a bar', async () => {
 		const { read } = show({ tasks: TASKS });
 		await ready();
+		await hover(bar(1));
 		drag(bar(1).querySelector('[data-gantt-resize="end"]')!, 80);
 		await expect.poll(() => read().tasks[1].end).toBe('2026-03-06');
 		drag(bar(1).querySelector('[data-gantt-resize="start"]')!, 40);
@@ -346,8 +356,11 @@ describe('Gantt pointer', () => {
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 
-	const handle = (id: number, side: 'start' | 'end') =>
-		bar(id).querySelector<HTMLElement>(`[data-gantt-resize="${side}"]`)!;
+	const handle = (id: number, side: 'start' | 'end') => {
+		bar(id).dispatchEvent(pointer('pointerover', 0, 0, { buttons: 0 }));
+		flushSync();
+		return bar(id).querySelector<HTMLElement>(`[data-gantt-resize="${side}"]`)!;
+	};
 	const dayWidth = () =>
 		document.querySelector<HTMLElement>('[data-gantt-unit]')!.getBoundingClientRect().width;
 
@@ -658,6 +671,10 @@ describe('Gantt pointer', () => {
 			const { left, top, width, height } = node.getBoundingClientRect();
 			return { x: left + width / 2, y: top + height / 2 };
 		};
+		const endOf = (node: HTMLElement) => {
+			const { right, top, height } = node.getBoundingClientRect();
+			return { x: right - 3, y: top + height / 2 };
+		};
 		function tap(target: HTMLElement) {
 			const { x, y } = middle(target);
 			target.dispatchEvent(pointer('pointerdown', x, y, touch));
@@ -668,10 +685,13 @@ describe('Gantt pointer', () => {
 		it('does not take an edge before a tap, and a swipe on it scrolls', async () => {
 			show({ tasks: TASKS });
 			await ready();
-			expect(edgeOf('end').style.touchAction).not.toBe('none');
+			bar(1).dispatchEvent(pointer('pointerover', 0, 0, { ...touch, buttons: 0 }));
+			await tick();
+			// A finger has no edge before the tap: its swipe on the end of the bar is a swipe on a body.
+			expect(bar(1).querySelector('[data-gantt-resize]')).toBeNull();
 			expect(bar(1).dataset.handlesActive).toBeUndefined();
-			const { x, y } = middle(edgeOf('end'));
-			edgeOf('end').dispatchEvent(pointer('pointerdown', x, y, touch));
+			const { x, y } = endOf(bar(1));
+			bar(1).dispatchEvent(pointer('pointerdown', x, y, touch));
 			window.dispatchEvent(pointer('pointermove', x, y + 40, touch));
 			await wait(300);
 			expect(preview()).toBeNull();
@@ -681,8 +701,8 @@ describe('Gantt pointer', () => {
 		it('moves the bar when a finger holds an edge that is not active', async () => {
 			show({ tasks: TASKS });
 			await ready();
-			const { x, y } = middle(edgeOf('end'));
-			edgeOf('end').dispatchEvent(pointer('pointerdown', x, y, touch));
+			const { x, y } = endOf(bar(1));
+			bar(1).dispatchEvent(pointer('pointerdown', x, y, touch));
 			await expect.poll(preview).not.toBeNull();
 			expect(get('root').dataset.dragging).toBe('move');
 			window.dispatchEvent(pointer('pointercancel', x, y, touch));
@@ -744,6 +764,7 @@ describe('Gantt pointer', () => {
 			);
 			const style = getComputedStyle(bar(1));
 			expect(style.userSelect ?? style.webkitUserSelect).toBe('none');
+			await hover(bar(1));
 			drag(edgeOf('end'), 80);
 			await expect.poll(() => read().tasks[1].end).toBe('2026-03-06');
 			await wait(10);
@@ -1028,6 +1049,7 @@ describe('Gantt from right to left, at the edge of the chart', () => {
 	it('moves the start by the way of the pointer when the preview passes the start', async () => {
 		const { read } = show({ tasks: TASKS, dir: 'rtl' });
 		await ready();
+		await hover(bar(1));
 		const edge = bar(1).querySelector<HTMLElement>('[data-gantt-resize="start"]')!;
 		const box = edge.getBoundingClientRect();
 		const x = box.right - 2;
@@ -1174,6 +1196,7 @@ describe('Gantt, the edges of a narrow bar', () => {
 		await ready();
 		const width = bar(1).getBoundingClientRect().width;
 		expect(width).toBeGreaterThanOrEqual(24);
+		await hover(bar(1));
 		for (const side of ['start', 'end']) {
 			const edge = bar(1).querySelector<HTMLElement>(`[data-gantt-resize="${side}"]`)!;
 			expect(edge.getBoundingClientRect().width).toBeLessThanOrEqual(width / 4 + 0.01);
@@ -1403,5 +1426,138 @@ describe('Gantt: the mark of a drop', () => {
 		drag(bar(1), x);
 		await tick();
 		expect(dropped()).toBe(0);
+	});
+});
+
+describe('Gantt, the edges on demand', () => {
+	const dayWidth = () =>
+		document.querySelector<HTMLElement>('[data-gantt-unit]')!.getBoundingClientRect().width;
+	const edgesOf = (node: HTMLElement) =>
+		Array.from(
+			node.querySelectorAll<HTMLElement>('[data-gantt-resize]'),
+			(edge) => edge.dataset.ganttResize
+		);
+	const over = (node: HTMLElement, init: PointerEventInit = {}) => {
+		node.dispatchEvent(pointer('pointerover', 0, 0, { buttons: 0, ...init }));
+		flushSync();
+	};
+	const out = (node: HTMLElement, to: Element | null) =>
+		node.dispatchEvent(
+			new PointerEvent('pointerout', {
+				bubbles: true,
+				relatedTarget: to,
+				pointerId: 1,
+				pointerType: 'mouse'
+			})
+		);
+	const sidePoint = (node: HTMLElement, side: 'start' | 'end') => {
+		const { left, right, top, height } = node.getBoundingClientRect();
+		return { x: side === 'end' ? right - 2 : left + 2, y: top + height / 2 };
+	};
+
+	it('builds no edge before the pointer comes, and builds them for one bar', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		expect(document.querySelectorAll('[data-gantt-resize]')).toHaveLength(0);
+		expect(bar(1).dataset.resizable).toBe('true');
+		expect(bar(3).dataset.resizable).toBeUndefined();
+		over(bar(1));
+		expect(edgesOf(bar(1))).toEqual(['start', 'end']);
+		out(bar(1), bar(2));
+		over(bar(2));
+		expect(edgesOf(bar(1))).toEqual([]);
+		expect(edgesOf(bar(2))).toEqual(['start', 'end']);
+		out(bar(2), bar(2).querySelector('[data-gantt-bar-title]'));
+		flushSync();
+		expect(edgesOf(bar(2))).toEqual(['start', 'end']);
+		out(bar(2), document.body);
+		flushSync();
+		expect(edgesOf(bar(2))).toEqual([]);
+	});
+
+	it('gives the edges to a pen that hovers, and not to a finger or to a pen that touches', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		over(bar(1), { pointerType: 'touch' });
+		expect(edgesOf(bar(1))).toEqual([]);
+		over(bar(1), { pointerType: 'pen', buttons: 1 });
+		expect(edgesOf(bar(1))).toEqual([]);
+		over(bar(1), { pointerType: 'pen' });
+		expect(edgesOf(bar(1))).toEqual(['start', 'end']);
+		expect(bar(1).querySelector<HTMLElement>('[data-gantt-resize]')!.style.touchAction).toBe(
+			'none'
+		);
+	});
+
+	it.each(['end', 'start'] as const)(
+		'resizes with a press on the %s edge that comes before the pointer came over the bar',
+		async (side) => {
+			const { read } = show({ tasks: TASKS });
+			await ready();
+			expect(edgesOf(bar(1))).toEqual([]);
+			const from = sidePoint(bar(1), side);
+			const shift = (side === 'end' ? 1 : -1) * dayWidth();
+			bar(1).dispatchEvent(pointer('pointerdown', from.x, from.y));
+			window.dispatchEvent(pointer('pointermove', from.x + shift / 2, from.y));
+			window.dispatchEvent(pointer('pointermove', from.x + shift, from.y));
+			await expect.poll(() => get('root').dataset.dragging).toBe('resize');
+			window.dispatchEvent(pointer('pointerup', from.x + shift, from.y));
+			await expect
+				.poll(() => read().tasks[1][side])
+				.toBe(side === 'end' ? '2026-03-05' : '2026-03-01');
+		}
+	);
+
+	it('moves the bar with a press in the middle that comes before the pointer', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		drag(bar(1), 40, 0, { drop: false });
+		await expect.poll(() => get('root').dataset.dragging).toBe('move');
+		window.dispatchEvent(pointer('pointercancel', 0, 0));
+	});
+
+	it('keeps the edges while a resize runs outside of the bar, and drops them at the end', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		over(bar(1));
+		const from = sidePoint(bar(1), 'end');
+		bar(1)
+			.querySelector('[data-gantt-resize="end"]')!
+			.dispatchEvent(pointer('pointerdown', from.x, from.y));
+		window.dispatchEvent(pointer('pointermove', from.x + 10, from.y));
+		window.dispatchEvent(pointer('pointermove', from.x + 60, from.y));
+		out(bar(1), document.body);
+		flushSync();
+		await expect.poll(() => get('root').dataset.dragging).toBe('resize');
+		expect(edgesOf(bar(1))).toEqual(['start', 'end']);
+		window.dispatchEvent(pointer('pointerup', from.x + 60, from.y));
+		await tick();
+		flushSync();
+		expect(edgesOf(bar(1))).toEqual([]);
+	});
+
+	it('takes a pen that did not hover as a finger: a tap selects the bar, and then the edges come', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const pen = { pointerType: 'pen', buttons: 1 };
+		const { x, y } = sidePoint(bar(1), 'end');
+		bar(1).dispatchEvent(pointer('pointerdown', x, y, pen));
+		window.dispatchEvent(pointer('pointerup', x, y, { ...pen, buttons: 0 }));
+		bar(1).click();
+		await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
+		expect(edgesOf(bar(1))).toEqual(['start', 'end']);
+	});
+
+	it('resizes with a real mouse: it comes over the edge, presses, moves and lets go', async () => {
+		const { read } = show({ tasks: TASKS });
+		await ready();
+		const { width, height } = bar(1).getBoundingClientRect();
+		const target = bar(2);
+		await userEvent.dragAndDrop(bar(1), target, {
+			sourcePosition: { x: width - 2, y: height / 2 },
+			targetPosition: { x: 70, y: height / 2 }
+		});
+		await expect.poll(() => read().tasks[1].end).not.toBe('2026-03-04');
+		expect(read().tasks[1].start).toBe('2026-03-02');
 	});
 });

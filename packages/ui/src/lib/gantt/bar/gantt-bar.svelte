@@ -35,6 +35,9 @@
 	// swipe on them scrolls. A mouse and a pen do not wait.
 	const resizable = $derived(editable && !item.preview && !item.milestone && !narrow);
 	const active = $derived(resizable && gantt.handlesId === id);
+	// A mouse and a pen get the edges when they come over the bar, and a press finds them also when it
+	// comes before: the chart builds them for the press. A finger gets them when active.
+	const edges = $derived(resizable && (active || gantt.edges.id === String(id)));
 	// An active handle is 1.5rem, but no more than a third of the bar: the body stays free to move it.
 	// It goes 0.5rem outside of the bar too, thus a short bar keeps an edge that a finger can hit.
 	const OUT = '0.5rem';
@@ -71,6 +74,7 @@
 	data-pending={pending ? 'true' : undefined}
 	data-disabled={item.task.disabled ? 'true' : undefined}
 	data-editable={editable ? 'true' : undefined}
+	data-resizable={resizable ? 'true' : undefined}
 	data-handles-active={active ? 'true' : undefined}
 >
 	{#if children}
@@ -84,7 +88,7 @@
 			>{item.task.title}</span
 		>
 	{/if}
-	{#if resizable}
+	{#if edges}
 		<span
 			class={classes.resizeHandle}
 			data-gantt-resize="start"

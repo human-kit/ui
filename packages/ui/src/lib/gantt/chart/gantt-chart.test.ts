@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import GanttTest from '../root/gantt-test.svelte';
 
 const tasks = [
@@ -35,13 +36,16 @@ describe('Gantt.Chart', () => {
 		expect(get('chart').tabIndex).toBe(0);
 	});
 
-	it('gives your classes to its elements', () => {
+	it('gives your classes to its elements', async () => {
 		const keys = ['header', 'labelHeader', 'axis', 'row', 'label', 'toggle', 'link'];
 		keys.push('bar', 'barTitle', 'resizeHandle');
 		show({
 			classes: Object.fromEntries(keys.map((key) => [key, `my-${key}`])),
 			dependencies: [{ from: 1, to: 2 }]
 		});
+		await userEvent.unhover(all('.my-bar')[1]);
+		await userEvent.hover(all('.my-bar')[1]);
+		await expect.poll(() => all('.my-resizeHandle')).toHaveLength(2);
 		const counts = keys.map((key) => all(`.my-${key}`).length);
 		expect(counts).toEqual([1, 1, 1, 3, 3, 3, 1, 3, 2, 2]);
 	});

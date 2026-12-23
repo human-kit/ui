@@ -12,6 +12,7 @@ import { Dropped } from '../../internal/timeline/dropped.svelte.js';
 import { isSamePlace, placementOf, type Entry } from '../../internal/timeline/entries.js';
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
+import { EdgeHover } from '../../internal/timeline/edge-hover.svelte.js';
 import { startPointerDrag, type DragPoint } from '../../internal/timeline/pointer-drag.js';
 import {
 	CANNOT_MOVE,
@@ -138,6 +139,10 @@ export class GanttState {
 	pointer = $state('');
 	/** The id of the task whose handles are active: a finger tapped its bar, or held it. */
 	handlesId: GanttKey | null = $state.raw(null);
+	/** The resize edges: only the bar under a mouse or a pen has them. */
+	readonly edges = new EdgeHover();
+	/** The last press acted as a finger: a finger, or a pen that did not hover over its bar. */
+	finger = false;
 	surface: Surface | null = null;
 	rootElement: HTMLElement | null = null;
 	instructionsId = '';
@@ -580,7 +585,7 @@ export class GanttState {
 			// preview adds room past them, and the scroll would run behind the pointer.
 			scrollLimits: () => surface.limitsOf(base),
 			// A hold that starts a drag also selects the bar: its handles become active.
-			onStart: () => event.pointerType === 'touch' && this.showHandles(entry.event!.id),
+			onStart: () => this.finger && this.showHandles(entry.event!.id),
 			onMove: (point) => {
 				const { instant, row } = surface.locate(point);
 				const shift = this.#stepsIn(instant - grab.instant, entry.allDay);

@@ -442,6 +442,10 @@
 					"description": "Present when the user can move or resize the task."
 				},
 				{
+					"name": "data-resizable",
+					"description": "Present when the user can resize the task. Use it for a grip that is always on the screen."
+				},
+				{
 					"name": "data-handles-active",
 					"description": "Present when a finger tapped the bar or held it. A finger then pulls the edges at once."
 				},
@@ -455,7 +459,7 @@
 				},
 				{
 					"name": "data-gantt-resize",
-					"description": "The edge that resizes the bar: \"start\" or \"end\"."
+					"description": "The edge that resizes the bar: \"start\" or \"end\". It exists while a mouse or a pen is over the bar, and while its handles are active."
 				},
 				{
 					"name": "data-invalid",

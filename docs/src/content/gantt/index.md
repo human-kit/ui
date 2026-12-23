@@ -130,7 +130,7 @@ Each part is plain. The root takes `classes`, an object with one key for each el
 | --- | --- |
 | `bar` | Each bar, together with the class of `Gantt.Bar`. |
 | `barTitle` | The title in a bar without your own content. |
-| `resizeHandle` | The two edges that resize a bar. |
+| `resizeHandle` | The two edges that resize a bar. A bar has them only while a mouse or a pen is over it, or while its handles are active. |
 | `header` | The box that stays at the top of the chart. Give it a background. |
 | `labelHeader` | The header of the names. Give it a background. |
 | `axis` | The time scale, with all of its units. |
@@ -196,6 +196,30 @@ A row has `data-offscreen="before"` or `data-offscreen="after"` when none of its
 A press on the name brings the nearest bar of the row into view in 200 ms. `Enter` on the name does it at once, and so does a user who wants less motion. A scroll of the user stops it.
 
 The name of a group in the header stays whole at the start of its group, and the end of the group cuts it.
+
+### The edges of a bar
+
+The edges that resize a bar (`data-gantt-resize`) exist only for one bar at a time. This is the bar under a mouse or a pen, or the bar with active handles. A chart with many bars builds none of them until the pointer comes, thus it changes its scale faster. A press on an edge always works. This is true also when the pointer did not move before the press, for example when a chart opens under it. A pen that touches the screen with no hover before it acts as a finger.
+
+CSS that selects `[data-gantt-resize]` shows only for that bar. For a grip that is always on the screen, use a pseudo-element of the bar. Each bar that the user can resize has `data-resizable`:
+
+```css
+/* A grip at the end of each bar that the user can resize. */
+[data-gantt-bar][data-resizable]::after {
+	content: '';
+	position: absolute;
+	inset-inline-end: 2px;
+	top: 0;
+	bottom: 0;
+	margin-block: auto;
+	width: 3px;
+	height: 1rem;
+	border-radius: 2px;
+	background: currentColor;
+	opacity: 0.4;
+	pointer-events: none;
+}
+```
 
 ### The handles for a finger
 

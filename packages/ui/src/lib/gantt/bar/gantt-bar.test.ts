@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import GanttTest from '../root/gantt-test.svelte';
 
 const tasks = [
@@ -22,11 +23,18 @@ describe('Gantt.Bar', () => {
 		expect(hint?.textContent).toMatch(/^Press Space to pick up the task/);
 	});
 
-	it('tells that a task is a milestone, and has no edge to resize it', () => {
+	it('tells that a task is a milestone, and has no edge to resize it', async () => {
 		show();
+		await expect.poll(() => bar(1).getBoundingClientRect().width).toBeGreaterThan(0);
+		// A new page under a pointer that did not move gets no pointerover: the pointer goes away first.
+		await userEvent.unhover(bar(1));
+		await userEvent.hover(bar(1));
+		await expect.poll(() => bar(1).querySelectorAll('[data-gantt-resize]')).toHaveLength(2);
+		await userEvent.hover(bar(2));
 		expect(bar(2).getAttribute('aria-label')).toBe('Launch, milestone, Mar 5, 2026');
 		expect(bar(2).querySelector('[data-gantt-resize]')).toBeNull();
-		expect(bar(1).querySelectorAll('[data-gantt-resize]')).toHaveLength(2);
+		// The edges follow the pointer: the bar that it left has none.
+		expect(bar(1).querySelector('[data-gantt-resize]')).toBeNull();
 	});
 
 	it('gives no way to move a group', () => {

@@ -434,6 +434,8 @@
 
 	const CONTROL = 'a,button,input,select,textarea,[contenteditable]';
 
+	const BAR = '[data-gantt-bar]:not([data-preview])';
+
 	function closest(event: Event, selector: string) {
 		return (event.target as Element).closest<HTMLElement>(selector);
 	}
@@ -473,17 +475,41 @@
 		// The direction can change after the mount, and no size changes with it.
 		rtl = isRtl(scroller);
 		gantt.pointer = event.pointerType;
+		const target = closest(event, BAR);
+		const id = target?.getAttribute('data-task-id') ?? null;
+		gantt.finger = gantt.edges.fingerPress(event, id);
 		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
-		const target = closest(event, '[data-gantt-bar]:not([data-preview])');
 		const bar = target && find(target)?.bar;
 		if (!bar || !gantt.canEdit(bar)) return;
-		let edge = closest(event, '[data-gantt-resize]')?.dataset.ganttResize;
+		let edge = (
+			closest(event, '[data-gantt-resize]') ?? gantt.edges.under(event, id, '[data-gantt-resize]')
+		)?.dataset.ganttResize;
 		// Before a tap or a hold selects the bar, a finger on an edge is a finger on the body.
-		if (edge && event.pointerType === 'touch' && gantt.handlesId !== bar.entry.event!.id) {
+		if (edge && gantt.finger && gantt.handlesId !== bar.entry.event!.id) {
 			edge = undefined;
 		}
 		gantt.press(event, target, bar, edge as 'start' | 'end' | undefined);
 	}
+
+	// A mouse and a pen get the edges of the bar that they are over, and no more than that one.
+	function handlePointerOver(event: PointerEvent) {
+		// A pen comes over the edge of a bar before it presses, and it needs the edge to stop a scroll.
+		if (gantt.pointer !== event.pointerType) gantt.pointer = event.pointerType;
+		gantt.edges.over(
+			event,
+			closest(event, BAR)?.getAttribute('data-task-id') ?? null,
+			!!gantt.draft
+		);
+	}
+
+	function handlePointerOut(event: PointerEvent) {
+		const from = closest(event, BAR);
+		if (from && !from.contains(event.relatedTarget as Node | null)) gantt.edges.out(!!gantt.draft);
+	}
+
+	$effect(() => {
+		if (!gantt.draft) gantt.edges.settle();
+	});
 
 	function press(target: HTMLElement, nativeEvent: Event, reason: 'pointer' | 'keyboard') {
 		const found = find(target);
@@ -493,12 +519,7 @@
 		const id = found.bar?.entry.event!.id ?? (gantt.props.rows ? undefined : found.row.id);
 		if (id === undefined) return;
 		// A tap selects the bar: a finger can then pull its handles.
-		if (
-			reason === 'pointer' &&
-			gantt.pointer === 'touch' &&
-			found.bar &&
-			gantt.canEdit(found.bar)
-		) {
+		if (reason === 'pointer' && gantt.finger && found.bar && gantt.canEdit(found.bar)) {
 			gantt.showHandles(id);
 		}
 		gantt.props.onTaskPress?.(gantt.taskOf(id), { element: target, reason, nativeEvent });
@@ -643,8 +664,11 @@
 	}}
 	onpointerover={(event) => {
 		restProps.onpointerover?.(event);
-		// A pen comes over the edge of a bar before it presses, and it needs the edge to stop a scroll.
-		if (gantt.pointer !== event.pointerType) gantt.pointer = event.pointerType;
+		handlePointerOver(event);
+	}}
+	onpointerout={(event) => {
+		restProps.onpointerout?.(event);
+		handlePointerOut(event);
 	}}
 	onclick={(event) => {
 		restProps.onclick?.(event);
