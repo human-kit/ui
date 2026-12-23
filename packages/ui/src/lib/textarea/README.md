@@ -31,6 +31,7 @@
 - `minRows?: number`
 - `maxRows?: number`
 - `value?: string`
+- `defaultValue?: string`: the value at the start. A `<form>` reset takes the first value back.
 - `element?: HTMLTextAreaElement | null`
 - `...restProps: HTMLTextareaAttributes`
 

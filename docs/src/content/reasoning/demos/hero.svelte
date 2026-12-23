@@ -182,7 +182,7 @@
 								<Reasoning.StepLabel />
 							{/if}
 							{#if step.status === 'done' && step.duration}
-								<span class="text-xs text-neutral-400 tabular-nums">
+								<span class="text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
 									{(step.duration / 1000).toFixed(1)}s
 								</span>
 							{/if}
@@ -203,7 +203,7 @@
 							{#if step.sources}
 								<Reasoning.Sources sources={step.sources}>
 									<Reasoning.SourcesTrigger
-										class="flex items-center gap-1.5 text-xs text-neutral-500 outline-none hover:text-neutral-900 data-focus-visible:outline-2 dark:hover:text-white"
+										class="flex items-center gap-1.5 text-xs text-neutral-500 outline-none hover:text-neutral-900 data-focus-visible:outline-2 dark:hover:text-white dark:text-neutral-400"
 									>
 										{#snippet children({ sources, count })}
 											<span class="flex -space-x-1">
@@ -288,12 +288,12 @@
 <style>
 	/* The sweep of the status line and of the running step. */
 	:global(.reasoning-hero [data-shimmer-text]) {
-		--shimmer-base: var(--color-neutral-400);
+		--shimmer-base: var(--color-neutral-500);
 		--shimmer-shine: var(--color-neutral-900);
 	}
 
 	:global(.dark .reasoning-hero [data-shimmer-text]) {
-		--shimmer-base: var(--color-neutral-500);
+		--shimmer-base: var(--color-neutral-400);
 		--shimmer-shine: var(--color-white);
 	}
 

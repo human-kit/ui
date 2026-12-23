@@ -136,7 +136,13 @@ export function shouldShowFocusVisible(target: HTMLElement | null): boolean {
 		modality = forcedFocusModality;
 		forcedFocusTarget = forcedFocusModality = null;
 	}
-	return modality !== 'pointer' && target.matches(':focus-visible');
+	if (modality === 'pointer') return false;
+	// A key press is the input that a ring answers, so the modality decides. The browser does not
+	// always agree: Firefox keeps `:focus-visible` off for an element that a script focuses after a
+	// mouse press, also when a key press comes in between, so the arrow keys of a grid showed no ring.
+	if (modality === 'keyboard') return true;
+	// With no input to read (a script, or a screen reader), the browser decides.
+	return target.matches(':focus-visible');
 }
 
 export function focusWithModality(
