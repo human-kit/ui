@@ -207,6 +207,8 @@ export function pageMarkdown(slug: string): string | null {
 				const api = apis[imports[name]]?.default;
 				return api === undefined ? whole : apiMarkdown(api);
 			})
+			// `<DemoApp>` holds what the demos of a page share, such as a provider. It has no text.
+			.replace(/^<\/?DemoApp>$/gm, '')
 			// The tabbed install card collapses to one command: pnpm, the same default
 			// the card itself shows before the reader picks a manager.
 			.replace(
