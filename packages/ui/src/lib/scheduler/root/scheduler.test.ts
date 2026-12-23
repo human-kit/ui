@@ -816,12 +816,30 @@ describe('Scheduler: the edges on demand', () => {
 		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'), { pointerType: 'touch' });
 		flushSync();
 		expect(edgesOf(eventOf(1))).toEqual([]);
-		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'), { pointerType: 'pen' });
+		fire(eventOf(1), 'pointerover', edgePoint(eventOf(1), 'end'), {
+			pointerType: 'pen',
+			buttons: 0
+		});
 		flushSync();
 		expect(edgesOf(eventOf(1))).toEqual(['start', 'end']);
 		expect(
 			eventOf(1).querySelector<HTMLElement>('[data-scheduler-resize]')!.style.touchAction
 		).toBe('none');
+	});
+
+	it('takes a pen that did not hover as a finger: a tap selects the event, and then the edges come', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const pen = { pointerType: 'pen', buttons: 1 };
+		const from = edgePoint(eventOf(1), 'end');
+		fire(eventOf(1), 'pointerover', from, pen);
+		flushSync();
+		expect(edgesOf(eventOf(1))).toEqual([]);
+		fire(eventOf(1), 'pointerdown', from, pen);
+		fire(window, 'pointerup', from, { ...pen, buttons: 0 });
+		eventOf(1).click();
+		await expect.poll(() => eventOf(1).dataset.handlesActive).toBe('true');
+		expect(edgesOf(eventOf(1))).toEqual(['start', 'end']);
 	});
 
 	it('has the edge under the pointer at once, and the cursor of it', async () => {

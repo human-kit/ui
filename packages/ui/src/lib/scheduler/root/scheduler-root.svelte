@@ -2,7 +2,7 @@
 	lang="ts"
 	generics="T extends SchedulerEvent = SchedulerEvent, R extends SchedulerResource = SchedulerResource"
 >
-	import { flushSync, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { followClock } from '../../internal/timeline/clock.js';
@@ -213,15 +213,19 @@
 	function handlePointerDown(event: PointerEvent) {
 		trackInteractionModality(event, rootRef);
 		scheduler.pointer = event.pointerType;
-		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
 		const target = closest(event, EVENT);
+		const id = target?.getAttribute('data-event-id') ?? null;
+		scheduler.finger = scheduler.edges.fingerPress(event, id);
+		if (event.button !== 0 || event.defaultPrevented || closest(event, CONTROL)) return;
 		if (target) {
 			const entry = scheduler.entryOf(target);
 			if (!entry || !scheduler.canEdit(entry)) return;
-			let edge = (closest(event, '[data-scheduler-resize]') ?? (edgeUnder(event, target) || null))
-				?.dataset.schedulerResize;
+			let edge = (
+				closest(event, '[data-scheduler-resize]') ??
+				scheduler.edges.under(event, id, '[data-scheduler-resize]')
+			)?.dataset.schedulerResize;
 			// Before a tap or a hold selects the event, a finger on an edge is a finger on the body.
-			if (edge && event.pointerType === 'touch' && scheduler.handlesId !== entry.event?.id) {
+			if (edge && scheduler.finger && scheduler.handlesId !== entry.event?.id) {
 				edge = undefined;
 			}
 			scheduler.pressEntry(event, target, entry, edge as 'start' | 'end' | undefined);
@@ -231,53 +235,32 @@
 		if (empty) scheduler.pressEmpty(event, empty);
 	}
 
-	/**
-	 * The edge under a press that came before the pointer came over the event: a view that opens
-	 * under a still pointer, an event that moved there, a script. The event builds its edges now,
-	 * and the page tells which one is under the pointer: the same answer as when they were there.
-	 */
-	function edgeUnder(event: PointerEvent, target: HTMLElement): HTMLElement | undefined {
-		if (event.pointerType === 'touch' || !rootRef) return;
-		const id = target.getAttribute('data-event-id');
-		if (scheduler.edgesId === id) return;
-		scheduler.edgesOver = scheduler.edgesId = id;
-		flushSync();
-		const hit = rootRef.ownerDocument.elementFromPoint(event.clientX, event.clientY);
-		return hit?.closest<HTMLElement>('[data-scheduler-resize]') ?? undefined;
-	}
-
-	// A mouse and a pen get the edges of the event that they are over, and no more than that one. While
-	// a drag runs, the event of the drag keeps them: the end of the drag moves them to the event under
-	// the pointer.
+	// A mouse and a pen get the edges of the event that they are over, and no more than that one.
 	function handlePointerOver(event: PointerEvent) {
 		// A pen comes over the edge of an event before it presses, and it needs the edge to stop a scroll.
 		if (scheduler.pointer !== event.pointerType) scheduler.pointer = event.pointerType;
-		if (event.pointerType === 'touch') return;
-		scheduler.edgesOver = closest(event, EVENT)?.getAttribute('data-event-id') ?? null;
-		if (!scheduler.draft) scheduler.edgesId = scheduler.edgesOver;
+		scheduler.edges.over(
+			event,
+			closest(event, EVENT)?.getAttribute('data-event-id') ?? null,
+			!!scheduler.draft
+		);
 	}
 
 	function handlePointerOut(event: PointerEvent) {
 		const from = closest(event, EVENT);
-		if (!from || from.contains(event.relatedTarget as Node | null)) return;
-		scheduler.edgesOver = null;
-		if (!scheduler.draft) scheduler.edgesId = null;
+		if (from && !from.contains(event.relatedTarget as Node | null))
+			scheduler.edges.out(!!scheduler.draft);
 	}
 
 	$effect(() => {
-		if (!scheduler.draft) scheduler.edgesId = scheduler.edgesOver;
+		if (!scheduler.draft) scheduler.edges.settle();
 	});
 
 	function press(target: HTMLElement, nativeEvent: Event, reason: 'pointer' | 'keyboard') {
 		const entry = scheduler.entryOf(target);
 		const event = entry?.event;
 		// A tap selects the event: a finger can then pull its handles.
-		if (
-			reason === 'pointer' &&
-			scheduler.pointer === 'touch' &&
-			event &&
-			scheduler.canEdit(entry)
-		) {
+		if (reason === 'pointer' && scheduler.finger && event && scheduler.canEdit(entry)) {
 			scheduler.showHandles(event.id);
 		}
 		if (event) onEventPress?.(event as unknown as T, { element: target, reason, nativeEvent });

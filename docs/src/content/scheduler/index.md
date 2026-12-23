@@ -261,7 +261,7 @@ Events that touch keep a gap of `--scheduler-event-gap` between them. While the 
 
 ### The edges of an event
 
-The edges that resize an event (`data-scheduler-resize`) exist only for one event at a time. This is the event under a mouse or a pen, or the event with active handles. A page with many events builds none of them until the pointer comes, thus it loads faster. A press on an edge always works. This is true also when the pointer did not move before the press, for example when a view opens under it.
+The edges that resize an event (`data-scheduler-resize`) exist only for one event at a time. This is the event under a mouse or a pen, or the event with active handles. A page with many events builds none of them until the pointer comes, thus it loads faster. A press on an edge always works. This is true also when the pointer did not move before the press, for example when a view opens under it. A pen that touches the screen with no hover before it acts as a finger.
 
 CSS that selects `[data-scheduler-resize]` shows only for that event. For a grip that is always on the screen, use a pseudo-element of the event. Each event that the user can resize has `data-resizable`. `data-continues-before` and `data-continues-after` tell which edge the event does not have:
 
