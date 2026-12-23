@@ -92,9 +92,9 @@ describe('Sortable autoscroll at an end of a scroller', () => {
 			const last = samples.at(-1)!;
 			// The end of the list as it was at the pick-up: 584px of content in 300px.
 			expect(last.scroll).toBeGreaterThanOrEqual(284);
-			// The room that the drag adds (48px) is not room to scroll to: at most the 6px between
-			// the pointer and the edge, as the item must stay over the list.
-			expect(last.scroll).toBeLessThanOrEqual(290);
+			// The room that the drag adds (48px) is not room to scroll to: the scroll stops when the
+			// item of 40px is about to leave the list, and the scroller can go to 348 with the room.
+			expect(last.scroll).toBeLessThanOrEqual(320);
 			expect(changes(samples.slice(25), 'scroll')).toBe(0);
 		}
 	);
@@ -108,4 +108,34 @@ describe('Sortable autoscroll at an end of a scroller', () => {
 		expect(changes(samples.slice(25), 'scroll')).toBe(0);
 		expect(changes(samples.slice(25), 'target')).toBe(0);
 	});
+
+	// A list that loads more items at its end, while the pointer waits at the end of the scroller:
+	// the scroll follows the growth, as it did before, and it settles also with the padding.
+	it.each([false, true])(
+		'follows a list that grows by itself, and settles (the list grows with the item: %s)',
+		async (grows) => {
+			render(ScrollLoopTest, { orientation: 'vertical', grows });
+			const scroller = byTestId('scroller');
+			scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
+			const oldEnd = scroller.scrollTop;
+			const rect = scroller.getBoundingClientRect();
+			const tall = byTestId('list-tall').getBoundingClientRect();
+			const source = byTestId('item-s1');
+			const point = { x: tall.left + tall.width / 2, y: rect.bottom - 6 };
+			await startDrag(source, point);
+			await wait(300);
+			byTestId('load-more').click();
+
+			const samples: number[] = [];
+			for (let i = 0; i < 40; i++) {
+				await wait(50);
+				samples.push(scroller.scrollTop);
+			}
+			firePointer(source, 'pointerup', point);
+
+			expect(samples.at(-1)!).toBeGreaterThan(oldEnd + 400);
+			// It stops before the end of the scroller, with no loop, when the pointer is still.
+			expect(new Set(samples.slice(-10)).size).toBe(1);
+		}
+	);
 });

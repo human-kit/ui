@@ -156,6 +156,8 @@
 
 	let drag: SortableDragState | null = $state.raw(null);
 
+	type SortableSize = { width: number; height: number };
+
 	type MeasuredList = {
 		list: SortableListRegistration;
 		node: HTMLElement;
@@ -177,6 +179,10 @@
 		aims: boolean;
 		/** The area that the item of the drag covers, at the last move. */
 		overlap: number;
+		/** The size of the list at the last read without a shift, to tell its growth from the shift. */
+		calm?: SortableSize;
+		/** How much longer the shift made the list, once the list shows it. */
+		room?: SortableSize;
 	};
 
 	// The rects of the drag, from the pick-up. Not reactive: `drag` is the reactive part.
@@ -431,6 +437,8 @@
 		node?.style.removeProperty('--sortable-drag-x');
 		node?.style.removeProperty('--sortable-drag-y');
 		measured = [];
+		listObserver?.disconnect();
+		listObserver = null;
 		// A keyboard drag keeps the focus on the item. A pointer drag gives the item the focus
 		// without a ring, thus the keyboard goes on from the item.
 		if (to || wasPointer) requestFocus(current.itemId, wasPointer ? 'pointer' : 'keyboard');
@@ -888,6 +896,21 @@
 				(!m.inner.some((other) => other.accepts) &&
 					!measured.some((other) => other.accepts && other.inner.includes(m)));
 		}
+		watchLists();
+	}
+
+	let listObserver: ResizeObserver | null = null;
+
+	/**
+	 * A list that grows by itself, for example one that loads more items at its end, gives the
+	 * scroll more room while the pointer is still. A resize of a list starts the frames again.
+	 */
+	function watchLists() {
+		listObserver?.disconnect();
+		listObserver = null;
+		if (typeof ResizeObserver === 'undefined') return;
+		listObserver = new ResizeObserver(wakeScroll);
+		for (const m of measured) listObserver.observe(m.node);
 	}
 
 	const offset = (rect: SortableRect, x: number, y: number): SortableRect => ({
@@ -977,6 +1000,31 @@
 	// A list must cover this much more of the item than the list of the target, as a part of the
 	// item, to take the target. Thus the target does not flicker between two lists.
 	const OVERLAP_HYSTERESIS = 0.1;
+
+	/**
+	 * The size of a list without the room that the drag adds to it, and never less than at the
+	 * pick-up. A list that takes the item shows `--sortable-list-shift`, and a consumer can make
+	 * the list longer by it, for example with padding. That room is not a part of the list. It is
+	 * the change of the size between a read without the shift and a read with it. The state of the
+	 * DOM decides which read it is, not the state of the drag: the DOM changes after the drag.
+	 */
+	function getOwnSize(m: MeasuredList, now: DOMRect): SortableSize {
+		const shown = parseFloat(m.node.style.getPropertyValue('--sortable-list-shift')) || 0;
+		if (shown === 0) {
+			m.calm = { width: now.width, height: now.height };
+			m.room = undefined;
+			return m.calm;
+		}
+		const base = m.calm ?? m.rect;
+		m.room ??= {
+			width: Math.max(0, now.width - base.width),
+			height: Math.max(0, now.height - base.height)
+		};
+		return {
+			width: Math.max(m.rect.width, now.width - m.room.width),
+			height: Math.max(m.rect.height, now.height - m.room.height)
+		};
+	}
 
 	/**
 	 * Finds the target from the rect of the item, not from the pointer: the list that the item
@@ -1121,12 +1169,13 @@
 	}
 
 	/**
-	 * Shortens a step of a scroll so that it never takes the center of the item out of the box of
-	 * the lists that the scroller moves. Outside that box the item has no target, and a list can
+	 * Shortens a step of a scroll so that it never takes the item out of the box of the lists that
+	 * the scroller moves. Outside that box the item has no target, and a list can
 	 * grow while it takes the item (see `--sortable-list-shift`): the room that the drag itself
 	 * adds is not room to scroll to. Without this the target is lost at the end of the scroll, the
 	 * list shrinks, the scroll goes back, the target returns, and the loop never ends while the
-	 * pointer is still. The box has the sizes of the pick-up and the live positions.
+	 * pointer is still. A list that grows by itself, as a list that loads more at its end, is part of
+	 * the box. The box has the live positions, and the size of each list less the room of the drag.
 	 */
 	function limitStep(
 		current: PointerSession,
@@ -1139,17 +1188,21 @@
 		for (const m of measured) {
 			if (!m.aims || (node && !node.contains(m.node))) continue;
 			const now = m.node.getBoundingClientRect();
+			const own = getOwnSize(m, now);
 			const from = axis === 'y' ? now.top : now.left;
 			start = Math.min(start, from);
-			end = Math.max(end, from + (axis === 'y' ? m.rect.height : m.rect.width));
+			end = Math.max(end, from + (axis === 'y' ? own.height : own.width));
 		}
 		// No list moves with this scroller.
 		if (start > end) return step;
 		const rect = getDragRect(current);
-		const center = axis === 'y' ? rect.top + rect.height / 2 : rect.left + rect.width / 2;
-		// A scroll forward moves the lists toward the start of the window by the step.
-		if (step > 0) return center > end ? step : Math.min(step, Math.max(0, end - center));
-		return center < start ? step : Math.max(step, -Math.max(0, center - start));
+		const first = axis === 'y' ? rect.top : rect.left;
+		const last = axis === 'y' ? rect.bottom : rect.right;
+		// The item keeps a target while it covers a part of a list. A scroll forward moves the lists
+		// toward the start of the window by the step, thus the first edge of the item must stay before
+		// the end of the box. One pixel stays covered: at the exact edge, a rounding loses the list.
+		if (step > 0) return first >= end ? step : Math.min(step, Math.max(0, end - first - 1));
+		return last <= start ? step : Math.max(step, -Math.max(0, last - start - 1));
 	}
 
 	function scrollElement(

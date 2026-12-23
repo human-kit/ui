@@ -38,6 +38,18 @@
 	);
 </script>
 
+<!-- Adds items to the tall list, as an infinite list does at its end. -->
+<button
+	type="button"
+	data-testid="load-more"
+	onclick={() => {
+		const from = tall.length;
+		tall.push(
+			...Array.from({ length: 12 }, (_, i) => ({ id: `t${from + i}`, label: `Tall ${from + i}` }))
+		);
+	}}>More</button
+>
+
 <div
 	data-testid="scroller"
 	style={horizontal
