@@ -28,7 +28,7 @@ function usbKeyboard() {
 	p.stderr.on('data', (x) => console.log('uinput', String(x).slice(0, 300)));
 	p.stdout.on('data', (x) => console.log('uinput', String(x).slice(0, 300)));
 	const send = (o) => p.stdin.write(JSON.stringify({ id: 1, ...o }) + '\n');
-	send({ command: 'register', name: 'Lab Keyboard', vid: 0x18d1, pid: 0x2c40, bus: 'usb', configuration: [{ type: 100, data: [1] }, { type: 101, data: Array.from({ length: 125 }, (_, i) => i + 1) }] });
+	send({ command: 'register', name: 'Lab Keyboard', vid: 0x1234, pid: 0x5679, bus: 'usb', configuration: [{ type: 100, data: [1] }, { type: 101, data: Array.from({ length: 125 }, (_, i) => i + 1) }] });
 	const key = (code, value) => [1, code, value, 0, 0, 0];
 	return {
 		press: (code, shift) => send({ command: 'inject', events: [...(shift ? key(42, 1) : []), ...key(code, 1), ...key(code, 0), ...(shift ? key(42, 0) : [])] }),
