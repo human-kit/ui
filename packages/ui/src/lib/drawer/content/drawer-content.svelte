@@ -20,6 +20,7 @@
 		resolveSnapOffsets,
 		resolveSnapPointSize,
 		findNearestSnapIndex,
+		getReleaseStrength,
 		resolveSnapOnRelease
 	} from '../root/snap-points.js';
 	import {
@@ -269,6 +270,16 @@
 		releaseStrength = 1;
 	}
 
+	/**
+	 * Puts the panel back at a snap point, at the speed of the release. A transition keeps the
+	 * duration it started with, so the strength can go once it runs: a move that no swipe started,
+	 * such as a snap point set from a button, then has a time of its own.
+	 */
+	function settle() {
+		offset = 0;
+		requestAnimationFrame(() => requestAnimationFrame(() => (releaseStrength = 1)));
+	}
+
 	/** Displacement range the drag may cover freely, before resistance kicks in. */
 	function dragBounds(): { lower: number; upper: number } {
 		const lower = (hasSnapPoints ? snapOffsets[0] : 0) - restingOffset;
@@ -308,10 +319,7 @@
 		isSwiping = false;
 		overdrag = 0;
 
-		// 1 for a still release (the panel eases back over its full transition), down to
-		// 0.1 for a hard flick, which should land almost immediately.
-		const normalized = Math.min(Math.abs(velocity) / FLICK_VELOCITY, 1);
-		releaseStrength = Number.isFinite(normalized) ? 1 - normalized * 0.9 : 0.1;
+		releaseStrength = getReleaseStrength(velocity);
 
 		if (hasSnapPoints) {
 			const release = resolveSnapOnRelease({
@@ -331,7 +339,7 @@
 			}
 
 			ctx.setSnapPoint(snapPointAt(release.index), event);
-			offset = 0;
+			settle();
 			return;
 		}
 
@@ -347,7 +355,7 @@
 			return;
 		}
 
-		offset = 0;
+		settle();
 	}
 
 	function handleSwipeCancel() {
