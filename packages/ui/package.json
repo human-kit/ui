@@ -89,6 +89,11 @@
 			"svelte": "./dist/button/index.js",
 			"default": "./dist/button/index.js"
 		},
+		"./carousel": {
+			"types": "./dist/carousel/index.d.ts",
+			"svelte": "./dist/carousel/index.js",
+			"default": "./dist/carousel/index.js"
+		},
 		"./checkbox": {
 			"types": "./dist/checkbox/index.d.ts",
 			"svelte": "./dist/checkbox/index.js",

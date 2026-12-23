@@ -4,6 +4,8 @@
 		'Accordion',
 		'Breadcrumbs',
 		'Calendar',
+		'Carousel',
+		'CarouselAutoplay',
 		'Clock',
 		'Collapsible',
 		'Composer',
@@ -27,6 +29,7 @@
 	import { Accordion } from '../accordion/index.js';
 	import { Breadcrumbs } from '../breadcrumbs/index.js';
 	import { Calendar } from '../calendar/index.js';
+	import { Carousel } from '../carousel/index.js';
 	import { Clock } from '../clock/index.js';
 	import { Collapsible } from '../collapsible/index.js';
 	import { Composer } from '../composer/index.js';
@@ -74,6 +77,21 @@
 			</Calendar.GridBody>
 		</Calendar.Grid>
 	</Calendar.Root>
+{:else if state === 'Carousel'}
+	<Carousel.Root aria-label="Names" style="width: 200px" {...more}>
+		<Carousel.Viewport style="height: 40px">
+			{#each names as name (name)}<Carousel.Item>{name}</Carousel.Item>{/each}
+		</Carousel.Viewport>
+		<Carousel.Next>Next</Carousel.Next>
+		<Carousel.SlideTriggers tabs />
+	</Carousel.Root>
+{:else if state === 'CarouselAutoplay'}
+	<Carousel.Root aria-label="Names" style="width: 200px">
+		<Carousel.Autoplay interval={100_000} {...more}>Play</Carousel.Autoplay>
+		<Carousel.Viewport style="height: 40px">
+			{#each names as name (name)}<Carousel.Item>{name}</Carousel.Item>{/each}
+		</Carousel.Viewport>
+	</Carousel.Root>
 {:else if state === 'Clock'}
 	<Clock.Root hourCycle={24} {...more} />
 {:else if state === 'Collapsible'}

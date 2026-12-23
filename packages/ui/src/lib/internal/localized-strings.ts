@@ -920,6 +920,106 @@ export const COLOR_PICKER_SWATCHES = {
 	it: 'Campioni di colore'
 } satisfies LocalizedTable;
 
+/** `carousel.role` */
+export const CAROUSEL_ROLE = {
+	en: 'carousel',
+	es: 'carrusel',
+	pt: 'carrossel',
+	fr: 'carrousel',
+	de: 'Karussell',
+	it: 'carosello'
+} satisfies LocalizedTable;
+
+/** `carousel.slideRole` */
+export const CAROUSEL_SLIDE_ROLE = {
+	en: 'slide',
+	es: 'diapositiva',
+	pt: 'slide',
+	fr: 'diapositive',
+	de: 'Folie',
+	it: 'diapositiva'
+} satisfies LocalizedTable;
+
+/** `carousel.slides` */
+export const CAROUSEL_SLIDES = {
+	en: 'Slides',
+	es: 'Diapositivas',
+	pt: 'Slides',
+	fr: 'Diapositives',
+	de: 'Folien',
+	it: 'Diapositive'
+} satisfies LocalizedTable;
+
+/** `carousel.slideLabel` */
+export const CAROUSEL_SLIDE_LABEL = {
+	en: '{position} of {count}',
+	es: '{position} de {count}',
+	pt: '{position} de {count}',
+	fr: '{position} sur {count}',
+	de: '{position} von {count}',
+	it: '{position} di {count}'
+} satisfies LocalizedTable;
+
+/** `carousel.previous` */
+export const CAROUSEL_PREVIOUS = {
+	en: 'Previous slide',
+	es: 'Diapositiva anterior',
+	pt: 'Slide anterior',
+	fr: 'Diapositive précédente',
+	de: 'Vorherige Folie',
+	it: 'Diapositiva precedente'
+} satisfies LocalizedTable;
+
+/** `carousel.next` */
+export const CAROUSEL_NEXT = {
+	en: 'Next slide',
+	es: 'Diapositiva siguiente',
+	pt: 'Próximo slide',
+	fr: 'Diapositive suivante',
+	de: 'Nächste Folie',
+	it: 'Diapositiva successiva'
+} satisfies LocalizedTable;
+
+/** `carousel.indicators` */
+export const CAROUSEL_SLIDE_TRIGGERS = {
+	en: 'Choose a slide',
+	es: 'Elegir una diapositiva',
+	pt: 'Escolher um slide',
+	fr: 'Choisir une diapositive',
+	de: 'Folie auswählen',
+	it: 'Scegliere una diapositiva'
+} satisfies LocalizedTable;
+
+/** `carousel.goTo` */
+export const CAROUSEL_GO_TO = {
+	en: 'Go to slide {position}',
+	es: 'Ir a la diapositiva {position}',
+	pt: 'Ir para o slide {position}',
+	fr: 'Aller à la diapositive {position}',
+	de: 'Zu Folie {position} gehen',
+	it: 'Vai alla diapositiva {position}'
+} satisfies LocalizedTable;
+
+/** `carousel.play` */
+export const CAROUSEL_PLAY = {
+	en: 'Start automatic slides',
+	es: 'Iniciar el cambio automático',
+	pt: 'Iniciar a troca automática',
+	fr: 'Démarrer le défilement automatique',
+	de: 'Automatischen Wechsel starten',
+	it: 'Avviare lo scorrimento automatico'
+} satisfies LocalizedTable;
+
+/** `carousel.pause` */
+export const CAROUSEL_PAUSE = {
+	en: 'Stop automatic slides',
+	es: 'Detener el cambio automático',
+	pt: 'Parar a troca automática',
+	fr: 'Arrêter le défilement automatique',
+	de: 'Automatischen Wechsel anhalten',
+	it: 'Fermare lo scorrimento automatico'
+} satisfies LocalizedTable;
+
 /** Every string by its key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,
