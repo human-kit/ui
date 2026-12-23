@@ -1,6 +1,7 @@
 import { flushSync } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import { framesUntil, nextFrame } from '../test-utils/motion-frames.js';
 import type { ToastManager } from '../toast/index.js';
 import ToastTest from '../toast/provider/toast-test.svelte';
@@ -15,6 +16,10 @@ function css(text: string) {
 	sheet.textContent = text;
 	document.head.append(sheet);
 }
+
+// The pointer stays where the test file before this one left it. On the trigger of the tooltip, it
+// opened the tooltip, and the toggle of the test then closed it.
+beforeEach(() => userEvent.hover(document.body, { position: { x: 0, y: 0 } }));
 
 afterEach(() => sheet?.remove());
 
@@ -227,6 +232,17 @@ describe('an exit with no motion', () => {
 		expect(await framesAfterSwap(4)).toEqual([1, 1, 1, 1]);
 		expect(get('part').textContent).toBe('A');
 	});
+
+	// `transition-none` of Tailwind takes the property away and leaves the duration.
+	for (const [name, exit] of [
+		['a transition', 'transition-property:none;transition-duration:600ms'],
+		['an animation', 'animation-name:none;animation-duration:600ms']
+	]) {
+		it(`does not wait for the duration of ${name} that is none`, async () => {
+			render(PresenceSwapTest, { exit });
+			expect(await framesAfterSwap(4)).toEqual([1, 1, 1, 1]);
+		});
+	}
 
 	it('keeps the part that goes out until its motion ends', async () => {
 		render(PresenceSwapTest, { exit: 'opacity:0;transition:opacity 600ms' });

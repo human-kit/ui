@@ -8,18 +8,15 @@
 	// the initial value as "controlled" and never self-updates.
 </script>
 
-<!-- Label is a sibling tied by `for`, NOT a wrapper. Wrapping the control in a
-     <label> double-toggles it: the control clicks its own hidden input, and the
-     enclosing label forwards a second click to that same input, so the two cancel. -->
 <div class="flex items-center gap-2">
 	<Switch.Root
 		id="notifications"
 		{checked}
 		onCheckedChange={(next) => (checked = next)}
-		class="touch-target group inline-flex h-4.5 w-7.5 shrink-0 cursor-pointer items-center border border-neutral-300 bg-neutral-200 p-0.5 outline-none transition-colors data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[disabled=true]:opacity-50 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-700 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[focus-visible=true]:outline-white"
+		class="touch-target group inline-flex h-4.5 w-7.5 shrink-0 cursor-pointer items-center border border-neutral-500 bg-neutral-500 p-0.5 outline-none transition-[color,background-color,border-color,opacity] duration-100 data-[pressed=true]:opacity-60 data-[pressed=true]:duration-0 data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[disabled=true]:opacity-50 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-500 dark:bg-neutral-500 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[focus-visible=true]:outline-white"
 	>
 		<Switch.Thumb
-			class="block size-3 bg-white transition-transform group-data-[checked=true]:translate-x-3 dark:bg-neutral-900"
+			class="block size-3 bg-white transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-[checked=true]:translate-x-3 group-data-[focus-visible=true]:duration-0 motion-reduce:transition-none dark:group-data-[checked=true]:bg-neutral-900"
 		/>
 	</Switch.Root>
 	<label

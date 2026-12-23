@@ -24,7 +24,7 @@
 			stroke-dasharray="100"
 			stroke-dashoffset={dashOffset}
 			stroke-linecap="round"
-			class="fill-none stroke-neutral-900 stroke-[3] transition-[stroke-dashoffset] dark:stroke-white"
+			class="fill-none stroke-neutral-900 stroke-[3] transition-[stroke-dashoffset] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:stroke-white"
 		/>
 	</svg>
 	<Progress.Value

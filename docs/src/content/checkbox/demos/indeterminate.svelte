@@ -1,13 +1,13 @@
 <script lang="ts">
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import MinusIcon from '@lucide/svelte/icons/minus';
-	import { Checkbox } from '@human-kit/ui';
+	import { Button, Checkbox } from '@human-kit/ui';
 
 	let checked = $state(false);
 	let indeterminate = $state(true);
 
 	const buttonClass =
-		'inline-flex h-8 items-center justify-center rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:focus-visible:outline-white';
+		'inline-flex h-8 pointer-coarse:h-10 items-center justify-center rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-700 outline-none transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-50 data-pressed:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:focus-visible:outline-white';
 
 	function set(nextChecked: boolean, nextIndeterminate: boolean) {
 		checked = nextChecked;
@@ -23,7 +23,7 @@
 			{indeterminate}
 			onCheckedChange={(next) => (checked = next)}
 			onIndeterminateChange={(next) => (indeterminate = next)}
-			class="touch-target inline-flex size-4 shrink-0 items-center justify-center border border-neutral-300 bg-white text-white outline-none transition-colors data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[indeterminate=true]:border-neutral-900 data-[indeterminate=true]:bg-neutral-900 data-[disabled=true]:opacity-50 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[indeterminate=true]:border-white dark:data-[indeterminate=true]:bg-white dark:data-[focus-visible=true]:outline-white"
+			class="touch-target inline-flex size-4 shrink-0 items-center justify-center border border-neutral-500 bg-white text-white outline-none transition-[color,background-color,border-color,opacity] duration-100 data-[pressed=true]:opacity-60 data-[pressed=true]:duration-0 data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[indeterminate=true]:border-neutral-900 data-[indeterminate=true]:bg-neutral-900 data-[disabled=true]:opacity-50 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-500 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[indeterminate=true]:border-white dark:data-[indeterminate=true]:bg-white dark:data-[focus-visible=true]:outline-white"
 		>
 			<Checkbox.Indicator class="contents">
 				{#if indeterminate}
@@ -41,8 +41,8 @@
 	</div>
 
 	<div class="grid grid-cols-3 gap-2">
-		<button onclick={() => set(false, false)} class={buttonClass}>Unchecked</button>
-		<button onclick={() => set(true, false)} class={buttonClass}>Checked</button>
-		<button onclick={() => set(false, true)} class={buttonClass}>Mixed</button>
+		<Button.Root onclick={() => set(false, false)} class={buttonClass}>Unchecked</Button.Root>
+		<Button.Root onclick={() => set(true, false)} class={buttonClass}>Checked</Button.Root>
+		<Button.Root onclick={() => set(false, true)} class={buttonClass}>Mixed</Button.Root>
 	</div>
 </div>
