@@ -40,5 +40,6 @@
 		<button type="submit" class={buttonClass}>Send</button>
 		<button type="reset" class={buttonClass}>Reset</button>
 	</div>
-	<output>{sent && `Sent: ${sent}`}</output>
+	<!-- Not an <output>: a form reset replaces the text in it, and Svelte then updates the old text. -->
+	<p role="status" class="m-0">{sent && `Sent: ${sent}`}</p>
 </form>
