@@ -112,6 +112,8 @@ When the user can choose only from a list, use a [ComboBox](/docs/combobox) with
 - `Enter` or `F2` on a tag: starts the edit, with `editable`. `Enter` ends it, and `Escape` cancels it.
 - `Escape` on a tag: goes back to the text field.
 
+`TagsInput.Root` uses `Enter`, `Backspace`, `Delete`, `F2`, `Escape`, `Home`, `End` and the arrow keys for the tags. An `onkeydown` on `TagsInput.Input` does not get a key that the root uses, but `onkeydowncapture` on `TagsInput.Root` gets all of the keys.
+
 ## Accessibility
 
 - The tags are a list with a name. The focus stays in the text field, and `aria-activedescendant` points at the tag that the arrow keys are on.

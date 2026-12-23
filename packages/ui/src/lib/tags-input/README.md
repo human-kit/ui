@@ -39,6 +39,7 @@
 - For suggestions, put a `ComboBox` around `TagsInput.Input`, and give `add` to its `onChange`. The snippet of `TagsInput.Input` gives you the `props` for `ComboBox.Input`.
 - Show `rejection.message` near the field. The user then knows why a text did not become a tag.
 - Set `addOnBlur` when the user can forget the `Enter` key, for example in a form with many fields.
+- `TagsInput.Root` uses `Enter`, `Backspace`, `Delete`, `F2`, `Escape`, `Home`, `End` and the arrow keys for the tags. An `onkeydown` on `TagsInput.Input` does not get a key that the root uses, but `onkeydowncapture` on `TagsInput.Root` gets all of the keys.
 
 ## Accessibility
 

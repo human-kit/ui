@@ -498,3 +498,34 @@ describe('TagsInput: the details of a change', () => {
 		await expect.poll(() => tagsOf(container)).toEqual(['a', 'c']);
 	});
 });
+
+describe('TagsInput.Root: the capture handlers of the consumer', () => {
+	it('run together with ours', async () => {
+		const names = ['keydown', 'input', 'compositionend', 'paste', 'blur'];
+		const calls = vi.fn((event: Event) => event.type);
+		const handlers = Object.fromEntries(names.map((name) => [`on${name}capture`, calls]));
+		const { container, field } = renderTagsInput({ root: { ...handlers, addOnBlur: true } });
+		await userEvent.click(field);
+		await userEvent.keyboard('a{Enter}');
+		paste(field, 'b,c');
+		field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+		await userEvent.keyboard('d');
+		field.blur();
+		expect(new Set(calls.mock.results.map(({ value }) => value))).toEqual(new Set(names));
+		await expect.poll(() => tagsOf(container)).toEqual(['a', 'b', 'c', 'd']);
+	});
+
+	it('can prevent the tag of a key and of a paste', async () => {
+		const prevent = (event: Event) => {
+			if (!(event instanceof KeyboardEvent) || event.key === 'Enter') event.preventDefault();
+		};
+		const { container, field } = renderTagsInput({
+			root: { onkeydowncapture: prevent, onpastecapture: prevent }
+		});
+		await userEvent.click(field);
+		await userEvent.keyboard('a{Enter}');
+		paste(field, 'b,c');
+		expect(tagsOf(container)).toEqual([]);
+		expect(field.value).toBe('a');
+	});
+});

@@ -9,6 +9,7 @@
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 	import {
 		TagsInputContext,
 		setTagsInputContext,
@@ -99,6 +100,11 @@
 		element = $bindable(),
 		onfocusin,
 		onfocusout,
+		onkeydowncapture,
+		oninputcapture,
+		oncompositionendcapture,
+		onpastecapture,
+		onblurcapture,
 		...restProps
 	}: TagsInputRootProps = $props();
 
@@ -228,11 +234,21 @@
 	data-focus-visible={(ctx.fieldFocused && ctx.fieldFocusVisible && !disabled) || undefined}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
-	onkeydowncapture={ctx.onKeydown}
-	oninputcapture={ctx.onInput}
-	oncompositionendcapture={ctx.onCompositionend}
-	onpastecapture={ctx.onPaste}
-	onblurcapture={ctx.onBlur}
+	onkeydowncapture={(event) => {
+		if (!consumerPrevents(onkeydowncapture, event)) ctx.onKeydown(event);
+	}}
+	oninputcapture={(event) => {
+		if (!consumerPrevents(oninputcapture, event)) ctx.onInput(event);
+	}}
+	oncompositionendcapture={(event) => {
+		if (!consumerPrevents(oncompositionendcapture, event)) ctx.onCompositionend(event);
+	}}
+	onpastecapture={(event) => {
+		if (!consumerPrevents(onpastecapture, event)) ctx.onPaste(event);
+	}}
+	onblurcapture={(event) => {
+		if (!consumerPrevents(onblurcapture, event)) ctx.onBlur(event);
+	}}
 >
 	{@render children?.(helpers)}
 	{#if name && !disabled}
