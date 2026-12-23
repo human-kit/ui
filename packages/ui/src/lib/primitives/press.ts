@@ -52,11 +52,15 @@ type Follow = (event: PointerEvent, end: (event: PointerEvent) => void) => void;
  * The end is heard on the window, before the page can stop the event. The browser captures a
  * finger to the element it lands on, so no `pointerout` says that it left: the position does. A
  * finger that comes back does not press again, because the browser sends no click for it.
+ *
+ * A part that can leave in the middle of a press gives a `signal`: the listeners go with it, and
+ * `end` is not called.
  */
 export function trackPress(
 	event: PointerEvent,
 	end: (event: PointerEvent) => void,
-	hold?: typeof holdTouchRule
+	hold?: typeof holdTouchRule,
+	signal?: AbortSignal
 ) {
 	const element = event.currentTarget as HTMLElement;
 	const isTouch = event.pointerType === 'touch';
@@ -67,6 +71,11 @@ export function trackPress(
 	if (isTouch) hold?.(element, event.target as HTMLElement, id);
 
 	const listening = new AbortController();
+	// The listener on the long-lived signal goes with the press, thus presses do not pile up on it.
+	signal?.addEventListener('abort', () => listening.abort(), {
+		once: true,
+		signal: listening.signal
+	});
 	const handle = (next: PointerEvent) => {
 		const { clientX: x, clientY: y } = next;
 		if (
