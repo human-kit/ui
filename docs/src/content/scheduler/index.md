@@ -317,7 +317,7 @@ An event that the user drops at a new place gets `data-dropped`. It keeps the at
 - With `onCreate`, the empty time of the time grid is a second tab stop. The arrow keys move it, `Shift` with the arrow keys selects more, and `Enter` creates the event.
 - The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first. With `onCreate`, `Enter` or `Space` on an empty day creates an event on that day. Without `onCreate`, they open the day view.
 - A screen reader hears each move, each drop and each refused change.
-- A drop 96px or more outside of the view cancels the change. The preview shows `data-invalid` while the pointer is there.
+- A drop 96px or more outside of the view cancels the change. The preview shows `data-invalid` while the pointer is there. A drop that is less than 96px outside goes to the nearest day and time. Above the hours, in the header, it goes to the all-day row.
 - A finger drags an event after a short press. A swipe before that scrolls the page.
 - A finger that stays on an event and lifts with no move is a tap. It gives `onEventPress` and drags nothing.
 - The views set `touch-action: manipulation`: a double tap does not zoom the page, and a swipe still scrolls. A finger cannot select the text of an event that the user can change. A long press does not open the menu of the system.
