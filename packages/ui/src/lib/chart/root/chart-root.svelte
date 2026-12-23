@@ -109,8 +109,7 @@
 	// The space that each axis needs for its labels. The largest need of a side is its margin.
 	const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 	const MIN_MARGIN = 8;
-	const reserved = registry<string, Partial<ChartMargin>>();
-	let reserveCount = 0;
+	const reserved = registry<object, Partial<ChartMargin>>();
 	// A chart that starts in the browser first shows its axes with a guess of their size, measures
 	// them, and then moves each part, sometimes more than once. The marks wait for the pass of
 	// effects that moves no margin: they are made once, at their final place, and the measures read
@@ -134,8 +133,8 @@
 		}).join()
 	);
 	const margin = $derived.by((): ChartMargin => {
-		const [top, right, bottom, left] = sizes.split(',').map(Number);
-		return { top, right, bottom, left };
+		const all = sizes.split(',');
+		return Object.fromEntries(SIDES.map((side, i) => [side, +all[i]])) as ChartMargin;
 	});
 
 	// The marks, in mount order. The series names in the order of their first appearance in the
@@ -153,10 +152,15 @@
 	const entries = $derived.by(() => {
 		const out: ChartEntry[] = [];
 		for (const [mark, m] of marks.all) {
-			const horizontal = m.horizontal?.() ?? false;
-			const share = !!m.share;
-			m.read().forEach((s, index) => {
-				if (s.points.length) out.push({ mark, series: index, points: s.points, horizontal, share });
+			m.read().forEach(({ points }, series) => {
+				if (points[0])
+					out.push({
+						mark,
+						series,
+						points,
+						horizontal: m.horizontal?.() ?? false,
+						share: !!m.share
+					});
 			});
 		}
 		// The keyboard goes through the series in the order of the legend: the series of the same
@@ -417,11 +421,8 @@
 	 * and a proxy is not equal to its row.
 	 */
 	function isSelected(point: ChartPoint) {
-		return (
-			!!keptSelected.value &&
-			keptSelected.value.key === point.key &&
-			keptSelected.value.series === point.series
-		);
+		const selected = keptSelected.value;
+		return selected?.series === point.series && selected.key === point.key;
 	}
 
 	/** The state of a point, for `stateAttributes`. */
@@ -453,8 +454,7 @@
 		const to = (at: readonly [number, number, ...unknown[]]) =>
 			(at[0] - px) ** 2 + (at[1] - py) ** 2;
 		for (const entry of entries) {
-			const mark = marks.all.get(entry.mark);
-			if (!mark) continue;
+			const mark = marks.all.get(entry.mark)!;
 			for (let index = 0; index < entry.points.length; index++) {
 				const d =
 					mark.distance?.(entry.series, index, px, py) ?? to(mark.anchor(entry.series, index));
@@ -481,7 +481,7 @@
 	$effect.pre(() => {
 		void entries;
 		untrack(() => {
-			tab = activeId ? document.getElementById(activeId) : null;
+			tab = document.getElementById(activeId ?? '');
 			hadFocus = !!focusedId;
 		});
 	});
@@ -500,9 +500,8 @@
 
 	$effect(() => {
 		if (!focusedId) return;
-		const id = focusedId;
 		return onModalityChange(() => {
-			focusVisible = isFocusVisible(document.getElementById(id));
+			focusVisible = isFocusVisible(document.activeElement);
 		});
 	});
 
@@ -618,7 +617,7 @@
 			return yAxis.ticks;
 		},
 		reserve(needs) {
-			const id = `a${reserveCount++}`;
+			const id = {};
 			reserved.set(id, needs);
 			// A mark that is already made does not wait: to remove it would cost more.
 			if (!markCount && client) pass = 1;

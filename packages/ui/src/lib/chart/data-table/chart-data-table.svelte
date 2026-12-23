@@ -81,9 +81,10 @@
 				const [key, header] = read(keys, item);
 				if (typeof key === 'number') at = key;
 				const id = key ?? item;
-				if (!lines.has(id)) lines.set(id, { at, header, cells: new Map() });
-				const [value, cell] = read(values, item);
-				if (value !== undefined) lines.get(id)!.cells.set(item.series, { text: cell, point: item });
+				const line = lines.get(id) ?? { at, header, cells: new Map() };
+				lines.set(id, line);
+				const [value, text] = read(values, item);
+				if (value !== undefined) line.cells.set(item.series, { text, point: item });
 			}
 		}
 		// A mark of parts of a whole has one series, and a column with the share of each part. Its
@@ -126,7 +127,7 @@
 	// a hidden table of 1px would be as wide as its text, and a box that scrolls around the chart
 	// would scroll for no reason. The overflow of the box cuts that width.
 	const HIDDEN =
-		'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
+		'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
 </script>
 
 <div style={visibility === 'screen-reader' ? HIDDEN : undefined}>

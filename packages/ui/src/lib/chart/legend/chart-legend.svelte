@@ -13,17 +13,14 @@
 		type Item = { name: string; shape?: { name: ChartSymbol; d: string }; category?: boolean };
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
 		const out = new Map<string, Item>();
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
-		const categories = new Map<string, Item>();
 		for (const mark of ctx.marks) {
-			mark.read().forEach((s, i) => {
-				const { name } = s;
+			mark.read().forEach(({ name, points }, i) => {
 				if (mark.share) {
-					for (const { x } of s.points) categories.set(`${x}`, { name: `${x}`, category: true });
+					for (const { x } of points) out.set(`${x}`, { name: `${x}`, category: true });
 				} else if (name) out.set(name, { name, shape: out.get(name)?.shape ?? mark.symbol?.(i) });
 			});
 		}
-		return [...out.values(), ...categories.values()];
+		return [...out.values()];
 	});
 </script>
 

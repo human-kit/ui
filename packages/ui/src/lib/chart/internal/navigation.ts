@@ -47,7 +47,7 @@ export function move(
 ): Position | null {
 	const points = series[from.series];
 	if (!points?.length) return null;
-	const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+	const step = +(key === 'ArrowDown') - +(key === 'ArrowUp');
 	if (step) {
 		// Skip the series without points.
 		for (let s = from.series + step; series[s]; s += step) {

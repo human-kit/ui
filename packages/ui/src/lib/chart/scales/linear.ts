@@ -27,9 +27,9 @@ export function ticks(start: number, stop: number, count = 10): number[] {
 	const first = Math.ceil(start / step);
 	const last = Math.floor(stop / step);
 	// A step below 1 divides: 0.1 is exact as 1 / 10, not as 1 * 0.1.
-	const inverse = step < 1 ? Math.round(1 / step) : 0;
+	const inverse = Math.round(1 / step);
 	const out: number[] = [];
-	for (let i = first; i <= last; i++) out.push(inverse ? i / inverse : i * step);
+	for (let i = first; i <= last; i++) out.push(step < 1 ? i / inverse : i * step);
 	return out;
 }
 

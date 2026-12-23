@@ -71,10 +71,9 @@
 	});
 
 	// The circle is in the middle of the plot, and it fills its smaller side.
-	const m = $derived(ctx.margin);
-	const cx = $derived((m.left + ctx.width - m.right) / 2);
-	const cy = $derived((m.top + ctx.height - m.bottom) / 2);
-	const r1 = $derived(Math.max(0, Math.min(cx - m.left, cy - m.top)));
+	const cx = $derived((ctx.margin.left + ctx.width - ctx.margin.right) / 2);
+	const cy = $derived((ctx.margin.top + ctx.height - ctx.margin.bottom) / 2);
+	const r1 = $derived(Math.max(0, Math.min(cx - ctx.margin.left, cy - ctx.margin.top)));
 	const r0 = $derived(r1 * Math.min(Math.max(inner, 0), 1));
 	// The radius of the middle of a slice: the tooltip points there, and a label goes there.
 	const mid = $derived(r0 ? (r0 + r1) / 2 : r1 * 0.6);
@@ -108,9 +107,8 @@
 	);
 
 	/** The text of the label of a point. */
-	function labelText(p: ChartPoint<T>) {
-		return typeof labels === 'function' ? labels(p) : ctx.formatY(ctx.toY(p.y));
-	}
+	const labelText = (p: ChartPoint<T>) =>
+		typeof labels === 'function' ? labels(p) : ctx.formatY(ctx.toY(p.y));
 
 	let labelsGroup: SVGGElement;
 	// The size of each label, from the last measure. Until then, all of the labels show.
