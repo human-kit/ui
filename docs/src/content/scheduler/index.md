@@ -236,6 +236,29 @@ On a phone, equal columns are too narrow for a title. This style puts each event
 - The event of a drag and the empty time that the user selects have one column. Thus they take the full width with the same class.
 - The month view, the all-day row and the agenda do not use these variables.
 
+### A card that follows its room
+
+Each event of the time grid is a size container with the name `scheduler-event`. A container query in your CSS can then change the content of a card with its width and its height. Show less when there is less room:
+
+```css
+/* A short event: the title only. */
+@container scheduler-event (height < 2.25rem) {
+  .time {
+    display: none;
+  }
+}
+/* A narrow card: the start time, and not the whole range. */
+@container scheduler-event (width < 6.5rem) {
+  .range {
+    display: none;
+  }
+}
+```
+
+The first demo does this, and it lets a long title use two lines. Do not use `overflow: hidden` on the event itself when it has an active edge, because the edge goes 0.5rem outside of the event. Let the title and the time clip themselves with `truncate`.
+
+Events that touch keep a gap of `--scheduler-event-gap` between them. While the user drags an event, show the new time in a label that is bigger than the card, such as the demo does. A card that is small can then not hide it.
+
 ### The handles for a finger
 
 A swipe that starts on the edge of an event scrolls the grid, as it does anywhere else. A tap on the event, or a press that starts a drag, sets `data-handles-active` on it. The edges of the event then resize it at once, and they stop a scroll.
@@ -294,6 +317,7 @@ An event that the user drops at a new place gets `data-dropped`. It keeps the at
 - With `onCreate`, the empty time of the time grid is a second tab stop. The arrow keys move it, `Shift` with the arrow keys selects more, and `Enter` creates the event.
 - The month view is a grid. The arrow keys go to a day, and the down key goes through the events of the day first. With `onCreate`, `Enter` or `Space` on an empty day creates an event on that day. Without `onCreate`, they open the day view.
 - A screen reader hears each move, each drop and each refused change.
+- A drop 96px or more outside of the view cancels the change. The preview shows `data-invalid` while the pointer is there.
 - A finger drags an event after a short press. A swipe before that scrolls the page.
 - A finger that stays on an event and lifts with no move is a tap. It gives `onEventPress` and drags nothing.
 - The views set `touch-action: manipulation`: a double tap does not zoom the page, and a swipe still scrolls. A finger cannot select the text of an event that the user can change. A long press does not open the menu of the system.
