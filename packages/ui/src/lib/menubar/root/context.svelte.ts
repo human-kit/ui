@@ -311,15 +311,11 @@ export class MenubarContext {
 
 		const vertical = this.orientation === 'vertical';
 		if (isForward) {
-			const submenuTrigger = target.closest<HTMLElement>('[data-submenu-trigger]');
-			if (submenuTrigger) {
-				if (!this.rtl) return;
-				menu.selectItem(readItemId(submenuTrigger), event);
-			} else if (vertical) return;
-			else this.move(1, event);
+			// `Menu` opens a submenu, and closes it with the key for back.
+			if (vertical || target.closest('[data-submenu-trigger]')) return;
+			this.move(1, event);
 		} else if (menu.parent) {
-			if (!this.rtl) return;
-			menu.close('submenu-back', event);
+			return;
 		} else if (vertical) menu.close('submenu-back', event);
 		else this.move(-1, event);
 		event.preventDefault();
@@ -329,12 +325,6 @@ export class MenubarContext {
 	destroy() {
 		clearTimeout(this.#searchTimer);
 	}
-}
-
-/** The id of a menu item, in the type that `Menu` registered it with. */
-function readItemId(item: HTMLElement): string | number {
-	const { itemId = '', itemIdType } = item.dataset;
-	return itemIdType === 'number' ? Number(itemId) : itemId;
 }
 
 const MENUBAR_CONTEXT_KEY = Symbol('menubar');

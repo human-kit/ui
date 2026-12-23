@@ -9,15 +9,15 @@
 	];
 
 	const triggerClass =
-		'flex h-8 w-full cursor-default items-center justify-between gap-6 px-3 text-sm ' +
+		'flex h-8 pointer-coarse:h-10 w-full cursor-default items-center justify-between gap-6 px-3 text-sm ' +
 		'text-neutral-700 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
-		'focus-visible:outline-neutral-900 data-hovered:bg-neutral-100 ' +
+		'focus-visible:outline-neutral-900 data-pressed:opacity-80 data-hovered:bg-neutral-100 ' +
 		'data-[state=open]:bg-neutral-900 data-[state=open]:text-white dark:text-neutral-200 ' +
 		'dark:data-hovered:bg-neutral-800 dark:focus-visible:outline-white ' +
 		'dark:data-[state=open]:bg-white dark:data-[state=open]:text-neutral-900';
 	const itemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
-		'data-highlighted:bg-neutral-900 data-highlighted:text-white dark:text-neutral-200 ' +
+		'flex cursor-default items-center px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-700 outline-none ' +
+		'data-pressed:opacity-80 data-highlighted:bg-neutral-900 data-highlighted:text-white dark:text-neutral-200 ' +
 		'dark:data-highlighted:bg-white dark:data-highlighted:text-neutral-900';
 </script>
 

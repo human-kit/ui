@@ -8,18 +8,18 @@
 	let theme = $state('system');
 
 	const triggerClass =
-		'inline-flex h-8 cursor-default items-center px-3 text-sm text-neutral-700 outline-none ' +
+		'inline-flex h-8 pointer-coarse:h-10 cursor-default items-center px-3 text-sm text-neutral-700 outline-none ' +
 		'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 ' +
 		'data-hovered:bg-neutral-100 data-[state=open]:bg-neutral-900 data-[state=open]:text-white ' +
-		'data-disabled:opacity-40 dark:text-neutral-200 dark:data-hovered:bg-neutral-800 ' +
+		'data-pressed:opacity-80 data-disabled:opacity-40 dark:text-neutral-200 dark:data-hovered:bg-neutral-800 ' +
 		'dark:focus-visible:outline-white dark:data-[state=open]:bg-white ' +
 		'dark:data-[state=open]:text-neutral-900';
 	const contentClass =
 		'min-w-52 border border-neutral-200 bg-white p-1 shadow-md outline-none ' +
 		'dark:border-neutral-800 dark:bg-neutral-900';
 	const itemClass =
-		'flex cursor-default items-center gap-2 px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
-		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
+		'flex cursor-default items-center gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-700 outline-none ' +
+		'data-pressed:opacity-80 data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
 		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
 		'dark:data-highlighted:text-neutral-900';
 	const separatorClass = 'my-1 h-px bg-neutral-200 dark:bg-neutral-800';

@@ -19,21 +19,22 @@
 	const item = useMenubarMenuContext('Menubar.Content');
 	const menu = useMenuContext('Menubar.Content');
 
-	// The panel is in a portal, thus it does not get the direction of the bar from the page.
-	// It is read at the open and kept through the exit animation.
+	// Read at the open and kept through the exit animation.
 	let openedRtl = false;
 	const rtl = $derived.by(() => {
 		if (menu.isOpen) openedRtl = bar.rtl;
 		return openedRtl;
 	});
-	const atSide = $derived(menu.parent !== null || bar.orientation === 'vertical');
+	// `Menu.Content` puts a submenu at its side, or under it when there is no room.
+	const ownPlacement = $derived(
+		menu.parent || bar.orientation !== 'vertical' ? undefined : rtl ? 'left-start' : 'right-start'
+	);
 </script>
 
 <MenuContent
-	dir={rtl ? 'rtl' : undefined}
 	aria-labelledby={menu.parent ? undefined : item.triggerId}
 	{...restProps}
-	placement={placement ?? (atSide ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')}
+	placement={placement ?? ownPlacement}
 	data-menubar-content="true"
 	data-switching={bar.isSwitching(item.value, menu.parent !== null) || undefined}
 	onkeydowncapture={(event) => {
