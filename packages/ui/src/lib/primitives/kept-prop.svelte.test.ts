@@ -111,6 +111,15 @@ describe('the objects of `keptProp`', () => {
 		}
 	});
 
+	// Svelte compares a write with the last value that it read, and nothing reads the prop itself.
+	it.each([false, true])('keep a write of the earlier value, onlyRest %s', async (onlyRest) => {
+		const { rerender } = render(KeptPropObjectsTest, { value: 'written', onlyRest });
+		await rerender({ value: 'b' });
+		await expect.poll(value).toBe('b');
+		await press('Write');
+		await expect.poll(value).toBe('written');
+	});
+
 	it('write the binding of the parent with two rest proxies', async () => {
 		let bound = $state('a');
 		render(KeptPropObjectsTest, {
