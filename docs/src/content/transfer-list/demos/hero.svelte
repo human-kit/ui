@@ -1,5 +1,10 @@
 <script lang="ts">
 	import { TransferList } from '@human-kit/ui';
+	import Check from '@lucide/svelte/icons/check';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import ChevronsLeft from '@lucide/svelte/icons/chevrons-left';
+	import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
 
 	type Column = { id: string; name: string };
 
@@ -24,24 +29,21 @@
 		'focus-visible:outline-neutral-900 dark:border-neutral-800 dark:focus-visible:outline-white';
 
 	const itemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none select-none ' +
-		'data-hovered:bg-neutral-100 data-selected:bg-neutral-900 data-selected:text-white ' +
+		'group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none select-none ' +
+		'data-hovered:bg-neutral-100 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
+		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'data-disabled:cursor-not-allowed data-disabled:opacity-40 ' +
-		'data-focus-visible:outline-solid data-focus-visible:outline-2 ' +
-		'data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
-		// A selected row is already neutral-900, so the ring flips to stay visible on it.
-		'data-selected:data-focus-visible:outline-white ' +
-		'dark:text-neutral-200 dark:data-hovered:bg-neutral-800 dark:data-selected:bg-white ' +
-		'dark:data-selected:text-neutral-900 dark:data-focus-visible:outline-white ' +
-		'dark:data-selected:data-focus-visible:outline-neutral-900';
+		'[--moved:var(--color-neutral-200)] data-moved:animate-[moved_600ms_ease-out] dark:[--moved:var(--color-neutral-700)] ' +
+		'dark:text-white dark:data-hovered:bg-neutral-800 dark:data-focus-visible:bg-neutral-800 ' +
+		'dark:data-focus-visible:outline-white';
 
 	const buttonClass =
-		'inline-flex h-8 w-8 items-center justify-center border border-neutral-200 text-sm ' +
+		'inline-flex size-8 items-center justify-center border border-neutral-200 text-sm ' +
 		'text-neutral-700 transition-colors hover:bg-neutral-100 aria-disabled:cursor-not-allowed ' +
 		'aria-disabled:opacity-40 aria-disabled:hover:bg-transparent outline-none focus-visible:outline-solid ' +
 		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
-		'dark:focus-visible:outline-white';
+		'dark:focus-visible:outline-white pointer-coarse:size-10';
 
 	const headingClass =
 		'mb-2 text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400';
@@ -57,23 +59,37 @@
 			<p id="tl-available" class={headingClass}>Available</p>
 			<TransferList.Source label="Available" aria-labelledby="tl-available" class={listClass}>
 				{#snippet children(column: Column)}
-					<TransferList.Item item={column} class={itemClass}>{column.name}</TransferList.Item>
+					<TransferList.Item item={column} class={itemClass}>
+						{column.name}
+						<Check class="invisible size-4 shrink-0 group-data-selected:visible" />
+					</TransferList.Item>
 				{/snippet}
 			</TransferList.Source>
 		</div>
 
 		<div class="flex flex-col gap-2 pt-7">
-			<TransferList.MoveSelected to="target" class={buttonClass}>→</TransferList.MoveSelected>
-			<TransferList.MoveAll to="target" class={buttonClass}>⇥</TransferList.MoveAll>
-			<TransferList.MoveAll to="source" class={buttonClass}>⇤</TransferList.MoveAll>
-			<TransferList.MoveSelected to="source" class={buttonClass}>←</TransferList.MoveSelected>
+			<TransferList.MoveSelected to="target" class={buttonClass}>
+				<ChevronRight class="size-4 rtl:-scale-x-100" />
+			</TransferList.MoveSelected>
+			<TransferList.MoveAll to="target" class={buttonClass}>
+				<ChevronsRight class="size-4 rtl:-scale-x-100" />
+			</TransferList.MoveAll>
+			<TransferList.MoveAll to="source" class={buttonClass}>
+				<ChevronsLeft class="size-4 rtl:-scale-x-100" />
+			</TransferList.MoveAll>
+			<TransferList.MoveSelected to="source" class={buttonClass}>
+				<ChevronLeft class="size-4 rtl:-scale-x-100" />
+			</TransferList.MoveSelected>
 		</div>
 
 		<div>
 			<p id="tl-selected" class={headingClass}>Selected</p>
 			<TransferList.Target label="Selected" aria-labelledby="tl-selected" class={listClass}>
 				{#snippet children(column: Column)}
-					<TransferList.Item item={column} class={itemClass}>{column.name}</TransferList.Item>
+					<TransferList.Item item={column} class={itemClass}>
+						{column.name}
+						<Check class="invisible size-4 shrink-0 group-data-selected:visible" />
+					</TransferList.Item>
 				{/snippet}
 			</TransferList.Target>
 		</div>
@@ -89,3 +105,13 @@
 		value: [{value.map((key) => `'${key}'`).join(', ')}]
 	</p>
 </div>
+
+<style>
+	/* The rows that just arrived: a quiet background that goes away. */
+	@keyframes -global-moved {
+		from,
+		30% {
+			background-color: var(--moved);
+		}
+	}
+</style>
