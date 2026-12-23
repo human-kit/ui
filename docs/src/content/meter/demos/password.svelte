@@ -15,7 +15,7 @@
 		type="password"
 		autocomplete="new-password"
 		bind:value={password}
-		class="h-10 border border-neutral-300 bg-transparent px-3 outline-none focus-visible:border-neutral-900 dark:border-neutral-700 dark:focus-visible:border-white"
+		class="h-8 w-full border border-neutral-300 bg-white px-3 text-base text-neutral-900 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 sm:text-sm pointer-coarse:h-10 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus-visible:outline-white"
 	/>
 	<Meter.Root
 		value={score}
