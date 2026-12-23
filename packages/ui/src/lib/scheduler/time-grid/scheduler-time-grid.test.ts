@@ -232,6 +232,18 @@ describe('Scheduler.TimeGrid: the empty time under the pointer', () => {
 		await expect.poll(() => cursor.offsetWidth).toBe(column.offsetWidth);
 	});
 
+	// The cursor is invisible without the focus. If it had the class at all times, a style such as a
+	// ring would be there when it is not, and the focus would change nothing that a style can tell.
+	it('gives the class of a selection to the cursor of the keyboard only with the focus', async () => {
+		show({ onCreate, classes: { selection: 'my-selection' } });
+		const cursor = document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
+		expect(cursor.classList.contains('my-selection')).toBe(false);
+		cursor.focus();
+		await expect.poll(() => cursor.classList.contains('my-selection')).toBe(true);
+		cursor.blur();
+		await expect.poll(() => cursor.classList.contains('my-selection')).toBe(false);
+	});
+
 	it('does not show when the user cannot create an event', async () => {
 		show();
 		await hover('2026-03-10', 610);
