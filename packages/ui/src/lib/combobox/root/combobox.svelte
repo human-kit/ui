@@ -2,6 +2,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
@@ -36,7 +37,11 @@
 		 * case and it needs the write-back.
 		 */
 		controlledValue?: boolean;
-		/** The text in the input. You can bind it with `bind:inputValue`. */
+		/**
+		 * The text in the input. You can bind it with `bind:inputValue`. After a selection it is the
+		 * name of the selected item, thus do not filter your items with it: the component filters
+		 * them already.
+		 */
 		inputValue?: string;
 		defaultInputValue?: string;
 		/** Give your own code full control of the input text. Read `controlledValue`. */
@@ -58,6 +63,11 @@
 		filter?: ComboBoxFilter | null;
 		/** Puts the items that have an `onAction` function into the local filter. */
 		filterActionItems?: boolean;
+		/**
+		 * Highlights the first enabled item that agrees with the search text, each time that text
+		 * changes. Thus the `Enter` key selects that item. The default is false.
+		 */
+		autoHighlight?: boolean;
 		onInputChange?: (value: string) => void;
 		onOpenChange?: (open: boolean) => void;
 		onChange?: (value: string | number | null | (string | number)[]) => void;
@@ -95,6 +105,7 @@
 		trigger = 'press',
 		filter = defaultComboBoxFilter,
 		filterActionItems = true,
+		autoHighlight = false,
 		onInputChange,
 		onOpenChange,
 		onChange,
@@ -163,6 +174,8 @@
 	let popoverPointerDownPending = $state(false);
 	let shouldCloseOnEscapeState = $state(true);
 	let shouldCloseOnBlurState = $state(true);
+	// How many `ComboBox.Empty` parts are mounted in the list.
+	let emptyPartCount = $state(0);
 	const itemActions = new VersionedMap<string | number, ComboBoxItemActionRegistration>();
 
 	// Visible items (including disabled-but-visible ones). Kept separately from
@@ -323,6 +336,38 @@
 			.map((item) => getInternalItemValue(item))
 			.filter((id): id is string | number => id !== undefined)
 	);
+
+	/** The item that `autoHighlight` highlighted last. Not state: only the effect reads it. */
+	let autoHighlightedId: string | number | null = null;
+
+	function isMatch(id: string | number) {
+		// `disabledKeys` of the list, and a disabled row that a virtualized list has mounted.
+		if (listboxCtxRef?.isDisabled(id)) return false;
+		if (visibleItemIds.has(id) && !navigation.itemIds.includes(id)) return false;
+		// An action row that the filter does not touch, such as "Create …", is not a match.
+		return filterActionItems || !itemActions.has(id);
+	}
+
+	// Without a search text there is no match, and a list that opens stays as it was.
+	$effect(() => {
+		if (!autoHighlight || !currentIsOpen || !filterValue.trim()) {
+			autoHighlightedId = null;
+			return;
+		}
+		const virtualized = isListVirtualized && items;
+		const ids = virtualized ? filteredItemIds : navigation.itemIds;
+		// A row of a virtualized list says that it is disabled only after it mounts.
+		if (virtualized) void visibleItemIds.has(ids[0]);
+		untrack(() => {
+			const focusedId = navigation.focusedId;
+			// A highlight that the user moved stays, while its item is in the list. The one that
+			// this effect made follows the first match, for example when a server sends new results.
+			if (focusedId !== null && focusedId !== autoHighlightedId && ids.includes(focusedId)) return;
+			navigation.setFocused(null);
+			navigation.first(isMatch);
+			autoHighlightedId = navigation.focusedId;
+		});
+	});
 
 	function setIsOpen(open: boolean) {
 		// No-op guard: prevents duplicate onOpenChange notifications when close
@@ -689,6 +734,12 @@
 		}
 	}
 
+	/** The key as it is left to right: right to left, the tags before the input are at its right. */
+	function mirrorArrow(key: string, element: HTMLElement | null) {
+		if ((key !== 'ArrowLeft' && key !== 'ArrowRight') || !isRtl(element)) return key;
+		return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (disabled) return;
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
@@ -701,7 +752,7 @@
 			const selectedIds = Array.from(currentSelection);
 			const currentIndex = selectedIds.indexOf(focusedTagId);
 
-			switch (event.key) {
+			switch (mirrorArrow(event.key, triggerRef)) {
 				case 'ArrowLeft': {
 					if (currentIndex > 0) {
 						focusedTagId = selectedIds[currentIndex - 1];
@@ -775,7 +826,8 @@
 			}
 		}
 
-		switch (event.key) {
+		// The text of the input has a direction of its own, and its caret follows that one.
+		switch (mirrorArrow(event.key, currentInputValue ? inputRef : triggerRef)) {
 			case 'ArrowDown':
 				if (!currentIsOpen) {
 					openPopover();
@@ -985,6 +1037,15 @@
 		},
 		get filteredItemIds() {
 			return filteredItemIds;
+		},
+		get hasEmptyPart() {
+			return emptyPartCount > 0;
+		},
+		registerEmptyPart: () => {
+			emptyPartCount += 1;
+			return () => {
+				emptyPartCount -= 1;
+			};
 		},
 		setVirtualized: (virtualized) => {
 			isListVirtualized = virtualized;

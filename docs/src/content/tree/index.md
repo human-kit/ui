@@ -70,7 +70,7 @@ With `selectionMode="multiple"`, `Tree.Checkbox` and `Tree.CheckboxIndicator` gi
 - `Tree.Root` has `role="tree"`. Each `Tree.Item` is one flat row with `role="treeitem"`.
 - `Tree.Section` has `role="group"` when the top-level items need a section with a name.
 - The keyboard support includes the `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`, `End`, `Space`, and `Enter` keys, and the typeahead.
-- The `ArrowLeft` key and the `ArrowRight` key are the primary keys for the expansion. The `Enter` key expands a node only when the selection is off and there is no `onAction` function.
+- The `ArrowLeft` key and the `ArrowRight` key are the primary keys for the expansion. In a right-to-left page, `ArrowLeft` expands a node and `ArrowRight` collapses it. The `Enter` key expands a node only when the selection is off and there is no `onAction` function.
 - The focus stays on the item row. The user can click `Tree.Trigger`, but the arrow keys do not move the focus to it.
 - With `disabledBehavior="selection"`, a disabled item keeps its focus and its actions, but the user cannot select it. With `disabledBehavior="all"`, a disabled item does nothing.
 

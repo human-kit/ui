@@ -98,6 +98,7 @@
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
@@ -198,15 +199,22 @@
 			end: endDraftEvaluation.value
 		});
 	});
+	// A typed end before the start is not a range. The text stays as the user typed it and the
+	// picker never swaps it: the draft is invalid, and no value is published (the calendar can
+	// swap the two ends of a range, because the user sees the result at once).
+	const isDraftRangeReversed = $derived.by(() => {
+		if (!startDraftEvaluation.isCommitable || !startDraftEvaluation.value) return false;
+		if (!endDraftEvaluation.isCommitable || !endDraftEvaluation.value) return false;
+		return compareDatePickerValues(startDraftEvaluation.value, endDraftEvaluation.value) > 0;
+	});
 	// Validity is tracked per range part: an empty draft is never invalid, and
 	// a completed start must not flag the still-empty end (and vice versa).
-	// An unavailable interior day flags BOTH parts: the blocked path is a
+	// An unavailable interior day or a reversed pair flags BOTH parts: the problem is a
 	// property of the (start, end) pair, not of a single endpoint, so both
 	// inputs surface data-invalid/aria-invalid through the per-part mechanism.
-	const isStartPartInvalid = $derived(
-		startDraftEvaluation.isInvalid || isDraftRangePathUnavailable
-	);
-	const isEndPartInvalid = $derived(endDraftEvaluation.isInvalid || isDraftRangePathUnavailable);
+	const isPairInvalid = $derived(isDraftRangePathUnavailable || isDraftRangeReversed);
+	const isStartPartInvalid = $derived(startDraftEvaluation.isInvalid || isPairInvalid);
+	const isEndPartInvalid = $derived(endDraftEvaluation.isInvalid || isPairInvalid);
 	const isInvalidDraft = $derived(isStartPartInvalid || isEndPartInvalid);
 
 	function isPartInvalid(part: DateRangePickerRangePart): boolean {
@@ -424,6 +432,11 @@
 		setOpen(!openInternal, { reason, event });
 	}
 
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
+	}
+
 	function setTriggerRef(element: HTMLElement | null) {
 		// The trigger calls this from an effect. A tracked read here made that effect depend on the
 		// ref it writes, and its cleanup and body then cleared and set it in a loop.
@@ -480,20 +493,20 @@
 			endEvaluation.isCommitable &&
 			endEvaluation.value
 		) {
-			const nextRange = normalizeDateRangePickerValue({
+			const nextRange = {
 				start: startEvaluation.value,
 				end: endEvaluation.value
-			});
+			};
 			// A typed range must validate the whole path, not just the endpoints:
 			// when an interior day is unavailable the draft is treated as invalid
 			// (both parts flag it, see `isDraftRangePathUnavailable`) and the
-			// public value clears below instead of committing.
-			if (nextRange && !hasUnavailableInteriorDay(nextRange)) {
-				// Publish the normalized (sorted) value, but keep the segment drafts
-				// exactly as the user typed them. Rewriting the drafts from the sorted
-				// range here would swap start/end mid-typing (e.g. while typing a year
-				// digit-by-digit the partial value can sort ahead of the other date),
-				// corrupting subsequent keystrokes.
+			// public value clears below instead of committing. The same holds for an
+			// end before the start (`isDraftRangeReversed`): the text is never swapped,
+			// so the value never shows another range than the text does.
+			if (
+				compareDatePickerValues(nextRange.start, nextRange.end) <= 0 &&
+				!hasUnavailableInteriorDay(nextRange)
+			) {
 				setValue(nextRange, 'input');
 				return;
 			}
@@ -665,6 +678,10 @@
 			return triggerRef;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
