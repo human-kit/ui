@@ -230,10 +230,7 @@ describe('a new object with the content that the parent gave last', () => {
 		['Tree', 'controlledSelectedKeys'],
 		['Tree, expandedKeys', 'controlledExpandedKeys']
 	])('%s refuses a change with `%s`', async (name, flag) => {
-		const { given, other, mount, change, read: readAll } = cases[name];
-		// The fields of the picker show the dates that the user chose, also when the parent
-		// refuses them. The value is what the form sends.
-		const read = name === 'DateRangePicker' ? () => readControl().sent : readAll;
+		const { given, other, mount, change, read } = cases[name];
 		const give = mount(given(), { [flag]: true });
 		await settle();
 		const before = read();
