@@ -64,8 +64,10 @@
 	let headerHeight = $state(0);
 
 	const percent = (minutes: number) => `${((minutes - dayStart) / length) * 100}%`;
-	const box = (start: number, end: number) =>
-		`position:absolute;top:${percent(start)};height:${((end - start) / length) * 100}%;`;
+	const box = (start: number, end: number, gap?: string) => {
+		const size = `${((end - start) / length) * 100}%`;
+		return `position:absolute;top:${percent(start)};height:${gap ? `calc(${size} - ${gap})` : size};`;
+	};
 
 	// The end line is necessary: without it, an absolute box goes to the end of the grid.
 	const columnPlace = (column: number) => `grid-column:${column + 2} / ${column + 3};`;
@@ -157,7 +159,10 @@
 
 	function blockItem(block: PlacedBlock<SchedulerEvent>, column: Column, preview = false) {
 		const place =
-			box(block.start, block.end) +
+			// A gap at the bottom: events that touch do not melt into one block.
+			box(block.start, block.end, 'var(--scheduler-event-gap,1px)') +
+			// The event is a container: its content can change with its size.
+			'container:scheduler-event/size;' +
 			across(
 				block,
 				`${(block.column / block.columns) * 100}%`,

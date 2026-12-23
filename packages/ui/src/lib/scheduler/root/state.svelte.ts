@@ -83,6 +83,9 @@ type Setters = {
 };
 
 /** A change that is not made yet: the drag of an event, or the empty time that the user selects. */
+/** The distance outside the view where a drop cancels. */
+const AWAY_PX = 96;
+
 export type Draft = {
 	kind: 'create' | 'move' | 'resize';
 	reason: SchedulerReason;
@@ -467,10 +470,28 @@ export class SchedulerState {
 	#aim(draft: Omit<Draft, 'valid'>) {
 		const known = this.draft;
 		if (known && known.kind === draft.kind && isSamePlace(known.entry, draft.entry)) return;
-		const valid =
+		this.draft = { ...draft, valid: this.#validOf(draft) };
+	}
+
+	#validOf(draft: Omit<Draft, 'valid'>) {
+		return (
+			!this.#away &&
 			!this.ranges.some((range) => isBlockedBy(draft.entry, range)) &&
-			this.props.canChange?.(this.#changeOf(draft)) !== false;
-		this.draft = { ...draft, valid };
+			this.props.canChange?.(this.#changeOf(draft)) !== false
+		);
+	}
+
+	/** The pointer is far outside the view: a drop there cancels, it does not choose the nearest place. */
+	#away = false;
+	#awayFrom(point: DragPoint) {
+		const box = this.surface?.scroller?.()?.getBoundingClientRect();
+		if (!box) return false;
+		return (
+			point.x < box.left - AWAY_PX ||
+			point.x > box.right + AWAY_PX ||
+			point.y < box.top - AWAY_PX ||
+			point.y > box.bottom + AWAY_PX
+		);
 	}
 
 	cancel() {
@@ -597,9 +618,19 @@ export class SchedulerState {
 		onBegin?: () => void
 	) {
 		this.cancel();
+		this.#away = false;
 		const aimAt = (point: DragPoint) => {
+			const away = this.#awayFrom(point);
 			const aim = this.surface?.locate(point);
+			if (away === this.#away) {
+				if (aim) onAim(aim);
+				return;
+			}
+			// The place of the draft stays: only its look and its drop change.
+			this.#away = away;
 			if (aim) onAim(aim);
+			const { draft } = this;
+			if (draft) this.draft = { ...draft, valid: this.#validOf(draft) };
 		};
 		this.dropped.clear();
 		this.#stopDrag = startPointerDrag({
@@ -615,10 +646,13 @@ export class SchedulerState {
 			onMove: aimAt,
 			onDrop: () => {
 				this.#stopDrag = undefined;
-				void this.drop();
+				if (this.#away) this.draft = null;
+				else void this.drop();
+				this.#away = false;
 			},
 			onCancel: () => {
 				this.#stopDrag = undefined;
+				this.#away = false;
 				this.draft = null;
 			}
 		});

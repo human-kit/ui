@@ -73,7 +73,11 @@ function drag(source: HTMLElement, from: { x: number; y: number }, to: { x: numb
 }
 
 function show(props: Record<string, unknown> = {}) {
-	const result = render(SchedulerTest, { props: { firstDayOfWeek: 'mon', ...props } } as never);
+	// The grid is as tall as its day: a point of a time is on the grid, and not far outside of it.
+	const grid = { style: 'height:2400px', ...(props.grid as object) };
+	const result = render(SchedulerTest, {
+		props: { firstDayOfWeek: 'mon', ...props, grid }
+	} as never);
 	return { ...result, harness: result.component as unknown as Harness };
 }
 
@@ -103,7 +107,8 @@ describe('Scheduler views', () => {
 		expect(column('2026-03-09').contains(eventOf(1))).toBe(true);
 		const rect = eventOf(1).getBoundingClientRect();
 		expect(rect.top).toBeCloseTo(at('2026-03-09', 540).y, 0);
-		expect(rect.bottom).toBeCloseTo(at('2026-03-09', 600).y, 0);
+		// The gap of 1px keeps it apart from an event that starts when this one ends.
+		expect(rect.bottom).toBeCloseTo(at('2026-03-09', 600).y - 1, 0);
 		expect(eventOf(1).getAttribute('aria-label')).toMatch(
 			/^Meeting, Monday, March 9, 9:00\s–\s10:00\sAM$/
 		);
@@ -319,6 +324,31 @@ describe('Scheduler pointer', () => {
 			.getBoundingClientRect();
 		await drag(eventOf(1), at('2026-03-09', 550), { x: row.left + 5, y: row.top + 5 }).drop();
 		expect(harness.read().events[0]).toMatchObject({ start: '2026-03-12', end: '2026-03-12' });
+	});
+
+	it.each([
+		['above the grid', { dx: 0, dy: -400 }],
+		['at the left of the grid', { dx: -1500, dy: 0 }],
+		['below the grid', { dx: 0, dy: 1500 }]
+	])('cancels a drop far %s', async (_, { dx, dy }) => {
+		const onEventChange = vi.fn();
+		const { harness } = show({ events: [meeting], onEventChange });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const from = at('2026-03-09', 550);
+		const grid = get('time-grid').getBoundingClientRect();
+		const to =
+			dy < 0
+				? { x: from.x, y: grid.top + dy }
+				: dy > 0
+					? { x: from.x, y: grid.bottom + 200 }
+					: { x: from.x + dx, y: from.y };
+		const { drop } = drag(eventOf(1), from, to);
+		// While the pointer is far outside, the preview tells that it is no place.
+		expect(preview()?.dataset.invalid).toBe('true');
+		await drop();
+		expect(onEventChange).not.toHaveBeenCalled();
+		expect(harness.read().events[0]).toMatchObject({ start: meeting.start, end: meeting.end });
+		expect(preview()).toBeNull();
 	});
 
 	it('moves an event to a different resource', async () => {
@@ -689,11 +719,15 @@ describe('Scheduler pointer', () => {
 			await expect.poll(() => eventOf(1)).toBeTruthy();
 			tap(eventOf(1));
 			flushSync();
-			const total = eventOf(1).getBoundingClientRect().height;
-			const [start, end] = [edgeOf('start'), edgeOf('end')].map((node) =>
-				node.getBoundingClientRect()
-			);
-			expect(start.height + end.height).toBeLessThan(total * 0.7);
+			const box = eventOf(1).getBoundingClientRect();
+			// An active edge goes outside of the event too: only the part inside takes from the body.
+			const inside = (node: HTMLElement) => {
+				const edge = node.getBoundingClientRect();
+				return Math.min(edge.bottom, box.bottom) - Math.max(edge.top, box.top);
+			};
+			expect(inside(edgeOf('start')) + inside(edgeOf('end'))).toBeLessThan(box.height * 0.7);
+			expect(edgeOf('start').getBoundingClientRect().top).toBeLessThan(box.top);
+			expect(edgeOf('end').getBoundingClientRect().bottom).toBeGreaterThan(box.bottom);
 		});
 	});
 
@@ -1075,5 +1109,19 @@ describe('Scheduler, two schedulers on one page', () => {
 		await press('{PageDown}');
 		await expect.poll(() => two.harness.read().date).not.toBe(one.harness.read().date);
 		expect(roots()).toHaveLength(2);
+	});
+});
+
+describe('Scheduler, events that touch', () => {
+	it('keeps a gap between an event that ends and one that starts then', async () => {
+		show({
+			events: [
+				{ id: 1, title: 'One', start: '2026-03-09T09:00:00Z', end: '2026-03-09T10:00:00Z' },
+				{ id: 2, title: 'Two', start: '2026-03-09T10:00:00Z', end: '2026-03-09T11:00:00Z' }
+			]
+		});
+		await expect.poll(() => eventOf(2)).toBeTruthy();
+		const gap = eventOf(2).getBoundingClientRect().top - eventOf(1).getBoundingClientRect().bottom;
+		expect(gap).toBeCloseTo(1, 0);
 	});
 });
