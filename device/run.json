@@ -1,7 +1,1 @@
-{
-	"site": "editor",
-	"scenarios": "device/scenarios/editor.mjs",
-	"platforms": ["ios-18", "ios-26", "android-36", "android-34", "macos-15"],
-	"only": "",
-	"variants": ""
-}
+{ "site": "editor", "old": "origin/main", "new": "origin/fix/composer-touch-enter", "scenarios": "device/scenarios/touch-enter.mjs", "platforms": ["ios-18-usb", "ios-26-ipad-usb", "ios-26"] }
