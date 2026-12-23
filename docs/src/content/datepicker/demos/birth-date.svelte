@@ -25,7 +25,7 @@
 	<LocaleProvider locale="en-US">
 		<DatePicker.Root bind:value {maxValue} class="group space-y-2">
 			<div
-				class="flex h-10 items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
+				class="flex min-h-10 items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
 			>
 				<DatePicker.Input
 					aria-label="Birth date"
@@ -39,7 +39,7 @@
 					{/snippet}
 				</DatePicker.Input>
 				<DatePicker.Trigger
-					class="inline-flex size-8 shrink-0 items-center justify-center pointer-coarse:-me-1.5 pointer-coarse:size-10 text-neutral-500 outline-none transition-colors hover:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+					class="inline-flex size-8 shrink-0 items-center justify-center pointer-coarse:-me-1.5 pointer-coarse:size-10 text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 				>
 					<CalendarIcon class="size-4" />
 				</DatePicker.Trigger>

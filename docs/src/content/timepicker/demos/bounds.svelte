@@ -10,7 +10,7 @@
 <div class="w-full max-w-xs">
 	<TimePicker.Root bind:value {minValue} {maxValue} class="group space-y-2">
 		<div
-			class="flex h-8 items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
+			class="flex min-h-8 items-center gap-1 border border-neutral-300 bg-white px-1.5 transition-colors pointer-coarse:min-h-10 group-data-[focus-within=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:group-data-[focus-within=true]:border-white"
 		>
 			<TimePicker.Input
 				aria-label="Bounded time input"
@@ -24,9 +24,9 @@
 				{/snippet}
 			</TimePicker.Input>
 			<TimePicker.Trigger
-				class="touch-target inline-flex size-5 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+				class="touch-target inline-flex size-5 shrink-0 items-center justify-center text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 pointer-coarse:-me-1.5 pointer-coarse:size-10 dark:text-neutral-300 dark:hover:bg-neutral-800"
 			>
-				<ClockIcon class="size-3.5" />
+				<ClockIcon class="size-3.5 pointer-coarse:size-4" />
 			</TimePicker.Trigger>
 		</div>
 		<TimePicker.Popover
@@ -40,7 +40,7 @@
 								type={col.type}
 								{option}
 								{selected}
-								class="relative z-30 flex min-h-8 items-center justify-center px-2 text-sm opacity-50 transition-opacity data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-30 data-[selected=true]:font-medium data-[selected=true]:text-neutral-900 data-[selected=true]:opacity-100 dark:data-[selected=true]:text-white"
+								class="relative z-30 flex min-h-8 items-center justify-center px-2 text-sm whitespace-nowrap opacity-50 transition-opacity data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-30 data-[selected=true]:font-medium data-[selected=true]:text-neutral-900 data-[selected=true]:opacity-100 dark:data-[selected=true]:text-white"
 							/>
 						{/snippet}
 					</TimePicker.WheelColumn>
