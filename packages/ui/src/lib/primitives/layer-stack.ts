@@ -136,17 +136,18 @@ export function getFloatingLayerOverlayZIndex(): number {
 
 /* ── inline style ───────────────────────────────────────────────────── */
 
-/** The position of a layer that covers the page. */
-export const COVER = 'position: fixed; inset: 0;';
+/**
+ * The inline style of a panel at an anchor. The coordinates are right only with `position: fixed`,
+ * thus the style of the application comes before it and can change all the rest.
+ */
+export function layerStyle(zIndex: number, style: string | null | undefined): string {
+	return `z-index: ${zIndex}; ${style ? `${style}; ` : ''}position: fixed;`;
+}
 
 /**
- * The inline style of a layer. The style of the application comes before `position`, thus it can
- * change the level and all the rest, but not the place that the layer needs to work.
+ * The inline style of a layer that covers the page. The style of the application comes last: it can
+ * put the layer in a box, with `position: absolute`.
  */
-export function layerStyle(
-	zIndex: number,
-	style: string | null | undefined,
-	position = 'position: fixed;'
-): string {
-	return `z-index: ${zIndex}; ${style ? `${style}; ` : ''}${position}`;
+export function overlayStyle(zIndex: number, style: string | null | undefined): string {
+	return `position: fixed; inset: 0; z-index: ${zIndex}; ${style ?? ''}`;
 }

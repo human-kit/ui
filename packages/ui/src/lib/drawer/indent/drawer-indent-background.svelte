@@ -31,6 +31,6 @@
 	data-drawer-indent-background
 	data-state={anyOpen ? 'open' : 'closed'}
 	aria-hidden="true"
-	style="--drawer-indent-progress: {progress}; {styleProp ?? ''}; position: fixed; inset: 0;"
+	style="position: fixed; inset: 0; --drawer-indent-progress: {progress}; {styleProp ?? ''}"
 	{...restProps}
 ></div>

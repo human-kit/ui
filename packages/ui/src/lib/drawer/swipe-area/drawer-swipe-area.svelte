@@ -122,9 +122,9 @@
 	// Below the drawer's own layers so an open panel is never blocked by the strip,
 	// above ordinary page content so the gesture is reachable.
 	const style = $derived(
-		`${edgeFor(ctx.side)} z-index: ${getFloatingLayerZIndex() - 2}; ${
+		`position: fixed; ${edgeFor(ctx.side)} z-index: ${getFloatingLayerZIndex() - 2}; ${
 			ctx.isOpen ? 'pointer-events: none;' : ''
-		} ${styleProp ?? ''}; position: fixed;`
+		} ${styleProp ?? ''}`
 	);
 </script>
 

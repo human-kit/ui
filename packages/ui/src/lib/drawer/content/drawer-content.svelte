@@ -421,7 +421,7 @@
 					: side === 'left'
 						? 'left: 0; top: 0; bottom: 0;'
 						: 'right: 0; top: 0; bottom: 0;';
-		return `${edges} z-index: ${zIndex};`;
+		return `position: fixed; ${edges} z-index: ${zIndex};`;
 	}
 
 	// A consumer `style` is APPENDED, not spread through `restProps`: spreading would
@@ -429,7 +429,9 @@
 	// gesture publishes, taking the panel's own animation with it.
 	const style = $derived(
 		[
-			insideViewport ? '' : standalonePosition(ctx.side),
+			// The bleed box is positioned against the panel, so the panel has to be a
+			// containing block. Fixed positioning already is one; in a viewport it is not.
+			insideViewport ? 'position: relative;' : standalonePosition(ctx.side),
 			// The viewport is transparent to pointers so the page stays usable around a
 			// non-modal drawer; the panel has to opt back in.
 			'pointer-events: auto;',
@@ -446,10 +448,7 @@
 			// Deliberately absent while the keyboard is down, so the consumer's
 			// `var(--drawer-keyboard-inset, 0px)` fallback is what applies at rest.
 			keyboard && keyboard.inset > 0 ? `--drawer-keyboard-inset: ${keyboard.inset}px;` : '',
-			styleProp ? `${styleProp};` : '',
-			// The bleed box is positioned against the panel, so the panel has to be a
-			// containing block. Fixed positioning already is one; in a viewport it is not.
-			insideViewport ? 'position: relative;' : 'position: fixed;'
+			styleProp ?? ''
 		]
 			.filter(Boolean)
 			.join(' ')

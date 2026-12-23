@@ -3,7 +3,7 @@
 	import { requireDrawerContext } from '../root/context.js';
 	import { getDrawerPresenceContext } from '../root/presence-context.js';
 	import { createStartingStyle } from '../root/starting-style.svelte.js';
-	import { COVER, getOverlayZIndex, layerStyle } from '../../primitives/layer-stack.js';
+	import { getOverlayZIndex } from '../../primitives/layer-stack.js';
 
 	/**
 	 * Drawer.Overlay — the backdrop behind the panel.
@@ -43,12 +43,12 @@
 	// the page behind it. The consumer decides how to use it (usually
 	// `opacity: calc(1 - var(--drawer-swipe-progress))`); publishing it here keeps
 	// the backdrop in sync with a gesture that Drawer.Content owns.
+	// A consumer `style` is appended rather than spread through `restProps`, which
+	// would land after this attribute and drop the positioning with it.
 	const style = $derived(
-		layerStyle(
-			zIndex,
-			styleProp,
-			`${COVER} --drawer-swipe-progress: ${ctx.swipeProgress};${isStackedAbove ? ' display: none;' : ''}`
-		)
+		`position: fixed; inset: 0; z-index: ${zIndex}; --drawer-swipe-progress: ${ctx.swipeProgress};` +
+			(isStackedAbove ? ' display: none;' : '') +
+			` ${styleProp ?? ''}`
 	);
 </script>
 

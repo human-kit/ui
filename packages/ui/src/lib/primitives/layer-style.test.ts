@@ -27,33 +27,38 @@ async function show(props: {
 }
 
 describe.each(COVERS)('The style of a layer that covers the page: %s', (part) => {
-	it('covers the page with each style, and takes the rest of it', async () => {
-		const covers = () => {
+	it('covers the page, and the style of the application wins', async () => {
+		const place = () => {
 			const { position, inset } = getComputedStyle(layer());
-			expect([position, inset]).toEqual(['fixed', '0px']);
+			return [position, inset];
 		};
 		const rerender = await show({ part });
-		covers();
+		expect(place()).toEqual(['fixed', '0px']);
 		const { zIndex } = getComputedStyle(layer());
 		expect(Number(zIndex)).toBeGreaterThan(0);
 
-		await rerender({ style: 'position: absolute; inset: 40px; color: rgb(1, 2, 3)' });
-		covers();
+		await rerender({ style: 'color: rgb(1, 2, 3)' });
+		expect(place()).toEqual(['fixed', '0px']);
 		expect(getComputedStyle(layer()).color).toBe('rgb(1, 2, 3)');
 		expect(getComputedStyle(layer()).zIndex).toBe(zIndex);
 
-		await rerender({ style: 'z-index: 1234' });
-		covers();
+		// A layer in a box, for example in the preview of a phone.
+		await rerender({ style: 'position: absolute; inset: 40px; z-index: 1234' });
+		expect(place()).toEqual(['absolute', '40px']);
 		expect(getComputedStyle(layer()).zIndex).toBe('1234');
+
+		await rerender({ style: undefined });
+		expect(place()).toEqual(['fixed', '0px']);
+		expect(getComputedStyle(layer()).zIndex).toBe(zIndex);
 	});
 });
 
 describe.each(['Drawer.Content', 'Drawer.SwipeArea'])('The style of %s', (part) => {
-	it('keeps its position, and can have a space at the edges', async () => {
-		await show({ part, style: 'position: static; left: 16px; right: 16px' });
-		const { position, left, right } = getComputedStyle(layer());
-		expect(position).toBe('fixed');
-		if (part === 'Drawer.Content') expect([left, right]).toEqual(['16px', '16px']);
+	it('is fixed, and the style of the application wins', async () => {
+		const rerender = await show({ part, style: 'color: rgb(1, 2, 3)' });
+		expect(getComputedStyle(layer()).position).toBe('fixed');
+		await rerender({ style: 'position: absolute' });
+		expect(getComputedStyle(layer()).position).toBe('absolute');
 	});
 });
 
