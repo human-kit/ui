@@ -93,6 +93,11 @@ export type GanttRowItem<T extends GanttTask = GanttTask, R extends GanttRow = G
 	/** The row is a group with rows in it. */
 	expandable: boolean;
 	expanded: boolean;
+	/**
+	 * `before` or `after` when no bar of the row is on the screen, and the bars are before or after
+	 * the time that you see. A press on the name brings the nearest bar into view.
+	 */
+	readonly offscreen?: 'before' | 'after';
 };
 
 export type GanttPressDetails = {

@@ -36,9 +36,12 @@
 	const resizable = $derived(editable && !item.preview && !item.milestone && !narrow);
 	const active = $derived(resizable && gantt.handlesId === id);
 	// An active handle is 1.5rem, but no more than a third of the bar: the body stays free to move it.
+	// It goes 0.5rem outside of the bar too, thus a short bar keeps an edge that a finger can hit.
+	const OUT = '0.5rem';
+	const outside = $derived(active ? `-${OUT}` : '0');
 	const handle = $derived(
 		`position:absolute;inset-block:0;cursor:ew-resize;${active || gantt.pointer === 'pen' ? 'touch-action:none;' : ''}` +
-			`width:${active ? 'min(1.5rem,33.34%)' : 'min(var(--gantt-resize-size,0.5rem),25%)'};`
+			`width:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--gantt-resize-size,0.5rem),25%)'};`
 	);
 	// A long press must not select the text of a bar, or open the menu of the system. The mouse keeps
 	// the text that it can select.
@@ -85,9 +88,12 @@
 		<span
 			class={classes.resizeHandle}
 			data-gantt-resize="start"
-			style="{handle}inset-inline-start:0;"
+			style="{handle}inset-inline-start:{outside};"
 		></span>
-		<span class={classes.resizeHandle} data-gantt-resize="end" style="{handle}inset-inline-end:0;"
+		<span
+			class={classes.resizeHandle}
+			data-gantt-resize="end"
+			style="{handle}inset-inline-end:{outside};"
 		></span>
 	{/if}
 </div>

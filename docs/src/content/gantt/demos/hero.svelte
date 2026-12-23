@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Gantt, LocaleProvider, type GanttScale } from '@human-kit/ui';
 
 	let tasks = $state.raw([
@@ -56,7 +57,11 @@
 		{ from: 5, to: 6 },
 		{ from: 6, to: 7 }
 	];
+	// A phone has room for a week, not for a month of days: the demo starts with the week there.
 	let scale = $state<GanttScale>('day');
+	onMount(() => {
+		if (window.matchMedia('(max-width: 39.99rem)').matches) scale = 'week';
+	});
 
 	const line = 'border-neutral-200 dark:border-neutral-800';
 	const surface = 'bg-white dark:bg-neutral-950';
@@ -78,8 +83,8 @@
 			labelHeader: `flex items-end border-e px-3 pb-1.5 ${surface} ${line}`,
 			columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,
 			columnHeader: `border-s pt-1 text-center data-today:font-semibold data-today:text-blue-600 ${line}`,
-			row: 'border-b border-neutral-100 dark:border-neutral-900',
-			label: `border-e px-1.5 outline-none data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
+			row: 'border-t border-neutral-100 data-[index="0"]:border-t-0 dark:border-neutral-900',
+			label: `border-e px-1.5 pe-6 outline-none after:absolute after:end-1.5 after:top-1/2 after:-translate-y-1/2 after:text-neutral-400 data-[offscreen=before]:after:content-['←'] data-[offscreen=after]:after:content-['→']  data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
 			column:
 				'border-s border-neutral-100 data-weekend:bg-neutral-50 dark:border-neutral-900 dark:data-weekend:bg-neutral-900/50',
 			link: 'text-neutral-400 data-broken:text-red-600 dark:text-neutral-500',

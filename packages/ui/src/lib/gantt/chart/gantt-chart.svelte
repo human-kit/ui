@@ -238,6 +238,71 @@
 		if (middle !== undefined) middle = gantt.instantAt(scrollLeft + gantt.viewportWidth / 2);
 	}
 
+	// A move of the scroll that the user asks for: the same curve as the other moves of the library.
+	// The keys and a user who wants less motion get an instant move. Any input of the user stops it.
+	let slide = 0;
+	const EASE = [0.23, 1, 0.32, 1];
+	function ease(t: number) {
+		const [x1, y1, x2, y2] = EASE;
+		const at = (a: number, b: number, u: number) =>
+			3 * a * (1 - u) ** 2 * u + 3 * b * (1 - u) * u ** 2 + u ** 3;
+		let u = t;
+		for (let i = 0; i < 8; i++) {
+			const error = at(x1, x2, u) - t;
+			const slope = (at(x1, x2, u + 1e-4) - at(x1, x2, u - 1e-4)) / 2e-4;
+			if (Math.abs(error) < 1e-5 || !slope) break;
+			u -= error / slope;
+		}
+		return at(y1, y2, Math.min(1, Math.max(0, u)));
+	}
+	function stopSlide() {
+		cancelAnimationFrame(slide);
+	}
+	function slideToX(x: number, animate: boolean) {
+		if (!scroller) return;
+		stopSlide();
+		const from = Math.abs(scroller.scrollLeft);
+		const reduced = scroller.ownerDocument.defaultView?.matchMedia(
+			'(prefers-reduced-motion: reduce)'
+		);
+		if (!animate || reduced?.matches || Math.abs(x - from) < 2) return scrollToX(x);
+		const begin = performance.now();
+		const step = (now: number) => {
+			const t = Math.min(1, (now - begin) / 200);
+			scrollToX(from + (Math.max(0, x) - from) * ease(t));
+			if (t < 1) slide = requestAnimationFrame(step);
+		};
+		slide = requestAnimationFrame(step);
+	}
+
+	/** The side of the screen where all the bars of a row are, when none of them is on the screen. */
+	function sideOf(row: Row): 'before' | 'after' | undefined {
+		const from = scrollLeft;
+		const to = scrollLeft + gantt.viewportWidth;
+		let side: 'before' | 'after' | undefined;
+		for (const bar of row.bars) {
+			const { left, right } = gantt.boxOf(bar);
+			if (right > from && left < to) return undefined;
+			side = right <= from ? 'before' : 'after';
+		}
+		return side;
+	}
+
+	/** Brings the nearest bar of a row that is off the screen into view. */
+	function bring(row: Row, animate: boolean) {
+		const side = sideOf(row);
+		if (!side) return;
+		const boxes = row.bars.map((bar) => gantt.boxOf(bar));
+		const { viewportWidth } = gantt;
+		if (side === 'before') {
+			const right = Math.max(...boxes.map((box) => box.right));
+			const left = Math.min(...boxes.filter((box) => box.right === right).map((box) => box.left));
+			slideToX(right - left > viewportWidth ? left - 16 : right - viewportWidth + 16, animate);
+		} else {
+			slideToX(Math.min(...boxes.map((box) => box.left)) - 16, animate);
+		}
+	}
+
 	function scrollToX(x: number) {
 		if (!scroller) return;
 		scroller.scrollLeft = rtl ? -Math.max(0, x) : x;
@@ -403,6 +468,7 @@
 	});
 
 	function handlePointerDown(event: PointerEvent) {
+		stopSlide();
 		trackInteractionModality(event, scroller);
 		// The direction can change after the mount, and no size changes with it.
 		rtl = isRtl(scroller);
@@ -422,6 +488,8 @@
 	function press(target: HTMLElement, nativeEvent: Event, reason: 'pointer' | 'keyboard') {
 		const found = find(target);
 		if (!found) return;
+		// A press on a name brings the bar of the row into view.
+		if (target.hasAttribute('data-gantt-label')) bring(found.row, reason === 'pointer');
 		const id = found.bar?.entry.event!.id ?? (gantt.props.rows ? undefined : found.row.id);
 		if (id === undefined) return;
 		// A tap selects the bar: a finger can then pull its handles.
@@ -453,6 +521,7 @@
 	const goBar = (row: Row, bar: Bar) => go({ row: row.id, task: bar.entry.event!.id }, bar);
 
 	function handleKeyDown(event: KeyboardEvent) {
+		stopSlide();
 		trackInteractionModality(event, scroller);
 		rtl = isRtl(scroller);
 		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -527,7 +596,18 @@
 
 	function rowItem(row: Row) {
 		const { id, source, level, expandable, expanded } = row;
-		const item = { id, title: gantt.titleOf(row), source, level, expandable, expanded };
+		const item = {
+			id,
+			title: gantt.titleOf(row),
+			source,
+			level,
+			expandable,
+			expanded,
+			// Read when your snippet asks: a scroll does not draw the name again.
+			get offscreen() {
+				return sideOf(row);
+			}
+		};
 		return item as GanttRowItem<T, R>;
 	}
 </script>
@@ -545,6 +625,14 @@
 		? `${headerHeight}px`
 		: scaleHeight};{style}"
 	data-gantt-chart="true"
+	onwheel={(event) => {
+		restProps.onwheel?.(event);
+		stopSlide();
+	}}
+	ontouchstart={(event) => {
+		restProps.ontouchstart?.(event);
+		stopSlide();
+	}}
 	onscroll={(event) => {
 		restProps.onscroll?.(event);
 		readScroll();
@@ -601,11 +689,12 @@
 			{#each groups as group (group.start)}
 				<div
 					class={classes.columnGroup}
-					style="{place(group)}top:0;height:{TIER};"
+					style="{place(group)}top:0;height:{TIER};overflow:clip;"
 					data-gantt-group
 				>
-					<!-- The name of a long unit stays on the screen. -->
-					<span style="position:sticky;inset-inline-start:calc({LABEL} + 0.5rem);"
+					<!-- The name of a long unit stays on the screen. The box has no width, thus the end of the unit never pushes the name under the names: the end cuts it. -->
+					<span
+						style="position:sticky;inset-inline-start:calc({LABEL} + 0.5rem);display:block;width:0;white-space:nowrap;text-align:start;"
 						>{groupText(group)}</span
 					>
 				</div>
@@ -677,6 +766,7 @@
 					row.lines
 				)};box-sizing:border-box;--gantt-level:{row.level - 1};"
 				data-gantt-row={row.id}
+				data-offscreen={sideOf(row)}
 				data-index={index}
 				data-expanded={row.expanded ? 'true' : undefined}
 				data-expandable={row.expandable ? 'true' : undefined}
@@ -687,6 +777,7 @@
 					class={classes.label}
 					style="position:sticky;inset-inline-start:0;z-index:2;width:{LABEL};height:100%;box-sizing:border-box;"
 					data-gantt-label
+					data-offscreen={sideOf(row)}
 				>
 					{#if label}
 						{@render label(rowItem(row))}

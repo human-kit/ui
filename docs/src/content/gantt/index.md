@@ -183,11 +183,25 @@ When the user scrolls, the left of a bar goes under the names. The title of a ba
 
 For your own content, give the title `position: sticky` and `inset-inline-start: var(--gantt-label-width)`. Do not set `overflow: hidden` on the bar. The bar then becomes the scroll box of the title, and the title does not move. Let the title clip itself with `truncate`. The browser moves a sticky title, so the scroll costs nothing more.
 
+### A row with no bar on the screen
+
+A row has `data-offscreen="before"` or `data-offscreen="after"` when none of its bars is on the screen. The name of the row has the same attribute, and `item.offscreen` in the `label` snippet has its value. Use it to show an arrow:
+
+```css
+[data-gantt-label][data-offscreen='after']::after {
+  content: '→';
+}
+```
+
+A press on the name brings the nearest bar of the row into view in 200 ms. `Enter` on the name does it at once, and so does a user who wants less motion. A scroll of the user stops it.
+
+The name of a group in the header stays whole at the start of its group, and the end of the group cuts it.
+
 ### The handles for a finger
 
 A swipe that starts on the edge of a bar scrolls the chart, as it does anywhere else. A tap on the bar, or a press that starts a drag, sets `data-handles-active` on it. The edges of the bar then resize it at once, and they stop a scroll.
 
-An active edge is 1.5rem, and no more than a third of the bar. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
+An active edge is 1.5rem, and no more than a third of the bar. It also goes 0.5rem outside of the bar, thus a short bar keeps an edge that a finger can hit. Do not use `overflow: hidden` on the bar. A press on a different place, or `Escape`, removes the attribute. Use the attribute to show the handles:
 
 ```css
 [data-gantt-bar][data-handles-active] [data-gantt-resize] {

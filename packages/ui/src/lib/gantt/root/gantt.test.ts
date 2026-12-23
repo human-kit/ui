@@ -455,7 +455,9 @@ describe('Gantt pointer', () => {
 	it.each(['day', 'week', 'month'])(
 		'keeps the date of a pointer that stays at the start of the chart, with the %s scale',
 		async (scale) => {
-			const { read } = show({ tasks: TASKS, scale });
+			// A long bar: a bar of three days is too narrow for edges with the month scale.
+			const tasks = TASKS.map((item) => (item.id === 1 ? { ...item, end: '2026-06-30' } : item));
+			const { read } = show({ tasks, scale });
 			await ready();
 			const days = daysOf(scale);
 			const pixels = pixelsOf(scale);
@@ -693,7 +695,7 @@ describe('Gantt pointer', () => {
 			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
 			const height = edgeOf('end').getBoundingClientRect().width;
 			expect(height).toBeGreaterThan(0);
-			expect(height).toBeLessThanOrEqual(24);
+			expect(height).toBeLessThanOrEqual(24 + 8);
 			expect(edgeOf('end').style.touchAction).toBe('none');
 			tap(bar(2));
 			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
@@ -1068,6 +1070,62 @@ describe('Gantt, two charts on one page', () => {
 		expect(two.read().tasks[0].start).toBe('2026-03-03');
 		expect(first.getAttribute('data-dragging')).toBeNull();
 		expect(second.getAttribute('data-dragging')).toBeNull();
+	});
+});
+
+describe('Gantt, a row with no bar on the screen', () => {
+	const far = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-08-03', '2026-08-05')];
+	const side = (id: number) => row(id).getAttribute('data-offscreen');
+
+	it('tells where its bars are, and a press on the name brings them into view', async () => {
+		const { read } = show({ tasks: far });
+		await ready();
+		const chart = get('chart');
+		await expect.poll(() => side(2)).toBe('after');
+		expect(side(1)).toBeNull();
+		expect(name(2).getAttribute('data-offscreen')).toBe('after');
+
+		name(2).click();
+		await expect.poll(() => side(2), { timeout: 3000 }).toBeNull();
+		const box = chart.getBoundingClientRect();
+		const place = bar(2).getBoundingClientRect();
+		expect(place.right).toBeLessThanOrEqual(box.right);
+		await expect.poll(() => side(1)).toBe('before');
+		expect(read().tasks).toHaveLength(2);
+
+		name(1).click();
+		await expect.poll(() => side(1), { timeout: 3000 }).toBeNull();
+	});
+
+	it('moves at once when the key is Enter', async () => {
+		show({ tasks: far });
+		await ready();
+		await expect.poll(() => side(2)).toBe('after');
+		name(2).focus();
+		await userEvent.keyboard('{Enter}');
+		// One frame at the most: the move of a key has no animation.
+		await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+		expect(side(2)).toBeNull();
+	});
+});
+
+describe('Gantt, the name of a group in the header', () => {
+	it('stays whole at the start of its group, and the end of the group cuts it', async () => {
+		show({ tasks: [task(1, '2026-02-10', '2026-04-20')], scale: 'day' });
+		await ready();
+		const chart = get('chart');
+		const label = document.querySelector<HTMLElement>('[data-gantt-label-header]')!;
+		const edge = label.getBoundingClientRect().right;
+		const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-gantt-group]'));
+		const february = groups.find((node) => node.textContent?.includes('February'))!;
+		const unit = (document.querySelector('[data-gantt-unit]') as HTMLElement).offsetWidth;
+		// The end of February is 20px at the right of the names.
+		const end = february.getBoundingClientRect().right - chart.getBoundingClientRect().left;
+		chart.scrollLeft += end - label.offsetWidth - 20 - unit * 0;
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		const text = february.querySelector('span')!.getBoundingClientRect();
+		expect(text.left).toBeGreaterThanOrEqual(edge - 1);
+		expect(february.textContent?.trim().startsWith('February')).toBe(true);
 	});
 });
 
