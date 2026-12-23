@@ -133,6 +133,8 @@ For a swipe that stops at the start of a day, give the grid `scroll-snap-type: x
 - `slotMinutes` sets the lines of the grid, and `snapMinutes` sets the step of a drag.
 - `onRangeChange` gives the first and the last date on the screen. Load your events there.
 
+On a page that the server renders, the time grid writes a small inline script. It scrolls the grid to `scrollTime` and to the date of the root before the first paint. A strict `Content-Security-Policy` blocks this script, and nothing fails: the grid then scrolls when the page hydrates, and the page moves one time.
+
 The language of the dates and of the texts is the locale of `LocaleProvider`.
 
 ## Styling
