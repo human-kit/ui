@@ -2,6 +2,7 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { setDialogContext, type DialogContext } from './context.js';
 	import type { DialogStateHelpers } from './types.js';
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
 		focusWithModality,
@@ -61,8 +62,8 @@
 	// Label/description ids, in registration order. Arrays rather than a single id
 	// because `aria-labelledby` takes a list, and a dialog may legitimately be named
 	// by more than one element.
-	let labelIds = $state<string[]>([]);
-	let descriptionIds = $state<string[]>([]);
+	const labels = new IdRegistry();
+	const descriptions = new IdRegistry();
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
@@ -190,33 +191,13 @@
 		},
 		titleId,
 		get labelledBy() {
-			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
+			return labels.list;
 		},
 		get describedBy() {
-			return descriptionIds.length > 0 ? descriptionIds.join(' ') : undefined;
+			return descriptions.list;
 		},
-		// `untrack` is load-bearing: these are called from an `$effect` inside
-		// Dialog.Title/Description, and reading the list to append to it would
-		// subscribe that effect to the very state it writes — an update loop that
-		// registers the same id forever.
-		registerLabel(id: string) {
-			untrack(() => {
-				labelIds = [...labelIds, id];
-			});
-			return () =>
-				untrack(() => {
-					labelIds = labelIds.filter((candidate) => candidate !== id);
-				});
-		},
-		registerDescription(id: string) {
-			untrack(() => {
-				descriptionIds = [...descriptionIds, id];
-			});
-			return () =>
-				untrack(() => {
-					descriptionIds = descriptionIds.filter((candidate) => candidate !== id);
-				});
-		},
+		registerLabel: labels.register,
+		registerDescription: descriptions.register,
 		setTriggerRef,
 		setContentElement(el: HTMLElement | null) {
 			contentElement = el;

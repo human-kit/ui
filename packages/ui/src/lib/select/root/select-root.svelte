@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts" generics="T extends object = object">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
@@ -95,7 +96,8 @@
 	let listboxRef: HTMLElement | null = $state(null);
 	let listboxCtx: ListBoxContext | null = $state(null);
 	let valueId: string | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
 
@@ -401,7 +403,7 @@
 			return valueId;
 		},
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get isOpen() {
 			return currentIsOpen;
@@ -479,12 +481,7 @@
 				if (valueId === id) valueId = null;
 			};
 		},
-		registerLabel: (id) => {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerItemLabel: (key, label) => {
 			if (label) itemLabels.set(key, label);
 		},

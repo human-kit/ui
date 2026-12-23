@@ -24,6 +24,8 @@ export type DatePickerContext = {
 	focusVisible: boolean;
 	focusWithin: boolean;
 	isInvalidDraft: boolean;
+	/** True when the segments spell a full date that the picker rejects (not a date still in typing). */
+	isRejectedDraft: boolean;
 	activeSegment: Exclude<DatePickerSegmentType, 'literal'> | null;
 	value: DatePickerDateValue | null;
 	locale: string;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { takeField } from '../../primitives/field-context.js';
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { readable } from 'svelte/store';
 	import { onFormReset } from '../../primitives/form-reset.js';
@@ -86,7 +87,8 @@
 	const ariaDescribedBy = $derived(field ? field.describe(describedByProp) : describedByProp);
 
 	let rootRef: HTMLDivElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 
 	const resolvedLocale = $derived($localeStore);
 
@@ -258,7 +260,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get color() {
 			return currentColor;
@@ -296,12 +298,7 @@
 		get ariaDescribedBy() {
 			return ariaDescribedBy;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		getPartId(part) {
 			return `${rootId}-${part}`;
 		},
@@ -329,7 +326,7 @@
 	context = pickerContext;
 
 	const defaultLabel = $derived(localize(resolvedLocale, COLOR_PICKER_LABEL));
-	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+	const labelledBy = $derived(ariaLabelledBy ?? labels.last);
 	// The server writes the root before its label: it gives the id that the label takes.
 	const serverLabel = browser || untrack(() => ariaLabel) ? undefined : `${rootId}-label`;
 	const inlineStyle = $derived(

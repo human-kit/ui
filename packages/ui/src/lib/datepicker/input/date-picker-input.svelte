@@ -55,7 +55,11 @@
 	const attributes = field?.named(restProps) ?? restProps;
 	const groupId = $derived(field && !id ? field.id : id ? `${id}-group` : `${datePicker.id}-input`);
 	const proxyValue = $derived(datePicker.value ?? '');
-	const isInvalid = $derived(field?.invalid || ariaInvalid === true || ariaInvalid === 'true');
+	// The text that the user typed is invalid when the segments do not make a date that the picker
+	// accepts. The part reports it, as the range picker does, and `aria-invalid` can still force it.
+	const isInvalid = $derived(
+		field?.invalid || ariaInvalid === true || ariaInvalid === 'true' || datePicker.isRejectedDraft
+	);
 	const shouldRenderProxyInput = $derived(Boolean(id || formName));
 	const proxyInputStyle =
 		'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';

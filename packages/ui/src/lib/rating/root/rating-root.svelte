@@ -61,6 +61,7 @@
 
 <script lang="ts">
 	import { takeField } from '../../primitives/field-context.js';
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { browser, dev } from '../../internal/environment.js';
@@ -147,7 +148,8 @@
 	const ariaDescribedBy = $derived(field ? field.describe(describedByProp) : describedByProp);
 
 	let rootRef: HTMLDivElement | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let hoverValue: number | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	let focusVisible = $state(false);
@@ -588,7 +590,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get value() {
 			return currentValue;
@@ -644,12 +646,7 @@
 		get focusedIndex() {
 			return focusedIndex;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerItem(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -704,7 +701,7 @@
 	context = ratingContext;
 
 	const defaultLabel = $derived(localize(resolvedLocale, RATING_LABEL));
-	const labelledBy = $derived(ariaLabelledBy ?? labelId ?? undefined);
+	const labelledBy = $derived(ariaLabelledBy ?? labels.last);
 	const sliderTabIndex = $derived(isRadioGroup || disabled ? undefined : 0);
 	// `none` and not `pan-y`: the press writes the value before the browser knows the direction
 	// of the swipe. With `pan-y` a swipe up or down over the items would change the score and

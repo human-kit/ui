@@ -334,7 +334,7 @@ describe('DateRangePicker.Root', () => {
 				.toBe('2000-01-20/2000-01-30');
 		});
 
-		it('publishes a normalized value while keeping drafts as typed when end precedes start', async () => {
+		it('keeps drafts as typed and publishes no value when end precedes start', async () => {
 			render(DateRangePickerTest, { defaultValue: null });
 
 			await typeSegment('start', 'day', '20');
@@ -344,12 +344,12 @@ describe('DateRangePicker.Root', () => {
 			await typeSegment('end', 'month', '1');
 			await typeSegment('end', 'year', '2000');
 
-			// Public value is sorted ascending...
+			// No range is published: the picker never swaps the two dates...
 			await expect
 				.poll(() => document.querySelector('[data-testid="date-range-picker-value"]')?.textContent)
-				.toBe('2000-01-10/2000-01-20');
+				.toBe('');
 
-			// ...but the inputs still show exactly what the user typed.
+			// ...and the inputs show exactly what the user typed.
 			expect(segmentText('start', 'day')).toBe('20');
 			expect(segmentText('end', 'day')).toBe('10');
 		});

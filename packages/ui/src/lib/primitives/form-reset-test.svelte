@@ -1,30 +1,6 @@
 <script lang="ts" module>
-	/** Each control that has a value in a form. */
-	export const CONTROLS = [
-		'Input',
-		'TextArea',
-		'NumberField',
-		'SearchField',
-		'Select',
-		'SelectMultiple',
-		'ComboBox',
-		'ComboBoxMultiple',
-		'Autocomplete',
-		'Checkbox',
-		'CheckboxGroup',
-		'RadioGroup',
-		'Switch',
-		'Slider',
-		'SliderRange',
-		'PinInput',
-		'Rating',
-		'ColorPicker',
-		'DatePicker',
-		'DateRangePicker',
-		'TimePicker',
-		'TransferList',
-		'Mention'
-	] as const;
+	import type { CONTROLS } from '../test-utils/form-controls.js';
+
 	export type ControlName = (typeof CONTROLS)[number];
 	/** How the control gets its first value. */
 	export type Style = 'default' | 'bind';
