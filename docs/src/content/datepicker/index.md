@@ -67,6 +67,12 @@ The `minValue` and `maxValue` props set the limits for the calendar and for the 
 
 <Demo source={boundsSource}><Bounds /></Demo>
 
+## Forms
+
+Give `DatePicker.Input` a `name`. The form then sends the date as `YYYY-MM-DD`.
+
+With `required` on the root, the browser refuses to send the form while the picker has no date. It shows its message at the input, and the focus goes to the first empty segment. A date that the limits refuse is a value, and it does not stop the form. Your own validation must examine it. A picker that is disabled or read-only never stops the form.
+
 ## Usage guidelines
 
 - When your own code controls the state, use `value` with `onChange`. When the component controls the state, use `defaultValue`. The empty state is `null`.
@@ -79,6 +85,7 @@ The `minValue` and `maxValue` props set the limits for the calendar and for the 
 ## Accessibility
 
 - The accessible name of each segment comes from the active locale.
+- With `required`, each segment gets `aria-required`.
 - When the segments make a full date that the picker rejects, `DatePicker.Input` gets `data-invalid`. Each segment gets `aria-invalid`. The picker rejects a date outside the limits and an unavailable date. The component shows the text of the user, and it never corrects the text.
 - A disabled date in the calendar keeps the focus. Thus a screen reader can find it and announce it as disabled.
 - When the popover opens, the focus goes to the day cell of the current date. If the user closes the popover with the keyboard, the focus goes back to the trigger.

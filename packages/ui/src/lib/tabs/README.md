@@ -32,6 +32,7 @@
 - Set `defaultValue={null}` when no tab should be active initially.
 - Use `keyboardActivation="manual"` when panel activation is expensive or should wait for Enter/Space.
 - Use `orientation="vertical"` for vertical tab lists.
+- Give `Tabs.Indicator` `position: absolute; top: 0; left: 0`, and move it with `--active-tab-left` and `--active-tab-top`. They start inside the border of the list, thus a border does not move the indicator.
 - Use `forceMount` on `Tabs.Panel` when inactive panel state must be preserved in the DOM.
 
 ## Accessibility

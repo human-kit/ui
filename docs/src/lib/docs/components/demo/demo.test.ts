@@ -111,4 +111,33 @@ describe('Demo', () => {
 			host.remove();
 		});
 	});
+
+	it('keeps the styles of the docs prose out of the stage, and in the source', async () => {
+		const parts = createRawSnippet(() => ({
+			render: () =>
+				'<div data-testid="parts"><h2>Title</h2><ul><li><a href="#x">Link</a></li></ul><table><tbody><tr><td>Cell</td></tr></tbody></table></div>'
+		}));
+		const prose = document.createElement('article');
+		prose.className = 'hd-prose';
+		document.body.append(prose);
+		render(Demo, { props: { source, children: parts } }, { baseElement: prose });
+
+		const style = (selector: string) => getComputedStyle(prose.querySelector(selector)!);
+		const page = getComputedStyle(document.body);
+		expect(style('h2').fontFamily).toBe(page.fontFamily);
+		expect(style('h2').marginTop).toBe('0px');
+		expect(style('ul').paddingLeft).toBe('0px');
+		expect(style('ul').listStyleType).toBe('none');
+		expect(style('li').marginTop).toBe('0px');
+		expect(style('[data-testid="parts"] a').textDecorationLine).toBe('none');
+		expect(style('td').paddingLeft).toBe('0px');
+		expect(style('[data-testid="parts"]').fontSize).toBe(page.fontSize);
+		expect(style('[data-testid="parts"]').lineHeight).toBe(page.lineHeight);
+
+		// The source is out of the stage: it looks as each other code block of the page.
+		await userEvent.click(codeTrigger());
+		await expect.poll(() => prose.querySelector('pre.shiki')).toBeTruthy();
+		expect(style('pre.shiki').fontSize).toBe('13px');
+		prose.remove();
+	});
 });

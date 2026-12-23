@@ -16,6 +16,7 @@
 		type CalendarFirstDayOfWeek,
 		type CalendarMonthHeadingStyle
 	} from './date-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	function isRangeValue(
 		valueToCheck: CalendarValue | undefined
@@ -102,15 +103,23 @@
 		onViewChange,
 		disabled = false,
 		readonly = false,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		onChange,
 		children,
 		class: className = '',
 		id,
 		element = $bindable(),
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: CalendarRootTypedProps = $props();
+
+	const keptValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 
@@ -158,7 +167,7 @@
 			},
 			isDisabled: disabled,
 			isReadOnly: readonly,
-			value,
+			value: keptValue.value,
 			defaultValue: normalizedDefaultValue,
 			onChange: (nextValue: CalendarValue) => {
 				if (selectionMode === 'range' && isCalendarRangeValue(nextValue)) {
@@ -166,7 +175,7 @@
 				} else if (selectionMode !== 'range' && typeof nextValue === 'string') {
 					(onChange as ((value: CalendarDateValue) => void) | undefined)?.(nextValue);
 				}
-				value = nextValue;
+				keptValue.value = nextValue;
 			}
 		};
 	}

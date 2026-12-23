@@ -55,6 +55,13 @@
 					"description": "Keeps the input focusable, but stops the changes. In the read-only mode, the calendar trigger is not in the DOM."
 				},
 				{
+					"name": "required",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes a form refuse a submit while the picker has no date. The message is at the input, and\nthe focus goes to the first empty segment. A picker that is disabled or read-only is never\nrefused."
+				},
+				{
 					"name": "minValue",
 					"type": "DatePickerDateValue",
 					"required": false,
