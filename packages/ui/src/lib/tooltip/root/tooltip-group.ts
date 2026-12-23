@@ -13,17 +13,26 @@ export const DEFAULT_TOOLTIP_SKIP_DELAY = 300;
 
 type OpenTooltip = {
 	close: (reason: 'other-tooltip') => void;
+	/** Drops what is left of its exit motion, when it closed for a tooltip that shows at once. */
+	hurry: () => unknown;
 };
 
 let openTooltip: OpenTooltip | null = null;
+// The last tooltip that opened. After its close, it can still be on the screen, in its exit.
+let lastTooltip: OpenTooltip | null = null;
 let lastCloseAt = -Infinity;
 
-/** Registers the tooltip that opened, and closes the one that was open before it. */
-export function registerOpenTooltip(tooltip: OpenTooltip) {
+/**
+ * Registers the tooltip that opened, and closes the one that was open before it. With `instant`,
+ * the new one shows with no motion, thus the one before it leaves with none: a fade under the new
+ * one would show two descriptions.
+ */
+export function registerOpenTooltip(tooltip: OpenTooltip, instant: boolean) {
+	if (instant) lastTooltip?.hurry();
 	if (openTooltip && openTooltip !== tooltip) {
 		openTooltip.close('other-tooltip');
 	}
-	openTooltip = tooltip;
+	openTooltip = lastTooltip = tooltip;
 }
 
 /** Forgets a tooltip that closed, and starts the window in which the next one skips its delay. */
@@ -46,5 +55,6 @@ export function shouldSkipDelay(skipDelay: number): boolean {
 /** For tests: forgets every tooltip and the close time. */
 export function resetTooltipGroup() {
 	openTooltip = null;
+	lastTooltip = null;
 	lastCloseAt = -Infinity;
 }
