@@ -1,19 +1,16 @@
 <script lang="ts">
 	import {
+		Button,
 		LocaleProvider,
 		Scheduler,
+		ToggleGroup,
 		type SchedulerChange,
 		type SchedulerView
 	} from '@human-kit/ui';
-	import { onMount } from 'svelte';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
-	// A phone has no room for seven columns, so the demo starts with one day there.
 	let view = $state<SchedulerView>('week');
-	onMount(() => {
-		if (window.matchMedia('(max-width: 39.99rem)').matches) view = 'day';
-	});
 	let events = $state.raw([
 		{ id: 8, title: 'Standup', start: '2026-03-11T09:00:00Z', end: '2026-03-11T09:45:00Z' },
 		{ id: 9, title: 'Planning', start: '2026-03-11T09:15:00Z', end: '2026-03-11T10:30:00Z' },
@@ -27,30 +24,47 @@
 	]);
 	let nextId = 10;
 
-	// The new event is marked, and a message offers an undo. A tap on an empty slot is easy to do by mistake.
+	// A drop with a finger is easy to do by mistake. The demo keeps the events from before the last
+	// change, and a message offers them back. The new event is marked.
+	let last = $state.raw<{ events: typeof events; text: string } | null>(null);
 	let added = $state<number | null>(null);
 
 	function add({ start, end }: SchedulerChange) {
+		last = { events, text: 'New event added.' };
 		added = nextId++;
 		events = [...events, { id: added, title: 'New event', start, end }];
 	}
 
 	function undo() {
-		events = events.filter((event) => event.id !== added);
-		added = null;
+		if (last) events = last.events;
+		last = added = null;
 	}
 
 	const views: SchedulerView[] = ['day', 'week', 'month', 'agenda'];
-	const button =
-		'inline-flex h-8 items-center justify-center px-2 pointer-coarse:h-10 pointer-coarse:min-w-10 text-sm text-neutral-700 outline-none transition-colors hover:bg-neutral-100 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-600 dark:text-neutral-200 dark:hover:bg-neutral-800';
+	// A heading that stays on one line, also in a small box.
+	const format = {
+		day: { weekday: 'short', month: 'short', day: 'numeric' },
+		week: { month: 'short', day: 'numeric' },
+		agenda: { month: 'short', day: 'numeric' }
+	} as const;
+	const control =
+		'inline-flex h-8 pointer-coarse:h-10 min-w-8 pointer-coarse:min-w-10 items-center justify-center px-2 text-sm text-neutral-700 outline-none transition-colors duration-100 data-pressed:duration-0 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-600 dark:text-neutral-200 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700';
+	const tab =
+		'data-selected:bg-neutral-900 data-selected:text-white data-selected:data-hovered:bg-neutral-900 data-selected:data-pressed:bg-neutral-700 dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:data-selected:data-hovered:bg-white dark:data-selected:data-pressed:bg-neutral-300';
 	const line = 'border-neutral-200 dark:border-neutral-800';
+	// A grip on the edge of the event that a finger or a mouse selects. The handle itself is only the
+	// place that takes the press: it has no color, and it reaches 0.5rem outside of the event.
+	const grip =
+		"after:pointer-events-none after:absolute after:hidden after:size-3.5 after:rounded-full after:border-2 after:border-blue-600 after:bg-white after:content-[''] group-data-handles-active:after:block dark:after:bg-neutral-950 " +
+		'not-group-data-bar:after:left-1/2 not-group-data-bar:after:-translate-x-1/2 not-group-data-bar:data-[scheduler-resize=start]:after:top-px not-group-data-bar:data-[scheduler-resize=end]:after:bottom-px ' +
+		'group-data-bar:after:top-1/2 group-data-bar:after:-translate-y-1/2 group-data-bar:data-[scheduler-resize=start]:after:start-px group-data-bar:data-[scheduler-resize=end]:after:end-px';
 	// Equal columns are too narrow for a title when the week has little room: each event then goes
 	// partly over the one before it. The scheduler measures its own width (`@container`).
 	// Padding at the end: a card with a card after it keeps its text in the part that stays visible.
 	const room =
-		'@max-5xl:data-[view=week]:pe-[calc((100%_-_55%_*_(var(--scheduler-event-column)_+_1)_/_max(var(--scheduler-event-columns)_-_1,1))_*_min(1,var(--scheduler-event-columns)_-_1_-_var(--scheduler-event-column)))]';
+		'@max-5xl:@min-xl:data-[view=week]:pe-[calc((100%_-_55%_*_(var(--scheduler-event-column)_+_1)_/_max(var(--scheduler-event-columns)_-_1,1))_*_min(1,var(--scheduler-event-columns)_-_1_-_var(--scheduler-event-column)))]';
 	const overlap =
-		'@max-5xl:data-[view=week]:z-(--scheduler-event-column) @max-5xl:data-[view=week]:ring-1 @max-5xl:data-[view=week]:ring-white @max-5xl:data-[view=week]:[--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] @max-5xl:data-[view=week]:[--scheduler-event-width:auto] @max-5xl:data-[view=week]:active:z-20 dark:@max-5xl:data-[view=week]:ring-neutral-950';
+		'@max-5xl:@min-xl:data-[view=week]:z-(--scheduler-event-column) @max-5xl:@min-xl:data-[view=week]:ring-1 @max-5xl:@min-xl:data-[view=week]:ring-white @max-5xl:@min-xl:data-[view=week]:[--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] @max-5xl:@min-xl:data-[view=week]:[--scheduler-event-width:auto] @max-5xl:@min-xl:data-[view=week]:active:z-20 dark:@max-5xl:@min-xl:data-[view=week]:ring-neutral-950';
 	// The time of the clock, for a card that has no room for two.
 	const clock = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'UTC' });
 	const startOf = (value: string) => clock.format(new Date(value));
@@ -65,18 +79,22 @@
 		timeZone="UTC"
 		firstDayOfWeek="mon"
 		onCreate={add}
+		onEventChange={() => {
+			last = { events, text: 'Event changed.' };
+			added = null;
+		}}
 		classes={{
 			header: `border-b bg-white dark:bg-neutral-950 ${line}`,
 			columnHeader: `border-s p-1.5 text-center text-xs text-neutral-500 data-today:font-semibold data-today:text-blue-600 ${line}`,
 			allDayCell: `border-s border-t ${line}`,
-			allDayLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
+			allDayLabel: 'bg-white px-1.5 text-end text-[0.6875rem] text-neutral-500 dark:bg-neutral-950',
 			axis: 'bg-white dark:bg-neutral-950',
 			timeLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
 			slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
 			column: `border-s ${line}`,
 			hover: 'bg-neutral-500/10',
 			selection: 'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600',
-			resizeHandle: 'group-data-handles-active:bg-blue-600/40',
+			resizeHandle: grip,
 			now: 'z-10 h-0.5 bg-red-500',
 			weekday: 'p-1.5 text-center text-xs text-neutral-500',
 			day: `border-s border-t outline-none data-focus-visible:ring-2 data-focus-visible:ring-inset data-focus-visible:ring-blue-600 data-outside-month:text-neutral-400 dark:data-outside-month:text-neutral-600 ${line}`,
@@ -88,49 +106,55 @@
 		}}
 		class="@container w-full border bg-white text-sm text-neutral-900 data-dragging:cursor-grabbing data-dragging:**:cursor-grabbing dark:bg-neutral-950 dark:text-neutral-100 {line}"
 	>
-		<div class="flex flex-wrap items-center gap-x-1 gap-y-2 border-b p-2 [&_h2]:m-0 ${line}">
-			<Scheduler.TriggerPrevious class={button}
-				><ChevronLeft class="size-4" /></Scheduler.TriggerPrevious
-			>
-			<Scheduler.TriggerNext class={button}><ChevronRight class="size-4" /></Scheduler.TriggerNext>
-			<Scheduler.Heading class="min-w-0 flex-1 truncate px-2 text-sm font-medium sm:flex-none" />
-			<Scheduler.TriggerToday class="{button} border {line} max-sm:ms-auto"
-				>Today</Scheduler.TriggerToday
-			>
-			<div class="grid w-full grid-cols-4 sm:ms-auto sm:flex sm:w-auto">
-				{#each views as name (name)}
-					<button
-						type="button"
-						class="{button} capitalize aria-pressed:bg-neutral-900 aria-pressed:text-white dark:aria-pressed:bg-white dark:aria-pressed:text-neutral-900"
-						aria-pressed={view === name}
-						onclick={() => (view = name)}
-					>
-						{name}
-					</button>
-				{/each}
+		<!-- A small box has two rows: the dates and the arrows, then the views. -->
+		<div class="flex flex-wrap items-center gap-x-1 gap-y-1 border-b p-2 @xl:flex-nowrap {line}">
+			<Scheduler.Heading
+				{format}
+				class="order-1 m-0 min-w-0 flex-1 truncate ps-1 text-sm font-medium @xl:order-2 @xl:ps-2"
+			/>
+			<div class="order-2 flex items-center gap-1 @xl:order-1">
+				<Scheduler.TriggerToday class="{control} border {line}">Today</Scheduler.TriggerToday>
+				<Scheduler.TriggerPrevious class={control}>
+					<ChevronLeft class="size-4" />
+				</Scheduler.TriggerPrevious>
+				<Scheduler.TriggerNext class={control}>
+					<ChevronRight class="size-4" />
+				</Scheduler.TriggerNext>
 			</div>
+			<ToggleGroup.Root
+				value={[view]}
+				onChange={(next) => next[0] && (view = next[0] as SchedulerView)}
+				disallowEmptySelection
+				aria-label="View"
+				class="order-3 grid w-full grid-cols-4 border {line} @xl:flex @xl:w-auto"
+			>
+				{#each views as name (name)}
+					<ToggleGroup.Item value={name} class="{control} capitalize {tab}">{name}</ToggleGroup.Item
+					>
+				{/each}
+			</ToggleGroup.Root>
 		</div>
 
 		<!-- The box stays in the page, thus a screen reader hears the message when it gets text. -->
 		<div role="status" class="empty:hidden">
-			{#if added !== null}
+			{#if last}
 				<div
-					class="flex items-center gap-2 border-b bg-blue-50 px-2 py-1 text-xs dark:bg-blue-950 {line}"
+					class="flex items-center gap-2 border-b bg-blue-50 ps-2 text-xs dark:bg-blue-950 {line}"
 				>
-					<span>New event added.</span>
-					<button
-						type="button"
-						class="{button} -my-1 font-medium text-blue-700 underline dark:text-blue-300"
+					<span>{last.text}</span>
+					<Button.Root
+						class="{control} font-medium text-blue-700 underline dark:text-blue-300"
 						onclick={undo}
 					>
 						Undo
-					</button>
+					</Button.Root>
 				</div>
 			{/if}
 		</div>
 
+		<!-- In a small box the grid shows one day, and the next one starts at the edge: it scrolls. -->
 		<Scheduler.TimeGrid
-			class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-slot-height:1.375rem] max-sm:[--scheduler-column-width:5rem]"
+			class="h-[min(32rem,70svh)] [--scheduler-axis-width:3rem] [--scheduler-slot-height:1.375rem] @max-xl:[--scheduler-column-width:calc(100cqw_-_var(--scheduler-axis-width)_-_1.5rem)] @max-xl:[--scheduler-slot-height:2rem] @xl:[--scheduler-axis-width:3.5rem]"
 		/>
 		<Scheduler.MonthGrid
 			class="h-[30rem] overflow-auto pointer-coarse:[--scheduler-day-label-height:2.5rem]"
@@ -141,10 +165,14 @@
 			<Scheduler.Event
 				{item}
 				data-new={item.event.id === added ? 'true' : undefined}
-				class="{overlap} {room} data-preview:[--scheduler-event-inset:0px]! data-preview:[--scheduler-event-width:calc(100%_-_var(--scheduler-event-gap,1px))]! data-preview:pe-1.5! group border-s-2 border-blue-600 bg-blue-100 data-[new=true]:ring-2 data-[new=true]:ring-blue-600 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:cursor-grabbing data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+				class="{overlap} {room} data-preview:[--scheduler-event-inset:0px]! data-preview:[--scheduler-event-width:calc(100%_-_var(--scheduler-event-gap,1px))]! data-preview:pe-1.5! group border-s-2 border-blue-600 bg-blue-100 data-[new=true]:ring-2 data-[new=true]:ring-blue-600 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-pressed:bg-blue-200 data-dragging:z-20 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-20 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-20 data-preview:cursor-grabbing data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:hover:bg-blue-900 dark:data-pressed:bg-blue-900 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 			>
+				<!-- A bar that starts before the screen keeps its title in sight, at the edge of the hours. -->
 				<div
-					class={item.bar || item.view === 'month' ? 'truncate font-medium' : 'title font-medium'}
+					class={item.bar || item.view === 'month'
+						? 'w-fit max-w-full truncate font-medium ' +
+							(item.bar ? 'sticky start-(--scheduler-axis-width)' : '')
+						: 'title font-medium'}
 				>
 					{item.event.title}
 				</div>

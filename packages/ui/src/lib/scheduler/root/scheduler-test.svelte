@@ -13,6 +13,7 @@
 		dir?: 'ltr' | 'rtl';
 		grid?: Record<string, unknown>;
 		month?: Record<string, unknown>;
+		heading?: Record<string, unknown>;
 		custom?: boolean;
 	};
 
@@ -24,6 +25,7 @@
 		dir = 'ltr',
 		grid = {},
 		month = {},
+		heading = {},
 		custom = false,
 		timeZone = 'UTC',
 		...rest
@@ -56,7 +58,7 @@
 			<Scheduler.TriggerPrevious data-testid="previous" />
 			<Scheduler.TriggerToday data-testid="today" />
 			<Scheduler.TriggerNext data-testid="next" />
-			<Scheduler.Heading data-testid="heading" />
+			<Scheduler.Heading data-testid="heading" {...heading} />
 			<Scheduler.TimeGrid data-testid="time-grid" style="height:400px" {...grid} />
 			<Scheduler.MonthGrid data-testid="month-grid" style="height:600px" {...month} />
 			<Scheduler.Agenda data-testid="agenda" />

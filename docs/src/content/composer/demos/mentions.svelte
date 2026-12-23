@@ -8,6 +8,10 @@
 		type ComposerSubmitDetail
 	} from '@human-kit/ui/composer';
 	import { toMarkdown } from '@human-kit/ui/composer/markdown';
+	import AtSign from '@lucide/svelte/icons/at-sign';
+	import Hash from '@lucide/svelte/icons/hash';
+	import Send from '@lucide/svelte/icons/send';
+	import Slash from '@lucide/svelte/icons/slash';
 
 	type Option = { id: string; label: string; hint?: string };
 
@@ -60,14 +64,29 @@
 		sent = [...sent, { id: Date.now(), markdown: toMarkdown(detail.value) }];
 		composer?.clear();
 	}
+
+	// Types the trigger for the user. A trigger opens only at the start of a word.
+	function openTrigger(char: string) {
+		const before = composer?.textBeforeCaret(1) ?? '';
+		composer?.insertText(before.trim() ? ` ${char}` : char);
+		composer?.focus();
+	}
+
+	const button =
+		'inline-flex size-8 shrink-0 items-center justify-center outline-none transition-colors pointer-coarse:size-10 data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white';
+	const quiet = `${button} text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800`;
+	const send = `${button} ms-auto bg-neutral-900 text-white hover:bg-neutral-700 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
 </script>
 
 <div class="flex w-full max-w-xl flex-col gap-3">
 	{#if sent.length}
-		<ul class="flex flex-col gap-2" aria-label="Sent messages as Markdown">
+		<ul
+			class="m-0 flex list-none flex-col items-end gap-2 p-0"
+			aria-label="Sent messages as Markdown"
+		>
 			{#each sent as message (message.id)}
 				<li
-					class="border border-neutral-200 bg-neutral-50 p-2 font-mono text-xs break-all dark:border-neutral-800 dark:bg-neutral-900"
+					class="max-w-[85%] bg-neutral-100 px-3 py-2 font-mono text-xs/5 wrap-anywhere whitespace-pre-wrap text-neutral-900 transition-[opacity,translate] duration-200 motion-reduce:transition-none starting:translate-y-2 starting:opacity-0 dark:bg-neutral-800 dark:text-neutral-100"
 				>
 					{message.markdown}
 				</li>
@@ -79,25 +98,58 @@
 		<Composer.Root
 			{schema}
 			bind:context={composer}
-			placeholder="Type @ for people, # for topics or / for commands"
+			placeholder="Write a message, or type @"
 			submitOn="enter"
 			{onSubmit}
-			class="border border-neutral-300 bg-white focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:focus-within:border-white"
+			class="flex flex-col border border-neutral-300 bg-white transition-colors data-focused:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:data-focused:border-neutral-400"
 		>
-			<Composer.Content
-				aria-label="Message"
-				class="mention-prose min-h-20 p-3 text-sm text-neutral-900 outline-none dark:text-neutral-100"
-			/>
-			<Composer.Mention />
+			{#snippet children(editor)}
+				<Composer.Content
+					aria-label="Message"
+					class="mention-prose max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
+				/>
+				<Composer.Mention />
+
+				<div class="flex items-center p-1">
+					<Composer.Button
+						aria-label="Mention a person"
+						onPress={() => openTrigger('@')}
+						class={quiet}
+					>
+						<AtSign size={16} />
+					</Composer.Button>
+					<Composer.Button aria-label="Add a topic" onPress={() => openTrigger('#')} class={quiet}>
+						<Hash size={16} />
+					</Composer.Button>
+					<Composer.Button
+						aria-label="Add a command"
+						onPress={() => openTrigger('/')}
+						class={quiet}
+					>
+						<Slash size={16} />
+					</Composer.Button>
+					<Composer.Button
+						aria-label="Send"
+						disabled={editor.isEmpty}
+						onPress={() => editor.submit()}
+						class={send}
+					>
+						<Send size={16} />
+					</Composer.Button>
+				</div>
+			{/snippet}
 		</Composer.Root>
 
 		<Mention.Popup
-			class="min-w-56 border border-neutral-200 bg-white p-1 text-sm shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+			class="max-w-[calc(100vw-2rem)] min-w-56 border border-neutral-200 bg-white p-1 text-sm shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<Mention.Loading class="px-2 py-1 text-neutral-500 dark:text-neutral-400"
+			<Mention.Loading
+				class="px-2 py-1.5 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
 				>Searching…</Mention.Loading
 			>
-			<Mention.Empty class="px-2 py-1 text-neutral-500 dark:text-neutral-400">
+			<Mention.Empty
+				class="px-2 py-1.5 text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
+			>
 				{#snippet children(query)}
 					{query ? `Nothing matches “${query}”` : 'Nothing to show'}
 				{/snippet}
@@ -106,7 +158,7 @@
 				{#snippet children(option)}
 					<Mention.Item
 						item={option}
-						class="flex cursor-default items-center justify-between gap-3 px-2 py-1 text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 dark:text-white dark:data-[focused=true]:bg-neutral-800"
+						class="flex cursor-default items-center justify-between gap-3 px-2 py-1.5 text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 pointer-coarse:py-2.5 dark:text-white dark:data-[focused=true]:bg-neutral-800"
 					>
 						<span>{option.label}</span>
 						{#if option.hint}
@@ -120,24 +172,42 @@
 </div>
 
 <style>
-	:global(.mention-prose p[data-placeholder]:first-child::before) {
-		content: attr(data-placeholder);
-		float: left;
-		height: 0;
-		pointer-events: none;
-		color: var(--color-neutral-400);
-	}
-	:global(.mention-prose [data-mention-token]) {
-		padding: 0 0.25rem;
-		background: var(--color-neutral-100);
-		color: var(--color-neutral-900);
-		white-space: nowrap;
-	}
-	:global(.mention-prose [data-mention-token][data-trigger='#']) {
-		background: var(--color-neutral-200);
-	}
-	:global(.dark .mention-prose [data-mention-token]) {
-		background: var(--color-neutral-800);
-		color: var(--color-neutral-100);
+	:global {
+		.mention-prose {
+			:where(p, ul, ol, li, blockquote) {
+				margin: 0;
+			}
+			:where(p, ul, ol, blockquote) + :where(p, ul, ol, blockquote) {
+				margin-top: 0.5rem;
+			}
+			p[data-placeholder]:first-child::before {
+				content: attr(data-placeholder);
+				float: inline-start;
+				height: 0;
+				pointer-events: none;
+				opacity: 0.6;
+			}
+			ul,
+			ol {
+				list-style: disc;
+				padding: 0;
+				padding-inline-start: 1.25rem;
+			}
+			ol {
+				list-style: decimal;
+			}
+			blockquote {
+				border-inline-start: 2px solid color-mix(in oklab, currentColor 30%, transparent);
+				padding-inline-start: 0.75rem;
+			}
+			[data-mention-token] {
+				padding: 0 0.25rem;
+				background: color-mix(in oklab, currentColor 10%, transparent);
+				white-space: nowrap;
+			}
+			[data-mention-token][data-trigger='#'] {
+				background: color-mix(in oklab, currentColor 20%, transparent);
+			}
+		}
 	}
 </style>

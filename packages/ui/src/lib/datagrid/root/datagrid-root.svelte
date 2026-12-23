@@ -33,6 +33,7 @@
 		type DataGridSelectionKey,
 		type DataGridSortDescriptor
 	} from './context.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	let {
 		selectionMode = 'none',
@@ -40,13 +41,13 @@
 		selectionBehavior = 'toggle',
 		disabledBehavior = 'all',
 		disallowEmptySelection = false,
-		hiddenColumns = $bindable(),
+		hiddenColumns: hiddenColumnsProp = $bindable(),
 		defaultHiddenColumns,
-		selectedKeys = $bindable(),
+		selectedKeys: selectedKeysProp = $bindable(),
 		defaultSelectedKeys,
-		sortDescriptor = $bindable(),
+		sortDescriptor: sortDescriptorProp = $bindable(),
 		defaultSortDescriptor,
-		columnWidths = $bindable(),
+		columnWidths: columnWidthsProp = $bindable(),
 		defaultColumnWidths,
 		ssrMinDataGridWidth,
 		'aria-label': ariaLabel,
@@ -66,6 +67,31 @@
 		element = $bindable(),
 		...restProps
 	}: DataGridRootProps = $props();
+
+	const keptHiddenColumns = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'hiddenColumns',
+		() => hiddenColumnsProp,
+		(next) => (hiddenColumnsProp = next)
+	);
+	const keptSelectedKeys = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'selectedKeys',
+		() => selectedKeysProp,
+		(next) => (selectedKeysProp = next)
+	);
+	const keptSortDescriptor = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'sortDescriptor',
+		() => sortDescriptorProp,
+		(next) => (sortDescriptorProp = next)
+	);
+	const keptColumnWidths = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'columnWidths',
+		() => columnWidthsProp,
+		(next) => (columnWidthsProp = next)
+	);
 
 	const localeContext = useLocaleContextOptional();
 	const emptyLocaleStore = readable<string | undefined>(undefined);
@@ -95,30 +121,30 @@
 			selectionBehavior: (() => selectionBehavior)(),
 			disabledBehavior: (() => disabledBehavior)(),
 			disallowEmptySelection: (() => disallowEmptySelection)(),
-			initialHiddenColumns: (() => hiddenColumns ?? defaultHiddenColumns)(),
-			initialSelectedKeys: (() => selectedKeys ?? defaultSelectedKeys)(),
-			initialSortDescriptor: (() => sortDescriptor ?? defaultSortDescriptor)(),
-			initialColumnWidths: (() => columnWidths ?? defaultColumnWidths)(),
+			initialHiddenColumns: (() => keptHiddenColumns.value ?? defaultHiddenColumns)(),
+			initialSelectedKeys: (() => keptSelectedKeys.value ?? defaultSelectedKeys)(),
+			initialSortDescriptor: (() => keptSortDescriptor.value ?? defaultSortDescriptor)(),
+			initialColumnWidths: (() => keptColumnWidths.value ?? defaultColumnWidths)(),
 			disabledKeys: (() => disabledKeys)(),
 			onRowAction: (() => onRowAction)(),
 			onHiddenColumnsChange: (columnIds) => {
 				pendingControlledHiddenColumns = [...columnIds];
-				hiddenColumns = [...columnIds];
+				keptHiddenColumns.value = [...columnIds];
 				onHiddenColumnsChange?.([...columnIds]);
 			},
 			onSelectionChange: (keys) => {
 				pendingControlledSelection = new Set(keys);
-				selectedKeys = new Set(keys);
+				keptSelectedKeys.value = new Set(keys);
 				onSelectionChange?.(new Set(keys));
 			},
 			onSortChange: (descriptor) => {
 				pendingControlledSortDescriptor = { descriptor };
-				sortDescriptor = descriptor;
+				keptSortDescriptor.value = descriptor;
 				onSortChange?.(descriptor);
 			},
 			onColumnWidthsChange: (widths) => {
 				pendingControlledColumnWidths = new Map(widths);
-				columnWidths = new Map(widths);
+				keptColumnWidths.value = new Map(widths);
 				// During an active resize drag, skip the external consumer callback
 				// to avoid firing it at ~60 fps. The final widths are reported via
 				// onColumnResizeEnd. The bindable `columnWidths` is always kept in sync.
@@ -200,8 +226,10 @@
 	// An inline `touch-action: none` inside a scroller makes Chrome rebuild the compositing layers
 	// of the page on every scroll frame, even with a mouse; a rule in a media query does not, and
 	// a consumer can still override it.
+	// The same rule gives the grip 24 px of width, the least for a finger: 0.75rem is a target
+	// for a mouse. It beats the inline width of the grip, which the tests and the server markup read.
 	const RESIZER_TOUCH_RULE =
-		'@media (any-pointer:coarse){[data-datagrid-column-resizer]{touch-action:none}}';
+		'@media (any-pointer:coarse){[data-datagrid-column-resizer]{touch-action:none;width:1.5rem!important}}';
 	// An id of the page, the same on the server and on hydration, so each table's rules stay its own.
 	const instanceId = $props.id();
 	ctx.setInstanceId(instanceId);
@@ -307,7 +335,7 @@
 		void ctx.layoutEpoch;
 		if (ctx.hasRelativeVisibleColumnWidths()) return undefined;
 
-		const widths = columnWidths ?? defaultColumnWidths;
+		const widths = keptColumnWidths.value ?? defaultColumnWidths;
 		if (!widths) return undefined;
 
 		let total = 0;
@@ -444,8 +472,8 @@
 	});
 
 	$effect(() => {
-		if (hiddenColumns !== undefined) {
-			const nextHiddenColumns = parseHiddenColumns(hiddenColumns);
+		if (keptHiddenColumns.value !== undefined) {
+			const nextHiddenColumns = parseHiddenColumns(keptHiddenColumns.value);
 			if (
 				pendingControlledHiddenColumns &&
 				hasSameHiddenColumns(pendingControlledHiddenColumns, nextHiddenColumns)
@@ -482,8 +510,8 @@
 	});
 
 	$effect(() => {
-		if (selectedKeys !== undefined) {
-			const nextSelection = parseSelection(selectedKeys);
+		if (keptSelectedKeys.value !== undefined) {
+			const nextSelection = parseSelection(keptSelectedKeys.value);
 			if (
 				pendingControlledSelection &&
 				hasSameSelection(pendingControlledSelection, nextSelection)
@@ -499,24 +527,24 @@
 	$effect(() => {
 		// Uncontrolled, `defaultSortDescriptor` seeded the context: only a switch away from a
 		// controlled value clears it. Clearing on every run dropped the default sort on mount.
-		if (sortDescriptor !== undefined) hasControlledSortDescriptor = true;
+		if (keptSortDescriptor.value !== undefined) hasControlledSortDescriptor = true;
 		else if (!hasControlledSortDescriptor) return;
 
 		if (
 			pendingControlledSortDescriptor &&
-			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, sortDescriptor)
+			hasSameSortDescriptor(pendingControlledSortDescriptor.descriptor, keptSortDescriptor.value)
 		) {
 			pendingControlledSortDescriptor = null;
 			return;
 		}
 		pendingControlledSortDescriptor = null;
-		ctx.setSortDescriptor(sortDescriptor);
+		ctx.setSortDescriptor(keptSortDescriptor.value);
 	});
 
 	$effect(() => {
-		if (columnWidths !== undefined) {
+		if (keptColumnWidths.value !== undefined) {
 			hasControlledColumnWidths = true;
-			const nextWidths = new Map(columnWidths);
+			const nextWidths = new Map(keptColumnWidths.value);
 			if (
 				pendingControlledColumnWidths &&
 				hasSameColumnWidths(pendingControlledColumnWidths, nextWidths)

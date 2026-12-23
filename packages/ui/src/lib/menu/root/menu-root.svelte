@@ -3,6 +3,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { setMenuContext, type MenuOpenChangeDetails } from './context.js';
 	import { createMenuState } from './menu-state.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Menu.Root - State management wrapper for Menu components.
@@ -34,26 +35,38 @@
 	};
 
 	let {
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		onOpenChange,
 		loop = true,
 		typeahead = true,
 		closeOnSelect = true,
-		triggerRef = $bindable<HTMLElement | null>(null),
-		children
+		triggerRef = $bindable(),
+		children,
+		...rest
 	}: MenuRootProps = $props();
 
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
+
 	const { ctx, destroy } = createMenuState({
-		getOpen: () => open,
-		setOpen: (value) => (open = value),
+		getOpen: () => keptOpen.value,
+		setOpen: (value) => (keptOpen.value = value),
 		defaultOpen: untrack(() => defaultOpen),
 		getOnOpenChange: () => onOpenChange,
 		getLoop: () => loop,
 		getTypeahead: () => typeahead,
 		getCloseOnSelect: () => closeOnSelect,
-		getTriggerRef: () => triggerRef ?? null,
-		setTriggerRefProp: (el) => (triggerRef = el),
+		getTriggerRef: () => currentTrigger,
+		setTriggerRefProp: (el) => (ownTrigger = triggerRef = el),
 		parent: null,
 		layer: 0
 	});

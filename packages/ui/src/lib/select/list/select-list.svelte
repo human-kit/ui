@@ -183,7 +183,11 @@
 
 		if (intent === 'last') {
 			listboxCtx.keyboardNav.focusLast();
-		} else if (intent === 'selected' && selected !== undefined && enabledKeys.has(selected)) {
+		} else if (
+			(intent === 'selected' || intent === 'pointer') &&
+			selected !== undefined &&
+			enabledKeys.has(selected)
+		) {
 			// Centred in a virtualized list: the user has to find the selection, and a row flush
 			// against an edge reads as the end of the list. A list with every row in the DOM
 			// keeps the browser's own scroll of the focus.
@@ -192,6 +196,10 @@
 			} else {
 				focusOptionByKey(selected);
 			}
+		} else if (intent === 'pointer') {
+			// No option is highlighted: on touch a highlighted first option looks pressed. The
+			// arrow keys start at the first or the last option from here.
+			listboxCtx.keyboardNav.focusContainer();
 		} else {
 			listboxCtx.keyboardNav.focusFirst();
 		}

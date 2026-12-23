@@ -285,6 +285,43 @@ describe('Scheduler views', () => {
 	});
 });
 
+describe('Scheduler: a grid that scrolls sideways', () => {
+	// Five columns of 200px in a box of 420px: the grid scrolls, and the axis stays at the start.
+	const grid = { style: 'height:600px;width:420px;--scheduler-column-width:200px' };
+	const startOf = (date: string) => {
+		const box = get('time-grid').getBoundingClientRect();
+		const axis = get('time-grid').querySelector<HTMLElement>('[data-scheduler-axis]')!;
+		return column(date).getBoundingClientRect().left - box.left - axis.offsetWidth;
+	};
+
+	it('shows the date of the root at the start, and again when the page changes', async () => {
+		show({ date: '2026-03-11', view: 'week', grid });
+		await expect.poll(() => Math.abs(startOf('2026-03-11'))).toBeLessThan(1);
+		expect(get('time-grid').scrollLeft).toBeGreaterThan(0);
+		await userEvent.click(get('next'));
+		await expect.poll(() => Math.abs(startOf('2026-03-18'))).toBeLessThan(1);
+	});
+
+	it('keeps the corner and the label of the all-day row at the start', async () => {
+		show({ date: '2026-03-11', view: 'week', events: [trip], grid });
+		await expect.poll(() => get('time-grid').scrollLeft).toBeGreaterThan(0);
+		const left = get('time-grid').getBoundingClientRect().left;
+		for (const selector of ['[data-scheduler-corner]', '[data-scheduler-all-day-label]']) {
+			const part = get('time-grid').querySelector(selector)!;
+			expect(Math.abs(part.getBoundingClientRect().left - left)).toBeLessThan(1);
+		}
+	});
+
+	it('leaves the place of a user who scrolled', async () => {
+		show({ date: '2026-03-11', view: 'week', grid });
+		await expect.poll(() => Math.abs(startOf('2026-03-11'))).toBeLessThan(1);
+		get('time-grid').dispatchEvent(new WheelEvent('wheel', { deltaX: 50 }));
+		get('time-grid').scrollLeft = 0;
+		await new Promise((resolve) => setTimeout(resolve, 150));
+		expect(get('time-grid').scrollLeft).toBe(0);
+	});
+});
+
 describe('Scheduler pointer', () => {
 	it('moves an event to a different day and time', async () => {
 		const onEventChange = vi.fn();
@@ -309,6 +346,24 @@ describe('Scheduler pointer', () => {
 			start: '2026-03-11T11:00:00+00:00',
 			end: '2026-03-11T12:00:00+00:00'
 		});
+	});
+
+	it('marks an event as pressed from the press to the lift, and not after a cancel', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const { left, top } = eventOf(1).getBoundingClientRect();
+		const point = { x: left + 10, y: top + 10 };
+		fire(eventOf(1), 'pointerdown', point);
+		expect(eventOf(1).dataset.pressed).toBe('true');
+		fire(eventOf(1), 'pointerup', point);
+		expect(eventOf(1).dataset.pressed).toBeUndefined();
+
+		// A touch that becomes a scroll: the browser cancels the pointer.
+		const touch = { pointerType: 'touch' };
+		fire(eventOf(1), 'pointerdown', point, touch);
+		expect(eventOf(1).dataset.pressed).toBe('true');
+		fire(eventOf(1), 'pointercancel', point, touch);
+		expect(eventOf(1).dataset.pressed).toBeUndefined();
 	});
 
 	it('resizes an event at its end and at its start', async () => {

@@ -19,7 +19,7 @@
 					{#snippet children(segment)}
 						<TimePicker.Segment
 							{segment}
-							class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
+							class="inline px-0.5 caret-transparent outline-hidden transition-colors data-disabled:cursor-not-allowed data-focused:bg-neutral-900 data-focused:text-white data-placeholder:text-neutral-500 dark:data-placeholder:text-neutral-400 data-[type=literal]:px-0 data-[type=literal]:text-neutral-400 dark:data-focused:bg-white dark:data-focused:text-neutral-900"
 						/>
 					{/snippet}
 				</TimePicker.Input>
@@ -30,22 +30,24 @@
 				</TimePicker.Trigger>
 			</div>
 			<TimePicker.Popover
-				placement="bottom"
-				class="mt-1 border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+				class="mt-1 border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-800 dark:bg-neutral-900 origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97"
 			>
 				<TimePicker.Clock class="flex gap-2">
 					{#snippet column(col)}
-						<TimePicker.WheelColumn type={col.type} class="h-44 w-16">
+						<TimePicker.WheelColumn type={col.type} class="z-20 h-44 w-16">
 							{#snippet children(option, selected)}
 								<TimePicker.WheelItem
 									type={col.type}
 									{option}
 									{selected}
-									class="flex min-h-8 items-center justify-center px-2 text-sm opacity-50 transition-opacity data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-30 data-[selected=true]:font-medium data-[selected=true]:text-neutral-900 data-[selected=true]:opacity-100 dark:data-[selected=true]:text-white"
+									class="relative z-30 flex min-h-8 items-center justify-center px-2 text-sm opacity-50 transition-opacity data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-30 data-[selected=true]:font-medium data-[selected=true]:text-neutral-900 data-[selected=true]:opacity-100 dark:data-[selected=true]:text-white"
 								/>
 							{/snippet}
 						</TimePicker.WheelColumn>
 					{/snippet}
+					<TimePicker.Axis
+						class="z-10 h-8 bg-neutral-100 ring-1 ring-neutral-300 ring-inset dark:bg-neutral-800 dark:ring-neutral-600"
+					/>
 				</TimePicker.Clock>
 			</TimePicker.Popover>
 		</TimePicker.Root>

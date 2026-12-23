@@ -45,11 +45,11 @@
 	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
 
 	// A web font that loads after the first measure changes the size of the labels.
-	let fonts = $state(0);
+	let measures = $state(0);
 	$effect(() => {
 		const set = document.fonts;
 		if (!set) return;
-		const remeasure = () => fonts++;
+		const remeasure = () => measures++;
 		set.addEventListener('loadingdone', remeasure);
 		void set.ready.then(remeasure);
 		return () => set.removeEventListener('loadingdone', remeasure);
@@ -57,8 +57,16 @@
 
 	$effect(() => {
 		// Measure again after each change of the ticks, the label, the position and the fonts.
-		void [ticks, label, offset, range, fonts];
+		void [ticks, label, offset, range, measures];
 		if (!group || !ticksGroup) return;
+		// Another part can change the width or a margin in this pass of effects. The page then still
+		// shows the last range, and its labels say nothing about this one: measure again after the
+		// page has it.
+		const c = horizontal ? 'x' : 'y';
+		if (!group.querySelector(`[${c}1="${range[0]}"][${c}2="${range[1]}"]`)) {
+			measures++;
+			return;
+		}
 		const tickBox = ticksGroup.getBBox();
 		depth = horizontal ? tickBox.height : tickBox.width;
 		const box = group.getBBox();

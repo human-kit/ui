@@ -52,6 +52,10 @@
 	}
 
 	const line = 'border-neutral-200 dark:border-neutral-800';
+	// A grip on the edge of the event that a finger or a mouse selects. The handle itself is only the
+	// place that takes the press: it has no color, and it reaches 0.5rem outside of the event.
+	const grip =
+		"after:pointer-events-none after:absolute after:left-1/2 after:hidden after:size-3.5 after:-translate-x-1/2 after:rounded-full after:border-2 after:border-emerald-600 after:bg-white after:content-[''] group-data-handles-active:after:block data-[scheduler-resize=start]:after:top-px data-[scheduler-resize=end]:after:bottom-px dark:after:bg-neutral-950";
 </script>
 
 <!-- One language for the dates and the buttons of the demo, not the language of the browser. -->
@@ -79,19 +83,20 @@
 				'bg-[repeating-linear-gradient(135deg,transparent_0_4px,rgb(115_115_115/0.18)_4px_5px)] data-blocked:cursor-not-allowed',
 			hover: 'bg-neutral-500/10',
 			selection:
-				'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600',
-			resizeHandle: 'group-data-handles-active:bg-emerald-600/40'
+				'bg-emerald-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-emerald-600 data-invalid:bg-red-500/20 data-invalid:ring-red-600',
+			resizeHandle: grip
 		}}
-		class="w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
+		class="@container w-full border bg-white text-sm text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 {line}"
 	>
+		<!-- In a small box the grid shows two people and a part of the third: it scrolls to the side. -->
 		<Scheduler.TimeGrid
 			hideAllDay
-			class="h-96 [--scheduler-axis-width:3.5rem] [--scheduler-column-width:7rem]"
+			class="h-[min(30rem,70svh)] [--scheduler-axis-width:3.5rem] [--scheduler-column-width:7rem] @max-xl:[--scheduler-axis-width:3rem] @max-xl:[--scheduler-column-width:calc((100cqw_-_var(--scheduler-axis-width))_/_2.4)] @max-xl:[--scheduler-slot-height:1.75rem]"
 		/>
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="group border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none hover:bg-emerald-200 data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
+				class="group border-s-2 border-emerald-600 bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-950 outline-none select-none hover:bg-emerald-200 data-disabled:border-neutral-400 data-disabled:bg-neutral-200 data-disabled:text-neutral-700 data-dragging:opacity-40 data-pressed:bg-emerald-200 data-editable:cursor-grab data-focus-visible:z-2 data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-invalid:border-red-600 data-invalid:bg-red-100 data-invalid:text-red-950 data-preview:z-2 data-preview:shadow-lg dark:bg-emerald-950 dark:text-emerald-100 dark:data-pressed:bg-emerald-900 dark:data-disabled:bg-neutral-800 dark:data-disabled:text-neutral-300 dark:data-invalid:bg-red-950 dark:data-invalid:text-red-100"
 			>
 				<div class="truncate font-medium">{item.event.title}</div>
 				<div class="truncate opacity-75">{item.timeText}</div>

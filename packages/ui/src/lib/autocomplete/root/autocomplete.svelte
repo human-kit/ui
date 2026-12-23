@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import {
 		setAutocompleteContext,
@@ -9,6 +10,7 @@
 	} from './context.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type AutocompleteProps = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -51,7 +53,7 @@
 		id: rootId,
 		disabled = false,
 		readonly = false,
-		inputValue = $bindable(),
+		inputValue: inputValueProp = $bindable(),
 		defaultInputValue = '',
 		filter = defaultAutocompleteFilter,
 		autoHighlight = true,
@@ -63,8 +65,16 @@
 		class: className = '',
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
-		element = $bindable()
+		element = $bindable(),
+		...rest
 	}: AutocompleteProps & { element?: HTMLElement } = $props();
+
+	const keptInputValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'inputValue',
+		() => inputValueProp,
+		(next) => (inputValueProp = next)
+	);
 
 	const generatedInstanceId = $props.id();
 	const instanceId = untrack(() => rootId) ?? generatedInstanceId;
@@ -76,12 +86,18 @@
 
 	// Query state (controlled when `inputValue` is provided, else uncontrolled).
 	let internalValue = $state(untrack(() => defaultInputValue));
-	const currentValue = $derived(inputValue ?? internalValue);
+	const initialValue = untrack(() => keptInputValue.value ?? defaultInputValue);
+	const currentValue = $derived(keptInputValue.value ?? internalValue);
 
 	function setInputValue(value: string) {
 		internalValue = value;
-		if (inputValue !== undefined) inputValue = value;
+		if (keptInputValue.value !== undefined) keptInputValue.value = value;
 		onInputChange?.(value);
+	}
+
+	function reset() {
+		if (currentValue !== initialValue) setInputValue(initialValue);
+		listboxCtxRef?.resetSelection();
 	}
 
 	let focusVisible = $state(false);
@@ -326,6 +342,7 @@
 
 <div
 	bind:this={rootElement}
+	use:onFormReset={reset}
 	role={ariaLabel || ariaLabelledby ? 'group' : undefined}
 	class={className}
 	data-disabled={disabled || undefined}

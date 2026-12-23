@@ -142,9 +142,9 @@ export type SchedulerClasses = {
 	allDayRow?: string;
 	/** One day of that row. */
 	allDayCell?: string;
-	/** The label of that row. */
+	/** The label of that row. It stays at the side, thus give it a background. */
 	allDayLabel?: string;
-	/** The column of the hours. It stays at the side. */
+	/** The column of the hours, and the corner above it. It stays at the side: give it a background. */
 	axis?: string;
 	/** The label of an hour. */
 	timeLabel?: string;
@@ -299,7 +299,14 @@ export type SchedulerEventProps = Omit<HTMLAttributes<HTMLDivElement>, 'children
 	class?: string;
 };
 
-export type SchedulerHeadingProps = Omit<HTMLAttributes<HTMLHeadingElement>, 'children'>;
+export type SchedulerHeadingProps = Omit<HTMLAttributes<HTMLHeadingElement>, 'children'> & {
+	/**
+	 * How to write the dates, for each view. Each value is the options of `Intl.DateTimeFormat`.
+	 * Give a short form to a heading that has little room, such as `{ month: 'short', day: 'numeric' }`.
+	 * A view with no value uses its own default.
+	 */
+	format?: Partial<Record<SchedulerView, Intl.DateTimeFormatOptions>>;
+};
 
 export type SchedulerTriggerProps = Omit<
 	HTMLButtonAttributes,

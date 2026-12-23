@@ -61,7 +61,7 @@
 		value,
 		disabled: disabledProp,
 		children,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: TabsTabProps = $props();
 
@@ -77,7 +77,10 @@
 			tabs.unregisterTab(registeredValue);
 			registeredValue = value;
 		}
-		tabs.registerTab(registeredValue, { isDisabled: Boolean(disabledProp), element });
+		tabs.registerTab(registeredValue, {
+			isDisabled: Boolean(disabledProp),
+			element: host.element as HTMLButtonElement | null
+		});
 	});
 
 	// The teardown of an effect that reads nothing runs when the part goes: `onDestroy`, without
@@ -104,7 +107,7 @@
 	// tab gets its activations prevented by `interaction`.
 	function handleEvent(event: Event) {
 		const button = event.currentTarget as HTMLButtonElement;
-		interaction.update(event, (view & DISABLED) !== 0, handleEvent);
+		interaction.update(event, (view & DISABLED) !== 0);
 		const allowed = !event.defaultPrevented;
 		switch (event.type) {
 			case 'click':

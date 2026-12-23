@@ -80,6 +80,26 @@ export const DATE_PICKER_CALENDAR = {
 	it: 'Calendario'
 } satisfies LocalizedTable;
 
+/** `datePicker.chooseDate` */
+export const DATE_PICKER_CHOOSE_DATE = {
+	en: 'Choose date',
+	es: 'Elegir fecha',
+	pt: 'Escolher data',
+	fr: 'Choisir une date',
+	de: 'Datum wählen',
+	it: 'Scegli la data'
+} satisfies LocalizedTable;
+
+/** `timePicker.chooseTime` */
+export const TIME_PICKER_CHOOSE_TIME = {
+	en: 'Choose time',
+	es: 'Elegir hora',
+	pt: 'Escolher hora',
+	fr: 'Choisir l’heure',
+	de: 'Uhrzeit wählen',
+	it: 'Scegli l’ora'
+} satisfies LocalizedTable;
+
 /** `tree.selectItem` */
 export const TREE_SELECT_ITEM = {
 	en: 'Select {label}',
@@ -278,6 +298,16 @@ export const CLOCK_WHEEL_PICKER = {
 	fr: 'sélecteur rotatif',
 	de: 'Rad-Auswahl',
 	it: 'selettore a rotella'
+} satisfies LocalizedTable;
+
+/** `clock.dayPeriod` */
+export const CLOCK_DAY_PERIOD = {
+	en: 'Day period',
+	es: 'Periodo del día',
+	pt: 'Período do dia',
+	fr: 'Période de la journée',
+	de: 'Tageshälfte',
+	it: 'Periodo del giorno'
 } satisfies LocalizedTable;
 
 /** `combobox.showOptions` */
@@ -898,6 +928,8 @@ const LOCALIZED_STRINGS = {
 	'slider.minimum': SLIDER_MINIMUM,
 	'slider.maximum': SLIDER_MAXIMUM,
 	'datePicker.calendar': DATE_PICKER_CALENDAR,
+	'datePicker.chooseDate': DATE_PICKER_CHOOSE_DATE,
+	'timePicker.chooseTime': TIME_PICKER_CHOOSE_TIME,
 	'tree.selectItem': TREE_SELECT_ITEM,
 	'table.selectAllRows': TABLE_SELECT_ALL_ROWS,
 	'table.selectRow': TABLE_SELECT_ROW,
@@ -918,6 +950,7 @@ const LOCALIZED_STRINGS = {
 	'numberField.valueLessOrEqual': NUMBER_FIELD_VALUE_LESS_OR_EQUAL,
 	'numberField.invalidValue': NUMBER_FIELD_INVALID_VALUE,
 	'clock.wheelPicker': CLOCK_WHEEL_PICKER,
+	'clock.dayPeriod': CLOCK_DAY_PERIOD,
 	'combobox.showOptions': COMBOBOX_SHOW_OPTIONS,
 	'combobox.hideOptions': COMBOBOX_HIDE_OPTIONS,
 	'combobox.noResults': COMBOBOX_NO_RESULTS,

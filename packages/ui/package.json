@@ -404,7 +404,7 @@
 		"prosemirror-view": "^1.44.4"
 	},
 	"peerDependencies": {
-		"svelte": "^5.0.0"
+		"svelte": "^5.31.0"
 	},
 	"devDependencies": {
 		"@floating-ui/dom": "^1.7.4",

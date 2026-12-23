@@ -568,6 +568,10 @@
 					"description": ""
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the row. Only with an `onAction`."
+				},
+				{
 					"name": "data-section-row",
 					"description": ""
 				}
@@ -665,6 +669,10 @@
 				{
 					"name": "data-datagrid-sort-trigger",
 					"description": "Identifies the sort trigger element."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				},
 				{
 					"name": "data-sort-direction",

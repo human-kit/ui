@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isRtl } from '../../internal/rtl.js';
 	import { parseColor, toCssColor } from '../root/color.js';
 	import { getColorPickerSwatchListContext, useColorPickerContext } from '../root/context.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
@@ -6,6 +7,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { followPress, pressable } from '../../primitives/press.js';
 	import type { ColorPickerSwatchProps } from '../types.js';
 
 	/**
@@ -19,7 +21,7 @@
 		color,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		style,
 		onclick,
@@ -75,12 +77,9 @@
 				list.select(color, event);
 				break;
 			case 'ArrowRight':
-				event.preventDefault();
-				list.moveFocus(index, 1);
-				break;
 			case 'ArrowLeft':
 				event.preventDefault();
-				list.moveFocus(index, -1);
+				list.moveFocus(index, (event.key === 'ArrowRight') === isRtl(swatchRef) ? -1 : 1);
 				break;
 			case 'ArrowDown':
 				event.preventDefault();
@@ -116,6 +115,11 @@
 		focusVisible = false;
 	}
 
+	// Outside a list the swatch only shows a color.
+	const press = (node: HTMLElement) => {
+		if (list) pressable(node, followPress);
+	};
+
 	const inlineStyle = $derived(
 		`--color-picker-swatch-color: ${cssColor};${style ? ` ${style}` : ''}`
 	);
@@ -127,6 +131,7 @@ decides. Outside a list it takes no tabindex at all. -->
 <div
 	{...restProps}
 	bind:this={swatchRef}
+	use:press
 	role={list ? 'option' : undefined}
 	tabindex={list ? tabIndex : undefined}
 	aria-selected={list ? selected : undefined}

@@ -165,6 +165,31 @@ describe('Tree.Root', () => {
 		expect(directions).not.toContain('out');
 	});
 
+	it('mirrors the arrow keys that expand and collapse, right to left', async () => {
+		const wrapper = document.body.appendChild(document.createElement('div'));
+		wrapper.dir = 'rtl';
+		try {
+			render(TreeTest, { target: wrapper, props: { defaultExpandedKeys: [] } });
+			const tree = wrapper.querySelector('[role="tree"]') as HTMLElement;
+			const focusedRow = () => tree.querySelector('[role="treeitem"][data-focused]')?.id;
+			tree.focus();
+			await expect.poll(focusedRow).toContain('documents');
+
+			await userEvent.keyboard('{ArrowRight}');
+			expect(tree.textContent).not.toContain('Reports');
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(() => tree.textContent).toContain('Reports');
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(focusedRow).toContain('reports');
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(focusedRow).toContain('documents');
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(() => tree.textContent).not.toContain('Reports');
+		} finally {
+			wrapper.remove();
+		}
+	});
+
 	it('expands and collapses branches with arrow keys', async () => {
 		const screen = render(TreeTest, { defaultExpandedKeys: [] });
 		const tree = screen.getByRole('tree');
