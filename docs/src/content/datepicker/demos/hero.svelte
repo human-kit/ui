@@ -32,7 +32,6 @@
 				</DatePicker.Trigger>
 			</div>
 			<DatePicker.Popover
-				placement="bottom"
 				class="mt-1 border border-neutral-200 bg-white shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 			>
 				<DatePicker.Calendar>
