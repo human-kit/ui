@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { submitImplicitly } from '../../primitives/implicit-submit.js';
 import {
 	Checkable,
 	CHECKABLE_PROPS,
@@ -106,6 +107,19 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 				});
 			}
 		});
+	}
+
+	// A native checkbox does not toggle on Enter: the key submits the form.
+	protected override get togglesOnEnter(): boolean {
+		return false;
+	}
+
+	// The submission is the default action of the key: it runs after the event went up the page,
+	// and only when nothing prevented it.
+	protected override submitForm(form: HTMLFormElement, key: KeyboardEvent): void {
+		setTimeout(() => {
+			if (!key.defaultPrevented) submitImplicitly(form);
+		}, 0);
 	}
 
 	protected get status(): number {
