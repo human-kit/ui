@@ -137,6 +137,31 @@ describe('Menubar.Trigger pointer', () => {
 		await expect.poll(openNames).toEqual(['View']);
 	});
 
+	it('keeps the menu of the keyboard when a trigger comes under a pointer at rest', async () => {
+		render(MenubarTest);
+		const target = trigger('Edit');
+		const { x, y } = target.getBoundingClientRect();
+		const send = (type: string, clientX: number) =>
+			target.dispatchEvent(
+				new PointerEvent(type, {
+					pointerType: 'mouse',
+					bubbles: type === 'pointermove',
+					clientX,
+					clientY: y + 5
+				})
+			);
+		send('pointermove', x + 5);
+		trigger('File').focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(openNames).toEqual(['File']);
+		// A panel that covered the trigger goes away: the browser sends this with the old position.
+		send('pointerenter', x + 5);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(openNames()).toEqual(['File']);
+		send('pointermove', x + 8);
+		await expect.poll(openNames).toEqual(['Edit']);
+	});
+
 	it('goes over a disabled menu', async () => {
 		render(MenubarTest, { editDisabled: true });
 		await userEvent.click(trigger('File'));

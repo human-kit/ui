@@ -1,9 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { ButtonRoot } from '../../button/index.js';
 	import { useMenuContext } from '../../menu/index.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import {
 		useMenubarContext,
@@ -45,6 +46,7 @@
 		onkeydown: onKeydownExternal,
 		onfocusin: onFocusInExternal,
 		onpointerenter: onPointerEnterExternal,
+		onpointerleave: onPointerLeaveExternal,
 		...restProps
 	}: MenubarTriggerProps = $props();
 
@@ -76,6 +78,15 @@
 		() => bar.register(entry),
 		() => item.value
 	);
+
+	// Once a menu is open, a pointer that goes over a different name opens that menu.
+	function switchOnHover(event: PointerEvent) {
+		if (event.pointerType !== 'touch' && bar.value !== null && !item.disabled) {
+			bar.switchTo(entry, 'hover', null, event);
+		}
+	}
+
+	onDestroy(() => leaveHoverRow(entry));
 
 	// `untrack` keeps the trigger of the menu out of the dependencies: the cleanup writes it.
 	$effect(() => {
@@ -115,11 +126,14 @@
 		onFocusInExternal?.(event);
 	}}
 	onpointerenter={(event) => {
-		// Once a menu is open, a pointer that goes over a different name opens that menu.
-		if (event.pointerType !== 'touch' && bar.value !== null && !item.disabled) {
-			bar.switchTo(entry, 'hover', null, event);
-		}
+		// A panel that covered this trigger can go away under a pointer at rest: that is no hover.
+		const row = { key: entry, start: switchOnHover, stop: () => {} };
+		if (enterHoverRow(event, row)) switchOnHover(event);
 		onPointerEnterExternal?.(event);
+	}}
+	onpointerleave={(event) => {
+		leaveHoverRow(entry);
+		onPointerLeaveExternal?.(event);
 	}}
 	{children}
 />

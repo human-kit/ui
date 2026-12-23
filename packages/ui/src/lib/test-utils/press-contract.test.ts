@@ -16,6 +16,7 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'drawer',
 		'popover',
 		'menu',
+		'menubar',
 		'tooltip',
 		'collapsible',
 		'accordion',

@@ -112,5 +112,5 @@
 		</Menubar.Menu>
 	</Menubar.Root>
 
-	<p class="mt-0 text-sm text-neutral-500 dark:text-neutral-400">Last action: {lastAction}</p>
+	<p class="text-sm text-neutral-500 dark:text-neutral-400">Last action: {lastAction}</p>
 </div>

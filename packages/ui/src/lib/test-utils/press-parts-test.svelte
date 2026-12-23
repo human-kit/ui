@@ -14,6 +14,7 @@
 		Dropzone,
 		ListBox,
 		Menu,
+		Menubar,
 		NumberField,
 		Popover,
 		RadioGroup,
@@ -60,6 +61,11 @@
 			><Popover.Trigger data-testid="popover">Open popover</Popover.Trigger></Popover.Root
 		>
 		<Menu.Root><Menu.Trigger data-testid="menu">Open menu</Menu.Trigger></Menu.Root>
+		<Menubar.Root aria-label="Editor">
+			<Menubar.Menu value="file">
+				<Menubar.Trigger data-testid="menubar">Open file menu</Menubar.Trigger>
+			</Menubar.Menu>
+		</Menubar.Root>
 		<Tooltip.Root><Tooltip.Trigger data-testid="tooltip">Hint text</Tooltip.Trigger></Tooltip.Root>
 		<Collapsible.Root>
 			<Collapsible.Trigger data-testid="collapsible">Show details</Collapsible.Trigger>

@@ -183,6 +183,10 @@
 					"description": "Identifies a trigger of the bar."
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				},
+				{
 					"name": "data-state",
 					"description": "\"open\" while the menu of the trigger is open, and \"closed\" if not."
 				},
@@ -262,8 +266,28 @@
 			],
 			"dataAttributes": [
 				{
+					"name": "data-entering",
+					"description": "Present while the enter animation operates."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the exit animation operates."
+				},
+				{
+					"name": "data-menu-content",
+					"description": "Identifies the menu panel element."
+				},
+				{
 					"name": "data-menubar-content",
 					"description": "Identifies the panel of a menu of the bar."
+				},
+				{
+					"name": "data-placement",
+					"description": "The resolved side of the trigger the panel is on (\"top\" | \"right\" | \"bottom\" | \"left\")."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the menu is open, \"closed\" during exit."
 				},
 				{
 					"name": "data-switching",
@@ -919,6 +943,10 @@
 				{
 					"name": "data-navigation-item",
 					"description": "Marks the element as a keyboard-navigable item of the parent menu."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				},
 				{
 					"name": "data-submenu-trigger",
