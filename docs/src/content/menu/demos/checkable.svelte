@@ -11,10 +11,12 @@
 	const contentClass =
 		'min-w-48 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900';
 	const itemClass =
-		'flex cursor-default items-center gap-2 py-1.5 pr-2 pl-1 text-sm text-neutral-700 outline-none ' +
-		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-900 ' +
-		'data-highlighted:text-white dark:text-neutral-200 dark:data-highlighted:bg-white ' +
-		'dark:data-highlighted:text-neutral-900';
+		'flex cursor-default items-center gap-2 py-1.5 pr-2 pl-1 text-sm text-neutral-900 outline-none ' +
+		'pointer-coarse:py-2.5 ' +
+		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
+		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
+		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
+		'forced-colors:data-highlighted:text-[HighlightText]';
 	// The indicator is in the DOM only while the item is checked: the slot keeps the width.
 	const slotClass = 'inline-flex size-4 shrink-0 items-center justify-center';
 	const labelClass = 'px-2 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400';

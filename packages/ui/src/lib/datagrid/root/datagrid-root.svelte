@@ -200,8 +200,10 @@
 	// An inline `touch-action: none` inside a scroller makes Chrome rebuild the compositing layers
 	// of the page on every scroll frame, even with a mouse; a rule in a media query does not, and
 	// a consumer can still override it.
+	// The same rule gives the grip 24 px of width, the least for a finger: 0.75rem is a target
+	// for a mouse. It beats the inline width of the grip, which the tests and the server markup read.
 	const RESIZER_TOUCH_RULE =
-		'@media (any-pointer:coarse){[data-datagrid-column-resizer]{touch-action:none}}';
+		'@media (any-pointer:coarse){[data-datagrid-column-resizer]{touch-action:none;width:1.5rem!important}}';
 	// An id of the page, the same on the server and on hydration, so each table's rules stay its own.
 	const instanceId = $props.id();
 	ctx.setInstanceId(instanceId);

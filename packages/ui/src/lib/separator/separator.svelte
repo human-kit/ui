@@ -85,7 +85,7 @@
 		onValueChange,
 		disabled = false,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onkeydown: onKeyDownExternal,
 		onpointerdown: onPointerDownExternal,
@@ -218,6 +218,9 @@
 		};
 		const handleUp = (upEvent: PointerEvent) => {
 			if (upEvent.pointerId !== pointerId) return;
+			// A cancel, as when the browser takes the touch, aborts the drag: the line goes back
+			// to where it was at the press.
+			if (upEvent.type === 'pointercancel') setValue(startValue);
 			dragging = false;
 			if (node.hasPointerCapture(pointerId)) node.releasePointerCapture(pointerId);
 			window.removeEventListener('pointermove', handleMove);

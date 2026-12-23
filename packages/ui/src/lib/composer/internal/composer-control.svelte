@@ -3,6 +3,7 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { getComposerToolbarContext } from '../toolbar/context.svelte.js';
 
 	type Props = Omit<HTMLButtonAttributes, 'type' | 'class' | 'children'> & {
@@ -22,7 +23,7 @@
 		enabled,
 		onPress,
 		class: className,
-		element = $bindable(null),
+		element = $bindable(),
 		children,
 		onclick,
 		onmousedown,
@@ -47,6 +48,7 @@
 <button
 	{...rest}
 	bind:this={element}
+	use:pressable={followPress}
 	type="button"
 	class={className}
 	tabindex={toolbar ? (toolbar.tabStop === id ? 0 : -1) : undefined}

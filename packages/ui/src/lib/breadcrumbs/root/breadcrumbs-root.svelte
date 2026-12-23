@@ -24,7 +24,7 @@
 		maxItems,
 		expanded = $bindable(false),
 		onExpandedChange,
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: BreadcrumbsRootProps = $props();
 

@@ -19,7 +19,7 @@
 		controlledOpen = false,
 		onOpenChange,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningSourcesProps = $props();
 

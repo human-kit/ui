@@ -60,7 +60,8 @@ On a telephone, a popover can become a sheet at the bottom of the screen. Put `P
 - Put `Popover.Content` in `Popover.Root`. As an alternative, use it alone with `open`, `triggerRef`, and `onOpenChange`.
 - Set `nonModal`, `shouldCloseOnInteractOutside`, and `shouldCloseOnBlur` for the interaction model that you want.
 - The `onOpenChange(open, details)` function reports the cause of the change in `details.reason`. Call `details.cancel()` to stop the change.
-- Write the styles of the enter motion and the exit motion with the `data-state`, `data-entering`, and `data-exiting` attributes. During an exit animation, the panel stays in the DOM until the CSS transition or the CSS animation is complete.
+- An inline `style` adds to the styles of the panel. It can set the size and the `z-index`, but not the position. The available space limits its `max-width` and `max-height`, and replaces a keyword such as `max-content`.
+- Write the enter motion and the exit motion with `data-starting-style` and `data-ending-style`. The panel stays in the DOM until the exit motion ends. See [Motion](/docs/motion).
 
 ## Accessibility
 
@@ -69,6 +70,7 @@ On a telephone, a popover can become a sheet at the bottom of the screen. Put `P
 - The `Escape` key closes the popover and moves the focus back to the trigger. An interaction outside the popover also closes it, but not with `shouldCloseOnInteractOutside={false}`.
 - In the modal mode, a press outside the popover closes it and does nothing more. The press does not activate the element under it, for example a button or a link.
 - In the non-modal mode, the user can operate the page. The popover closes when the focus goes out of the trigger and the panel. A press outside closes the popover, and it also activates the element under it.
+- In the non-modal mode, the popover also closes when the page or an element outside the popover scrolls (`details.reason` is `"scroll"`). To keep it open, call `details.cancel()` when the reason is `"scroll"`. With `shouldCloseOnInteractOutside={false}`, the popover does not close on a scroll, but it also does not close on a press outside.
 
 ## API reference
 

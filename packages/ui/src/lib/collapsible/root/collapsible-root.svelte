@@ -27,7 +27,7 @@
 		children,
 		// `class` is not taken out: it reaches the element with the other props (see `syncRest`),
 		// which keeps the class handling of Svelte out of the bundle.
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: CollapsibleRootProps = $props();

@@ -74,9 +74,10 @@ It renders a span, and it registers its id with the group as `aria-labelledby`.
   `aria-labelledby` that the caller gives stands, thus an element of your own wins.
 - `RadioGroup.Label` renders a span, and not a `<label>`: a `<label>` names one control, thus it
   cannot name a set.
-- The id reaches the group through the context. The server cannot do that: the group tag is
-  already written when the label registers. Thus `aria-labelledby` appears at hydration. Give
-  `aria-label` as well when the name must be there on the first paint.
+- The id reaches the group through the context. The server writes the group tag before the label
+  registers. Thus it writes the id that the first label takes: the id of the group, and `-label`.
+  A label with an `id` of its own gives the name at hydration. Give `aria-labelledby` on the root
+  when that name must be there on the first paint.
 - The group holds **one** tab stop, on the checked radio, and on the first enabled radio while
   nothing is checked. Thus Tab enters the group where the user left it, and Tab leaves the group
   rather than walking through it.
