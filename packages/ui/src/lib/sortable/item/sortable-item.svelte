@@ -19,6 +19,7 @@
 	} from '../root/context.js';
 	import type { SortableItemProps, SortableItemRenderState } from '../types.js';
 	import SortableItemEnd from './sortable-item-end.svelte';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	/**
 	 * Sortable.Item — one item of a list.
@@ -198,6 +199,7 @@
 	// `focusin` and `focusout` are delegated: no listener per item. An `onfocus` or `onblur`
 	// of the consumer goes to the element with the other props.
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		if (!isOwnEvent(event) || !node) return;
 		const target = node;
 		trackInteractionModality(event, target);
@@ -210,6 +212,7 @@
 	}
 
 	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		if (!isOwnEvent(event)) return;
 		stopFocusVisible?.();
 		stopFocusVisible = null;

@@ -6,6 +6,7 @@
 	import { NumberField } from '../numberfield/index.js';
 	import { PinInput } from '../pin-input/index.js';
 	import { RadioGroup } from '../radio-group/index.js';
+	import { Rating } from '../rating/index.js';
 	import { Select } from '../select/index.js';
 	import { Switch } from '../switch/index.js';
 
@@ -15,6 +16,8 @@
 		| 'checkbox-group'
 		| 'switch'
 		| 'radio'
+		| 'rating'
+		| 'half-rating'
 		| 'pin-input'
 		| 'combobox'
 		| 'autocomplete'
@@ -67,6 +70,17 @@
 				<RadioGroup.Item value="a" aria-label="A" class="box" />
 				<RadioGroup.Item value="b" aria-label="B" class="box" />
 			</RadioGroup.Root>
+		{:else if kind === 'rating' || kind === 'half-rating'}
+			<Rating.Root
+				required
+				name="field"
+				count={2}
+				precision={kind === 'rating' ? 1 : 0.5}
+				aria-label="Field"
+			>
+				<Rating.Item class="box" />
+				<Rating.Item class="box" />
+			</Rating.Root>
 		{:else if kind === 'pin-input'}
 			<PinInput.Root required name="field" length={2} aria-label="Field">
 				<PinInput.Cell />

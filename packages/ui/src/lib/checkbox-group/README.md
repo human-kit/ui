@@ -34,7 +34,8 @@ required state, and it reports the counts a parent "select all" checkbox needs.
   truth either way, and `onChange` always reports.
 - A parent that holds `value` and refuses a change — it sends no new value down — still sees the
   group move. The group then goes back to the value of the parent at the next render. Refuse a
-  change with a render, and not with silence.
+  change with a render, and not with silence. An array made new at each change, such as
+  `value={['one']}` in a spread, is a new value here. Thus keep the array in a variable.
 - Give the group a `name` to submit the checked values as one field. Each `Checkbox.Root` puts its
   own `value` on a hidden input under that name, which is what a native checkbox group does.
 - `CheckboxGroup.Item` is `Checkbox.Root` under the namespace of the group, and the two names
@@ -64,10 +65,12 @@ required state, and it reports the counts a parent "select all" checkbox needs.
 ## Accessibility
 
 - `CheckboxGroup.Root` renders `role="group"`.
-- `required` gives `data-required` only. It marks no element with `aria-required`, because
-  `role="group"` does not support that property. It also never goes down to the boxes. Native
-  `required` on a checkbox demands that one box. It would thus turn "at least one" into
-  "every one". Put the word in the group label, and give the reason with `aria-describedby`.
+- With `required`, a form refuses a submit until at least one box is checked. The browser shows its
+  message, and the focus goes to the first box that is not disabled. A disabled or read-only group
+  does not refuse it.
+- `required` marks no element with `aria-required`, because `role="group"` does not support that
+  property. It also never goes down to the boxes. Native `required` on a checkbox demands that one
+  box. It would thus turn "at least one" into "every one". Put the word in the group label.
 - Provide an accessible group name with `CheckboxGroup.Label`, or with `aria-label` on the root for
   a name the user does not see. Two labels read as one name, in the order they appear. An
   `aria-labelledby` that the caller gives stands, thus an element of your own wins.

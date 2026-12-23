@@ -16,6 +16,7 @@
 		type CalendarMonthHeadingStyle
 	} from './date-utils.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	function isRangeValue(
 		valueToCheck: CalendarValue | undefined
@@ -106,7 +107,8 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
@@ -159,15 +161,19 @@
 					(onChange as ((value: CalendarDateValue) => void) | undefined)?.(nextValue);
 				}
 				keptValue.value = nextValue;
+				reports++;
 			}
 		};
 	}
 
+	let reports = $state(0);
 	const context = createCalendarContext(getSyncOptions());
 
 	setCalendarContext(context);
 
 	$effect(() => {
+		// Also when the parent keeps its value: the calendar then goes back to it.
+		void reports;
 		context.sync(getSyncOptions());
 	});
 </script>
