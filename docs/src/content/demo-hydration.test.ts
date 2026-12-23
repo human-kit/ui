@@ -63,6 +63,19 @@ const frames = async (count: number) => {
 	while (count-- > 0) await new Promise((resolve) => requestAnimationFrame(resolve));
 };
 
+/** Waits for the transitions and the animations that end, for one second at most. */
+async function settle() {
+	await frames(6);
+	const ends = document
+		.getAnimations()
+		.filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+		.map((animation) => animation.finished);
+	await Promise.race([
+		Promise.allSettled(ends),
+		new Promise((resolve) => setTimeout(resolve, 1000))
+	]);
+}
+
 let target: HTMLElement | null = null;
 let head: HTMLElement | null = null;
 let app: ReturnType<typeof hydrate> | null = null;
@@ -93,7 +106,7 @@ async function serverDemo(path: string, width: number) {
 		script.replaceWith(copy);
 	}
 	await document.fonts.ready;
-	await frames(3);
+	await settle();
 	return target;
 }
 
@@ -163,7 +176,7 @@ async function hydratesInPlace(path: string, width: (typeof WIDTHS)[number]) {
 	const root = await serverDemo(path, width.content);
 	const before = paintedBoxes(root, accepted.join());
 	app = hydrate(Page, { target: root, props: { Demo } });
-	await frames(6);
+	await settle();
 	expect(paintedBoxes(root, accepted.join())).toEqual(before);
 }
 
