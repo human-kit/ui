@@ -221,6 +221,21 @@
 	// thumb at its edge as often as at its center. Without this the thumb jumps to center itself
 	// under the finger at the first move.
 	let dragOffset = 0;
+	// The values before the press. A touch that the browser takes for a scroll ends in
+	// `pointercancel`, and the slider goes back to them.
+	let dragSnapshot: number[] | null = null;
+	// A finger that presses the track does not say yet if it wants the slider or the page. The
+	// track waits for the first move: along the slider it is a drag, across the slider it is a
+	// scroll and nothing changes, and a release without a move is a tap.
+	let dragPending: {
+		x: number;
+		y: number;
+		rawValue: number;
+		event: PointerEvent;
+		/** A press on a thumb: it waits too, but it has no value of its own to set at the tap. */
+		thumb: boolean;
+	} | null = null;
+	const INTENT_PX = 4;
 
 	function valueFromPointer(event: PointerEvent): number | null {
 		if (!trackRef) return null;
@@ -255,24 +270,40 @@
 		let targetIndex = index;
 		let changed = false;
 		dragOffset = 0;
+		dragSnapshot = currentValues.slice();
+		dragPending = null;
 		if (targetIndex === undefined) {
 			const rawValue = valueFromPointer(event);
 			if (rawValue === null) return;
-			targetIndex = getNearestThumbIndex(currentValues, rawValue);
-			changed = setValueAt(targetIndex, rawValue, { reason: 'pointer', index: targetIndex, event });
+			if (event.pointerType === 'touch') {
+				dragPending = { x: event.clientX, y: event.clientY, rawValue, event, thumb: false };
+			} else {
+				targetIndex = getNearestThumbIndex(currentValues, rawValue);
+				changed = setValueAt(targetIndex, rawValue, {
+					reason: 'pointer',
+					index: targetIndex,
+					event
+				});
+			}
 		} else {
 			const stack = getStackAt(targetIndex);
 			dragStack = stack.length > 1 ? stack : null;
 			const pressed = valueFromPointer(event);
 			if (pressed !== null) dragOffset = (currentValues[targetIndex] ?? pressed) - pressed;
+			// A finger on a thumb waits for its intent too: a pan across the slider scrolls the
+			// page, and the first pixels of it must not move the value before the browser takes
+			// the touch.
+			if (event.pointerType === 'touch') {
+				dragPending = { x: event.clientX, y: event.clientY, rawValue: 0, event, thumb: true };
+			}
 		}
 
 		const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : trackRef;
 		dragPointerId = event.pointerId;
 		dragTarget = target;
 		dragChanged = changed;
-		draggingIndex = targetIndex;
-		activeIndex = targetIndex;
+		draggingIndex = targetIndex ?? null;
+		activeIndex = targetIndex ?? null;
 
 		try {
 			target.setPointerCapture(event.pointerId);
@@ -281,11 +312,23 @@
 		}
 		target.addEventListener('pointermove', handleDragMove);
 		target.addEventListener('pointerup', handleDragEnd);
-		target.addEventListener('pointercancel', handleDragEnd);
+		target.addEventListener('pointercancel', handleDragCancel);
 		target.addEventListener('lostpointercapture', handleDragEnd);
 		window.addEventListener('scroll', handleDragScroll, true);
 
-		focusThumb(targetIndex, 'pointer');
+		if (targetIndex !== undefined) focusThumb(targetIndex, 'pointer');
+	}
+
+	/** Takes the thumb for a press on the track that waited for the intent of the finger. */
+	function beginPending(event: PointerEvent) {
+		const pending = dragPending;
+		if (!pending) return;
+		dragPending = null;
+		const index = getNearestThumbIndex(currentValues, pending.rawValue);
+		dragChanged = setValueAt(index, pending.rawValue, { reason: 'pointer', index, event });
+		draggingIndex = index;
+		activeIndex = index;
+		focusThumb(index, 'pointer');
 	}
 
 	function handleDragScroll() {
@@ -293,7 +336,23 @@
 	}
 
 	function handleDragMove(event: PointerEvent) {
-		if (event.pointerId !== dragPointerId || draggingIndex === null) return;
+		if (event.pointerId !== dragPointerId) return;
+		if (dragPending) {
+			const along = getOrientation() === 'vertical' ? 'y' : 'x';
+			const dx = event.clientX - dragPending.x;
+			const dy = event.clientY - dragPending.y;
+			const main = Math.abs(along === 'x' ? dx : dy);
+			const cross = Math.abs(along === 'x' ? dy : dx);
+			if (main < INTENT_PX && cross < INTENT_PX) return;
+			// Across the slider: the page scrolls, and the slider keeps its value.
+			if (cross > main) {
+				stopDrag();
+				return;
+			}
+			if (dragPending.thumb) dragPending = null;
+			else beginPending(event);
+		}
+		if (draggingIndex === null) return;
 		const pointerValue = valueFromPointer(event);
 		if (pointerValue === null) return;
 		const rawValue = pointerValue + dragOffset;
@@ -317,6 +376,8 @@
 
 	function handleDragEnd(event: PointerEvent) {
 		if (event.pointerId !== dragPointerId) return;
+		// A tap: the finger lifted without a move.
+		if (dragPending && event.type === 'pointerup' && !dragPending.thumb) beginPending(event);
 		const index = draggingIndex;
 		const changed = dragChanged;
 		stopDrag();
@@ -325,12 +386,24 @@
 		}
 	}
 
+	/** The touch was taken from the slider, for a scroll: the value goes back to the press. */
+	function handleDragCancel(event: PointerEvent) {
+		if (event.pointerId !== dragPointerId) return;
+		const snapshot = dragSnapshot;
+		const index = draggingIndex;
+		const changed = dragChanged;
+		stopDrag();
+		if (changed && snapshot) {
+			publish(snapshot, { reason: 'pointer', index: index ?? 0, event });
+		}
+	}
+
 	function stopDrag() {
 		const target = dragTarget;
 		if (target) {
 			target.removeEventListener('pointermove', handleDragMove);
 			target.removeEventListener('pointerup', handleDragEnd);
-			target.removeEventListener('pointercancel', handleDragEnd);
+			target.removeEventListener('pointercancel', handleDragCancel);
 			target.removeEventListener('lostpointercapture', handleDragEnd);
 			window.removeEventListener('scroll', handleDragScroll, true);
 			if (dragPointerId !== null && target.hasPointerCapture?.(dragPointerId)) {
@@ -347,6 +420,8 @@
 		dragRect = null;
 		dragStack = null;
 		dragOffset = 0;
+		dragSnapshot = null;
+		dragPending = null;
 		draggingIndex = null;
 	}
 

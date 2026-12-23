@@ -189,9 +189,12 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 				clearOwnedPointerPress();
 			}
 		},
-		handlePointerLeave() {
+		handlePointerLeave(event: PointerEvent) {
 			leaveHoverRow(pointerPressOwnerKey);
 			isPressed = false;
+			// A mouse keeps the highlight where it rested, as a menu does. A finger has no hover,
+			// and its press gave the highlight: when the finger leaves, the item is not the target.
+			if (event.pointerType === 'touch') ctx.clearHighlightFromPointer(itemId);
 		}
 	};
 }
