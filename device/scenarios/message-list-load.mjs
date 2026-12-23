@@ -109,17 +109,30 @@ const climbing = (kind) => ({ name: `loads: ${kind}`, fresh: true, only: kind ==
 	await step(snap, 'up again at the true start: the page scrolls', async () => { for (let i = 0; i < 12 && ((await d.eval('$state()')).set < 300 || (await d.eval('$state()')).toStart > 1); i++) { await near(d, 0); await d.wait(900); } await d.rect('feed', { scroll: true }); await d.wait(1200); const before = await d.eval('$state()'); await GESTURES[kind](d, true); await d.wait(1500); return { before, after: await d.eval('$state()') }; });
 	await step(snap, 'down at the end: the page scrolls', async () => { await d.rect('feed', { scroll: true }); await d.eval('$feed.scrollTop = 0'); await d.wait(1200); const before = await d.eval('$state()'); await GESTURES[kind](d, false); await d.wait(1500); return { before, after: await d.eval('$state()') }; });
 } });
+/** Gestures at the start while a load runs. `valid` tells that the load did not end before the last one. */
+const during = async (d, kind) => {
+	await near(d, 200);
+	await d.eval('$rec()');
+	const from = await d.eval('$state()');
+	const places = [];
+	for (let i = 0; i < 4; i++) { await GESTURES[kind](d, true); await d.wait(900); const s = await d.eval('$state()'); places.push([s.top, s.pageY, s.set]); }
+	const state = await d.eval('$state()');
+	return { valid: state.set === from.set, places, ...(await d.eval('$end()')), state };
+};
 const control = (kind) => ({ name: `control, no containment: ${kind}`, fresh: true, only: kind === 'finger' ? ['ios', 'android'] : ['macos'], async run(d, snap) {
-	await ready(d, 5000);
+	await ready(d, 60000);
 	await d.eval('$free(true)');
-	await step(snap, 'near the start', () => near(d, 200));
-	await step(snap, 'up 3 times while a load runs', async () => { await d.eval('$rec()'); for (let i = 0; i < 3; i++) { await GESTURES[kind](d, true); await d.wait(500); } const r = await d.eval('$end()'); return { ...r, state: await d.eval('$state()') }; });
+	await step(snap, 'up 4 times while a load runs', () => during(d, kind));
 } });
 const contained = (kind) => ({ name: `the same, with the fix: ${kind}`, fresh: true, only: kind === 'finger' ? ['ios', 'android'] : ['macos'], async run(d, snap) {
-	await ready(d, 5000);
-	await step(snap, 'near the start', () => near(d, 200));
-	await step(snap, 'up 3 times while a load runs', async () => { await d.eval('$rec()'); for (let i = 0; i < 3; i++) { await GESTURES[kind](d, true); await d.wait(500); } const r = await d.eval('$end()'); return { ...r, state: await d.eval('$state()') }; });
-	await step(snap, 'up after the load', async () => { await d.wait(5000); const before = await d.eval('$state()'); await GESTURES[kind](d, true); await d.wait(900); return { before, after: await d.eval('$state()') }; });
+	await ready(d, 60000);
+	await step(snap, 'up 4 times while a load runs', () => during(d, kind));
+	await step(snap, 'up after the load', async () => {
+		const set = (await d.eval('$state()')).set;
+		for (let i = 0; i < 90 && (await d.eval('$state()')).set === set; i++) await d.wait(1000);
+		await d.eval('window.__loadMs = 600');
+		const before = await d.eval('$state()'); await GESTURES[kind](d, true); await d.wait(900); return { before, after: await d.eval('$state()') };
+	});
 } });
 /** A load that ends while the fling still moves. */
 const flings = (kind) => ({ name: `fling over a load: ${kind}`, fresh: true, only: kind === 'finger' ? ['ios', 'android'] : ['macos'], async run(d, snap) {
@@ -140,13 +153,14 @@ export default {
 	},
 	brief: (s) => j(s.extra ?? null),
 	scenarios: [
+		// The first minute of a simulator is slow.
+		{ name: 'warm up', fresh: true, async run(d, snap) { await d.wait(15000); await step(snap, 'start', () => d.eval('$state()')); } },
 		...['wheel', 'trackpad', 'finger'].flatMap((kind) => [climbing(kind), contained(kind), control(kind)]),
 		flings('trackpad'), flings('finger'),
 		{ name: 'slow finger at the start while a load ends', fresh: true, only: ['ios', 'android'], async run(d, snap) {
-			await ready(d, 900);
-			await near(d, 350);
-			await step(snap, 'one slow drag', async () => { await d.eval('$rec()'); await GESTURES.slowFinger(d, true); await d.wait(1500); return { ...(await d.eval('$end()')), state: await d.eval('$state()') }; });
-			await step(snap, 'again', async () => { await near(d, 350); await d.eval('$rec()'); await GESTURES.slowFinger(d, true); await d.wait(1500); return { ...(await d.eval('$end()')), state: await d.eval('$state()') }; });
+			for (const ms of [2200, 3000, 3800]) {
+				await step(snap, `load of ${ms} ms`, async () => { await ready(d, ms); await near(d, 350); await d.eval('$rec()'); await GESTURES.slowFinger(d, true); await d.wait(2500); return { ...(await d.eval('$end()')), state: await d.eval('$state()') }; });
+			}
 		} }
 	]
 };
