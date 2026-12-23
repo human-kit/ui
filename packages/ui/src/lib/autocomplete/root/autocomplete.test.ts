@@ -136,6 +136,37 @@ describe('Autocomplete', () => {
 		});
 	});
 
+	describe.each([true, false])(
+		'Auto-highlight with a disabled match (item prop %s)',
+		(markDisabledItems) => {
+			it('highlights the first enabled match, and Enter selects it', async () => {
+				const onValueChange = vi.fn();
+				const screen = render(AutocompleteTest, {
+					disabledKeys: ['cherry'],
+					markDisabledItems,
+					onValueChange
+				});
+				const input = screen.getByRole('searchbox');
+
+				// "Cherry" and "Peach" match "ch", and Cherry is disabled.
+				await input.fill('ch');
+				await expect
+					.poll(() => getActiveDescendantText(input.element() as HTMLElement))
+					.toBe('Peach');
+				await userEvent.keyboard('{Enter}');
+				expect(onValueChange).toHaveBeenCalledWith(['peach']);
+			});
+
+			it('highlights nothing when every match is disabled', async () => {
+				const screen = render(AutocompleteTest, { disabledKeys: ['cherry'], markDisabledItems });
+				const input = screen.getByRole('searchbox');
+				await input.fill('cher');
+				await expect.poll(() => document.querySelectorAll('[role="option"]').length).toBe(1);
+				expect(getActiveDescendantText(input.element() as HTMLElement)).toBeFalsy();
+			});
+		}
+	);
+
 	describe('Selection', () => {
 		it('selects the highlighted item on Enter', async () => {
 			const onValueChange = vi.fn();

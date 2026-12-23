@@ -68,7 +68,7 @@ The grid keeps the cost of each cell low, because a large grid has thousands of 
 
 The `keyboardNavigation` prop sets how far the roving tab stop goes into the body.
 
-- `"grid"` — the arrow keys move from cell to cell. This is the default.
+- `"grid"` — the arrow keys move from cell to cell. This is the default. The row is also a stop at the edge of its cells. `ArrowLeft` on the first cell and `ArrowRight` on the last cell move the focus to the row. `ArrowRight` on the row moves it back to the first cell.
 - `"row"` — the arrow keys move from row to row. There is one focus target for each row, which is cheaper for a large grid.
 - `"none"` — the keyboard does not go into the body. Use this mode only when nothing in the body does an action.
 

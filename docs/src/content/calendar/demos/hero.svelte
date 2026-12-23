@@ -16,13 +16,13 @@
 	>
 		<div class="flex items-center justify-between gap-2 p-2 [&_h2]:m-0">
 			<Calendar.TriggerPrevious
-				class="inline-flex size-8 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+				class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 			>
 				<ChevronLeft class="size-4" />
 			</Calendar.TriggerPrevious>
 			<Calendar.Heading class="text-sm font-medium text-neutral-900 dark:text-white" />
 			<Calendar.TriggerNext
-				class="inline-flex size-8 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+				class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center text-neutral-600 outline-none transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
 			>
 				<ChevronRight class="size-4" />
 			</Calendar.TriggerNext>
@@ -38,7 +38,7 @@
 			<Calendar.GridHeader>
 				{#snippet children(day)}
 					<Calendar.HeaderCell
-						class="size-8 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400"
+						class="size-8 pointer-coarse:size-10 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400"
 					>
 						{day}
 					</Calendar.HeaderCell>
@@ -48,7 +48,7 @@
 				{#snippet children(date)}
 					<Calendar.BodyCell
 						{date}
-						class="inline-flex size-8 items-center justify-center align-middle text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-outside-month:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:text-neutral-100 dark:hover:bg-neutral-800 dark:data-selected:bg-white dark:data-selected:text-neutral-900"
+						class="inline-flex size-8 pointer-coarse:size-10 items-center justify-center align-middle text-sm data-today:font-semibold data-today:underline data-today:underline-offset-4 text-neutral-900 outline-none transition-colors hover:bg-neutral-100 data-outside-month:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:text-neutral-100 dark:hover:bg-neutral-800 dark:data-selected:bg-white dark:data-selected:text-neutral-900"
 					/>
 				{/snippet}
 			</Calendar.GridBody>

@@ -297,6 +297,18 @@ export abstract class Checkable implements ContentHost, RestOwner {
 	/** The state that the form reset restores. */
 	protected abstract reset(): void;
 
+	/**
+	 * Whether the Enter key presses the control, as the Space key does. A native checkbox does not
+	 * toggle on Enter: the key submits its form. A native switch has no rule for it, and the
+	 * library switch keeps the Enter key as a press.
+	 */
+	protected get togglesOnEnter(): boolean {
+		return true;
+	}
+
+	/** The default action of an Enter key that does not press: the submission of the form. */
+	protected submitForm(_form: HTMLFormElement, _key: KeyboardEvent): void {}
+
 	/** The next state of a press. */
 	protected next(): boolean {
 		return (untrack(() => this.view) & CHECKED) === 0;
@@ -487,7 +499,11 @@ export abstract class Checkable implements ContentHost, RestOwner {
 			case 'keydown':
 			case 'keyup': {
 				const key = event as KeyboardEvent;
-				const pressKey = event.defaultPrevented ? null : pressKeyOf(key);
+				let pressKey = event.defaultPrevented ? null : pressKeyOf(key);
+				// An Enter key that does not press is the key of the form: it is left alone, with no
+				// `preventDefault`, and it submits the form after the handler of the consumer.
+				const submits = pressKey === 'Enter' && !this.togglesOnEnter;
+				if (submits) pressKey = null;
 				if (pressKey) {
 					trackInteractionModality(event, root);
 					this.#setFlag(FOCUS_VISIBLE, this.#flags & FOCUSED ? true : shouldShowFocusVisible(root));
@@ -504,6 +520,10 @@ export abstract class Checkable implements ContentHost, RestOwner {
 					}
 				}
 				(type === 'keydown' ? props.onkeydown : props.onkeyup)?.(key);
+				if (submits && type === 'keydown' && !key.repeat) {
+					const form = hiddenInputOf(this.element)?.form;
+					if (form) this.submitForm(form, key);
+				}
 				return;
 			}
 			case 'pointerdown': {

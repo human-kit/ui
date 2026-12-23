@@ -20,6 +20,7 @@
 
 	const itemClass =
 		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-700 outline-none ' +
+		'pointer-coarse:py-2.5 ' +
 		'data-highlighted:bg-neutral-900 data-highlighted:text-white dark:text-neutral-200 ' +
 		'dark:data-highlighted:bg-white dark:data-highlighted:text-neutral-900';
 	const contentClass =
@@ -64,7 +65,7 @@
 								<Autocomplete.Item
 									id={item.id}
 									textValue={item.name}
-									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 text-sm text-neutral-700 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-200 dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800"
+									class="flex cursor-default items-center justify-between gap-2 px-2 py-1.5 pointer-coarse:py-2.5 text-sm text-neutral-700 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 dark:text-neutral-200 dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800"
 								>
 									{item.name}
 									<Autocomplete.ItemIndicator class="text-current" />
