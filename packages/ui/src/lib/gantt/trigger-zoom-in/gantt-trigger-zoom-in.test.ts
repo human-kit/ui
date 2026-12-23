@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import GanttTest from '../root/gantt-test.svelte';
 
@@ -23,5 +23,19 @@ describe('Gantt.TriggerZoomIn', () => {
 	it('has a name in the language of the page', () => {
 		show({ locale: 'es' });
 		expect(get('zoom-in').textContent?.trim()).toBe('Acercar');
+	});
+
+	it('runs the onclick of the consumer, which can prevent the zoom', async () => {
+		const onclick = vi.fn((event: Event) => event.preventDefault());
+		show({ scale: 'day', trigger: { onclick } });
+		get('zoom-in').click();
+		expect(onclick).toHaveBeenCalledOnce();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(get('root').dataset.scale).toBe('day');
+
+		onclick.mockImplementation(() => {});
+		get('zoom-in').click();
+		expect(onclick).toHaveBeenCalledTimes(2);
+		await expect.poll(() => get('root').dataset.scale).toBe('hour');
 	});
 });

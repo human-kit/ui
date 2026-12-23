@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ButtonRoot } from '../../button/index.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 	import { useGanttContext } from '../root/context.js';
 	import { ZOOM_OUT } from '../root/strings.js';
 	import type { GanttTriggerZoomOutProps } from '../types.js';
@@ -9,6 +10,7 @@
 		children,
 		class: className = '',
 		disabled = false,
+		onclick,
 		...restProps
 	}: GanttTriggerZoomOutProps = $props();
 
@@ -22,8 +24,10 @@
 	aria-label={children ? name : undefined}
 	disabled={disabled || !gantt.nextScale(1)}
 	focusableWhenDisabled
-	onclick={() => gantt.zoom(1)}
 	{...restProps}
+	onclick={(event) => {
+		if (!consumerPrevents(onclick, event)) gantt.zoom(1);
+	}}
 >
 	{#if children}{@render children()}{:else}{name}{/if}
 </ButtonRoot>

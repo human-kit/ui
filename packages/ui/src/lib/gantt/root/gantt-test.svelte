@@ -14,6 +14,7 @@
 		locale?: string;
 		dir?: 'ltr' | 'rtl';
 		chart?: Record<string, unknown>;
+		trigger?: Record<string, unknown>;
 		custom?: boolean;
 	};
 
@@ -24,6 +25,7 @@
 		locale = 'en-US',
 		dir = 'ltr',
 		chart = {},
+		trigger = {},
 		custom = false,
 		timeZone = 'UTC',
 		...rest
@@ -48,9 +50,9 @@
 	<div {dir} style="width:800px;font:12px/1.2 sans-serif">
 		<button data-testid="before">Before</button>
 		<Gantt.Root bind:tasks bind:scale bind:expandedKeys {timeZone} data-testid="root" {...rest}>
-			<Gantt.TriggerZoomIn data-testid="zoom-in" />
-			<Gantt.TriggerZoomOut data-testid="zoom-out" />
-			<Gantt.TriggerToday data-testid="today" />
+			<Gantt.TriggerZoomIn data-testid="zoom-in" {...trigger} />
+			<Gantt.TriggerZoomOut data-testid="zoom-out" {...trigger} />
+			<Gantt.TriggerToday data-testid="today" {...trigger} />
 			<Gantt.Chart
 				data-testid="chart"
 				style="height:400px;--gantt-label-width:200px"
