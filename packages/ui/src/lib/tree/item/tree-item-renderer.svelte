@@ -43,6 +43,8 @@
 	let isHovered = $state(false);
 	let isPressed = $state(false);
 	let pressedKey: 'Enter' | 'Space' | null = $state(null);
+	// The pointer went down on this row and is still down. Not state: only the handlers read it.
+	let holdsPointer = false;
 	let suppressNextFocusVisible = $state(false);
 	const nodeId = untrack(() => node.id);
 	// Not the id: two trees can have the same one.
@@ -210,9 +212,12 @@
 		}
 
 		if (event.button !== 0) return;
-		isPressed = true;
+		// They act alone: a press on one of them does not activate the row.
+		if ((event.target as Element).closest('[data-tree-trigger], [data-tree-checkbox]')) return;
+		isPressed = holdsPointer = true;
 		pressedKey = null;
 		followPress(event, () => {
+			holdsPointer = false;
 			if (pressedKey === null) isPressed = false;
 		});
 	}
@@ -234,7 +239,7 @@
 
 	function handlePointerEnter(event: PointerEvent) {
 		startHover(event);
-		if (isHovered && (event.buttons & 1) === 1 && pressedKey === null) {
+		if (isHovered && holdsPointer && (event.buttons & 1) === 1 && pressedKey === null) {
 			isPressed = true;
 		}
 	}
