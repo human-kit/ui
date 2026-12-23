@@ -559,6 +559,10 @@
 					"description": ""
 				},
 				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the row. Only with an `onAction`."
+				},
+				{
 					"name": "data-section-row",
 					"description": ""
 				}
@@ -649,6 +653,10 @@
 				}
 			],
 			"dataAttributes": [
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				},
 				{
 					"name": "data-sort-direction",
 					"description": "The sort direction while the owning column is the sort column ('ascending' | 'descending')."

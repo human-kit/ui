@@ -124,7 +124,7 @@
 	data-pressed={item.isPressed || undefined}
 	onclick={item.handleClick}
 	onpointerdown={item.handlePointerDown}
-	onpointerup={item.handlePointerUp}
+	onkeydown={item.handleKeyDown}
 	onpointerenter={item.handlePointerEnter}
 	onpointerleave={item.handlePointerLeave}
 	{...restProps}

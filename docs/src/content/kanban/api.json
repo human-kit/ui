@@ -325,6 +325,10 @@
 				{
 					"name": "data-kanban-column-header",
 					"description": "Present on each header element."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -473,6 +477,10 @@
 				{
 					"name": "data-kanban-card-handle",
 					"description": "Present on each card handle element."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},

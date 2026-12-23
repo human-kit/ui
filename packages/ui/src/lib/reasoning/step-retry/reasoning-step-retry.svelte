@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPress, pressable } from '../../primitives/press.js';
 	import { useReasoningStepContext } from '../root/context.js';
 	import type { ReasoningStepRetryProps } from '../types.js';
 
@@ -53,6 +54,7 @@
 	<button
 		{...restProps}
 		bind:this={() => element, (node) => (elementProp = element = node)}
+		use:pressable={followPress}
 		type="button"
 		onclick={handleClick}
 		data-reasoning-step-retry="true"

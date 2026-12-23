@@ -12,6 +12,16 @@ export default defineConfig({
 	// Tailwind, so that a test that imports `app.css` gets the classes the site ships: the
 	// open/close of a panel lives in them, and without them a panel stuck closed looks open.
 	plugins: [tailwindcss(), svelte({ hot: false })],
+	// Every dependency is found before the first test. One that a page needs later makes Vite bundle
+	// again and reload, and the test files that run at that moment fail. It happens only with no
+	// cache, thus on CI.
+	optimizeDeps: {
+		entries: [
+			'src/**/*.test.ts',
+			'src/{content,lib}/**/*.svelte',
+			'../packages/ui/src/lib/**/*.svelte'
+		]
+	},
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		globals: true,

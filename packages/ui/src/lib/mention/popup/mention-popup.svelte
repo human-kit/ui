@@ -111,6 +111,8 @@
 			data-placement={side}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
+			data-starting-style={presence.isStarting || undefined}
+			data-ending-style={presence.isExiting || undefined}
 			use:floating={{
 				anchor,
 				placement,
