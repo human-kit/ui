@@ -45,7 +45,7 @@
 					class="inline-flex items-center gap-1 bg-neutral-100 py-0.5 pr-1 pl-2 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
 				>
 					{item.label}
-					<ComboBox.TagRemove class="hover:bg-neutral-200 dark:hover:bg-neutral-700">
+					<ComboBox.TagRemove class="touch-target hover:bg-neutral-200 dark:hover:bg-neutral-700">
 						<X class="size-3.5" />
 					</ComboBox.TagRemove>
 				</ComboBox.Tag>

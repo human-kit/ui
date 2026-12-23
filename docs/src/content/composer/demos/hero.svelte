@@ -220,7 +220,7 @@
 							<button
 								type="button"
 								aria-label="Remove {attachment.name}"
-								class="absolute top-1 right-1 bg-white/90 p-0.5 dark:bg-neutral-900/90"
+								class="absolute top-1 right-1 bg-white/90 p-0.5 pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-6 pointer-coarse:after:-translate-1/2 pointer-coarse:after:content-[''] dark:bg-neutral-900/90"
 								onclick={() => remove(attachment.id)}
 							>
 								<X size={12} />
