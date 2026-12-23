@@ -60,6 +60,12 @@
 		onChange?: (value: DateRangePickerRangeValue | null) => void;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no range. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
+		required?: boolean;
 		minValue?: DatePickerDateValue;
 		maxValue?: DatePickerDateValue;
 		isDateUnavailable?: (date: DatePickerDateValue) => boolean;
@@ -83,6 +89,7 @@
 		onChange,
 		disabled = false,
 		readonly = false,
+		required = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
@@ -220,6 +227,15 @@
 
 	function isPartInvalid(part: DateRangePickerRangePart): boolean {
 		return part === 'start' ? isStartPartInvalid : isEndPartInvalid;
+	}
+
+	// There is a value only when the two parts have a date. While one part waits for its date, the
+	// form must point at that part, and not at the one that the user already filled.
+	function isPartRequired(part: DateRangePickerRangePart): boolean {
+		if (!required) return false;
+		const own = part === 'start' ? startDraftEvaluation : endDraftEvaluation;
+		const other = part === 'start' ? endDraftEvaluation : startDraftEvaluation;
+		return !own.value || !!other.value;
 	}
 
 	function areRangesEqual(
@@ -657,6 +673,9 @@
 		get isReadOnly() {
 			return readonly;
 		},
+		get isRequired() {
+			return required;
+		},
 		get open() {
 			return openInternal;
 		},
@@ -670,6 +689,7 @@
 			return isInvalidDraft;
 		},
 		isPartInvalid,
+		isPartRequired,
 		get activeSegment() {
 			return activeSegment;
 		},

@@ -73,7 +73,7 @@
 		'data-[placeholder=true]:translate-none! dark:bg-neutral-900 dark:data-[dragging=true]:bg-neutral-800';
 	const headerClass =
 		'flex cursor-grab items-center justify-between gap-2 rounded-t-xl px-3 pt-3 pb-1 outline-none ' +
-		'data-[disabled=true]:cursor-default data-[focus-visible=true]:outline-2 ' +
+		'data-[disabled=true]:cursor-default data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
 		'data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 ' +
 		'dark:data-[focus-visible=true]:outline-white';
 	const listClass =
@@ -90,12 +90,12 @@
 		'data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[dragging=true]:bg-neutral-50 dark:data-[dragging=true]:bg-neutral-700 ' +
 		'data-[placeholder=true]:opacity-0 data-[placeholder=true]:translate-none! ' +
 		'data-[disabled=true]:cursor-default data-[disabled=true]:opacity-70 ' +
-		'data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 ' +
+		'data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 ' +
 		'data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-800 dark:bg-neutral-800 ' +
 		'dark:text-neutral-100 dark:data-[focus-visible=true]:outline-white';
 	const triggerClass =
 		'-m-1 flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-500 outline-none ' +
-		'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
+		'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
 		'dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =
 		'min-w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-900';

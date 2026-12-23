@@ -37,14 +37,14 @@
 						<!-- The action closes the toast on the press: the offer is taken. -->
 						<Toast.Action
 							onclick={action.onclick}
-							class="text-sm font-medium text-neutral-900 underline outline-none data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-neutral-900 dark:text-white dark:data-[focus-visible=true]:outline-white"
+							class="text-sm font-medium text-neutral-900 underline outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-neutral-900 dark:text-white dark:data-[focus-visible=true]:outline-white"
 						>
 							{action.label}
 						</Toast.Action>
 					{/if}
 					<Toast.Close
 						aria-label="Close"
-						class="-my-0.5 -me-2 inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none hover:text-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-neutral-900 dark:hover:text-white dark:data-[focus-visible=true]:outline-white"
+						class="-my-0.5 -me-2 inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 hover:text-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-neutral-900 dark:hover:text-white dark:data-[focus-visible=true]:outline-white"
 					>
 						<XIcon class="size-4" />
 					</Toast.Close>

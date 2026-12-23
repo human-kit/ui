@@ -48,6 +48,17 @@ export function closeRefusalMessageLater(native: NativeControl) {
 	addEventListener('pointerdown', close, ONE_TIME);
 }
 
+/**
+ * The same for a hidden native control with no size of its own. The message opens under the native
+ * control, thus it takes the size of `control`: under one pixel, the message would be over it.
+ */
+export function placeRefusalMessage(native: NativeControl, control: HTMLElement) {
+	if (!keepsRefusalMessage || closing || native.validity.valid) return;
+	native.style.width = `${control.offsetWidth}px`;
+	native.style.height = `${control.offsetHeight}px`;
+	closeRefusalMessageLater(native);
+}
+
 /** The same for a text input that keeps the focus, and whose value a script can write. */
 export function watchRefusalMessage(input: HTMLInputElement) {
 	if (keepsRefusalMessage) {
