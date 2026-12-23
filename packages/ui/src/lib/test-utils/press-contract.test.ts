@@ -320,21 +320,26 @@ describe('Press on a page with a Content Security Policy', () => {
 		});
 		button.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 7 }));
 		await wait(50);
-		const userSelect = page.getComputedStyle(button).getPropertyValue('-webkit-user-select');
+		// Not `user-select`: Firefox gives `none` to each button from its own styles.
+		const { touchAction } = page.getComputedStyle(button);
 		window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 7 }));
 		frame.remove();
-		return { error, refused, userSelect };
+		return { error, refused, touchAction };
 	}
 
-	it('does not throw when the policy refuses the style, and leaves the long press as it was', async () => {
+	it('does not throw when the policy refuses the style, and adds no rule', async () => {
 		const policy = `<meta http-equiv="Content-Security-Policy" content="style-src 'none'">`;
-		const { error, refused, userSelect } = await touchIn(policy);
+		const { error, refused, touchAction } = await touchIn(policy);
 		expect(error).toBeUndefined();
 		expect(refused).toHaveLength(1);
-		expect(userSelect).not.toBe('none');
+		expect(touchAction).toBe('auto');
 	});
 
 	it('has the style on a page with no policy', async () => {
-		expect(await touchIn('')).toEqual({ error: undefined, refused: [], userSelect: 'none' });
+		expect(await touchIn('')).toEqual({
+			error: undefined,
+			refused: [],
+			touchAction: 'manipulation'
+		});
 	});
 });
