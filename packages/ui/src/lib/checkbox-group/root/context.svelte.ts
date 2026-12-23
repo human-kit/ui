@@ -3,7 +3,8 @@
  * `setSelection`, or the registry, which nothing renders from: the selection is a
  * `VersionedSet`, and `orderVersion` tracks who joins or leaves the group.
  */
-import { getContext, setContext, untrack } from 'svelte';
+import { getContext, setContext } from 'svelte';
+import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 import { asCommand } from '../../internal/as-command.js';
 
@@ -22,6 +23,7 @@ type CheckboxRegistration = {
 };
 
 export type CreateCheckboxGroupContextOptions = {
+	id?: string;
 	initialValue?: CheckboxGroupValue[];
 	name?: string;
 	isDisabled?: boolean;
@@ -32,6 +34,8 @@ export type CreateCheckboxGroupContextOptions = {
 };
 
 export type CheckboxGroupContext = {
+	/** The id of the group element. */
+	id?: string;
 	name: string | undefined;
 	isDisabled: boolean;
 	isReadOnly: boolean;
@@ -87,7 +91,7 @@ export function createCheckboxGroupContext(
 	let isReadOnly = $state(options.isReadOnly ?? false);
 	let isRequired = $state(options.isRequired ?? false);
 	let orientation = $state(options.orientation ?? 'vertical');
-	let labelIds = $state<string[]>([]);
+	const labels = new IdRegistry();
 	// Mutated in place and tracked as a whole by one signal: a signal per value would cost every
 	// checkbox of the page one more at mount, for a selection that changes a click at a time.
 	const selectedValues = new VersionedSet<CheckboxGroupValue>();
@@ -331,8 +335,9 @@ export function createCheckboxGroupContext(
 		get orientation() {
 			return orientation;
 		},
+		id: options.id,
 		get labelledBy() {
-			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
+			return labels.list;
 		},
 		get selectedValues() {
 			return selectedValues;
@@ -346,17 +351,7 @@ export function createCheckboxGroupContext(
 			const selectedCount = checkboxOrder.filter((value) => selectedValues.has(value)).length;
 			return selectedCount > 0 && selectedCount < checkboxOrder.length;
 		},
-		// `untrack` because the caller registers from an effect: reading `labelIds` here would
-		// make that effect depend on what it writes, and the pair would run without end.
-		registerLabel(id: string) {
-			untrack(() => {
-				labelIds = [...labelIds, id];
-			});
-			return () =>
-				untrack(() => {
-					labelIds = labelIds.filter((candidate) => candidate !== id);
-				});
-		},
+		registerLabel: labels.register,
 		registerCheckbox: asCommand(registerCheckbox),
 		unregisterCheckbox: asCommand(unregisterCheckbox),
 		setLive: asCommand(setLive),

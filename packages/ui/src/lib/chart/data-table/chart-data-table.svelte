@@ -90,45 +90,49 @@
 	// Without a caption, the title of the chart names the table.
 	const labelledBy = $derived(caption ? undefined : (ctx.titleId ?? undefined));
 
-	// The styles remove the table from the screen, but not from the accessibility tree.
+	// The styles remove the table from the screen, but not from the accessibility tree. They are on
+	// a box around the table, not on the table: a table is never narrower than its widest cell, so
+	// a hidden table of 1px would be as wide as its text, and a box that scrolls around the chart
+	// would scroll for no reason. The overflow of the box cuts that width.
 	const HIDDEN =
 		'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
 </script>
 
-<table
-	class={className}
-	data-data-table=""
-	data-visibility={visibility}
-	aria-labelledby={labelledBy}
-	style={visibility === 'screen-reader' ? HIDDEN : undefined}
-	{...restProps}
->
-	{#if caption}<caption>{caption}</caption>{/if}
-	<thead>
-		<tr>
-			{#each table.head as header, i (i)}
-				<th scope="col">{header}</th>
-			{/each}
-		</tr>
-	</thead>
-	<tbody>
-		<!-- A row of one point holds the selection; in a row of values, each cell holds its own. -->
-		{#each table.rows as row, r (r)}
-			<tr aria-current={current(row.point)} data-selected={current(row.point)}>
-				{#if row.header !== undefined}<th scope="row">{row.header}</th>{/if}
-				{#each row.cells as [text, point], i (i)}
-					{@const cell = row.point ? undefined : current(point)}
-					<td aria-current={cell} data-selected={cell}>{text}</td>
+<div style={visibility === 'screen-reader' ? HIDDEN : undefined}>
+	<table
+		class={className}
+		data-data-table=""
+		data-visibility={visibility}
+		aria-labelledby={labelledBy}
+		{...restProps}
+	>
+		{#if caption}<caption>{caption}</caption>{/if}
+		<thead>
+			<tr>
+				{#each table.head as header, i (i)}
+					<th scope="col">{header}</th>
 				{/each}
 			</tr>
-		{/each}
-	</tbody>
-	<!-- A rule is not a row of the data: its row is in the footer, and its value spans the columns. -->
-	<tfoot>
-		{#each ctx.rules as rule, i (i)}
-			<tr data-rule=""
-				><th scope="row">{rule.label}</th><td colspan={table.head.length - 1}>{rule.text}</td></tr
-			>
-		{/each}
-	</tfoot>
-</table>
+		</thead>
+		<tbody>
+			<!-- A row of one point holds the selection; in a row of values, each cell holds its own. -->
+			{#each table.rows as row, r (r)}
+				<tr aria-current={current(row.point)} data-selected={current(row.point)}>
+					{#if row.header !== undefined}<th scope="row">{row.header}</th>{/if}
+					{#each row.cells as [text, point], i (i)}
+						{@const cell = row.point ? undefined : current(point)}
+						<td aria-current={cell} data-selected={cell}>{text}</td>
+					{/each}
+				</tr>
+			{/each}
+		</tbody>
+		<!-- A rule is not a row of the data: its row is in the footer, and its value spans the columns. -->
+		<tfoot>
+			{#each ctx.rules as rule, i (i)}
+				<tr data-rule=""
+					><th scope="row">{rule.label}</th><td colspan={table.head.length - 1}>{rule.text}</td></tr
+				>
+			{/each}
+		</tfoot>
+	</table>
+</div>

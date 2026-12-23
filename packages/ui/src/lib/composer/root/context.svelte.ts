@@ -31,6 +31,7 @@ import {
 	uploadPlaceholderPlugin,
 	type ComposerSubmitOn
 } from '../core/plugins.js';
+import { isDocBlank } from '../core/blank.js';
 import { cleanPastedHTML } from '../core/clean-html.js';
 import { getDefaultComposerSchema } from '../core/schema.js';
 
@@ -87,9 +88,9 @@ export type ComposerSubmitDetail = {
 	/** The text of the message, with a line break between blocks. */
 	text: string;
 	isEmpty: boolean;
-	/** The attachments, uploaded or not (see `status`). */
+	/** The attachments. All of them are uploaded: a message with a running or failed upload is not sent. */
 	attachments: ComposerAttachment[];
-	/** Whether an upload is still running. */
+	/** Always `false`: a message with a running upload is not sent. */
 	uploading: boolean;
 };
 
@@ -190,7 +191,13 @@ export class ComposerContext {
 			...extra,
 			submitPlugin({
 				submitOn: () => options().submitOn ?? 'none',
-				submit: () => this.submit()
+				submit: () => {
+					// Read first: `onSubmit` can change them.
+					const sends = !!options().onSubmit && !this.disabled;
+					this.submit();
+					// An upload can stop the send. The key is still the send key, not a new block.
+					return sends;
+				}
 			}),
 			...composerKeymap(this.schema, { run: (name) => this.run(name, { announce: true }) }),
 			composerInputRules(this.schema),
@@ -239,8 +246,9 @@ export class ComposerContext {
 		return doc.textBetween(0, doc.content.size, '\n');
 	}
 
+	/** Whether there is nothing to send: no text but spaces, no mention or image, no attachment. */
 	get isEmpty(): boolean {
-		return isDocEmpty(this.#state.doc);
+		return this.#attachments.length === 0 && isDocBlank(this.#state.doc);
 	}
 
 	/** The number of characters, as `maxLength` counts them. */
@@ -291,6 +299,11 @@ export class ComposerContext {
 	/** Whether an upload is running. */
 	get uploading(): boolean {
 		return this.#attachments.some((attachment) => attachment.status === 'uploading');
+	}
+
+	/** Whether an upload failed. `submit` waits for a retry or a remove. */
+	get failed(): boolean {
+		return this.#attachments.some((attachment) => attachment.status === 'error');
 	}
 
 	/** The link at the selection. Build a link editor with it, `setLink` and `removeLink`. */
@@ -422,16 +435,19 @@ export class ComposerContext {
 		const empty = this.schema.topNodeType.createAndFill() as ProseMirrorNode;
 		for (const attachment of this.#attachments) this.#release(attachment);
 		this.#setAttachments([]);
-		if (this.isEmpty) return;
+		if (isDocEmpty(this.#state.doc)) return;
 		const tr = this.#state.tr.replaceWith(0, this.#state.doc.content.size, empty.content);
 		tr.setSelection(TextSelection.atStart(tr.doc));
 		this.dispatch(tr);
 	}
 
-	/** Calls `onSubmit`. Returns `false` when there is no `onSubmit` or the composer is disabled. */
+	/**
+	 * Calls `onSubmit`. Returns `false` when there is no `onSubmit`, the composer is disabled, or
+	 * an attachment is uploading or failed: a send would lose the file.
+	 */
 	submit(): boolean {
 		const onSubmit = this.#options().onSubmit;
-		if (!onSubmit || this.disabled) return false;
+		if (!onSubmit || this.disabled || this.uploading || this.failed) return false;
 		onSubmit({
 			value: this.value,
 			text: this.text,

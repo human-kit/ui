@@ -76,7 +76,7 @@
 		onFilesPicked,
 		onFilesRejected,
 		announcement = '',
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,

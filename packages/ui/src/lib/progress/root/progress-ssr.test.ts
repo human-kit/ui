@@ -42,7 +42,7 @@ describe('Progress SSR', () => {
 		expect(indicator).not.toContain('width');
 	});
 
-	it('takes an aria-label on the server, where the label part cannot register', () => {
+	it('takes an aria-label on the server', () => {
 		const { body } = render(ProgressTest, {
 			props: { value: 31, showLabel: false, ariaLabel: 'Upload' }
 		});

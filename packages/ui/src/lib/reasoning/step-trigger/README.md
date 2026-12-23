@@ -5,7 +5,7 @@
 ### Reasoning.StepTrigger
 
 Name: `Reasoning.StepTrigger`  
-Description: The button that opens the detail of a step, or a block of `Reasoning.StepInput` or `Reasoning.StepOutput`. It is a `Collapsible.Trigger` of the closest step or block.
+Description: The button that opens the detail of a step, or a block of `Reasoning.StepInput` or `Reasoning.StepOutput`. It is a `Collapsible.Trigger` of the closest step or block. It sets no `aria-expanded` and no `aria-controls` while the step or block has no `Reasoning.StepContent`.
 
 | Prop           | Type                        | Default     | Description                                                                                 |
 | -------------- | --------------------------- | ----------- | ------------------------------------------------------------------------------------------- |

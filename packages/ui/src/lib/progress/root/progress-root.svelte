@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import type { Readable } from 'svelte/store';
 	import { browser } from '../../internal/environment.js';
@@ -55,10 +56,11 @@
 		declare readonly props: RootProps;
 		readonly id: string;
 		#locale: (() => string | undefined) | undefined;
-		#labels = $state.raw<string[]>([]);
+		readonly #labels = new IdRegistry();
 		// The parts whose elements are in the page; `#partsChanged` tells the template effect.
 		readonly #parts = new Set<ElementPart>();
 		#partsChanged = $state(0);
+		#connected = false;
 
 		constructor(
 			props: RootProps,
@@ -71,6 +73,13 @@
 			this.#locale = locale && followLocale(locale);
 		}
 
+		override connect(element: Element | null, from?: Element) {
+			// The id that the server gave can have no label. The first sync writes the right one.
+			if (!this.#connected) element?.removeAttribute('aria-labelledby');
+			this.#connected = true;
+			super.connect(element, from);
+		}
+
 		override get templateAttributes() {
 			return TEMPLATE;
 		}
@@ -78,7 +87,9 @@
 		override get attributes() {
 			const attributes = super.attributes;
 			attributes.id = this.id;
-			attributes['aria-labelledby'] = this.labelledBy;
+			// The server writes the root before its label: it gives the id that the first label takes.
+			attributes['aria-labelledby'] =
+				this.labelledBy ?? (browser || this.props['aria-label'] ? undefined : `${this.id}-label`);
 			attributes['aria-valuemin'] = this.min;
 			attributes['aria-valuemax'] = this.max;
 			attributes['aria-valuenow'] = this.value ?? undefined;
@@ -122,8 +133,7 @@
 			return props.getValueText ? props.getValueText(text, value) : text;
 		}
 		get labelledBy() {
-			const labels = this.#labels;
-			return this.props['aria-labelledby'] ?? (labels.length > 0 ? labels.join(' ') : undefined);
+			return this.props['aria-labelledby'] ?? this.#labels.list;
 		}
 
 		/** Syncs the root, then the parts (see `PartRegistry`), in the effect of the root. */
@@ -143,11 +153,7 @@
 			if (this.#parts.delete(part)) this.#partsChanged++;
 		}
 
-		// `untrack`: a label that registers from an effect must not depend on what it writes.
-		registerLabel(id: string) {
-			untrack(() => (this.#labels = [...this.#labels, id]));
-			return () => untrack(() => (this.#labels = this.#labels.filter((other) => other !== id)));
-		}
+		readonly registerLabel = this.#labels.register;
 	}
 </script>
 

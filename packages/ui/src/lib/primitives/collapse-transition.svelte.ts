@@ -46,9 +46,11 @@ export function exactSize(scrollSize: number, boxSize: number): number {
 
 /**
  * Calls `done` once the transitions and animations of the element end, and returns a function
- * that cancels it. It asks the element for them a frame after the exit starts (`getAnimations`
- * applies the styles that are pending, so the transitions exist then), and waits for each one to
- * finish or to be cancelled. Without any (no motion, or reduced motion), that is the next frame.
+ * that cancels it. It asks the element for them once the ending style is in the DOM
+ * (`getAnimations` applies the styles that are pending, so the transitions exist then), and waits
+ * for each one to finish or to be cancelled. Without any (no motion, or reduced motion), the exit
+ * ends before the browser paints: a frame more would show the panel that closes, whole, next to
+ * the one that opens.
  * An animation that repeats without end does not hold the panel open.
  */
 function afterMotion(element: HTMLElement, done: () => void): () => void {
@@ -59,7 +61,8 @@ function afterMotion(element: HTMLElement, done: () => void): () => void {
 			done();
 		}
 	};
-	const frame = requestAnimationFrame(() => {
+	void tick().then(() => {
+		if (!live) return;
 		// Without `getAnimations` (a DOM without animations, as in some test runners), the exit
 		// ends at once.
 		void Promise.allSettled(
@@ -70,7 +73,6 @@ function afterMotion(element: HTMLElement, done: () => void): () => void {
 	});
 	return () => {
 		live = false;
-		cancelAnimationFrame(frame);
 	};
 }
 

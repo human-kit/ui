@@ -169,6 +169,9 @@
 		})
 	);
 	const isInvalidDraft = $derived(draftEvaluation.isInvalid);
+	// A full date that the picker rejects: it does not exist, or the bounds or the rule of the
+	// consumer exclude it. A date that the user has not finished typing is not rejected yet.
+	const isRejectedDraft = $derived(isInvalidDraft && draftEvaluation.status !== 'incomplete');
 
 	function publishCommittedValue(
 		nextValue: DatePickerDateValue | null,
@@ -405,6 +408,9 @@
 		},
 		get isInvalidDraft() {
 			return isInvalidDraft;
+		},
+		get isRejectedDraft() {
+			return isRejectedDraft;
 		},
 		get activeSegment() {
 			return activeSegment;

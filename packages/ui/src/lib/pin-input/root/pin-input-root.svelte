@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { browser, dev } from '../../internal/environment.js';
 	import { storeReader } from '../../internal/store-reader.js';
@@ -79,7 +80,7 @@
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: PinInputRootProps = $props();
@@ -98,7 +99,8 @@
 	let resetForm: HTMLFormElement | null = null;
 	// The template effect has run: the children are in.
 	let ready = false;
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let focusedIndex: number | null = $state(null);
 	let focusVisible = $state(false);
 
@@ -292,7 +294,7 @@
 		instanceId,
 		rootId,
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get value() {
 			return currentValue();
@@ -333,12 +335,7 @@
 		get ariaDescribedBy() {
 			return ariaDescribedBy;
 		},
-		registerLabel(id) {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerCell(options) {
 			let index = options.index;
 			if (index === undefined) {
@@ -393,10 +390,10 @@
 	// derived of its own, one more per instance.
 	const view = {
 		get labelledBy() {
-			return ariaLabelledBy ?? labelId ?? undefined;
+			return ariaLabelledBy ?? labels.last;
 		},
 		get label() {
-			if (ariaLabelledBy ?? labelId) return undefined;
+			if (ariaLabelledBy ?? labels.last) return undefined;
 			return ariaLabel ?? (otp ? localize(readLocale(), PIN_INPUT_LABEL) : undefined);
 		},
 		get complete() {
@@ -430,11 +427,12 @@
 {/snippet}
 
 {#snippet rootServer()}
+	<!-- The label comes after the root: the root gives the id that the label takes. -->
 	<div
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={view.labelledBy}
+		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
 		aria-label={view.label}
 		aria-describedby={ariaDescribedBy}
 		aria-disabled={disabled || undefined}
