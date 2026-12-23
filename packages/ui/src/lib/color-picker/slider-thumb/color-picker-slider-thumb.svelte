@@ -160,7 +160,9 @@
 		const left = rtl ? 100 - slider.percent : slider.percent;
 		return `position: absolute; left: ${left}%; top: 50%; translate: -50% -50%;`;
 	});
-	const resolvedStyle = $derived(`${positionStyle} touch-action: none;${style ? ` ${style}` : ''}`);
+	const resolvedStyle = $derived(
+		`${positionStyle} touch-action: ${slider.orientation === 'vertical' ? 'pan-x' : 'pan-y'};${style ? ` ${style}` : ''}`
+	);
 </script>
 
 <div
