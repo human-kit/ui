@@ -16,6 +16,7 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import { closeRefusalMessageLater } from '../../primitives/refused-submit.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
@@ -292,13 +293,19 @@
 		const wasInList = focusIsInList();
 		if (!setOpen(false, reason, event)) return false;
 		pendingTypeahead = null;
-		if (!triggerRef || !wasInList) return true;
+		if (!triggerRef) return true;
 		const trigger = triggerRef;
 		// The focus goes back to the trigger only after a deliberate close. After a scroll or a
 		// Tab it stays where the user put it, and after an outside press `Popover.Root` returns
 		// it only when the press left it on nothing. Here it moves before the list leaves the
 		// DOM, thus the focus never falls on the body in between.
-		if (!TRIGGER_REFOCUS_REASONS.has(reason)) return true;
+		// Safari gives no focus to a button that the user presses: after a press of the trigger, the
+		// focus is on the body, and the keys do nothing.
+		const returns =
+			reason === 'trigger-press'
+				? document.activeElement !== trigger
+				: wasInList && TRIGGER_REFOCUS_REASONS.has(reason);
+		if (!returns) return true;
 		const closeModality =
 			modality ??
 			(reason === 'escape-key' || event instanceof KeyboardEvent
@@ -377,7 +384,8 @@
 
 	// A form that reports its validity focuses the first invalid control. The native select
 	// is that control, and it is not the one the user can operate.
-	function handleNativeFocus() {
+	function handleNativeFocus(event: FocusEvent) {
+		closeRefusalMessageLater(event.currentTarget as HTMLSelectElement);
 		triggerRef?.focus();
 	}
 

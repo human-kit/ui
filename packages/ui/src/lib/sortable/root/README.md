@@ -19,6 +19,7 @@ Description: Holds the drag, the keyboard and the announcements of one or more l
 | `touchDelay`      | `number`                                                                | `250`       | The time in milliseconds that a finger stays on an item without a handle.   |
 | `autoScroll`      | `boolean`                                                               | `true`      | Scrolls the nearest container around the lists and the window near an edge. |
 | `haptics`         | `boolean`                                                               | `false`     | Vibrates the device for a short time at a touch pick-up, where it can.      |
+| `dropAnimation`   | `boolean \| { duration?: number; easing?: string }`                     | `false`     | Slides the items to their new places after a drop, a cancel or a menu move. |
 | `instructions`    | `string`                                                                | `localized` | The keyboard instructions for a screen reader.                              |
 | `getAnnouncement` | `(details: SortableAnnouncementDetails) => string \| null \| undefined` | `undefined` | Makes the text of an announcement. Undefined gives the default text.        |
 | `class`           | `string`                                                                | `undefined` | The CSS class names of the root.                                            |

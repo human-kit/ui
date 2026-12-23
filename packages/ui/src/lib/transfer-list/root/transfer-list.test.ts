@@ -277,11 +277,17 @@ describe('TransferList', () => {
 	});
 
 	describe('focus after a move', () => {
+		// With the keyboard: Safari gives no focus to a button that a pointer presses.
+		async function pressWithKeyboard(element: HTMLElement) {
+			element.focus();
+			await userEvent.keyboard('{Enter}');
+		}
+
 		it('stays on the button, which keeps holding focus after it runs out of work', async () => {
 			render(TransferListTest);
 
 			await userEvent.click(option('source', 'Banana'));
-			await userEvent.click(button('Add'));
+			await pressWithKeyboard(button('Add'));
 
 			// The move clears the selection, so this button has nothing left to do — but
 			// `aria-disabled` keeps it focusable, so focus simply stays where the press was
@@ -294,7 +300,7 @@ describe('TransferList', () => {
 			render(TransferListTest, { value: [], controlledValue: true });
 
 			await userEvent.click(option('source', 'Banana'));
-			await userEvent.click(button('Add'));
+			await pressWithKeyboard(button('Add'));
 
 			expectAvailable(button('Add'));
 			expect(document.activeElement).toBe(button('Add'));

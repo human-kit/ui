@@ -4,7 +4,7 @@
 	import { isApplePlatform } from '../../internal/environment.js';
 	import { ListBoxRoot as ListBox, type ListBoxContext } from '../../listbox/index.js';
 	import { setTransferListSide, useTransferListContext } from '../root/context.js';
-	import { oppositeSide, type TransferListSide } from '../root/types.js';
+	import { oppositeSide, type TransferListMoved, type TransferListSide } from '../root/types.js';
 
 	/**
 	 * The list behind TransferList.Source and TransferList.Target.
@@ -118,6 +118,45 @@
 		element.addEventListener('keydown', handleShortcut, true);
 		return () => element.removeEventListener('keydown', handleShortcut, true);
 	});
+
+	/** The move whose first row this list already brought into view. */
+	let revealed: TransferListMoved | null = null;
+
+	$effect(() => {
+		const moved = ctx.moved;
+		if (moved?.to !== side || moved === revealed) return;
+		// The parent can accept the move later: until then the row is not in `items`.
+		const index = items.findIndex((item) => moved.keys.has(ctx.getKey(item)));
+		if (index === -1) return;
+		revealed = moved;
+		void untrack(() => reveal(index, () => ctx.moved === moved));
+	});
+
+	/**
+	 * Brings a row into view with the least scroll, and leaves the focus where it is. It scrolls
+	 * this list and nothing else: `scrollIntoView` also scrolls the page. The scroll is instant,
+	 * because a mark that fades would be over before a smooth scroll gets to the row.
+	 */
+	async function reveal(index: number, isCurrent: () => boolean) {
+		if (!listContext || !listElement) return;
+
+		if (listContext.isVirtualized()) {
+			// A list that just got its first rows measures them some frames later.
+			for (let attempt = 0; attempt < 6 && isCurrent(); attempt += 1) {
+				if (await listContext.scrollIndexIntoView(index)) return;
+				await new Promise(requestAnimationFrame);
+			}
+			return;
+		}
+
+		const row = listContext.items.get(ctx.getKey(items[index]))?.element?.getBoundingClientRect();
+		if (!row) return;
+		const top = listElement.getBoundingClientRect().top + listElement.clientTop;
+		const above = row.top - top;
+		const below = row.bottom - top - listElement.clientHeight;
+		const delta = above < 0 ? above : below > 0 ? Math.min(below, above) : 0;
+		if (delta) listElement.scrollBy({ top: delta, behavior: 'instant' });
+	}
 
 	// Registered at init as well as reactively: effects do not run on the server, and the
 	// move buttons build their accessible name from this. Without the init call the markup

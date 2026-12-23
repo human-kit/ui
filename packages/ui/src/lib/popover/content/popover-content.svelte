@@ -12,8 +12,9 @@
 		'data-state',
 		'data-entering',
 		'data-exiting',
-		'data-placement',
-		'style'
+		'data-starting-style',
+		'data-ending-style',
+		'data-placement'
 	]);
 </script>
 
@@ -40,7 +41,7 @@
 		type PopoverCloseReason
 	} from '../root/context.js';
 	import { pushPopoverLayer, removePopoverLayer, isTopmostPopover } from '../root/popover-stack.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle, ownsKeys } from '../../primitives/layer-stack.js';
 	import {
 		addTriggerBlurCleanup,
 		applyTriggerCloseFocusState,
@@ -132,6 +133,7 @@
 		boundaryElement,
 		children,
 		class: className,
+		style,
 		nonModal,
 		shouldCloseOnInteractOutside,
 		shouldCloseOnEscape,
@@ -191,6 +193,7 @@
 	// Resolved when the popover opens so it stacks above whatever dialog (if any) it
 	// was opened inside — a fixed z-index renders behind nested dialogs.
 	let zIndex = $state(getFloatingLayerZIndex());
+	const panelStyle = $derived(positioning ? layerStyle(zIndex, style) : (style ?? undefined));
 
 	function removeLayer() {
 		if (layerId === null) return;
@@ -293,7 +296,7 @@
 		if (event.key === 'Escape' && isOpen && (shouldCloseOnEscape ?? true)) {
 			// Only the topmost layer dismisses, so a nested popover (e.g. a
 			// calendar inside a filter popover) closes without its ancestors.
-			if (!isTopmost()) return;
+			if (!ownsKeys(layerId)) return;
 			event.preventDefault();
 			close('escape-key', event);
 		}
@@ -483,6 +486,8 @@
 		data-state={attr('data-state', isOpen ? 'open' : 'closed')}
 		data-entering={attr('data-entering', presence.isEntering || undefined)}
 		data-exiting={attr('data-exiting', presence.isExiting || undefined)}
+		data-starting-style={attr('data-starting-style', presence.isStarting || undefined)}
+		data-ending-style={attr('data-ending-style', presence.isExiting || undefined)}
 		data-placement={attr('data-placement', positioning ? resolvedPlacement : undefined)}
 		use:floating={{
 			// Without an anchor the action computes nothing and writes no style.
@@ -491,6 +496,7 @@
 			placement,
 			shouldFlip,
 			boundaryElement,
+			style: positioning ? panelStyle : undefined,
 			onPositionUpdate: (_, __, finalPlacement) => {
 				resolvedPlacement = resolvePlacementSide(finalPlacement);
 			}
@@ -519,7 +525,7 @@
 		use:modalActions.scrollLock={(isOpen || presence.isExiting) && holdsFocus}
 		use:allowScrollWithin={isOpen && !isModal && positioning}
 		use:modalActions.ariaHideOutside={isOpen && holdsFocus}
-		style={attr('style', positioning ? `position: fixed; z-index: ${zIndex};` : undefined)}
+		style={panelStyle}
 	>
 		{@render children?.()}
 	</div>
@@ -536,8 +542,10 @@
 		data-state={isOpen ? 'open' : 'closed'}
 		data-entering={presence.isEntering || undefined}
 		data-exiting={presence.isExiting || undefined}
+		data-starting-style={presence.isStarting || undefined}
+		data-ending-style={presence.isExiting || undefined}
 		data-placement={positioning ? resolvedPlacement : undefined}
-		style={positioning ? `position: fixed; z-index: ${zIndex};` : undefined}
+		style={panelStyle}
 		{...restProps}
 	>
 		{@render children?.()}

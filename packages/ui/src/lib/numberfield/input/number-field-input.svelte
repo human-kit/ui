@@ -64,6 +64,7 @@
 <script lang="ts">
 	import { browser } from '../../internal/environment.js';
 	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
+	import { isClosingRefusalMessage, watchRefusalMessage } from '../../primitives/refused-submit.js';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import {
 		shouldShowFocusVisible,
@@ -135,6 +136,7 @@
 		const typed = node && node.value !== node.defaultValue ? node.value : null;
 		node?.removeAttribute('value');
 		host.connect(node);
+		if (node) watchRefusalMessage(node);
 		if (node && typed !== null) {
 			node.value = typed;
 			node.dispatchEvent(new Event('input', { bubbles: true }));
@@ -245,6 +247,7 @@
 	// stand in for `focus` and `blur`: an input has no descendants, so they are the same moments,
 	// and they are delegated.
 	function handleEvent(event: Event) {
+		if (isClosingRefusalMessage()) return;
 		switch (event.type) {
 			case 'input':
 				handleInput(event);
