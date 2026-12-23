@@ -24,12 +24,18 @@
 		events = [...events, { id: nextId++, title: 'New event', start, end }];
 	}
 
+	// The time of the clock, for an event that has no room for two.
+	const clock = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'UTC' });
+	const startOf = (value: string) => clock.format(new Date(value));
 	const line = 'border-neutral-200 dark:border-neutral-800';
 	// The last event starts at 55% of the width, and each event goes to the end of the column.
 	// A grip on the edge of the event that a finger or a mouse selects. The handle itself is only the
 	// place that takes the press: it has no color, and it reaches 0.5rem outside of the event.
 	const grip =
 		"after:pointer-events-none after:absolute after:left-1/2 after:hidden after:size-3.5 after:-translate-x-1/2 after:rounded-full after:border-2 after:border-blue-600 after:bg-white after:content-[''] group-data-handles-active:after:block data-[scheduler-resize=start]:after:top-px data-[scheduler-resize=end]:after:bottom-px dark:after:bg-neutral-950";
+	// Padding at the end: an event with an event after it keeps its text in the part that stays visible.
+	const room =
+		'pe-[calc((100%_-_55%_*_(var(--scheduler-event-column)_+_1)_/_max(var(--scheduler-event-columns)_-_1,1))_*_min(1,var(--scheduler-event-columns)_-_1_-_var(--scheduler-event-column)))]';
 	const overlap =
 		'z-(--scheduler-event-column) ring-1 ring-white [--scheduler-event-width:auto] [--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] active:z-20 data-dragging:z-20 data-focus-visible:z-20 data-preview:z-20 dark:ring-neutral-950';
 </script>
@@ -61,11 +67,41 @@
 		{#snippet event(item)}
 			<Scheduler.Event
 				{item}
-				class="{overlap} group border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:opacity-40 data-pressed:bg-blue-200 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:data-pressed:bg-blue-900"
+				class="{overlap} {room} group border-s-2 border-blue-600 bg-blue-100 px-1.5 py-0.5 text-xs text-blue-950 outline-none select-none hover:bg-blue-200 data-dragging:opacity-40 data-pressed:bg-blue-200 data-editable:cursor-grab data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-preview:shadow-lg dark:bg-blue-950 dark:text-blue-100 dark:data-pressed:bg-blue-900"
 			>
 				<div class="truncate font-medium">{item.event.title}</div>
-				<div class="truncate opacity-75">{item.timeText}</div>
+				<div class="range truncate opacity-75">{item.timeText}</div>
+				<div class="start truncate opacity-75">{startOf(item.event.start)}</div>
 			</Scheduler.Event>
 		{/snippet}
 	</Scheduler.Root>
 </LocaleProvider>
+
+<style>
+	.start {
+		display: none;
+	}
+	/* Not much width: the start time only, thus no time is cut in the middle of a letter. */
+	@container scheduler-event (width < 8rem) {
+		.range {
+			display: none;
+		}
+		.start {
+			display: block;
+		}
+	}
+	/* A very narrow event, one of many that overlap: the title only. */
+	@container scheduler-event (width < 4.5rem) {
+		.range,
+		.start {
+			display: none !important;
+		}
+	}
+	/* A short event: the title only. */
+	@container scheduler-event (height < 2.25rem) {
+		.range,
+		.start {
+			display: none !important;
+		}
+	}
+</style>
