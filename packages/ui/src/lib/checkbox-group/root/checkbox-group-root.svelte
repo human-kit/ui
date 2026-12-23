@@ -140,6 +140,9 @@
 	);
 
 	writeBindable(ownProps, 'context', checkboxGroup);
+	// `ownProps` is a copy on the server. An assignment reaches the parent there, and Svelte renders
+	// the parent again: a "select all" outside of the group then has its state in the HTML.
+	if (!browser) context = checkboxGroup;
 
 	// Marks the window in which a checkbox disappearing is a real change rather than the group
 	// itself coming or going. `$effect.pre` because Svelte destroys an effect's children
@@ -158,10 +161,12 @@
 	// own write-back defines it, and a `defaultValue`-only group would start following the
 	// echo of its own changes.
 	if (untrack(() => ownProps.value !== undefined)) {
+		// A derived stops a spread that changes and gives the same value.
+		const given = $derived(ownProps.value);
 		// The group starts with this value already: the first run has nothing to adopt.
-		let adopted = untrack(() => ownProps.value);
+		let adopted = untrack(() => given);
 		$effect(() => {
-			const next = ownProps.value;
+			const next = given;
 			if (next === adopted) return;
 			adopted = undefined;
 			checkboxGroup.setSelectedValues(next);

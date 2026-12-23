@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
+	import { renderTwice } from '../../primitives/render-twice.js';
 	import type { AvatarGroupProps } from '../types.js';
 	import { setAvatarGroupContext, type AvatarGroupContext } from './context.js';
 
@@ -22,6 +24,9 @@
 
 	const limit = $derived(max === undefined || max < 0 ? Infinity : Math.floor(max));
 
+	// Only on the server: the number of avatars, for the second render.
+	let serverCount: number | undefined;
+
 	const context: AvatarGroupContext = {
 		get count() {
 			return ids.length;
@@ -30,7 +35,7 @@
 			return limit;
 		},
 		get overflow() {
-			return Math.max(0, ids.length - limit);
+			return Math.max(0, (serverCount ?? ids.length) - limit);
 		},
 		register(id) {
 			ids = [...ids, id];
@@ -51,15 +56,28 @@
 			element = null;
 		};
 	});
+
+	// The avatars come after the root: the server renders again when they do not all fit.
+	const render = browser
+		? group
+		: renderTwice(group, () => {
+				serverCount = ids.length;
+				ids = [];
+				return context.overflow > 0;
+			});
 </script>
 
-<div
-	{...restProps}
-	bind:this={groupRef}
-	role="group"
-	class={className}
-	data-avatar-group="true"
-	data-overflow={context.overflow > 0 || undefined}
->
-	{@render children?.()}
-</div>
+{#snippet group()}
+	<div
+		{...restProps}
+		bind:this={groupRef}
+		role="group"
+		class={className}
+		data-avatar-group="true"
+		data-overflow={context.overflow > 0 || undefined}
+	>
+		{@render children?.()}
+	</div>
+{/snippet}
+
+{@render render()}

@@ -52,6 +52,7 @@
 		type DatePickerSegmentRefs
 	} from '../../datepicker/root/segment-controller.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	type DateRangePickerRootProps = {
 		id?: string;
@@ -109,7 +110,8 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 	const keptOpen = keptProp(
 		() => [rest.valueOf(), rest],

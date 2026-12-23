@@ -19,6 +19,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	type ComboBoxProps<T> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -123,7 +124,8 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 	const keptInputValue = keptProp(
 		() => [rest.valueOf(), rest],
