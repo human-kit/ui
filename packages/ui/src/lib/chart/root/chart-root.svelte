@@ -448,9 +448,7 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
-	// A handler in `plotHandlers` would replace the one that the consumer gives to the plot.
 	let lifted: MouseEvent | null = null;
-	$effect(() => plotElement?.addEventListener('pointerup', (event) => (lifted = event)));
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
 			const id = targetId(event);
@@ -491,6 +489,9 @@
 			focusedId = null;
 			focusVisible = false;
 			keptFocused.value = null;
+		},
+		onpointerup(event) {
+			lifted = event;
 		},
 		onclick(event) {
 			// A pointer selects the point of the tooltip. A browser can move the click of a tap to an
