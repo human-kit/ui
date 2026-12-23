@@ -13,7 +13,10 @@
 </script>
 
 <script lang="ts" generics="T extends object = object">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
+	import { closeRefusalMessageLater } from '../../primitives/refused-submit.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
@@ -69,7 +72,7 @@
 		'aria-describedby': ariaDescribedBy,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: SelectRootProps<T> = $props();
@@ -86,7 +89,8 @@
 	let listboxRef: HTMLElement | null = $state(null);
 	let listboxCtx: ListBoxContext | null = $state(null);
 	let valueId: string | null = $state(null);
-	let labelId: string | null = $state(null);
+	// The label parts register their ids here (see `registerAtSetup`).
+	const labels = new IdRegistry();
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
 
@@ -106,7 +110,8 @@
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindRoot(node: HTMLDivElement | null) {
 		rootRef = node;
-		if (!node) stopRest(rest);
+		if (node) onFormReset(node, reset);
+		else stopRest(rest);
 	}
 
 	$effect(() => {
@@ -148,6 +153,9 @@
 	}
 
 	let selectedInternal = $state<Set<SelectKey>>(parseSelection(untrack(() => defaultValue)));
+	const initialSelection = untrack(() =>
+		parseSelection(value === undefined ? defaultValue : value)
+	);
 
 	// Controlled-ness is opt-in, not inferred: `bind:value` and `value={...}` are the same thing
 	// at runtime. The prop wins whenever it is supplied, and the internal state carries only the
@@ -199,6 +207,10 @@
 		if (a.size !== b.size) return false;
 		for (const key of a) if (!b.has(key)) return false;
 		return true;
+	}
+
+	function reset() {
+		if (!sameSelection(initialSelection, currentSelection)) applySelection(initialSelection);
 	}
 
 	function commitSelection(keys: Set<SelectKey>) {
@@ -281,13 +293,19 @@
 		const wasInList = focusIsInList();
 		if (!setOpen(false, reason, event)) return false;
 		pendingTypeahead = null;
-		if (!triggerRef || !wasInList) return true;
+		if (!triggerRef) return true;
 		const trigger = triggerRef;
 		// The focus goes back to the trigger only after a deliberate close. After a scroll or a
 		// Tab it stays where the user put it, and after an outside press `Popover.Root` returns
 		// it only when the press left it on nothing. Here it moves before the list leaves the
 		// DOM, thus the focus never falls on the body in between.
-		if (!TRIGGER_REFOCUS_REASONS.has(reason)) return true;
+		// Safari gives no focus to a button that the user presses: after a press of the trigger, the
+		// focus is on the body, and the keys do nothing.
+		const returns =
+			reason === 'trigger-press'
+				? document.activeElement !== trigger
+				: wasInList && TRIGGER_REFOCUS_REASONS.has(reason);
+		if (!returns) return true;
 		const closeModality =
 			modality ??
 			(reason === 'escape-key' || event instanceof KeyboardEvent
@@ -311,7 +329,8 @@
 		if (currentIsOpen) {
 			closePopover('trigger-press', event);
 		} else {
-			openPopover(reason, event, 'selected');
+			// A press highlights no option when there is no selection, as a menu does.
+			openPopover(reason, event, 'pointer');
 		}
 	}
 
@@ -340,6 +359,14 @@
 		return Array.from(currentSelection).map((key) => ({ key, label: getLabel(key) }));
 	});
 
+	// Svelte writes the attribute of each option. Firefox stops following the attribute of an option
+	// that it deselected itself, thus the third choice of a user sent an empty value.
+	$effect(() => {
+		void [formOptions, currentSelection];
+		const options = rootRef?.querySelectorAll<HTMLOptionElement>('[data-select-hidden] option');
+		for (const option of options ?? []) option.selected = option.defaultSelected;
+	});
+
 	// The browser autofill writes to the native control. That value has to reach the
 	// component, or the form sends one thing and the trigger shows another.
 	function handleNativeChange(event: Event) {
@@ -357,7 +384,8 @@
 
 	// A form that reports its validity focuses the first invalid control. The native select
 	// is that control, and it is not the one the user can operate.
-	function handleNativeFocus() {
+	function handleNativeFocus(event: FocusEvent) {
+		closeRefusalMessageLater(event.currentTarget as HTMLSelectElement);
 		triggerRef?.focus();
 	}
 
@@ -375,7 +403,7 @@
 			return valueId;
 		},
 		get labelId() {
-			return labelId;
+			return labels.last ?? null;
 		},
 		get isOpen() {
 			return currentIsOpen;
@@ -453,12 +481,7 @@
 				if (valueId === id) valueId = null;
 			};
 		},
-		registerLabel: (id) => {
-			labelId = id;
-			return () => {
-				if (labelId === id) labelId = null;
-			};
-		},
+		registerLabel: labels.register,
 		registerItemLabel: (key, label) => {
 			if (label) itemLabels.set(key, label);
 		},

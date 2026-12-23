@@ -33,6 +33,8 @@
 		'data-ending',
 		'data-entering',
 		'data-exiting',
+		'data-starting-style',
+		'data-ending-style',
 		'data-swiping',
 		'data-swipe-direction',
 		'data-swipe-dismissed'
@@ -40,6 +42,7 @@
 </script>
 
 <script lang="ts">
+	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
@@ -72,8 +75,8 @@
 	const manager = ctx.manager;
 
 	let rootRef: HTMLDivElement | null = $state(null);
-	let titleIds = $state<string[]>([]);
-	let descriptionIds = $state<string[]>([]);
+	const titles = new IdRegistry();
+	const descriptions = new IdRegistry();
 
 	const isEnding = $derived(toast.status === 'ending');
 	// The order in the corner: the toasts on the screen, and behind them the ones that wait past
@@ -125,30 +128,18 @@
 		}
 	});
 
-	function register(list: 'title' | 'description', id: string) {
-		untrack(() => {
-			if (list === 'title') titleIds = [...titleIds, id];
-			else descriptionIds = [...descriptionIds, id];
-		});
-		return () =>
-			untrack(() => {
-				if (list === 'title') titleIds = titleIds.filter((candidate) => candidate !== id);
-				else descriptionIds = descriptionIds.filter((candidate) => candidate !== id);
-			});
-	}
-
 	const context: ToastContext = {
 		get toast() {
 			return toast;
 		},
 		get labelledBy() {
-			return titleIds.length > 0 ? titleIds.join(' ') : undefined;
+			return titles.list;
 		},
 		get describedBy() {
-			return descriptionIds.length > 0 ? descriptionIds.join(' ') : undefined;
+			return descriptions.list;
 		},
-		registerTitle: (id) => register('title', id),
-		registerDescription: (id) => register('description', id),
+		registerTitle: titles.register,
+		registerDescription: descriptions.register,
 		close
 	};
 
@@ -310,6 +301,8 @@
 			'data-ending': isEnding || undefined,
 			'data-entering': presence.isEntering || undefined,
 			'data-exiting': presence.isExiting || undefined,
+			'data-starting-style': presence.isStarting || undefined,
+			'data-ending-style': presence.isExiting || undefined,
 			'data-swiping': swiping || undefined,
 			'data-swipe-direction': swipeSide ?? undefined,
 			'data-swipe-dismissed': dismissedBySwipe || undefined

@@ -1,7 +1,9 @@
 <script lang="ts" module>
 	import { untrack, type Snippet } from 'svelte';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import type { RadioGroupContext, RadioGroupOrientation } from './context.svelte.js';
@@ -53,6 +55,7 @@
 	class GroupPart extends PlainPart {
 		readonly id: string;
 		readonly group: RadioGroupContext;
+		#connected = false;
 
 		constructor(props: Record<string | symbol, unknown>, id: string, group: RadioGroupContext) {
 			super(props, OWN_PROPS);
@@ -61,8 +64,14 @@
 		}
 
 		connect(element: Element | null) {
+			// The id that the server gave can have no label. The first sync writes the right one.
+			if (!this.#connected) element?.removeAttribute('aria-labelledby');
+			this.#connected = true;
 			super.connect(element);
-			if (element) (element as Element & { [GROUP]?: GroupPart })[GROUP] = this;
+			if (element) {
+				(element as Element & { [GROUP]?: GroupPart })[GROUP] = this;
+				onFormReset(element, this.group.reset);
+			}
 			writeBindable(this.props, 'element', element);
 		}
 
@@ -70,7 +79,11 @@
 			const group = this.group;
 			return {
 				id: this.id,
-				'aria-labelledby': this.props['aria-labelledby'] ?? group.labelledBy,
+				// The server writes the root before its label: it gives the id that the first label takes.
+				'aria-labelledby':
+					this.props['aria-labelledby'] ??
+					group.labelledBy ??
+					(browser || this.props['aria-label'] ? undefined : `${this.id}-label`),
 				'aria-orientation': group.orientation,
 				'aria-required': group.isRequired,
 				'aria-disabled': group.isDisabled,
@@ -165,7 +178,6 @@
 </script>
 
 <script lang="ts">
-	import { browser } from '../../internal/environment.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
 	import type { RadioGroupRootProps } from '../types.js';
 	import { createRadioGroupContext, setRadioGroupContext } from './context.svelte.js';
@@ -190,9 +202,11 @@
 		browser ? rest.valueOf() : { ...rest, value, element, context }
 	) as RadioGroupRootProps & Record<string | symbol, unknown>;
 
+	const id = untrack(() => ownProps.id) ?? generatedId;
 	const radioGroup = setRadioGroupContext(
 		createRadioGroupContext(
 			untrack(() => ({
+				id,
 				// `value` seeds the initial selection whenever it is supplied, bound or not.
 				initialValue: ownProps.value ?? ownProps.defaultValue,
 				name: ownProps.name,
@@ -205,7 +219,7 @@
 					// With `bind:value` this reaches the parent; without a binding the group keeps
 					// the selection until the parent passes another `value`.
 					writeBindable(ownProps, 'value', nextValue);
-					ownProps.onChange?.(nextValue);
+					if (nextValue != null) ownProps.onChange?.(nextValue);
 				}
 			}))
 		)
@@ -223,7 +237,7 @@
 		});
 	}
 
-	const part = new GroupPart(ownProps, untrack(() => ownProps.id) ?? generatedId, radioGroup);
+	const part = new GroupPart(ownProps, id, radioGroup);
 
 	// The client renders the group without a spread (see `syncRest`); the server renders the
 	// same attributes with one. `browser` is a constant of the build, read here so that a

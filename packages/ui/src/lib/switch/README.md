@@ -39,7 +39,7 @@
 ## Accessibility
 
 - `Switch.Root` exposes `role="switch"` with `aria-checked="true" | "false"`.
-- Press `Space` to toggle the switch.
+- Press `Space` or `Enter` to toggle the switch. In a form, `Enter` toggles it and does not submit the form.
 - `readonly` keeps the switch focusable while preventing state changes.
 
 ## Notes

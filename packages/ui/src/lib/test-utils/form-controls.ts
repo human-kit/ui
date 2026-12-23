@@ -1,0 +1,26 @@
+/** Each control that has a value in a form. */
+export const CONTROLS = [
+	'Input',
+	'TextArea',
+	'NumberField',
+	'SearchField',
+	'Select',
+	'SelectMultiple',
+	'ComboBox',
+	'ComboBoxMultiple',
+	'Autocomplete',
+	'Checkbox',
+	'CheckboxGroup',
+	'RadioGroup',
+	'Switch',
+	'Slider',
+	'SliderRange',
+	'PinInput',
+	'Rating',
+	'ColorPicker',
+	'DatePicker',
+	'DateRangePicker',
+	'TimePicker',
+	'TransferList',
+	'Mention'
+] as const;

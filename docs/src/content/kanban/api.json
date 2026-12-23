@@ -90,6 +90,13 @@
 					"description": "Vibrates the device for a short time when a finger picks up a card. The default is off."
 				},
 				{
+					"name": "dropAnimation",
+					"type": "boolean | SortableDropAnimationOptions",
+					"required": false,
+					"default": null,
+					"description": "Slides the cards and the columns to their new places after a drop. The default is off."
+				},
+				{
 					"name": "instructions",
 					"type": "string",
 					"required": false,
@@ -230,7 +237,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Locks the column: its cards do not move, it takes no card, and the column does not move."
+					"description": "Locks the column: its cards do not move, it takes no card, and the user cannot drag the column.\nOther columns can still move past it."
 				},
 				{
 					"name": "children",
@@ -318,6 +325,10 @@
 				{
 					"name": "data-kanban-column-header",
 					"description": "Present on each header element."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},
@@ -466,6 +477,10 @@
 				{
 					"name": "data-kanban-card-handle",
 					"description": "Present on each card handle element."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},

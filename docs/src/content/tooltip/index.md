@@ -64,7 +64,7 @@ Set `openOnLongPress={false}` on the root for a control where a long press has a
 
 One tooltip at most is open. When a second one opens, the first one closes.
 
-The first tooltip of a row waits `delay`; the next ones open at once while the user moves along the row. That window after a close is `skipDelay`. Put a `Tooltip.Provider` around a toolbar to give the same delays to each tooltip in it.
+The first tooltip of a row waits `delay`; the next ones open at once while the user moves along the row. That window after a close is `skipDelay`. Put a `Tooltip.Provider` around a row of buttons to give the same delays to each tooltip in it.
 
 <Demo source={toolbarSource}><Toolbar /></Demo>
 
@@ -80,7 +80,9 @@ For a trigger much wider than the tooltip, for example a progress bar, set `foll
 
 ## Styles
 
-`Tooltip.Content` is `position: fixed` in a portal, above the topmost dialog. It shows `data-state`, `data-placement`, `data-entering` and `data-exiting`. Animate the enter and the exit with a CSS transition on `data-entering` and `data-exiting`: the panel stays in the DOM until the exit transition ends.
+`Tooltip.Content` is `position: fixed` in a portal, above the topmost dialog. It shows `data-state` and `data-placement`. Animate the enter and the exit with a CSS transition on `data-starting-style` and `data-ending-style`. The panel stays in the DOM until the exit transition ends. See [Motion](/docs/motion).
+
+`data-instant` is on the panel when it shows with no delay. This is so when the keyboard opened it, or when another tooltip of the group was open a moment before. It is also on the tooltip that goes away for the next one. Remove the motion under it, thus the tooltips of a toolbar change with no fade.
 
 `Tooltip.Arrow` is `position: absolute`. The panel moves it along the edge that faces the trigger, and it writes the side in `data-placement`. Give the arrow a size and a shape, and put it at the edge with CSS. For `data-placement="top"` the arrow sits at the bottom edge of the panel.
 

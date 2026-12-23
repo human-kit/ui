@@ -333,7 +333,9 @@
 		aria-valuenow={currentNumericValue}
 		aria-label={segmentLabel}
 		aria-readonly={datePicker.isReadOnly || undefined}
+		aria-required={datePicker.isRequired || undefined}
 		aria-disabled={datePicker.isDisabled || undefined}
+		aria-invalid={datePicker.isRejectedDraft || undefined}
 		contenteditable={!datePicker.isDisabled && !datePicker.isReadOnly}
 		spellcheck="false"
 		enterkeyhint="next"

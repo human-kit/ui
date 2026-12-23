@@ -1,6 +1,7 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import DialogDrawerNestedTest from './dialog-drawer-nested-test.svelte';
 import NestedDialogTest from './nested-dialog-test.svelte';
 
 describe('Nested Dialogs', () => {
@@ -260,5 +261,104 @@ describe('Nested Dialogs', () => {
 			// Dialog 1 should still be open
 			expect(document.querySelector('[data-testid="content-1"]')).toBeTruthy();
 		});
+	});
+
+	describe('Escape during the exit of the layer above', () => {
+		const STYLE =
+			'[data-dialog-content], [data-drawer-content] { transition: opacity 1500ms; }' +
+			'[data-dialog-content][data-ending-style], [data-drawer-content][data-ending-style] { opacity: 0; }';
+		const state = (part: string) =>
+			document
+				.querySelector(`[data-${part}-content], [data-testid="${part}-content"]`)
+				?.getAttribute('data-state');
+		let sheet: HTMLStyleElement;
+
+		beforeEach(() => {
+			sheet = document.createElement('style');
+			sheet.textContent = STYLE;
+			document.head.append(sheet);
+		});
+
+		afterEach(() => sheet.remove());
+
+		async function openBoth(outer: 'dialog' | 'drawer' | 'popover', inner: 'dialog' | 'drawer') {
+			render(DialogDrawerNestedTest, { outer });
+			await userEvent.click(document.querySelector(`[data-testid="${outer}-trigger"]`)!);
+			await expect.poll(() => state(outer)).toBe('open');
+			await userEvent.click(document.querySelector(`[data-testid="${inner}-trigger"]`)!);
+			await expect.poll(() => state(inner)).toBe('open');
+		}
+
+		for (const [outer, inner] of [
+			['dialog', 'drawer'],
+			['drawer', 'dialog'],
+			['popover', 'dialog']
+		] as const) {
+			it(`closes the ${outer} while the ${inner} in it fades out`, async () => {
+				await openBoth(outer, inner);
+
+				await userEvent.keyboard('{Escape}');
+				await expect.poll(() => state(inner)).toBe('closed');
+				expect(state(outer)).toBe('open');
+
+				await userEvent.keyboard('{Escape}');
+				await expect.poll(() => state(outer) ?? 'closed').toBe('closed');
+			});
+		}
+
+		it('keeps the layer below for a second press on the overlay that fades out', async () => {
+			await openBoth('dialog', 'drawer');
+			const overlay = document.querySelector<HTMLElement>('[data-drawer-overlay]')!;
+			const zIndex = overlay.style.zIndex;
+			const press = () => {
+				for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+					overlay.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+				}
+			};
+
+			press();
+			await expect.poll(() => state('drawer')).toBe('closed');
+			expect(overlay.style.zIndex).toBe(zIndex);
+
+			press();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(state('dialog')).toBe('open');
+		});
+	});
+
+	describe('data-nested', () => {
+		const find = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+		const isNested = (id: string) => find(id)?.hasAttribute('data-nested');
+
+		it('is on the overlay of a dialog above another, and not on the first', async () => {
+			const screen = render(NestedDialogTest);
+			await screen.getByTestId('trigger-1').click();
+			await expect.poll(() => isNested('overlay-1')).toBe(false);
+			find('trigger-2')!.click();
+
+			await expect.poll(() => isNested('overlay-2')).toBe(true);
+			expect(isNested('overlay-1')).toBe(false);
+
+			find('close-2')!.click();
+			await expect.poll(() => find('overlay-2')).toBeNull();
+			expect(isNested('overlay-1')).toBe(false);
+		});
+
+		for (const [outer, inner] of [
+			['dialog', 'drawer'],
+			['drawer', 'dialog']
+		] as const) {
+			it(`counts a ${inner} in a ${outer}, and keeps its overlay on the page`, async () => {
+				render(DialogDrawerNestedTest, { outer });
+				find(`${outer}-trigger`)!.click();
+				await expect.poll(() => isNested(`${outer}-overlay`)).toBe(false);
+				find(`${inner}-trigger`)!.click();
+
+				await expect.poll(() => isNested(`${inner}-overlay`)).toBe(true);
+				expect(isNested(`${outer}-overlay`)).toBe(false);
+				// The attribute only: the look stays with the CSS of the app.
+				expect(getComputedStyle(find(`${inner}-overlay`)!).display).toBe('block');
+			});
+		}
 	});
 });

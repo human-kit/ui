@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
 	import { requireDrawerContext } from '../root/context.js';
 
 	/**
@@ -24,10 +25,15 @@
 
 	const ctx = requireDrawerContext('Drawer.Title');
 	const generatedId = $props.id();
-	const id = $derived(idProp ?? generatedId);
+	// The first title takes the id that the server gave to the content (see `Drawer.Content`).
+	const defaultId = untrack(() => (ctx.labelledBy ? generatedId : ctx.titleId));
+	const id = $derived(idProp ?? defaultId);
 
-	// The returned unregister runs on destroy, and again whenever the id changes.
-	$effect(() => ctx.registerLabel(id));
+	// Registered at setup: a second title then sees that the first one took the id.
+	registerAtSetup(
+		(key) => ctx.registerLabel(key),
+		() => id
+	);
 </script>
 
 <h2 {id} class={className} data-drawer-title {...restProps}>

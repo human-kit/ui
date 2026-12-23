@@ -12,7 +12,7 @@
 		loop = true,
 		children,
 		onkeydown,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningStepsProps = $props();
 

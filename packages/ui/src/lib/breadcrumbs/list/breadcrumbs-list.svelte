@@ -12,7 +12,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLOListElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: BreadcrumbsListProps = $props();
 

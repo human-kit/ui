@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pressable, trackPress } from '../../primitives/press.js';
 	import type { BreadcrumbsLinkProps } from '../types.js';
 
 	/**
@@ -14,12 +15,17 @@
 		href,
 		current = false,
 		disabled = false,
-		element = $bindable<HTMLAnchorElement | HTMLSpanElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: BreadcrumbsLinkProps = $props();
 
 	let linkRef: HTMLAnchorElement | HTMLSpanElement | null = $state(null);
 	const isLink = $derived(Boolean(href) && !disabled);
+
+	// The element is a new one when the tag changes, so this runs again for it.
+	function press(node: HTMLElement) {
+		if (node.localName === 'a') pressable(node, trackPress);
+	}
 
 	$effect(() => {
 		element = linkRef;
@@ -35,6 +41,7 @@
 	this={isLink ? 'a' : 'span'}
 	{...restProps}
 	bind:this={linkRef}
+	use:press
 	href={isLink ? href : undefined}
 	aria-current={current ? 'page' : undefined}
 	aria-disabled={disabled ? 'true' : undefined}
