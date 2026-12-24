@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartPlotProps } from '../types.js';
 
@@ -10,6 +11,15 @@
 	}: ChartPlotProps = $props();
 
 	const ctx = useChartContext('Chart.Plot');
+	// Each handler of the chart runs after the one that the consumer gives to the plot.
+	const handlers = Object.fromEntries(
+		Object.entries(ctx.plotHandlers).map(([name, run]) => [
+			name,
+			(event: never) => {
+				if (!consumerPrevents(restProps[name as keyof typeof ctx.plotHandlers], event)) run(event);
+			}
+		])
+	);
 	/**
 	 * Gives the SVG to the chart. `bind:this` does it too, with more code in each application. The
 	 * chart keeps the element: without a binding, Svelte drops a value written to a prop.
@@ -43,7 +53,7 @@
 	{...ctx.labels}
 	data-plot=""
 	{...restProps}
-	{...ctx.plotHandlers}
+	{...handlers}
 >
 	{@render children?.()}
 </svg>

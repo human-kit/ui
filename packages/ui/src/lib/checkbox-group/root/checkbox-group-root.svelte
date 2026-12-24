@@ -94,6 +94,7 @@
 
 <script lang="ts">
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import RequiredSelect from '../../primitives/required-select.svelte';
 	import type { CheckboxGroupRootProps } from '../types.js';
 	import { createCheckboxGroupContext, setCheckboxGroupContext } from './context.svelte.js';
 
@@ -191,4 +192,13 @@
 	</div>
 {/snippet}
 
+{#if checkboxGroup.isRequired && !checkboxGroup.isReadOnly}
+	<RequiredSelect
+		missing={checkboxGroup.isMissing}
+		form={checkboxGroup.form}
+		disabled={checkboxGroup.isDisabled}
+		control={() => part.element}
+		target={checkboxGroup.getFirstEnabled}
+	/>
+{/if}
 {@render render(part)}

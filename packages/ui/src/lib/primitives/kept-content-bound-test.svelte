@@ -38,7 +38,7 @@
 		onRefuse();
 		value = first[prop]();
 	}
-	// The calendar compares its value when it renders, thus the old one must come after that.
+	// The calendar writes the binding after `onChange`, thus the old value must come after that.
 	async function refuseLater() {
 		onRefuse();
 		await tick();

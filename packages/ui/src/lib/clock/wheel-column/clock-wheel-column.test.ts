@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ClockRootTest from './clock-wheel-column-test.svelte';
@@ -192,5 +192,63 @@ describe('Clock.WheelColumn', () => {
 
 		await userEvent.keyboard('{F9}');
 		await expect.poll(() => column.getAttribute('data-focus-visible')).toBe('true');
+	});
+
+	describe('the room of the wheel', () => {
+		const frames = async (count: number) => {
+			for (let i = 0; i < count; i += 1) await new Promise(requestAnimationFrame);
+		};
+		/** How far the middle of the selected item is from the middle of the wheel. */
+		const offCenter = (wheel: HTMLElement) => {
+			const box = wheel.getBoundingClientRect();
+			const item = wheel.querySelector('[data-selected]')!.getBoundingClientRect();
+			return Math.abs(item.top + item.height / 2 - (box.top + box.height / 2));
+		};
+
+		it('does not grow without end when no style limits its height', async () => {
+			render(ClockRootTest);
+			const column = getClockColumns()[0]!;
+			await frames(10);
+			const height = column.clientHeight;
+			await frames(20);
+			expect(column.clientHeight).toBe(height);
+		});
+
+		it('observes its size one time, not again for each new spacer', async () => {
+			const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
+			try {
+				render(ClockRootTest);
+				const column = getClockColumns()[0]!;
+				const calls = () => observe.mock.calls.filter(([element]) => element === column).length;
+				column.style.height = '120px';
+				await frames(10);
+				const count = calls();
+				column.style.height = '200px';
+				await frames(10);
+				expect(
+					column.querySelector<HTMLElement>('[data-wheel-spacer]')!.clientHeight
+				).toBeGreaterThan(60);
+				expect(calls()).toBe(count);
+			} finally {
+				observe.mockRestore();
+			}
+		});
+
+		it('stops when the limit of its height goes away, and centers when it comes back', async () => {
+			render(ClockRootTest);
+			const column = getClockColumns()[0]!;
+			column.style.height = '120px';
+			await frames(10);
+			column.style.height = '';
+			await frames(10);
+			const height = column.clientHeight;
+			await frames(20);
+			expect(column.clientHeight).toBe(height);
+
+			column.style.height = '200px';
+			await frames(10);
+			column.querySelector<HTMLElement>('[data-selected]')!.click();
+			await expect.poll(() => offCenter(column)).toBeLessThanOrEqual(1);
+		});
 	});
 });

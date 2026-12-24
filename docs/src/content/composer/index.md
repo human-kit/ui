@@ -110,7 +110,11 @@ When your application has no send button, set `hasSendButton={false}`. The Enter
 
 The key shows what it does: `Composer.Content` sets `enterkeyhint` to `enter` or to `send`. Your own `enterkeyhint` wins.
 
-The browser does not say which keyboard a key comes from, thus the composer finds it out. In doubt, Enter starts a new line and does not send. This occurs with a real keyboard on Android when Enter is the first key, and on iOS in an `iframe`.
+The browser does not say which keyboard a key comes from, thus the composer finds it out. In doubt, Enter starts a new line and does not send. This occurs with a real keyboard:
+
+- on a phone or a tablet with Android, until the user types a letter with it;
+- on iOS in an `iframe`;
+- when an on-screen keyboard covers the page at the same time.
 
 A placeholder such as "Press Enter to send" is wrong on a phone. Put this text where only the users of a real keyboard see it, or do not use it.
 

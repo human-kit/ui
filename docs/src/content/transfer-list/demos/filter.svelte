@@ -32,18 +32,18 @@
 
 	const itemClass =
 		'group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none select-none ' +
-		'data-hovered:bg-neutral-100 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
+		'data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
 		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'[--moved:var(--color-neutral-200)] data-moved:animate-[moved_600ms_ease-out] dark:[--moved:var(--color-neutral-700)] ' +
-		'dark:text-white dark:data-hovered:bg-neutral-800 dark:data-focus-visible:bg-neutral-800 ' +
+		'dark:text-white dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:bg-neutral-800 ' +
 		'dark:data-focus-visible:outline-white';
 
 	const buttonClass =
 		'inline-flex size-8 items-center justify-center border border-neutral-200 text-sm ' +
-		'text-neutral-700 transition-colors hover:bg-neutral-100 aria-disabled:cursor-not-allowed ' +
+		'text-neutral-700 transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 aria-disabled:cursor-not-allowed ' +
 		'aria-disabled:opacity-40 aria-disabled:hover:bg-transparent outline-none focus-visible:outline-solid ' +
 		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 ' +
-		'dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
+		'dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 ' +
 		'dark:focus-visible:outline-white pointer-coarse:size-10';
 </script>
 
@@ -61,7 +61,7 @@
 			class="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
 		/>
 		<SearchField.Clear
-			class="touch-target flex size-7 shrink-0 items-center justify-center text-neutral-500 data-empty:invisible data-hovered:text-neutral-900 dark:data-hovered:text-white"
+			class="touch-target flex size-7 shrink-0 items-center justify-center text-neutral-500 transition-opacity duration-100 data-empty:invisible data-hovered:text-neutral-900 data-pressed:opacity-60 data-pressed:duration-0 dark:data-hovered:text-white"
 		/>
 	</SearchField.Root>
 {/snippet}

@@ -10,6 +10,7 @@
 		second = 'dot',
 		tooltip = true
 	}: { style?: string; second?: 'dot' | 'bar'; tooltip?: boolean } = $props();
+	let lifts = $state(0);
 	let selected: ChartPoint<Row> | null = $state(null);
 
 	const data: Row[] = [
@@ -30,7 +31,7 @@
 	bind:selected
 	aria-label="Values and targets"
 >
-	<Chart.Plot {style}>
+	<Chart.Plot {style} onpointerup={() => lifts++}>
 		<Chart.Bar name="Value" />
 		{#if second === 'dot'}<Chart.Dot {data} x="k" y="target" name="Target" />
 		{:else}<Chart.Bar {data} x="k" y="target" name="Target" />{/if}
@@ -38,3 +39,4 @@
 	{#if tooltip}<Chart.Tooltip />{/if}
 </Chart.Root>
 <output data-testid="selected">{selected?.series}</output>
+<output data-testid="lifts">{lifts}</output>

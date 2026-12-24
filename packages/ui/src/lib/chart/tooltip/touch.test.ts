@@ -48,6 +48,12 @@ describe('a finger on the chart', () => {
 		expect(selected()).toBe('Value');
 	});
 
+	it('keeps the handler of the consumer for the finger that lifts', async () => {
+		render(TouchTest);
+		await tap(50, 50);
+		expect(document.querySelector('[data-testid="lifts"]')!.textContent).toBe('1');
+	});
+
 	it('finds the mark on top when the pointer is in two of them', async () => {
 		render(TouchTest, { second: 'bar' });
 		await tap(50, 80);

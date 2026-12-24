@@ -1,11 +1,13 @@
-import { tick } from 'svelte';
+import { hydrate, tick, unmount } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { commands, userEvent } from 'vitest/browser';
+import { axeViolations } from '../../test-utils/axe.js';
 import {
 	expectFocusVisibleImpliesFocusWithin,
 	expectNoFalseFocusAttributes
 } from '../../test-utils/focus-contract.js';
+import { wait } from '../../test-utils/real-input.js';
 import { createTouchMove } from '../../test-utils/touch.js';
 import type { RatingChangeDetails } from '../types.js';
 import RatingFormTest from './rating-form-test.svelte';
@@ -881,5 +883,109 @@ describe('Rating', () => {
 
 		byTestId<HTMLButtonElement>('reset').click();
 		await expect.poll(() => (hidden() as HTMLInputElement).value).toBe('2');
+	});
+
+	describe('required in a form', () => {
+		const form = () => byTestId<HTMLFormElement>('form');
+		const native = () => document.querySelector('select');
+		const send = () => byTestId<HTMLButtonElement>('submit').click();
+		const required = { required: true };
+
+		it.each([
+			['the first item', {}, 'item-0'],
+			['the slider', { precision: 0.5 }, 'root']
+		])('refuses a submit with no value, and focuses %s', async (_name, more, focused) => {
+			const onsubmit = vi.fn();
+			render(RatingFormTest, { defaultValue: 0, more: { ...required, ...more }, onsubmit });
+			send();
+			await expect.poll(() => document.activeElement).toBe(byTestId(focused));
+			expect(onsubmit).not.toHaveBeenCalled();
+			await userEvent.keyboard('{ArrowRight}');
+			send();
+			await expect.poll(() => onsubmit).toHaveBeenCalledTimes(1);
+			expect(await axeViolations()).toBe('');
+		});
+
+		it.each([
+			['a value', 2, required, 'quality=2'],
+			['disabled', 0, { ...required, disabled: true }, undefined],
+			['readonly', 0, { ...required, readonly: true }, 'quality=0'],
+			['no `required`', 0, {}, 'quality=0']
+		])('does not refuse it with %s', async (_name, defaultValue, more, sent) => {
+			const onsubmit = vi.fn();
+			render(RatingFormTest, { defaultValue, more, onsubmit });
+			send();
+			await expect.poll(() => onsubmit).toHaveBeenCalledTimes(1);
+			if (sent) expect(onsubmit).toHaveBeenCalledWith(sent);
+		});
+
+		it('sends the 0 with `novalidate`', async () => {
+			const onsubmit = vi.fn();
+			render(RatingFormTest, { defaultValue: 0, more: required, novalidate: true, onsubmit });
+			send();
+			await expect.poll(() => onsubmit).toHaveBeenCalledWith('quality=0');
+		});
+
+		it('refuses the form that it names', async () => {
+			const onsubmit = vi.fn();
+			const more = { ...required, form: 'rating-form' };
+			render(RatingFormTest, { defaultValue: 0, more, outside: true, onsubmit });
+			send();
+			await expect.poll(() => document.activeElement).toBe(byTestId('item-0'));
+			expect(onsubmit).not.toHaveBeenCalled();
+		});
+
+		it('follows the reset of the form', async () => {
+			render(RatingFormTest, { defaultValue: 0, more: required });
+			await pointer(item(2), 'pointerdown');
+			await pointer(item(2), 'pointerup');
+			expect(form().checkValidity()).toBe(true);
+			form().reset();
+			await wait(20);
+			expect(form().checkValidity()).toBe(false);
+			form().reset();
+			await pointer(item(2), 'pointerdown');
+			await wait(20);
+			expect(form().checkValidity()).toBe(true);
+		});
+
+		it('goes back to a first value at the reset, and is valid', async () => {
+			render(RatingFormTest, { defaultValue: 2, more: required });
+			byTestId('item-1').focus();
+			await userEvent.keyboard('{Delete}');
+			expect(form().checkValidity()).toBe(false);
+			form().reset();
+			await wait(20);
+			expect(form().checkValidity()).toBe(true);
+		});
+
+		it(
+			'is in the HTML of the server, and hydrates with no warning',
+			{ timeout: 60_000 },
+			async () => {
+				const props = { defaultValue: 0, more: required };
+				const target = document.createElement('div');
+				target.innerHTML = await commands.renderOnServer(
+					'src/lib/rating/root/rating-form-test.svelte',
+					props
+				);
+				document.body.append(target);
+				expect(form().checkValidity()).toBe(false);
+				const warn = vi.spyOn(console, 'warn');
+				const app = hydrate(RatingFormTest, { target, props });
+				await tick();
+				expect(warn).not.toHaveBeenCalled();
+				warn.mockRestore();
+				await pointer(item(2), 'pointerdown');
+				expect(form().checkValidity()).toBe(true);
+				await unmount(app);
+				target.remove();
+			}
+		);
+
+		it('has no native control when it is not required', () => {
+			render(RatingFormTest, { defaultValue: 0 });
+			expect(native()).toBeNull();
+		});
 	});
 });

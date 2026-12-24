@@ -199,6 +199,11 @@
 			"svelte": "./dist/menu/index.js",
 			"default": "./dist/menu/index.js"
 		},
+		"./meter": {
+			"types": "./dist/meter/index.d.ts",
+			"svelte": "./dist/meter/index.js",
+			"default": "./dist/meter/index.js"
+		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",
 			"svelte": "./dist/numberfield/index.js",

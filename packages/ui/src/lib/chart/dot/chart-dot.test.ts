@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import DotTest from './dot-test.svelte';
+import OwnCategoriesTest from './own-categories-test.svelte';
 
 const dots = () => [...document.querySelectorAll<SVGPathElement>('[data-point]')];
 const names = () => dots().map((dot) => dot.getAttribute('aria-label'));
@@ -133,5 +134,14 @@ describe('Chart.DataTable with dots', () => {
 			row.hasAttribute('aria-current')
 		);
 		expect(current.map((row) => row.textContent)).toEqual(['A225']);
+	});
+
+	it('takes the categories of its own rows', () => {
+		render(OwnCategoriesTest);
+		const marks = [...document.querySelectorAll('[data-mark="dot"] [data-point]')];
+		expect(marks.map((dot) => dot.getAttribute('aria-label'))).toEqual([
+			'Target, a, 5',
+			'Target, b, 7'
+		]);
 	});
 });

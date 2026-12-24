@@ -9,6 +9,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	type DateRangePickerTriggerProps = Omit<
 		HTMLButtonAttributes,
@@ -52,7 +53,8 @@
 		};
 	});
 
-	function handleFocus() {
+	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		if (dateRangePicker.isDisabled) {
 			isFocused = false;
 			return;
@@ -66,7 +68,8 @@
 		}
 	}
 
-	function handleBlur() {
+	function handleBlur(event: FocusEvent) {
+		if (consumerPrevents(restProps.onblur, event)) return;
 		isFocused = false;
 		queueMicrotask(() => {
 			dateRangePicker.syncFocusWithin();
@@ -74,6 +77,7 @@
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		if (dateRangePicker.isDisabled || dateRangePicker.isReadOnly) return;
 		trackInteractionModality(event, buttonRef);
 		dateRangePicker.setFocusVisible(false);
@@ -92,6 +96,7 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		if (dateRangePicker.isDisabled) return;
 		trackInteractionModality(event, buttonRef);
 		if (event.key === 'Enter' || event.key === ' ') {
@@ -118,12 +123,12 @@
 		aria-expanded={dateRangePicker.open}
 		data-focused={isFocused || undefined}
 		data-focus-visible={isFocused && dateRangePicker.focusVisible ? 'true' : undefined}
+		onclick={handleClick}
+		{...restProps}
 		onmousedown={handleMouseDown}
 		onfocus={handleFocus}
 		onblur={handleBlur}
 		onkeydown={handleKeydown}
-		onclick={handleClick}
-		{...restProps}
 	>
 		{#if children}
 			{@render children()}
