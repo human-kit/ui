@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'svelte/compiler';
 import { describe, expect, it } from 'vitest';
+import { fieldAttributes } from '../field/root/field-part.js';
+import type { FieldState } from '../field/root/field-state.svelte.js';
 
 const LIB = join(import.meta.dirname, '..');
 
@@ -16,6 +18,12 @@ const REFUSED = new Set(
 
 /** The parts that call each handler of the rest props by its name at run time. */
 const FORWARDED = new Set(['timepicker/trigger/time-picker-trigger.svelte']);
+
+/**
+ * The parts whose spread after the rest props has state attributes and no handler: `class`, ids,
+ * `aria-*` and `data-*`. Only the `{...}` check skips them; their own handlers are still checked.
+ */
+const STATE_ONLY = new Set(['field/label/field-label.svelte', 'form/root/form-root.svelte']);
 
 type Node = { type: string; start: number; end: number; name: string; attributes?: Node[] };
 
@@ -57,7 +65,9 @@ describe('the event handlers of the consumer, in all of the library', () => {
 				// The names in another spread are not in the source, and after the rest props each of them
 				// replaces a handler of the consumer. Such a part calls the handler by its name.
 				const later = attributes.slice(spread + 1).some((item) => item.type === 'SpreadAttribute');
-				if (later && !code.includes(`consumerPrevents(${rest}[`)) missing.push(`${file} {...}`);
+				if (later && !code.includes(`consumerPrevents(${rest}[`) && !STATE_ONLY.has(file)) {
+					missing.push(`${file} {...}`);
+				}
 				attributes.forEach(({ name }, at) => {
 					if (!/^on[a-z]+$/.test(name ?? '')) return;
 					count++;
@@ -70,5 +80,12 @@ describe('the event handlers of the consumer, in all of the library', () => {
 		}
 		expect(missing, 'call the handler of the consumer, see `consumerPrevents`').toEqual([]);
 		expect(count).toBeGreaterThan(150);
+	});
+
+	// Keeps `STATE_ONLY` true for `Field.Label`: what the field spreads after the rest props has no
+	// handler.
+	it('has no handler in the attributes that the field spreads', () => {
+		const field = { invalid: true, required: true, disabled: true } as FieldState;
+		expect(Object.keys(fieldAttributes(field)).filter((name) => name.startsWith('on'))).toEqual([]);
 	});
 });
