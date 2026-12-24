@@ -5,6 +5,7 @@
 		'AlertDialog',
 		'Breadcrumbs',
 		'Calendar',
+		'CalendarView',
 		'Clock',
 		'Collapsible',
 		'Composer',
@@ -86,6 +87,12 @@
 				{#snippet children(date)}<Calendar.BodyCell {date} />{/snippet}
 			</Calendar.GridBody>
 		</Calendar.Grid>
+	</Calendar.Root>
+{:else if state === 'CalendarView'}
+	<Calendar.Root {...more}>
+		<Calendar.ViewTrigger>one</Calendar.ViewTrigger>
+		<Calendar.MonthGrid />
+		<Calendar.YearGrid />
 	</Calendar.Root>
 {:else if state === 'Clock'}
 	<Clock.Root hourCycle={24} {...more} />

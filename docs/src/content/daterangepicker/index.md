@@ -56,6 +56,10 @@ This is a date range picker that you assemble from parts. It has two date inputs
 </DateRangePicker.Root>
 ```
 
+## Month and year
+
+The range calendar has the same view parts as the standalone `Calendar`: `DateRangePicker.ViewTrigger`, `DateRangePicker.YearGrid`, and `DateRangePicker.MonthGrid`. The user can select a year and a month to reach a range far away. The view never changes the range or the range that is in progress, and it never closes the popover. The first `Escape` goes back to the days, and the next `Escape` closes the popover. Read the page of the `Calendar` for the markup.
+
 ## Minimum and maximum
 
 The `minValue` and `maxValue` props set the limits for the calendar and for the text that the user types. If you give no `children` snippet, `DateRangePicker.Input` makes its segments with the default styles. This demo shows that.

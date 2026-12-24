@@ -7,3 +7,6 @@ export { default as GridHeader } from './grid-header/calendar-grid-header.svelte
 export { default as HeaderCell } from './header-cell/calendar-header-cell.svelte';
 export { default as GridBody } from './grid-body/calendar-grid-body.svelte';
 export { default as BodyCell } from './body-cell/calendar-body-cell.svelte';
+export { default as ViewTrigger } from './view-trigger/calendar-view-trigger.svelte';
+export { default as MonthGrid } from './month-grid/calendar-month-grid.svelte';
+export { default as YearGrid } from './year-grid/calendar-year-grid.svelte';

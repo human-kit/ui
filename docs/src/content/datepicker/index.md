@@ -7,6 +7,8 @@ description: A composable date picker pairing a segmented date input with a cale
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
 	import Hero from './demos/hero.svelte';
 	import heroSource from './demos/hero.svelte?highlight';
+	import BirthDate from './demos/birth-date.svelte';
+	import birthDateSource from './demos/birth-date.svelte?highlight';
 	import Bounds from './demos/bounds.svelte';
 	import boundsSource from './demos/bounds.svelte?highlight';
 	import api from './api.json';
@@ -50,6 +52,14 @@ This is a date picker that you assemble from parts. It puts a date input with se
 	</DatePicker.Popover>
 </DatePicker.Root>
 ```
+
+## Month and year
+
+The calendar in the popover has the same view parts as the standalone `Calendar`. Add `DatePicker.ViewTrigger`, `DatePicker.YearGrid`, and `DatePicker.MonthGrid` to let the user select a year and a month, for example for a birth date. Read the page of the `Calendar` for the rules of the parts.
+
+<Demo source={birthDateSource}><BirthDate /></Demo>
+
+A press on a year or on a month never changes the value, and it never closes the popover. The first `Escape` goes back from the year list or from the month grid to the days. The next `Escape` closes the popover. The popover starts in the day view each time that it opens.
 
 ## Minimum and maximum
 

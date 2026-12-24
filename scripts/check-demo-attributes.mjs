@@ -63,8 +63,8 @@ const NATIVE = {
 	select: 'Select',
 	textarea: 'TextArea'
 };
-/** The demo that can have one. Our own control replaces it in an open pull request. */
-const NATIVE_ALLOWED = new Set(['calendar/demos/locale.svelte']);
+/** The demos that can have one. */
+const NATIVE_ALLOWED = new Set([]);
 
 const errors = [];
 const nativeControls = [];

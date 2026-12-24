@@ -40,6 +40,56 @@ export const CALENDAR_PREVIOUS_PAGE = {
 	it: 'Pagina precedente'
 } satisfies LocalizedTable;
 
+/** `calendar.previousYear` */
+export const CALENDAR_PREVIOUS_YEAR = {
+	en: 'Previous year',
+	es: 'Año anterior',
+	pt: 'Ano anterior',
+	fr: 'Année précédente',
+	de: 'Vorheriges Jahr',
+	it: 'Anno precedente'
+} satisfies LocalizedTable;
+
+/** `calendar.nextYear` */
+export const CALENDAR_NEXT_YEAR = {
+	en: 'Next year',
+	es: 'Año siguiente',
+	pt: 'Ano seguinte',
+	fr: 'Année suivante',
+	de: 'Nächstes Jahr',
+	it: 'Anno successivo'
+} satisfies LocalizedTable;
+
+/** `calendar.selectYear` */
+export const CALENDAR_SELECT_YEAR = {
+	en: 'Select year',
+	es: 'Seleccionar año',
+	pt: 'Selecionar ano',
+	fr: 'Choisir l’année',
+	de: 'Jahr auswählen',
+	it: 'Seleziona anno'
+} satisfies LocalizedTable;
+
+/** `calendar.selectMonth` */
+export const CALENDAR_SELECT_MONTH = {
+	en: 'Select month',
+	es: 'Seleccionar mes',
+	pt: 'Selecionar mês',
+	fr: 'Choisir le mois',
+	de: 'Monat auswählen',
+	it: 'Seleziona mese'
+} satisfies LocalizedTable;
+
+/** `calendar.backToDays` */
+export const CALENDAR_BACK_TO_DAYS = {
+	en: 'Back to days',
+	es: 'Volver a los días',
+	pt: 'Voltar aos dias',
+	fr: 'Retour aux jours',
+	de: 'Zurück zu den Tagen',
+	it: 'Torna ai giorni'
+} satisfies LocalizedTable;
+
 /** `select.placeholder` */
 export const SELECT_PLACEHOLDER = {
 	en: 'Select an option',
@@ -1205,6 +1255,11 @@ export const PAGINATION_LAST = {
 const LOCALIZED_STRINGS = {
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,
 	'calendar.previousPage': CALENDAR_PREVIOUS_PAGE,
+	'calendar.previousYear': CALENDAR_PREVIOUS_YEAR,
+	'calendar.nextYear': CALENDAR_NEXT_YEAR,
+	'calendar.selectYear': CALENDAR_SELECT_YEAR,
+	'calendar.selectMonth': CALENDAR_SELECT_MONTH,
+	'calendar.backToDays': CALENDAR_BACK_TO_DAYS,
 	'select.placeholder': SELECT_PLACEHOLDER,
 	'slider.minimum': SLIDER_MINIMUM,
 	'slider.maximum': SLIDER_MAXIMUM,

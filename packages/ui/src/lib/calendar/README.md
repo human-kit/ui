@@ -11,6 +11,8 @@
 - In controlled mode, use `value` with `onChange`; in uncontrolled mode, use `defaultValue`.
 - In `single` mode, `value/defaultValue` is `YYYY-MM-DD`.
 - In `range` mode, `value/defaultValue` is `{ start?: 'YYYY-MM-DD', end?: 'YYYY-MM-DD' }`.
+- Add `Calendar.ViewTrigger`, `Calendar.YearGrid` and `Calendar.MonthGrid` to let the user select a year and a month. The heading then changes the view: days, years, months, days. A pick moves the visible month and the focused day. It never changes the value.
+- `bind:view` and `onViewChange` read the view or change it (`days`, `months`, `years`). The calendar starts in the day view each time that it mounts.
 - `visibleMonths` sets the number of the months, and it changes how far the triggers move.
 - `showOutsideDays` controls whether days outside the current month are shown; default is `false`.
 - `isDateUnavailable` marks specific days as non-focusable and non-selectable.
@@ -18,6 +20,10 @@
 - Use `firstDayOfWeek` to override the locale-specified first day of the week.
 - Use `monthHeadingStyle="month-year"` on `Calendar.Root` to make the heading in two parts: the month and the year. An example is `May 2026`, in place of one string from the locale.
 - Use `weekdayStyle="narrow" | "short" | "long"` on `Calendar.Grid` to control weekday header labels.
+- In the month view and in the year view, the arrows move by one cell or by one row. `Home` and `End` go to the ends of the row.
+- `PageUp` and `PageDown` change the year in the month view. In the year view, they move by the rows in view.
+- `Escape` goes back to the day view.
+- `Enter` and `Space` pick one time. A key that stays down picks nothing in the view that it opens.
 - Keyboard navigation uses `Arrow` keys for day/week movement and `Home/End` for month edges.
 
 ## Accessibility
@@ -53,6 +59,9 @@
 - `Calendar.HeaderCell`
 - `Calendar.GridBody`
 - `Calendar.BodyCell`
+- `Calendar.ViewTrigger` (optional)
+- `Calendar.YearGrid` (optional)
+- `Calendar.MonthGrid` (optional)
 
 ```svelte
 <LocaleProvider locale="es-ES">

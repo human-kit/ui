@@ -259,10 +259,14 @@
 				return;
 			}
 
-			if (!(event.repeat && isPressed && pressedKey === key)) {
-				isPressed = true;
-				pressedKey = key;
+			// A key that stays down picks one time. After `Enter` on a month, it is on a day that the
+			// user did not choose.
+			if (event.repeat) {
+				event.preventDefault();
+				return;
 			}
+			isPressed = true;
+			pressedKey = key;
 		}
 
 		calendar.handleCellKeydown(event, date);

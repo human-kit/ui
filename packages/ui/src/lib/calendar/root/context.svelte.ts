@@ -7,6 +7,8 @@
 import { getContext, setContext } from 'svelte';
 import { getSystemLocale } from '../../internal/intl-cache.js';
 import { asCommand } from '../../internal/as-command.js';
+import { getInteractionModality } from '../../primitives/input-modality.js';
+import { createUtcDate } from '../../utils/date-only.js';
 import { isRtl } from '../../internal/rtl.js';
 import {
 	addDays,
@@ -31,6 +33,8 @@ import {
 const KEY = Symbol('calendar');
 
 export type CalendarSelectionMode = 'single' | 'range';
+/** The choice that the calendar shows: the days of a month, the months of a year, or a list of years. */
+export type CalendarView = 'days' | 'months' | 'years';
 export type CalendarRangeValue = {
 	start?: CalendarDateValue;
 	end?: CalendarDateValue;
@@ -63,6 +67,8 @@ export type CreateCalendarContextOptions<
 	defaultValue?: CalendarValueBySelectionMode<TSelectionMode>;
 	isDateUnavailable?: (date: CalendarDateValue) => boolean;
 	onChange?: (value: CalendarValueBySelectionMode<TSelectionMode>) => void;
+	view?: CalendarView;
+	onViewChange?: (view: CalendarView) => void;
 };
 
 export type CalendarContext = {
@@ -86,6 +92,18 @@ export type CalendarContext = {
 	rangeValue: CalendarRangeValue | undefined;
 	focusedValue: CalendarDateValue;
 	focusVisible: boolean;
+	/** The choice that the calendar shows now. */
+	view: CalendarView;
+	/** The year that the month view shows and that the year view marks as the focus target. */
+	navYear: number;
+	/**
+	 * The month (0 to 11) that the user chose last. The month view marks it as the focus target, or
+	 * the nearest month in the bounds.
+	 */
+	navMonth: number;
+	/** The first date and the last date that the user can select, when they exist. */
+	minValue: CalendarDateValue | undefined;
+	maxValue: CalendarDateValue | undefined;
 	weekdayLabels: string[];
 	headingLabel: string;
 	getWeekdayLabels: (weekdayStyle?: CalendarWeekdayStyle) => string[];
@@ -107,6 +125,20 @@ export type CalendarContext = {
 	selectDate: (date: CalendarDateValue) => void;
 	goToNextPage: () => void;
 	goToPreviousPage: () => void;
+	/**
+	 * Shows another view and asks for the focus on the target of the new view. The month view
+	 * and the year view start from the visible month; `fresh` makes a view that is not the day
+	 * view start from it too.
+	 */
+	setView: (view: CalendarView, fresh?: boolean) => void;
+	/**
+	 * Makes the month of `year` and `month` (0 to 11) the visible month, or the nearest month that
+	 * the bounds allow. The focused day keeps its number when the month has it. It never changes
+	 * the value.
+	 */
+	showMonth: (year: number, month: number) => void;
+	/** Asks for the focus on the focus target of the view that is open. */
+	requestFocus: () => void;
 	handleCellKeydown: (event: KeyboardEvent, date: CalendarDateValue) => void;
 	sync: (next: CreateCalendarContextOptions) => void;
 };
@@ -148,6 +180,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	let minValue = $state(initialMinValue);
 	let maxValue = $state(initialMaxValue);
 	let onChange = options.onChange;
+	let onViewChange = options.onViewChange;
 
 	const parsedMinValue = $derived(minValue ? parseCalendarDate(minValue) : null);
 	const parsedMaxValue = $derived(maxValue ? parseCalendarDate(maxValue) : null);
@@ -287,9 +320,12 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		todayInBounds;
 	let currentFocused = $state(initialFocused);
 	let currentFocusVisible = $state(false);
-	let currentVisibleMonth = $state(
-		startOfMonth(parseCalendarDate(initialFocused) ?? getTodayUtcDate())
-	);
+	const initialVisibleMonth = startOfMonth(parseCalendarDate(initialFocused) ?? getTodayUtcDate());
+	let currentVisibleMonth = $state(initialVisibleMonth);
+	let currentView = $state<CalendarView>(options.view ?? 'days');
+	let navYear = $state(initialVisibleMonth.getUTCFullYear());
+	let navMonth = $state(initialVisibleMonth.getUTCMonth());
+	let previousView = options.view;
 	// PURE caches: intentionally non-reactive. They memoize pure computations
 	// (unavailability lookups, pending-range path checks) and are invalidated
 	// explicitly in the same code paths that invalidated them before the runes
@@ -437,7 +473,16 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		minValue = nextMinValue;
 		maxValue = nextMaxValue;
 		onChange = next.onChange;
+		onViewChange = next.onViewChange;
 
+		// Only a change of the prop moves the view, like the value: a parent that renders again with
+		// the same view must not undo what the user chose.
+		if (next.view !== previousView) {
+			previousView = next.view;
+			if (next.view) applyView(next.view);
+		}
+
+		const visibleMonthBefore = currentVisibleMonth.getTime();
 		const nextValue = next.value;
 		const nextDefaultValue = next.defaultValue;
 		// Only re-apply the external value when it actually changed, so parent
@@ -554,6 +599,15 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 
 			currentSelected = undefined;
 		}
+
+		// A form reset or a typed date can change the value while the month view or the year view is
+		// open: that view shows the new date too.
+		if (currentVisibleMonth.getTime() !== visibleMonthBefore) startNavFromVisibleMonth();
+	}
+
+	function startNavFromVisibleMonth() {
+		navYear = currentVisibleMonth.getUTCFullYear();
+		navMonth = currentVisibleMonth.getUTCMonth();
 	}
 
 	function getFirstOfVisibleRange(): Date {
@@ -569,14 +623,18 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 	// before `minValue`, i.e. when `minValue` falls on or after the first day of
 	// the current page (dates are day-granular).
 	const isPreviousPageDisabled = $derived.by(() => {
+		if (currentView === 'years') return true;
 		if (!parsedMinValue) return false;
+		if (currentView === 'months') return navYear <= parsedMinValue.getUTCFullYear();
 		return compareDates(parsedMinValue, startOfMonth(currentVisibleMonth)) >= 0;
 	});
 
 	// The next page is entirely out of range when every one of its days is after
 	// `maxValue`, i.e. when `maxValue` is before the first day of the next page.
 	const isNextPageDisabled = $derived.by(() => {
+		if (currentView === 'years') return true;
 		if (!parsedMaxValue) return false;
+		if (currentView === 'months') return navYear >= parsedMaxValue.getUTCFullYear();
 		const nextPageStart = addMonths(startOfMonth(currentVisibleMonth), visibleMonths);
 		return compareDates(parsedMaxValue, nextPageStart) < 0;
 	});
@@ -786,8 +844,20 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		onChange?.(date);
 	}
 
+	// Some engines do not focus a button on a click, so after a click on the year buttons the focus
+	// would stay outside the calendar and Escape would not reach it. A keyboard user keeps the focus
+	// on the button, to press it again.
+	function focusAfterPointer() {
+		if (getInteractionModality() === 'pointer') requestFocusedCellFocus();
+	}
+
 	function goToNextPage() {
 		if (isNextPageDisabled) return;
+		if (currentView === 'months') {
+			navYear += 1;
+			focusAfterPointer();
+			return;
+		}
 		currentVisibleMonth = startOfMonth(addMonths(currentVisibleMonth, visibleMonths));
 		const focused = parseCalendarDate(currentFocused);
 		if (focused) {
@@ -798,11 +868,54 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 
 	function goToPreviousPage() {
 		if (isPreviousPageDisabled) return;
+		if (currentView === 'months') {
+			navYear -= 1;
+			focusAfterPointer();
+			return;
+		}
 		currentVisibleMonth = startOfMonth(addMonths(currentVisibleMonth, -visibleMonths));
 		const focused = parseCalendarDate(currentFocused);
 		if (focused) {
 			currentFocused = clampDateToBounds(formatCalendarDate(addMonths(focused, -visibleMonths)));
 		}
+		clearUnavailableCache();
+	}
+
+	// A view change moves only the visible month and the focused day, never the value. The month
+	// view and the year view start from the visible month, except when the user comes from the
+	// other one of the two (unless `fresh`).
+	function applyView(next: CalendarView, fresh = false) {
+		if (next === currentView) return;
+		if (fresh || currentView === 'days') startNavFromVisibleMonth();
+		currentView = next;
+	}
+
+	function setView(next: CalendarView, fresh = false) {
+		if (isDisabled || next === currentView) return;
+		applyView(next, fresh);
+		requestFocusedCellFocus();
+		onViewChange?.(next);
+	}
+
+	function showMonth(year: number, month: number) {
+		// The month goes to the nearest month that the bounds allow, and the focused day keeps its
+		// number when the month has it, or else takes the last day of the month.
+		let target = createUtcDate(year, month, 1);
+		if (parsedMinValue && compareDates(target, startOfMonth(parsedMinValue)) < 0) {
+			target = startOfMonth(parsedMinValue);
+		}
+		if (parsedMaxValue && compareDates(target, startOfMonth(parsedMaxValue)) > 0) {
+			target = startOfMonth(parsedMaxValue);
+		}
+		const lastDay = createUtcDate(target.getUTCFullYear(), target.getUTCMonth() + 1, 0);
+		const day = Math.min(
+			parseCalendarDate(currentFocused)?.getUTCDate() ?? 1,
+			lastDay.getUTCDate()
+		);
+		currentFocused = clampDateToBounds(
+			formatCalendarDate(createUtcDate(target.getUTCFullYear(), target.getUTCMonth(), day))
+		);
+		currentVisibleMonth = target;
 		clearUnavailableCache();
 	}
 
@@ -1023,6 +1136,27 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		get focusVisible() {
 			return currentFocusVisible;
 		},
+		get view() {
+			return currentView;
+		},
+		get navYear() {
+			return navYear;
+		},
+		set navYear(year: number) {
+			navYear = year;
+		},
+		get navMonth() {
+			return navMonth;
+		},
+		set navMonth(month: number) {
+			navMonth = month;
+		},
+		get minValue() {
+			return minValue;
+		},
+		get maxValue() {
+			return maxValue;
+		},
 		get weekdayLabels() {
 			return getWeekdayLabels(locale, resolvedFirstDayOfWeek);
 		},
@@ -1052,6 +1186,9 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		selectDate: asCommand(selectDate),
 		goToNextPage: asCommand(goToNextPage),
 		goToPreviousPage: asCommand(goToPreviousPage),
+		setView: asCommand(setView),
+		showMonth: asCommand(showMonth),
+		requestFocus: asCommand(requestFocusedCellFocus),
 		handleCellKeydown: asCommand(handleCellKeydown),
 		sync: asCommand(syncExternal)
 	};
