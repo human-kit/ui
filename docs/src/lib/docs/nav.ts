@@ -31,6 +31,8 @@ export const nav: NavGroup[] = [
 			{ slug: 'composer', title: 'Composer' },
 			{ slug: 'field', title: 'Field' },
 			{ slug: 'form', title: 'Form' },
+			{ slug: 'dropzone', title: 'Dropzone' },
+			{ slug: 'file-upload', title: 'FileUpload' },
 			{ slug: 'input', title: 'Input' },
 			{ slug: 'mention', title: 'Mention' },
 			{ slug: 'numberfield', title: 'NumberField' },

@@ -9,6 +9,7 @@ const LIB = join(import.meta.dirname, '..');
 const NO_VALUE: Record<string, string> = {
 	dropzone: 'its file input opens the picker, and the form does not send it',
 	field: 'its hidden input sends the value that the page gives, and the page owns it',
+	'file-upload': 'a test cannot read its files as text: file-upload.svelte.test.ts resets it',
 	primitives: 'the select of `required-select.svelte` only refuses a submit, and has no value'
 };
 
