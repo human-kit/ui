@@ -72,6 +72,7 @@ The following components implement this contract:
 - **Calendar** — grid cells with roving tabindex.
 - **ComboBox** — input + listbox with virtual focus.
 - **ListBox** — items with roving tabindex.
+- **Link** — the anchor shows `data-focused` and `data-focus-visible`. A link that gets `disabled` while it has the focus keeps the focus with `tabindex="-1"` until the user leaves.
 - **TransferList** — two ListBoxes plus move buttons. Focus is placed explicitly after every move, because the rows the user was on stop existing: it stays on the button while that button still has work, and otherwise follows the items to the destination list; a double-clicked row hands focus to whichever row took its place.
 - **NumberField** — spinbutton input, stepper buttons, wheel, and pointer scrub area.
 - **SearchField** — search input and clear button. Only the input shows `data-focused` and `data-focus-visible`; the root shows `data-focus-within`, and `data-focus-visible` while the input shows it. The clear button never takes the focus.
