@@ -7,6 +7,7 @@
 	import { colorsAreEqual, parseColor } from '../root/color.js';
 	import { setColorPickerSwatchListContext, useColorPickerContext } from '../root/context.js';
 	import type { ColorPickerSwatchListProps } from '../types.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	/**
 	 * ColorPicker.SwatchList — a set of colors to choose from.
@@ -106,6 +107,7 @@
 	});
 
 	function handleFocusOut(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		const next = event.relatedTarget;
 		if (next instanceof Node && event.currentTarget.contains(next)) return;
 		// The tab order goes back to the swatch of the color when the focus leaves the list.

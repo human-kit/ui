@@ -150,21 +150,78 @@ describe('the reset of a form', () => {
 		}
 	);
 
+	// The event does not get to the listener that puts the controls back, so they go back in the next
+	// task. The line after `reset()` still reads the values from before the reset.
+	it.each(
+		(['Input', 'Checkbox', 'PinInput', 'Select'] as const).flatMap((control) =>
+			(['stopPropagation', 'stopImmediatePropagation'] as const).map((stop) => ({ control, stop }))
+		)
+	)('$control goes back one task later when a handler calls $stop', async ({ control, stop }) => {
+		const { first, change } = CASES[control];
+		const onreset = (event: Event) => event[stop]();
+		render(FormResetTest, { control, style: 'bind', first, onreset });
+		await settle();
+		const before = read();
+		const native = defaults();
+		await change();
+		await settle();
+		const changed = read();
+
+		(byId('form') as HTMLFormElement).reset();
+		expect(read().sent).toEqual(changed.sent);
+		await settle();
+		expect(read()).toEqual(before);
+		expect(defaults()).toEqual(native);
+
+		await change();
+		await settle();
+		await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+		await settle();
+		expect(read()).toEqual(before);
+	});
+
 	it.each(['Input', 'Checkbox', 'PinInput', 'Select'] as const)(
-		'%s goes back when a handler stops the event before the window',
+		'%s goes back when a handler takes the form out of the page',
 		async (control) => {
-			const { first, change } = CASES[control];
-			const onreset = (event: Event) => event.stopPropagation();
+			const { first, sent, change } = CASES[control];
+			const onreset = (event: Event) => (event.target as HTMLFormElement).remove();
 			render(FormResetTest, { control, style: 'bind', first, onreset });
 			await settle();
-			const before = read();
+			const native = defaults();
 			await change();
 			await settle();
-			await userEvent.click(page.getByRole('button', { name: 'Reset' }));
+			const form = byId('form') as HTMLFormElement;
+			const parent = form.parentElement!;
+			form.reset();
+			expect(form.isConnected).toBe(false);
+			expect([...new FormData(form).values()]).toEqual(sent);
 			await settle();
-			expect(read()).toEqual(before);
+			expect([...new FormData(form).values()]).toEqual(sent);
+			expect(byId('bound').textContent).toBe(JSON.stringify(first));
+			parent.append(form);
+			expect(defaults()).toEqual(native);
 		}
 	);
+
+	it('lets a handler destroy the form', async () => {
+		const target = (serverPage = document.createElement('div'));
+		document.body.append(target);
+		const { first, change } = CASES.PinInput;
+		const onreset = () => {
+			void unmount(app!);
+			app = null;
+		};
+		app = mount(FormResetTest, {
+			target,
+			props: { control: 'PinInput', style: 'bind', first, onreset }
+		});
+		await settle();
+		await change();
+		await settle();
+		(byId('form') as HTMLFormElement).reset();
+		await settle();
+		expect(target.querySelector('form')).toBeNull();
+	});
 
 	describe('in an effect', () => {
 		const form = () => byId('form') as HTMLFormElement;

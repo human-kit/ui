@@ -42,7 +42,7 @@ description: A group of checkboxes with one array value, a shared name for the f
 
 Use `bind:value` to give the group your state. Use `value` with `onChange` to hold the state yourself. There is no prop to declare which of the two you use: `value` is the source of truth in both, and `onChange` always reports the change.
 
-A parent that holds `value` and refuses a change still sees the group move. The group goes back to the value of the parent at the next render. Thus you refuse a change with a render, and not with silence.
+A parent that holds `value` and refuses a change still sees the group move. The group goes back to the value of the parent at the next render. Thus you refuse a change with a render, and not with silence. An array made new at each change, such as `value={['one']}` in a spread, is a new value here. Thus keep the array in a variable.
 
 Use `defaultValue` when the group holds its own state.
 
@@ -50,9 +50,9 @@ Use `defaultValue` when the group holds its own state.
 
 Give the group a `name`. Each box then puts its own `value` on a hidden input with that name. The form sends one entry for each checked box, which is the behavior of a native group of checkboxes.
 
-The group also sends `disabled` and `readonly` down to each box. It keeps `required` for itself,
-because native `required` on a box demands that one box. The group gives `data-required` for
-your styles, and it does not enforce a minimum count yet.
+The group also sends `disabled` and `readonly` down to each box. It keeps `required` for itself, because native `required` on a box demands that one box.
+
+With `required`, the form refuses a submit until at least one box is checked. The browser shows its message, and the focus goes to the first box that is not disabled. A disabled or read-only group does not refuse the form.
 
 ## Select all
 
@@ -93,7 +93,7 @@ Keep the parent checkbox out of the group. In the group, it becomes one more val
 - `CheckboxGroup.Label` renders a `<span>`, and not a `<label>`. A `<label>` names one control, thus it cannot name a set.
 - Each box keeps its own tab stop. The `Space` key changes the box that has the focus. The `Enter` key does not change it. In a form, it does what it does for a native checkbox. It presses the first submit button. A form with no button and at most one text field is submitted.
 - `required` marks no element with `aria-required`: `role="group"` does not support that
-  property. Put the word in the group label, and give the reason with `aria-describedby`.
+  property. Put the word in the group label.
 - The group adds no arrow keys. React Aria and Base UI do the same, and the APG agrees. Arrow keys and one tab stop for a full set are the behavior of a group of radio buttons.
 
 ## API reference

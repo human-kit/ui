@@ -11,6 +11,7 @@
 	import { getTreeRenderMode } from '../root/render-mode.js';
 	import { useTreeItemContext } from '../item/context.js';
 	import type { TreeCheckboxProps } from '../types.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let {
 		id,
@@ -62,6 +63,7 @@
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		if (!tree || !item) return;
 		trackInteractionModality(event, item.getItemElement() ?? null);
 		event.preventDefault();
@@ -80,6 +82,7 @@
 	}
 
 	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		if (!tree || !item) return;
 		const target = event.target instanceof HTMLElement ? event.target : item.getItemElement();
 		tree.setFocusedId(item.id);
@@ -101,11 +104,11 @@
 		aria-labelledby={labelledBy}
 		data-tree-checkbox="true"
 		tabindex={-1}
+		class={className}
+		{...restProps}
 		onclick={handleClick}
 		onfocus={handleFocus}
 		onmousedown={handleMouseDown}
-		class={className}
-		{...restProps}
 	>
 		{@render children?.()}
 	</Checkbox.Root>

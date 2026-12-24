@@ -52,7 +52,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Records that the group needs an answer. It gives `data-required` for your styles, and it\ndoes not enforce a minimum count. It marks neither the group nor the boxes with\n`aria-required`: `role=\"group\"` does not support that property, and native `required` on a\nbox demands that one box. Say it in the group label, and give the reason with\n`aria-describedby`."
+					"description": "A form refuses a submit until at least one box is checked, and the focus goes to the first box\nthat is not disabled. It gives `data-required` too. It marks neither the group nor the boxes\nwith `aria-required`: `role=\"group\"` does not support that property, and native `required` on\na box demands that one box. Say it in the group label."
 				},
 				{
 					"name": "orientation",
@@ -267,7 +267,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Records that the group needs an answer. It gives `data-required` for your styles, and it\ndoes not enforce a minimum count. It marks neither the group nor the boxes with\n`aria-required`: `role=\"group\"` does not support that property, and native `required` on a\nbox demands that one box. Say it in the group label, and give the reason with\n`aria-describedby`."
+					"description": "A form refuses a submit until at least one box is checked, and the focus goes to the first box\nthat is not disabled. It gives `data-required` too. It marks neither the group nor the boxes\nwith `aria-required`: `role=\"group\"` does not support that property, and native `required` on\na box demands that one box. Say it in the group label."
 				},
 				{
 					"name": "children",

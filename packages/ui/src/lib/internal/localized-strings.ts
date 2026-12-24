@@ -290,6 +290,56 @@ export const NUMBER_FIELD_INVALID_VALUE = {
 	it: 'Valore non valido.'
 } satisfies LocalizedTable;
 
+/** `form.required` */
+export const FORM_REQUIRED = {
+	en: 'This field is required.',
+	es: 'Este campo es obligatorio.',
+	pt: 'Este campo é obrigatório.',
+	fr: 'Ce champ est obligatoire.',
+	de: 'Dieses Feld ist ein Pflichtfeld.',
+	it: 'Questo campo è obbligatorio.'
+} satisfies LocalizedTable;
+
+/** `form.email` */
+export const FORM_EMAIL = {
+	en: 'Enter a valid email address.',
+	es: 'Escribe un correo electrónico válido.',
+	pt: 'Insira um e-mail válido.',
+	fr: 'Saisissez une adresse e-mail valide.',
+	de: 'Geben Sie eine gültige E-Mail-Adresse ein.',
+	it: 'Inserisci un indirizzo email valido.'
+} satisfies LocalizedTable;
+
+/** `form.url` */
+export const FORM_URL = {
+	en: 'Enter a valid web address.',
+	es: 'Escribe una dirección web válida.',
+	pt: 'Insira um endereço web válido.',
+	fr: 'Saisissez une adresse web valide.',
+	de: 'Geben Sie eine gültige Webadresse ein.',
+	it: 'Inserisci un indirizzo web valido.'
+} satisfies LocalizedTable;
+
+/** `form.tooShort` */
+export const FORM_TOO_SHORT = {
+	en: 'Enter {min} characters or more.',
+	es: 'Escribe {min} caracteres o más.',
+	pt: 'Insira {min} caracteres ou mais.',
+	fr: 'Saisissez au moins {min} caractères.',
+	de: 'Geben Sie mindestens {min} Zeichen ein.',
+	it: 'Inserisci almeno {min} caratteri.'
+} satisfies LocalizedTable;
+
+/** `form.tooLong` */
+export const FORM_TOO_LONG = {
+	en: 'Enter {max} characters or fewer.',
+	es: 'Escribe {max} caracteres o menos.',
+	pt: 'Insira {max} caracteres ou menos.',
+	fr: 'Saisissez au maximum {max} caractères.',
+	de: 'Geben Sie höchstens {max} Zeichen ein.',
+	it: 'Inserisci al massimo {max} caratteri.'
+} satisfies LocalizedTable;
+
 /** `clock.wheelPicker` */
 export const CLOCK_WHEEL_PICKER = {
 	en: 'wheel picker',
@@ -1100,6 +1150,56 @@ export const FILE_UPLOAD_CANCELED = {
 	it: 'Interrotto'
 } satisfies LocalizedTable;
 
+/** `pagination.label` */
+export const PAGINATION_LABEL = {
+	en: 'Pagination',
+	es: 'Paginación',
+	pt: 'Paginação',
+	fr: 'Pagination',
+	de: 'Seitennavigation',
+	it: 'Paginazione'
+} satisfies LocalizedTable;
+
+/** `pagination.page` */
+export const PAGINATION_PAGE = {
+	en: 'Page {page}',
+	es: 'Página {page}',
+	pt: 'Página {page}',
+	fr: 'Page {page}',
+	de: 'Seite {page}',
+	it: 'Pagina {page}'
+} satisfies LocalizedTable;
+
+/** `pagination.status` */
+export const PAGINATION_STATUS = {
+	en: 'Page {page} of {count}',
+	es: 'Página {page} de {count}',
+	pt: 'Página {page} de {count}',
+	fr: 'Page {page} sur {count}',
+	de: 'Seite {page} von {count}',
+	it: 'Pagina {page} di {count}'
+} satisfies LocalizedTable;
+
+/** `pagination.first` */
+export const PAGINATION_FIRST = {
+	en: 'First page',
+	es: 'Primera página',
+	pt: 'Primeira página',
+	fr: 'Première page',
+	de: 'Erste Seite',
+	it: 'Prima pagina'
+} satisfies LocalizedTable;
+
+/** `pagination.last` */
+export const PAGINATION_LAST = {
+	en: 'Last page',
+	es: 'Última página',
+	pt: 'Última página',
+	fr: 'Dernière page',
+	de: 'Letzte Seite',
+	it: 'Ultima pagina'
+} satisfies LocalizedTable;
+
 // Do not add a string here: each one makes all of these callers larger.
 /** The strings by key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
@@ -1130,6 +1230,11 @@ const LOCALIZED_STRINGS = {
 	'numberField.valueGreaterOrEqual': NUMBER_FIELD_VALUE_GREATER_OR_EQUAL,
 	'numberField.valueLessOrEqual': NUMBER_FIELD_VALUE_LESS_OR_EQUAL,
 	'numberField.invalidValue': NUMBER_FIELD_INVALID_VALUE,
+	'form.required': FORM_REQUIRED,
+	'form.email': FORM_EMAIL,
+	'form.url': FORM_URL,
+	'form.tooShort': FORM_TOO_SHORT,
+	'form.tooLong': FORM_TOO_LONG,
 	'clock.wheelPicker': CLOCK_WHEEL_PICKER,
 	'clock.dayPeriod': CLOCK_DAY_PERIOD,
 	'combobox.showOptions': COMBOBOX_SHOW_OPTIONS,

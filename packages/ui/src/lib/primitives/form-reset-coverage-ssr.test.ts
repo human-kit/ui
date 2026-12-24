@@ -8,7 +8,9 @@ const LIB = join(import.meta.dirname, '..');
 /** The folders with a native field that need no reset, and why. */
 const NO_VALUE: Record<string, string> = {
 	dropzone: 'its file input opens the picker, and the form does not send it',
-	'file-upload': 'a test cannot read its files as text: file-upload.svelte.test.ts resets it'
+	field: 'its hidden input sends the value that the page gives, and the page owns it',
+	'file-upload': 'a test cannot read its files as text: file-upload.svelte.test.ts resets it',
+	primitives: 'the select of `required-select.svelte` only refuses a submit, and has no value'
 };
 
 const sources = readdirSync(LIB, { recursive: true, encoding: 'utf8' })
@@ -36,7 +38,9 @@ describe('the reset of a form, in all of the library', () => {
 	it('has one listener, in form-reset.ts', () => {
 		const listeners = sources
 			.filter(({ code }) => /addEventListener\(\s*'reset'|\bonreset=/.test(code))
-			.map(({ file }) => file);
+			.map(({ file }) => file)
+			// The form clears its errors there. It keeps no value of a control.
+			.filter((file) => file !== 'form/root/form-state.svelte.ts');
 		expect(listeners, 'use onFormReset').toEqual(['primitives/form-reset.ts']);
 	});
 });

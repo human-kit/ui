@@ -212,16 +212,17 @@
 	): Scale {
 		const type = options?.type ?? scaleLinear;
 		const given = options?.domain;
-		let domain: [number, number] = given
+		const domain: [number, number] = given
 			? [+given[0], +given[1]]
 			: values.length
 				? [Math.min(...values), Math.max(...values)]
 				: [0, 1];
-		if (!given && (options?.zero ?? defaults.zero)) {
-			domain = [Math.min(domain[0], 0), Math.max(domain[1], 0)];
-		}
 		const settings = { categories, padding: options?.padding };
-		const scale = type(domain, range, settings);
+		let scale = type(domain, range, settings);
+		// The zero of a time scale is the year 1970: only a consumer can ask for it.
+		if (!given && (options?.zero ?? (defaults.zero && scale.kind !== 'time'))) {
+			scale = type([Math.min(domain[0], 0), Math.max(domain[1], 0)], range, settings);
+		}
 		return (options?.nice ?? defaults.nice) ? type(scale.nice(count), range, settings) : scale;
 	}
 
@@ -381,11 +382,16 @@
 			const mark = marks.get(entry.mark);
 			entry.points.forEach((_, index) => {
 				if (!mark) return;
-				const anchor = mark.distance ? null : mark.anchor(entry.series, index);
-				const d = anchor
-					? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
-					: mark.distance!(entry.series, index, px, py);
-				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
+				let d = mark.distance?.(entry.series, index, px, py);
+				if (d === undefined) {
+					const anchor = mark.anchor(entry.series, index);
+					d = (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2;
+					// A dot on a bar is a small part of it. Less than 8 pixels from the dot, the distance
+					// is below zero: the dot comes before the bar.
+					if (d < 64) d = d / 64 - 1;
+				}
+				// The pointer can be in two marks. The last one is on top.
+				if (d <= distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			});
 		}
 		return best;
@@ -442,6 +448,7 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
+	let lifted: MouseEvent | null = null;
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
 			const id = targetId(event);
@@ -483,8 +490,17 @@
 			focusVisible = false;
 			keptFocused.value = null;
 		},
+		onpointerup(event) {
+			lifted = event;
+		},
 		onclick(event) {
-			const id = targetId(event) ?? nearest(event.clientX, event.clientY);
+			// A pointer selects the point of the tooltip. A browser can move the click of a tap to an
+			// element near the finger, thus the place is the one where the finger lifted. A click
+			// without a pointer, as from a screen reader, is for its element.
+			const { clientX, clientY } = (event.detail && lifted) || event;
+			lifted = null;
+			const [at, target] = [nearest(clientX, clientY), targetId(event)];
+			const id = event.detail ? (at ?? target) : (target ?? at);
 			if (id) select(id);
 		}
 	};

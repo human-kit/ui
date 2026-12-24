@@ -33,6 +33,8 @@
 		type TableSortDescriptor
 	} from './context.svelte.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let {
 		selectionMode = 'none',
@@ -70,25 +72,29 @@
 		() => [restProps.valueOf(), restProps],
 		'hiddenColumns',
 		() => hiddenColumnsProp,
-		(next) => (hiddenColumnsProp = next)
+		(next) => (hiddenColumnsProp = next),
+		sameContent
 	);
 	const keptSelectedKeys = keptProp(
 		() => [restProps.valueOf(), restProps],
 		'selectedKeys',
 		() => selectedKeysProp,
-		(next) => (selectedKeysProp = next)
+		(next) => (selectedKeysProp = next),
+		sameContent
 	);
 	const keptSortDescriptor = keptProp(
 		() => [restProps.valueOf(), restProps],
 		'sortDescriptor',
 		() => sortDescriptorProp,
-		(next) => (sortDescriptorProp = next)
+		(next) => (sortDescriptorProp = next),
+		sameContent
 	);
 	const keptColumnWidths = keptProp(
 		() => [restProps.valueOf(), restProps],
 		'columnWidths',
 		() => columnWidthsProp,
-		(next) => (columnWidthsProp = next)
+		(next) => (columnWidthsProp = next),
+		sameContent
 	);
 
 	const localeContext = useLocaleContextOptional();
@@ -536,6 +542,7 @@
 	}
 
 	function handleFocusIn(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		focusWithin = true;
 		setFocusVisible(shouldShowFocusVisible(event.target as HTMLElement | null));
 	}
@@ -562,11 +569,13 @@
 		set: setFocusVisible
 	});
 
-	function handleFocusOut() {
+	function handleFocusOut(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		queueMicrotask(syncFocusWithin);
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 		setFocusVisible(false);
 	}
@@ -575,6 +584,7 @@
 	// and the watch above answers. A key that carries a modifier is not a modality change, and
 	// must leave the ring as the pointer left it.
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 	}
 
@@ -584,6 +594,7 @@
 	// Two quick taps on adjacent rows reach the second row as one double click: the row acts
 	// only when both presses landed on it.
 	function handleDoubleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.ondblclick, event)) return;
 		if (!(event.target instanceof Element)) return;
 		const row = event.target.closest('tr');
 		if (row && !isSameTargetDoublePress(row)) return;
@@ -623,12 +634,12 @@
 	data-disabled-behavior={disabledBehavior}
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
+	{...restProps}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}
 	onkeydown={handleKeyDown}
 	ondblclick={handleDoubleClick}
-	{...restProps}
 >
 	{#if layoutColumns.length > 0}
 		<colgroup>

@@ -24,7 +24,7 @@
 		{#each fruits as fruit (fruit.id)}
 			<ListBox.Item
 				id={fruit.id}
-				class="group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:text-white dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800 dark:data-[focus-visible=true]:outline-white"
+				class="group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[hovered=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 data-[focus-visible=true]:bg-neutral-100 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:text-white dark:data-[hovered=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 dark:data-[focus-visible=true]:bg-neutral-800 dark:data-[focus-visible=true]:outline-white"
 			>
 				{fruit.name}
 				<Check class="invisible size-4 shrink-0 group-data-[selected=true]:visible" />

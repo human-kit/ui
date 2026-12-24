@@ -70,6 +70,7 @@
 <ListBoxItem
 	id={key}
 	{disabled}
+	disableFocusHandling={ctx.disabled}
 	{textValue}
 	class={className}
 	data-moved={moved}

@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends object = object">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
@@ -19,6 +20,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	type ComboBoxProps<T> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -90,7 +92,7 @@
 
 	let {
 		id: rootId,
-		disabled = false,
+		disabled: disabledProp = false,
 		pending = false,
 		readonly = false,
 		value: valueProp = $bindable(),
@@ -123,7 +125,8 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 	const keptInputValue = keptProp(
 		() => [rest.valueOf(), rest],
@@ -151,6 +154,8 @@
 	}
 
 	const instanceId = untrack(() => rootId) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
 
 	// Track if selectionBehavior was explicitly passed (for dev warning)
 	const selectionBehaviorExplicit = $derived(selectionBehavior !== undefined);
@@ -1003,6 +1008,7 @@
 		get instanceId() {
 			return instanceId;
 		},
+		field,
 		get inputValue() {
 			return filterValue; // Returns empty string when shouldFilter is false
 		},
@@ -1167,6 +1173,8 @@
 	};
 
 	setComboBoxContext(ctx);
+	// The input holds the text of the option, thus the field submits the keys.
+	field?.track(() => toExternalValue(currentSelection), true);
 </script>
 
 <div

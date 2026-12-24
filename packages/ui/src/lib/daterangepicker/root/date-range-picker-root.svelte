@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
@@ -52,6 +53,7 @@
 		type DatePickerSegmentRefs
 	} from '../../datepicker/root/segment-controller.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	type DateRangePickerRootProps = {
 		id?: string;
@@ -88,9 +90,9 @@
 		defaultValue,
 		controlledValue = false,
 		onChange,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
@@ -109,7 +111,8 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 	const keptOpen = keptProp(
 		() => [rest.valueOf(), rest],
@@ -119,6 +122,9 @@
 	);
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 
 	let triggerRef: HTMLElement | null = $state(null);
 	let inputRef: HTMLElement | null = $state(null);
@@ -173,11 +179,18 @@
 	$effect(() => {
 		if (keptValue.value === undefined) return;
 		const nextValue = normalizeDateRangePickerValue(keptValue.value);
+		// A controlled parent that refuses a change: the value is the same, and only the fields go
+		// back. The digits stay in the buffer, thus the user can still type a longer number.
+		const isRefusal = areRangesEqual(
+			nextValue,
+			untrack(() => valueInternal)
+		);
+		if (!isRefusal) valueInternal = nextValue;
 		if (areRangesEqual(nextValue, lastPublishedValue)) return;
 		lastPublishedValue = nextValue;
-		valueInternal = nextValue;
 		startSegmentDraft = nextValue ? toDraftFromValue(nextValue.start) : createEmptySegmentDraft();
 		endSegmentDraft = nextValue ? toDraftFromValue(nextValue.end) : createEmptySegmentDraft();
+		if (isRefusal) return;
 		startSegmentTypeBuffer = createEmptySegmentDraft();
 		endSegmentTypeBuffer = createEmptySegmentDraft();
 	});
@@ -308,9 +321,11 @@
 
 		if (!didInternalChange && !didBindableValueChange) return false;
 
-		// Fully controlled: report only, and let the parent flow the value back down.
+		// Fully controlled: report only, and let the parent flow the value back down. The effect
+		// above compares the report with the value of the parent.
 		if (controlledValue) {
 			if (emitChange && didInternalChange) {
+				lastPublishedValue = normalizedNextValue;
 				onChange?.(normalizedNextValue);
 			}
 			return true;
@@ -332,7 +347,7 @@
 	function reset() {
 		publishCommittedValue(initialPropValue, true);
 		// Also with no change of the value: a part of a date is not a value yet.
-		const current = valueInternal;
+		const current = initialPropValue;
 		startSegmentDraft = current ? toDraftFromValue(current.start) : createEmptySegmentDraft();
 		endSegmentDraft = current ? toDraftFromValue(current.end) : createEmptySegmentDraft();
 		startSegmentTypeBuffer = createEmptySegmentDraft();
@@ -682,6 +697,7 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
@@ -760,6 +776,7 @@
 	};
 
 	setDateRangePickerContext(context);
+	field?.track(() => valueInternal);
 </script>
 
 <div

@@ -7,6 +7,8 @@
 // that is only in the source of the component counts too. A demo can also style an attribute that it
 // writes itself.
 //
+// It also checks that the demos use our own controls, and not the ones of the browser.
+//
 //   node scripts/check-demo-attributes.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,13 +55,33 @@ for (const folder of fs.readdirSync(LIBRARY)) {
 /** The attributes that the browser, the demo box or the page around it sets. */
 const FROM_THE_PAGE = new Set(['data-demo']);
 
+/** The control of the browser that a demo uses, and our component for it. */
+const NATIVE = {
+	button: 'Button',
+	input: 'Input, SearchField, NumberField, Checkbox, Slider or FileUpload',
+	progress: 'Progress',
+	select: 'Select',
+	textarea: 'TextArea'
+};
+/** The demo that can have one. Our own control replaces it in an open pull request. */
+const NATIVE_ALLOWED = new Set(['calendar/demos/locale.svelte']);
+
 const errors = [];
+const nativeControls = [];
 for (const page of pages) {
 	const folder = path.join(CONTENT, page, 'demos');
 	if (!fs.existsSync(folder)) continue;
 	for (const name of fs.readdirSync(folder).filter((file) => file.endsWith('.svelte'))) {
 		const file = path.join(folder, name);
 		const source = read(file).replaceAll('\r', '');
+
+		if (!NATIVE_ALLOWED.has(`${page}/demos/${name}`)) {
+			for (const { index, 1: tag } of source.matchAll(/<([a-z]+)(?=[\s>/])/g)) {
+				if (!Object.hasOwn(NATIVE, tag)) continue;
+				const line = source.slice(0, index).split('\n').length;
+				nativeControls.push(`${file}:${line} <${tag}>: use ${NATIVE[tag]}`);
+			}
+		}
 
 		const known = new Map();
 		for (const [, component] of source.matchAll(/<([A-Z]\w*)/g)) {
@@ -71,7 +93,8 @@ for (const page of pages) {
 		for (const [, own] of source.matchAll(/(?<![\w[-])(data-[\w-]+)(?=['"]?\s*[=:]\s*["'{\w])/g)) {
 			if (!new RegExp(`${own}:[\\w[-]`).test(source)) known.set(own, '*');
 		}
-		for (const [, own] of source.matchAll(/\s(data-[\w-]+)(?==["{])/g)) known.set(own, '*');
+		// Also with no value: `<Button.Root data-remove onclick={…}>`.
+		for (const [, own] of source.matchAll(/\s(data-[\w-]+)(?==["{]|\s|\/?>)/g)) known.set(own, '*');
 
 		const used = [
 			// Tailwind: `data-pressed:`, `group-data-[state=open]:`, `not-data-current:`.
@@ -101,6 +124,12 @@ for (const page of pages) {
 if (errors.length) {
 	console.error([...new Set(errors)].join('\n'));
 	console.error(`\n${errors.length} styles of the demos read an attribute that is never there.`);
-	process.exit(1);
 }
-console.log('Each data attribute that a demo styles is one that its components set.');
+if (nativeControls.length) {
+	console.error(nativeControls.join('\n'));
+	console.error(`\n${nativeControls.length} controls of the browser in the demos.`);
+}
+if (errors.length || nativeControls.length) process.exit(1);
+console.log(
+	'Each data attribute that a demo styles is one that its components set, and each control is ours.'
+);
