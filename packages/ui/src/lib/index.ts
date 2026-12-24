@@ -45,6 +45,7 @@ export { Tabs } from './tabs/index.js';
 export { Toast } from './toast/index.js';
 export { Toggle } from './toggle/index.js';
 export { ToggleGroup } from './toggle-group/index.js';
+export { Toolbar } from './toolbar/index.js';
 export { TransferList } from './transfer-list/index.js';
 export { Tree } from './tree/index.js';
 
@@ -107,6 +108,7 @@ export * from './toggle-group/index.js';
 export * from './sortable/index.js';
 export * from './kanban/index.js';
 export * from './mention/index.js';
+export * from './toolbar/index.js';
 export * from './transfer-list/index.js';
 export * from './tree/index.js';
 

@@ -27,6 +27,17 @@ describe('searchIndex', () => {
 		expect(hit.kind).toBe('api');
 	});
 
+	it.each(['onOpenChange', 'closeOnSelect', 'defaultValue', 'focusableWhenDis'])(
+		'puts the API reference first for the name of a prop: %s',
+		(name) => {
+			expect(top(name).kind).toBe('api');
+		}
+	);
+
+	it('answers the name of a component in its own case with the page', () => {
+		expect(top('DatePicker').id).toBe('datepicker');
+	});
+
 	it('answers a component name with the page, not with its API rows', () => {
 		// There are more API records than prose ones and their headings repeat
 		// across components, so without the per-kind weighting they win this.
