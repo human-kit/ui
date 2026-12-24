@@ -34,7 +34,7 @@
 				class="flex h-11 items-center gap-2 rounded-md border border-neutral-200 bg-white pr-3 text-sm text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 {motion}"
 			>
 				<Sortable.Handle
-					class="flex h-full w-8 cursor-grab items-center justify-center rounded-l-md text-neutral-400 outline-none hover:text-neutral-700 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-neutral-900 dark:hover:text-neutral-200 dark:data-[focus-visible=true]:outline-white"
+					class="flex h-full w-8 cursor-grab items-center justify-center rounded-l-md text-neutral-400 outline-none hover:text-neutral-700 data-pressed:text-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-neutral-900 dark:hover:text-neutral-200 dark:data-pressed:text-white dark:data-[focus-visible=true]:outline-white"
 				>
 					<GripVertical class="size-4" aria-hidden="true" />
 				</Sortable.Handle>
@@ -46,7 +46,7 @@
 						id={`${uid}-${field.id}`}
 						checked={field.visible}
 						onCheckedChange={(next) => (field.visible = next)}
-						class="touch-target inline-flex size-4 shrink-0 items-center justify-center border border-neutral-300 bg-white text-white outline-none transition-colors data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[focus-visible=true]:outline-white"
+						class="touch-target inline-flex size-4 shrink-0 items-center justify-center border border-neutral-300 bg-white text-white outline-none transition-[color,background-color,border-color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[focus-visible=true]:outline-white"
 					>
 						<Checkbox.Indicator class="contents">
 							<CheckIcon class="size-3" />

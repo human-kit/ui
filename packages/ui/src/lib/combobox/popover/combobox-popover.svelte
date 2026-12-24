@@ -8,6 +8,7 @@
 	import { focusWithModality, type InputModality } from '../../primitives/input-modality.js';
 	import { containWheel } from '../../primitives/contain-wheel.js';
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	/**
 	 * ComboBox.Popover - Just the floating container wrapper.
@@ -90,7 +91,8 @@
 		ctx.onOpenChange(open);
 	}
 
-	function handleMouseDown() {
+	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(contentProps.onmousedown, event)) return;
 		ctx.markPopoverPointerDown();
 	}
 
@@ -114,6 +116,7 @@
 	// The page must not scroll under the popover, and a scroll of the page closes it. The
 	// wheel scrolls the panel, or a scrollable element inside it, while one of them can move.
 	function handleWheel(event: WheelEvent) {
+		if (consumerPrevents(contentProps.onwheel, event)) return;
 		const element = event.currentTarget as HTMLElement;
 		if (!element) return;
 		containWheel(event, element);
@@ -164,9 +167,9 @@
 		role="presentation"
 		aria-modal={undefined}
 		data-combobox-popover="true"
+		{...contentProps}
 		onmousedown={handleMouseDown}
 		onwheel={handleWheel}
-		{...contentProps}
 	>
 		{#if children}
 			{@render children()}

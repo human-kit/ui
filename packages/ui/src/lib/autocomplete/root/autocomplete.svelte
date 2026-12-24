@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import { untrack, type Snippet } from 'svelte';
+	import { browser } from '../../internal/environment.js';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import {
@@ -251,6 +252,8 @@
 			return filter;
 		},
 		get focusedItemId() {
+			// The effect that marks the first item does not run on the server.
+			if (!browser && autoHighlight) return this.itemIds[0] ?? null;
 			return nav.focusedId;
 		},
 		get itemIds() {

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { flushSync } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ComboBoxTest from './combobox-test.svelte';
@@ -253,6 +254,11 @@ describe('ComboBox', () => {
 			// Blur and refocus
 			input.element().blur();
 			await input.click();
+
+			// The list opens one frame after the focus, and in Firefox that frame comes after the click.
+			await expect
+				.poll(() => input.element().getAttribute('aria-activedescendant'))
+				.toMatch(/combobox-item-.*-br/);
 
 			// First arrow press should already move from selection
 			await userEvent.keyboard('{ArrowDown}');
@@ -1174,6 +1180,27 @@ describe('ComboBox', () => {
 			await expect.element(input).toHaveAttribute('aria-expanded', 'true');
 		});
 
+		it('trigger="focus" does not open again after a key opened and closed the list first', async () => {
+			const screen = render(ComboBoxTest, { trigger: 'focus' });
+			const input = screen.getByRole('combobox');
+			const element = input.element() as HTMLInputElement;
+			const press = (key: string) =>
+				element.dispatchEvent(
+					new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+				);
+
+			// All in one frame, as on a page that is busy.
+			element.focus();
+			press('ArrowDown');
+			flushSync();
+			press('Enter');
+			flushSync();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+
+			await expect.element(input).toHaveValue('Argentina');
+			await expect.element(input).toHaveAttribute('aria-expanded', 'false');
+		});
+
 		it('trigger="focus" closes on blur and stays closed', async () => {
 			const screen = render(ComboBoxTest, { trigger: 'focus' });
 			const input = screen.getByRole('combobox');
@@ -1277,7 +1304,7 @@ describe('ComboBox', () => {
 
 			// Verify all items are shown
 			let listbox = screen.getByRole('listbox').element();
-			let options = listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])');
+			const options = listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])');
 			expect(options.length).toBeGreaterThan(1);
 
 			// Start typing - first select all existing text
@@ -1286,9 +1313,13 @@ describe('ComboBox', () => {
 
 			// Should filter to Brazil
 			listbox = screen.getByRole('listbox').element();
-			options = listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])');
-			expect(options.length).toBe(1);
-			expect(options[0].textContent).toContain('Brazil');
+			await expect
+				.poll(() =>
+					[...listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])')].map(
+						(option) => option.textContent?.trim()
+					)
+				)
+				.toEqual([expect.stringContaining('Brazil')]);
 		});
 
 		it('input displays selection while showing all items in dropdown', async () => {
@@ -1473,7 +1504,7 @@ describe('ComboBox', () => {
 			await expect.element(input).toHaveAttribute('aria-expanded', 'true');
 
 			let listbox = screen.getByRole('listbox').element();
-			let options = listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])');
+			const options = listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])');
 			expect(options.length).toBe(10); // All countries
 
 			// Type to filter - first clear the existing text
@@ -1483,9 +1514,13 @@ describe('ComboBox', () => {
 
 			// Should filter to Japan only
 			listbox = screen.getByRole('listbox').element();
-			options = listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])');
-			expect(options.length).toBe(1);
-			expect(options[0].textContent).toContain('Japan');
+			await expect
+				.poll(() =>
+					[...listbox.querySelectorAll('[role="option"]:not([data-empty-placeholder])')].map(
+						(option) => option.textContent?.trim()
+					)
+				)
+				.toEqual([expect.stringContaining('Japan')]);
 
 			// Verify callback was called
 			expect(onInputChangeMock).toHaveBeenCalled();

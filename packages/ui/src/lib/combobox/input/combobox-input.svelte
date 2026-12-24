@@ -149,9 +149,7 @@
 		// Use a small delay to avoid opening immediately on programmatic focus
 		// (e.g., from a focus trap). This gives time for refs to be set up.
 		if (ctx.trigger === 'focus' && !ctx.isOpen) {
-			if (focusOpenRafId !== null) {
-				cancelAnimationFrame(focusOpenRafId);
-			}
+			cancelFocusOpen();
 			focusOpenRafId = requestAnimationFrame(() => {
 				focusOpenRafId = null;
 				// Only open if focus is still on the input (it may have moved on
@@ -169,14 +167,13 @@
 		}
 	}
 
-	$effect(() => {
-		return () => {
-			if (focusOpenRafId !== null) {
-				cancelAnimationFrame(focusOpenRafId);
-				focusOpenRafId = null;
-			}
-		};
-	});
+	function cancelFocusOpen() {
+		if (focusOpenRafId === null) return;
+		cancelAnimationFrame(focusOpenRafId);
+		focusOpenRafId = null;
+	}
+
+	$effect(() => cancelFocusOpen);
 
 	function handleMouseDown(event: MouseEvent) {
 		trackInteractionModality(event, inputRef);
@@ -194,6 +191,9 @@
 		setFlag(FOCUS_VISIBLE, flags & FOCUSED ? true : shouldShowFocusVisible(inputRef));
 		ctx.setFocusVisible(shouldShowFocusVisible(inputRef));
 		ctx.handleKeydown(event);
+		// The key opened the list before the frame of the focus. If the next key closes it in the same
+		// frame, the focus must not open it again.
+		if (ctx.isOpen) cancelFocusOpen();
 	}
 
 	function handleBlur(event: FocusEvent) {
