@@ -67,7 +67,7 @@ The `series` channel divides the rows into series. Each series has a name, a gro
 - `nice` extends the domain to round values, thus the first and the last tick are at the ends.
 - `padding` is the space between two bands of a band scale, as a fraction of a step. The default is 0.2.
 
-The y scale includes zero by default, because a bar starts at zero. Give `yScale={{ zero: false }}` for a line that must fill the plot. When the categories are on the y axis, the x scale includes zero by default. The default of `nice` is the same as the default of `zero`. `zero` does not change a `domain` that you give, but `nice` does. Give `nice: false` to keep the exact domain.
+The y scale includes zero by default, because a bar starts at zero. Give `yScale={{ zero: false }}` for a line that must fill the plot. When the categories are on the y axis, the x scale includes zero by default. A time scale does not include zero by default, because its zero is the year 1970. `nice` is `true` by default on the axis of the values, with a time scale too. `zero` does not change a `domain` that you give, but `nice` does. Give `nice: false` to keep the exact domain.
 
 <Demo source={scaleOptionsSource}><ScaleOptions /></Demo>
 

@@ -1,3 +1,4 @@
+import { exactFormat, numberFormat } from '../internal/number.js';
 import type { FormatOptions, Scale } from './types.js';
 
 /** A scale that maps numbers to positions in proportion. */
@@ -62,6 +63,13 @@ export function scaleLinear(
 	const span = d1 - d0;
 	const k = span ? (r1 - r0) / span : 0;
 	const scale = (value: number) => (span ? r0 + (value - d0) * k : (r0 + r1) / 2);
+	// The decimals of the step between two ticks: 1 for a step of 0.5, 0 for a step of 2. One value
+	// alone has no step, thus its own size says how small it is. `Intl` takes 20 decimals at most.
+	const decimals = (count = 10) =>
+		Math.min(
+			19,
+			Math.max(0, -Math.floor(Math.log10(tickStep(d0, d1, count) || Math.abs(d0) / 10 || 1)))
+		);
 	return Object.assign(scale, {
 		kind: 'linear' as const,
 		domain,
@@ -69,16 +77,22 @@ export function scaleLinear(
 		bandwidth: 0,
 		invert: (position: number) => (k ? d0 + (position - r0) / k : d0),
 		ticks: (count?: number) => ticks(d0, d1, count),
-		tickFormat(count = 10, locale?: string) {
+		tickFormat(count?: number, locale?: string) {
 			// As many decimals as the step has, and not more: 0.5 shows as "0.5", 2 as "2".
-			const digits = Math.max(0, -Math.floor(Math.log10(tickStep(d0, d1, count) || 1)));
-			const format = new Intl.NumberFormat(locale, {
-				minimumFractionDigits: digits,
-				maximumFractionDigits: digits
-			});
-			return (value: number) => format.format(value);
+			const digits = decimals(count);
+			return numberFormat(locale, span && digits, digits);
 		},
 		valueFormat(_values: number[], locale?: string, options?: FormatOptions) {
+			// A value is more precise than its axis, and a small one more than the large ones: it must
+			// not have the name "0".
+			if (!options) {
+				return exactFormat(
+					(max) => numberFormat(locale, 0, max),
+					Math.max(3, decimals() + 1),
+					3,
+					Math.max(Math.abs(d0), Math.abs(d1))
+				);
+			}
 			const format = new Intl.NumberFormat(locale, options as Intl.NumberFormatOptions);
 			return (value: number) => format.format(value);
 		},
