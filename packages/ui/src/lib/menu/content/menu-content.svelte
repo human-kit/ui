@@ -404,6 +404,13 @@
 		}
 	});
 
+	function handlePointerEnter(
+		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
+	) {
+		ctx.parent?.cancelPendingHighlight();
+		restProps.onpointerenter?.(event);
+	}
+
 	// Track pointer movement for the submenu "safe triangle" intent. Attached directly
 	// (not via `onpointermove`) because the portalled content sits outside Svelte's event
 	// delegation root, where delegated bubbling handlers would never fire.
@@ -495,8 +502,8 @@
 		}}
 		use:scrollLock={presence.isMounted && positioning}
 		use:ctx.keyboardNav.action
-		onpointerenter={() => ctx.parent?.cancelPendingHighlight()}
 		{...restProps}
+		onpointerenter={handlePointerEnter}
 		style={panelStyle}
 	>
 		{#if children}

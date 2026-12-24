@@ -17,6 +17,7 @@
 	} from '../../primitives/input-modality.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let {
 		step = 16,
@@ -267,6 +268,7 @@
 	}
 
 	function handleDoubleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.ondblclick, event)) return;
 		if (!isResizable) return;
 		if (suppressNextDoubleClickAutofit) {
 			suppressNextDoubleClickAutofit = false;
@@ -284,6 +286,7 @@
 	}
 
 	function handlePointerDown(event: PointerEvent) {
+		if (consumerPrevents(restProps.onpointerdown, event)) return;
 		if (!isResizable) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		if (event.isPrimary === false) return;
@@ -458,23 +461,27 @@
 	}
 
 	function handleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.onclick, event)) return;
 		if (!isResizable) return;
 		event.preventDefault();
 		event.stopPropagation();
 	}
 
-	function handleFocus() {
+	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		isFocused = true;
 		isFocusVisible = shouldShowFocusVisible(element ?? null);
 	}
 
-	function handleBlur() {
+	function handleBlur(event: FocusEvent) {
+		if (consumerPrevents(restProps.onblur, event)) return;
 		isFocused = false;
 		isFocusVisible = false;
 		stopKeyboardResizeMode();
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		if (!isResizable) return;
 		trackInteractionModality(event, element ?? null);
 		isFocusVisible = true;
@@ -626,13 +633,13 @@
 		style:user-select="none"
 		style:pointer-events={isResizable ? 'auto' : 'none'}
 		style:touch-action="none"
+		{...restProps}
 		onpointerdown={handlePointerDown}
 		ondblclick={handleDoubleClick}
 		onclick={handleClick}
 		onfocus={handleFocus}
 		onblur={handleBlur}
 		onkeydown={handleKeyDown}
-		{...restProps}
 	>
 		{#if children}
 			{@render children()}

@@ -5,7 +5,7 @@
 
 	const itemClass =
 		'flex h-9 shrink-0 cursor-grab items-center rounded-full border border-neutral-200 bg-white px-4 text-sm ' +
-		'text-neutral-800 outline-none select-none ' +
+		'text-neutral-800 outline-none select-none data-pressed:bg-neutral-100 dark:data-pressed:bg-neutral-800 ' +
 		'data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
 		'data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 ' +
 		'dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:data-[focus-visible=true]:outline-white';

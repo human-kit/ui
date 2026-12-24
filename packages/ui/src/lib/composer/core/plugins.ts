@@ -146,6 +146,7 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 	const keyboard = watchKeyboard();
 	return new Plugin({
 		key: new PluginKey('composerSubmit'),
+		view: () => ({ destroy: keyboard.listen() }),
 		props: {
 			handleDOMEvents: {
 				// The Enter that ends a composition belongs to the input method: the editor leaves it

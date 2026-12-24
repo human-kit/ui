@@ -5,6 +5,8 @@
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import type { BreadcrumbsRootProps } from '../types.js';
 	import { setBreadcrumbsContext, type BreadcrumbsContext } from './context.js';
+	import { browser } from '../../internal/environment.js';
+	import { renderTwice } from '../../primitives/render-twice.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
@@ -46,10 +48,21 @@
 
 	// Fewer than two in view would hide the current page, or the root of the site.
 	const limit = $derived(maxItems === undefined ? Infinity : Math.max(2, Math.floor(maxItems)));
-	const collapsed = $derived(!keptExpanded.value && ids.length > limit);
-	// The folded middle: after the first item, before the last `limit - 1`.
-	const hiddenEnd = $derived(collapsed ? ids.length - (limit - 1) : 0);
-	const hiddenCount = $derived(collapsed ? hiddenEnd - 1 : 0);
+	// The count on the server, once the items of the first render told it (see `renderTwice`).
+	let serverCount = 0;
+	// Getters, not deriveds: the server would keep the value from before the items.
+	const trail = {
+		get count() {
+			return serverCount || ids.length;
+		},
+		get collapsed() {
+			return !keptExpanded.value && this.count > limit;
+		},
+		// The folded middle: after the first item, before the last `limit - 1`.
+		get hiddenCount() {
+			return this.collapsed ? this.count - limit : 0;
+		}
+	};
 
 	async function expand() {
 		if (keptExpanded.value) return;
@@ -71,16 +84,16 @@
 
 	const context: BreadcrumbsContext = {
 		get count() {
-			return ids.length;
+			return trail.count;
 		},
 		get maxItems() {
 			return limit;
 		},
 		get collapsed() {
-			return collapsed;
+			return trail.collapsed;
 		},
 		get hiddenCount() {
-			return hiddenCount;
+			return trail.hiddenCount;
 		},
 		register(id) {
 			ids = [...ids, id];
@@ -89,9 +102,8 @@
 			};
 		},
 		isHidden(id) {
-			if (!collapsed) return false;
 			const index = ids.indexOf(id);
-			return index > 0 && index < hiddenEnd;
+			return index > 0 && index <= trail.hiddenCount;
 		},
 		expand
 	};
@@ -104,15 +116,28 @@
 			element = null;
 		};
 	});
+
+	// The items come after the root and the ellipsis: the server folds the trail in a second render.
+	const render = browser
+		? nav
+		: renderTwice(nav, () => {
+				serverCount = ids.length;
+				ids = [];
+				return trail.collapsed;
+			});
 </script>
 
-<nav
-	{...restProps}
-	bind:this={navRef}
-	aria-label={ariaLabel}
-	class={className}
-	data-breadcrumbs-root="true"
-	data-collapsed={collapsed || undefined}
->
-	{@render children?.()}
-</nav>
+{#snippet nav()}
+	<nav
+		{...restProps}
+		bind:this={navRef}
+		aria-label={ariaLabel}
+		class={className}
+		data-breadcrumbs-root="true"
+		data-collapsed={trail.collapsed || undefined}
+	>
+		{@render children?.()}
+	</nav>
+{/snippet}
+
+{@render render()}

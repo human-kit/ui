@@ -3,11 +3,8 @@ import { followPress } from '../../primitives/press.js';
 export type WheelScrollBehavior = 'smooth' | 'instant';
 
 export type WheelScrollApi = {
-	scrollToIndex: (
-		index: number,
-		behavior?: WheelScrollBehavior,
-		options?: { silent?: boolean }
-	) => void;
+	/** Scrolls to the item of a value that is already chosen: the scroll itself chooses none. */
+	scrollToIndex: (index: number, behavior?: WheelScrollBehavior) => void;
 	destroy: () => void;
 };
 
@@ -122,15 +119,20 @@ export function useWheelScroll(
 		}
 	}
 
-	function startSilentScrollWindow(target: number) {
+	function startSilentScroll(target: number) {
+		clearSilentScroll();
 		isSilentScroll = true;
 		silentScrollTarget = target;
-		if (silentScrollTimer) {
-			clearTimeout(silentScrollTimer);
-		}
-		silentScrollTimer = setTimeout(() => {
+		const settle = () => {
+			// A slow scroll still moves: the item that it passes is not the value.
+			if (performance.now() - lastScrollAt < 120) {
+				silentScrollTimer = setTimeout(settle, 120);
+				return;
+			}
 			clearSilentScroll();
-		}, 600);
+			if (Math.abs(container.scrollTop - target) >= 2) animateSnapTo(target);
+		};
+		silentScrollTimer = setTimeout(settle, 600);
 	}
 
 	function recordVelocitySample(now: number) {
@@ -392,6 +394,7 @@ export function useWheelScroll(
 		}
 		// A finger that rests on the wheel holds it: a long press must not select its numbers.
 		if ('pointerType' in event) followPress(event, () => {});
+		clearSilentScroll();
 		isPointerInteracting = true;
 		hasPendingPointerReleaseSnap = false;
 		velocitySamples.length = 0;
@@ -430,6 +433,8 @@ export function useWheelScroll(
 	}
 
 	container.addEventListener('scroll', handleScroll, { passive: true });
+	// The user takes the wheel: from here its scroll chooses the value.
+	container.addEventListener('wheel', clearSilentScroll, { passive: true });
 	if (supportsPointerEvents) {
 		container.addEventListener('pointerdown', handlePointerDown as EventListener, {
 			passive: true
@@ -446,28 +451,17 @@ export function useWheelScroll(
 
 	/* ── public API ─────────────────────────────────────────────────── */
 
-	function scrollToIndex(
-		index: number,
-		behavior: WheelScrollBehavior = 'smooth',
-		options?: { silent?: boolean }
-	) {
+	function scrollToIndex(index: number, behavior: WheelScrollBehavior = 'smooth') {
 		cancelSnap();
 		clearScrollEndTimer();
 
-		const shouldUseSilentScroll = options?.silent === true && behavior === 'smooth';
-		if (!shouldUseSilentScroll) {
-			clearSilentScroll();
-		}
+		clearSilentScroll();
 
 		const items = getItemElements();
 		if (index < 0 || index >= items.length) return;
 
 		const target = items[index];
 		const idealScrollTop = target.offsetTop - (container.clientHeight - target.offsetHeight) / 2;
-
-		if (shouldUseSilentScroll) {
-			startSilentScrollWindow(Math.max(0, idealScrollTop));
-		}
 
 		if (behavior === 'instant') {
 			// Direct assignment – no animation.  Suppress the ensuing scrollend
@@ -479,6 +473,9 @@ export function useWheelScroll(
 				isSnapping = false;
 			});
 		} else {
+			// Safari sends `scrollend` for a scroll that the next key interrupts, with the wheel between
+			// two items. Without this, the wheel then took the item that it was passing.
+			startSilentScroll(Math.max(0, idealScrollTop));
 			container.scrollTo({
 				top: Math.max(0, idealScrollTop),
 				behavior: 'smooth'
@@ -493,6 +490,7 @@ export function useWheelScroll(
 			clearScrollEndTimer();
 			clearSilentScroll();
 			container.removeEventListener('scroll', handleScroll);
+			container.removeEventListener('wheel', clearSilentScroll);
 			if (supportsPointerEvents) {
 				container.removeEventListener('pointerdown', handlePointerDown as EventListener);
 				window.removeEventListener('pointerup', handlePointerRelease);

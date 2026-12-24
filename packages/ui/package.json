@@ -109,6 +109,11 @@
 			"svelte": "./dist/slider/index.js",
 			"default": "./dist/slider/index.js"
 		},
+		"./toolbar": {
+			"types": "./dist/toolbar/index.d.ts",
+			"svelte": "./dist/toolbar/index.js",
+			"default": "./dist/toolbar/index.js"
+		},
 		"./tooltip": {
 			"types": "./dist/tooltip/index.d.ts",
 			"svelte": "./dist/tooltip/index.js",
@@ -164,6 +169,11 @@
 			"svelte": "./dist/drawer/index.js",
 			"default": "./dist/drawer/index.js"
 		},
+		"./link": {
+			"types": "./dist/link/index.d.ts",
+			"svelte": "./dist/link/index.js",
+			"default": "./dist/link/index.js"
+		},
 		"./listbox": {
 			"types": "./dist/listbox/index.d.ts",
 			"svelte": "./dist/listbox/index.js",
@@ -198,6 +208,11 @@
 			"types": "./dist/menubar/index.d.ts",
 			"svelte": "./dist/menubar/index.js",
 			"default": "./dist/menubar/index.js"
+		},
+		"./meter": {
+			"types": "./dist/meter/index.d.ts",
+			"svelte": "./dist/meter/index.js",
+			"default": "./dist/meter/index.js"
 		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",

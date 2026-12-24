@@ -208,6 +208,12 @@
 					<Sortable.Handle data-testid="handle">Move row</Sortable.Handle>
 				</Sortable.Item>
 			</Sortable.List>
+			<Sortable.List id="cards" items={[{ id: 'b' }]}>
+				<Sortable.Item id="b" data-testid="sortable-item">
+					Card
+					<button type="button" data-testid="in-sortable-item">Edit</button>
+				</Sortable.Item>
+			</Sortable.List>
 		</Sortable.Root>
 		<Table.Root aria-label="People">
 			<Table.Header>

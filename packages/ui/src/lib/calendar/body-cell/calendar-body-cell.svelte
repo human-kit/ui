@@ -49,7 +49,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useCalendarContext } from '../root/context.svelte.js';
 	import { getCalendarMonthIndex } from '../grid/month-scope.js';
@@ -59,6 +59,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
+	import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
 	import { followPress } from '../../primitives/press.js';
 
 	type CalendarBodyCellProps = Omit<HTMLAttributes<HTMLTableCellElement>, 'children'> & {
@@ -203,16 +204,35 @@
 		}
 	}
 
-	function handleMouseenter() {
-		if (isFocusDisabled) {
-			isHovered = false;
-			return;
-		}
+	// A pointer at rest is no hover after a key, also when the key puts another month under it. It
+	// would keep the end of the range away from the day that the keyboard has reached.
+	const hoverKey = {};
+
+	function startHover() {
 		isHovered = true;
 		calendar.setHoveredValue(date);
 	}
 
+	function stopHover() {
+		// Once: the next key must keep the end that this key gives to the range.
+		if (!isHovered) return;
+		isHovered = false;
+		calendar.setHoveredValue(undefined);
+	}
+
+	function handleMouseenter(event: MouseEvent) {
+		if (isFocusDisabled) {
+			isHovered = false;
+			return;
+		}
+		const row = { key: hoverKey, start: startHover, stop: stopHover };
+		if (enterHoverRow(event, row)) startHover();
+	}
+
+	onDestroy(() => leaveHoverRow(hoverKey));
+
 	function handleMouseleave() {
+		leaveHoverRow(hoverKey);
 		isHovered = false;
 		if (pressedKey === null) {
 			clearPressState();

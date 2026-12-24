@@ -13,6 +13,7 @@
 	} from '../../primitives/input-modality.js';
 	import { handleTableBodyKeydown } from '../utils/handle-body-keydown.js';
 	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let { children, class: className = '', ...restProps }: TableInteractiveCellProps = $props();
 
@@ -132,7 +133,8 @@
 		return event.target === element;
 	}
 
-	function handleFocus() {
+	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		if (row.section !== 'body' || isRowDisabled) return;
 		table.setFocusedCell(key);
 		table.setFocusVisible(shouldShowFocusVisible(element ?? null));
@@ -151,6 +153,7 @@
 	}
 
 	function handleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.onclick, event)) return;
 		if (!isCellTarget(event)) return;
 		if (row.section !== 'body') return;
 		if (isRowDisabled) return;
@@ -171,6 +174,7 @@
 	trackDoublePresses();
 
 	function handleDoubleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.ondblclick, event)) return;
 		if (!isCellTarget(event)) return;
 		if (row.section !== 'body') return;
 		if (isRowDisabled) return;
@@ -187,12 +191,14 @@
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		if (!isCellTarget(event)) return;
 		trackInteractionModality(event, element ?? null);
 		table.setFocusVisible(false);
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		if (!isCellTarget(event)) return;
 		if (event.defaultPrevented) return;
 		if (row.section !== 'body') return;
@@ -263,12 +269,12 @@
 	style:inset-inline-end={pinState?.side === 'right' ? `${pinState.offset}px` : undefined}
 	style:z-index={pinState ? 1 : undefined}
 	style:display={isColumnHidden ? 'none' : 'table-cell'}
-	onfocus={isFocusTarget ? handleFocus : undefined}
-	onclick={row.section === 'body' ? handleClick : undefined}
-	ondblclick={row.section === 'body' ? handleDoubleClick : undefined}
-	onmousedown={row.section === 'body' ? handleMouseDown : undefined}
-	onkeydown={isFocusTarget ? handleKeyDown : undefined}
 	{...restProps}
+	onfocus={isFocusTarget ? handleFocus : restProps.onfocus}
+	onclick={row.section === 'body' ? handleClick : restProps.onclick}
+	ondblclick={row.section === 'body' ? handleDoubleClick : restProps.ondblclick}
+	onmousedown={row.section === 'body' ? handleMouseDown : restProps.onmousedown}
+	onkeydown={isFocusTarget ? handleKeyDown : restProps.onkeydown}
 >
 	{#if children}
 		{@render children()}

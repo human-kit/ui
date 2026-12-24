@@ -14,6 +14,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let {
 		id,
@@ -127,12 +128,14 @@
 	}
 
 	function handleFocusIn(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		const target = event.target instanceof HTMLElement ? event.target : getCheckboxRootElement();
 		table.setFocusedCell(cell.cellKey);
 		table.setFocusVisible(shouldShowFocusVisible(target ?? null));
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		trackInteractionModality(event, getCheckboxRootElement() ?? null);
 		table.setFocusVisible(false);
 		event.stopPropagation();
@@ -252,12 +255,12 @@
 		aria-labelledby={ariaLabelledby}
 		data-datagrid-checkbox="true"
 		tabindex={tabIndex}
+		class={className}
+		{...restProps}
 		onclick={handleClick}
 		onkeydown={handleKeyDown}
 		onfocus={handleFocusIn}
 		onmousedown={handleMouseDown}
-		class={className}
-		{...restProps}
 	>
 		{@render children?.()}
 	</Checkbox.Root>
