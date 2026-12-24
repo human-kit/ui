@@ -2,6 +2,7 @@
 
 // Components (namespace exports)
 export { Accordion } from './accordion/index.js';
+export { AlertDialog } from './alert-dialog/index.js';
 export { Autocomplete } from './autocomplete/index.js';
 export { Avatar } from './avatar/index.js';
 export { Breadcrumbs } from './breadcrumbs/index.js';
