@@ -173,8 +173,8 @@
 	 */
 	const generatedId = $props.id();
 
-	// `element` and `context` are named only to declare them bindable. The root never assigns
-	// them, so Svelte makes no prop signal for them; `writeBindable` writes the bindings.
+	// `element` is named only to declare it bindable. The root never assigns it, so Svelte makes
+	// no prop signal for it; `writeBindable` writes the binding.
 	let { element = $bindable(), context = $bindable(), ...props }: ProgressRootProps = $props();
 
 	// The props object itself, not the rest proxy (see `Button.Root`): the root reads every prop
@@ -192,6 +192,8 @@
 
 	setProgressContext(progress);
 	writeBindable(own, 'context', progress);
+	// See `CheckboxGroup.Root`: on the server only an assignment reaches the parent.
+	if (!browser) context = progress;
 
 	// The client renders the element without a spread (see `ElementPart`).
 	const render = browser ? clientRoot : serverDiv;

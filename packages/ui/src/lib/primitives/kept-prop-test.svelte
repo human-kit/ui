@@ -2,6 +2,7 @@
 <script lang="ts" module>
 	export const STATES = [
 		'Accordion',
+		'AlertDialog',
 		'Breadcrumbs',
 		'Calendar',
 		'Clock',
@@ -25,6 +26,7 @@
 
 <script lang="ts">
 	import { Accordion } from '../accordion/index.js';
+	import { AlertDialog } from '../alert-dialog/index.js';
 	import { Breadcrumbs } from '../breadcrumbs/index.js';
 	import { Calendar } from '../calendar/index.js';
 	import { Clock } from '../clock/index.js';
@@ -55,6 +57,15 @@
 			</Accordion.Item>
 		{/each}
 	</Accordion.Root>
+{:else if state === 'AlertDialog'}
+	<AlertDialog.Root {...more}>
+		<AlertDialog.Trigger>one</AlertDialog.Trigger>
+		<AlertDialog.Portal>
+			<AlertDialog.Content aria-label="Layer">
+				<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			</AlertDialog.Content>
+		</AlertDialog.Portal>
+	</AlertDialog.Root>
 {:else if state === 'Breadcrumbs'}
 	<Breadcrumbs.Root maxItems={2} {...more}>
 		<Breadcrumbs.List>

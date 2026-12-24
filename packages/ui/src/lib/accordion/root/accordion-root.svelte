@@ -30,6 +30,8 @@
 	import { ElementPart } from '../../primitives/element-part.js';
 	import { serverRest } from '../../primitives/rest-props.svelte.js';
 	import { writeBindable } from '../../primitives/bindable.js';
+	import { givenValue } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 	import { untrack } from 'svelte';
 	import type { AccordionRootProps } from '../types.js';
 	import { createAccordionContext, setAccordionContext } from './context.svelte.js';
@@ -96,7 +98,7 @@
 	// Made only when it has something to do: an accordion without `value` saves the effect.
 	if (adoptsValueProp) {
 		// A derived stops a spread that changes and gives the same value.
-		const given = $derived(own.value);
+		const given = $derived.by(givenValue<typeof own.value>(own, 'value', sameContent));
 		$effect(() => {
 			accordion.setOpenValues(given);
 		});
