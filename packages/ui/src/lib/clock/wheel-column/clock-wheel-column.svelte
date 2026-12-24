@@ -431,7 +431,7 @@
 			clock.selectWheelValue(type, option.value);
 		}
 
-		wheelApi?.scrollToIndex(index, 'smooth', { silent: true });
+		wheelApi?.scrollToIndex(index, 'smooth');
 	}
 
 	$effect(() => {

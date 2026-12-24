@@ -194,6 +194,53 @@ describe('Clock.WheelColumn', () => {
 		await expect.poll(() => column.getAttribute('data-focus-visible')).toBe('true');
 	});
 
+	describe('a key while the wheel scrolls', () => {
+		const value = () => document.querySelector('[data-testid="clock-value"]')?.textContent;
+		/** A wheel of 177 px with items of 32 px, at rest on its value. */
+		const restingWheel = async () => {
+			render(ClockRootTest);
+			const column = getClockColumns()[0]!;
+			column.style.height = '176px';
+			for (const item of column.querySelectorAll<HTMLElement>('[data-wheel-item]')) {
+				item.style.height = '32px';
+			}
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			column.style.height = '177px';
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			column.querySelector<HTMLElement>('[data-selected]')!.click();
+			await new Promise((resolve) => setTimeout(resolve, 800));
+			column.focus();
+			return column;
+		};
+
+		// Safari ends the scroll that the next key interrupts, with the wheel between two values.
+		it('keeps the value of the key when the scroll of an earlier key ends', async () => {
+			const column = await restingWheel();
+			const press = () =>
+				column.dispatchEvent(
+					new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })
+				);
+			press();
+			press();
+			column.dispatchEvent(new Event('scrollend'));
+			press();
+			column.dispatchEvent(new Event('scrollend'));
+			await new Promise((resolve) => setTimeout(resolve, 900));
+			expect(value()).toBe('11:30');
+		});
+
+		it('counts each of three quick keys', async () => {
+			const column = await restingWheel();
+			await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
+			await new Promise((resolve) => setTimeout(resolve, 900));
+			expect(value()).toBe('11:30');
+			const box = column.getBoundingClientRect();
+			const item = column.querySelector('[data-selected]')!.getBoundingClientRect();
+			const offCenter = item.top + item.height / 2 - (box.top + box.height / 2);
+			expect(Math.abs(offCenter)).toBeLessThanOrEqual(1);
+		});
+	});
+
 	describe('the room of the wheel', () => {
 		const frames = async (count: number) => {
 			for (let i = 0; i < count; i += 1) await new Promise(requestAnimationFrame);

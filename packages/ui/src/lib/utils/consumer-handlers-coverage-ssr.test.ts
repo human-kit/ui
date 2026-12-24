@@ -48,6 +48,10 @@ describe('the event handlers of the consumer, in all of the library', () => {
 						item.type === 'SpreadAttribute' && code.slice(item.start, item.end).includes(rest)
 				);
 				if (spread === -1) continue;
+				// The names in another spread are not in the source, and after the rest props each of them
+				// replaces a handler of the consumer. Such a part calls the handler by its name.
+				const later = attributes.slice(spread + 1).some((item) => item.type === 'SpreadAttribute');
+				if (later && !code.includes(`consumerPrevents(${rest}[`)) missing.push(`${file} {...}`);
 				attributes.forEach(({ name }, at) => {
 					if (!/^on[a-z]+$/.test(name ?? '')) return;
 					count++;
