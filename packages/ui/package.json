@@ -69,6 +69,11 @@
 			"svelte": "./dist/accordion/index.js",
 			"default": "./dist/accordion/index.js"
 		},
+		"./alert-dialog": {
+			"types": "./dist/alert-dialog/index.d.ts",
+			"svelte": "./dist/alert-dialog/index.js",
+			"default": "./dist/alert-dialog/index.js"
+		},
 		"./autocomplete": {
 			"types": "./dist/autocomplete/index.d.ts",
 			"svelte": "./dist/autocomplete/index.js",
@@ -108,6 +113,11 @@
 			"types": "./dist/slider/index.d.ts",
 			"svelte": "./dist/slider/index.js",
 			"default": "./dist/slider/index.js"
+		},
+		"./toolbar": {
+			"types": "./dist/toolbar/index.d.ts",
+			"svelte": "./dist/toolbar/index.js",
+			"default": "./dist/toolbar/index.js"
 		},
 		"./tooltip": {
 			"types": "./dist/tooltip/index.d.ts",
@@ -159,10 +169,20 @@
 			"svelte": "./dist/dialog/index.js",
 			"default": "./dist/dialog/index.js"
 		},
+		"./file-upload": {
+			"types": "./dist/file-upload/index.d.ts",
+			"svelte": "./dist/file-upload/index.js",
+			"default": "./dist/file-upload/index.js"
+		},
 		"./drawer": {
 			"types": "./dist/drawer/index.d.ts",
 			"svelte": "./dist/drawer/index.js",
 			"default": "./dist/drawer/index.js"
+		},
+		"./link": {
+			"types": "./dist/link/index.d.ts",
+			"svelte": "./dist/link/index.js",
+			"default": "./dist/link/index.js"
 		},
 		"./listbox": {
 			"types": "./dist/listbox/index.d.ts",
@@ -194,6 +214,21 @@
 			"svelte": "./dist/menu/index.js",
 			"default": "./dist/menu/index.js"
 		},
+		"./menubar": {
+			"types": "./dist/menubar/index.d.ts",
+			"svelte": "./dist/menubar/index.js",
+			"default": "./dist/menubar/index.js"
+		},
+		"./meter": {
+			"types": "./dist/meter/index.d.ts",
+			"svelte": "./dist/meter/index.js",
+			"default": "./dist/meter/index.js"
+		},
+		"./navigation-menu": {
+			"types": "./dist/navigation-menu/index.d.ts",
+			"svelte": "./dist/navigation-menu/index.js",
+			"default": "./dist/navigation-menu/index.js"
+		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",
 			"svelte": "./dist/numberfield/index.js",
@@ -218,6 +253,11 @@
 			"types": "./dist/rating/index.d.ts",
 			"svelte": "./dist/rating/index.js",
 			"default": "./dist/rating/index.js"
+		},
+		"./pagination": {
+			"types": "./dist/pagination/index.d.ts",
+			"svelte": "./dist/pagination/index.js",
+			"default": "./dist/pagination/index.js"
 		},
 		"./pin-input": {
 			"types": "./dist/pin-input/index.d.ts",
@@ -293,6 +333,20 @@
 			"types": "./dist/separator/index.d.ts",
 			"svelte": "./dist/separator/index.js",
 			"default": "./dist/separator/index.js"
+		},
+		"./field": {
+			"types": "./dist/field/index.d.ts",
+			"svelte": "./dist/field/index.js",
+			"default": "./dist/field/index.js"
+		},
+		"./form": {
+			"types": "./dist/form/index.d.ts",
+			"svelte": "./dist/form/index.js",
+			"default": "./dist/form/index.js"
+		},
+		"./form/schema": {
+			"types": "./dist/form/schema.d.ts",
+			"default": "./dist/form/schema.js"
 		},
 		"./input": {
 			"types": "./dist/input/index.d.ts",

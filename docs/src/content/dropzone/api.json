@@ -1,0 +1,111 @@
+{
+	"component": "dropzone",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "A button that takes files from the picker, a drop or a paste. It takes the attributes of a button too.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[DropzoneRenderState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. The snippet receives `dragging`, `hovered`, `focused`, `focusVisible` and `disabled`."
+				},
+				{
+					"name": "class",
+					"type": "ClassValue",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the surface."
+				},
+				{
+					"name": "accept",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The types of file, as in the `accept` attribute of an input. It also applies to a drop and a paste. Put extensions in it too: some systems give no MIME type for a drop."
+				},
+				{
+					"name": "multiple",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Takes more than one file."
+				},
+				{
+					"name": "onFiles",
+					"type": "(files: File[], data?: DataTransfer) => void",
+					"required": false,
+					"default": null,
+					"description": "Receives all of the files of one action, before `accept` and `multiple` apply. A drop also gives its data, which has the folders."
+				},
+				{
+					"name": "onFilesPicked",
+					"type": "(files: File[]) => void",
+					"required": false,
+					"default": null,
+					"description": "Receives the files that agree with `accept`."
+				},
+				{
+					"name": "onFilesRejected",
+					"type": "(files: File[]) => void",
+					"required": false,
+					"default": null,
+					"description": "Receives the files that do not agree with `accept`."
+				},
+				{
+					"name": "announcement",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "A text that a screen reader reads when it changes, for example the result of a drop."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the button."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dropzone-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-drop-target",
+					"description": "Present while files are over it."
+				},
+				{
+					"name": "data-hovered",
+					"description": "Present while the pointer is over it."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses it."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present while it has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present while it has the focus from the keyboard."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when it is disabled."
+				}
+			]
+		}
+	]
+}

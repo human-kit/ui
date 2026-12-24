@@ -51,6 +51,8 @@
 	}: SearchFieldInputProps = $props();
 
 	const ctx = useSearchFieldContext('SearchField.Input');
+	// svelte-ignore state_referenced_locally
+	const attributes = ctx.field?.named(restProps) ?? restProps;
 	let inputRef: HTMLInputElement | null = $state(null);
 	const typed = new TypedBeforeHydration(() => inputRef);
 	let hovered = $state(false);
@@ -125,7 +127,7 @@
 </script>
 
 <input
-	{...restProps}
+	{...attributes}
 	bind:this={inputRef}
 	id={ctx.inputId}
 	{type}

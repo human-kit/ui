@@ -340,6 +340,56 @@ export const NUMBER_FIELD_INVALID_VALUE = {
 	it: 'Valore non valido.'
 } satisfies LocalizedTable;
 
+/** `form.required` */
+export const FORM_REQUIRED = {
+	en: 'This field is required.',
+	es: 'Este campo es obligatorio.',
+	pt: 'Este campo é obrigatório.',
+	fr: 'Ce champ est obligatoire.',
+	de: 'Dieses Feld ist ein Pflichtfeld.',
+	it: 'Questo campo è obbligatorio.'
+} satisfies LocalizedTable;
+
+/** `form.email` */
+export const FORM_EMAIL = {
+	en: 'Enter a valid email address.',
+	es: 'Escribe un correo electrónico válido.',
+	pt: 'Insira um e-mail válido.',
+	fr: 'Saisissez une adresse e-mail valide.',
+	de: 'Geben Sie eine gültige E-Mail-Adresse ein.',
+	it: 'Inserisci un indirizzo email valido.'
+} satisfies LocalizedTable;
+
+/** `form.url` */
+export const FORM_URL = {
+	en: 'Enter a valid web address.',
+	es: 'Escribe una dirección web válida.',
+	pt: 'Insira um endereço web válido.',
+	fr: 'Saisissez une adresse web valide.',
+	de: 'Geben Sie eine gültige Webadresse ein.',
+	it: 'Inserisci un indirizzo web valido.'
+} satisfies LocalizedTable;
+
+/** `form.tooShort` */
+export const FORM_TOO_SHORT = {
+	en: 'Enter {min} characters or more.',
+	es: 'Escribe {min} caracteres o más.',
+	pt: 'Insira {min} caracteres ou mais.',
+	fr: 'Saisissez au moins {min} caractères.',
+	de: 'Geben Sie mindestens {min} Zeichen ein.',
+	it: 'Inserisci almeno {min} caratteri.'
+} satisfies LocalizedTable;
+
+/** `form.tooLong` */
+export const FORM_TOO_LONG = {
+	en: 'Enter {max} characters or fewer.',
+	es: 'Escribe {max} caracteres o menos.',
+	pt: 'Insira {max} caracteres ou menos.',
+	fr: 'Saisissez au maximum {max} caractères.',
+	de: 'Geben Sie höchstens {max} Zeichen ein.',
+	it: 'Inserisci al massimo {max} caratteri.'
+} satisfies LocalizedTable;
+
 /** `clock.wheelPicker` */
 export const CLOCK_WHEEL_PICKER = {
 	en: 'wheel picker',
@@ -970,7 +1020,238 @@ export const COLOR_PICKER_SWATCHES = {
 	it: 'Campioni di colore'
 } satisfies LocalizedTable;
 
-/** Every string by its key, for the callers that still pass a key. It is not tree-shakeable. */
+/** `fileUpload.label` */
+export const FILE_UPLOAD_LABEL = {
+	en: 'Files',
+	es: 'Archivos',
+	pt: 'Arquivos',
+	fr: 'Fichiers',
+	de: 'Dateien',
+	it: 'File'
+} satisfies LocalizedTable;
+
+/** `fileUpload.added` */
+export const FILE_UPLOAD_ADDED = {
+	en: 'Added: {names}',
+	es: 'Se agregó: {names}',
+	pt: 'Adicionado: {names}',
+	fr: 'Ajouté : {names}',
+	de: 'Hinzugefügt: {names}',
+	it: 'Aggiunto: {names}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.more` */
+export const FILE_UPLOAD_MORE = {
+	en: 'and {count} more',
+	es: 'y {count} más',
+	pt: 'e mais {count}',
+	fr: 'et {count} de plus',
+	de: 'und {count} weitere',
+	it: 'e altri {count}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.removed` */
+export const FILE_UPLOAD_REMOVED = {
+	en: '{name} removed',
+	es: 'Se quitó {name}',
+	pt: '{name} removido',
+	fr: '{name} retiré',
+	de: '{name} entfernt',
+	it: '{name} rimosso'
+} satisfies LocalizedTable;
+
+/** `fileUpload.allDone` */
+export const FILE_UPLOAD_ALL_DONE = {
+	en: 'All the files are uploaded',
+	es: 'Todos los archivos están subidos',
+	pt: 'Todos os arquivos foram enviados',
+	fr: 'Tous les fichiers sont envoyés',
+	de: 'Alle Dateien sind hochgeladen',
+	it: 'Tutti i file sono stati caricati'
+} satisfies LocalizedTable;
+
+/** `fileUpload.failed` */
+export const FILE_UPLOAD_FAILED = {
+	en: '{name} did not upload',
+	es: 'No se pudo subir {name}',
+	pt: 'Não foi possível enviar {name}',
+	fr: 'Échec de l’envoi de {name}',
+	de: '{name} konnte nicht hochgeladen werden',
+	it: 'Impossibile caricare {name}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.type` */
+export const FILE_UPLOAD_TYPE = {
+	en: '{name} is not a permitted type of file',
+	es: '{name} no es un tipo de archivo permitido',
+	pt: '{name} não é um tipo de arquivo permitido',
+	fr: '{name} n’est pas un type de fichier autorisé',
+	de: '{name} ist kein zulässiger Dateityp',
+	it: '{name} non è un tipo di file consentito'
+} satisfies LocalizedTable;
+
+/** `fileUpload.size` */
+export const FILE_UPLOAD_SIZE = {
+	en: '{name} is larger than {size}',
+	es: '{name} supera los {size}',
+	pt: '{name} é maior que {size}',
+	fr: '{name} dépasse {size}',
+	de: '{name} ist größer als {size}',
+	it: '{name} supera {size}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.count` */
+export const FILE_UPLOAD_COUNT = {
+	en: '{name} is over the limit of {count}',
+	es: '{name} supera el límite de {count}',
+	pt: '{name} ultrapassa o limite de {count}',
+	fr: '{name} dépasse la limite de {count}',
+	de: '{name} überschreitet das Limit von {count}',
+	it: '{name} supera il limite di {count}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.remove` */
+export const FILE_UPLOAD_REMOVE = {
+	en: 'Remove {name}',
+	es: 'Quitar {name}',
+	pt: 'Remover {name}',
+	fr: 'Retirer {name}',
+	de: '{name} entfernen',
+	it: 'Rimuovi {name}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.retry` */
+export const FILE_UPLOAD_RETRY = {
+	en: 'Retry {name}',
+	es: 'Reintentar {name}',
+	pt: 'Tentar novamente {name}',
+	fr: 'Réessayer {name}',
+	de: '{name} erneut versuchen',
+	it: 'Riprova {name}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.cancel` */
+export const FILE_UPLOAD_CANCEL = {
+	en: 'Cancel {name}',
+	es: 'Cancelar {name}',
+	pt: 'Cancelar {name}',
+	fr: 'Annuler {name}',
+	de: '{name} abbrechen',
+	it: 'Annulla {name}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.progress` */
+export const FILE_UPLOAD_PROGRESS = {
+	en: 'Upload of {name}',
+	es: 'Subida de {name}',
+	pt: 'Envio de {name}',
+	fr: 'Envoi de {name}',
+	de: 'Hochladen von {name}',
+	it: 'Caricamento di {name}'
+} satisfies LocalizedTable;
+
+/** `fileUpload.queued` */
+export const FILE_UPLOAD_QUEUED = {
+	en: 'Waiting',
+	es: 'En espera',
+	pt: 'Aguardando',
+	fr: 'En attente',
+	de: 'Wartet',
+	it: 'In attesa'
+} satisfies LocalizedTable;
+
+/** `fileUpload.uploading` */
+export const FILE_UPLOAD_UPLOADING = {
+	en: 'Uploading',
+	es: 'Subiendo',
+	pt: 'Enviando',
+	fr: 'Envoi',
+	de: 'Wird hochgeladen',
+	it: 'Caricamento'
+} satisfies LocalizedTable;
+
+/** `fileUpload.done` */
+export const FILE_UPLOAD_DONE = {
+	en: 'Uploaded',
+	es: 'Subido',
+	pt: 'Enviado',
+	fr: 'Envoyé',
+	de: 'Hochgeladen',
+	it: 'Caricato'
+} satisfies LocalizedTable;
+
+/** `fileUpload.error` */
+export const FILE_UPLOAD_ERROR = {
+	en: 'Upload failed',
+	es: 'No se pudo subir',
+	pt: 'Falha no envio',
+	fr: 'Échec de l’envoi',
+	de: 'Hochladen fehlgeschlagen',
+	it: 'Caricamento non riuscito'
+} satisfies LocalizedTable;
+
+/** `fileUpload.canceled` */
+export const FILE_UPLOAD_CANCELED = {
+	en: 'Stopped',
+	es: 'Detenido',
+	pt: 'Parado',
+	fr: 'Arrêté',
+	de: 'Abgebrochen',
+	it: 'Interrotto'
+} satisfies LocalizedTable;
+
+/** `pagination.label` */
+export const PAGINATION_LABEL = {
+	en: 'Pagination',
+	es: 'Paginación',
+	pt: 'Paginação',
+	fr: 'Pagination',
+	de: 'Seitennavigation',
+	it: 'Paginazione'
+} satisfies LocalizedTable;
+
+/** `pagination.page` */
+export const PAGINATION_PAGE = {
+	en: 'Page {page}',
+	es: 'Página {page}',
+	pt: 'Página {page}',
+	fr: 'Page {page}',
+	de: 'Seite {page}',
+	it: 'Pagina {page}'
+} satisfies LocalizedTable;
+
+/** `pagination.status` */
+export const PAGINATION_STATUS = {
+	en: 'Page {page} of {count}',
+	es: 'Página {page} de {count}',
+	pt: 'Página {page} de {count}',
+	fr: 'Page {page} sur {count}',
+	de: 'Seite {page} von {count}',
+	it: 'Pagina {page} di {count}'
+} satisfies LocalizedTable;
+
+/** `pagination.first` */
+export const PAGINATION_FIRST = {
+	en: 'First page',
+	es: 'Primera página',
+	pt: 'Primeira página',
+	fr: 'Première page',
+	de: 'Erste Seite',
+	it: 'Prima pagina'
+} satisfies LocalizedTable;
+
+/** `pagination.last` */
+export const PAGINATION_LAST = {
+	en: 'Last page',
+	es: 'Última página',
+	pt: 'Última página',
+	fr: 'Dernière page',
+	de: 'Letzte Seite',
+	it: 'Ultima pagina'
+} satisfies LocalizedTable;
+
+// Do not add a string here: each one makes all of these callers larger.
+/** The strings by key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,
 	'calendar.previousPage': CALENDAR_PREVIOUS_PAGE,
@@ -1004,6 +1285,11 @@ const LOCALIZED_STRINGS = {
 	'numberField.valueGreaterOrEqual': NUMBER_FIELD_VALUE_GREATER_OR_EQUAL,
 	'numberField.valueLessOrEqual': NUMBER_FIELD_VALUE_LESS_OR_EQUAL,
 	'numberField.invalidValue': NUMBER_FIELD_INVALID_VALUE,
+	'form.required': FORM_REQUIRED,
+	'form.email': FORM_EMAIL,
+	'form.url': FORM_URL,
+	'form.tooShort': FORM_TOO_SHORT,
+	'form.tooLong': FORM_TOO_LONG,
 	'clock.wheelPicker': CLOCK_WHEEL_PICKER,
 	'clock.dayPeriod': CLOCK_DAY_PERIOD,
 	'combobox.showOptions': COMBOBOX_SHOW_OPTIONS,

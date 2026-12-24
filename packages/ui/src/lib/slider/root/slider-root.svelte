@@ -27,6 +27,7 @@
 	import { getNumberFormat } from '../../internal/intl-cache.js';
 	import { formatPlainInteger } from '../../internal/plain-integer-format.js';
 	import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
@@ -95,7 +96,8 @@
 	const localeStore = localeContext?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
-	const rootId = `slider-${instanceId}`;
+	const field = takeField();
+	const rootId = field?.id ?? `slider-${instanceId}`;
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	let trackRef: HTMLElement | null = $state(null);
@@ -184,7 +186,7 @@
 
 	/** Returns whether the value changed. */
 	function setValueAt(index: number, rawValue: number, details: SliderChangeDetails): boolean {
-		if (disabled || readonly) return false;
+		if (disabled || field?.disabled || readonly) return false;
 		if (index < 0 || index >= currentValues.length) return false;
 
 		const bounds = getThumbBounds(currentValues, index, {
@@ -274,7 +276,7 @@
 	}
 
 	function startDrag(event: PointerEvent, index?: number) {
-		if (disabled || readonly || event.button !== 0 || !trackRef) return;
+		if (sliderContext.isDisabled || readonly || event.button !== 0 || !trackRef) return;
 		if (dragPointerId !== null) return;
 
 		// The press must not move the focus to the track or select text on the page; the thumb
@@ -449,9 +451,9 @@
 	// One effect per slider: a disabled or read-only slider ends its drag, and a disabled one
 	// drops its focus; an unmount ends the drag.
 	$effect(() => {
-		if (disabled || readonly) {
+		if (sliderContext.isDisabled || readonly) {
 			untrack(stopDrag);
-			if (disabled) {
+			if (sliderContext.isDisabled) {
 				focusedIndex = null;
 				focusVisible = false;
 			}
@@ -536,16 +538,16 @@
 			return getOrientation();
 		},
 		get isDisabled() {
-			return disabled ?? false;
+			return disabled || !!field?.disabled;
 		},
 		get isReadOnly() {
 			return readonly ?? false;
 		},
 		get isInvalid() {
-			return invalid ?? false;
+			return invalid || !!field?.invalid;
 		},
 		get name() {
-			return name;
+			return name ?? field?.name;
 		},
 		get form() {
 			return form;
@@ -554,10 +556,10 @@
 			return ariaLabel;
 		},
 		get ariaLabelledBy() {
-			return ariaLabelledBy;
+			return ariaLabelledBy ?? (ariaLabel ? undefined : field?.labelledBy);
 		},
 		get ariaDescribedBy() {
-			return ariaDescribedBy;
+			return field ? field.describe(ariaDescribedBy) : ariaDescribedBy;
 		},
 		get draggingIndex() {
 			return draggingIndex;
@@ -630,6 +632,7 @@
 	};
 
 	setSliderContext(sliderContext);
+	field?.track(() => toExternal(currentValues));
 	context = sliderContext;
 
 	// The group takes its name from the label, or from the ids the consumer gave, or from the
@@ -660,14 +663,14 @@
 	<div
 		id={host.sync ?? rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? labels.last}
-		aria-label={(ariaLabelledBy ?? labels.last) ? undefined : ariaLabel}
+		aria-labelledby={sliderContext.ariaLabelledBy ?? labels.last}
+		aria-label={(sliderContext.ariaLabelledBy ?? labels.last) ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}
-		data-disabled={disabled || undefined}
+		data-disabled={sliderContext.isDisabled || undefined}
 		data-readonly={readonly || undefined}
-		data-invalid={invalid || undefined}
+		data-invalid={sliderContext.isInvalid || undefined}
 		data-dragging={draggingIndex !== null || undefined}
 		data-focus-within={focusedIndex !== null || undefined}
 		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}
@@ -682,14 +685,14 @@
 		{...restProps}
 		id={rootId}
 		role="group"
-		aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
-		aria-label={ariaLabelledBy ? undefined : ariaLabel}
+		aria-labelledby={sliderContext.ariaLabelledBy ?? (ariaLabel ? undefined : `${rootId}-label`)}
+		aria-label={sliderContext.ariaLabelledBy ? undefined : ariaLabel}
 		class={className ?? ''}
 		data-slider-root="true"
 		data-orientation={orientationProp ?? 'horizontal'}
-		data-disabled={disabled || undefined}
+		data-disabled={sliderContext.isDisabled || undefined}
 		data-readonly={readonly || undefined}
-		data-invalid={invalid || undefined}
+		data-invalid={sliderContext.isInvalid || undefined}
 		data-dragging={draggingIndex !== null || undefined}
 		data-focus-within={focusedIndex !== null || undefined}
 		data-focus-visible={(focusedIndex !== null && focusVisible) || undefined}

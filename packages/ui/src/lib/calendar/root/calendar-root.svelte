@@ -184,15 +184,19 @@
 					(onChange as ((value: CalendarDateValue) => void) | undefined)?.(nextValue);
 				}
 				keptValue.value = nextValue;
+				reports++;
 			}
 		};
 	}
 
+	let reports = $state(0);
 	const context = createCalendarContext(getSyncOptions());
 
 	setCalendarContext(context);
 
 	$effect(() => {
+		// Also when the parent keeps its value: the calendar then goes back to it.
+		void reports;
 		context.sync(getSyncOptions());
 	});
 </script>

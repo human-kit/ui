@@ -1,0 +1,143 @@
+{
+	"component": "form",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "A native form that validates its fields and shows their errors.",
+			"props": [
+				{
+					"name": "schema",
+					"type": "StandardSchema<Output>",
+					"required": false,
+					"default": null,
+					"description": "A validator for the values, from any library that follows Standard Schema."
+				},
+				{
+					"name": "values",
+					"type": "unknown",
+					"required": false,
+					"default": null,
+					"description": "The values to validate, when your code holds them with their types. By default the schema gets\nthe entries of the form, thus each value is a string or a file."
+				},
+				{
+					"name": "errors",
+					"type": "FormErrors | null",
+					"required": false,
+					"default": null,
+					"description": "Errors from a server, by field name. The key `''` is for the form."
+				},
+				{
+					"name": "validateOn",
+					"type": "FormTrigger",
+					"required": false,
+					"default": "'submit'",
+					"description": "When a field shows its first error. `blur` and `change` validate only a field that the user\nchanged. A submit always validates each field."
+				},
+				{
+					"name": "revalidateOn",
+					"type": "FormTrigger",
+					"required": false,
+					"default": "'change'",
+					"description": "When a field that was validated is validated again."
+				},
+				{
+					"name": "onSubmit",
+					"type": "( details: FormSubmitDetails<Output> ) => FormErrors | null | undefined | void | Promise<FormErrors | null | undefined | void>",
+					"required": false,
+					"default": null,
+					"description": "Gets the values when they are valid, and the browser does not send the form. Return a promise to\nkeep the submitting state. Return errors by field name to show them."
+				},
+				{
+					"name": "enhance",
+					"type": "FormEnhance",
+					"required": false,
+					"default": null,
+					"description": "The `enhance` action from `$app/forms`. The form action then runs without a page load."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[form: FormContext]>",
+					"required": false,
+					"default": null,
+					"description": "The fields and the submit button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "context",
+					"type": "FormContext",
+					"required": false,
+					"default": null,
+					"description": "The state of the form. Use `bind:context` to read it."
+				},
+				{
+					"name": "element",
+					"type": "HTMLFormElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-form-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-submitting",
+					"description": "Present while the form sends the values."
+				},
+				{
+					"name": "data-validating",
+					"description": "Present while an asynchronous validation runs before the submit."
+				},
+				{
+					"name": "data-submitted",
+					"description": "Present after the first submit, until a reset."
+				}
+			]
+		},
+		{
+			"name": "Error",
+			"description": "The errors that no field shows. It is a polite live region that is always in the page.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[errors: readonly string[]]>",
+					"required": false,
+					"default": null,
+					"description": "Draws the errors. By default the part shows the first one."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-form-error",
+					"description": "Always present."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when there is an error."
+				}
+			]
+		}
+	]
+}

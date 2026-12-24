@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { page, userEvent } from 'vitest/browser';
 import CalendarRootTest from './calendar-root-test.svelte';
 import CalendarRootBindValueTest from './calendar-root-bind-value-test.svelte';
+import CalendarRootRefuseTest from './calendar-root-refuse-test.svelte';
 import CalendarRootControlledClearTest from './calendar-root-controlled-clear-test.svelte';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 
@@ -178,6 +180,24 @@ describe('Calendar', () => {
 			'2026-02-12'
 		);
 	});
+
+	it.each(['single', 'range'] as const)(
+		'goes back to the value of a parent that refuses a change, `selectionMode` %s',
+		async (selectionMode) => {
+			render(CalendarRootRefuseTest, { selectionMode });
+			const selected = () =>
+				Array.from(document.querySelectorAll('[aria-selected="true"]'), (cell) =>
+					cell.textContent!.trim()
+				);
+			const before = selected();
+			expect(before.length).toBeGreaterThan(0);
+			for (let round = 0; round < 2; round++) {
+				await userEvent.click(page.getByText('16', { exact: true }));
+				if (selectionMode === 'range') await userEvent.click(page.getByText('18', { exact: true }));
+				await expect.poll(selected).toEqual(before);
+			}
+		}
+	);
 
 	it('clears selected state when controlled value becomes empty', async () => {
 		const screen = render(CalendarRootControlledClearTest);

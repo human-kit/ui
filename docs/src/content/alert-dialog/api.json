@@ -1,0 +1,399 @@
+{
+	"component": "alert-dialog",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "Holds the open state and the action that runs. It makes no element.",
+			"props": [
+				{
+					"name": "pending",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Holds the dialog open while your own code runs, for example a form."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[state: AlertDialogState]>",
+					"required": false,
+					"default": null,
+					"description": "The parts. The snippet receives `{ isOpen, pending, error, open, close }`."
+				},
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The open state. By default it goes in the two directions: use `bind:open`."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The open state at the start, for when you give no `open`."
+				},
+				{
+					"name": "controlledOpen",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Give your own code full control of the open state. The component stops to write back to\n`open`, and it reports only through `onOpenChange`. Thus the parent can refuse a change: the\nparent does not send the new value down. The default is off, because `bind:open` is the usual\ncase and it needs the write-back."
+				},
+				{
+					"name": "onOpenChange",
+					"type": "(open: boolean) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the open state changes."
+				},
+				{
+					"name": "triggerRef",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The reference to the trigger element. Set it in your own code, or let Dialog.Trigger set it."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Trigger",
+			"description": "The button that registers itself as the trigger of the dialog. A click opens and closes the dialog.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the button."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dialog-trigger",
+					"description": "Identifies the trigger button."
+				}
+			]
+		},
+		{
+			"name": "Portal",
+			"description": "The portal that puts the dialog layers in the document body. They are there only while the dialog is open, and they stay until the exit animation is complete.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the portal: the Overlay and the Content."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Overlay",
+			"description": "The backdrop behind the dialog content. Its z-index comes from the position of the dialog in the stack.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the overlay."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dialog-overlay",
+					"description": "Identifies the overlay element."
+				},
+				{
+					"name": "data-entering",
+					"description": "Present while the enter animation operates."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the exit animation operates."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the dialog is open, \"closed\" during exit."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
+					"name": "data-nested",
+					"description": "Present when a dialog or a drawer is already open behind this one. Use it to paint one backdrop and not two."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				}
+			]
+		},
+		{
+			"name": "Content",
+			"description": "The modal panel, with `role=\"alertdialog\"`. The focus goes to the cancel button when it opens.",
+			"props": [
+				{
+					"name": "initialFocus",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element that gets the focus. By default it is `AlertDialog.Cancel`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the dialog."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the dialog container."
+				},
+				{
+					"name": "shouldCloseOnInteractOutside",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Closes the dialog when the user clicks outside it."
+				},
+				{
+					"name": "shouldCloseOnEscape",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Closes the dialog when the user pushes the `Escape` key."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dialog-content",
+					"description": "Identifies the dialog panel element."
+				},
+				{
+					"name": "data-dialog-positioner",
+					"description": "Identifies the fixed element that puts the panel at the center."
+				},
+				{
+					"name": "data-entering",
+					"description": "Present while the enter animation operates."
+				},
+				{
+					"name": "data-exiting",
+					"description": "Present while the exit animation operates."
+				},
+				{
+					"name": "data-state",
+					"description": "\"open\" while the dialog is open, \"closed\" during exit."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while an action runs."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
+				}
+			]
+		},
+		{
+			"name": "Title",
+			"description": "The name of the dialog. It makes an h2.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The name of the dialog."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the heading."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "Replaces the id that the component makes."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dialog-title",
+					"description": "Identifies the heading that names the dialog."
+				}
+			]
+		},
+		{
+			"name": "Description",
+			"description": "What the action does. A screen reader reads it when the dialog opens.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text that a screen reader announces after the title."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "The CSS class names of the paragraph."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "Replaces the id that the component makes."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-dialog-description",
+					"description": "Identifies the supporting description."
+				}
+			]
+		},
+		{
+			"name": "Cancel",
+			"description": "The safe answer. It closes the dialog, and it gets the focus when the dialog opens.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[ButtonRenderState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. As a snippet with one argument, it receives the live render state: hovered,\npressed, focused, and pending."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-alert-dialog-cancel",
+					"description": "Always present."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present while an action runs."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		},
+		{
+			"name": "Action",
+			"description": "The answer that does something. It closes the dialog when the work ends.",
+			"props": [
+				{
+					"name": "onAction",
+					"type": "() => unknown",
+					"required": false,
+					"default": null,
+					"description": "What the button does. The dialog closes after it. When it returns a promise, the dialog stays\nopen until the promise ends. The dialog stays open when it returns `false` or throws an error."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[ButtonRenderState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. As a snippet with one argument, it receives the live render state: hovered,\npressed, focused, and pending."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean | null",
+					"required": false,
+					"default": "false",
+					"description": "Disables the button natively."
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the button element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-alert-dialog-action",
+					"description": "Always present."
+				},
+				{
+					"name": "data-pending",
+					"description": "Present while the action of this button runs."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present while a different action runs."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		}
+	]
+}

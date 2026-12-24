@@ -73,7 +73,7 @@ export function dropWithoutRoom(
 			const above = sideOf(placement) === 'top';
 			const edge = above ? row.top - height : row.bottom + height;
 			let minHeight = height;
-			for (const item of parent!.querySelectorAll('[data-navigation-item]')) {
+			for (const item of parent!.querySelectorAll('[role^="menuitem"]')) {
 				const { top, bottom } = item.getBoundingClientRect();
 				// One pixel of tolerance: a row that only touches the edge is not cut.
 				if (top < edge - 1 && bottom > edge + 1) {

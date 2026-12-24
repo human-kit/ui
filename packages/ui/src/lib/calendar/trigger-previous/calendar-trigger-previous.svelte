@@ -8,6 +8,7 @@
 		localize
 	} from '../../internal/localized-strings.js';
 	import { useCalendarContext } from '../root/context.svelte.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	type CalendarTriggerPreviousProps = Omit<
 		HTMLButtonAttributes,
@@ -31,7 +32,8 @@
 		)
 	);
 
-	function handleClick() {
+	function handleClick(event: MouseEvent) {
+		if (consumerPrevents(restProps.onclick, event)) return;
 		if (isDisabled) return;
 		calendar.goToPreviousPage();
 	}
@@ -42,8 +44,8 @@
 	class={className}
 	aria-label={defaultAriaLabel}
 	disabled={isDisabled}
-	onclick={handleClick}
 	{...restProps}
+	onclick={handleClick}
 >
 	{#if children}
 		{@render children()}

@@ -60,6 +60,8 @@ describe('calendar value from the owner', () => {
 		['a range with no end', { start: '2026-02-10' }],
 		['an empty range', {}]
 	])('does not select %s', async (_name, next) => {
+		// A pointer that another file left on the calendar would show the preview of a started range.
+		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
 		const screen = render(Calendar, {
 			selectionMode: 'range',
 			value: { start: '2026-02-03', end: '2026-02-05' }

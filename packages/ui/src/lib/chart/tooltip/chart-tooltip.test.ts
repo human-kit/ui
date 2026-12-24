@@ -27,8 +27,16 @@ describe('Chart.Tooltip', () => {
 		render(PartsTest, { follow: true });
 		const point = points()[4];
 		const [cx, cy] = [Number(point.getAttribute('cx')), Number(point.getAttribute('cy'))];
+		// The place of the pointer in the plot, from the event: the runner shows the page at a smaller
+		// size, and Firefox and WebKit then put the pointer up to one pixel from the place asked for.
+		const plot = document.querySelector('svg')!;
+		let at = NaN;
+		plot.addEventListener('pointermove', (event) => {
+			at = event.clientX - plot.getBoundingClientRect().left;
+		});
 		await hoverAt(cx + 20, cy + 10);
-		expect(position()[0]).toBeCloseTo(cx + 20, 0);
+		expect(Math.abs(at - (cx + 20))).toBeLessThan(2);
+		expect(position()[0]).toBeCloseTo(at, 1);
 		// The title is above the plot, in the figure that the tooltip is positioned in.
 		const above =
 			document.querySelector('svg')!.getBoundingClientRect().top -
@@ -36,8 +44,10 @@ describe('Chart.Tooltip', () => {
 		// Only along: at the height of the point, not of the pointer.
 		expect(position()[1]).toBeCloseTo(above + cy - 8, 0);
 
+		const before = at;
 		await hoverAt(cx + 24, cy + 10);
-		expect(position()[0]).toBeCloseTo(cx + 24, 0);
+		expect(at).toBeGreaterThan(before + 2);
+		expect(position()[0]).toBeCloseTo(at, 1);
 	});
 
 	it('follows the pointer past the edges of the figure, in the width of the page', async () => {

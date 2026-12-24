@@ -791,7 +791,10 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		clearPendingRangePathCache();
 		previousCommittedRange = { start: normalized.start, end: normalized.end };
 		previousFocusedBeforeDraft = undefined;
-		onChange?.({ start: normalized.start, end: normalized.end });
+		const nextRange = { start: normalized.start, end: normalized.end };
+		// The next `sync` compares with the report: the old value of a parent that refuses is new.
+		previousValue = nextRange;
+		onChange?.(nextRange);
 	}
 
 	function cancelPendingRangeSelection() {
@@ -837,6 +840,7 @@ export function createCalendarContext(options: CreateCalendarContextOptions): Ca
 		currentSelected = date;
 		currentFocused = date;
 		ensureVisible(date);
+		previousValue = date;
 		onChange?.(date);
 	}
 

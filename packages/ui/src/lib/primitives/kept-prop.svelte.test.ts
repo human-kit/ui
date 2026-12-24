@@ -19,6 +19,7 @@ type Case = {
 
 const CASES: Record<StateName, Case> = {
 	Accordion: { prop: 'value', given: ['one'], other: [], change: () => press('two') },
+	AlertDialog: { prop: 'open', given: false, change: () => press('one') },
 	Breadcrumbs: {
 		prop: 'expanded',
 		given: false,
@@ -58,6 +59,7 @@ const CASES: Record<StateName, Case> = {
 	Menu: { prop: 'open', given: false, change: () => press('one') },
 	MenuCheckbox: { prop: 'checked', given: false, change: () => press('one', 'menuitemcheckbox') },
 	MenuRadio: { prop: 'value', given: 'one', change: () => press('two', 'menuitemradio') },
+	NavigationMenu: { prop: 'value', given: null, other: 'one', change: () => press('one') },
 	Popover: { prop: 'open', given: false, change: () => press('one') },
 	Separator: {
 		prop: 'value',
