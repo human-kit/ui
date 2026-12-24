@@ -224,6 +224,11 @@
 			"svelte": "./dist/meter/index.js",
 			"default": "./dist/meter/index.js"
 		},
+		"./navigation-menu": {
+			"types": "./dist/navigation-menu/index.d.ts",
+			"svelte": "./dist/navigation-menu/index.js",
+			"default": "./dist/navigation-menu/index.js"
+		},
 		"./numberfield": {
 			"types": "./dist/numberfield/index.d.ts",
 			"svelte": "./dist/numberfield/index.js",

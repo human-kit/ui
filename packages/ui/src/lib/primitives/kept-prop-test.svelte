@@ -14,6 +14,7 @@
 		'Menu',
 		'MenuCheckbox',
 		'MenuRadio',
+		'NavigationMenu',
 		'Popover',
 		'Separator',
 		'Tabs',
@@ -36,6 +37,7 @@
 	import { Drawer } from '../drawer/index.js';
 	import { ListBox } from '../listbox/index.js';
 	import { Menu } from '../menu/index.js';
+	import { NavigationMenu } from '../navigation-menu/index.js';
 	import { Popover } from '../popover/index.js';
 	import Separator from '../separator/index.js';
 	import { Tabs } from '../tabs/index.js';
@@ -127,6 +129,15 @@
 			{/if}
 		</Menu.Content>
 	</Menu.Root>
+{:else if state === 'NavigationMenu'}
+	<NavigationMenu.Root aria-label="Names" {...more}>
+		<NavigationMenu.List>
+			<NavigationMenu.Item value="one">
+				<NavigationMenu.Trigger>one</NavigationMenu.Trigger>
+				<NavigationMenu.Content>Panel</NavigationMenu.Content>
+			</NavigationMenu.Item>
+		</NavigationMenu.List>
+	</NavigationMenu.Root>
 {:else if state === 'Popover'}
 	<Popover.Root {...more}>
 		<Popover.Trigger>one</Popover.Trigger>
