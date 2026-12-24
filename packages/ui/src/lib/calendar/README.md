@@ -47,6 +47,7 @@
 - The `PageUp` key and the `PageDown` key keep the day number when they cross a month. The new month can have no day that takes the focus, while a range is not complete. The focus then goes to the last available day of the current month. The `Home` key and the `End` key do the same.
 - In `selectionMode="range"`, the first click starts the range (`start`) and the second click confirms it (`end`), with automatic normalization for reversed selection order.
 - In `selectionMode="range"`, hover updates a live preview before confirmation.
+- The `children` snippet of `Calendar.Root` gets `range` and `isPickingEnd`. `range` is the range that the calendar shows, with the preview. `isPickingEnd` is true while the range waits for its last day.
 
 ## Anatomy
 

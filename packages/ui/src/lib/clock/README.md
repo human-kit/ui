@@ -39,6 +39,7 @@ If you give no `column` snippet, the component makes the default columns:
 - `maxValue?: string`
 - `hourCycle?: 12 | 24` (defaults to locale)
 - `granularity?: 'hour' | 'minute' | 'second'` (defaults to `'minute'`)
+- `placeholderValue?: string`: the time that the wheels show while there is no value. It is never the value. The first change of a wheel takes the other units from it. Outside the limits, the nearest limit replaces it. It must be on the steps of the wheels.
 - `hourStep?: number`
 - `minuteStep?: number`
 - `secondStep?: number`
@@ -74,4 +75,5 @@ Visible columns are resolved automatically in stable order: `hour â†’ minute? â†
 - Internally, values are normalized to 24-hour representation; 12-hour rendering only affects UI segments.
 - `granularity='hour'` emits `HH:00` values.
 - Min/max comparisons do not support midnight-wrapping ranges.
+- A wheel controls its own drag (`data-hk-swipe-ignore`). A `Drawer` around it does not move when the finger drags the wheel past its first or last item.
 - Wheel selection commits immediately on snap.

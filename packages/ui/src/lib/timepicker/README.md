@@ -54,6 +54,7 @@
 - `maxValue?: string`
 - `hourCycle?: 12 | 24`
 - `granularity?: 'hour' | 'minute' | 'second'`
+- `placeholderValue?: string`: the time that the wheels show while there is no value. It is never the value. The first change of a wheel takes the other units from it. Outside the limits, the nearest limit replaces it. It must be on the steps of the wheels.
 - `hourStep?: number`
 - `minuteStep?: number`
 - `secondStep?: number`
@@ -63,6 +64,9 @@
 - `open?: boolean`
 - `defaultOpen?: boolean`
 - `onOpenChange?: (open: boolean, details: { reason, event?, cancel(), isCanceled }) => void`
+- `openOnTouch?: boolean` (default `false`)
+- `openOnTouch`: a finger on the input opens the panel, and no segment gets the focus, thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and the press of a screen reader (it has no size) use the segments as before. Set it when the panel is a sheet in a `Drawer`. A disabled or read-only picker ignores it.
+- `TimePicker.Trigger` has a bindable `element`. Give it to the `triggerRef` of a `Drawer`, thus the focus goes back to the trigger when the sheet closes.
 - Null-first empty contract: when `value` and `defaultValue` are omitted, the empty state is `null`.
 - `TimePicker.Input` exposes `aria-invalid` and `data-invalid` when the current segment draft is not committeable, or when the consumer passes `aria-invalid`.
 - `TimePicker.Input` accepts `id` and `name`. Either one renders a hidden but focusable proxy input that carries them. Thus a `<label for>` reaches the segments, and a native form submit reads the committed value. The group keeps `${id}-group`. Autofill is not supported on the proxy (`autocomplete="off"`).

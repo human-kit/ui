@@ -33,6 +33,8 @@ export type DateRangePickerContext = {
 	isDisabled: boolean;
 	isReadOnly: boolean;
 	isRequired: boolean;
+	/** The press of a finger on the input opens the panel. False while the picker is not editable. */
+	opensOnTouch: boolean;
 	open: boolean;
 	focusVisible: boolean;
 	focusWithin: boolean;

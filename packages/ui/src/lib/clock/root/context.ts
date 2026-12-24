@@ -23,6 +23,8 @@ export type ClockContext = {
 	isInvalidDraft: boolean;
 	selectWheelValue: (type: TimePickerEditableSegmentType, value: string) => void;
 	getSelectedWheelValue: (type: TimePickerEditableSegmentType) => string | null;
+	/** Where a wheel stands while its segment is empty. */
+	getPlaceholderWheelValue: (type: TimePickerEditableSegmentType) => string | null;
 	getWheelOptions: (
 		type: TimePickerEditableSegmentType
 	) => Array<{ value: string; label: string; disabled: boolean }>;

@@ -75,6 +75,13 @@
 		open?: boolean;
 		defaultOpen?: boolean;
 		controlledOpen?: boolean;
+		/**
+		 * Opens the panel when a finger presses the input. The finger then puts the focus on no segment,
+		 * thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader
+		 * use the segments as before. Set it when the panel is a sheet on a phone.
+		 * @default false
+		 */
+		openOnTouch?: boolean;
 		onOpenChange?: (open: boolean, details: DateRangePickerOpenChangeDetails) => void;
 		closeOnSelect?: boolean;
 		children?: Snippet;
@@ -99,6 +106,7 @@
 		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
+		openOnTouch = false,
 		onOpenChange,
 		closeOnSelect = true,
 		children,
@@ -703,6 +711,9 @@
 		},
 		get isReadOnly() {
 			return readonly;
+		},
+		get opensOnTouch() {
+			return openOnTouch && !disabled && !readonly;
 		},
 		get isRequired() {
 			return required;

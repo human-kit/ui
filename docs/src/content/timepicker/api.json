@@ -69,6 +69,13 @@
 					"description": "The smallest unit that the user can edit: 'hour', 'minute', or 'second'. With 'hour', the value is HH:00."
 				},
 				{
+					"name": "placeholderValue",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The time that the wheels show while there is no value. It is never the value: the first\nchange of a wheel takes the other units from it. It must be on the steps of the wheels."
+				},
+				{
 					"name": "hourStep",
 					"type": "number",
 					"required": false,
@@ -130,6 +137,13 @@
 					"required": false,
 					"default": "false",
 					"description": ""
+				},
+				{
+					"name": "openOnTouch",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Opens the panel when a finger presses the input. The finger then puts the focus on no segment,\nthus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader\nuse the segments as before. Set it when the panel is a sheet on a phone."
 				},
 				{
 					"name": "onOpenChange",
@@ -302,6 +316,13 @@
 					"required": false,
 					"default": "''",
 					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "The button of the trigger, for example for the `triggerRef` of a `Drawer`."
 				}
 			],
 			"dataAttributes": [

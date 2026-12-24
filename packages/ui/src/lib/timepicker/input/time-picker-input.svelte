@@ -8,6 +8,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
+	import { openOnTouch } from '../../internal/open-on-touch.js';
 
 	import { composeEventHandlers } from '../internal/strict-props.js';
 
@@ -63,6 +64,10 @@
 		return () => {
 			if (timePicker.inputRef === element) timePicker.setInputRef(null);
 		};
+	});
+	$effect(() => {
+		if (!groupRef || !timePicker.opensOnTouch) return;
+		return openOnTouch(groupRef, (event) => timePicker.openPopover('trigger-press', event));
 	});
 	const segments = $derived(timePicker.getSegments());
 	// With an `id` the group keeps a derived one: the id itself belongs to the proxy input, so

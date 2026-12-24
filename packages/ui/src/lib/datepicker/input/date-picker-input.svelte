@@ -8,6 +8,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
+	import { openOnTouch } from '../../internal/open-on-touch.js';
 
 	type DatePickerInputProps = Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -60,6 +61,10 @@
 		return () => {
 			if (datePicker.inputRef === element) datePicker.setInputRef(null);
 		};
+	});
+	$effect(() => {
+		if (!groupRef || !datePicker.opensOnTouch) return;
+		return openOnTouch(groupRef, (event) => datePicker.openPopover('trigger-press', event));
 	});
 	const segments = $derived(datePicker.getSegments());
 	const field = datePicker.field;

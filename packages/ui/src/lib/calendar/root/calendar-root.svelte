@@ -4,6 +4,7 @@
 	import {
 		createCalendarContext,
 		setCalendarContext,
+		type CalendarRangeState,
 		type CalendarRangeValue,
 		type CalendarSelectionMode,
 		type CalendarValue,
@@ -68,7 +69,12 @@
 		onViewChange?: (view: CalendarView) => void;
 		disabled?: boolean;
 		readonly?: boolean;
-		children?: Snippet;
+		/**
+		 * The parts of the calendar. The snippet gets `range` and `isPickingEnd`. `range` is the range
+		 * that the calendar shows, with the preview. `isPickingEnd` is true while the range waits for
+		 * its last day.
+		 */
+		children?: Snippet<[CalendarRangeState]>;
 		class?: string;
 		id?: string;
 		element?: HTMLDivElement | null;
@@ -194,6 +200,15 @@
 
 	setCalendarContext(context);
 
+	const rangeState: CalendarRangeState = {
+		get range() {
+			return context.rangeValue;
+		},
+		get isPickingEnd() {
+			return context.isPickingEnd;
+		}
+	};
+
 	$effect(() => {
 		// Also when the parent keeps its value: the calendar then goes back to it.
 		void reports;
@@ -213,6 +228,6 @@
 	aria-label={ariaLabel}
 >
 	{#if children}
-		{@render children()}
+		{@render children(rangeState)}
 	{/if}
 </div>

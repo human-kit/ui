@@ -43,6 +43,50 @@ This is a time picker that you assemble from parts. It puts a time input with se
 </TimePicker.Root>
 ```
 
+## On a phone
+
+On a phone, the panel can be a sheet at the bottom of the screen. The demos on this page do this. Put `TimePicker.Popover` in a `Drawer.Content` with `positioning={false}`, and give `TimePicker.Root` and `Drawer.Root` the same `bind:open` value. The drawer then gives the swipe, the focus trap, and the scroll lock. Set `role="group"` on the panel, because the drawer is the dialog.
+
+```svelte
+<script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
+	import { TimePicker, Drawer } from '@human-kit/ui';
+
+	const phone = new MediaQuery('(pointer: coarse) and (max-width: 40rem)');
+	let open = $state(false);
+	let trigger = $state<HTMLButtonElement | null>(null);
+</script>
+
+{#snippet panel()}
+	<TimePicker.Clock>...</TimePicker.Clock>
+{/snippet}
+
+<TimePicker.Root bind:open openOnTouch>
+	<TimePicker.Input aria-label="Time" />
+	<TimePicker.Trigger bind:element={trigger} />
+	{#if phone.current}
+		<Drawer.Root bind:open triggerRef={trigger}>
+			<Drawer.Portal>
+				<Drawer.Overlay />
+				<Drawer.Content>
+					<Drawer.Title>Time</Drawer.Title>
+					<Drawer.Close>Done</Drawer.Close>
+					<TimePicker.Popover positioning={false} role="group">{@render panel()}</TimePicker.Popover>
+				</Drawer.Content>
+			</Drawer.Portal>
+		</Drawer.Root>
+	{:else}
+		<TimePicker.Popover>{@render panel()}</TimePicker.Popover>
+	{/if}
+</TimePicker.Root>
+```
+
+Set `openOnTouch` on the root. A press of a finger on the input then opens the sheet, and the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader continue to use the segments, so the user can always type the time.
+
+The panel is closed when the page loads, so the page does not move when the browser finds the size of the screen. Give the `element` of the trigger to the `triggerRef` of the drawer. The focus then goes back to the trigger when the sheet closes.
+
+The wheels always show a time, also while the value is `null`. Use `placeholderValue` to select that time. It is not the value: a sheet that closes with no change leaves the picker empty. The first change of a wheel takes the other units from it. In your `Done` button, set the value to the same time if it is `null`, because the user sees that time. A drag on a wheel turns the wheel, and it never moves the sheet.
+
 ## Minimum and maximum
 
 The `minValue` and `maxValue` props set the limits for the text that the user types and for the wheels. The component shows a wheel item that is out of the limits with `data-disabled`. If the user types a time that is out of the limits, the input becomes invalid. Its segments get `aria-invalid` and the component publishes no value. The component does not correct the time. The arrow keys, the `Home` key, the `End` key, and the wheels stay in the limits.

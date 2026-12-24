@@ -104,6 +104,13 @@
 					"description": ""
 				},
 				{
+					"name": "openOnTouch",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Opens the panel when a finger presses the input. The finger then puts the focus on no segment,\nthus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader\nuse the segments as before. Set it when the panel is a sheet on a phone."
+				},
+				{
 					"name": "onOpenChange",
 					"type": "(open: boolean, details: DatePickerOpenChangeDetails) => void",
 					"required": false,
@@ -299,6 +306,13 @@
 					"required": false,
 					"default": "''",
 					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "The button of the trigger, for example for the `triggerRef` of a `Drawer`."
 				}
 			],
 			"dataAttributes": [
