@@ -91,8 +91,11 @@
 		...restProps
 	}: ComboBoxInputProps = $props();
 
-	const resolvedId = untrack(() => id) ?? generatedId;
 	const ctx = useComboBoxContext();
+	const field = ctx.field;
+	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
 	// Handed the element by `bindElement` rather than in an effect of its own.
 	const typed = new TypedBeforeHydration();
 
@@ -252,7 +255,7 @@
 	const rest: OverOwner & { readonly sync: undefined } = {
 		rest: null,
 		get sync() {
-			if (inputRef) syncOver(rest, inputRef, restProps, OWN_PROPS, DEFAULTS);
+			if (inputRef) syncOver(rest, inputRef, attributes, OWN_PROPS, DEFAULTS);
 			return undefined;
 		}
 	};
@@ -260,7 +263,8 @@
 		void rest.sync;
 	});
 
-	const invalidValue = () => Boolean(invalid || isAriaInvalidValue(ariaInvalidProp));
+	const invalidValue = () =>
+		Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalidProp));
 
 	// `browser` is a constant of the build, read here so that a bundler drops the server copy.
 	const render = browser ? inputClient : inputServer;
@@ -300,19 +304,19 @@
 		bind:value={() => typed.read(ctx.displayValue), typed.adopt}
 		disabled={disabled ?? ctx.isDisabled}
 		readonly={readonly ?? ctx.isReadOnly}
-		required={required ?? false}
+		required={required ?? (field?.required && ctx.selectedValue.size === 0)}
 		aria-invalid={invalidValue()
 			? ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
 				? ariaInvalidProp
 				: 'true'
 			: undefined}
 		aria-readonly={(readonly ?? ctx.isReadOnly) || undefined}
-		aria-required={required || undefined}
+		aria-required={required || field?.required || undefined}
 		data-input-root="true"
 		data-disabled={isDisabled() || undefined}
 		data-readonly={(readonly ?? ctx.isReadOnly) || undefined}
 		data-invalid={invalidValue() || undefined}
-		data-required={required || undefined}
+		data-required={required || field?.required || undefined}
 		data-hovered={(!isDisabled() && (flags & HOVERED) !== 0) || undefined}
 		data-focused={(!isDisabled() && (flags & FOCUSED) !== 0) || undefined}
 		data-focus-visible={(!isDisabled() && (flags & FOCUS_VISIBLE) !== 0) || undefined}
@@ -344,25 +348,25 @@
 		data-1p-ignore
 		data-lpignore="true"
 		data-form-type="other"
-		{...restProps}
+		{...attributes}
 		id={resolvedId}
 		type={type ?? 'text'}
 		bind:value={() => typed.read(ctx.displayValue), typed.adopt}
 		disabled={disabled ?? ctx.isDisabled}
 		readonly={readonly ?? ctx.isReadOnly}
-		required={required ?? false}
+		required={required ?? (field?.required && ctx.selectedValue.size === 0)}
 		aria-invalid={invalidValue()
 			? ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
 				? ariaInvalidProp
 				: 'true'
 			: undefined}
 		aria-readonly={(readonly ?? ctx.isReadOnly) || undefined}
-		aria-required={required || undefined}
+		aria-required={required || field?.required || undefined}
 		data-input-root="true"
 		data-disabled={isDisabled() || undefined}
 		data-readonly={(readonly ?? ctx.isReadOnly) || undefined}
 		data-invalid={invalidValue() || undefined}
-		data-required={required || undefined}
+		data-required={required || field?.required || undefined}
 		data-hovered={(!isDisabled() && (flags & HOVERED) !== 0) || undefined}
 		data-focused={(!isDisabled() && (flags & FOCUSED) !== 0) || undefined}
 		data-focus-visible={(!isDisabled() && (flags & FOCUS_VISIBLE) !== 0) || undefined}

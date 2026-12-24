@@ -2,6 +2,7 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { browser } from '../../internal/environment.js';
+	import { withField } from '../../primitives/field-context.js';
 	import { forwardHiddenInputFocus, stopHiddenInputClick } from '../../primitives/hidden-input.js';
 	import { handleCheckableEvent, syncedContent } from '../../primitives/checkable.svelte.js';
 	import { getCheckboxGroupContext } from '../../checkbox-group/root/context.svelte.js';
@@ -112,7 +113,9 @@
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
 	const state = new CheckboxRootState(
-		(browser ? props.valueOf() : { ...props, checked, indeterminate, element }) as CheckboxProps,
+		withField(
+			(browser ? props.valueOf() : { ...props, checked, indeterminate, element }) as CheckboxProps
+		),
 		generatedId,
 		checkboxGroup
 	);

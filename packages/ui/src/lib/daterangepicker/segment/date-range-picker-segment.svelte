@@ -348,7 +348,7 @@
 		aria-readonly={dateRangePicker.isReadOnly || undefined}
 		aria-required={dateRangePicker.isRequired || undefined}
 		aria-disabled={dateRangePicker.isDisabled || undefined}
-		aria-invalid={isPartInvalid || undefined}
+		aria-invalid={isPartInvalid || dateRangePicker.field?.invalid || undefined}
 		contenteditable={!dateRangePicker.isDisabled && !dateRangePicker.isReadOnly}
 		spellcheck="false"
 		enterkeyhint="next"

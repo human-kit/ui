@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { browser } from '../../internal/environment.js';
+	import { withField } from '../../primitives/field-context.js';
 	import { forwardHiddenInputFocus, stopHiddenInputClick } from '../../primitives/hidden-input.js';
 	import { setSwitchContext } from './context.js';
 	import { handleCheckableEvent, syncedContent } from '../../primitives/checkable.svelte.js';
@@ -106,7 +107,7 @@
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
 	const state = new SwitchState(
-		(browser ? props.valueOf() : { ...props, checked, element }) as SwitchProps,
+		withField((browser ? props.valueOf() : { ...props, checked, element }) as SwitchProps),
 		generatedId
 	);
 	setSwitchContext(state);
