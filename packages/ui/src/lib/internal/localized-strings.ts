@@ -920,7 +920,58 @@ export const COLOR_PICKER_SWATCHES = {
 	it: 'Campioni di colore'
 } satisfies LocalizedTable;
 
-/** Every string by its key, for the callers that still pass a key. It is not tree-shakeable. */
+/** `pagination.label` */
+export const PAGINATION_LABEL = {
+	en: 'Pagination',
+	es: 'Paginación',
+	pt: 'Paginação',
+	fr: 'Pagination',
+	de: 'Seitennavigation',
+	it: 'Paginazione'
+} satisfies LocalizedTable;
+
+/** `pagination.page` */
+export const PAGINATION_PAGE = {
+	en: 'Page {page}',
+	es: 'Página {page}',
+	pt: 'Página {page}',
+	fr: 'Page {page}',
+	de: 'Seite {page}',
+	it: 'Pagina {page}'
+} satisfies LocalizedTable;
+
+/** `pagination.status` */
+export const PAGINATION_STATUS = {
+	en: 'Page {page} of {count}',
+	es: 'Página {page} de {count}',
+	pt: 'Página {page} de {count}',
+	fr: 'Page {page} sur {count}',
+	de: 'Seite {page} von {count}',
+	it: 'Pagina {page} di {count}'
+} satisfies LocalizedTable;
+
+/** `pagination.first` */
+export const PAGINATION_FIRST = {
+	en: 'First page',
+	es: 'Primera página',
+	pt: 'Primeira página',
+	fr: 'Première page',
+	de: 'Erste Seite',
+	it: 'Prima pagina'
+} satisfies LocalizedTable;
+
+/** `pagination.last` */
+export const PAGINATION_LAST = {
+	en: 'Last page',
+	es: 'Última página',
+	pt: 'Última página',
+	fr: 'Dernière page',
+	de: 'Letzte Seite',
+	it: 'Ultima pagina'
+} satisfies LocalizedTable;
+
+// Do not add a string here: each one makes all of these callers larger.
+/** The strings by key, for the callers that still pass a key. It is not tree-shakeable. */
 const LOCALIZED_STRINGS = {
 	'calendar.nextPage': CALENDAR_NEXT_PAGE,
 	'calendar.previousPage': CALENDAR_PREVIOUS_PAGE,

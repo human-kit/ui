@@ -26,6 +26,7 @@ export { Menu } from './menu/index.js';
 export { Meter } from './meter/index.js';
 export { Menubar } from './menubar/index.js';
 export { NumberField } from './numberfield/index.js';
+export { Pagination } from './pagination/index.js';
 export { PinInput } from './pin-input/index.js';
 export { Popover } from './popover/index.js';
 export { Progress } from './progress/index.js';

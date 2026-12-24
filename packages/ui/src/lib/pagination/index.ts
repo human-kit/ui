@@ -1,0 +1,12 @@
+export * as Pagination from './index.parts.js';
+export { default as PaginationRoot } from './root/pagination-root.svelte';
+export { default as PaginationList } from './list/pagination-list.svelte';
+export { default as PaginationItem } from './item/pagination-item.svelte';
+export { default as PaginationPrevious } from './previous/pagination-previous.svelte';
+export { default as PaginationNext } from './next/pagination-next.svelte';
+export { default as PaginationFirst } from './first/pagination-first.svelte';
+export { default as PaginationLast } from './last/pagination-last.svelte';
+export { default as PaginationStatus } from './status/pagination-status.svelte';
+export { getPaginationContext } from './root/context.js';
+export { paginationRange } from './range.js';
+export type * from './types.js';
