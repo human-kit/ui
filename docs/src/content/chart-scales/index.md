@@ -51,11 +51,17 @@ The other options of a scale are on the [Chart](/docs/chart) page: `domain`, `ze
 
 `scaleLinear` maps numbers to positions in proportion. Its ticks are 1, 2 or 5 times a power of ten. A tick label has as many decimals as the step between the ticks.
 
+The name of a point, the tooltip and the data table show at most three decimals. When the step is very small, they show one more than the tick labels. Thus the name of 0.0002 is "0.0002" on an axis from 0.0001 to 0.0003.
+
+A value that is too small for these decimals shows its first three digits. Thus 0.0004 next to 1,000 is "0.0004", not "0", but the tick labels do not change. A `format` that you give applies to all of the values.
+
 ## Time
 
 `scaleTime` maps dates to positions in proportion. Its ticks are at calendar boundaries: years, quarters, months, Sundays, days, hours, minutes and seconds. It makes its labels with `Intl.DateTimeFormat`, and it does not include a calendar library.
 
-A tick label shows only the largest calendar field that changes at the tick: "2025", "Mar", "Mar 5" or "9:00 AM". The name of a point shows the date in full, as precise as the data.
+All of the tick labels show the same calendar field: "2025", "Mar", "Mar 5" or "9:00 AM". Where a year starts, a second line shows it, for example "2025" below "Jan". A vertical axis has the two on one line. Between ticks of hours, midnight shows its day. The name of a point shows the date in full, as precise as the data.
+
+A time scale starts at the first date of the data, on both axes. Give `zero: true` to start it at the year 1970. A bar or an area whose values are dates starts at the edge of the plot.
 
 ## Band
 

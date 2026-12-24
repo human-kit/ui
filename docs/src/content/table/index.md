@@ -67,7 +67,7 @@ In each mode, the header keeps its own cell navigation. Thus the sort control an
 
 ## Pagination
 
-The table does not do the pagination. Cut the data before you make the table, and control the current page from your own controls or from the state of your application.
+The table does not do the pagination. Cut the data before you make the table, and put a [Pagination](/docs/pagination) under it. Its docs have an example with a table.
 
 ## Usage guidelines
 
