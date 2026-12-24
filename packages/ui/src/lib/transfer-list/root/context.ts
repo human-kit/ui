@@ -22,6 +22,8 @@ export type TransferListContext<T = unknown> = {
 	sourceItems: T[];
 	/** Items currently on the right, in the order they were moved there. */
 	targetItems: T[];
+	/** Whether the whole list is disabled: then no part of it is a stop of `Tab`. */
+	disabled: boolean;
 	/** Whether an item is pinned to its side. */
 	isDisabled: (key: TransferListKey) => boolean;
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
@@ -88,9 +89,9 @@
 		 */
 		controlledValue = false,
 		onChange,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
@@ -121,6 +122,9 @@
 	);
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 
 	let triggerRef: HTMLElement | null = $state(null);
 	let inputRef: HTMLElement | null = $state(null);
@@ -442,6 +446,7 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
@@ -524,6 +529,7 @@
 	};
 
 	setDatePickerContext(context);
+	field?.track(() => valueInternal);
 </script>
 
 <div

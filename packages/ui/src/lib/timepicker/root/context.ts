@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { getContext, setContext } from 'svelte';
 import type {
 	TimePickerEditableSegmentType,
@@ -18,6 +19,8 @@ export type TimePickerOpenChangeDetails = PopoverOpenChangeDetails;
 
 export type TimePickerContext = {
 	id: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	isDisabled: boolean;
 	isReadOnly: boolean;
 	isRequired: boolean;

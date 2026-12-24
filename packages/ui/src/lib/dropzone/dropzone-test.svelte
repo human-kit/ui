@@ -6,6 +6,7 @@
 		accept?: string;
 		multiple?: boolean;
 		announcement?: string;
+		onFiles?: (files: File[], data?: DataTransfer) => void;
 		onFilesPicked?: (files: File[]) => void;
 		onFilesRejected?: (files: File[]) => void;
 		onClick?: (event: MouseEvent) => void;
@@ -16,6 +17,7 @@
 		accept,
 		multiple = false,
 		announcement = '',
+		onFiles,
 		onFilesPicked,
 		onFilesRejected,
 		onClick
@@ -31,6 +33,7 @@
 		{accept}
 		{multiple}
 		{announcement}
+		{onFiles}
 		{onFilesPicked}
 		{onFilesRejected}
 		onclick={onClick}

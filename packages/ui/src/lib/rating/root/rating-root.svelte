@@ -60,9 +60,11 @@
 </script>
 
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
+	import RequiredSelect from '../../primitives/required-select.svelte';
 	import { browser, dev } from '../../internal/environment.js';
 	import {
 		RATING_EMPTY,
@@ -112,17 +114,17 @@
 		count = 5,
 		precision = 1,
 		allowClear = true,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
-		invalid = false,
-		name,
+		required: requiredProp = false,
+		invalid: invalidProp = false,
+		name: nameProp,
 		form,
 		getItemLabel,
 		getValueText,
 		'aria-label': ariaLabel,
-		'aria-labelledby': ariaLabelledBy,
-		'aria-describedby': ariaDescribedBy,
+		'aria-labelledby': labelledByProp,
+		'aria-describedby': describedByProp,
 		children,
 		class: className = '',
 		element = $bindable(),
@@ -145,7 +147,14 @@
 	const readLocale = storeReader(getLocaleContext()?.locale);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
-	const rootId = `rating-${instanceId}`;
+	const field = takeField();
+	const rootId = field?.id ?? `rating-${instanceId}`;
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
+	const invalid = $derived(invalidProp || !!field?.invalid);
+	const name = $derived(nameProp ?? field?.name);
+	const ariaLabelledBy = $derived(labelledByProp ?? (ariaLabel ? undefined : field?.labelledBy));
+	const ariaDescribedBy = $derived(field ? field.describe(describedByProp) : describedByProp);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 	// The label parts register their ids here (see `registerAtSetup`).
@@ -522,6 +531,11 @@
 		focusWithModality(node, modality);
 	}
 
+	/** The element with the tab stop. */
+	function tabStop() {
+		return isRadioGroup ? items.get(tabIndexValue - 1)?.elementRef() : rootRef;
+	}
+
 	// The focus ring must appear when a pointer press is followed by a key press, and the
 	// modality alone changes there: no focus event fires to re-read it. In a radio group the
 	// focus is on an item, and the item watches its own.
@@ -711,6 +725,7 @@
 	};
 
 	setRatingContext(ratingContext);
+	field?.track(() => currentValue || null);
 	context = ratingContext;
 
 	const defaultLabel = $derived(localize(resolvedLocale, RATING_LABEL));
@@ -833,9 +848,18 @@ stop of the rating. -->
 
 {#snippet rootContent()}
 	{#if name}
-		<input type="hidden" {name} {form} value={currentValue} data-rating-input="true" />
+		<input type="hidden" {name} {form} {disabled} value={currentValue} data-rating-input="true" />
 	{/if}
 	{@render children?.()}
 {/snippet}
 
+{#if required && !readonly}
+	<RequiredSelect
+		missing={!currentValue}
+		{form}
+		{disabled}
+		control={() => rootRef}
+		target={tabStop}
+	/>
+{/if}
 {@render render(part)}

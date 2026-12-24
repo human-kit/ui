@@ -67,11 +67,14 @@ The following components implement this contract:
 - **Dialog** — trigger + overlay/content, nested stack support. After an outside press the restore waits a frame, because the press moves the focus to the body after the close.
 - **Drawer** — trigger + overlay/content, shares the modal layer stack with Dialog. Restore also covers the `swipe` close reason (resolves to `pointer`), and retries the trigger focus after `ariaHideOutside` lifts `inert`.
 - **Menu** — trigger + content, restore focus on close (`menu/root/focus-state.ts`). `Menu.ContextTrigger` is the same contract on a surface instead of a button: it registers as the trigger ref, so Escape and item selection restore focus to it. It is a tab stop by default so there is something to restore focus to.
+- **Menubar** — one tab stop for all of the triggers. Each panel is a Menu, thus the restore after `Escape`, `Tab`, or an item is the one of Menu. A move to a different menu with the keyboard gives the focus to its trigger and then to its first item.
+- **NavigationMenu** — triggers and links of a `<nav>`. The focus goes back to the trigger only when it was in the panel that closes, with the modality of the last interaction. A focus outside the menu closes the panel, and stays where it is.
 - **DatePicker** — segment spinbuttons, trigger, popover (calendar).
 - **TimePicker** — segment spinbuttons, trigger, popover (scrollable columns). Follows the same contract as DatePicker.
 - **Calendar** — grid cells with roving tabindex.
 - **ComboBox** — input + listbox with virtual focus.
 - **ListBox** — items with roving tabindex.
+- **Link** — the anchor shows `data-focused` and `data-focus-visible`. A link that gets `disabled` while it has the focus keeps the focus with `tabindex="-1"` until the user leaves.
 - **TransferList** — two ListBoxes plus move buttons. Focus is placed explicitly after every move, because the rows the user was on stop existing: it stays on the button while that button still has work, and otherwise follows the items to the destination list; a double-clicked row hands focus to whichever row took its place.
 - **NumberField** — spinbutton input, stepper buttons, wheel, and pointer scrub area.
 - **SearchField** — search input and clear button. Only the input shows `data-focused` and `data-focus-visible`; the root shows `data-focus-within`, and `data-focus-visible` while the input shows it. The clear button never takes the focus.

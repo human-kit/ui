@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
 	import {
@@ -78,6 +78,9 @@
 	let resizeFrameId: number | null = null;
 	let itemHeight = $state(0);
 	let spacerHeight = $state(0);
+	// The wheel and its spacers at the last measurement.
+	let lastWheelHeight: number | undefined;
+	let lastSpacerHeight = 0;
 	// Before the measurement, half of the wheel: the items of the server make up for the difference
 	// (see `ClockWheelItem`).
 	const spacerStyle = $derived(`height:${itemHeight > 0 ? `${spacerHeight}px` : '50%'}`);
@@ -165,7 +168,20 @@
 		const nextItemHeight = firstItem.offsetHeight;
 		if (nextItemHeight <= 0) return;
 		itemHeight = nextItemHeight;
-		spacerHeight = Math.max(0, Math.floor((wheelRef.clientHeight - nextItemHeight) / 2));
+
+		// With no limit on its height, the wheel is as high as its content, and the spacers are part of
+		// that content. Half of the wheel for each spacer then makes the wheel grow in each frame. A
+		// wheel whose content fits, and that grew only by its spacers, has no limit: they stay.
+		const { clientHeight, scrollHeight } = wheelRef;
+		const grew = clientHeight - (lastWheelHeight ?? clientHeight);
+		// The effect that mounts the wheel calls this, and a new spacer must not mount it again.
+		const spacer = untrack(() => spacerHeight);
+		const isContentHigh =
+			scrollHeight <= clientHeight && Math.abs(grew - 2 * (spacer - lastSpacerHeight)) <= 1;
+		lastWheelHeight = clientHeight;
+		lastSpacerHeight = spacer;
+		if (isContentHigh) return;
+		spacerHeight = Math.max(0, Math.floor((clientHeight - nextItemHeight) / 2));
 	}
 
 	function mountWheelApi() {
@@ -428,7 +444,7 @@
 			clock.selectWheelValue(type, option.value);
 		}
 
-		wheelApi?.scrollToIndex(index, 'smooth', { silent: true });
+		wheelApi?.scrollToIndex(index, 'smooth');
 	}
 
 	$effect(() => {

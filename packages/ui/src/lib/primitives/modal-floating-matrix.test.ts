@@ -21,6 +21,7 @@ type ComponentFloating =
 	| 'select'
 	| 'menu'
 	| 'menu-checkable'
+	| 'navigation-menu'
 	| 'popover'
 	| 'bare-popover'
 	| 'bare-portal'
@@ -37,6 +38,7 @@ const FLOATING: Floating[] = [
 	'select',
 	'menu',
 	'menu-checkable',
+	'navigation-menu',
 	'popover',
 	'bare-popover',
 	'bare-portal',
@@ -70,6 +72,12 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		surface: '[role="menu"]',
 		pick: '[role="menuitemcheckbox"]',
 		picked: 'grid:true'
+	},
+	'navigation-menu': {
+		// The closed panel stays in the page, thus the state tells which one is open.
+		surface: '[data-navigation-menu-content][data-state="open"]',
+		pick: '[data-navigation-menu-content][data-state="open"] a',
+		picked: 'navigation-link'
 	},
 	popover: {
 		surface: '[aria-label="Details"]',
@@ -238,8 +246,14 @@ describe('time picker inside a modal', () => {
 		render(Matrix, { floating: 'timepicker', container });
 		await openContainer(container);
 		await openFloating('timepicker');
-		await expect.poll(() => query('[role="spinbutton"][data-type="hour"]')).toBeTruthy();
-		query('[role="spinbutton"][data-type="hour"]')!.focus();
+		// The hour segment of the input is a spinbutton too: wait for the focus on the hour wheel.
+		await expect
+			.poll(() =>
+				document.activeElement
+					?.querySelector(':scope > [data-wheel-item]')
+					?.getAttribute('data-type')
+			)
+			.toBe('hour');
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(() => page.getByTestId('picked').element().textContent).toBe('15:30');
 		expect(query('[data-testid="container"]')).toBeTruthy();

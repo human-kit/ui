@@ -16,11 +16,14 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'drawer',
 		'popover',
 		'menu',
+		'menubar',
 		'tooltip',
 		'collapsible',
 		'accordion',
 		'tab',
 		'link',
+		'nav-trigger',
+		'nav-link',
 		'dropzone',
 		'reasoning',
 		'step-retry',
@@ -47,6 +50,7 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'calendar-next',
 		'[data-cell="2026-03-11"] > div',
 		'handle',
+		'sortable-item',
 		'sort',
 		'section'
 	],
@@ -54,8 +58,8 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 };
 
 // A long press opens the menu of a link and selects the content of a row. The user drops files on
-// a Dropzone, and presses it one time.
-const KEEPS_LONG_PRESS = ['link', 'section', 'dropzone'];
+// a Dropzone, and presses it one time. Sortable stops the selection in its item itself.
+const KEEPS_LONG_PRESS = ['link', 'nav-link', 'section', 'dropzone', 'sortable-item'];
 // A key does not reach these: the input has the focus, or the row takes no focus from the test.
 const NO_KEYS = ['increment', 'section', 'submenu', '[data-cell="2026-03-11"] > div'];
 
@@ -257,7 +261,7 @@ describe('Press with a mouse and with the keyboard', () => {
 			const element = await open(group, name);
 			element.focus();
 			// The item of a list or a menu has the focus of the test, whatever its container does.
-			const key = name === 'link' || name === 'item' ? 'Enter' : ' ';
+			const key = /link|^item$/.test(name) ? 'Enter' : ' ';
 			const event = { key, bubbles: true, cancelable: true };
 			element.dispatchEvent(new KeyboardEvent('keydown', event));
 			await expect.poll(() => isPressed(name)).toBe(true);
@@ -274,6 +278,14 @@ describe('Press with a mouse and with the keyboard', () => {
 		expect(isPressed('eye-dropper')).toBe(true);
 		element.blur();
 		expect(isPressed('eye-dropper')).toBe(false);
+	});
+
+	it('does not press a sortable item with the press of a button in it', async () => {
+		await open('collections', 'sortable-item');
+		pointer(query('in-sortable-item')!, 'pointerdown');
+		await wait(30);
+		expect(isPressed('sortable-item')).toBe(false);
+		pointer(document.body, 'pointerup');
 	});
 
 	it('does not press a link with the space bar', async () => {

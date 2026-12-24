@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getDateTimeFormat } from '../../internal/intl-cache.js';
@@ -80,9 +81,9 @@
 		hourStep = 1,
 		minuteStep = 1,
 		secondStep = 1,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
@@ -115,6 +116,9 @@
 	});
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
@@ -414,6 +418,7 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
@@ -488,6 +493,7 @@
 	};
 
 	setTimePickerContext(context);
+	field?.track(() => timeSelection.value);
 </script>
 
 <div
