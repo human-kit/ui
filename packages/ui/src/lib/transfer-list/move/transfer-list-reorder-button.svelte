@@ -74,7 +74,7 @@
 <ButtonRoot
 	bind:element={buttonRef}
 	{disabled}
-	focusableWhenDisabled
+	focusableWhenDisabled={!ctx.disabled}
 	aria-label={ariaLabelExternal ?? defaultLabel}
 	data-transfer-reorder={direction}
 	onclick={handleClick}

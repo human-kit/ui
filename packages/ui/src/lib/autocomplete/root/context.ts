@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { setContext, getContext } from 'svelte';
 import type { ListBoxContext } from '../../listbox/root/context.js';
 
@@ -24,6 +25,8 @@ export function defaultAutocompleteFilter(textValue: string, inputValue: string)
 export type AutocompleteContext = {
 	/** Stable instance ID used to build internal ARIA ids. */
 	instanceId: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	/** Current search query (drives filtering). */
 	inputValue: string;
 	/** Whether the autocomplete is disabled. */

@@ -335,7 +335,7 @@
 		aria-readonly={datePicker.isReadOnly || undefined}
 		aria-required={datePicker.isRequired || undefined}
 		aria-disabled={datePicker.isDisabled || undefined}
-		aria-invalid={datePicker.isRejectedDraft || undefined}
+		aria-invalid={datePicker.isRejectedDraft || datePicker.field?.invalid || undefined}
 		contenteditable={!datePicker.isDisabled && !datePicker.isReadOnly}
 		spellcheck="false"
 		enterkeyhint="next"

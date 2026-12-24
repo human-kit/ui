@@ -59,3 +59,4 @@
 - The keyboard: the arrows step by the precision. `Home` goes to the first item, `End` goes to the last one, and `Delete` or `Backspace` clears the value. The horizontal arrows follow the text direction.
 - `Rating.Output` is an `<output>` for the root, with `aria-live="off"`.
 - The value in a form comes from a hidden input. A `<form>` reset takes the first value back.
+- With `required`, a form refuses a submit while the value is 0, and the focus goes to the rating. A disabled or read-only rating does not refuse it.
