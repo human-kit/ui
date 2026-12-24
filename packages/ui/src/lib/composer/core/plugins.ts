@@ -2,28 +2,35 @@ import {
 	baseKeymap,
 	chainCommands,
 	createParagraphNear,
+	exitCode,
 	liftEmptyBlock,
 	newlineInCode,
 	splitBlock
-} from 'prosemirror-commands';
+} from '../../internal/editor/commands.js';
 import {
 	InputRule,
 	inputRules,
 	textblockTypeInputRule,
 	undoInputRule,
 	wrappingInputRule
-} from 'prosemirror-inputrules';
-import { keymap } from 'prosemirror-keymap';
+} from '../../internal/editor/input-rules.js';
+import { keymap } from '../../internal/editor/keymap.js';
 import {
 	Fragment,
 	Slice,
 	type MarkType,
 	type Node as ProseMirrorNode,
 	type Schema
-} from 'prosemirror-model';
-import { splitListItem } from 'prosemirror-schema-list';
-import { Plugin, PluginKey, type Command, type EditorState } from 'prosemirror-state';
-import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+} from '../../internal/editor/model/index.js';
+import { splitListItem } from '../../internal/editor/lists.js';
+import {
+	Plugin,
+	PluginKey,
+	Selection,
+	type Command,
+	type EditorState
+} from '../../internal/editor/state/index.js';
+import { Decoration, DecorationSet, type EditorView } from '../../internal/editor/view/index.js';
 import { insertHardBreak, type ComposerCommandName } from './commands.js';
 import { watchKeyboard } from './keyboard.js';
 
@@ -186,6 +193,21 @@ export type KeymapOptions = {
 	run: (name: ComposerCommandName) => boolean;
 };
 
+/**
+ * ArrowDown on the last line of a code block with nothing after it: a new paragraph after the
+ * block. Without it, no key goes out of a code block at the end of the document.
+ */
+const leaveCodeAtEnd: Command = (state, dispatch, view) => {
+	const { selection } = state;
+	const { $head } = selection;
+	if (!selection.empty || !$head.parent.type.spec.code) return false;
+	if ($head.parent.textContent.includes('\n', $head.parentOffset)) return false;
+	if (Selection.findFrom(state.doc.resolve($head.after()), 1)) return false;
+	// A long line can continue below the caret.
+	if (view && !view.endOfTextblock('down')) return false;
+	return exitCode(state, dispatch);
+};
+
 /** The key bindings for the marks, the blocks and the history. */
 export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[] {
 	const run =
@@ -211,6 +233,7 @@ export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[]
 		keys['Mod-]'] = run('sinkListItem');
 	}
 	if (schema.nodes.hardBreak) keys['Shift-Enter'] = insertHardBreak;
+	if (schema.nodes.codeBlock) keys['ArrowDown'] = leaveCodeAtEnd;
 	return [keymap(keys), keymap(baseKeymap)];
 }
 

@@ -38,10 +38,11 @@ describe('Composer.Mention SSR', () => {
 		);
 	});
 
-	it('writes a closed textbox, with no list attributes', () => {
+	it('writes a closed textbox that completes from a list', () => {
 		const { body } = render(ComposerMentionTest, { props: { defaultValue: value } });
 		const tag = contentTag(body);
 		expect(tag).toContain('role="textbox"');
+		expect(tag).toContain('aria-autocomplete="list"');
 		expect(tag).not.toContain('aria-controls');
 		expect(tag).not.toContain('aria-activedescendant');
 		expect(tag).not.toContain('aria-haspopup');

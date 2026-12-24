@@ -20,3 +20,12 @@ export const renderOnServer: BrowserCommand<
 
 	return result.body;
 };
+
+/**
+ * Compiles a component and its imports for `renderOnServer`. The first render does it otherwise,
+ * inside the time limit of the test that asks for it. Call it in `beforeAll`.
+ */
+export const compileForServer: BrowserCommand<[file: string]> = async (context, file) => {
+	await context.project.vite.ssrLoadModule(file);
+	await context.project.vite.ssrLoadModule('svelte/server');
+};

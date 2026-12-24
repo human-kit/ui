@@ -1,5 +1,5 @@
 /**
- * The ProseMirror side of mentions in the composer: a host adapter for a mention controller, the
+ * The editor side of mentions in the composer: a host adapter for a mention controller, the
  * keys of the suggestions before the keys of the composer, chips that act as one character, and
  * the paste of the mention markup.
  */
@@ -10,9 +10,16 @@ import {
 	type Node as ProseMirrorNode,
 	type NodeType,
 	type ResolvedPos
-} from 'prosemirror-model';
-import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
-import type { EditorView, NodeViewConstructor } from 'prosemirror-view';
+} from '../../internal/editor/model/index.js';
+import {
+	Plugin,
+	PluginKey,
+	TextSelection,
+	isTextSelection,
+	type EditorState
+} from '../../internal/editor/state/index.js';
+import { ownHistoryEvent } from '../../internal/editor/history.js';
+import type { EditorView, NodeViewConstructor } from '../../internal/editor/view/index.js';
 import type { MentionHostAdapter } from '../../mention/core/controller.svelte.js';
 import { parseMentions, type MentionToken } from '../../mention/core/markup.js';
 
@@ -61,7 +68,7 @@ export function mentionTokenOf(node: ProseMirrorNode): MentionToken {
 /** The text of the text block before the caret, from the start or from the last inline leaf. */
 function textBeforeCaret(state: EditorState): string | null {
 	const { selection } = state;
-	if (!(selection instanceof TextSelection) || !selection.empty) return null;
+	if (!isTextSelection(selection) || !selection.empty) return null;
 	const $head = selection.$head;
 	const parent = $head.parent;
 	if (!parent.isTextblock || parent.type.spec.code) return null;
@@ -116,7 +123,8 @@ function createAdapter(view: EditorView, type: NodeType): MentionHostAdapter {
 				end += suffix.length;
 			}
 			tr.setSelection(TextSelection.create(tr.doc, end));
-			view.dispatch(tr.scrollIntoView());
+			// Its own step of the undo: a chip that the user removes at once comes back as a chip.
+			view.dispatch(ownHistoryEvent(tr).scrollIntoView());
 		}
 	};
 }
@@ -128,7 +136,7 @@ function createAdapter(view: EditorView, type: NodeType): MentionHostAdapter {
 function handleChipKey(view: EditorView, event: KeyboardEvent, type: NodeType): boolean {
 	if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
 	const { selection } = view.state;
-	if (!(selection instanceof TextSelection) || !selection.empty) return false;
+	if (!isTextSelection(selection) || !selection.empty) return false;
 	const $head = selection.$head;
 	const back = event.key === 'Backspace' || event.key === 'ArrowLeft';
 	if (!back && event.key !== 'Delete' && event.key !== 'ArrowRight') return false;
@@ -200,7 +208,7 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 			const remove = renderChip(dom, mentionTokenOf(node));
 			return {
 				dom,
-				// The chip is not editable, and its content is the app's: ProseMirror leaves it alone.
+				// The chip is not editable, and its content is the app's: the editor leaves it alone.
 				ignoreMutation: () => true,
 				stopEvent: () => false,
 				destroy: remove

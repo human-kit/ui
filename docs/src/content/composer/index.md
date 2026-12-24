@@ -1,6 +1,6 @@
 ---
 title: Composer
-description: A headless rich-text composer on ProseMirror, with a toolbar, Markdown shortcuts, image uploads, submit keys, a character limit and Markdown and HTML helpers.
+description: A headless rich-text composer with its own editor engine, a toolbar, Markdown shortcuts, image uploads, submit keys, a character limit and Markdown and HTML helpers.
 ---
 
 <script>
@@ -18,7 +18,7 @@ description: A headless rich-text composer on ProseMirror, with a toolbar, Markd
 
 # Composer
 
-`Composer` is a headless rich-text editor for messages and comments. It has a toolbar with a roving focus, Markdown shortcuts, image uploads, submit keys and a character limit. It uses ProseMirror.
+`Composer` is a headless rich-text editor for messages and comments. It has a toolbar with a roving focus, Markdown shortcuts, image uploads, submit keys and a character limit. It has its own editor engine, thus it adds no other package to your application.
 
 <Demo source={heroSource}><Hero /></Demo>
 
@@ -28,7 +28,7 @@ The tools stay on one line. When they do not fit, the line scrolls sideways. A t
 
 ## Installation
 
-The composer has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it. An application that does not import the composer does not get ProseMirror.
+The composer has its own entry point, `@human-kit/ui/composer`. The root entry of the library does not export it. An application that does not import the composer does not get the editor.
 
 ```svelte
 <script>
@@ -65,7 +65,7 @@ The composer has its own entry point, `@human-kit/ui/composer`. The root entry o
 
 ## Value
 
-The value is the JSON of a ProseMirror document. Give it with `bind:value`, or with `value` and `onValueChange`. Use `defaultValue` when the composer holds its own state.
+The value is the document as JSON, in the format of ProseMirror. Give it with `bind:value`, or with `value` and `onValueChange`. Use `defaultValue` when the composer holds its own state.
 
 The value can be a plain `$state`. You do not need `$state.raw`. The composer knows its own value when it comes back through the binding, so typing does not parse the document again. A new value from the parent goes into the editor, and a value with the same document changes nothing.
 
@@ -79,7 +79,7 @@ The value can be a plain `$state`. You do not need `$state.raw`. The composer kn
 
 Two helpers convert the value. They are separate entry points, so the editor does not carry them.
 
-- `@human-kit/ui/composer/markdown` has `toMarkdown` and `fromMarkdown`. It uses no ProseMirror and no Markdown library, and it runs on the server.
+- `@human-kit/ui/composer/markdown` has `toMarkdown` and `fromMarkdown`. It uses no editor code and no Markdown library, and it runs on the server.
 - `@human-kit/ui/composer/html` has `toHTML` and `fromHTML`. `toHTML` runs on the server. `fromHTML` needs a DOM.
 
 The Markdown helper reads and writes the subset that the schema can hold. Other Markdown, such as a heading or a table, stays as text.
@@ -210,7 +210,12 @@ Add the mention node to the schema. Then put `Composer.Mention` in both roots, a
 	const schema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
 </script>
 
-<Mention.Root triggers={[{ char: '@', items: people }, { char: '#', items: searchTopics }]}>
+<Mention.Root
+	triggers={[
+		{ char: '@', items: people },
+		{ char: '#', items: searchTopics }
+	]}
+>
 	<Composer.Root {schema} submitOn="enter" {onSubmit}>
 		<Composer.Content aria-label="Message" />
 		<Composer.Mention />
@@ -239,6 +244,7 @@ A pick puts a `mention` node in place of the trigger and the query, and a space 
 
 - A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move the caret over it in one step.
 - Copy and paste keep the chip and its data.
+- A pick is its own step of the undo. After a `Backspace` on a chip, an undo gives the chip back.
 - A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text.
 
 A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label, thus a screen reader reads `@Ana Gómez`. Style it with the data attributes:
@@ -279,18 +285,20 @@ While the suggestions show, the content keeps `role="textbox"`. It gets `aria-ha
 
 A paste keeps only the nodes and marks of the schema. Styles, scripts, classes, unknown elements and unsafe URLs go. The bold, italic and strikethrough styles of a word processor become marks.
 
+The default schema has no tables. Each row of a pasted table or of pasted spreadsheet cells becomes a paragraph, with the cells apart: `A1 | B1`. A row with a list or another block in a cell gives one block for each cell. When the clipboard has text and a picture of that text, the text goes in and the picture does not. `fromHTML` reads a table in the same way.
+
 ## Server rendering
 
 On the server, `Composer.Content` writes the document in the same markup that the editor makes. On the client, the editor mounts on the same element, so the text does not move.
 
-The server element is editable, so the user can type before the script loads. When the editor mounts, it keeps that text:
+The server element is editable, so the user can type and select before the script loads. When the editor mounts, it keeps that work:
 
 - The text goes into the value as a change by the user, and undo removes it.
-- The caret goes to the end of the text, and the focus stays in the editor.
+- The caret or the selection stays where it is, and the focus stays in the editor.
 - An input method composition that runs at that time ends, and its text stays.
 - The nodes that the user did not change stay as they are.
 
-A read-only or disabled composer is not editable on the server. A composer that you load later on the client has no server element: until it loads, nothing keeps the keys. Render it on the server to keep them.
+A read-only or disabled composer is not editable on the server, but it keeps a selection that the user made to copy the text. A composer that you load later on the client has no server element: until it loads, nothing keeps the keys. Render it on the server to keep them.
 
 ## Styles
 
@@ -337,15 +345,16 @@ The composer also keeps its own end visible, such as a line of tools below the t
 
 ## Keyboard
 
-| Key                              | Action                                         |
-| -------------------------------- | ---------------------------------------------- |
-| `Mod+B`, `Mod+I`, `Mod+E`        | Toggle bold, italic and code.                  |
-| `Mod+Shift+X`                    | Toggle strikethrough.                          |
-| `Mod+Shift+8`, `Mod+Shift+7`     | Toggle a bullet list and a numbered list.      |
-| `Mod+Shift+9`                    | Toggle a quote.                                |
-| `Mod+]`, `Mod+[`                 | Indent and outdent a list item.                |
-| `Mod+Z`, `Mod+Shift+Z`, `Mod+Y`  | Undo and redo.                                 |
-| `Backspace` after a shortcut     | Takes the Markdown shortcut back.              |
+| Key                             | Action                                        |
+| ------------------------------- | --------------------------------------------- |
+| `Mod+B`, `Mod+I`, `Mod+E`       | Toggle bold, italic and code.                 |
+| `Mod+Shift+X`                   | Toggle strikethrough.                         |
+| `Mod+Shift+8`, `Mod+Shift+7`    | Toggle a bullet list and a numbered list.     |
+| `Mod+Shift+9`                   | Toggle a quote.                               |
+| `Mod+]`, `Mod+[`                | Indent and outdent a list item.               |
+| `Mod+Z`, `Mod+Shift+Z`, `Mod+Y` | Undo and redo.                                |
+| `Backspace` after a shortcut    | Takes the Markdown shortcut back.             |
+| `ArrowDown` in a code block     | At the end of the document, adds a paragraph. |
 
 ## API reference
 

@@ -46,5 +46,15 @@ export default defineConfig(
 				{ argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }
 			]
 		}
+	},
+	{
+		// The values of the editor (attributes, plugin state, JSON) come from the schema and the
+		// plugins of the application, and its tree walks start at `this`.
+		files: ['packages/ui/src/lib/internal/editor/**', 'packages/ui/src/lib/composer/parity/**'],
+		rules: {
+			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-this-alias': 'off',
+			'prefer-const': ['error', { destructuring: 'all' }]
+		}
 	}
 );

@@ -29,6 +29,7 @@ tmp-*
 test-out.log
 vitest-*.json
 packages/ui/results/
+packages/ui/src/device/out/
 
 # Stray package-manager files (this repo uses pnpm)
 bun.lock
