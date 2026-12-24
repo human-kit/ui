@@ -66,6 +66,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'dialog', title: 'Dialog' },
 			{ slug: 'drawer', title: 'Drawer' },
 			{ slug: 'menu', title: 'Menu' },
+			{ slug: 'menubar', title: 'Menubar' },
 			{ slug: 'popover', title: 'Popover' },
 			{ slug: 'toast', title: 'Toast' },
 			{ slug: 'tooltip', title: 'Tooltip' }
@@ -80,6 +81,8 @@ export const nav: NavGroup[] = [
 			{ slug: 'collapsible', title: 'Collapsible' },
 			{ slug: 'datagrid', title: 'DataGrid' },
 			{ slug: 'kanban', title: 'Kanban' },
+			{ slug: 'link', title: 'Link' },
+			{ slug: 'meter', title: 'Meter' },
 			{ slug: 'progress', title: 'Progress' },
 			{ slug: 'reasoning', title: 'Reasoning' },
 			{ slug: 'separator', title: 'Separator' },
@@ -87,6 +90,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'sortable', title: 'Sortable' },
 			{ slug: 'table', title: 'Table' },
 			{ slug: 'tabs', title: 'Tabs' },
+			{ slug: 'toolbar', title: 'Toolbar' },
 			{ slug: 'tree', title: 'Tree' }
 		]
 	},

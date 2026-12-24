@@ -39,7 +39,11 @@
 		children,
 		class: className = '',
 		element = $bindable(),
-		onclick: onClickExternal,
+		onclick,
+		onpointerdown,
+		onkeydown,
+		onpointerenter,
+		onpointerleave,
 		...restProps
 	}: MenuItemProps = $props();
 
@@ -54,7 +58,7 @@
 		getCloseOnSelect: () => closeOnSelect,
 		getOnAction: () => onAction,
 		getElement: () => itemRef,
-		getOnClick: () => onClickExternal
+		getHandlers: () => ({ onclick, onpointerdown, onkeydown, onpointerenter, onpointerleave })
 	});
 
 	let itemRef: HTMLElement | null = $state(null);

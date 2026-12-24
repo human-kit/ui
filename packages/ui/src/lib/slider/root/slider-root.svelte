@@ -43,6 +43,7 @@
 		snapSliderValue
 	} from './slider-utils.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	const generatedId = $props.id();
 
@@ -80,7 +81,8 @@
 		() => [restProps.valueOf(), restProps],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
 	);
 
 	// No defaults in the destructuring: a default wraps the prop in closures of its own, per

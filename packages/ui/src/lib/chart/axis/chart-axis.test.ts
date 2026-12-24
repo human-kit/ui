@@ -39,6 +39,61 @@ describe('Chart.Axis', () => {
 		expect(document.querySelector('[data-point]')!.getAttribute('aria-label')).toBe('2015, $1,000');
 	});
 
+	const months = Array.from({ length: 10 }, (_, i) => new Date(2024, 9 + i, 1));
+
+	it.each(['bottom', 'top'] as const)(
+		'puts a year on a second line, away from the plot: %s',
+		async (position) => {
+			render(AxisTest, { dates: months, position });
+			await settle();
+			expect(texts(`[data-axis="${position}"] [data-tick] text`)).toContain('Jan');
+			const find = (text: string) =>
+				[...document.querySelectorAll(`[data-axis="${position}"] text`)]
+					.find((element) => element.textContent === text)!
+					.getBoundingClientRect();
+			const [month, year] = [find('Jan'), find('2025')];
+			const middle = (box: DOMRect) => (box.left + box.right) / 2;
+			expect(Math.abs(middle(year) - middle(month))).toBeLessThan(1);
+			// Below the month at the bottom, above it at the top, and in the chart.
+			const svg = document.querySelector('svg')!.getBoundingClientRect();
+			if (position === 'bottom') {
+				expect(year.top).toBeGreaterThan(month.top + month.height / 2);
+				expect(year.bottom).toBeLessThanOrEqual(svg.bottom + 1);
+			} else {
+				expect(year.bottom).toBeLessThan(month.bottom - month.height / 2);
+				expect(year.top).toBeGreaterThanOrEqual(svg.top - 1);
+			}
+		}
+	);
+
+	it('keeps the year on the line of the month on a vertical axis', async () => {
+		render(AxisTest, { dates: months, position: 'left' });
+		await settle();
+		const labels = [
+			...document.querySelectorAll<SVGTextElement>('[data-axis="left"] [data-tick] text')
+		];
+		const label = labels.find((text) => text.textContent!.includes('2025'))!;
+		const width = label.getComputedTextLength();
+		label.textContent = 'Jan 2025';
+		expect(width).toBeCloseTo(label.getComputedTextLength(), 1);
+	});
+
+	it('removes the space of the second line when no tick has one', async () => {
+		const screen = render(AxisTest, { dates: months });
+		const line = () =>
+			Number(
+				document
+					.querySelector('[data-axis="bottom"]')!
+					.getAttribute('transform')!
+					.match(/,([\d.]+)/)![1]
+			);
+		await settle();
+		const two = line();
+		await screen.rerender({ dates: months.slice(4) });
+		await settle();
+		expect(line()).toBeGreaterThan(two + 8);
+	});
+
 	it('keeps the axes out of the accessibility tree', () => {
 		render(AxisTest);
 		for (const axis of document.querySelectorAll('[data-axis], [data-grid]')) {

@@ -1,6 +1,8 @@
 // Compiles the built package with the lowest Svelte of its peer range, for the browser and for the
 // server, and looks for each name that it imports from Svelte. An application compiles the package
 // with its own Svelte, thus a newer feature in the source breaks the applications below it.
+// It also renders `renderTwice` with that version: a server that renders one time gives no error, and
+// then the page moves when it hydrates.
 // Run it after `pnpm build`. `--svelte 5.30.0` tries another version.
 
 import { execSync } from 'node:child_process';
@@ -57,6 +59,37 @@ try {
 		if (!target || !(name in (await load(target)))) errors.push(`${file}: no ${name} in ${from}`);
 	}
 	if (count === 0) throw new Error('No component in packages/ui/dist: run `pnpm build` first');
+
+	// Node cannot import a `.svelte` file, thus each one becomes a module.
+	writeFileSync(join(dir, 'package.json'), '{ "private": true, "type": "module" }');
+	const emit = (name, source) => {
+		const code = name.endsWith('.svelte')
+			? compile(source, { generate: 'server', filename: name }).js.code
+			: source;
+		const file = join(dir, name.replace(/\.svelte$/, '.svelte.js'));
+		writeFileSync(file, code.replace(/\.svelte(['"])/g, '.svelte.js$1'));
+		return pathToFileURL(file).href;
+	};
+	for (const name of ['render-twice.js', 'render-twice.svelte', 'render-twice-pass.svelte']) {
+		emit(name, readFileSync(join(ui, 'dist/primitives', name), 'utf8'));
+	}
+	const { default: Page } = await import(
+		emit(
+			'page.svelte',
+			`<script>
+				import { renderTwice } from './render-twice.js';
+				const passes = [];
+				const twice = renderTwice(part, () => passes.length === 1);
+			</script>
+			{#snippet part()}<b>{passes.push(1)}</b>{/snippet}
+			{@render twice()}`
+		)
+	);
+	const { render } = await load('src/server/index.js');
+	const html = render(Page)
+		.body.replace(/<!--.*?-->/g, '')
+		.trim();
+	if (html !== '<b>2</b>') errors.push(`renderTwice: expected <b>2</b>, got ${html}`);
 } finally {
 	rmSync(dir, { recursive: true, force: true });
 }
