@@ -239,7 +239,11 @@ describe('date range picker', () => {
 });
 
 describe('time picker', () => {
-	const hour = () => document.querySelector<HTMLElement>('[role="spinbutton"][data-type="hour"]');
+	// The segments of the input are spinbuttons with a `data-type` too, thus look in the dialog.
+	const wheel = (type: string) =>
+		document
+			.querySelector(`[role="dialog"] [data-wheel-item][data-type="${type}"]`)
+			?.closest<HTMLElement>('[role="spinbutton"]') ?? null;
 
 	it.each([
 		['24 hours', { hourCycle: 24 }],
@@ -260,9 +264,8 @@ describe('time picker', () => {
 		const screen = render(TimePickerHarness, { hourCycle, defaultValue: '14:30' });
 		await screen.getByRole('button', { name: 'Open time picker' }).click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
-		expect(document.querySelector('[role="spinbutton"][data-type="dayPeriod"]') !== null).toBe(
-			hasPeriod
-		);
+		await expect.poll(() => wheel('hour')).toBeTruthy();
+		expect(wheel('dayPeriod') !== null).toBe(hasPeriod);
 	});
 
 	it.each([
@@ -271,8 +274,8 @@ describe('time picker', () => {
 	])('changes the hour of the wheel with %s', async (_name, keys, expected) => {
 		const screen = render(TimePickerHarness, { defaultValue: '14:30' });
 		await screen.getByRole('button', { name: 'Open time picker' }).click();
-		await expect.poll(() => hour()).toBeTruthy();
-		hour()!.focus();
+		// The popover gives the focus to its first wheel in a frame of its own.
+		await expect.poll(() => wheel('hour') === document.activeElement).toBe(true);
 		await userEvent.keyboard(keys);
 		await expect.poll(() => text('time-picker-value')).toBe(expected);
 	});

@@ -55,8 +55,8 @@ describe('TimePicker.Root', () => {
 		await trigger.click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
-		const firstWheel = document.querySelector<HTMLElement>('[role="spinbutton"][data-type="hour"]');
-		await expect.poll(() => firstWheel).toBeTruthy();
+		const firstWheel = document.querySelector<HTMLElement>('[role="dialog"] [role="spinbutton"]');
+		await expect.poll(() => document.activeElement === firstWheel).toBe(true);
 		expect(firstWheel?.getAttribute('data-focus-visible')).toBeNull();
 		expect(firstWheel?.matches(':focus-visible')).toBe(false);
 	});
