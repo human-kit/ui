@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { isRtl } from '../../internal/rtl.js';
+	import { focusSegmentAtSide } from '../../internal/segment-direction.svelte.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
@@ -105,11 +107,13 @@
 			datePicker.setFocusVisible(true);
 			return;
 		}
-		if (event.key !== 'ArrowLeft') return;
+		const rtl = isRtl(buttonRef);
+		if (event.key !== (rtl ? 'ArrowRight' : 'ArrowLeft')) return;
 		datePicker.setFocusVisible(true);
 
 		event.preventDefault();
-		datePicker.focusLastSegment();
+		if (rtl) focusSegmentAtSide(event, datePicker.id);
+		else datePicker.focusLastSegment();
 	}
 </script>
 

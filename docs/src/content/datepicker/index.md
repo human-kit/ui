@@ -115,6 +115,12 @@ Give `DatePicker.Input` a `name`. The form then sends the date as `YYYY-MM-DD`.
 
 With `required` on the root, the browser refuses to send the form while the picker has no date. It shows its message at the input, and the focus goes to the first empty segment. A date that the limits refuse is a value, and it does not stop the form. Your own validation must examine it. A picker that is disabled or read-only never stops the form.
 
+## Right to left
+
+In a right-to-left page, the segments are in the order of the text of the locale. In Hebrew the day is at the left, `14.12.2026`. In Arabic the day is at the right. The left and right arrow keys go to the segment at that side.
+
+This order needs `display: flex` or `inline-flex` on `DatePicker.Input`. Separators of your own keep their place between the segments. A `dir` of your own on `DatePicker.Input` wins over the one of the page.
+
 ## Usage guidelines
 
 - When your own code controls the state, use `value` with `onChange`. When the component controls the state, use `defaultValue`. The empty state is `null`.

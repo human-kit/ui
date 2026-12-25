@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { followRtl } from '../../internal/rtl.js';
+	import { focusAtSide } from '../../internal/segment-direction.svelte.js';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
@@ -12,7 +14,6 @@
 	import TimePickerWheelItem from '../wheel-item/clock-wheel-item.svelte';
 	import { useWheelScroll, type WheelScrollBehavior } from '../hooks/use-wheel-scroll.svelte.js';
 	import {
-		focusWithModality,
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
@@ -289,20 +290,16 @@
 		}
 	}
 
-	function focusSiblingColumn(direction: 1 | -1): boolean {
-		const panel = wheelRef?.closest<HTMLElement>('[data-clock="true"]');
-		if (!panel || !wheelRef) return false;
-		const columns = Array.from(panel.querySelectorAll<HTMLElement>('[role="spinbutton"]'));
-		const currentIndex = columns.findIndex((column) => column === wheelRef);
-		if (currentIndex < 0) return false;
-
-		const nextIndex = currentIndex + direction;
-		if (nextIndex < 0 || nextIndex >= columns.length) return false;
-
-		const nextColumn = columns[nextIndex];
-		focusWithModality(nextColumn, 'keyboard');
-		return true;
-	}
+	// In a right-to-left page the numbers keep their order from left to right, and the day period
+	// goes to their left.
+	// A derived reads the element before it is in the page, where it has no direction.
+	// eslint-disable-next-line svelte/prefer-writable-derived
+	let order = $state('');
+	$effect(() => {
+		order = followRtl(wheelRef)
+			? `order:-${['dayPeriod', 'hour', 'minute', 'second'].indexOf(type)};`
+			: '';
+	});
 
 	function moveBy(step: number, behavior: WheelScrollBehavior = 'smooth') {
 		if (options.length === 0) return;
@@ -420,15 +417,13 @@
 			return;
 		}
 
-		if (event.key === 'ArrowRight') {
+		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
 			event.preventDefault();
-			focusSiblingColumn(1);
-			return;
-		}
-
-		if (event.key === 'ArrowLeft') {
-			event.preventDefault();
-			focusSiblingColumn(-1);
+			focusAtSide(
+				event,
+				wheelRef?.closest('[data-clock]')?.querySelectorAll<HTMLElement>('[role="spinbutton"]') ??
+					[]
+			);
 		}
 	}
 
@@ -539,13 +534,15 @@
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
 	class={resolvedClassName}
-	style="overflow-y:auto;overscroll-behavior-y:contain;position:relative;-webkit-overflow-scrolling:touch"
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}
 	onclick={handleClick}
 	onkeydown={handleKeydown}
 	{...restProps}
+	style={order +
+		(restProps.style ??
+			'overflow-y:auto;overscroll-behavior-y:contain;position:relative;-webkit-overflow-scrolling:touch')}
 >
 	<div data-wheel-spacer="top" style={spacerStyle}></div>
 	<!--
