@@ -11,6 +11,8 @@ import { suspendSnap } from './scroll-snap.js';
 
 export type DragPoint = { x: number; y: number };
 
+export type DragAxes = { x: boolean; y: boolean };
+
 export type PointerDragOptions = {
 	event: PointerEvent;
 	/** The element that was pressed. It must stay in the document for the length of the drag. */
@@ -34,6 +36,11 @@ export type PointerDragOptions = {
 	 * away behind the pointer.
 	 */
 	scrollLimits?: () => { min: number; max: number };
+	/**
+	 * The axes along which the drag can change something now. Only these scroll near an edge, thus a
+	 * pointer that drifts near the other edges loses nothing out of sight. Without it, the two do.
+	 */
+	axes?: () => DragAxes;
 	onStart?: (point: DragPoint) => void;
 	/** Called for each move, and for each scroll under a pointer that stays. */
 	onMove: (point: DragPoint) => void;
@@ -73,6 +80,9 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	let started = false;
 	// A finger that waited for the drag to start is a drag only when it moves after that.
 	let moved = false;
+	// The browser keeps the first moves of a finger to itself. A scroll of the box before the page
+	// gets a `touchmove` makes that event one that it cannot cancel, and the pointer is lost.
+	let touchSeen = !waits;
 	let frame = 0;
 	let timer = 0;
 	let resumeSnap: ReturnType<typeof suspendSnap>;
@@ -143,11 +153,12 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	function scrollFrame() {
 		frame = 0;
 		const box = scroller?.();
-		if (!box) return;
+		if (!box || !touchSeen) return;
 		const speed = speeds(box);
+		const axes = options.axes?.();
 		const { scrollTop, scrollLeft } = box;
-		box.scrollTop += speed.y;
-		if (speed.x) {
+		if (axes?.y !== false) box.scrollTop += speed.y;
+		if (speed.x && axes?.x !== false) {
 			const limits = options.scrollLimits?.() ?? { min: -Infinity, max: Infinity };
 			// A scroll that is already out of the limits does not go farther, and it is not pulled back.
 			const next = scrollLeft + speed.x;
@@ -228,10 +239,15 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		doc.addEventListener(type, prevent, capture);
 	}
 	// A finger that drags must not scroll the page. Before the drag, it can.
-	source.addEventListener('touchmove', (event) => started && event.cancelable && prevent(event), {
-		passive: false,
-		signal: controller.signal
-	});
+	source.addEventListener(
+		'touchmove',
+		(event) => {
+			if (!started) return;
+			touchSeen = true;
+			if (event.cancelable) prevent(event);
+		},
+		{ passive: false, signal: controller.signal }
+	);
 	if (waits) {
 		timer = view.setTimeout(() => {
 			begin();

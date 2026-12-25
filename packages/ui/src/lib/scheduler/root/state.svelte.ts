@@ -31,7 +31,11 @@ import { classNames } from '../../internal/timeline/class-names.svelte.js';
 import { Dropped } from '../../internal/timeline/dropped.svelte.js';
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
-import { startPointerDrag, type DragPoint } from '../../internal/timeline/pointer-drag.js';
+import {
+	startPointerDrag,
+	type DragAxes,
+	type DragPoint
+} from '../../internal/timeline/pointer-drag.js';
 import {
 	CANNOT_MOVE,
 	MOVED,
@@ -580,9 +584,20 @@ export class SchedulerState {
 		if (!grab) return;
 		const kind = edge ? 'resize' : 'move';
 		const id = source.event?.id;
+		const month = grab.mode === 'date';
+		const day = edge === 'start' ? 'startDay' : 'endDay';
+		// A move goes to other days, and up and down too, unless it is a bar of hours in the row at
+		// the top. An edge of a bar goes to other days. An edge of a block goes up and down, and to
+		// another day only when the pointer goes there: until then, a scroll to the side would only
+		// take the event out of sight.
+		const axes = () => ({
+			x: !edge || source.bar || month || (this.draft?.entry ?? source)[day] !== source[day],
+			y: month || (edge ? !source.bar : !source.bar || source.allDay)
+		});
 		this.#follow(
 			event,
 			element,
+			axes,
 			(aim) =>
 				this.#aim({
 					kind,
@@ -611,7 +626,9 @@ export class SchedulerState {
 	pressEmpty(event: PointerEvent, element: HTMLElement) {
 		const from = this.surface?.locate({ x: event.clientX, y: event.clientY });
 		if (!from) return;
-		this.#follow(event, element, (aim) =>
+		// New hours stay in the day of the press, and new full days have no hours.
+		const axes = () => ({ x: from.mode !== 'time', y: from.mode !== 'allday' });
+		this.#follow(event, element, axes, (aim) =>
 			this.#aim({ kind: 'create', reason: 'pointer', source: null, entry: this.select(from, aim) })
 		);
 	}
@@ -619,6 +636,7 @@ export class SchedulerState {
 	#follow(
 		event: PointerEvent,
 		source: HTMLElement,
+		axes: () => DragAxes,
 		onAim: (aim: Aim) => void,
 		touchDelay?: number,
 		onBegin?: () => void
@@ -645,7 +663,9 @@ export class SchedulerState {
 			touchDelay,
 			scroller: () => this.surface?.scroller?.() ?? null,
 			insets: () => this.surface?.insets?.() ?? { top: 0, left: 0, right: 0 },
-			keep: (point) => this.surface?.columnAt?.(point),
+			axes,
+			// A drag that stays in its day has its day in sight already.
+			keep: (point) => (axes().x ? this.surface?.columnAt?.(point) : undefined),
 			onStart: (point) => {
 				onBegin?.();
 				aimAt(point);
