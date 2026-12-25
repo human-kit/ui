@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -125,9 +126,10 @@ async function openContainer(container: Container): Promise<void> {
 	}
 	await expect.poll(() => query('[data-testid="container"]')).toBeTruthy();
 	// `ariaHideOutside` runs in a frame: wait until it is in place, so the test cannot pass by
-	// looking before the hide.
+	// looking before the hide. The outer dialog hides the page too: look at what the inner one hides.
+	const hidden = container === 'nested-dialog' ? 'outer-container' : 'container-trigger';
 	await expect
-		.poll(() => document.body.querySelector('[inert]') !== null, { timeout: 3000 })
+		.poll(() => query(`[data-testid="${hidden}"]`)?.closest('[inert]') != null, { timeout: 3000 })
 		.toBe(true);
 }
 
@@ -222,6 +224,33 @@ describe('keyboard inside a modal', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => page.getByTestId('picked').element().textContent).not.toBe('');
 		expect(query('[data-testid="container"]')).toBeTruthy();
+	});
+});
+
+describe('a surface that opens in the same frame as its modal', () => {
+	/** Lets the updates reach the page, without a frame in between. */
+	async function settle() {
+		for (let turn = 0; turn < 20; turn++) {
+			flushSync();
+			await Promise.resolve();
+		}
+	}
+
+	it.each([
+		['menu', '[role="menu"]'],
+		['select', '[role="listbox"]']
+	] as const)('keeps the focus in a %s', async (floating, surface) => {
+		render(Matrix, { floating, container: 'dialog' });
+		// The dialog sets its first focus in the next frame: all this comes before it.
+		query('[data-testid="container-trigger"]')!.click();
+		await settle();
+		const trigger = query('[data-testid="floating-trigger"]')!;
+		trigger.focus();
+		const init = { key: 'ArrowDown', bubbles: true, cancelable: true };
+		trigger.dispatchEvent(new KeyboardEvent('keydown', init));
+		await expect.poll(() => query(surface)?.contains(document.activeElement)).toBe(true);
+		for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+		expect(query(surface)?.contains(document.activeElement)).toBe(true);
 	});
 });
 
