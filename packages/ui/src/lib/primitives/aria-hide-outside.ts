@@ -206,7 +206,9 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 	function processAddedElement(element: Element): void {
 		const tagName = element.tagName;
 		if (tagName === 'SCRIPT' || tagName === 'STYLE' || tagName === 'LINK') return;
-		if (targetSet.has(element)) return;
+		// A move is also an addition: to hide the element again would add a count that the restore
+		// does not take back.
+		if (targetSet.has(element) || affectedElements.has(element)) return;
 		// Top layers portalled while this hide is active are stacked above the modal; live
 		// regions must keep announcing. Both stay untouched (see EXEMPT_SELECTOR).
 		if (element.matches(EXEMPT_SELECTOR)) return;
