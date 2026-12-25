@@ -321,6 +321,56 @@ describe('NavigationMenu keyboard', () => {
 		expect(reasons(onChange)).toEqual(['trigger-press', 'focus-out']);
 	});
 
+	describe('in a page part that can take the focus, such as a dialog', () => {
+		/** Opens the panel, with a parent that takes the focus of a press on what cannot take it. */
+		async function openInParent(props = {}) {
+			const screen = render(NavigationMenuTest, props);
+			screen.container.tabIndex = -1;
+			await userEvent.click(trigger('Products'));
+			await expect.poll(() => isShown(link('Phones'))).toBe(true);
+			return screen.container;
+		}
+
+		it('follows a link that the browser does not focus on a press', async () => {
+			const onLink = vi.fn();
+			const parent = await openInParent({ onLink });
+			// Safari does not focus a link on a press: the focus goes to the parent. This does the same
+			// in the other browsers.
+			link('Phones').addEventListener('mousedown', (event) => {
+				event.preventDefault();
+				parent.focus();
+			});
+			await userEvent.click(link('Phones'));
+			expect(onLink).toHaveBeenCalledTimes(1);
+			await expect.poll(openNames).toEqual([]);
+		});
+
+		it('stays open for a press on the panel, beside its links', async () => {
+			const parent = await openInParent();
+			await userEvent.click(panelOf('Products')!, { position: { x: 2, y: 2 } });
+			expect(document.activeElement).toBe(parent);
+			expect(openNames()).toEqual(['Products']);
+		});
+
+		it('closes for a press on the parent, and when the keyboard goes to it', async () => {
+			const onChange = vi.fn();
+			const parent = await openInParent({ onChange });
+			await userEvent.click(parent, { position: { x: 1, y: 1 } });
+			await expect.poll(openNames).toEqual([]);
+			trigger('Products').focus();
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(openNames).toEqual(['Products']);
+			parent.focus();
+			await expect.poll(openNames).toEqual([]);
+			expect(reasons(onChange)).toEqual([
+				'trigger-press',
+				'outside-press',
+				'trigger-press',
+				'focus-out'
+			]);
+		});
+	});
+
 	it('keeps the keys of a field in a panel', async () => {
 		render(NavigationMenuTest, { defaultValue: 'products' });
 		await expect.poll(() => isShown(link('Phones'))).toBe(true);
