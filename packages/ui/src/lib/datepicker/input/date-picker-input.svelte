@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { reverseSegmentRow } from '../../internal/segment-direction.svelte.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useDatePickerContext, type DatePickerSegmentPart } from '../root/context.js';
 	import DatePickerSegment from '../segment/date-picker-segment.svelte';
@@ -67,6 +68,11 @@
 		return openOnTouch(groupRef, (event) => datePicker.openPopover('trigger-press', event));
 	});
 	const segments = $derived(datePicker.getSegments());
+	const rowStyle = reverseSegmentRow(
+		() => groupRef,
+		() => segments,
+		() => datePicker.locale
+	);
 	const field = datePicker.field;
 	const formName = $derived(name ?? field?.name);
 	// svelte-ignore state_referenced_locally
@@ -194,6 +200,7 @@
 	id={groupId}
 	class={className}
 	{...attributes}
+	style={rowStyle(attributes.style)}
 	role="group"
 	aria-label={ariaLabel}
 	aria-labelledby={attributes['aria-labelledby'] ?? (ariaLabel ? undefined : field?.labelledBy)}

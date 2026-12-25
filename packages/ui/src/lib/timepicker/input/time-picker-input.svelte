@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { reverseSegmentRow } from '../../internal/segment-direction.svelte.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useTimePickerContext, type TimePickerSegmentPart } from '../root/context.js';
 	import TimePickerSegment from '../segment/time-picker-segment.svelte';
@@ -70,6 +71,7 @@
 		return openOnTouch(groupRef, (event) => timePicker.openPopover('trigger-press', event));
 	});
 	const segments = $derived(timePicker.getSegments());
+	const rowStyle = reverseSegmentRow(() => groupRef);
 	// With an `id` the group keeps a derived one: the id itself belongs to the proxy input, so
 	// a `<label for>` points at something focusable. Mirrors `DatePicker.Input`.
 	const field = timePicker.field;
@@ -185,6 +187,7 @@
 	id={groupId}
 	class={className}
 	{...attributes}
+	style={rowStyle(attributes.style)}
 	role="group"
 	aria-label={ariaLabel}
 	aria-labelledby={attributes['aria-labelledby'] ?? (ariaLabel ? undefined : field?.labelledBy)}
