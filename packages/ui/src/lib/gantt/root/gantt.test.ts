@@ -871,6 +871,45 @@ describe('Gantt with rows', () => {
 	});
 });
 
+describe('Gantt, the edge of the chart above and below', () => {
+	// Forty rows of one task: more than the 400px of the chart.
+	const IDS = Array.from({ length: 40 }, (_, index) => index + 1);
+	const tasks = IDS.map((id) => task(id, '2026-03-02', '2026-03-06', { rowId: `r${id}` }));
+
+	/** Takes a bar, and holds the pointer at the bottom of the chart. */
+	async function hold(target: HTMLElement) {
+		const box = target.getBoundingClientRect();
+		const from = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+		const bottom = get('chart').getBoundingClientRect().bottom;
+		target.dispatchEvent(pointer('pointerdown', from.x, from.y));
+		window.dispatchEvent(pointer('pointermove', from.x, bottom - 20));
+		window.dispatchEvent(pointer('pointermove', from.x, bottom - 3));
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		const { scrollTop } = get('chart');
+		window.dispatchEvent(pointer('pointercancel', from.x, bottom - 3));
+		return scrollTop;
+	}
+
+	it('does not scroll the rows for a move of a task along the dates', async () => {
+		show({ tasks });
+		await ready();
+		expect(await hold(bar(1))).toBe(0);
+	});
+
+	it('does not scroll the rows for a resize', async () => {
+		show({ tasks, rows: IDS.map((id) => ({ id: `r${id}` })) });
+		await ready();
+		await hover(bar(1));
+		expect(await hold(bar(1).querySelector<HTMLElement>('[data-gantt-resize="end"]')!)).toBe(0);
+	});
+
+	it('scrolls the rows for a move that can go to a different row', async () => {
+		show({ tasks, rows: IDS.map((id) => ({ id: `r${id}` })) });
+		await ready();
+		expect(await hold(bar(1))).toBeGreaterThan(0);
+	});
+});
+
 describe('Gantt dependencies', () => {
 	const link = () => document.querySelectorAll<SVGPathElement>('[data-gantt-link]');
 

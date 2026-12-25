@@ -610,6 +610,8 @@ export class GanttState {
 			touchDelay: edge ? 0 : undefined,
 			scroller: surface.scroller,
 			insets: surface.insets,
+			// A bar goes along the dates. Only a move in a chart with rows also goes to a different row.
+			axes: () => ({ x: true, y: kind === 'move' && !!this.props.rows }),
 			// The scroll of the edge goes only through the dates that the chart had at the press. The
 			// preview adds room past them, and the scroll would run behind the pointer.
 			scrollLimits: () => surface.limitsOf(base),
