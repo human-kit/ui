@@ -1,6 +1,6 @@
-import type { BrowserCommand } from 'vitest/node';
+import type { BrowserCommand, BrowserCommandContext } from 'vitest/node';
 
-type ServerRender = { body: string };
+type ServerRender = { head: string; body: string };
 
 /**
  * Renders a component the way a server would, for a browser test that hydrates it.
@@ -12,11 +12,21 @@ type ServerRender = { body: string };
  */
 export const renderOnServer: BrowserCommand<
 	[file: string, props?: Record<string, unknown>]
-> = async (context, file, props = {}) => {
+> = async (context, file, props) => (await render(context, file, props)).body;
+
+/** The same, with what the component writes in the head of the page. */
+export const renderPageOnServer: BrowserCommand<[file: string, props?: Record<string, unknown>]> =
+	render;
+
+async function render(
+	context: BrowserCommandContext,
+	file: string,
+	props: Record<string, unknown> = {}
+): Promise<ServerRender> {
 	const vite = context.project.vite;
 	const component = await vite.ssrLoadModule(file);
 	const server = await vite.ssrLoadModule('svelte/server');
-	const result: ServerRender = server.render(component.default, { props });
+	const { head, body } = server.render(component.default, { props });
 
-	return result.body;
-};
+	return { head, body };
+}

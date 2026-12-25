@@ -47,6 +47,12 @@ const ACCEPTED: { demo: RegExp; element: string; reason: string }[] = [
 		reason: 'The layer copies the computed styles of the field. It appears in its final place.'
 	},
 	{
+		demo: /^\.\/scroll-area\/demos\/(both|horizontal)/,
+		element: '[data-scroll-area-scrollbar], [data-scroll-area-corner]',
+		reason:
+			'Only the browser knows the length of a thumb. The scrollbars are over the content and move nothing.'
+	},
+	{
 		demo: /^\.\/reasoning\/demos\/hero/,
 		element: '.reasoning-hero',
 		reason: 'The demo plays a reply that comes in, from the moment it mounts.'
