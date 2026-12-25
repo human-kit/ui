@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startKeyboardDrag } from './keyboard-drag.js';
 import { PendingChanges } from './pending-changes.svelte.js';
 import { edgeSpeed, startPointerDrag } from './pointer-drag.js';
+import { suspendSnap } from './scroll-snap.js';
 
 function pointer(type: string, x: number, y: number, init: PointerEventInit = {}) {
 	return new PointerEvent(type, {
@@ -168,6 +169,88 @@ describe('startPointerDrag at an edge', () => {
 		go(20);
 		await wait(100);
 		expect(box.scrollLeft).toBeLessThan(at);
+	});
+});
+
+/** A box of 200px with ten rows of 100px, that rests at the start of a row. */
+function snapBox(style = 'scroll-snap-type: y mandatory') {
+	const box = document.body.appendChild(document.createElement('div'));
+	box.style.cssText = `position:fixed;top:0;left:0;width:200px;height:200px;overflow:auto;${style}`;
+	for (let row = 0; row < 10; row++) {
+		const child = box.appendChild(document.createElement('div'));
+		child.style.cssText = 'height:100px;scroll-snap-align:start';
+	}
+	return box;
+}
+
+describe('a drag in a box with scroll snap', () => {
+	it('scrolls up and down, and rests on a row after the drop', async () => {
+		const box = snapBox();
+		const source = box.firstElementChild as HTMLElement;
+		const calls = { onMove: vi.fn(), onDrop: vi.fn() };
+		startPointerDrag({
+			event: pointer('pointerdown', 100, 50),
+			source,
+			scroller: () => box,
+			...calls
+		});
+		// Two moves toward the edge, as a real pointer makes many.
+		window.dispatchEvent(pointer('pointermove', 100, 180));
+		window.dispatchEvent(pointer('pointermove', 100, 198));
+		await expect.poll(() => box.scrollTop, { timeout: 8000 }).toBe(800);
+		window.dispatchEvent(pointer('pointermove', 100, 20));
+		window.dispatchEvent(pointer('pointermove', 100, 2));
+		await expect.poll(() => box.scrollTop, { timeout: 8000 }).toBeLessThan(750);
+		window.dispatchEvent(pointer('pointerup', 100, 100, { buttons: 0 }));
+		await expect.poll(() => box.style.scrollSnapType).toBe('y mandatory');
+		// The end of a glide, and Firefox rounds a scroll to device pixels.
+		await expect
+			.poll(() => Math.abs(box.scrollTop - Math.round(box.scrollTop / 100) * 100))
+			.toBeLessThan(1);
+	});
+
+	it('does not touch a box without a snap', () => {
+		const box = snapBox('');
+		expect(suspendSnap(box)).toBeUndefined();
+		expect(box.style.scrollSnapType).toBe('');
+	});
+
+	it('keeps your own value for a drag that starts during the glide of the one before', async () => {
+		const box = snapBox();
+		const first = suspendSnap(box)!;
+		box.scrollTop = 130;
+		first();
+		const second = suspendSnap(box)!;
+		expect(box.style.scrollSnapType).toBe('none');
+		second();
+		await expect.poll(() => box.style.scrollSnapType).toBe('y mandatory');
+		// Nothing of the first drag turns it off again.
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(box.style.scrollSnapType).toBe('y mandatory');
+		// The end of a glide, and Firefox rounds a scroll to device pixels.
+		await expect
+			.poll(() => Math.abs(box.scrollTop - Math.round(box.scrollTop / 100) * 100))
+			.toBeLessThan(1);
+	});
+
+	it('stays off when your code writes a new style during the drag, and keeps that style', async () => {
+		const box = snapBox();
+		const release = suspendSnap(box)!;
+		box.setAttribute(
+			'style',
+			'width:200px;height:200px;overflow:auto;scroll-snap-type:x mandatory'
+		);
+		await expect.poll(() => box.style.scrollSnapType).toBe('none');
+		release();
+		expect(box.style.scrollSnapType).toBe('x mandatory');
+	});
+
+	it('leaves a value that your code writes during the drag', () => {
+		const box = snapBox();
+		const release = suspendSnap(box)!;
+		box.style.scrollSnapType = 'x mandatory';
+		release();
+		expect(box.style.scrollSnapType).toBe('x mandatory');
 	});
 });
 

@@ -101,6 +101,7 @@ export type Surface = {
 	locate: (point: DragPoint) => Aim | null;
 	scroller?: () => HTMLElement | null;
 	insets?: () => { top: number; left: number; right: number };
+	columnAt?: (point: DragPoint) => Element | undefined;
 };
 
 export type Column = SchedulerColumn & { day: number; weekend: boolean };
@@ -644,6 +645,7 @@ export class SchedulerState {
 			touchDelay,
 			scroller: () => this.surface?.scroller?.() ?? null,
 			insets: () => this.surface?.insets?.() ?? { top: 0, left: 0, right: 0 },
+			keep: (point) => this.surface?.columnAt?.(point),
 			onStart: (point) => {
 				onBegin?.();
 				aimAt(point);
