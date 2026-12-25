@@ -55,6 +55,7 @@ In a native field, a token is plain text: `@Ana Gómez`. The component keeps the
 - Give the field an accessible name with `aria-label` or `aria-labelledby`.
 - Use `bind:value` on the field to read the value with the markup. Use `serialize` and `parse` together for a different markup.
 - Put `Mention.Highlight` behind a field with a transparent background to show the tokens.
+- In a native field, the undo and redo of the browser bring back the tokens with their text. A copy or cut and a paste keep them between mention fields. Other apps get the plain text.
 - On a server, give `Mention.Root` a stable `id`. Thus the ARIA ids stay the same.
 
 ## Trigger rules

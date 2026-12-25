@@ -18,6 +18,8 @@ import {
 	type MentionToken
 } from './markup.js';
 import { applyTextEdit, diffText } from './ranges.js';
+import { MentionHistory, type MentionFieldState } from './history.js';
+import { readMentionClipboard, writeMentionClipboard } from './clipboard.js';
 import { caretRectInViewport, measureCaret, type CaretCoordinates } from './caret.js';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
@@ -42,7 +44,11 @@ export type MentionTextFieldOptions = {
 	onValueChange: ((value: string, details: MentionValueDetails) => void) | undefined;
 };
 
-type Pending = { start: number; text: string; token: MentionToken };
+/**
+ * Tokens that the next `input` brings, with `text` at `start`: a pick, or a paste of mentions.
+ * The ranges are relative to `text`.
+ */
+type Pending = MentionFieldState & { start: number; inputType?: string };
 
 export class MentionTextField implements MentionHostAdapter {
 	text = $state('');
@@ -56,6 +62,7 @@ export class MentionTextField implements MentionHostAdapter {
 	#emitted: string | undefined;
 	readonly #initial: string;
 	#pending: Pending | null = null;
+	#history = new MentionHistory();
 	#caretCache: {
 		value: string;
 		offset: number;
@@ -102,6 +109,8 @@ export class MentionTextField implements MentionHostAdapter {
 		const { text, ranges } = mentionSegmentsToText(this.#parse(value), (token) =>
 			this.#tokenText(token)
 		);
+		// An undo can bring back the text that this value replaces.
+		this.#history.record({ text: this.text, ranges: this.ranges }, { text, ranges });
 		this.text = text;
 		this.ranges = ranges;
 		this.#emitted = value;
@@ -191,7 +200,7 @@ export class MentionTextField implements MentionHostAdapter {
 		const spaceAfter = suffix !== '' && /^[^\S\r\n]/.test(element.value.slice(caret, caret + 1));
 		const insert = text + (spaceAfter ? '' : suffix);
 
-		this.#pending = { start: from, text, token };
+		this.#pending = { start: from, text, ranges: [{ start: 0, end: text.length, token }] };
 		if (document.activeElement !== element) element.focus();
 		element.setSelectionRange(from, caret);
 		// `insertText` keeps the native undo stack, and fires `input` like typing does.
@@ -228,20 +237,37 @@ export class MentionTextField implements MentionHostAdapter {
 			element.selectionStart !== null && element.selectionStart === element.selectionEnd
 				? (element.selectionEnd ?? undefined)
 				: undefined;
+		const before = { text: this.text, ranges: this.ranges };
+		const { inputType } = event as InputEvent;
 		let ranges = this.ranges;
 		const edit = diffText(this.text, next, caret);
 		if (edit) ranges = applyTextEdit(ranges, edit);
 		const pending = this.#pending;
-		if (pending && next.startsWith(pending.text, pending.start)) {
-			const range = {
-				start: pending.start,
-				end: pending.start + pending.text.length,
-				token: pending.token
-			};
-			ranges = [...ranges.filter((existing) => existing.end <= range.start), range].concat(
-				ranges.filter((existing) => existing.start >= range.end)
-			);
-			this.#pending = null;
+		this.#pending = null;
+		// Not so when the field cut the text (`maxlength`) or changed its line breaks.
+		if (
+			pending &&
+			(!pending.inputType || pending.inputType === inputType) &&
+			next.startsWith(pending.text, pending.start)
+		) {
+			const { start } = pending;
+			const end = start + pending.text.length;
+			ranges = [
+				...ranges.filter((existing) => existing.end <= start),
+				...pending.ranges.map((range) => ({
+					...range,
+					start: range.start + start,
+					end: range.end + start
+				})),
+				...ranges.filter((existing) => existing.start >= end)
+			];
+		}
+		const after = { text: next, ranges };
+		if (inputType === 'historyUndo' || inputType === 'historyRedo') {
+			ranges = this.#history.travel(inputType === 'historyRedo', before, after);
+		} else if (ranges !== before.ranges) {
+			// Every text edit makes a new array. A paste over the same text changes only the ranges.
+			this.#history.record(before, after);
 		}
 		this.text = next;
 		this.ranges = ranges;
@@ -272,6 +298,30 @@ export class MentionTextField implements MentionHostAdapter {
 		event.preventDefault();
 		element.setSelectionRange(range.start, range.end, backward ? 'backward' : 'forward');
 		this.#controller.close();
+	};
+
+	/** `copy`, `cut` and `paste`. A handler of the app runs first, and can prevent ours. */
+	handleClipboard = (event: ClipboardEvent) => {
+		// The listener is on the field, and a text field always has a selection.
+		const start = this.element!.selectionStart!;
+		const end = this.element!.selectionEnd!;
+		const data = event.clipboardData;
+		if (!data || event.defaultPrevented) return;
+		if (event.type === 'paste') {
+			const triggers = this.#ctx.triggerChars;
+			const copied = readMentionClipboard(data, (token) =>
+				triggers.includes(token.trigger) ? this.#tokenText(token) : null
+			);
+			this.#pending = copied && { ...copied, start, inputType: 'insertFromPaste' };
+		} else if (writeMentionClipboard(data, this, start, end)) {
+			event.preventDefault();
+			if (event.type === 'cut' && this.#editable()) {
+				// The browser does not cut after a `preventDefault`: this delete keeps the native undo.
+				// Inside an `execCommand('cut')` of the app, it can run only after that command.
+				const remove = () => document.execCommand('delete');
+				if (!remove()) queueMicrotask(remove);
+			}
+		}
 	};
 
 	handleKeydown = (event: KeyboardEvent) => {
