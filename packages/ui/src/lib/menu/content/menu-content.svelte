@@ -19,7 +19,7 @@
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { Portal } from '../../portal/index.js';
-	import { useMenuContext } from '../root/context.js';
+	import { closeMenuChain, useMenuContext } from '../root/context.js';
 	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
 	import { getFloatingLayerZIndex, layerStyle, ownsKeys } from '../../primitives/layer-stack.js';
@@ -166,15 +166,6 @@
 		return menuRef.parentElement.closest<HTMLElement>(TOP_LAYER_SELECTOR);
 	}
 
-	/** Closes this menu and every ancestor menu (used for Tab-away / outside-press). */
-	function closeChainOutward(reason: 'focus-out' | 'outside-press', event?: Event) {
-		let node: typeof ctx | null = ctx;
-		while (node) {
-			node.close(reason, event);
-			node = node.parent;
-		}
-	}
-
 	// A list in the panel (a ListBox, or the list of an Autocomplete) takes the place of the
 	// menu items: a pick there closes the whole chain, as a menu item does.
 	setSelectionHost({
@@ -192,11 +183,7 @@
 					: modality === 'pointer'
 						? new PointerEvent('pointerup')
 						: undefined);
-			let node: typeof ctx | null = ctx;
-			while (node) {
-				node.close('item-select', closeEvent);
-				node = node.parent;
-			}
+			closeMenuChain(ctx, 'item-select', closeEvent);
 		}
 	});
 
@@ -258,7 +245,7 @@
 			let root: typeof ctx = ctx;
 			while (root.parent) root = root.parent;
 			root.triggerRef?.focus();
-			closeChainOutward('focus-out', event);
+			closeMenuChain(ctx, 'focus-out', event);
 		}
 	}
 
@@ -291,7 +278,7 @@
 			node = node.parent;
 		}
 
-		closeChainOutward('focus-out', event);
+		closeMenuChain(ctx, 'focus-out', event);
 	}
 
 	async function applyOpenFocus() {
@@ -495,7 +482,7 @@
 				// No preventDefault: the outside press keeps its native behavior
 				// (focusing the clicked element, placing the caret). `clickOutside` takes
 				// only its `click`, so the press does not also activate what is under it.
-				closeChainOutward('outside-press', event);
+				closeMenuChain(ctx, 'outside-press', event);
 			},
 			enabled: isOpen && shouldCloseOnInteractOutside,
 			ignore: [triggerRef, getEnclosingLayer()]
