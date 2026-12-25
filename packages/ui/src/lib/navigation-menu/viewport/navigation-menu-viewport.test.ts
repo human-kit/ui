@@ -91,7 +91,9 @@ it('puts its padding and its border around the panel', async () => {
 });
 
 it('counts its padding for its position', async () => {
-	addStyles('[data-navigation-menu-viewport] { padding: 0 50px; }');
+	// The box must have room beside the trigger, or it stops at the edge of the page. The width of
+	// the trigger comes from the font of the machine, thus the padding leaves room to spare.
+	addStyles('[data-navigation-menu-viewport] { padding: 0 20px; }');
 	render(NavigationMenuTest, { props: { orientation: 'vertical', dir: 'rtl' } });
 	await userEvent.click(trigger('Products'));
 	await expect
