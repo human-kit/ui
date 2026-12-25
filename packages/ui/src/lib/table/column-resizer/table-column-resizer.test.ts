@@ -1871,3 +1871,11 @@ describe('Table column resizer on a touch screen', () => {
 		expect(grip?.style.getPropertyPriority('width')).toBe('important');
 	});
 });
+
+it('stays centered on the edge of its column when the direction changes', async () => {
+	const { container } = render(ColumnResizerTest);
+	const handle = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
+	await expect.poll(() => handle.style.transform).toBe('translateX(50%)');
+	container.dir = 'rtl';
+	await expect.poll(() => handle.style.transform).toBe('translateX(-50%)');
+});

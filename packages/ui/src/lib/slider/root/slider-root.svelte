@@ -28,7 +28,7 @@
 	import { formatPlainInteger } from '../../internal/plain-integer-format.js';
 	import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
 	import { takeField } from '../../primitives/field-context.js';
-	import { isRtl } from '../../internal/rtl.js';
+	import { followRtl, isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
 	import type { SliderRootProps, SliderValue } from '../types.js';
@@ -108,8 +108,14 @@
 	// value do not hide the one that just moved.
 	let activeIndex: number | null = $state(null);
 	let focusVisible = $state(false);
-	// Read at mount, and again at each pointer press: the direction can change after the mount.
-	let rtl = $derived(isRtl(rootRef));
+	// Read in an effect, thus when the root is in the page: its element comes before that, and a
+	// `$derived` would read it then. Read again at each pointer press, for a direction that comes
+	// from the CSS and not from `dir`.
+	// eslint-disable-next-line svelte/prefer-writable-derived
+	let rtl = $state(false);
+	$effect(() => {
+		rtl = followRtl(rootRef);
+	});
 
 	type ThumbRegistration = { inputRef: () => HTMLInputElement | null };
 	const thumbs = new VersionedMap<number, ThumbRegistration>();

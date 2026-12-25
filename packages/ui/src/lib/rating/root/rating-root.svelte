@@ -162,7 +162,8 @@
 	let hoverValue: number | null = $state(null);
 	let focusedIndex: number | null = $state(null);
 	let focusVisible = $state(false);
-	let rtl = $derived(isRtl(rootRef));
+	// Read at the press, for the drag.
+	let rtl = false;
 
 	type ItemRegistration = { elementRef: () => HTMLElement | null };
 	// Read by the handlers only, thus a plain map: nothing renders from it.
@@ -657,7 +658,7 @@
 			return dragging;
 		},
 		get isRtl() {
-			return rtl;
+			return isRtl(rootRef);
 		},
 		get isRadioGroup() {
 			return isRadioGroup;

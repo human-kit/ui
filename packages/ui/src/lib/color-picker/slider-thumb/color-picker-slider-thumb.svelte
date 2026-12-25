@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { isRtl } from '../../internal/rtl.js';
+	import { followRtl } from '../../internal/rtl.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { focusWithModality, shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { useColorPickerContext, useColorPickerSliderContext } from '../root/context.js';
@@ -29,7 +29,7 @@
 	let inputRef: HTMLInputElement | null = $state(null);
 	let focused = $state(false);
 	let focusVisible = $state(false);
-	const rtl = $derived(isRtl(thumbRef));
+	const rtl = $derived(followRtl(thumbRef));
 
 	$effect(() => {
 		element = thumbRef;
@@ -156,9 +156,9 @@
 		if (slider.orientation === 'vertical') {
 			return `position: absolute; bottom: ${slider.percent}%; left: 50%; translate: -50% 50%;`;
 		}
-		// A physical `left`, because the `translate` that centers the thumb is physical too.
-		const left = rtl ? 100 - slider.percent : slider.percent;
-		return `position: absolute; left: ${left}%; top: 50%; translate: -50% -50%;`;
+		// The place follows the direction on its own. The `translate` that centers the thumb is
+		// physical, thus its sign does not.
+		return `position: absolute; inset-inline-start: ${slider.percent}%; top: 50%; translate: ${rtl ? '' : '-'}50% -50%;`;
 	});
 	const resolvedStyle = $derived(
 		`${positionStyle} touch-action: ${slider.orientation === 'vertical' ? 'pan-x' : 'pan-y'};${style ? ` ${style}` : ''}`
