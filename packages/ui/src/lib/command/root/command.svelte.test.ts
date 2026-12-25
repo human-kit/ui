@@ -338,6 +338,142 @@ describe('Command', () => {
 				)
 			);
 		});
+
+		const choices = () =>
+			document.querySelectorAll('[aria-selected="true"], [data-focused], [data-focus-visible]');
+		const noChoice = () => {
+			expect(input().getAttribute('aria-activedescendant')).toBeNull();
+			expect(choices()).toHaveLength(0);
+		};
+
+		/** A menu that shows the answer to the first query. */
+		async function answered(props: Record<string, unknown> = {}) {
+			const { calls, load } = server();
+			const onAction = vi.fn();
+			render(CommandTest, { items: [], load, loadDelay: 0, onAction, ...props });
+			await vi.waitFor(() => expect(calls).toHaveLength(1));
+			calls[0].answer(['Accra', 'Amsterdam']);
+			await vi.waitFor(() => expect(rows().length).toBeGreaterThan(0));
+			input().focus();
+			return { calls, onAction };
+		}
+		const ran = (onAction: ReturnType<typeof vi.fn>) =>
+			onAction.mock.calls.map(([item]) => item.id);
+
+		it('runs no row of an older query with Enter, and the first new one after the answer', async () => {
+			const { calls, onAction } = await answered({ loadDelay: 200 });
+			await type('lon');
+			// Before the pause in the text is over, and then while the server works.
+			for (const count of [1, 2]) {
+				await vi.waitFor(() => expect(calls).toHaveLength(count));
+				expect(labels()).toEqual(['Accra', 'Amsterdam']);
+				noChoice();
+				await userEvent.keyboard('{Enter}');
+				expect(ran(onAction)).toEqual([]);
+			}
+			calls[1].answer(['London', 'Londrina']);
+			await vi.waitFor(() => expect(activeLabel()).toBe('London'));
+			expect(active()?.getAttribute('aria-selected')).toBe('true');
+			expect(active()?.hasAttribute('data-focus-visible')).toBe(true);
+			expect(ran(onAction)).toEqual([]);
+			await userEvent.keyboard('{Enter}');
+			expect(ran(onAction)).toEqual(['London']);
+		});
+
+		it('runs no old row with an Enter in the same task as the text', async () => {
+			const { onAction } = await answered();
+			input().value = 'lon';
+			input().dispatchEvent(new Event('input', { bubbles: true }));
+			input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+			expect(ran(onAction)).toEqual([]);
+		});
+
+		it('keeps Enter from the form around it while the answer is on its way', async () => {
+			const form = document.createElement('form');
+			const onsubmit = vi.fn((event: Event) => event.preventDefault());
+			form.addEventListener('submit', onsubmit);
+			document.body.append(form);
+			const { calls, load } = server();
+			render(CommandTest, { target: form, props: { items: [], load, loadDelay: 0 } });
+			await vi.waitFor(() => expect(calls).toHaveLength(1));
+			input().focus();
+			// With no rows yet, and then with the old ones.
+			await userEvent.keyboard('{Enter}');
+			calls[0].answer(['Accra']);
+			await vi.waitFor(() => expect(labels()).toEqual(['Accra']));
+			await type('lon');
+			await userEvent.keyboard('{Enter}');
+			expect(onsubmit).not.toHaveBeenCalled();
+			form.remove();
+		});
+
+		it('keeps the arrows and the pointer off the old rows', async () => {
+			const { calls, onAction } = await answered();
+			await type('a');
+			await vi.waitFor(() => expect(calls).toHaveLength(2));
+			await userEvent.keyboard('{ArrowDown}{ArrowUp}{PageDown}');
+			rows()[1].dispatchEvent(
+				new PointerEvent('pointermove', { movementX: 1, pointerType: 'mouse', bubbles: true })
+			);
+			await tick();
+			noChoice();
+			calls[1].answer(['Athens', 'Amsterdam']);
+			await vi.waitFor(() => expect(activeLabel()).toBe('Athens'));
+			expect(ran(onAction)).toEqual([]);
+		});
+
+		it('runs an old row with a click, as the user sees it', async () => {
+			const { onAction } = await answered();
+			await type('lon');
+			await userEvent.click(rows()[1]);
+			expect(ran(onAction)).toEqual(['Amsterdam']);
+		});
+
+		it('keeps your own items active, as they agree with the query', async () => {
+			const { calls, onAction } = await answered({
+				items: [{ id: 'own', label: 'London office' }]
+			});
+			expect(activeLabel()).toBe('London office');
+			await type('lon');
+			await vi.waitFor(() => expect(calls).toHaveLength(2));
+			expect(labels()).toEqual(['London office', 'Accra', 'Amsterdam']);
+			await userEvent.keyboard('{ArrowDown}');
+			expect(activeLabel()).toBe('London office');
+			await userEvent.keyboard('{Enter}');
+			expect(ran(onAction)).toEqual(['own']);
+		});
+
+		it('has no active row while `loading` is true', async () => {
+			const onAction = vi.fn();
+			const items = [{ id: 'Accra', label: 'Accra' }];
+			const view = render(CommandTest, { items, filter: null, onAction });
+			input().focus();
+			await view.rerender({ loading: true });
+			noChoice();
+			await userEvent.keyboard('{ArrowDown}{Enter}');
+			expect(ran(onAction)).toEqual([]);
+			await view.rerender({ loading: false, items: [{ id: 'London', label: 'London' }] });
+			expect(activeLabel()).toBe('London');
+			await userEvent.keyboard('{Enter}');
+			expect(ran(onAction)).toEqual(['London']);
+		});
+
+		it('runs nothing after an empty answer or an error', async () => {
+			const { calls, onAction } = await answered();
+			await type('x');
+			await vi.waitFor(() => expect(calls).toHaveLength(2));
+			calls[1].answer([]);
+			await vi.waitFor(() => expect(document.querySelector('[data-command-empty]')).not.toBeNull());
+			await userEvent.keyboard('{Enter}');
+			await type('xy');
+			await vi.waitFor(() => expect(calls).toHaveLength(3));
+			await userEvent.keyboard('{Enter}');
+			calls[2].fail();
+			await expect.element(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+			noChoice();
+			await userEvent.keyboard('{Enter}');
+			expect(ran(onAction)).toEqual([]);
+		});
 	});
 
 	it('announces the number of results after a pause, in the locale', async () => {
@@ -607,6 +743,18 @@ describe('Command', () => {
 				const after = document.getElementById(id)!.getBoundingClientRect().top;
 				expect(Math.abs(after - before - 40)).toBeLessThan(2);
 			}
+		});
+
+		it('keeps the scroll of the user while `loading` adds rows', async () => {
+			const view = render(CommandTest, { items: many.slice(0, 200), filter: null });
+			await frame();
+			list().scrollTop = 3000;
+			await frame();
+			await view.rerender({ loading: true });
+			await frame();
+			await view.rerender({ loading: false, items: many.slice(0, 300) });
+			await frame();
+			expect(list().scrollTop).toBeCloseTo(3000, 0);
 		});
 
 		it('goes to the top for a new query', async () => {

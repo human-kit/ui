@@ -55,6 +55,7 @@
 - The menu starts again each time that the dialog opens: no text, and the first page.
 - The reset of a form puts back the first query and the first page.
 - `load` runs at the start and for each new query. An old answer is dropped, and the rows stay until the new ones come.
+- The rows of an old query are not active: `Enter` and the arrow keys do not use them. With `loading`, no row is active. A click still runs a row.
 - With more than 100 rows, only the rows near the viewport are in the page.
 
 ## Accessibility

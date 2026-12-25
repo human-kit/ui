@@ -67,7 +67,10 @@ export type CommandRootProps<T extends CommandItem = CommandItem> = {
 	load?: CommandLoad<T>;
 	/** The milliseconds with no key press before `load` runs again. */
 	loadDelay?: number;
-	/** Shows the loading state, for data that you get outside `load`. */
+	/**
+	 * Shows the loading state, for data that you get outside `load`. No row is active while it is
+	 * `true`. Set it in the same event as the query, before a pause of your own.
+	 */
 	loading?: boolean;
 	query?: string;
 	/** The filter and the order of `items`. `null` shows them as they are. */

@@ -154,7 +154,7 @@
 			await tick();
 		}
 		const row = find();
-		if (!row || !list || menu.active !== item) return;
+		if (!row || !list || menu.inView !== item) return;
 		// The first row of a group brings its heading.
 		const previous = row.previousElementSibling;
 		const start = previous?.hasAttribute('data-command-heading') ? previous : row;
@@ -171,9 +171,9 @@
 	}
 
 	$effect(() => {
-		const { active, keyboard } = menu;
+		const { inView, keyboard } = menu;
 		void menu.query;
-		if (active && keyboard) untrack(() => void reveal(active));
+		if (inView && keyboard) untrack(() => void reveal(inView));
 	});
 
 	$effect(() => {

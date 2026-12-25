@@ -46,9 +46,8 @@ export class CommandState implements CommandContext {
 	#pages = $state.raw<Page[]>([]);
 	#active = $state<CommandItem['id'] | null>(null);
 	#loaded = $state.raw<CommandItem[]>([]);
-	#pending = $state(false);
-	/** The `load` that gave the last answer, or its error. */
-	#answered = $state.raw<CommandLoad>();
+	/** The `load` and the query of the last answer, or of its error. */
+	#answered = $state.raw<{ load: CommandLoad; query: string }>();
 	#attempt = $state(0);
 	#inDialog = $state(false);
 	error = $state.raw<unknown>();
@@ -76,9 +75,12 @@ export class CommandState implements CommandContext {
 		return this.#source.open;
 	}
 	get isLoading() {
-		// The first render comes before the effect that calls `load`, and the server has no effects.
-		const isDue = this.#runsLoad && this.#load !== this.#answered;
-		return this.#pending || this.#source.loading || isDue;
+		return this.#source.loading || this.#isDue;
+	}
+	/** Whether `load` did not answer for this query yet. It is true before the effect that calls it. */
+	get #isDue() {
+		const answered = this.#answered;
+		return this.#runsLoad && (answered?.load !== this.#load || answered?.query !== this.query);
 	}
 	get count() {
 		return this.options.length;
@@ -111,11 +113,33 @@ export class CommandState implements CommandContext {
 	/** The rows in the order of the screen. */
 	readonly options: CommandItem[] = $derived(this.sections.flatMap((section) => section.items));
 
-	/** The row that Enter runs: the last one that the user went to, and otherwise the first one. */
-	readonly active: CommandItem | undefined = $derived(
+	/**
+	 * The rows that the keys can go to. The rows of an older query stay on screen until the new ones
+	 * come, but Enter must not run them. With `loading`, each row can be one of those.
+	 */
+	readonly #choices: CommandItem[] = $derived.by(() => {
+		if (this.#source.loading) return [];
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- it lives in this call only
+		const old = new Set(this.#isDue ? this.#loaded : []);
+		return this.options.filter((item) => !item.disabled && !old.has(item));
+	});
+
+	/** The last row that the user went to, and otherwise the first one. */
+	readonly #current: CommandItem | undefined = $derived(
 		this.options.find((item) => item.id === this.#active && !item.disabled) ??
 			this.options.find((item) => !item.disabled)
 	);
+
+	/** The row that Enter runs. */
+	readonly active: CommandItem | undefined = $derived(
+		this.#choices.find((item) => item === this.#current) ?? this.#choices[0]
+	);
+
+	/**
+	 * The row that the list keeps in view. While no row is active it is the current one, thus the
+	 * list does not move when the rows of a `loading` become active again.
+	 */
+	readonly inView: CommandItem | undefined = $derived(this.active ?? this.#current);
 
 	optionId(item: CommandItem) {
 		return `${this.id}-item-${item.id}`;
@@ -125,19 +149,21 @@ export class CommandState implements CommandContext {
 	}
 
 	setActive(item: CommandItem, keyboard = false) {
+		// A pointer on an old row must not choose it for the answer that comes.
+		if (!this.#choices.some((choice) => choice.id === item.id)) return;
 		this.keyboard = keyboard;
 		this.#active = item.id;
 	}
 
 	/** Moves the active row over `step` rows that are not disabled. */
 	move(step: number) {
-		const enabled = this.options.filter((item) => !item.disabled);
-		if (!enabled.length) return;
-		const from = this.active ? enabled.indexOf(this.active) : -1;
-		const last = enabled.length - 1;
+		const choices = this.#choices;
+		if (!choices.length) return;
+		const from = this.active ? choices.indexOf(this.active) : -1;
+		const last = choices.length - 1;
 		let to = from + step;
-		if (this.#source.loop && Math.abs(step) === 1) to = (to + enabled.length) % enabled.length;
-		this.setActive(enabled[Math.max(0, Math.min(last, to))], true);
+		if (this.#source.loop && Math.abs(step) === 1) to = (to + choices.length) % choices.length;
+		this.setActive(choices[Math.max(0, Math.min(last, to))], true);
 	}
 
 	setQuery = (query: string) => {
@@ -245,7 +271,8 @@ export class CommandState implements CommandContext {
 			const { signal } = controller;
 			const delay = load === last ? untrack(() => this.#source.loadDelay) : 0;
 			last = load;
-			this.#pending = true;
+			// Also for a query that had its answer before, and for `retry`.
+			this.#answered = undefined;
 			const timer = setTimeout(async () => {
 				try {
 					const items = await load(query, { signal });
@@ -257,13 +284,11 @@ export class CommandState implements CommandContext {
 					this.#loaded = [];
 					this.error = error;
 				}
-				this.#answered = load;
-				this.#pending = false;
+				this.#answered = { load, query };
 			}, delay);
 			return () => {
 				clearTimeout(timer);
 				controller.abort();
-				this.#pending = false;
 			};
 		});
 	}
@@ -276,8 +301,9 @@ export class CommandState implements CommandContext {
 		else if (key === 'PageDown') this.move(10);
 		else if (key === 'PageUp') this.move(-10);
 		else if (key === 'Enter') {
-			if (!this.active) return;
-			this.press(this.active, event);
+			if (this.active) this.press(this.active, event);
+			// While the rows are on their way, a form around the field must not take the key.
+			else if (!this.isLoading) return;
 		} else if (key === 'Backspace' && !this.query && this.page) this.back();
 		else if (key === 'Escape' && this.#source.escape === 'clear' && (this.query || this.page)) {
 			// The dialog around it must not take the same key.

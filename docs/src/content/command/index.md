@@ -98,11 +98,13 @@ const load = (query, { signal }) =>
 	fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal }).then((answer) => answer.json());
 ```
 
-The rows stay while the next ones are on their way. In this demo, a search for "x" fails.
+The rows stay while the next ones are on their way, but they are not active: `Enter` and the arrow keys do not use them. A click on a row still runs it. When the new rows come, the first one is active. In this demo, a search for "x" fails.
+
+If you get the data without `load`, give it in `items`, with `filter={null}` and `loading`. Set `loading` to `true` in `onQueryChange`, before a pause of your own. Until then, the menu cannot know that the rows are old.
 
 <Demo source={asyncSource}><Async /></Demo>
 
-With `items` and `load` together, the results of the server come after your own commands.
+With `items` and `load` together, the results of the server come after your own commands. Your own commands agree with the query, thus they stay active during the search.
 
 ## Shortcuts
 

@@ -12,7 +12,7 @@ Description: The state of the menu: the commands, the query and the open state. 
 | `items`             | `CommandItemData[]`                                 | `[]`           | The commands. An item with `items` or `load` opens a page of its own.  |
 | `load`              | `(query, { signal }) => Promise<CommandItemData[]>` | `undefined`    | Gets results from a server. They come after the items.                 |
 | `loadDelay`         | `number`                                            | `150`          | The milliseconds with no key press before `load` runs again.           |
-| `loading`           | `boolean`                                           | `false`        | Shows the loading state, for data that you get outside `load`.         |
+| `loading`           | `boolean`                                           | `false`        | The loading state for data from outside `load`. No row is active.      |
 | `query`             | `string`                                            | `''`           | The text of the search field. Use `bind:query`.                        |
 | `filter`            | `((item, query) => number \| boolean) \| null`      | `commandScore` | The filter and the order of the items. `null` shows them as they are.  |
 | `open`              | `boolean`                                           | `false`        | The open state of `Command.Dialog`. Use `bind:open`.                   |

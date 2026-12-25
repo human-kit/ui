@@ -31,7 +31,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Shows the loading state, for data that you get outside `load`."
+					"description": "Shows the loading state, for data that you get outside `load`. No row is active while it is\n`true`. Set it in the same event as the query, before a pause of your own."
 				},
 				{
 					"name": "query",
