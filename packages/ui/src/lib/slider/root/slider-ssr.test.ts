@@ -23,7 +23,7 @@ describe('Slider SSR', () => {
 
 		expect(root).toContain('role="group"');
 		expect(root).toContain('data-orientation="horizontal"');
-		expect(thumb).toContain('left: 25%');
+		expect(thumb).toContain('inset-inline-start: 25%');
 		expect(inputTag).toContain('type="range"');
 		expect(inputTag).toContain('value="25"');
 		expect(inputTag).toContain('aria-valuenow="25"');

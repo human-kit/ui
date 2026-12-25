@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { isRtl } from '../../internal/rtl.js';
+	import { followRtl } from '../../internal/rtl.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { focusWithModality, shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { useColorPickerAreaContext, useColorPickerContext } from '../root/context.js';
@@ -31,7 +31,7 @@
 	let yInputRef: HTMLInputElement | null = $state(null);
 	let focusedAxis = $state<'x' | 'y' | null>(null);
 	let focusVisible = $state(false);
-	const rtl = $derived(isRtl(thumbRef));
+	const rtl = $derived(followRtl(thumbRef));
 
 	$effect(() => {
 		element = thumbRef;
@@ -160,8 +160,8 @@
 		'position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;' +
 		'cursor:inherit;pointer-events:none;';
 	const positionStyle = $derived(
-		`position: absolute; left: ${rtl ? 100 - area.xPercent : area.xPercent}%;` +
-			` bottom: ${area.yPercent}%; translate: -50% 50%; touch-action: none;`
+		`position: absolute; inset-inline-start: ${area.xPercent}%;` +
+			` bottom: ${area.yPercent}%; translate: ${rtl ? '' : '-'}50% 50%; touch-action: none;`
 	);
 	const resolvedStyle = $derived(`${positionStyle}${style ? ` ${style}` : ''}`);
 </script>

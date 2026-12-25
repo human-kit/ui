@@ -73,6 +73,16 @@ Set `orientation="vertical"` for a vertical track. The bottom edge is `min`. `Ar
 
 <Demo source={verticalSource}><Vertical /></Demo>
 
+## Right to left
+
+From right to left, `min` is at the right edge, and a `dir` that changes later moves the slider too. The server does not know the direction of the page. Thus, until the hydration, the thumb is off by its own width. For the exact place in the first paint, add this rule:
+
+```css
+[data-slider-thumb][data-orientation='horizontal']:dir(rtl) {
+	translate: 50% -50% !important;
+}
+```
+
 ## Styles
 
 The parts have no styles. Each part shows its state in `data-*` attributes: `data-orientation`, `data-disabled`, `data-readonly`, `data-invalid` and `data-dragging`. The thumb has `data-index`, `data-focused` and `data-focus-visible`.

@@ -114,9 +114,9 @@
 		if (ctx.orientation === 'vertical') {
 			return `position: absolute; bottom: ${percent()}%; left: 50%; translate: -50% 50%;`;
 		}
-		// A physical `left`, because the `translate` that centers the thumb is physical too.
-		const left = ctx.isRtl ? 100 - percent() : percent();
-		return `position: absolute; left: ${left}%; top: 50%; translate: -50% -50%;`;
+		// The place follows the direction on its own, as the fill does. The `translate` that centers
+		// the thumb is physical, thus its sign does not.
+		return `position: absolute; inset-inline-start: ${percent()}%; top: 50%; translate: ${ctx.isRtl ? '' : '-'}50% -50%;`;
 	};
 	// The thumb the user touched last draws above the others: two thumbs at the same value
 	// would hide the one that just moved.
