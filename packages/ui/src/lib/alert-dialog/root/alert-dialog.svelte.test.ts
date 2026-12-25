@@ -241,25 +241,48 @@ describe('AlertDialog', () => {
 		});
 
 		it('turns back when it opens during the exit, and closes during the entry', async () => {
-			render(AlertDialogTest, slow);
+			render(AlertDialogTest, { content: { class: 'slow slower' } });
 			const trigger = button('Delete').element() as HTMLElement;
 			trigger.focus();
 			await userEvent.keyboard('{Enter}');
-			await frame();
-			const panel = dialog();
+			await expect.poll(dialog).not.toBeNull();
+			const panel = dialog()!;
+			const opacity = () => Number(getComputedStyle(panel).opacity);
 			for (let round = 0; round < 3; round++) {
+				// An exit is as long as the part of the entry before it: from the first frames of an entry
+				// it ends at once, and the next open makes a new panel. Wait for an exit of some length.
+				await expect.poll(opacity, { timeout: 4000 }).toBeGreaterThan(0.3);
+				expect(opacity()).toBeLessThan(1);
 				await userEvent.keyboard('{Escape}');
 				await expect.poll(() => document.activeElement).toBe(trigger);
+				expect(panel.hasAttribute('data-exiting')).toBe(true);
 				await userEvent.keyboard('{Enter}');
 				await expect.poll(focused).toBe('Cancel');
 				expect(dialog()).toBe(panel);
-				expect(panel?.inert).toBe(false);
+				expect(panel.inert).toBe(false);
 				expect(locked()).toBe(true);
 			}
 			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => panel.hasAttribute('data-exiting')).toBe(true);
+			await frame();
+			for (const animation of panel.getAnimations()) animation.finish();
 			await expect.poll(dialog).toBeNull();
 			expect(document.activeElement).toBe(trigger);
 			expect(locked()).toBe(false);
+		});
+
+		it('opens a new panel, and only one, when the exit ended before the open', async () => {
+			render(AlertDialogTest, slow);
+			(button('Delete').element() as HTMLElement).focus();
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(dialog).not.toBeNull();
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(dialog).toBeNull();
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(focused).toBe('Cancel');
+			expect(document.querySelectorAll('[role="alertdialog"]').length).toBe(1);
+			expect(dialog()?.inert).toBe(false);
+			expect(locked()).toBe(true);
 		});
 	});
 

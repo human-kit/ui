@@ -58,6 +58,11 @@
 		transition: opacity 300ms;
 	}
 
+	/* Long enough for a key to come in the middle of it, on a busy machine too. */
+	:global(.slow.slower) {
+		transition-duration: 4s;
+	}
+
 	:global(.slow[data-exiting]) {
 		opacity: 0;
 	}
