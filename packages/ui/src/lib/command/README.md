@@ -61,7 +61,7 @@
 ## Accessibility
 
 - The field is a `combobox`, and the list is a `listbox` with named groups. The focus stays in the field.
-- `ArrowDown`, `ArrowUp`, `PageDown` and `PageUp` move the active row. `Enter` runs it. `Backspace` in an empty field goes back a page. `Escape` closes the dialog.
+- `ArrowDown`, `ArrowUp`, `PageDown` and `PageUp` move the active row. `Enter` runs it, once for each press. `Backspace` in an empty field goes back a page. `Escape` closes the dialog.
 - The number of results is announced after a pause.
 - The focus goes to the field in the event of the press. At the close, it goes back to where it was.
 

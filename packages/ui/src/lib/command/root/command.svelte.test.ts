@@ -129,6 +129,14 @@ describe('Command', () => {
 		expect(activeLabel()).toBe('Open file');
 	});
 
+	it('runs a row once for an Enter that the user holds', async () => {
+		const onAction = vi.fn();
+		render(CommandTest, { onAction });
+		input().focus();
+		await userEvent.keyboard('{Enter>3/}');
+		expect(onAction).toHaveBeenCalledOnce();
+	});
+
 	it('does nothing with the keys of an input method', () => {
 		const onAction = vi.fn();
 		render(CommandTest, { onAction });
@@ -377,6 +385,26 @@ describe('Command', () => {
 			expect(active()?.hasAttribute('data-focus-visible')).toBe(true);
 			expect(ran(onAction)).toEqual([]);
 			await userEvent.keyboard('{Enter}');
+			expect(ran(onAction)).toEqual(['London']);
+		});
+
+		it('runs no new row with an Enter that is held while the answer comes', async () => {
+			const { calls, onAction } = await answered();
+			await type('lon');
+			await userEvent.keyboard('{Enter>}');
+			await vi.waitFor(() => expect(calls).toHaveLength(2));
+			calls[1].answer(['London']);
+			await vi.waitFor(() => expect(activeLabel()).toBe('London'));
+			// The repeat of the key that is still down. The form around the field must not take it.
+			const repeat = new KeyboardEvent('keydown', {
+				key: 'Enter',
+				repeat: true,
+				bubbles: true,
+				cancelable: true
+			});
+			expect(input().dispatchEvent(repeat)).toBe(false);
+			expect(ran(onAction)).toEqual([]);
+			await userEvent.keyboard('{/Enter}{Enter}');
 			expect(ran(onAction)).toEqual(['London']);
 		});
 

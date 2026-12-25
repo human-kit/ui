@@ -301,9 +301,12 @@ export class CommandState implements CommandContext {
 		else if (key === 'PageDown') this.move(10);
 		else if (key === 'PageUp') this.move(-10);
 		else if (key === 'Enter') {
-			if (this.active) this.press(this.active, event);
-			// While the rows are on their way, a form around the field must not take the key.
-			else if (!this.isLoading) return;
+			// A held key must not run a row that came after the press, nor submit a form.
+			if (!event.repeat) {
+				if (this.active) this.press(this.active, event);
+				// While the rows are on their way, a form around the field must not take the key.
+				else if (!this.isLoading) return;
+			}
 		} else if (key === 'Backspace' && !this.query && this.page) this.back();
 		else if (key === 'Escape' && this.#source.escape === 'clear' && (this.query || this.page)) {
 			// The dialog around it must not take the same key.
