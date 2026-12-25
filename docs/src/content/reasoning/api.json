@@ -185,7 +185,7 @@
 					"type": "number",
 					"required": false,
 					"default": "8",
-					"description": "The distance from the bottom, in pixels, that still counts as the bottom."
+					"description": "The distance from the bottom, in pixels, that still counts as the bottom. While the run\nstreams, a scroll up stops the follow, also inside this distance."
 				},
 				{
 					"name": "onAtBottomChange",

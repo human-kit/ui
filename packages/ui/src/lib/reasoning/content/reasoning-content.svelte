@@ -11,7 +11,7 @@
 	 *
 	 * It is a `Collapsible.Panel`, and the element that scrolls. While the run streams, it keeps
 	 * its end in view as the text grows. When the user scrolls up, it stops; when the user comes
-	 * back to the end, it starts again.
+	 * back down to the end, it starts again.
 	 *
 	 * It is not a live region: a screen reader does not read each new word. The status line of
 	 * `Reasoning.Trigger` tells the progress.
@@ -74,15 +74,37 @@
 	function connect(node: HTMLElement) {
 		let frame = 0;
 		let lastTop = node.scrollTop;
+		let lastMax = maxTop();
+		// The user moved up: the position alone does not start the follow again.
+		let released = false;
 		let observed: Element | null = null;
 
-		const resize = new ResizeObserver(schedule);
+		// After a change of size, the layout can have moved the position: a clamp, or the scroll
+		// anchoring of the browser. The scroll events of the user came before the layout.
+		const resize = new ResizeObserver(() => {
+			readPosition();
+			schedule();
+		});
 		const mutation = new MutationObserver(schedule);
 		mutation.observe(node, { childList: true, subtree: true, characterData: true });
 
+		function maxTop() {
+			return node.scrollHeight - node.clientHeight;
+		}
+
+		function readPosition() {
+			lastTop = node.scrollTop;
+			lastMax = maxTop();
+		}
+
 		function pin() {
 			node.scrollTop = node.scrollHeight;
-			lastTop = node.scrollTop;
+			readPosition();
+		}
+
+		function follow() {
+			released = false;
+			setAtBottom(true);
 		}
 
 		function update() {
@@ -94,21 +116,35 @@
 				if (content) resize.observe(content);
 				observed = content;
 			}
-			if (reasoning.streaming && reasoning.atBottom) pin();
-			else setAtBottom(distanceToBottom(node) <= threshold);
+			if (reasoning.streaming && reasoning.atBottom) return pin();
+			const distance = distanceToBottom(node);
+			// With nothing below, there is nothing to read up there.
+			if (released && distance > 1) return;
+			released = false;
+			setAtBottom(distance <= threshold);
 		}
 
 		function schedule() {
 			if (!frame) frame = requestAnimationFrame(update);
 		}
 
-		// Only a scroll up of the user stops the follow. A smooth scroll to the end goes down in
+		// Only a move up of the user stops the follow. A smooth scroll to the end goes down in
 		// steps, and each step is not at the end yet.
 		function onScroll() {
+			// A shorter text, or a taller element, moves the position up by itself.
+			const clamped = maxTop() < lastMax;
 			const top = node.scrollTop;
-			if (distanceToBottom(node) <= threshold) setAtBottom(true);
-			else if (top < lastTop) setAtBottom(false);
-			lastTop = top;
+			const distance = distanceToBottom(node);
+			// While the text streams, a step inside the threshold counts too. A move up that leaves
+			// nothing below is the bounce of a touch screen, and 1 px is the rounding of a zoom.
+			const margin = reasoning.streaming ? 1 : Math.max(threshold, 1);
+			if (!clamped && top < lastTop && distance > margin) {
+				released = true;
+				setAtBottom(false);
+			} else if (distance <= 1 || (distance <= threshold && (!released || top > lastTop))) {
+				follow();
+			}
+			readPosition();
 		}
 		node.addEventListener('scroll', onScroll, { passive: true });
 
@@ -118,12 +154,12 @@
 			},
 			jumpToLatest() {
 				pin();
-				setAtBottom(true);
+				follow();
 			}
 		});
 
 		refollow = () => {
-			setAtBottom(true);
+			follow();
 			schedule();
 		};
 		refollow();

@@ -33,6 +33,7 @@
 		onRetry = undefined,
 		onCopy = undefined,
 		onAtBottomChange = undefined,
+		threshold = undefined,
 		contentStyle = undefined,
 		mounted = true
 	}: {
@@ -50,6 +51,7 @@
 		onRetry?: (id: string) => void;
 		onCopy?: (value: string) => void;
 		onAtBottomChange?: (atBottom: boolean) => void;
+		threshold?: number;
 		contentStyle?: string;
 		mounted?: boolean;
 	} = $props();
@@ -75,7 +77,7 @@
 				<Shimmer.Elapsed data-testid="elapsed" />
 			{/snippet}
 		</Reasoning.Trigger>
-		<Reasoning.Content data-testid="content" style={contentStyle} {onAtBottomChange}>
+		<Reasoning.Content data-testid="content" style={contentStyle} {threshold} {onAtBottomChange}>
 			<p data-testid="text" style="white-space: pre-line; margin: 0">{text}</p>
 			<Reasoning.Steps data-testid="steps" aria-label="Steps">
 				{#each steps as step (step.id)}

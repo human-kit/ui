@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { cdp, server, userEvent } from 'vitest/browser';
+import { createFinger, wait } from '../../test-utils/real-input.js';
 import ReasoningTest from '../root/reasoning-test.svelte';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -15,6 +17,299 @@ const SCROLLER = 'height: 100px; overflow-y: auto';
 function distance(node: HTMLElement) {
 	return node.scrollHeight - node.scrollTop - node.clientHeight;
 }
+
+async function frames(count = 3) {
+	for (let index = 0; index < count; index++) {
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+	}
+}
+
+/** One token of a run: a few more words at the end of the text. */
+function token() {
+	byTestId('text')!.append(' word');
+}
+
+/** A content that streams, shows its end, and has 100 px of height. */
+async function streamingContent(props: { threshold?: number; contentStyle?: string } = {}) {
+	const screen = render(ReasoningTest, {
+		defaultOpen: true,
+		streaming: true,
+		text: lines(30),
+		contentStyle: SCROLLER,
+		...props
+	});
+	const content = byTestId('content')!;
+	await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+	await frames();
+	return { screen, content };
+}
+
+/** The follow stopped: the position stays while new lines arrive, and the button is there. */
+async function expectStopped(content: HTMLElement) {
+	const top = content.scrollTop;
+	byTestId('text')!.append('\nOne more line\nAnd one more');
+	await frames();
+	expect(content.scrollTop).toBe(top);
+	expect(content.hasAttribute('data-at-bottom')).toBe(false);
+	expect(byTestId('jump')).not.toBeNull();
+}
+
+async function expectFollowing(content: HTMLElement) {
+	byTestId('text')!.append('\nOne more line\nAnd one more');
+	await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+	expect(content.getAttribute('data-at-bottom')).toBe('true');
+	expect(byTestId('jump')).toBeNull();
+}
+
+describe('Reasoning.Content follow', () => {
+	it('stops on a slow scroll up, in steps smaller than the threshold', async () => {
+		const { content } = await streamingContent();
+		const start = content.scrollTop;
+
+		for (let step = 0; step < 10; step++) {
+			content.scrollTop -= 3;
+			await frames(2);
+			token();
+			await frames(2);
+		}
+
+		expect(Math.abs(start - content.scrollTop - 30)).toBeLessThanOrEqual(1);
+		await expectStopped(content);
+	});
+
+	it('stops on one small step up, and stays stopped when the next token adds no line', async () => {
+		const { content } = await streamingContent();
+
+		content.scrollTop -= 4;
+		await frames();
+		token();
+		await frames();
+
+		await expectStopped(content);
+	});
+
+	it.skipIf(server.browser !== 'chromium')('stops on small steps of the wheel', async () => {
+		const { content } = await streamingContent();
+		const start = content.scrollTop;
+		const frame = window.frameElement?.getBoundingClientRect();
+		const scale = frame ? frame.width / window.innerWidth : 1;
+		const rect = content.getBoundingClientRect();
+		const timer = setInterval(token, 50);
+
+		try {
+			for (let step = 0; step < 12; step++) {
+				await cdp().send('Input.dispatchMouseEvent', {
+					type: 'mouseWheel',
+					x: (frame?.left ?? 0) + (rect.left + 20) * scale,
+					y: (frame?.top ?? 0) + (rect.top + 20) * scale,
+					deltaX: 0,
+					deltaY: -4
+				});
+				await wait(40);
+			}
+			await wait(200);
+		} finally {
+			clearInterval(timer);
+		}
+
+		expect(start - content.scrollTop).toBeGreaterThan(30);
+		await expectStopped(content);
+	});
+
+	it.skipIf(server.browser !== 'chromium')('stops on a slow finger', async () => {
+		const { content } = await streamingContent();
+		const start = content.scrollTop;
+		const finger = createFinger();
+		const timer = setInterval(token, 50);
+
+		try {
+			await finger.down(content);
+			await finger.move(0, 60, 20);
+			await finger.up();
+			await wait(200);
+		} finally {
+			clearInterval(timer);
+		}
+
+		// The browser keeps the first pixels of a touch for itself.
+		expect(start - content.scrollTop).toBeGreaterThan(30);
+		await expectStopped(content);
+	});
+
+	it.each(['{ArrowUp}', '{PageUp}', '{Home}'])('stops on the key %s', async (key) => {
+		// A threshold larger than one step of the key.
+		const { content } = await streamingContent({ threshold: 2000 });
+		const start = content.scrollTop;
+		content.focus({ preventScroll: true });
+
+		await userEvent.keyboard(key);
+		await expect.poll(() => content.scrollTop).toBeLessThan(start);
+		// The browser can scroll in steps.
+		await wait(400);
+		token();
+		await frames();
+
+		await expectStopped(content);
+	});
+
+	it('stops on a jump up that stays near the end, such as of the scrollbar', async () => {
+		const { content } = await streamingContent({ threshold: 100 });
+
+		content.scrollTop -= 60;
+		await frames();
+
+		await expectStopped(content);
+	});
+
+	it('starts again only when the user moves down to the end', async () => {
+		const { content } = await streamingContent({ threshold: 40 });
+
+		content.scrollTop -= 80;
+		await frames();
+		// Down, but not at the end yet.
+		content.scrollTop += 10;
+		await frames();
+		await expectStopped(content);
+
+		content.scrollTop = content.scrollHeight;
+		await expect.poll(() => content.getAttribute('data-at-bottom')).toBe('true');
+		await expectFollowing(content);
+	});
+
+	it('starts again on a press of the button, after a small step up', async () => {
+		const { content } = await streamingContent();
+
+		content.scrollTop -= 4;
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		byTestId('jump')!.click();
+
+		await expect.poll(() => content.getAttribute('data-at-bottom')).toBe('true');
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow through a smooth scroll to the end, while tokens arrive', async () => {
+		const { content } = await streamingContent({
+			contentStyle: `${SCROLLER}; scroll-behavior: smooth`
+		});
+		content.scrollTo({ top: 0, behavior: 'instant' });
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		const timer = setInterval(token, 30);
+
+		try {
+			byTestId('jump')!.click();
+			await wait(600);
+		} finally {
+			clearInterval(timer);
+		}
+
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow when the text gets shorter', async () => {
+		const { screen, content } = await streamingContent();
+
+		await screen.rerender({ text: lines(20) });
+		await frames();
+
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow when the text gets shorter and grows before the scroll event', async () => {
+		const { content } = await streamingContent();
+		const text = byTestId('text')!;
+
+		// In one task: the layout moves the position up, then new lines go below it.
+		text.textContent = lines(10);
+		void content.scrollTop;
+		text.textContent = lines(20);
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		await frames();
+
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow when new text comes between a shorter layout and its scroll event', async () => {
+		const { content } = await streamingContent();
+		const text = byTestId('text')!;
+		const block = document.createElement('div');
+		block.style.height = '300px';
+		text.after(block);
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		await frames();
+
+		const more = document.createElement('div');
+		more.style.whiteSpace = 'pre-line';
+		block.after(more);
+		await frames(5);
+
+		// A capture listener runs first: the new lines, below the block, are there when the content
+		// reads the event. They are taller than what the block loses.
+		content.parentElement!.addEventListener(
+			'scroll',
+			() => {
+				more.textContent = lines(20);
+			},
+			{ capture: true, once: true }
+		);
+		// A change of style, as of a step that closes: only the layout tells it.
+		block.style.height = '100px';
+		await expect.poll(() => more.textContent).not.toBe('');
+		await frames(5);
+
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow when a block above closes while a block below grows', async () => {
+		const { content } = await streamingContent();
+		const text = byTestId('text')!;
+		const above = document.createElement('div');
+		above.style.height = '300px';
+		const below = document.createElement('div');
+		text.before(above);
+		text.after(below);
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		await frames(5);
+
+		// The browser keeps the text in view: it moves the position up (scroll anchoring).
+		above.style.height = '100px';
+		below.style.height = '300px';
+		await frames(5);
+
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow when the content gets taller, such as when a phone turns', async () => {
+		// The height comes from a variable: the panel writes the `style` attribute itself.
+		const { content } = await streamingContent({
+			contentStyle: 'height: var(--height, 100px); overflow-y: auto'
+		});
+		const parent = content.parentElement!;
+
+		parent.style.setProperty('--height', '200px');
+		parent.addEventListener('scroll', () => byTestId('text')!.append('\nOne more line'), {
+			capture: true,
+			once: true
+		});
+		await frames(5);
+		expect(content.clientHeight).toBe(200);
+		await expectFollowing(content);
+
+		parent.style.setProperty('--height', '60px');
+		await frames();
+		await expectFollowing(content);
+	});
+
+	it('keeps the finished content at the bottom for a step up inside the threshold', async () => {
+		const { screen, content } = await streamingContent();
+		await screen.rerender({ streaming: false });
+
+		content.scrollTop -= 4;
+		await frames();
+
+		expect(content.getAttribute('data-at-bottom')).toBe('true');
+		expect(byTestId('jump')).toBeNull();
+	});
+});
 
 describe('Reasoning.Content', () => {
 	it('is not a live region, and takes the focus for the keyboard scroll', () => {

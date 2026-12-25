@@ -24,7 +24,7 @@ Data attributes:
 - `data-at-bottom`: present while the content shows the end of the text.
 - `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`: the state of the panel, as on `Collapsible.Panel`.
 
-Give the content a height and `overflow-y: auto`. While the run streams, the content keeps the end of the text in view. A scroll up of the user stops it, and a scroll back to the end starts it again.
+Give the content a height and `overflow-y: auto`. While the run streams, the content keeps the end of the text in view. A scroll up of the user stops it, also inside the `threshold`. A scroll back down to the end starts it again.
 
 ```svelte
 <Reasoning.Content class="max-h-64 overflow-y-auto">

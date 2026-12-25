@@ -101,7 +101,8 @@ export type ReasoningContentProps = Omit<
 	'children' | 'class' | 'hidden'
 > & {
 	/**
-	 * The distance from the bottom, in pixels, that still counts as the bottom.
+	 * The distance from the bottom, in pixels, that still counts as the bottom. While the run
+	 * streams, a scroll up stops the follow, also inside this distance.
 	 * @default 8
 	 */
 	threshold?: number;
