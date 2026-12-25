@@ -99,6 +99,11 @@ const TABLES: Record<string, { html: string; before: string[]; after: string[] }
 		before: ['paragraph: A1B1A2B2'],
 		after: ['paragraph: A1 | B1', 'paragraph: A2 | B2']
 	},
+	'white space between the tags, as a spreadsheet writes it': {
+		html: '<table>\r\n <colgroup></colgroup>\r\n <tr>\r\n  <td>A1</td>\r\n  <td>B1</td>\r\n </tr>\r\n <tr>\r\n  <td>A2</td>\r\n  <td>B2</td>\r\n </tr>\r\n <tr>\r\n  <td>A3</td>\r\n  <td>B3</td>\r\n </tr>\r\n</table>',
+		before: ['paragraph: A1B1A2B2A3B3'],
+		after: ['paragraph: A1 | B1', 'paragraph: A2 | B2', 'paragraph: A3 | B3']
+	},
 	'cells with no table around them': {
 		html: '<tr><td>x</td><td>y</td></tr>',
 		before: ['paragraph: xy'],

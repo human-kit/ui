@@ -2,6 +2,8 @@ import type { Schema } from '../../internal/editor/model/index.js';
 
 const SEPARATOR = ' | ';
 const TABLE_TAG = /^(table|thead|tbody|tfoot|tr|td|th)\b/i;
+/** The elements of a table that hold other elements, never text. */
+const TABLE_PARTS = 'table, thead, tbody, tfoot, tr';
 /** Blocks that a line of text cannot hold. */
 const BLOCKS = 'ul, ol, dl, pre, blockquote, table, hr, h1, h2, h3, h4, h5, h6';
 const LINES = 'p, div, br';
@@ -39,6 +41,14 @@ export function readTableRows(root: Element, schema: Schema): void {
 	// A clipboard can hold only the cells: the root is then the row.
 	if (root.nodeName === 'TR') rows.unshift(root as HTMLTableRowElement);
 	if (!rows.length || readsTables(schema)) return;
+	// The white space between those tags: the schema reads it as a line when the rows are gone.
+	const parts = [...root.querySelectorAll(TABLE_PARTS)];
+	if (root.matches(TABLE_PARTS)) parts.push(root);
+	for (const part of parts) {
+		for (const node of [...part.childNodes]) {
+			if (node.nodeName === '#text' && !node.textContent!.trim()) node.remove();
+		}
+	}
 	// The inner tables first.
 	for (const row of rows.reverse()) {
 		const cells = [...row.children].filter((cell) => /^T[DH]$/.test(cell.nodeName));
