@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { server, userEvent } from 'vitest/browser';
+import { cdp, server, userEvent } from 'vitest/browser';
 import { followPress } from '../primitives/press.js';
 import PressPartsTest from './press-parts-test.svelte';
 import { createFinger, dragMouseOver, wait } from './real-input.js';
@@ -82,6 +82,40 @@ const cases = (Object.entries(PARTS) as [Group, string[]][]).flatMap(([group, na
 );
 
 afterEach(() => window.scrollTo(0, 0));
+
+type TraceEvent = {
+	name: string;
+	args: { elementCount?: number; beginData?: { dirtyObjects?: number } };
+};
+
+/** Counts the elements that the browser restyles, and the boxes that it must lay out again. */
+async function traceWork(act: () => Promise<void>) {
+	const session = cdp() as unknown as {
+		send(method: string, params?: object): Promise<unknown>;
+		on(event: string, listener: (data: { value: TraceEvent[] }) => void): void;
+		off(event: string, listener: (data: { value: TraceEvent[] }) => void): void;
+	};
+	const events: TraceEvent[] = [];
+	const collect = ({ value }: { value: TraceEvent[] }) => events.push(...value);
+	session.on('Tracing.dataCollected', collect);
+	await session.send('Tracing.start', {
+		transferMode: 'ReportEvents',
+		traceConfig: { includedCategories: ['devtools.timeline'] }
+	});
+	await act();
+	const complete = new Promise<void>((resolve) =>
+		session.on('Tracing.tracingComplete', () => resolve())
+	);
+	await session.send('Tracing.end');
+	await complete;
+	session.off('Tracing.dataCollected', collect);
+	const sum = (name: string, count: (args: TraceEvent['args']) => number | undefined) =>
+		events.reduce((all, event) => all + (event.name === name ? (count(event.args) ?? 0) : 0), 0);
+	return {
+		restyled: sum('UpdateLayoutTree', (args) => args.elementCount),
+		laidOut: sum('Layout', (args) => args.beginData?.dirtyObjects)
+	};
+}
 
 describe.skipIf(server.browser !== 'chromium')('Press with a finger', () => {
 	it.each(cases)('%s shows the press until the finger goes up', async (name, group) => {
@@ -180,6 +214,34 @@ describe.skipIf(server.browser !== 'chromium')('Press with a finger', () => {
 		expect(getComputedStyle(element).userSelect).toBe('text');
 		expect(getComputedStyle(element).touchAction).toBe('pan-x');
 		await finger.up();
+	});
+
+	it('does not restyle or lay out the page at the first touch', async () => {
+		// The rule of an earlier test would make this the second touch.
+		for (const style of document.querySelectorAll('style')) {
+			if (style.textContent.includes('data-touch-press')) style.remove();
+		}
+		const styles = document.createElement('style');
+		styles.textContent = `@layer base, utilities; @property --test-size { syntax: '<length>'; inherits: false; initial-value: 0px }`;
+		document.head.append(styles);
+		const page = document.createElement('div');
+		page.innerHTML = '<p>Text <b>of the page</b></p>'.repeat(500);
+		document.body.append(page);
+		const element = await open('buttons', 'button');
+		const finger = createFinger();
+		await finger.down(document.body);
+		await finger.up();
+
+		const work = await traceWork(async () => {
+			await finger.down(element);
+			await finger.up();
+		});
+		styles.remove();
+		page.remove();
+		expect(getComputedStyle(element).touchAction).toBe('manipulation');
+		expect(work.restyled).toBeGreaterThan(0);
+		expect(work.restyled).toBeLessThan(100);
+		expect(work.laidOut).toBeLessThan(100);
 	});
 
 	it('does not take the selection from text next to a control or marked as text', async () => {
@@ -308,37 +370,80 @@ describe('Press with a mouse and with the keyboard', () => {
 	});
 });
 
-describe('Press on a page with a Content Security Policy', () => {
-	/** Touches a button of a page that has the policy, and gives the button and its window. */
-	async function touchIn(policy: string) {
-		const frame = document.createElement('iframe');
-		frame.srcdoc = `<!doctype html><head>${policy}</head><button>Save</button>`;
-		const loaded = new Promise((resolve) => (frame.onload = resolve));
-		document.body.append(frame);
-		await loaded;
-		const page = frame.contentWindow!;
-		const button = frame.contentDocument!.querySelector('button')!;
-		const refused: string[] = [];
-		frame.contentDocument!.addEventListener('securitypolicyviolation', (event) =>
-			refused.push(event.effectiveDirective)
-		);
-		let error: unknown;
-		button.addEventListener('pointerdown', (event) => {
-			try {
-				followPress(event, () => {});
-			} catch (thrown) {
-				error = thrown;
-			}
-		});
-		button.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 7 }));
-		await wait(50);
-		// Not `user-select`: Firefox gives `none` to each button from its own styles.
-		const { touchAction } = page.getComputedStyle(button);
-		window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 7 }));
-		frame.remove();
-		return { error, refused, touchAction };
-	}
+/** Touches the button of a page with this head, and gives what the button has and was refused. */
+async function touchIn(head: string, button = '<button>Save</button>') {
+	const frame = document.createElement('iframe');
+	frame.srcdoc = `<!doctype html><head>${head}</head>${button}`;
+	const loaded = new Promise((resolve) => (frame.onload = resolve));
+	document.body.append(frame);
+	await loaded;
+	const page = frame.contentWindow!;
+	const element = frame.contentDocument!.querySelector('button')!;
+	const refused: string[] = [];
+	frame.contentDocument!.addEventListener('securitypolicyviolation', (event) =>
+		refused.push(event.effectiveDirective)
+	);
+	let error: unknown;
+	element.addEventListener('pointerdown', (event) => {
+		try {
+			followPress(event, () => {});
+		} catch (thrown) {
+			error = thrown;
+		}
+	});
+	element.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', pointerId: 7 }));
+	await wait(50);
+	// Not `user-select`: Firefox gives `none` to each button from its own styles.
+	const { touchAction } = page.getComputedStyle(element);
+	window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', pointerId: 7 }));
+	frame.remove();
+	return { error, refused, touchAction };
+}
 
+describe('The rule of a touch and the layers of the page', () => {
+	const PANS = 'button { touch-action: pan-x }';
+	const data = (css: string) => `data:text/css,${encodeURIComponent(css)}`;
+
+	it.each([
+		['no layer', `<style>* { touch-action: pan-x }</style>`],
+		[
+			'the first layer',
+			`<style>@layer base { ${PANS} } @layer utilities { p { color: red } }</style>`
+		],
+		['the first name of a list', `<style>@layer base, utilities; @layer base { ${PANS} }</style>`],
+		['a layer in a layer', `<style>@layer site.base { ${PANS} }</style>`],
+		['a layer after other rules', `<style>p { color: red } @layer base { ${PANS} }</style>`],
+		[
+			'a layer of a second sheet',
+			`<style>p { color: red }</style><style>@layer base { ${PANS} }</style>`
+		],
+		[
+			'a layer with no name',
+			`<style>@layer { ${PANS} } @layer utilities { p { color: red } }</style>`
+		],
+		[
+			'a layer in a condition',
+			`<style>@supports (color: red) { @layer base { ${PANS} } } @layer utilities { p { color: red } }</style>`
+		],
+		[
+			'an import with a layer',
+			`<style>@import url("${data(PANS)}") layer(base); @layer utilities { p { color: red } }</style>`
+		],
+		[
+			'a sheet of another origin',
+			`<link rel="stylesheet" href="${data(`@layer base { ${PANS} }`)}">`
+		]
+	])('lets a rule in %s win', async (_, head) => {
+		expect(await touchIn(head)).toEqual({ error: undefined, refused: [], touchAction: 'pan-x' });
+	});
+
+	it('is on a control with no rule of the page', async () => {
+		const head = `<style>@layer base, utilities; @layer utilities { p { touch-action: pan-x } }</style>`;
+		expect((await touchIn(head)).touchAction).toBe('manipulation');
+	});
+});
+
+describe('Press on a page with a Content Security Policy', () => {
 	it('does not throw when the policy refuses the style, and adds no rule', async () => {
 		const policy = `<meta http-equiv="Content-Security-Policy" content="style-src 'none'">`;
 		const { error, refused, touchAction } = await touchIn(policy);
