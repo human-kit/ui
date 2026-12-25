@@ -25,6 +25,7 @@
 		'onpointerdown',
 		'onpointerup',
 		'onpointercancel',
+		'onmousedown',
 		'onfocusin',
 		'onfocusout',
 		'onkeydown'
@@ -119,6 +120,7 @@
 	import { Portal } from '../../portal/index.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { getFocusableElements } from '../../primitives/focus-trap.js';
+	import { followFloatingLayerZIndex, getLayerCount } from '../../primitives/layer-stack.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
 	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
 	import { useToastProviderContext } from '../provider/context.js';
@@ -260,6 +262,25 @@
 		tapStart = null;
 	}
 
+	// A press on a button of a toast, or on a toast over an open layer, leaves the focus where it
+	// is: a list closes when its input loses the focus, and the soft keyboard of a phone goes away.
+	// A field takes the focus, and a part that keeps the mouse for a selection of text starts one.
+	const TAKES_PRESS = `input,textarea,select,[contenteditable],[${SWIPE_IGNORE_ATTRIBUTE}="mouse"]`;
+
+	function handleMouseDown(event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		own.onmousedown?.(event);
+		const target = event.target as Element;
+		if (target.closest(TAKES_PRESS)) return;
+		if (
+			getLayerCount() ||
+			// A list of suggestions is not in the stack of layers: its field says that it is open.
+			document.activeElement?.matches('[aria-expanded="true"]') ||
+			target.closest('button')
+		) {
+			event.preventDefault();
+		}
+	}
+
 	// A touch anywhere else folds the stack back. The listener is on the document, thus a touch
 	// on a page that stops its own events folds it too.
 	function handleDocumentPointerDown(event: PointerEvent) {
@@ -290,12 +311,14 @@
 	function handleFocusIn(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		own.onfocusin?.(event);
 		const target = event.target instanceof HTMLElement ? event.target : null;
-		// A press on a button in a toast is a press, not a visit: the timers keep going.
-		if (!shouldShowFocusVisible(target)) return;
-		if (!ctx.focused) {
-			const related = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
-			if (related && !regionRef?.contains(related)) previousFocus = related;
+		const related = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+		const visit = shouldShowFocusVisible(target);
+		// After a press the page keeps no focus, as after any press, but a panel gets its focus back.
+		if (related && !regionRef?.contains(related) && (visit || getLayerCount())) {
+			previousFocus = related;
 		}
+		// A press on a toast is a press, not a visit: the timers keep going.
+		if (!visit) return;
 		ctx.setFocused(true);
 		syncTimers();
 	}
@@ -430,12 +453,22 @@
 		return front ? (ctx.heights.get(front.id) ?? null) : null;
 	});
 
+	// Above the scrim of every modal, also of one that opens after the toast. A z-index of the
+	// consumer wins, from a class too: an inline one would beat it, thus it goes on only when the
+	// styles give none. A viewport without a portal has its place in the page.
+	// eslint-disable-next-line svelte/prefer-writable-derived -- a derived reads the element before it is in the page, where it has no styles.
+	let ownsZIndex = $state(false);
+	$effect(() => {
+		ownsZIndex =
+			(own.portal ?? true) && !!regionRef && getComputedStyle(regionRef).zIndex === 'auto';
+	});
+
 	const region = new RegionPart(
 		own,
 		() => ({
 			'aria-label': ariaLabel,
 			class: own.class,
-			style: `--toast-frontmost-height: ${frontmostHeight === null ? '' : `${frontmostHeight}px`};${own.style ? ` ${own.style}` : ''}`,
+			style: `--toast-frontmost-height: ${frontmostHeight === null ? '' : `${frontmostHeight}px`};${ownsZIndex ? ` z-index: ${followFloatingLayerZIndex()};` : ''}${own.style ? ` ${own.style}` : ''}`,
 			'data-expanded': ctx.expanded || undefined
 		}),
 		(node) => {
@@ -551,6 +584,7 @@
 		onpointerdown={handlePointerDown}
 		onpointerup={handlePointerUp}
 		onpointercancel={handlePointerCancel}
+		onmousedown={handleMouseDown}
 		onfocusin={handleFocusIn}
 		onfocusout={handleFocusOut}
 		onkeydown={handleKeyDown}

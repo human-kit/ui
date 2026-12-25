@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
-	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
+	import { followFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { useToastProviderContext } from '../provider/context.js';
 	import type { ToastPositionerProps } from '../types.js';
 
@@ -10,7 +10,7 @@
 	 * Put it around `Toast.Root` in the viewport snippet. For a toast without an anchor, it is a
 	 * plain wrapper, thus one snippet serves both kinds. For a toast with one, it is a fixed
 	 * element that follows the anchor, flips when the space is not sufficient, and draws above
-	 * the topmost dialog of the moment.
+	 * the topmost dialog.
 	 */
 	let {
 		toast,
@@ -25,9 +25,7 @@
 
 	let positionerRef: HTMLDivElement | null = $state(null);
 	let resolvedPlacement = $state<string | undefined>(undefined);
-	// Resolved when the toast appears, thus it draws above the topmost dialog of that moment.
-	const zIndex = getFloatingLayerZIndex();
-	const anchoredStyle = $derived(layerStyle(zIndex, style));
+	const anchoredStyle = $derived(layerStyle(followFloatingLayerZIndex(), style));
 
 	const anchor = $derived(toast.anchor && toast.anchor.isConnected ? toast.anchor : null);
 	const placement = $derived<ExtendedPlacement>(toast.placement ?? 'top');
