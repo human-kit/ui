@@ -399,7 +399,7 @@ describe('Gantt pointer', () => {
 	});
 
 	it('moves the end by the way of the pointer near the end of the chart', async () => {
-		const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-30')];
+		const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-24')];
 		const { read } = show({ tasks });
 		await ready();
 		const chart = get('chart');
@@ -408,9 +408,9 @@ describe('Gantt pointer', () => {
 		chart.scrollLeft -= gap;
 		await tick();
 		await pull(edge, dayWidth());
-		expect(read().tasks[1].end).toBe('2026-03-31');
+		expect(read().tasks[1].end).toBe('2026-03-25');
 		await pull(handle(2, 'end'), -2 * dayWidth());
-		expect(read().tasks[1].end).toBe('2026-03-29');
+		expect(read().tasks[1].end).toBe('2026-03-23');
 	});
 
 	it('does the same with the week scale', async () => {
@@ -430,11 +430,14 @@ describe('Gantt pointer', () => {
 	});
 
 	it('scrolls through the dates of the chart at the edge, and stops at the end of them', async () => {
-		show({ tasks: TASKS });
+		// Dates past the screen: the chart has room to scroll.
+		show({ tasks: TASKS, end: '2026-05-31' });
 		await ready();
 		const chart = get('chart');
 		chart.scrollLeft = 80;
 		await tick();
+		// Firefox rounds a scroll to device pixels.
+		expect(chart.scrollLeft).toBeCloseTo(80, 0);
 		const edge = handle(2, 'start');
 		const box = edge.getBoundingClientRect();
 		const y = box.top + 5;
@@ -459,11 +462,14 @@ describe('Gantt pointer', () => {
 	});
 
 	it('does not scroll for a press in the zone of the edge', async () => {
-		show({ tasks: TASKS });
+		// Dates past the screen: the chart has room to scroll.
+		show({ tasks: TASKS, end: '2026-05-31' });
 		await ready();
 		const chart = get('chart');
 		chart.scrollLeft = 80;
 		await tick();
+		// Firefox rounds a scroll to device pixels.
+		expect(chart.scrollLeft).toBeCloseTo(80, 0);
 		const edge = handle(2, 'start');
 		const box = edge.getBoundingClientRect();
 		const y = box.top + 5;
@@ -1166,6 +1172,126 @@ describe('Gantt, the name of a group in the header', () => {
 		const text = february.querySelector('span')!.getBoundingClientRect();
 		expect(text.left).toBeGreaterThanOrEqual(edge - 1);
 		expect(february.textContent?.trim().startsWith('February')).toBe(true);
+	});
+});
+
+describe('Gantt, the end of the dates', () => {
+	const axis = () => get('chart').querySelector<HTMLElement>('[role="columnheader"][aria-label]')!;
+	const units = () => Array.from(get('chart').querySelectorAll<HTMLElement>('[data-gantt-unit]'));
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+	/** The room that the scroll has, and the room of the names and the dates. */
+	const rooms = () => [get('chart').scrollWidth, 200 + parseFloat(axis().style.width)];
+
+	/** The pixels that the parts of the time scale and of the columns go past the dates. */
+	function outside() {
+		const dates = axis().getBoundingClientRect();
+		const parts = get('chart').querySelectorAll(
+			'[data-gantt-group],[data-gantt-unit],[data-gantt-column]'
+		);
+		return Math.max(
+			...Array.from(parts, (part) => {
+				const box = part.getBoundingClientRect();
+				return Math.max(dates.left - box.left, box.right - dates.right);
+			})
+		);
+	}
+
+	async function toEnd(dir: string) {
+		get('chart').scrollLeft = dir === 'rtl' ? -1e7 : 1e7;
+		await settle();
+	}
+
+	const cases = ['hour', 'day', 'week', 'month', 'quarter', 'year'].flatMap((scale) => [
+		[scale, 'ltr'],
+		[scale, 'rtl']
+	]);
+
+	it.each(cases)('has no room past the last date (%s, %s)', async (scale, dir) => {
+		show({ tasks: [task(1, '2026-03-02', '2026-04-20')], scale, dir });
+		await ready();
+		await toEnd(dir);
+		const [scroll, dates] = rooms();
+		expect(Math.abs(scroll - dates)).toBeLessThanOrEqual(1);
+		expect(outside()).toBeLessThan(1);
+		// The names stay, and the last date is at the end of the screen.
+		const chart = get('chart').getBoundingClientRect();
+		const names = get('chart').querySelector('[data-gantt-label-header]')!.getBoundingClientRect();
+		const side = dir === 'rtl' ? 'right' : 'left';
+		expect(Math.abs(names[side] - chart[side])).toBeLessThan(1);
+		expect(units().length).toBeGreaterThan(0);
+	});
+
+	it.each(cases)('cuts the units at your two dates (%s, %s)', async (scale, dir) => {
+		const dates = { start: '2026-03-11', end: '2026-05-12' };
+		// The second task goes past your last date: it must not give the chart more room.
+		const tasks = [task(1, '2026-03-11', '2026-03-20'), task(2, '2026-05-01', '2026-08-01')];
+		show({ ...dates, tasks, scale, dir });
+		await ready();
+		expect(outside()).toBeLessThan(1);
+		await toEnd(dir);
+		expect(outside()).toBeLessThan(1);
+		const [scroll, room] = rooms();
+		expect(Math.abs(scroll - room)).toBeLessThanOrEqual(1);
+	});
+
+	// The chart of the second task ends one day into April, when no more dates are added.
+	it.each([
+		['2026-04-20', 'ltr'],
+		['2026-04-20', 'rtl'],
+		['2026-03-30', 'ltr'],
+		['2026-03-30', 'rtl']
+	])('keeps the name of the last month whole, up to %s (%s)', async (end, dir) => {
+		show({ tasks: [task(1, '2026-02-02', end)], dir });
+		await ready();
+		await toEnd(dir);
+		const groups = Array.from(get('chart').querySelectorAll<HTMLElement>('[data-gantt-group]'));
+		const april = groups.find((node) => node.textContent?.includes('April'))!;
+		const text = april.querySelector('span')!;
+		const range = document.createRange();
+		range.selectNodeContents(text);
+		const name = range.getBoundingClientRect();
+		const box = april.getBoundingClientRect();
+		expect(name.left).toBeGreaterThanOrEqual(box.left - 1);
+		expect(name.right).toBeLessThanOrEqual(box.right + 1);
+	});
+
+	it('has room to open at your date, with its columns to the end of the screen', async () => {
+		show({ tasks: TASKS, defaultDate: '2026-04-01' });
+		// The bars are before that date: none of them is in the document.
+		await expect
+			.poll(() => document.querySelector('[data-gantt-unit="2026-04-01"]'))
+			.not.toBeNull();
+		await settle();
+		const names = get('chart').querySelector('[data-gantt-label-header]')!.getBoundingClientRect();
+		const first = document.querySelector('[data-gantt-unit="2026-04-01"]')!;
+		expect(first.getBoundingClientRect().left).toBeCloseTo(names.right, 0);
+		const [scroll, dates] = rooms();
+		expect(Math.abs(scroll - dates)).toBeLessThanOrEqual(1);
+		expect(outside()).toBeLessThan(1);
+	});
+
+	it('keeps the dates that it had while a drag moves the start of the chart', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const last = () => units().at(-1)!.dataset.ganttUnit;
+		const before = last();
+		drag(bar(1), -200, 0, { drop: false });
+		await expect.poll(() => preview()).not.toBeNull();
+		await settle();
+		expect(last()! >= before!).toBe(true);
+		window.dispatchEvent(pointer('pointerup', 0, 0));
+	});
+
+	it('has no room for the label of the current time past the last date', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-03-31T23:30:00Z'));
+		show({ tasks: TASKS, end: '2026-03-31', chart: { nowLabel: true } });
+		await expect.poll(() => document.querySelector('[data-gantt-now-label]')).not.toBeNull();
+		await toEnd('ltr');
+		const [scroll, dates] = rooms();
+		expect(Math.abs(scroll - dates)).toBeLessThanOrEqual(1);
+		vi.useRealTimers();
 	});
 });
 

@@ -131,9 +131,12 @@
 	const units = $derived(ticksOf(gantt.props.scale));
 	const groups = $derived(gantt.level.group ? ticksOf(gantt.level.group) : []);
 
-	const place = ({ start, end }: Tick) =>
-		`position:absolute;inset-inline-start:${gantt.x(start)}px;` +
-		`width:${gantt.x(end) - gantt.x(start)}px;box-sizing:border-box;`;
+	/** The place of a unit, cut at the first and the last date: it must not give the chart more room. */
+	function place({ start, end }: Tick) {
+		const from = Math.max(0, gantt.x(start));
+		const width = Math.min(gantt.width, gantt.x(end)) - from;
+		return `position:absolute;inset-inline-start:${from}px;width:${width}px;box-sizing:border-box;`;
+	}
 
 	const nowX = $derived(
 		gantt.now !== undefined && gantt.now >= gantt.range.start && gantt.now <= gantt.range.end
@@ -722,7 +725,7 @@
 			role="columnheader"
 			aria-label={gantt.text(DATES)}
 			class={classes.axis}
-			style="position:relative;flex:none;width:{gantt.width}px;height:{scaleHeight};"
+			style="position:relative;flex:none;width:{gantt.width}px;height:{scaleHeight};overflow-x:clip;"
 		>
 			{#each groups as group (group.start)}
 				<div
@@ -768,12 +771,12 @@
 		role="rowgroup"
 		style="position:relative;width:calc({LABEL} + {gantt.width}px);height:{linesOf(
 			gantt.layout.lines
-		)};"
+		)};overflow-x:clip;"
 		data-gantt-body
 	>
 		<div
 			role="presentation"
-			style="position:absolute;inset-block:0;inset-inline-start:{LABEL};width:{gantt.width}px;pointer-events:none;"
+			style="position:absolute;inset-block:0;inset-inline-start:{LABEL};width:{gantt.width}px;overflow:clip;pointer-events:none;"
 		>
 			<!-- The page turns the two CSS sizes into pixels here, and the chart reads them. -->
 			<div

@@ -91,6 +91,9 @@ type Setters = {
 	setExpanded: (keys: Set<GanttKey>) => void;
 };
 
+/** The pixels that the name of a group of the header, such as a month, takes. */
+const GROUP_ROOM_PX = 96;
+
 /** A change that is not made yet. */
 export type Draft = {
 	kind: 'move' | 'resize';
@@ -156,6 +159,8 @@ export class GanttState {
 	 * other bars stay in place, and today when the user goes to it.
 	 */
 	#kept: Range | null = $state.raw(null);
+	/** The dates of the chart when the drag that runs started. */
+	#atPickUp: Range | undefined;
 	#stopDrag: (() => void) | undefined;
 
 	constructor(props: Props, setters: Setters) {
@@ -241,12 +246,21 @@ export class GanttState {
 		start = floorTo(start, scale, calendar, -1);
 		end = floorTo(end, scale, calendar, 2);
 		if (this.#kept) add(this.#kept);
+		// A drag does not take dates away: the scroll needs them to stay where it is.
+		if (draft) add(this.#atPickUp!);
 		start = this.#instantOf(this.props.start) ?? start;
 		const last = parseDay(this.props.end ?? '');
 		if (last !== null) end = toInstant(last + 1, 0, this.timeZone);
-		// The columns go to the end of the screen.
-		const least = start + this.viewportWidth * this.msPerPixel;
-		return { start, end: Math.max(end, least) };
+		// The columns go to the end of the screen, also from your date: the chart opens there.
+		const from = last === null ? Math.max(start, defaultInstant ?? start) : start;
+		end = Math.max(end, from + this.viewportWidth * this.msPerPixel);
+		const { group } = this.level;
+		if (last === null && group) {
+			// The end of the dates cuts the name of the last group: give that group room for it.
+			const named = floorTo(end - 1, group, calendar) + GROUP_ROOM_PX * this.msPerPixel;
+			if (end < named) end = floorTo(named - 1, scale, calendar, 1);
+		}
+		return { start, end };
 	});
 
 	/** The pixels from the start of the chart. */
@@ -495,6 +509,7 @@ export class GanttState {
 
 	#aim(draft: Omit<Draft, 'valid'>) {
 		if (this.draft && isSamePlace(this.draft.entry, draft.entry)) return;
+		if (!this.draft) this.#atPickUp = this.range;
 		const { start, end } = this.#limits;
 		const sides = sidesOf(draft.entry, this.timeZone);
 		const valid =
