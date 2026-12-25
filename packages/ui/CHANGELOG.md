@@ -1,5 +1,420 @@
 # @human-kit/ui
 
+## 1.23.0
+
+### Minor Changes
+
+- [#306](https://github.com/human-kit/ui/pull/306) [`9d16e40`](https://github.com/human-kit/ui/commit/9d16e40336bf051985b4458750d95331cab75bf8) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `AlertDialog`, a question that the user must answer. It is a `Dialog` with `role="alertdialog"`. The focus starts on the cancel button, and a press outside does not close it. `AlertDialog.Action` takes an `onAction` function. The dialog stays open while its promise runs, and also when it fails.
+
+- [#304](https://github.com/human-kit/ui/pull/304) [`580d34e`](https://github.com/human-kit/ui/commit/580d34e1493898994d58cf361fd0c3787ed38990) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Let the user select a month and a year in `Calendar`, `DatePicker`, and `DateRangePicker`.
+
+  - Add the optional parts `ViewTrigger`, `YearGrid`, and `MonthGrid`. A `Calendar` that does not use them looks and works as before.
+  - The heading becomes a button that changes the view: days, years, months, days. `ViewTrigger` with `target="month"` or `target="year"` gives a separate button for each.
+  - `Calendar.Root` has the new props `view` (bindable) and `onViewChange`. The calendar starts in the day view each time that it mounts.
+  - A pick moves the visible month and the focused day. It never changes the value and never closes the picker.
+  - `Escape` goes back to the day view. A second `Escape` closes the popover.
+  - The calendar localizes the new labels in all six languages.
+  - A year cell and a month cell have `data-hovered` and `data-pressed`. A key that stays down picks one time, also on a day.
+  - In a year that `minValue` or `maxValue` cuts, the focus goes to the nearest month in the bounds.
+
+- [#326](https://github.com/human-kit/ui/pull/326) [`6e344a1`](https://github.com/human-kit/ui/commit/6e344a1f1ab257ade56d932d5100125adaaac8ab) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `autoHighlight` and `ComboBox.Empty` to `ComboBox`.
+
+  - `autoHighlight` on `ComboBox.Root` highlights the first enabled match each time the search text changes. The `Enter` key then selects it. The default is `false`, thus nothing changes in an application that does not set it.
+  - `ComboBox.Empty` is the content of the list while there is no match. It accepts a `class` and all of the attributes of a `<div>`. The `emptyPlaceholder` prop of `ComboBox.List` continues to work.
+  - The documentation tells when to filter the items in your own code: only when a server does the search. The component filters local items, and a second filter with `inputValue` hides the other items after a selection.
+
+- [#332](https://github.com/human-kit/ui/pull/332) [`11599c4`](https://github.com/human-kit/ui/commit/11599c4f903213fd8ed2c4fe56c53bc5fd89af08) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Composer` with `submitOn="enter"`: the Enter key of an on-screen keyboard now starts a new line in place of the send. A user of a phone had no way to add a line, because the page cannot see Shift+Enter there. Your send button sends, and Enter on a real keyboard still sends, also when the keyboard is connected to a phone or a tablet. The Enter key shows what it does, with `enterkeyhint`.
+
+  **If your application has no send button**, set the new prop `hasSendButton={false}` on `Composer.Root`. If you do not, a user of a phone cannot send the message. `submitOn="mod+enter"` and `submitOn="none"` do not change.
+
+- [#305](https://github.com/human-kit/ui/pull/305) [`be359e9`](https://github.com/human-kit/ui/commit/be359e9457ed0848e0f2bee8a889885908548b91) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `Field` and `Form`.
+
+  - `Field` connects a control to its label, its description and its error. Its parts are `Root`, `Label`, `Control`, `Description` and `Error`. The controls of the library take the id, the name, the states and the error from the context, with no spread. `Field.Control` does the same for a native control or one from other code.
+  - `Form` validates the fields with the native constraints, a `validate` function and any Standard Schema validator. It moves the focus to the first error, shows the errors of a server by field name, and has a submitting state, a reset and lists. It works without JavaScript and with the form actions of SvelteKit.
+  - `@human-kit/ui/form/schema` has `validateForm` and `formDataToObject` for the server, with no Svelte code.
+  - A disabled `PinInput`, `Rating` or `ColorPicker` does not submit its value, the same as a native control.
+
+- [#311](https://github.com/human-kit/ui/pull/311) [`5e2ac14`](https://github.com/human-kit/ui/commit/5e2ac1405b3865d0fc02fbf5d72bf873a60a8f3d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `FileUpload`: a list of files with progress, errors, retry, cancel and remove. It has limits of type, size and count with a reason for each file, previews, folders, paste, a value for a form, and files that are already on the server. You give the function that sends a file.
+
+  `Dropzone` has a new `onFiles`, which receives all of the files before `accept` and `multiple` apply, and it now has a page in the docs.
+
+- [#284](https://github.com/human-kit/ui/pull/284) [`f947023`](https://github.com/human-kit/ui/commit/f947023d227ddccff4ee42b3fc4dc592ee5a59e8) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add Link, an anchor with the hover, press and focus states of the library as data attributes. `disabled` takes the address away and keeps a link that a screen reader knows as not available. `external` opens a new tab, and `current` sets `aria-current`. Without `href`, the element is still a link for the keyboard. The anchor works with the client navigation of SvelteKit, and with its `data-sveltekit-*` attributes.
+
+- [#285](https://github.com/human-kit/ui/pull/285) [`0ca675d`](https://github.com/human-kit/ui/commit/0ca675dea08088ff87aff24a26efc7cb6d3ba3f1) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add the Menubar component, a row of menus like the menu bar of a desktop application, with `Root`, `Menu`, `Trigger` and `Content`. Each menu is a `Menu`, thus the items, the checkbox and radio items, the groups and the submenus are the parts of `Menu`, also as `Menubar.Item` and so on. The arrow keys go from one menu to the next one and keep a menu open, also from a submenu. The pointer changes the menu when it goes over a different name while a menu is open, and one tap does the same. It has a typeahead, `orientation`, `loop`, `disabled` for one menu or for the bar, `bind:value` for the open menu, and right-to-left keys, with the submenus included.
+
+- [#283](https://github.com/human-kit/ui/pull/283) [`9506ed2`](https://github.com/human-kit/ui/commit/9506ed2aa46fb6d221fc1b735bd3b40f06947053) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add Meter, a value in a known range, such as the disk in use or the strength of a password. `Meter.Root` is the `role="meter"` element. It takes `low`, `high` and `optimum`, and every part gets the result as `data-status`: `optimum`, `suboptimum` or `critical`. The text of the value follows the locale, and `getValueText` can tell the status in words. `Meter.Segment` divides the track into pieces. For a shape of your own, the root gives the CSS variable `--meter-percent`, and `bind:context` gives the numbers.
+
+- [#287](https://github.com/human-kit/ui/pull/287) [`b4b2230`](https://github.com/human-kit/ui/commit/b4b2230d903a568044f06de3eb8d935aaa8fe981) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add the NavigationMenu component, the navigation of a site with links and panels of links: `Root`, `List`, `Item`, `Trigger`, `Content`, `Link`, `Viewport` and `Indicator`. It is a `<nav>` with a list, and not a menu of commands. A panel opens with the pointer after a short delay, with a press, a tap or a key, and the pointer has a safe area on its way to the panel. With a `Viewport`, one box goes from one panel to the next one, and a CSS transition can animate its size and its position. Without it, each panel goes under its trigger. The closed panels stay in the page, out of view, thus the HTML of the server has all of the links. The active link has `aria-current`, a menu can be in a panel of a different one, and there is a vertical orientation and right-to-left support.
+
+- [#275](https://github.com/human-kit/ui/pull/275) [`3fc4a42`](https://github.com/human-kit/ui/commit/3fc4a425330f6576527d189deb30d845f151b0a1) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Remove the `@floating-ui/dom` dependency. The package now has its own positioning code for the popover, the menu, the select, the combobox, the tooltip, the pickers, the mention popup and the anchored toast. The position of each panel does not change, and each of these entries is approximately 3 kB smaller (gzip).
+
+  - The props do not change: `placement`, `offset`, `shouldFlip`, `boundaryElement` and `collisionPadding` have the same values and the same effect.
+  - `FloatingAnchor`, `createPointAnchor` and `onPositionUpdate` of `@human-kit/ui/primitives` now use the types of the package. The new `VirtualElement` type has the same shape as before.
+  - The `floating` action computes the position one time for all the changes of one update.
+
+- [#309](https://github.com/human-kit/ui/pull/309) [`9cbd003`](https://github.com/human-kit/ui/commit/9cbd003fbc631053dbdb211c259d8fcb2d431f14) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `Pagination`. It moves between the pages of a long list, in a row that always has the same number of places. The controls are buttons, or real links with `href`. The total can be unknown. The root also holds the page size and the number of items, for a table.
+
+- [#329](https://github.com/human-kit/ui/pull/329) [`2222f86`](https://github.com/human-kit/ui/commit/2222f86dac992831fa7105b4ba5b48c838a2ced3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `DatePicker.Popover`, `DateRangePicker.Popover` and `TimePicker.Popover` now hang from the start edge of the input, as `ComboBox` and `Select` do. Before, the popover was centered under the small trigger button. It could go far outside the field. The default `placement` of `TimePicker.Popover` is now `bottom-start`. It was `bottom`.
+
+  An explicit `placement` of the application still wins, and so does a new `anchorRef` prop of `Popover.Content`. With no input, the popover hangs from the trigger, as before.
+
+- [#377](https://github.com/human-kit/ui/pull/377) [`dc03327`](https://github.com/human-kit/ui/commit/dc03327dbae0b08789b84851b4c341dd9e82c21b) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make it easy to show `DatePicker`, `DateRangePicker`, and `TimePicker` as a sheet on a phone.
+
+  - The three roots have the new prop `openOnTouch`. A finger on the input opens the panel, and the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader use the segments as before.
+  - The triggers of the three pickers have a bindable `element`, as `Menu.Trigger` has. Give it to the `triggerRef` of a `Drawer`.
+  - `TimePicker.Root` and `Clock.Root` have the new prop `placeholderValue`: the time that the wheels show while there is no value. It becomes the value only when the user changes a wheel.
+  - The `children` snippet of `Calendar.Root` and of `DateRangePicker.Calendar` gets `range` and `isPickingEnd`. A sheet can show the two dates while the user selects them.
+  - Correct the wheels of `Clock` and `TimePicker` in a `Drawer`: a finger that dragged a wheel past its first item closed the drawer.
+
+- [#334](https://github.com/human-kit/ui/pull/334) [`db38cef`](https://github.com/human-kit/ui/commit/db38cef61f0895ff7fc77b8e9a052d753f5ece36) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Start the enter transition of a floating part or an overlay at once, and add attributes to write it.
+
+  - A CSS transition on `data-entering` waited for its own time and 50 ms more before it moved: a menu with a fade of 150 ms stayed invisible for more than 200 ms. It now starts in the first frame. `data-entering` goes away after that frame when a transition that waits for it is the only motion. Keyframe animations do not change.
+  - `data-starting-style` and `data-ending-style` are now on the content and the overlay of `Popover`, `Menu`, `Dialog` and `Drawer`, on the content of `Tooltip`, on `Toast` and on the popup of `Mention`. They write a transition with no other code.
+  - A part that opens again in the middle of its exit goes back from where it is. Before, a transition went to its end first.
+  - A part that closes with no motion goes away before the next paint. Before, it stayed for one frame next to the content that took its place.
+  - `Tooltip.Content` has `data-instant` when it shows with no delay, and when the next tooltip of the group replaces it.
+  - `Dialog.Overlay` has `data-nested` when a dialog or a drawer is open behind it, and `Drawer.Overlay` has it also in front of a dialog.
+  - A `Drawer` that opens again in the middle of a swipe exit goes back to its place.
+  - A second `Escape` during the exit of a `Dialog` or a `Drawer` closes the layer below. Before, the layers ignored the key until the exit ended.
+
+  If your code uses `data-entering` with a transition for more than the start values, for example to stop the pointer during the enter, that rule now applies for one frame only. Use a keyframe animation to keep the attribute through the motion.
+
+- [#375](https://github.com/human-kit/ui/pull/375) [`4508db6`](https://github.com/human-kit/ui/commit/4508db6134aedfefa7a84ab8029ec7bb88472ff2) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `CheckboxGroup` and `Rating`: with `required`, a form now refuses a submit while no box is checked or the value is 0. The browser shows its message, and the focus goes to the first box that is not disabled, or to the rating. A disabled or read-only one does not refuse the form.
+
+  **Do you use `required` on a `CheckboxGroup` only for its style?** The form now refuses an empty group there. Remove `required`, and use a class or a `data-*` attribute of your own for the style.
+
+- [#353](https://github.com/human-kit/ui/pull/353) [`2b73a83`](https://github.com/human-kit/ui/commit/2b73a83566179891fd279724f7b0332c4280e2fa) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `DatePicker` and `DateRangePicker` have a `required` prop, and a form now enforces the `required` of `TimePicker`. The form refuses a submit while the picker is empty, as it does for an empty required `Select`. The browser shows its message at the input, and the focus goes to the first empty segment. Each segment gets `aria-required`.
+
+  This changes a form that you have with an empty `<TimePicker.Root required>`. It sent an empty value before, and the browser now refuses it. Remove `required`, or put `novalidate` on the form, to keep the old behavior.
+
+- [#342](https://github.com/human-kit/ui/pull/342) [`12583e0`](https://github.com/human-kit/ui/commit/12583e01618ce28a6d93e81a9608321b1df69dcf) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `dropAnimation` to `Sortable.Root` and `Kanban.Root`. It slides the items from where they were shown to their new places after a drop, a cancel or a move from a menu. Give `true`, or `{ duration, easing }`. It is off by default, it animates only the items on the screen, it does nothing with `prefers-reduced-motion`, and a new drag stops it at once. The demos no longer carry their own slide code. The type `SortableDropAnimation` is exported.
+
+- [#328](https://github.com/human-kit/ui/pull/328) [`9a2d1db`](https://github.com/human-kit/ui/commit/9a2d1db0942a3eae7388f68309452d08f6e34210) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Menu`: the first row of a submenu is on the same line as the row that opened it. It was lower by the padding and the border of the panel. An explicit `offset` gives the same position as before. A submenu with no room at the two sides, as on a phone, opens under its row, or above it. It went over its parent and cut the text of the rows. A tap on the row closes the submenu. An explicit `placement` keeps it at the side.
+
+  `Menu` and its context menu from right to left: a submenu opens to the left with `ArrowLeft`, and `ArrowRight` closes it. The sides and the keys were the ones of left to right. A panel gets the direction of its trigger, also when only a part of the page is from right to left.
+
+  `Menu.Content` with a `style` keeps its position. The `style` replaced the position styles of the component, and the panel was not at its trigger.
+
+- [#362](https://github.com/human-kit/ui/pull/362) [`319bbad`](https://github.com/human-kit/ui/commit/319bbadccee9c1f8637b0ca6f3c8e78821a5608f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - The peer range of Svelte is now `^5.31.0`. It was `^5.0.0`, but the package as a whole does not compile below 5.31. If your application has an older Svelte 5, update it: a package manager that enforces peer dependencies stops the install. This includes an application on Svelte 5.20 to 5.30 that imports only some components from their subpaths, which could compile before.
+
+- [#322](https://github.com/human-kit/ui/pull/322) [`74bbf36`](https://github.com/human-kit/ui/commit/74bbf361c451a4c12daf92594cc5cabd6c8ffdcc) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `TimePicker` and `Clock` keep a typed time as typed when it is outside `minValue` and `maxValue`. Before, the picker changed the time to the nearest limit, so `23:00` became `17:00` and the input was never invalid. Now the segments get `aria-invalid`, the input gets `data-invalid`, and the picker publishes no value. The arrow keys, the `Home` key, the `End` key, and the wheels still stay in the limits.
+
+  A `value` or `defaultValue` that is outside the limits is no longer erased. Before, the picker set it to `null`, and the bound variable of the application lost the time. Now the picker shows the time, marks it invalid, keeps it in the binding, and does not call `onChange`.
+
+  The field and the wheel of `TimePicker` show the hour with the same text. Before, the field showed `9` and the wheel showed `09`. Now the locale and the hour cycle decide the text for both: `09` in the 24-hour cycle of `en-US`, and `9` in the 12-hour cycle.
+
+  New part: `TimePicker.Axis` draws a band across the columns of the wheel, as `Clock.Axis` does.
+
+- [#282](https://github.com/human-kit/ui/pull/282) [`06bd056`](https://github.com/human-kit/ui/commit/06bd056e23beb2a16561360f27cbd366a78cc5cb) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Add `Toolbar`: a set of controls behind one tab stop. Its parts are `Root`, `Group` and `Separator`. Put the controls in it as they are: a button, a toggle, a toggle group, a link, a field, or the trigger of a menu, a select, a popover or a tooltip. The arrow keys move the focus between them, `Home` and `End` go to the ends, and a text field keeps its caret keys until the caret is at an edge of the text. Use `orientation`, `loop` and `disabled`. The items of a disabled toolbar or group stay focusable.
+
+- [#347](https://github.com/human-kit/ui/pull/347) [`d81b117`](https://github.com/human-kit/ui/commit/d81b117c61ac8244c9497a5a3921899bf790250e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `TransferList`: the rows of the last move have `data-moved`, until the next move or a change of the selection. Thus a style can show where the items went. The list that gets the rows also scrolls to the first of them when it is not in view. Only that list scrolls, and the focus does not move.
+
+### Patch Changes
+
+- [#321](https://github.com/human-kit/ui/pull/321) [`5ecc82d`](https://github.com/human-kit/ui/commit/5ecc82d72577abb5ff294996e2d99e8273feebc4) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Accordion`, `Collapsible` and `Reasoning` with no motion, or with reduced motion: a panel that closes goes away before the browser paints. It stayed for one frame, whole, next to the panel that opened, and the page below moved down and back.
+
+- [#355](https://github.com/human-kit/ui/pull/355) [`d4635a4`](https://github.com/human-kit/ui/commit/d4635a435bb17ef2914c0cd4e67bb925f580a7ef) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Autocomplete: show the keyboard focus on the active option. When Tab moved the focus to the input, or when the user typed after a click, the option had `data-focused` but not `data-focus-visible`, and the input shows no focus while an option is active. Thus nothing had `data-focus-visible`.
+
+- [#303](https://github.com/human-kit/ui/pull/303) [`63b670b`](https://github.com/human-kit/ui/commit/63b670b91d677a78948edd996b2a5c9c549dff4a) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Accept a binding to an element that is not set yet. A component of yours that forwards `bind:element` gives `undefined` until something binds it, and Svelte then threw `props_invalid_value` for 104 parts. The same is true for `bind:triggerRef` of `Dialog`, `Drawer`, `Menu`, `Popover` and `Tooltip`. The parts now take `undefined` and `null`, and write the element when it comes.
+
+- [#361](https://github.com/human-kit/ui/pull/361) [`b1afe04`](https://github.com/human-kit/ui/commit/b1afe04bed56550456a22905c65856a6616aa144) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Button: show the keyboard focus while the button is disabled and has `focusableWhenDisabled`. The button kept the focus and its place in the tab order, but it had `data-focused` without `data-focus-visible`. Thus a focus style on `data-focus-visible` did not show. The move buttons of `TransferList` and a pending `ComboBox.Trigger` have the same correction.
+
+- [#370](https://github.com/human-kit/ui/pull/370) [`511cf56`](https://github.com/human-kit/ui/commit/511cf567e8c46778534fbe632f31ecd29e95f024) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Calendar` and `DateRangePicker`: `Enter` ends a range on the day with the focus, not on the day under a pointer at rest.
+
+- [#337](https://github.com/human-kit/ui/pull/337) [`7004417`](https://github.com/human-kit/ui/commit/700441707cab8979af39ea4d6b84b46df93d73e3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A touch that the browser cancels puts the value back. `Slider`, the channel sliders of `ColorPicker`, `Rating` and the splitter (`Separator`) kept the value that a cancelled touch had reached, and a slider reported it as changed. They now go back to the value from before the press, and report no end of change.
+
+- [#380](https://github.com/human-kit/ui/pull/380) [`2c415bc`](https://github.com/human-kit/ui/commit/2c415bceb0f70b20ac6d3a9168902276b78d8e97) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): `Chart.Dot` with its own `data` works on a scale of categories, for example a target on each bar. Before, the chart stopped with an error.
+
+- [#383](https://github.com/human-kit/ui/pull/383) [`91ee062`](https://github.com/human-kit/ui/commit/91ee062c5222a168b7b64df2586146ddfb9b6fc4) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): a small value does not read "0" in its name, in the tooltip and in the data table.
+
+  - The points with the values 0.0001 and 0.0002 both had the name "0", and a screen reader read zeros. The names are now more precise than the axis.
+  - A small value next to large ones has its own decimals: 0.0004 in a chart with values up to 1,000 is "0.0004". A slice of 0.04% does not show "0%".
+  - An axis for one small value, as 0.00025, shows that value. The other tick labels and the values with a `format` do not change.
+
+- [#340](https://github.com/human-kit/ui/pull/340) [`ac5bb90`](https://github.com/human-kit/ui/commit/ac5bb9052d153349f25f42271c4d557e217d3c64) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): draw a chart in a narrow box correctly before the web fonts of the page arrive
+
+  In a narrow box, as on a phone, some charts started with a plot that was much too small or turned around. The bars then went to the left, out of the chart. The chart corrected itself when the web fonts of the page arrived, thus a slow connection showed the error for longer. Version 1.22.3 has this error too.
+
+  - An axis measures its labels only when the page shows them at the present width.
+  - The space that the labels need belongs to one width. A new width starts again.
+  - The margins cannot be larger than the chart. In a box that is too small for the labels, the plot has no size.
+
+- [#383](https://github.com/human-kit/ui/pull/383) [`91ee062`](https://github.com/human-kit/ui/commit/91ee062c5222a168b7b64df2586146ddfb9b6fc4) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): an event handler that you give to `Chart.Plot` runs together with the one of the chart. Before, `onclick`, `onkeydown`, `onfocusin` and `onfocusout` never ran. Your handler runs first. Call `preventDefault()` in `onclick` or `onkeydown` to stop the one of the chart.
+
+- [#379](https://github.com/human-kit/ui/pull/379) [`55898e0`](https://github.com/human-kit/ui/commit/55898e069e67b7d0a72d1a1336889f572a26a5dc) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): the labels of a time axis show the same calendar field at each tick.
+
+  Before, the first tick of a month had no day: "Jun, 3 Jun, 5 Jun". The first month of a year had only the year: "2025, Feb, Mar". Now they are "1 Jun, 3 Jun, 5 Jun" and "Jan, Feb, Mar", with "2025" on a second line below "Jan". The axis reserves the space for that line. Between ticks of hours, midnight shows its day, also on the first day of a month: "1 Jun". `tickFormat` of `scaleTime` puts a line break between the two lines.
+
+- [#383](https://github.com/human-kit/ui/pull/383) [`91ee062`](https://github.com/human-kit/ui/commit/91ee062c5222a168b7b64df2586146ddfb9b6fc4) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): a time scale on the y axis starts at the first date of the data, not at the year 1970. The same applies to the x axis of a chart with its categories on the y axis. Give `zero: true` to the scale to keep 1970. A bar whose value is a date starts at the edge of the plot.
+
+- [#383](https://github.com/human-kit/ui/pull/383) [`91ee062`](https://github.com/human-kit/ui/commit/91ee062c5222a168b7b64df2586146ddfb9b6fc4) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): `Escape` closes `Chart.Tooltip` wherever the focus is, and the tooltip stays closed.
+
+  - `Escape` also works when the focus is not in the plot. Thus a user of a mouse can close the tooltip without a move of the pointer. One `Escape` closes one thing: a dialog that holds the chart stays open.
+  - The tooltip stays closed until the pointer goes to another point, or leaves the point and comes back. Before, the next move of the pointer opened it again. In Firefox, `Escape` after a tap also opened the tooltip of the focused point.
+
+- [#380](https://github.com/human-kit/ui/pull/380) [`2c415bc`](https://github.com/human-kit/ui/commit/2c415bceb0f70b20ac6d3a9168902276b78d8e97) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(chart): charts work better with a finger.
+
+  - A finger that slides to the side goes through the points with the tooltip, also on Android. Before, the browser took the slide for the page and closed the tooltip. The page still scrolls up and down from the chart. For a chart in a box that scrolls to the side, give `style="touch-action: auto"` to `Chart.Plot`.
+  - A tap or a click selects the point that the tooltip shows. Before, a tap near two points could select the other one, and a second tap did not clear the selection.
+  - A dot or a point of a line on a bar opens its tooltip and takes the click. Before, the bar always won.
+  - `Chart.Arc` finds a slice up to 12 pixels around it, because a ring can be thinner than a finger.
+  - A long press does not select the text of the chart.
+
+- [#381](https://github.com/human-kit/ui/pull/381) [`c81e5fb`](https://github.com/human-kit/ui/commit/c81e5fbd062fbfbc629c6d866bb82f12e12c5bea) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the wheels of Clock and TimePicker when no style limits their height, for example in a project without Tailwind. The wheel became higher in each frame, without end. It now keeps the height of its content.
+
+- [#313](https://github.com/human-kit/ui/pull/313) [`4b7e304`](https://github.com/human-kit/ui/commit/4b7e30460e12312709f77a8a2b57b7baf5815784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the wheels of Clock. A flick that reached the first or the last value of a wheel went on to scroll the page behind it. Each wheel now keeps its scroll (`overscroll-behavior-y: contain`).
+
+- [#384](https://github.com/human-kit/ui/pull/384) [`e4d1d73`](https://github.com/human-kit/ui/commit/e4d1d731233695a357a8ea0bd1aff668e9c164bc) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the wheels of Clock and TimePicker in Safari when the user presses the arrow keys quickly. The wheel went back to a value that it was passing. Each key now counts. A scroll that a key or a click starts ends on its value, and a finger or the mouse wheel takes control at any time.
+
+- [#313](https://github.com/human-kit/ui/pull/313) [`4b7e304`](https://github.com/human-kit/ui/commit/4b7e30460e12312709f77a8a2b57b7baf5815784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make the grip of a column resize easier to take with a finger. The grip of `DataGrid.ColumnResizer` and `Table.ColumnResizer` was 0.75rem (12 px) wide, and half of it was over the next column. On a touch screen, with a coarse pointer, the grip is now 1.5rem (24 px) wide. The visible line stays at the center. A mouse keeps the grip of 0.75rem.
+
+- [#374](https://github.com/human-kit/ui/pull/374) [`d925008`](https://github.com/human-kit/ui/commit/d92500852ac3461b129f50e4a201438b5131bd0f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A ComboBox with `trigger="focus"` does not open again after an item closes it. This occurred when the first keys came before the frame that opens the list, for example on a busy page.
+
+- [#378](https://github.com/human-kit/ui/pull/378) [`e5edfd0`](https://github.com/human-kit/ui/commit/e5edfd011c42ea36b6811c23b0a5aad81a1fd285) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(composer): with `submitOn="enter"`, the Enter key of an on-screen keyboard no longer sends the message when the keyboard gives a `code` to that key. An Enter with a `code` proved a real keyboard before. Now a covered page always means an on-screen keyboard, also when the browser makes the window shorter, and on Android only the letters prove a real one. In doubt, Enter starts a new line: on Android, a real keyboard sends after its first letter.
+
+- [#356](https://github.com/human-kit/ui/pull/356) [`0fe8a63`](https://github.com/human-kit/ui/commit/0fe8a631d852063af240db7abd556a9b3cc09f66) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Composer` with `submitOn="enter"` and a real keyboard connected to an Android phone: Shift+Enter could send the message when the phone was slow. The Enter arrives after the user lets go of Shift, and the composer took it for a plain Enter. It now adds a line, and a plain Enter right after it sends.
+
+- [#315](https://github.com/human-kit/ui/pull/315) [`383c4b5`](https://github.com/human-kit/ui/commit/383c4b573ee123532298ea3aff040d134a58ac7f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the send key of `Composer` while an attachment uploads or has failed. The message was not sent, which is correct, but Enter then added an empty paragraph, a list item or a line break, and the message went out with it later. With `submitOn="mod+enter"`, the same happened in a code block. The send key now changes nothing in these states. `submit()` still returns `false`, and the key for a new block works as before.
+
+- [#301](https://github.com/human-kit/ui/pull/301) [`85dc9ba`](https://github.com/human-kit/ui/commit/85dc9ba9d1a671f7f1dae8ec35936d7c6df405b9) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix five problems in `Composer` and `Mention`.
+
+  - `submit()` and the submit keys do not send while an attachment uploads or has failed, so no file is lost. The context has a new `failed` value and the root has `data-failed`. A retry or a remove lets the message go.
+  - `isEmpty` and `data-empty` are `true` for a message of spaces and empty lines only. A message with a chip, an image or an attachment is not empty.
+  - A file that falls on the root, outside the editor, is taken as a file that falls on the editor. The browser no longer opens it.
+  - `setLink` adds `https://` to a text that clearly is a domain, such as `example.com`.
+  - Enter does not reach the editor while the mention list is open and loads. The list keeps its options while it plays its exit animation.
+
+- [#323](https://github.com/human-kit/ui/pull/323) [`d823497`](https://github.com/human-kit/ui/commit/d82349749a8c3e24cfe311dc379252149b7cccba) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the arrow keys of `Composer.Toolbar` in a right-to-left page. The left arrow went to the previous control, which is at the right. It now goes to the next control, and the right arrow goes to the previous one.
+
+- [#341](https://github.com/human-kit/ui/pull/341) [`849a953`](https://github.com/human-kit/ui/commit/849a9539604fa52c6eadf706f0621f98000f9f9c) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Composer` keeps the line of tools below the text visible. When the text grew in the middle of a page, or when the keyboard of a phone opened, only the caret scrolled into view, and the send button could stay below the edge. The page now scrolls by the smallest distance that shows both. The caret wins when both do not fit.
+
+- [#374](https://github.com/human-kit/ui/pull/374) [`d925008`](https://github.com/human-kit/ui/commit/d92500852ac3461b129f50e4a201438b5131bd0f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - An event handler that you give to a part runs together with the handler of the part. In these parts, a handler such as `onkeydown` or `onclick` replaced the one of the part, or never ran:
+
+  - the items and the content of Menu
+  - the root, the rows, the cells, the header cells, the column resizer and the checkbox of Table and DataGrid
+  - the root and the checkbox of Tree
+  - `ComboBox.Clear`, `ComboBox.Popover` and `ComboBox.Tag`
+  - the triggers of Calendar, DatePicker and DateRangePicker
+  - the focus handlers of `Sortable.Item`, `Sortable.Handle` and `ColorPicker.SwatchList`
+
+  Your handler runs first, except in Menu. Call `preventDefault()` in it to stop the handler of the part. In Menu, your handler runs after the one of the part.
+
+- [#317](https://github.com/human-kit/ui/pull/317) [`a5b4f22`](https://github.com/human-kit/ui/commit/a5b4f22a0d25a99638dbc299926cc8e5068e3288) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix six problems in `Calendar`, `DatePicker`, and `DateRangePicker`.
+
+  - `DatePicker` segments have `aria-invalid`, and `DatePicker.Input` has `data-invalid`, when the typed date is outside `minValue` and `maxValue` or is unavailable. A screen reader now tells that the date is invalid.
+  - `DateRangePicker` does not swap a typed range whose end is before the start. Both inputs are invalid, the texts stay as typed, and the picker publishes no value.
+  - `Calendar`, `DatePicker`, and `DateRangePicker` open on the nearest allowed day when there is no value and today is outside `minValue` and `maxValue`. The first month has a day to select.
+  - In a right-to-left layout, the arrow keys in the calendar follow the grid. The `ArrowLeft` key goes to the next day, and the `ArrowRight` key goes to the previous day.
+  - A typed leap day stays. The user can type 02/29/2028 in the sequence month, day, year. Before, the picker changed it to 02/28/2028 because the first digits of the year are never a leap year.
+  - The bounds demos of `DatePicker` and `DateRangePicker` follow today, so that they do not expire.
+
+- [#391](https://github.com/human-kit/ui/pull/391) [`3b92c83`](https://github.com/human-kit/ui/commit/3b92c83d39cff288d1856eb9abb78556f7a79a0c) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - DatePicker, DateRangePicker, TimePicker, Clock: in a right-to-left page, the segments and the columns have the order of the date or the time as a text in that locale. Before, `9:30` showed as `30:9`, and a date in Hebrew or English showed from its end. The left and right arrow keys go to the segment or the column at that side, and from the trigger back to the segments.
+
+- [#306](https://github.com/human-kit/ui/pull/306) [`9d16e40`](https://github.com/human-kit/ui/commit/9d16e40336bf051985b4458750d95331cab75bf8) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Dialog.Content` with `shouldCloseOnInteractOutside={false}` keeps the focus when the user presses outside it. Before, the focus went to the page body, and the keyboard had no place to go on from.
+
+- [#337](https://github.com/human-kit/ui/pull/337) [`7004417`](https://github.com/human-kit/ui/commit/700441707cab8979af39ea4d6b84b46df93d73e3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A finger drags a drawer from `Drawer.Body`, as the docs say. Before, the body stopped a drag for every pointer, so a drawer with a long list could not be dragged closed from the list. Now only a mouse is ignored in the body, because a mouse drag selects text there. The scroll of the body still comes first: while the body can scroll in the direction of the finger, the finger scrolls it, and the drawer moves from the end of that scroll. A control in the body that takes the press for its own gesture, such as a slider, the color area or a sortable item, keeps it: the drawer does not follow a finger whose press or moves were handled with `preventDefault`.
+
+- [#336](https://github.com/human-kit/ui/pull/336) [`7b18462`](https://github.com/human-kit/ui/commit/7b184628fea4ac2989c21cc02a0c74f2de5a2b8e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make a flick close a `Drawer` less abruptly. `--drawer-swipe-strength` was at its minimum of `0.1` for each flick, from 0.4 px/ms, thus a transition that uses it closed in two frames. The value now falls with the speed up to a really hard throw of 5 px/ms: with a transition of 300 ms, a light flick takes approximately 160 ms and a hard one 90 ms. The values change for each release between 0.2 px/ms and 5 px/ms. A slower release and the range from `0.1` to `1` do not change.
+
+  The strength also returns to `1` after the panel goes to a snap point. Before, a snap point set from a button moved the panel at the speed of the last swipe.
+
+- [#336](https://github.com/human-kit/ui/pull/336) [`7b18462`](https://github.com/human-kit/ui/commit/7b184628fea4ac2989c21cc02a0c74f2de5a2b8e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the overlay of a `Drawer` that a swipe closes. The overlay went away in one frame while the panel was still on its way out, because it closed while it still had `data-swiping`. It now fades with its own transition.
+
+  `Drawer.Overlay` also has `--drawer-swipe-strength`, with the same value as the panel. Use it for the duration of the overlay, thus the fade and the panel end at the same time after a flick.
+
+- [#387](https://github.com/human-kit/ui/pull/387) [`d50f5c2`](https://github.com/human-kit/ui/commit/d50f5c27e08cbb361f6aa3466909163fca5de506) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Open an overlay faster at the first touch of a page. In Chrome, the first touch on a control restyled and laid out the full page, before the overlay could open. The cause was the place of the rule that keeps a long press from selecting a label. The rule is now in the first cascade layer of your page, and Chrome changes only the control. Your classes win over it as before.
+
+- [#302](https://github.com/human-kit/ui/pull/302) [`101f50f`](https://github.com/human-kit/ui/commit/101f50f1e10bf6e95fb016389cb3e56c494cc9c9) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix a floating panel that grows after its first position. When the content of a popover, a menu, a select or a combobox grew, for example when the options loaded or the filter changed, the panel stayed on its side, squashed to the space left, and did not flip to the side with more room. The panel now flips as if it had its full height.
+
+  - A panel that fits on its side does not change. A list with its own smaller limit does not flip.
+  - A list that the user scrolled keeps its scroll.
+
+- [#338](https://github.com/human-kit/ui/pull/338) [`cfb3929`](https://github.com/human-kit/ui/commit/cfb39292e72fbbf8d6453ab40c8302814edd790a) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - An inline `style` on a panel or an overlay does not take away its position any more:
+
+  - `Popover.Content`, `Select.Popover`, `ComboBox.Popover`, the popover of the date and time pickers, and `Mention.Popup` stay at their anchor. Before, a `style`, also with the value `undefined`, put the panel at the end of the page.
+  - `Popover.Overlay`, `Menu.Overlay` and `Dialog.Overlay` stay over the page with a `style` that only sets, for example, a color. A `position` in the `style` still wins, for a layer in a box.
+  - `Tooltip.Content` ignored its `style`, and now it uses it.
+  - A `style` that changes while the panel is open does not move the panel.
+
+  In a panel at an anchor, `position` in the `style` has no effect, because the coordinates need the one of the library. All the other styles are yours, for example `z-index` or a `max-width`. The available space limits a `max-width` or a `max-height`, and it replaces a keyword such as `max-content`.
+
+  `TimePicker.Popover` follows the props that change after the mount, for example `placement`. It kept the first values.
+
+- [#313](https://github.com/human-kit/ui/pull/313) [`4b7e304`](https://github.com/human-kit/ui/commit/4b7e30460e12312709f77a8a2b57b7baf5815784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix a floating panel that has less room than its content. The panel got a `max-height`, but its content went out of the box, over the trigger, for example the calendar of a date picker on a phone that is turned on its side. The panel now scrolls its content when the content does not fit in the room, and a panel that sets its own `overflow` keeps it. An arrow that sticks out under the box is not content, so it does not start a scroll for a panel that fits.
+
+- [#344](https://github.com/human-kit/ui/pull/344) [`150a1dd`](https://github.com/human-kit/ui/commit/150a1dd8dbb2742e764948b88154d0e2fe963d22) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the focus ring in Firefox after a key press that follows a mouse press. Before, `data-focus-visible` stayed off on the day of a calendar after the user clicked and then pressed an arrow key. Firefox does not match `:focus-visible` in that case. The ring now follows the last input of the user: after a key press, it shows.
+
+- [#385](https://github.com/human-kit/ui/pull/385) [`213dcb3`](https://github.com/human-kit/ui/commit/213dcb3f5dfaa01b10c037363fd280efc5dcc16f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the first focus of a Dialog, an AlertDialog, a Drawer and each other panel that keeps the focus. A Menu or a Select that opened in it before its first frame lost the focus, and the next key went to the trigger.
+
+- [#325](https://github.com/human-kit/ui/pull/325) [`844f37c`](https://github.com/human-kit/ui/commit/844f37cf0c9256912ea7d2ed0c8b87f0d99c84cd) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Return the focus when one action closes a dialog or a drawer together with a layer over it. The focus went to the page, because the button that opened the upper layer goes away with the lower one. It now goes to the button that opened the lower one. The upper layer can be a `Dialog`, a `Drawer`, a `Popover` or a `Menu`.
+
+- [#325](https://github.com/human-kit/ui/pull/325) [`844f37c`](https://github.com/human-kit/ui/commit/844f37cf0c9256912ea7d2ed0c8b87f0d99c84cd) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Keep the focus in a modal `Dialog`, `Drawer` or `Popover` when its first or last element is one that `Tab` does not reach.
+
+  - A link or a button with `tabindex="-1"` at one of the ends let `Tab` leave the panel, or `Shift+Tab` put the focus on it.
+  - The same is true for a control in a `<fieldset disabled>`, and for a group of radios at one of the ends.
+  - `Tab` also stays in the panel after a press put the focus on such an element.
+
+- [#316](https://github.com/human-kit/ui/pull/316) [`c69eca6`](https://github.com/human-kit/ui/commit/c69eca69bed764e127ddf7af3a0e1a3829aa680d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the reset of a form. After a press on a `<button type="reset">`, most controls showed one value and sent a different one, and some did not go back at all.
+
+  - Each control goes back to its first value: the one of `value`, or the one of `defaultValue`. The screen, the ARIA state, the bound variable and the `FormData` agree.
+  - This applies to `Input`, `TextArea`, `NumberField`, `SearchField`, `Select`, `ComboBox`, `Autocomplete`, `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch`, `Slider`, `PinInput`, `Rating`, `ColorPicker`, `DatePicker`, `DateRangePicker`, `TimePicker`, `TransferList` and `Mention`.
+  - The values are right in the line after `form.reset()`, as they are with a native field. A handler that calls `preventDefault()` stops them all.
+  - A control calls `onChange` when the reset changes its value. `TransferList` gives it the new type `form-reset` in the details.
+  - `Input` takes `defaultValue`. Before, it wrote an attribute with that name, and the input was empty.
+
+- [#307](https://github.com/human-kit/ui/pull/307) [`c277f7c`](https://github.com/human-kit/ui/commit/c277f7cbde9f15d7e5c6465684aeecbdf618b060) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Chart.DataTable` with the default `visibility="screen-reader"` no longer makes a scroll box around the chart scroll. A table is never narrower than its widest cell, so the 1px hidden table was as wide as its text and gave the box a horizontal scrollbar. The styles that hide the table are now on a box around it.
+
+- [#386](https://github.com/human-kit/ui/pull/386) [`a6ea959`](https://github.com/human-kit/ui/commit/a6ea95940f643499a0263852529c7f3d997ad172) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Dialog`, `AlertDialog`, `Drawer` and modal `Popover`: an element of the page that the app moves while the overlay is open is available again after the close. It kept `inert` and `aria-hidden`, thus the user could not press it, and a screen reader did not read it.
+
+- [#368](https://github.com/human-kit/ui/pull/368) [`74f7fd7`](https://github.com/human-kit/ui/commit/74f7fd7d7c944705736cd9d3b2adb99ca1784dd7) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - The server HTML has the final layout, thus these parts do not move or change on the screen when the page hydrates:
+
+  - ListBox, Autocomplete, ComboBox and TransferList: a virtualized list has its full height before the first measurement. The list was as high as its first rows.
+  - Clock and TimePicker: the wheels show the selected time in the center. They started at the first item.
+  - Breadcrumbs: a trail longer than `maxItems` is folded. It was complete, then it folded.
+  - Avatar: a group that is longer than `max` has `data-overflow`.
+  - CheckboxGroup and Progress: `bind:context` gives the state to the parent on the server too, for a "select all" checkbox or a ring.
+  - Accordion: a disabled item has its disabled state.
+  - Autocomplete: the first item has its highlight, and the status does not say "No results" before the items.
+  - NumberField: without a `name` there is no hidden input. Its removal took the margin of a parent with `space-y-*`.
+  - TextArea: `autoResize` uses `rows` and `field-sizing` before the first measurement.
+  - Mention: `Mention.Highlight` is hidden until it has the styles of the field. The marks were in a wrong place.
+  - Table and DataGrid: a body with rows in its children does not have `data-empty`.
+  - TimePicker: the space before the day period is the same on the server and in the browser.
+  - Calendar, DatePicker and DateRangePicker: in Firefox the week starts on the day of the locale. Firefox has no week information, thus each week started on Sunday there, and the days changed column.
+
+- [#363](https://github.com/human-kit/ui/pull/363) [`9ec4dbc`](https://github.com/human-kit/ui/commit/9ec4dbc5bca3f8c2a199175d807d401a1c94728f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix: the user can go back to the value that the parent had before. With `open={value}` and no binding, a Dialog that the parent opened and then closed did not open on the next press. The same occurred with the open state of Collapsible, Drawer, Menu and Popover, and with the value of ComboBox, Rating and Select.
+
+- [#364](https://github.com/human-kit/ui/pull/364) [`7b2f02f`](https://github.com/human-kit/ui/commit/7b2f02f5c7583840bed99a9b775dd0dd2d8a730d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix: a new array, `Set` or object with the same content does not undo what the user did. `<ListBox.Root value={['one']}>` inside a spread, or keys that come again from a server, gave a new array at each change, and the component went back to it. Now `Accordion`, `Calendar`, `ComboBox`, `DataGrid`, `DateRangePicker`, `ListBox`, `Select`, `Slider`, `Table`, `TransferList` and `Tree` follow the parent only when it passes a different content. `CheckboxGroup` and `ToggleGroup` keep their documented rule: a new array is a new value there.
+
+  `CheckboxGroup` keeps the selection when another prop of a spread changes after the parent gave a second value.
+
+- [#359](https://github.com/human-kit/ui/pull/359) [`a6d3234`](https://github.com/human-kit/ui/commit/a6d3234f63ee4d4e7cb396dc9d91930cd7df6fa6) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fixes from a check of the published components:
+
+  - A component with a spread keeps its state when another prop of the object changes. `<Input {...props} />` lost the typed text when `props.disabled` changed, and a `Dialog`, a `Select` and the other components went back to the value of the parent. Now a component follows the parent only when the parent passes a different value.
+  - In Safari, a second non-modal `Popover` that you open while the first one is open does not close at once.
+  - `Switch.Root` with `checked` and no binding shows the first press.
+  - `Select` and `ComboBox` do not warn about `value` and `defaultValue` when you give only `defaultValue`.
+
+- [#289](https://github.com/human-kit/ui/pull/289) [`0c50078`](https://github.com/human-kit/ui/commit/0c500783a0fb552167b9104ab6cd765ef6aee671) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the placeholders of an empty date segment, so that they follow the locale. Before, the day, the month, and the year of an empty `DatePicker` or `DateRangePicker` always showed `dd`, `mm`, and `yyyy`. For example, the locale `es-CO` showed `dd/mm/yyyy`. It now shows `dd/mm/aaaa`.
+
+  - About 40 languages have their own letters, for example `jj/mm/aaaa` (French) and `TT.MM.JJJJ` (German). The letters are the same as the letters that the browsers show in an empty date input.
+  - A regional variant uses the letters of its language, so `es-CO` and `es-MX` both use the Spanish letters. A language that is not in the table keeps `dd`, `mm`, and `yyyy`.
+  - The order of the segments and the separators do not change. The screen reader still reads the localized word for an empty segment, and not the letters. The `TimePicker` does not change.
+  - You do not need to change your code. The server and the client write the same letters.
+
+- [#337](https://github.com/human-kit/ui/pull/337) [`7004417`](https://github.com/human-kit/ui/commit/700441707cab8979af39ea4d6b84b46df93d73e3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A menu item does not stay highlighted after a finger slides off it and lifts. A finger has no hover, and the highlight that its press gave stayed until the next press. When a finger leaves an item, the item is not highlighted. A mouse keeps the highlight where it rested.
+
+- [#389](https://github.com/human-kit/ui/pull/389) [`ff114b6`](https://github.com/human-kit/ui/commit/ff114b6abc5fe259f8efe904e64f20ef656904d3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Menu` and `Menubar`: a selection closes the full menu from a submenu at any depth. From the second level of submenus, only that submenu and the one above it closed, and the root menu stayed open. Each level now closes one time, the deepest one first, with the reason `item-select`, and the focus goes back to the trigger. The focus also goes back when your code closes the root menu during the selection, in `onAction` or in the `onOpenChange` of a submenu.
+
+- [#358](https://github.com/human-kit/ui/pull/358) [`6644b83`](https://github.com/human-kit/ui/commit/6644b83720bf48e062d935e3cba96d7a84a6c612) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Close a floating part or an overlay at once when its transition or its animation is `none`. Tailwind's `transition-none` leaves the duration of the other classes, thus a panel with no motion stayed on the page for that time. The wait is now also correct for a list of properties or animations, where each one has its own duration and delay.
+
+- [#385](https://github.com/human-kit/ui/pull/385) [`213dcb3`](https://github.com/human-kit/ui/commit/213dcb3f5dfaa01b10c037363fd280efc5dcc16f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix a press on the open panel of a NavigationMenu that is in a dialog, or in any element that can take the focus, such as `<main tabindex="-1">`. In Safari a link of the panel did nothing: the panel closed before the click. In each browser a press on the text of the panel closed it.
+
+- [#313](https://github.com/human-kit/ui/pull/313) [`4b7e304`](https://github.com/human-kit/ui/commit/4b7e30460e12312709f77a8a2b57b7baf5815784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the step buttons of NumberField for a finger or a pen. A touch that started on a button and became a scroll changed the value, and a tap moved the focus to the input, so the keyboard of the phone opened over the field. Now the button steps when the tap ends (or when the finger has been held, and then it repeats), a scroll that starts on it does nothing, and the focus stays where it was. A mouse is not changed.
+
+- [#308](https://github.com/human-kit/ui/pull/308) [`35fcb6b`](https://github.com/human-kit/ui/commit/35fcb6b8651c2fc95d2d5fa2d1de8624a7b35e38) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Show the focus ring for Option+Tab on Apple platforms. Safari uses these keys to go to links and buttons. After a click, the components did not count them as keyboard navigation, and `data-focus-visible` stayed off.
+
+- [#300](https://github.com/human-kit/ui/pull/300) [`f2de703`](https://github.com/human-kit/ui/commit/f2de70323eb20aa7ec83b770238ac55c6544c74b) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the focus and the swipe of the overlays.
+
+  - Drawer: a swipe that starts in a list that scrolls now closes the drawer when the list is at its edge and the swipe goes in the closing direction. Before, the browser took the touch for a scroll and the drawer did not move. If the list can scroll in the direction of the swipe, the list scrolls.
+  - The focus trap of Popover, Dialog, Drawer and the pickers no longer scrolls the panel when it opens. A long panel stays at its start, and does not jump to its first control.
+  - Dialog opened from a menu item: when the dialog closes, the focus goes back to the menu trigger. Before, it went to the page body.
+  - Select: a press with a mouse, a finger or a pen highlights no option when the select has no value. The arrow keys start at the first option or at the last option, as in a menu. A keyboard open and an open with a value do not change.
+
+- [#357](https://github.com/human-kit/ui/pull/357) [`f7a89b1`](https://github.com/human-kit/ui/commit/f7a89b1931a055c76807892b93df7d3ae9a17455) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A panel (`ComboBox`, `Autocomplete`, `Mention`, date pickers, menus) no longer stays cut by the top of the screen for a moment when the keyboard comes up in Safari on iOS. Safari changes the height and the offset of the visible part of the page before it sends the events, and the keyboard can delay them by a quarter of a second or more, so the panel kept the place that the old values gave. On a device with a touch screen, a timer now reads the height and the offset for two seconds and a half after the panel opens, after the focus moves and after the viewport resizes, and the panel follows each change. There is no timer at rest, and none on a desktop.
+
+- [#337](https://github.com/human-kit/ui/pull/337) [`7004417`](https://github.com/human-kit/ui/commit/700441707cab8979af39ea4d6b84b46df93d73e3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `DatePicker.Trigger`, `DateRangePicker.Trigger` and `TimePicker.Trigger` get a default accessible name when they have no text, such as a trigger with only an icon: "Choose date" or "Choose time", in the locale of the picker. A trigger whose content names itself keeps that name: text, an image with an `alt`, an `svg` with a `role="img"` and an `aria-label`, or an inner `aria-label`. An `aria-label` of the consumer replaces the default. The server renders no default, because it cannot see what the content names, and the default follows the content afterwards: a trigger that is empty and later shows the chosen date loses it.
+
+- [#313](https://github.com/human-kit/ui/pull/313) [`4b7e304`](https://github.com/human-kit/ui/commit/4b7e30460e12312709f77a8a2b57b7baf5815784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix PinInput for a soft keyboard that deletes without a `Backspace` key event. The cell put back its character, and the user could not delete it. The deletion now clears the cell as the `Backspace` key does.
+
+- [#343](https://github.com/human-kit/ui/pull/343) [`1a2a353`](https://github.com/human-kit/ui/commit/1a2a353697d28287ead12ee912cb72240a08f1b5) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A pointer at rest does not take the highlight from the keyboard in `ListBox`, `Select`, `ComboBox`, `Autocomplete`, `Menu`, `Mention`, `TransferList` and `Tree`. When a list opened under a pointer at rest, the row under the pointer got the highlight. The same occurred when the arrow keys scrolled a list. Then `Enter` acted on a row that the user did not select with the keyboard.
+
+  A key press also ends `data-hovered` in these lists. The row under the pointer and the row of the keyboard had the same look. The next move or press of the pointer starts the hover again. In a test of yours, a hover at the position that the pointer already has starts no hover after a key press or an open: move the pointer first.
+
+- [#365](https://github.com/human-kit/ui/pull/365) [`f8318c6`](https://github.com/human-kit/ui/commit/f8318c6df07d70806a2534c67750400bf66595fd) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix(popover): a non-modal popover stays open when the browser scrolls to keep the page in its place. When content above the trigger changed its height, that scroll closed the panel of Popover, Select and ComboBox, sometimes immediately after a touch.
+
+- [#313](https://github.com/human-kit/ui/pull/313) [`4b7e304`](https://github.com/human-kit/ui/commit/4b7e30460e12312709f77a8a2b57b7baf5815784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A non-modal popover, and so the popup of a combobox, no longer closes for the scroll that the browser makes when the on-screen keyboard comes up. On a phone, the list closed as soon as the keyboard showed.
+
+- [#345](https://github.com/human-kit/ui/pull/345) [`6d03bd1`](https://github.com/human-kit/ui/commit/6d03bd1734338d1cf1fdba874534cd4e097b9176) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Show the press in the same way on each control, and keep a long press from selecting its label.
+
+  - `data-pressed` is now also on `Dropzone`, `Breadcrumbs.Link`, `ColorPicker.Swatch` and `ColorPicker.EyeDropper`. It is on the toggles and buttons of the Composer toolbar, and on `Reasoning.JumpToLatest`, `Reasoning.StepCopy` and `Reasoning.StepRetry`. It is on `Menu.SubmenuTrigger`, on `Sortable.Handle` and the Kanban handles, and on a section row of Table or DataGrid with an `onAction`. The items of a menu show it for `Enter` and the space bar too.
+  - The press of a finger ends when the finger leaves the control or starts a scroll, on each part. In a menu, the item stayed pressed until the finger went up. A NumberField button stops its steps when the finger leaves it.
+  - While a finger is on a control, a long press does not select the label or open the callout of iOS, and a double tap does not zoom. A mouse selects as before. A link keeps its menu, and inputs and the text around a control are not changed. A class of yours for `user-select` or `touch-action` wins, also from a cascade layer.
+
+- [#373](https://github.com/human-kit/ui/pull/373) [`8c94d8b`](https://github.com/human-kit/ui/commit/8c94d8b0ea71409db8d238421c2509800effadff) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - fix: with `controlledValue`, the fields of `DatePicker` and `DateRangePicker` show the value of the parent after it refuses a change. They kept the date of the user. The open calendar goes back too. A parent that takes each change no longer breaks the typing: the second digit of a month was lost, and an empty part cleared the other ones. In `TimePicker`, a number whose first digit the parent refuses can be typed to its end. A `Calendar` with a binding goes back to the old value when its parent keeps it.
+
+- [#351](https://github.com/human-kit/ui/pull/351) [`499d6e3`](https://github.com/human-kit/ui/commit/499d6e30c1cfc1b800b06ae4905c207dc75432e3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - In Firefox, the message of a refused submit no longer stays over the page. It goes away at the next key or press, as it does for a native control.
+
+  - `Checkbox`, `Switch`, `RadioGroup`: the message was over the control, and a press on the control did nothing. It is now under the control.
+  - `Select`, `RadioGroup`, `ComboBox`, `NumberField`: the message stayed after the user gave a value, and it could take the press on the submit button.
+
+- [#319](https://github.com/human-kit/ui/pull/319) [`78e939b`](https://github.com/human-kit/ui/commit/78e939b6b48eb9f5c1736cc550838a1d896f4d14) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix a Progress, a RadioGroup, a Slider or a Toast that lost its name when its label, title or description was replaced. The root now keeps each registered id as its own entry, so a part that leaves no longer removes the id of the part that replaced it.
+
+- [#318](https://github.com/human-kit/ui/pull/318) [`2194906`](https://github.com/human-kit/ui/commit/2194906773ac52fc4433e229581deaa38380f1a5) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix a dialog, a drawer or a group that lost its name when its title or label was replaced. For example, `{#if own}<Drawer.Title>Own</Drawer.Title>{:else}<Drawer.Title>Default</Drawer.Title>{/if}` left the drawer with no `aria-labelledby`. The same fix covers the labels of CheckboxGroup, ColorPicker, PinInput, Rating and Select, the title and the description of Dialog and Drawer, and `Sortable.List`.
+
+  - The root keeps each registered id as its own entry. A part that leaves no longer removes the id of the part that replaced it, also when the two parts have the same id.
+  - A part that leaves before its first effect runs now unregisters.
+
+- [#372](https://github.com/human-kit/ui/pull/372) [`800b03c`](https://github.com/human-kit/ui/commit/800b03c1a06f02e9b7070a7964c2d57efacf4657) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Breadcrumbs and Avatar.Group: the server HTML of a folded trail and of a group past `max` is correct in each Svelte version from 5.31. The second server render is now the one that Svelte does for a `bind:`, thus a change in the renderer of Svelte cannot break it.
+
+- [#324](https://github.com/human-kit/ui/pull/324) [`6909eac`](https://github.com/human-kit/ui/commit/6909eac02f7ad9edcd079edfeace6c1e9026cb53) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix problems that a review of the published components found.
+
+  - Tooltip: with `followPointer`, a keyboard focus after a hover no longer opens the tooltip at the old position of the pointer. It opens at the center of the trigger.
+  - ColorPicker: a press on the area or on a channel slider now gives the focus to the thumb, with no focus ring. The arrow keys then work.
+  - Clock and TimePicker: the name of the day period wheel is now in the language of the page.
+  - Checkbox and CheckboxGroup: this changes a published behavior. The `Enter` key no longer toggles a checkbox, because a native checkbox does not toggle on `Enter`. Use `Space` to toggle. In a form, `Enter` now does what it does for a native checkbox. It presses the first submit button of the form. A form without a submit button is submitted when it has at most one text field. A handler that calls `preventDefault` on the key stops the submission. Switch keeps `Enter` as a toggle key, and its docs now say so. `Table.Checkbox` and `DataGrid.Checkbox` keep `Enter` as a selection key.
+  - Toast: a `Tab` past the last button, or an `F6`, now leaves the toast when the focus was on the page body before.
+  - Reasoning: with `autoCollapse`, the content no longer closes while the focus is in it. It closes when the focus leaves, so the focus is not lost.
+  - Autocomplete: with `autoHighlight`, the first enabled match gets the highlight when the first match is disabled by `disabledKeys` of the list.
+  - NumberField: with an own `id` on `NumberField.Input`, `aria-controls` of the steppers points to that id.
+  - Popover: a non-modal popover closes only for a scroll that moves its trigger: the page, or a scroller that holds the trigger. The scroll of another element no longer closes it.
+  - Docs: the ComboBox open modes, the Popover scroll close, the row stop of DataGrid, TransferList focus, the Tooltip toolbar demo and the locked column of Kanban now match the code.
+
+- [#333](https://github.com/human-kit/ui/pull/333) [`eddb4a1`](https://github.com/human-kit/ui/commit/eddb4a1a7b55ebb1195893a355330506282dc81d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the arrow keys of three components in a right-to-left page.
+
+  - `Tree`: the left arrow now expands a node, and the right arrow collapses it.
+  - `ComboBox`: the right arrow now goes from the start of the text to the tags, and the left arrow goes back to the input.
+  - `ColorPicker`: the up and down arrows went the wrong way through the swatches. They now go up and down as in a left-to-right page.
+
+- [#350](https://github.com/human-kit/ui/pull/350) [`96ad5ee`](https://github.com/human-kit/ui/commit/96ad5ee168dc311ed3b5cf44de6577dce179cc8e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Right to left, a panel with a `start` or an `end` placement grows from the edge that it shares with its trigger. `--transform-origin` gave the opposite edge. This is for each panel with an anchor, for example `Popover`, `Menu`, `Select`, and `ComboBox`.
+
+- [#347](https://github.com/human-kit/ui/pull/347) [`d81b117`](https://github.com/human-kit/ui/commit/d81b117c61ac8244c9497a5a3921899bf790250e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Select`: in Firefox, the message of a refused submit goes away when the list opens. It stayed over the page after a selection, and could be over the submit button.
+
+  `Select`: in Safari, the trigger has the focus after a press on it closes the list. The focus was on the body, and the arrow keys did nothing.
+
+- [#316](https://github.com/human-kit/ui/pull/316) [`c69eca6`](https://github.com/human-kit/ui/commit/c69eca69bed764e127ddf7af3a0e1a3829aa680d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the value that `Select` sends in a form in Firefox. After the user went back to an option that was selected before, the form sent an empty value.
+
+- [#299](https://github.com/human-kit/ui/pull/299) [`91f6178`](https://github.com/human-kit/ui/commit/91f61780f38a6abc396686916137dfb18b5f1589) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the accessible name in the server HTML. The server writes the root before its label, thus the root had no `aria-labelledby` until the page hydrated. A screen reader that read the page before that found an element with no name, or with the default name.
+
+  - This applies to the label of `Progress`, `CheckboxGroup`, `RadioGroup`, `Rating`, `Slider`, `PinInput` and `ColorPicker`, and to the title of a `Dialog` or a `Drawer` that is open on the server.
+  - The first label of `Progress`, `CheckboxGroup` and `RadioGroup`, and the first title of `Dialog` and `Drawer`, now has the id of the root with `-label` at the end. Before, it was a generated id.
+  - A label with an `id` of its own gives the name after the hydration, as before. To have that name in the server HTML also, set `aria-labelledby` on the root.
+  - You do not need to change your code.
+
+- [#337](https://github.com/human-kit/ui/pull/337) [`7004417`](https://github.com/human-kit/ui/commit/700441707cab8979af39ea4d6b84b46df93d73e3) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A swipe across a slider scrolls the page and keeps the value. The track and the thumb of `Slider` and of the channel sliders of `ColorPicker` had `touch-action: none`, so a vertical swipe that started on a horizontal slider did nothing to the page. They now have `pan-y` (`pan-x` for a vertical slider). A finger that presses the track waits for the first move: along the slider it is a drag, across it is a scroll, and a release without a move is a tap that sets the value. The 2D area of the color picker keeps `touch-action: none`.
+
+  A finger on a thumb waits for its direction too: the first pixels of a page scroll that starts on a thumb do not change the value before the browser takes the touch.
+
+- [#388](https://github.com/human-kit/ui/pull/388) [`e2ae201`](https://github.com/human-kit/ui/commit/e2ae201cdbd126ae3bac567db817c5579c929ed9) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix the Slider in a right-to-left page. Its thumbs were not mirrored until the first press. In the HTML of the server, the thumbs of the Slider and of the ColorPicker are now at their place too, but for the centering.
+
+  A `dir` that changes later now moves the thumbs of the Slider and of the ColorPicker, the preview of the Rating, and the indicator of the Tabs. It also moves the open panel of a vertical NavigationMenu, and the handles that resize the columns of the Table and the DataGrid.
+
+- [#313](https://github.com/human-kit/ui/pull/313) [`4b7e304`](https://github.com/human-kit/ui/commit/4b7e30460e12312709f77a8a2b57b7baf5815784) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix a slider thumb that jumps under the finger. A finger takes the thumb at its edge as often as at its center. At the first move, the thumb went to the place where its center was under the pointer, thus a small move changed the value by the distance between the center and the finger. The thumb now keeps that distance during the drag. A press on the track is not different: the nearest thumb still goes to the pointer.
+
+- [#331](https://github.com/human-kit/ui/pull/331) [`2160e94`](https://github.com/human-kit/ui/commit/2160e949999b7752bec49c8a73cb8b1da2c9cdc4) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix a drag that scrolled and stopped by turns at the end of a scroller. A list that grew to take the item, for example a Kanban column with padding from `--sortable-list-shift`, gave the scroll more room. The scroll then took the item out of the list, the list shrank, and the scroll went back. The scroll of a drag now stops where the item would leave the lists. A list that loads more items by itself still gives more room to scroll. The target and the scroll stay still while the pointer is still.
+
+- [#346](https://github.com/human-kit/ui/pull/346) [`0e69a9b`](https://github.com/human-kit/ui/commit/0e69a9b2f81fa520823851d3456ae2abd1e9a37d) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Make the item of a move slide over the other items with `dropAnimation`. The item has `z-index: 1` during its slide. The Kanban demo no longer puts a column layer under the next column, and a card that the keyboard moves to another column shows over it.
+
+- [#376](https://github.com/human-kit/ui/pull/376) [`912374f`](https://github.com/human-kit/ui/commit/912374fb43a83c60380b85cea9c8fb6810726f9e) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Sortable.Item` and `Kanban.Card` have `data-pressed` while a pointer or a key presses them, as `Sortable.Handle` does. A press on a button in the item does not press the item. A press on the trigger or on the checkbox of a `Tree.Item` does not show `data-pressed` on the row.
+
+- [#298](https://github.com/human-kit/ui/pull/298) [`ed51b0b`](https://github.com/human-kit/ui/commit/ed51b0bd678682e2aa39b03f9042341c994d58fb) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Fix `Reasoning.StepTrigger` in a step that has no `Reasoning.StepContent`. Before, the button said that it was collapsed, with `aria-expanded="false"`, and it pointed to an element that did not exist, with `aria-controls`. A screen reader told the user about a detail that could not open. Now the button sets neither attribute while the step has no content. When a `Reasoning.StepContent` comes into the step, the two attributes come back.
+
+- [#348](https://github.com/human-kit/ui/pull/348) [`9a8ee4f`](https://github.com/human-kit/ui/commit/9a8ee4fc6f1125c82a7d7ca4c6c4fd38669a73f1) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - `Tabs.Indicator`: `--active-tab-left` and `--active-tab-top` start inside the border of the list. With a border on `Tabs.List`, the indicator was off by the width of that border. If you subtracted the border in your own CSS, remove that correction.
+
+- [#390](https://github.com/human-kit/ui/pull/390) [`c18811e`](https://github.com/human-kit/ui/commit/c18811e4af274189c6570ef92d14f810315df757) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - Toast: a press on a toast over an open Dialog, Drawer, Popover, Menu, list or picker acts on the toast. Before, it closed the panel below, and the press was lost. The focus stays in the panel, or goes back to it when the toast goes. The viewport now draws above the scrim of each modal, unless your styles give it a `z-index`.
+
+- [#374](https://github.com/human-kit/ui/pull/374) [`d925008`](https://github.com/human-kit/ui/commit/d92500852ac3461b129f50e4a201438b5131bd0f) Thanks [@Agustin-Delgado](https://github.com/Agustin-Delgado)! - A toast with `timeout: Infinity` stays until a close, as with `0`. It closed at once before. A timeout of more than 24 days, which is the longest delay of a browser, also closed at once. Now it waits its full time.
+
 ## 1.22.3
 
 ### Patch Changes
