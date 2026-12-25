@@ -8,7 +8,7 @@
  * two exemptions (see `EXEMPT_SELECTOR`).
  */
 
-import { TOP_LAYER_SELECTOR } from './click-outside.js';
+import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, TOP_LAYER_SELECTOR } from './click-outside.js';
 
 /**
  * Live regions are exempt from hiding ENTIRELY (neither `aria-hidden` nor `inert` is applied,
@@ -17,13 +17,6 @@ import { TOP_LAYER_SELECTOR } from './click-outside.js';
  * region staying reachable behind a modal — is intentional: status/alert content is transient
  * and announcing it is the whole point.
  */
-/**
- * An element that opts out of the hide, without being a live region itself: a toast viewport,
- * whose toasts are announced by a live region beside it, but whose buttons must stay reachable
- * behind a modal.
- */
-export const HIDE_OUTSIDE_EXEMPT_ATTRIBUTE = 'data-hk-hide-outside-exempt';
-
 const LIVE_REGION_SELECTOR = `[aria-live], [role="status"], [role="alert"], [role="log"], [${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`;
 
 /**

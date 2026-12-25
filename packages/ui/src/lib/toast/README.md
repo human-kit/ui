@@ -65,6 +65,12 @@
   - `add({ title, description, type, timeout, priority, data, anchor, placement, offset }) => id`, `update(id, options | (toast) => options)`, `close(id?)`, `promise(promise, { loading, success, error })`
   - `pauseTimers()`, `resumeTimers()`, `toasts`, `visibleToasts`
 
+## Over a dialog
+
+A toast stays usable while a dialog, a drawer, a menu or a list is open. The viewport draws above the scrim, also when the dialog opens after the toast. A press on a toast closes nothing below it, and the focus stays in the open panel. A press on the empty area of the viewport is a press outside the panel.
+
+Do not give the viewport a `z-index`: yours wins, and a low one puts the toasts below the scrim. A viewport with `portal={false}` gets no `z-index`, because it has its place in the page.
+
 ## Accessibility
 
 - `Toast.Viewport` is a `role="region"` landmark, named with the count of toasts. `F6` moves the focus into it from anywhere on the page, and back.
@@ -72,4 +78,4 @@
 - `Toast.Root` is a `role="dialog"` that is not modal, or an `alertdialog` for the high priority. It has `aria-labelledby` from the title and `aria-describedby` from the description, and it is a tab stop.
 - `Escape` closes the focused toast, and the focus moves to the next toast, or back to where it was.
 - The timers stop while the pointer rests on the viewport, and while the focus is in it. A tap on a toast, not a swipe, holds the stack open, and the timers with it, until a touch outside the viewport. They also stop while the tab is hidden.
-- The viewport stays reachable behind a modal dialog, with `F6` and `Tab`.
+- The viewport stays reachable over a modal dialog, with `F6` and `Tab`.

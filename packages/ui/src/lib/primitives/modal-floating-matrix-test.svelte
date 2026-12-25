@@ -30,7 +30,14 @@
 			| 'daterangepicker'
 			| 'timepicker'
 			| 'mention';
-		container: 'dialog' | 'alertdialog' | 'drawer' | 'nested-dialog' | 'modal-popover' | 'none';
+		container:
+			| 'dialog'
+			| 'alertdialog'
+			| 'drawer'
+			| 'side-drawer'
+			| 'nested-dialog'
+			| 'modal-popover'
+			| 'none';
 	};
 
 	let { floating, container }: Props = $props();
@@ -277,8 +284,8 @@
 			</Dialog.Content>
 		</Dialog.Portal>
 	</Dialog.Root>
-{:else if container === 'drawer'}
-	<Drawer.Root>
+{:else if container === 'drawer' || container === 'side-drawer'}
+	<Drawer.Root modal={container === 'drawer'}>
 		<Drawer.Trigger data-testid="container-trigger">Open container</Drawer.Trigger>
 		<Drawer.Portal>
 			<Drawer.Overlay />
