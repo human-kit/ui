@@ -57,6 +57,25 @@ describe.each(['line', 'area', 'dot', 'bar', 'arc'] as const)('Chart: a %s, hydr
 	});
 });
 
+describe('Chart: an area of a server, with another element in the group of its series', () => {
+	it('updates its own elements only', async () => {
+		const { elements, props } = await start({ mark: 'area', data: rows(0, 4, ['A']) });
+		const group = elements[0].parentElement!;
+		const [area, line] = group.children;
+		const other = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+		area.after(other);
+
+		for (const data of [rows(1, 6, ['A']), rows(1, 4, ['A'])]) {
+			props.data = data;
+			await tick();
+			expect([...group.children]).toEqual([area, other, line, ...points()]);
+			expect(points()).toHaveLength(data.length);
+			expect(points().slice(0, 3)).toEqual(elements.slice(1));
+			expect(other.getAttributeNames()).toEqual([]);
+		}
+	});
+});
+
 describe('Chart: the id of a hydrated chart', () => {
 	it('keeps the points of a server whose prefix looks like an id of the browser', async () => {
 		// `idPrefix: 'c1'` in `render` gives the id "c1-s1" in the comments of the markup.

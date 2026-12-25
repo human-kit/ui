@@ -236,3 +236,92 @@ describe('Chart.Tooltip mode="x"', () => {
 		expect(box()).toBeNull();
 	});
 });
+
+// The rule of an area is in the group of a series, between the elements that the mark keeps.
+describe('Chart.Tooltip mode="x" on an area, with the box open', () => {
+	const DATA = ['A', 'B'].flatMap((s, j) =>
+		[10, 20, 30, 40].map((k, i) => ({ k, s, v: 20 + 10 * ((i + j) % 3) }))
+	);
+	const points = () => [...plot().querySelectorAll<SVGCircleElement>('circle[data-point]')];
+	const names = () => points().map((p) => p.getAttribute('aria-label'));
+	const place = (p: Element) => [Number(p.getAttribute('cx')), Number(p.getAttribute('cy'))];
+	const right = (selector: string) =>
+		[...plot().querySelectorAll<SVGPathElement>(selector)].map((path) => {
+			const { x, width } = path.getBBox();
+			return Math.round(x + width);
+		});
+
+	it.each(['mouse', 'touch'])('selects the point of a %s click', async (pointerType) => {
+		render(XTest, { mark: 'Area', data: DATA });
+		const [elements, before] = [points(), names()];
+		// The third point of B, in the group that has the rule.
+		for (const i of [6, 5]) {
+			const [x, y] = place(elements[i]);
+			await send('pointerdown', x, y, pointerType);
+			await send('pointerup', x, y, pointerType);
+			await send('click', x, y, pointerType);
+			expect(rule()).not.toBeNull();
+			expect(points()).toEqual(elements);
+			expect(names()).toEqual(before);
+			expect([...plot().querySelectorAll('[data-selected]')]).toEqual([elements[i]]);
+		}
+		expect(plot().querySelectorAll('path[data-point], path[id], path[tabindex]')).toHaveLength(0);
+	});
+
+	it('moves the focus and its ring to the next point with the keyboard', async () => {
+		render(XTest, { mark: 'Area', data: DATA });
+		const elements = points();
+		await userEvent.keyboard('{Tab}{ArrowDown}');
+		for (const i of [5, 6, 7]) {
+			await userEvent.keyboard('{ArrowRight}');
+			await tick();
+			expect(rule()).not.toBeNull();
+			expect(points()).toEqual(elements);
+			expect(document.activeElement).toBe(elements[i]);
+			expect(elements[i].getAttribute('data-focus-visible')).toBe('true');
+			expect(elements[i].getAttribute('r')).toBe('4');
+			expect([...plot().querySelectorAll('[tabindex="0"]')]).toEqual([elements[i]]);
+		}
+		expect(plot().querySelectorAll('path[tabindex]')).toHaveLength(0);
+	});
+
+	it('draws the line with its area at a new size', async () => {
+		const screen = render(XTest, { mark: 'Area', data: DATA });
+		const elements = points();
+		await send('pointerdown', ...(place(elements[5]) as [number, number]), 'touch');
+		for (const width of [600, 300]) {
+			await screen.rerender({ width });
+			await expect.poll(() => right('path[data-area]')).toEqual([width, width]);
+			expect(right('path[data-line]')).toEqual([width, width]);
+			expect(points()).toEqual(elements);
+			expect(place(elements[7])[0]).toBe(width);
+			expect(rule()!.hasAttribute('d')).toBe(false);
+			// The rule stays between the fill and the line of the last series.
+			expect(rule()!.previousElementSibling!.hasAttribute('data-area')).toBe(true);
+			expect(rule()!.nextElementSibling!.hasAttribute('data-line')).toBe(true);
+		}
+	});
+
+	it('takes new data, and leaves the groups as before when it closes', async () => {
+		const screen = render(XTest, { mark: 'Area', data: DATA });
+		const groups = () =>
+			[...plot().querySelectorAll('[data-mark="area"] > g')].map((g) =>
+				[...g.children].map((child) => child.tagName)
+			);
+		const [before, elements, oldNames] = [groups(), points(), names()];
+		await send('pointermove', ...(place(elements[5]) as [number, number]));
+		// A new x at the end of each series, and then it goes away again.
+		const more = [...DATA, { k: 50, s: 'A', v: 30 }, { k: 50, s: 'B', v: 20 }];
+		await screen.rerender({ data: more });
+		expect(rule()).not.toBeNull();
+		expect(points()).toHaveLength(10);
+		expect(points().filter((_, i) => i % 5 < 4)).toEqual(elements);
+		expect(names().slice(5)).toEqual([...oldNames.slice(4), '50, B, 20']);
+		await screen.rerender({ data: DATA });
+		expect(points()).toEqual(elements);
+		expect(names()).toEqual(oldNames);
+		await send('pointerleave', 0, 0);
+		expect(rule()).toBeNull();
+		expect(groups()).toEqual(before);
+	});
+});

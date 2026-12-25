@@ -79,21 +79,27 @@ export function pointRenderer(
 		/** The attachment of the group of a series: it keeps the elements up to date. */
 		attach(index: () => number) {
 			let last: ReturnType<typeof read> | undefined;
+			// The paths and then the points. The group can have other children too, as the rule of a
+			// tooltip, thus the position of a child does not say what it is.
+			let own: Element[] | undefined;
 			return (group: Element) => {
 				const next = read(index());
 				const { list, series, paths, points, tag, names, id, states, shape, attributes } = next;
 				const before = last;
 				last = next;
+				// At the first pass, the group is empty or has only the elements of the server.
+				own ??= [...group.children];
 
 				// An element goes in the page after its attributes: the browser then styles it once.
 				paths.forEach((path, i) => {
-					const element = group.children[i] ?? create('path');
+					const element = (own![i] ??= create('path'));
 					write(element, path, before?.paths[i]);
 					if (!element.parentNode) group.append(element);
 				});
 				// Another tag makes all of the points again, as when bars get round corners.
-				if (before && before.tag !== tag) group.replaceChildren();
-				const old = [...group.children].slice(paths.length);
+				if (before && before.tag !== tag)
+					own.splice(paths.length).forEach((element) => element.remove());
+				const old = own.splice(paths.length);
 				// The keys of a series are unique, and the elements of the server are in the order of its
 				// points.
 				// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
@@ -108,7 +114,7 @@ export function pointRenderer(
 				// First the elements that go away: then most of the others are in their place.
 				places.forEach((j) => old[j].remove());
 
-				let at: Element | null | undefined = group.children[paths.length];
+				let at = paths.length ? own[paths.length - 1].nextElementSibling : group.firstElementChild;
 				let first: Element | undefined;
 				let copy: Attributes = {};
 				from.forEach((j, i) => {
@@ -134,7 +140,8 @@ export function pointRenderer(
 					// The id holds the place of the series too: it moves when a series before it goes away.
 					if (i !== j || was?.series !== series) element.id = id(i);
 					if (element === at) at = at.nextElementSibling;
-					else group.insertBefore(element, at as Element);
+					else group.insertBefore(element, at);
+					own!.push(element);
 				});
 			};
 		}
