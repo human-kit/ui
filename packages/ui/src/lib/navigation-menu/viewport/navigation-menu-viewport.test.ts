@@ -208,3 +208,22 @@ it('gets its place in the same frame as its size', async () => {
 	const wider = await watch(() => (panelOf('Company')!.style.width = '120px'));
 	expect(wider.filter((place) => !company.includes(place)).length).toBe(1);
 });
+
+it.each([true, false])(
+	'goes to the other side of a vertical menu when the direction changes, with a viewport: %s',
+	async (shared) => {
+		// There is room for the box on the two sides, thus only the direction decides.
+		addStyles(
+			'[data-navigation-menu-trigger] { width: 60px; } nav { margin: 0 130px; } ' +
+				'[data-navigation-menu-content] { width: 80px !important; }'
+		);
+		const props = { orientation: 'vertical' as const, viewport: shared };
+		const screen = render(NavigationMenuTest, { props });
+		await userEvent.click(trigger('Products'));
+		const isAtTheLeft = () => box(panelOf('Products')!).left < box(trigger('Products')).left;
+		await expect.poll(() => isShown(link('Phones'))).toBe(true);
+		expect(isAtTheLeft()).toBe(false);
+		await screen.rerender({ dir: 'rtl' });
+		await expect.poll(isAtTheLeft).toBe(true);
+	}
+);

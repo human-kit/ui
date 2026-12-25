@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { isRtl } from '../../internal/rtl.js';
+	import { followRtl } from '../../internal/rtl.js';
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { useNavigationMenuContext } from '../root/context.svelte.js';
@@ -93,7 +93,7 @@
 	const defaultPlacement = $derived(
 		menu.orientation === 'horizontal'
 			? 'bottom'
-			: target && isRtl(target)
+			: target && followRtl(target)
 				? 'left-start'
 				: 'right-start'
 	);

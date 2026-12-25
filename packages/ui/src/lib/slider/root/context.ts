@@ -55,7 +55,7 @@ export type SliderContext = {
 	activeIndex: number | null;
 	/** Whether the focus in the slider must show as keyboard focus. */
 	isFocusVisible: boolean;
-	/** Whether the root is in a right-to-left context. Read at mount and on each pointer press. */
+	/** Whether the root is in a right-to-left context. It follows a `dir` that changes. */
 	isRtl: boolean;
 	trackRef: HTMLElement | null;
 	setTrackRef: (element: HTMLElement | null) => void;

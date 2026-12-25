@@ -1854,3 +1854,11 @@ describe('DataGrid.ColumnResizer', () => {
 		await expect.poll(() => emailResizer.getAttribute('data-focus-visible')).toBe('true');
 	});
 });
+
+it('stays centered on the edge of its column when the direction changes', async () => {
+	const { container } = render(ColumnResizerTest);
+	const handle = document.querySelector<HTMLElement>('[data-testid="email-resizer"]')!;
+	await expect.poll(() => handle.style.transform).toBe('translateX(50%)');
+	container.dir = 'rtl';
+	await expect.poll(() => handle.style.transform).toBe('translateX(-50%)');
+});

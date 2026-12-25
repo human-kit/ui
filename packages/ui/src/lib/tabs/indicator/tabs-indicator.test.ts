@@ -61,3 +61,10 @@ describe('Tabs.Indicator on a list with a border', () => {
 		await expect.poll(() => distance('two')).toBeLessThan(0.5);
 	});
 });
+
+it('follows a direction that changes, with the same sizes', async () => {
+	const screen = render(TabsIndicatorTest, { listStyle: BORDER });
+	await expect.poll(() => distance('two')).toBeLessThan(0.5);
+	await screen.rerender({ dir: 'rtl' });
+	await expect.poll(() => distance('two')).toBeLessThan(0.5);
+});
