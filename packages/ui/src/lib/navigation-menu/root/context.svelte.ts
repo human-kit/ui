@@ -280,9 +280,12 @@ export class NavigationMenuContext {
 		const item = this.shownItem;
 		if (this.value === null || !item) return;
 		if (item.trigger?.contains(target) || item.panel?.contains(target)) return;
-		// A press on a different trigger moves the focus first, and then opens its panel.
-		const isInside = this.#options.getElement()?.contains(target);
-		if (isInside && getInteractionModality() !== 'keyboard') return;
+		// A press on a different trigger moves the focus first, and then opens its panel. A press on
+		// what cannot take the focus gives it to a parent of the menu, such as a dialog: the text of a
+		// panel, and in Safari a link too. To close here would take the link away before its click.
+		const root = this.#options.getElement();
+		const isPressInside = root?.contains(target) || target.contains(root);
+		if (isPressInside && getInteractionModality() !== 'keyboard') return;
 		this.set(null, 'focus-out', event);
 	}
 

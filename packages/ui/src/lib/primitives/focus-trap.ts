@@ -4,6 +4,7 @@
  */
 
 import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE } from './aria-hide-outside.js';
+import { isTargetInTopLayerAbove } from './click-outside.js';
 import { focusWithModality, getInteractionModality } from './input-modality.js';
 
 // The panel can be taller than its box and scroll inside. A focus that scrolls would open it at
@@ -168,9 +169,9 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 	}
 
 	function activate() {
-		const active = document.activeElement as HTMLElement;
+		const focusedBefore = document.activeElement as HTMLElement;
 		const trigger = typeof options === 'object' && options.trigger;
-		trap.previous = (active === document.body && trigger) || active;
+		trap.previous = (focusedBefore === document.body && trigger) || focusedBefore;
 		trap.parent = activeTraps.at(-1);
 		activeTraps.push(trap);
 		owesFocus = false;
@@ -184,9 +185,12 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 			// A trap stacked above us activated (or we deactivated) before this
 			// frame — applying initial focus now would steal it from that layer.
 			if (!isTopmost()) return;
+			const active = document.activeElement;
+			// The same for a layer with no trap, such as a menu: it is in a portal, not in the panel. A
+			// layer that had the focus before this trap opened does lose it.
+			if (active && active !== focusedBefore && isTargetInTopLayerAbove(node, active)) return;
 			// A part in the panel already placed the focus, as a menu in a drawer does when it
 			// opens. Moving it again would fight that part. An explicit `initialFocus` still wins.
-			const active = document.activeElement;
 			if (!initialFocus && active && active !== node && node.contains(active)) return;
 
 			const initialFocusTarget = resolveInitialFocus(node, initialFocus);
