@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startKeyboardDrag } from './keyboard-drag.js';
 import { PendingChanges } from './pending-changes.svelte.js';
-import { edgeSpeed, startPointerDrag } from './pointer-drag.js';
+import { edgeSpeed, startPointerDrag, type PointerDragOptions } from './pointer-drag.js';
 import { suspendSnap } from './scroll-snap.js';
 
 function pointer(type: string, x: number, y: number, init: PointerEventInit = {}) {
@@ -93,6 +93,58 @@ describe('startPointerDrag', () => {
 		window.dispatchEvent(pointer('pointermove', 20, 0));
 		window.dispatchEvent(pointer('pointermove', 30, 0, { buttons: 0 }));
 		expect(onCancel).toHaveBeenCalledWith(true);
+	});
+});
+
+describe('startPointerDrag: the scroll near an edge', () => {
+	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+	/** A press in the middle of a box that can scroll in all directions. */
+	function inBox(options: Partial<PointerDragOptions> = {}, init: PointerEventInit = {}) {
+		const box = document.body.appendChild(document.createElement('div'));
+		box.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:200px;overflow:auto';
+		const source = box.appendChild(document.createElement('div'));
+		source.style.cssText = 'width:2000px;height:2000px';
+		box.scrollLeft = box.scrollTop = 500;
+		startPointerDrag({
+			event: pointer('pointerdown', 100, 100, init),
+			source,
+			scroller: () => box,
+			onMove: vi.fn(),
+			onDrop: vi.fn(),
+			...options
+		});
+		const go = (x: number, y: number) => window.dispatchEvent(pointer('pointermove', x, y, init));
+		return { box, source, go };
+	}
+
+	it.each([
+		['x', { x: true, y: false }],
+		['y', { x: false, y: true }]
+	])('goes only along the axis of the drag (%s)', async (_, axes) => {
+		const { box, go } = inBox({ axes: () => axes });
+		go(150, 150);
+		go(198, 198);
+		await wait(100);
+		// Firefox rounds a scroll to device pixels.
+		expect(box.scrollLeft > 501).toBe(axes.x);
+		expect(box.scrollTop > 501).toBe(axes.y);
+		expect(Math.min(box.scrollLeft, box.scrollTop)).toBeCloseTo(500, 0);
+	});
+
+	// The browser cancels the pointer of a finger when the box scrolls before the page had a
+	// `touchmove`: then it can not cancel that `touchmove`.
+	it('does not scroll for a finger before its first touchmove', async () => {
+		const { box, source, go } = inBox({}, { pointerType: 'touch' });
+		await wait(300);
+		go(190, 100);
+		await wait(100);
+		expect(box.scrollLeft).toBeCloseTo(500, 0);
+		const touchmove = new Event('touchmove', { bubbles: true, cancelable: true });
+		go(198, 100);
+		source.dispatchEvent(touchmove);
+		expect(touchmove.defaultPrevented).toBe(true);
+		await expect.poll(() => box.scrollLeft).toBeGreaterThan(501);
 	});
 });
 

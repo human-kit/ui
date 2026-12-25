@@ -369,11 +369,13 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 		}
 	);
 
-	it('scrolls while a new selection stays at the edge', async () => {
+	it('scrolls while a new selection of full days stays at the edge', async () => {
 		show({ ...week, onCreate: vi.fn() });
 		await tick();
-		const from = at('2026-03-09', 610);
-		drag(column('2026-03-09'), from, inGrid(354, from.y));
+		const cell = document.querySelector<HTMLElement>('[data-scheduler-all-day="2026-03-09"]')!;
+		const { left, top, height } = cell.getBoundingClientRect();
+		const from = { x: left + 100, y: top + height / 2 };
+		drag(cell, from, inGrid(354, from.y));
 		push(from.y);
 		await expect.poll(scrolled, { timeout: 8000 }).toBe(end());
 		fire(window, 'pointercancel', from);
@@ -453,6 +455,150 @@ describe('Scheduler: a drag in a grid that has scroll snap', () => {
 		await wait(0);
 		expect(getComputedStyle(box()).scrollSnapType).toBe('x mandatory');
 	});
+});
+
+describe('Scheduler: a drag of hours near a side of the grid', () => {
+	// One column of 400px in a box of 360px: the day of a drag goes past the two sides, and the
+	// pointer can come near a side and stay in that day.
+	const grid = {
+		style: 'height:600px;width:360px;margin-right:auto;--scheduler-column-width:400px'
+	};
+	const wednesday = {
+		id: 1,
+		title: 'Planning',
+		start: '2026-03-11T09:00:00Z',
+		end: '2026-03-11T10:00:00Z'
+	};
+	const box = () => get('time-grid');
+	const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
+	/** The x of a place in the grid: `side` is 5px inside of it, after the axis at the left. */
+	const sideX = (side: string) => {
+		const rect = box().getBoundingClientRect();
+		return side === 'left' ? rect.left + 64 + 5 : rect.right - 6;
+	};
+	const bottom = () => box().getBoundingClientRect().bottom - 3;
+	const edgeOf = (name: string) =>
+		eventOf(1).querySelector<HTMLElement>(`[data-scheduler-resize="${name}"]`)!;
+
+	/** A press, then the moves of a real pointer. A finger waits first, and has its `touchmove`. */
+	async function press(source: HTMLElement, from: { x: number; y: number }, pointerType: string) {
+		const init = { pointerType };
+		fire(source, 'pointerdown', from, init);
+		// An edge takes a finger with no wait.
+		if (pointerType === 'touch' && !source.dataset.schedulerResize) await wait(300);
+		return (x: number, y: number) => {
+			fire(window, 'pointermove', { x, y }, init);
+			if (pointerType === 'touch') {
+				source.dispatchEvent(new Event('touchmove', { bubbles: true, cancelable: true }));
+			}
+		};
+	}
+
+	/** The column of Wednesday starts 100px before the hours: its two sides are out of sight. */
+	async function showWednesday(props: Record<string, unknown> = {}) {
+		const result = show({ date: '2026-03-11', grid, events: [wednesday], ...props });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		// Firefox rounds a scroll to device pixels.
+		await expect.poll(() => box().scrollLeft).toBeCloseTo(800, 0);
+		box().scrollLeft = 900;
+		// The result of `render` is a thenable: give only what the tests read.
+		return { harness: result.harness };
+	}
+
+	const cases = ['mouse', 'touch'].flatMap((pointerType) =>
+		['left', 'right'].map((side) => [pointerType, side])
+	);
+
+	it.each(cases)(
+		'does not scroll to the side for a new event (%s, %s side)',
+		async (pointerType, side) => {
+			const onCreate = vi.fn();
+			await showWednesday({ onCreate });
+			const rect = column('2026-03-11').getBoundingClientRect();
+			const x = sideX(side);
+			const y = box().getBoundingClientRect().top + 200;
+			const move = await press(column('2026-03-11'), { x, y }, pointerType);
+			const scrollTop = box().scrollTop;
+			move(x, y + 20);
+			move(x, y + 60);
+			await wait(150);
+			expect(box().scrollLeft).toBeCloseTo(900, 0);
+			// Up and down, the grid still goes on at its edge.
+			move(x, bottom());
+			await expect.poll(() => box().scrollTop).toBeGreaterThan(scrollTop + 50);
+			expect(box().scrollLeft).toBeCloseTo(900, 0);
+			fire(window, 'pointerup', { x, y: bottom() }, { pointerType });
+			await tick();
+			expect(onCreate.mock.lastCall![0].start).toMatch(/^2026-03-11T/);
+			expect(box().scrollLeft).toBeCloseTo(900, 0);
+			expect(column('2026-03-11').getBoundingClientRect().left).toBeCloseTo(rect.left, 0);
+		}
+	);
+
+	// The end of an event of one day cannot go to a day before it, and its start not to one after it.
+	// Near the other side, the pointer is still in the day of the event.
+	it.each(
+		cases.flatMap(([pointerType, side]) =>
+			['start', 'end'].map((name) => [pointerType, side, name])
+		)
+	)(
+		'does not scroll to the side for a resize in its day (%s, %s side, %s edge)',
+		async (pointerType, side, name) => {
+			const { harness } = await showWednesday();
+			if (pointerType === 'mouse') hover(eventOf(1));
+			else {
+				const { x, y } = { x: sideX(side), y: eventOf(1).getBoundingClientRect().top + 10 };
+				fire(eventOf(1), 'pointerdown', { x, y }, { pointerType });
+				fire(eventOf(1), 'pointerup', { x, y }, { pointerType });
+				eventOf(1).click();
+				flushSync();
+			}
+			const edge = edgeOf(name);
+			const { top, height } = edge.getBoundingClientRect();
+			const from = { x: sideX(side) + (side === 'left' ? 20 : -20), y: top + height / 2 };
+			const move = await press(edge, from, pointerType);
+			const scrollTop = box().scrollTop;
+			move(sideX(side), from.y + 20);
+			move(sideX(side), from.y + 60);
+			await wait(150);
+			expect(box().scrollLeft).toBeCloseTo(900, 0);
+			move(sideX(side), bottom());
+			await expect.poll(() => box().scrollTop).toBeGreaterThan(scrollTop + 50);
+			expect(box().scrollLeft).toBeCloseTo(900, 0);
+			fire(window, 'pointerup', { x: sideX(side), y: bottom() }, { pointerType });
+			await tick();
+			const [event] = harness.read().events;
+			expect([event.start.slice(0, 10), event.end.slice(0, 10)]).toEqual([
+				'2026-03-11',
+				'2026-03-11'
+			]);
+		}
+	);
+
+	it.each([
+		['end', 'right', 'end', '2026-03-13'],
+		['start', 'left', 'start', '2026-03-09']
+	])(
+		'scrolls on for a resize of the %s that went to another day',
+		async (name, side, field, limit) => {
+			const { harness } = await showWednesday();
+			hover(eventOf(1));
+			const edge = edgeOf(name);
+			const { top, height } = edge.getBoundingClientRect();
+			const from = { x: sideX('left') + 100, y: top + height / 2 };
+			const move = await press(edge, from, 'mouse');
+			// The next day, and the day before, are in sight only after a scroll of the grid.
+			box().scrollLeft = side === 'left' ? 750 : 1000;
+			move(sideX(side) + (side === 'left' ? 20 : -20), from.y);
+			move(sideX(side), from.y);
+			const far = expect.poll(() => box().scrollLeft, { timeout: 8000 });
+			await (side === 'left' ? far.toBeLessThan(100) : far.toBeGreaterThan(1500));
+			fire(window, 'pointerup', { x: sideX(side), y: from.y });
+			await tick();
+			const value = harness.read().events[0][field as 'start' | 'end'].slice(0, 10);
+			expect(side === 'left' ? value <= limit : value >= limit).toBe(true);
+		}
+	);
 });
 
 describe('Scheduler pointer', () => {
