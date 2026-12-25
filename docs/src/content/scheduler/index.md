@@ -122,7 +122,7 @@ A grid that scrolls to the side shows the date of the root at its start. This is
 
 Use the width of the root to size the columns, thus the same page works on each screen. For one day at a time, give `calc(100cqw - var(--scheduler-axis-width) - 1.5rem)` to `--scheduler-column-width`. The rest of the next day stays at the edge, and it tells the user that the grid scrolls. A script that sets the `view` or `days` after the page opens makes the page jump, and it cannot run on the server.
 
-For a swipe that stops at the start of a day, give the grid `scroll-snap-type: x mandatory` and `scroll-padding-inline-start: var(--scheduler-axis-width)`. Give each column `scroll-snap-align: start`. The first demo does this on a small screen.
+For a swipe that stops at the start of a day, give the grid `scroll-snap-type: x mandatory` and `scroll-padding-inline-start: var(--scheduler-axis-width)`. Give each column `scroll-snap-align: start`. The first demo does this on a small screen. While you drag, the scroll snap is off, thus the grid can scroll at its edges. After the drag, the grid moves smoothly to a snap position.
 
 ## Dates and hours
 

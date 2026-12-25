@@ -322,6 +322,139 @@ describe('Scheduler: a grid that scrolls sideways', () => {
 	});
 });
 
+describe('Scheduler: a drag in a grid that has scroll snap', () => {
+	// Columns of 200px in a box of 360px. The browser holds such a grid at the start of a day.
+	const base =
+		'height:2400px;width:360px;margin-right:auto;--scheduler-column-width:200px;scroll-padding-inline-start:4rem';
+	const grid = { style: `${base};scroll-snap-type:x mandatory` };
+	const classes = { column: 'snapping' };
+	const week = { date: '2026-03-09', grid, classes };
+	const box = () => get('time-grid');
+	const end = () => box().scrollWidth - box().clientWidth;
+	const scrolled = () => Math.abs(box().scrollLeft);
+	const snap = () => box().style.scrollSnapType;
+	const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
+	let style: HTMLStyleElement;
+
+	beforeEach(() => {
+		style = document.head.appendChild(document.createElement('style'));
+		style.textContent = '.snapping{scroll-snap-align:start}';
+	});
+	afterEach(() => style.remove());
+
+	/** A point of the grid, from its left, or from its right in a right-to-left grid. */
+	const inGrid = (x: number, y: number, dir = 'ltr') => {
+		const rect = box().getBoundingClientRect();
+		return { x: dir === 'rtl' ? rect.right - x : rect.left + x, y };
+	};
+	/** A move more toward the edge, as a real pointer makes many. */
+	const push = (y: number, dir = 'ltr') => fire(window, 'pointermove', inGrid(359, y, dir));
+
+	it.each(['ltr', 'rtl'])(
+		'scrolls to the last day while a move stays at the edge (%s)',
+		async (dir) => {
+			const onEventChange = vi.fn();
+			show({ ...week, dir, events: [meeting], onEventChange });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			const from = at('2026-03-09', 550);
+			const to = inGrid(354, from.y, dir);
+			const { drop } = drag(eventOf(1), from, to);
+			push(from.y, dir);
+			await expect.poll(scrolled, { timeout: 8000 }).toBe(end());
+			expect(column('2026-03-15').contains(preview())).toBe(true);
+			await drop();
+			expect(onEventChange.mock.lastCall![0]).toMatchObject({ start: '2026-03-15T09:00:00+00:00' });
+			expect(snap()).toBe('x mandatory');
+			expect(scrolled()).toBe(end());
+		}
+	);
+
+	it('scrolls while a new selection stays at the edge', async () => {
+		show({ ...week, onCreate: vi.fn() });
+		await tick();
+		const from = at('2026-03-09', 610);
+		drag(column('2026-03-09'), from, inGrid(354, from.y));
+		push(from.y);
+		await expect.poll(scrolled, { timeout: 8000 }).toBe(end());
+		fire(window, 'pointercancel', from);
+	});
+
+	it('scrolls while a resize stays at the edge, to the day under the pointer', async () => {
+		const bar = { id: 2, title: 'Trip', start: '2026-03-09', end: '2026-03-09' };
+		const { harness } = show({ ...week, events: [bar] });
+		await expect.poll(() => eventOf(2)).toBeTruthy();
+		hover(eventOf(2));
+		const edge = eventOf(2).querySelector<HTMLElement>('[data-scheduler-resize="end"]')!;
+		const { right, top, height } = edge.getBoundingClientRect();
+		const from = { x: right - 2, y: top + height / 2 };
+		const { drop } = drag(edge, from, inGrid(354, from.y));
+		push(from.y);
+		await expect.poll(scrolled, { timeout: 8000 }).toBe(end());
+		await drop();
+		expect(harness.read().events[0]).toMatchObject({ start: '2026-03-09', end: '2026-03-15' });
+	});
+
+	it('glides to the day of the drop, without a jump', async () => {
+		const { harness } = show({ ...week, events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const from = at('2026-03-09', 550);
+		// Away from the edges: the test sets the scroll of the drag itself.
+		const { drop } = drag(eventOf(1), from, inGrid(200, from.y));
+		box().scrollLeft = 70;
+		// Only the edge of Tuesday is in sight at the place where the browser would rest.
+		fire(window, 'pointermove', inGrid(300, from.y));
+		const places: number[] = [];
+		box().addEventListener('scroll', () => places.push(box().scrollLeft));
+		await drop();
+		expect(harness.read().events[0].start).toBe('2026-03-10T09:00:00+00:00');
+		// Firefox rounds a scroll to device pixels.
+		expect(Math.abs(box().scrollLeft - 70)).toBeLessThan(1);
+		await expect.poll(snap).toBe('x mandatory');
+		await expect.poll(() => Math.abs(box().scrollLeft - 200)).toBeLessThan(1);
+		expect(places.some((place) => place > 71 && place < 199)).toBe(true);
+	});
+
+	it.each([
+		['Escape', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+		['the loss of the window', () => window.dispatchEvent(new Event('blur'))],
+		['a cancelled pointer', () => fire(window, 'pointercancel', { x: 0, y: 0 })]
+	])('gives the snap back after %s', async (_, stop) => {
+		show({ ...week, events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const from = at('2026-03-09', 550);
+		drag(eventOf(1), from, inGrid(200, from.y));
+		expect(snap()).toBe('none');
+		box().scrollLeft = 70;
+		stop();
+		await expect.poll(snap).toBe('x mandatory');
+		await expect.poll(() => Math.abs(box().scrollLeft)).toBeLessThan(1);
+	});
+
+	it('gives the snap back when the scheduler goes away', async () => {
+		const { unmount } = show({ ...week, events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const element = box();
+		const from = at('2026-03-09', 550);
+		drag(eventOf(1), from, inGrid(200, from.y));
+		expect(element.style.scrollSnapType).toBe('none');
+		unmount();
+		await expect.poll(() => element.style.scrollSnapType).toBe('x mandatory');
+	});
+
+	it('leaves no inline value on a grid that has its snap from a class', async () => {
+		style.textContent += '.snaps{scroll-snap-type:x mandatory !important}';
+		show({ ...week, grid: { style: base, class: 'snaps' }, events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const from = at('2026-03-09', 550);
+		const { drop } = drag(eventOf(1), from, inGrid(200, from.y));
+		expect(getComputedStyle(box()).scrollSnapType).toBe('none');
+		await drop();
+		expect(snap()).toBe('');
+		await wait(0);
+		expect(getComputedStyle(box()).scrollSnapType).toBe('x mandatory');
+	});
+});
+
 describe('Scheduler pointer', () => {
 	it('moves an event to a different day and time', async () => {
 		const onEventChange = vi.fn();

@@ -7,6 +7,8 @@
  * comes after a drag goes nowhere.
  */
 
+import { suspendSnap } from './scroll-snap.js';
+
 export type DragPoint = { x: number; y: number };
 
 export type PointerDragOptions = {
@@ -17,8 +19,13 @@ export type PointerDragOptions = {
 	threshold?: number;
 	/** How long a finger stays before the drag starts, in milliseconds. 0 starts as a mouse does. */
 	touchDelay?: number;
-	/** The box that scrolls when the pointer comes near one of its edges. */
+	/**
+	 * The box that scrolls when the pointer comes near one of its edges. Its scroll snap is off for
+	 * the length of the drag.
+	 */
 	scroller?: () => HTMLElement | null;
+	/** The element under the pointer that the scroller shows when it takes its snap again. */
+	keep?: (point: DragPoint) => Element | null | undefined;
 	/** The headers that stay at the top and at the start of the scroller. They scroll nothing. */
 	insets?: () => { top: number; left: number; right: number };
 	onStart?: (point: DragPoint) => void;
@@ -60,14 +67,17 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	let moved = false;
 	let frame = 0;
 	let timer = 0;
+	let resumeSnap: ReturnType<typeof suspendSnap>;
 
 	const controller = new AbortController();
 	const capture = { capture: true, signal: controller.signal };
 
-	function stop() {
+	function stop(keep?: Element | null) {
 		controller.abort();
 		view.clearTimeout(timer);
 		view.cancelAnimationFrame(frame);
+		resumeSnap?.({ ...options.insets?.(), keep });
+		resumeSnap = undefined;
 	}
 
 	function cancel() {
@@ -78,6 +88,8 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	function begin() {
 		started = true;
 		doc.getSelection()?.removeAllRanges();
+		const box = scroller?.();
+		resumeSnap = box ? suspendSnap(box) : undefined;
 		options.onStart?.(start);
 	}
 
@@ -137,7 +149,8 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 			if (isOther(event)) return;
 			// A long tap is a press, as a short one is: a finger drops only after it moves.
 			if (!started || (waits && !moved)) return cancel();
-			stop();
+			last = { x: event.clientX, y: event.clientY };
+			stop(options.keep?.(last));
 			// The click of the release is not a click on the bar.
 			const swallow = (click: Event) => {
 				click.preventDefault();
@@ -145,7 +158,7 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 			};
 			view.addEventListener('click', swallow, true);
 			view.setTimeout(() => view.removeEventListener('click', swallow, true));
-			options.onDrop({ x: event.clientX, y: event.clientY }, event);
+			options.onDrop(last, event);
 		},
 		capture
 	);

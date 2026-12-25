@@ -230,19 +230,22 @@
 		hovered = { column: index, day: columns[index].day, start };
 	}
 
+	/** The column at the pointer, or the one that is nearest to it. */
+	function columnAt(point: DragPoint) {
+		let column: HTMLElement | undefined;
+		let best = Infinity;
+		for (const node of bodyRef?.querySelectorAll<HTMLElement>('[data-scheduler-column]') ?? []) {
+			const { left, right } = node.getBoundingClientRect();
+			const distance = Math.max(left - point.x, point.x - right, 0);
+			if (distance < best) [column, best] = [node, distance];
+		}
+		return column;
+	}
+
 	function locate(point: DragPoint): Aim | null {
 		if (!bodyRef || !headerRef) return null;
 		const body = bodyRef.getBoundingClientRect();
-		let column = columns[0];
-		let best = Infinity;
-		for (const node of bodyRef.querySelectorAll<HTMLElement>('[data-scheduler-column]')) {
-			const { left, right } = node.getBoundingClientRect();
-			const distance = Math.max(left - point.x, point.x - right, 0);
-			if (distance < best) {
-				best = distance;
-				column = columns[Number(node.dataset.schedulerColumn)];
-			}
-		}
+		const column = columns[Number(columnAt(point)?.dataset.schedulerColumn ?? 0)];
 		if (!column) return null;
 		const { bottom } = headerRef.getBoundingClientRect();
 		return {
@@ -260,6 +263,7 @@
 		if (!shown) return;
 		const surface = {
 			locate,
+			columnAt,
 			scroller: () => gridRef,
 			insets: () => {
 				const axis = bodyRef?.querySelector<HTMLElement>('[data-scheduler-axis]')?.offsetWidth ?? 0;
