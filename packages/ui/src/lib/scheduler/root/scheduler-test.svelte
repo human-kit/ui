@@ -40,6 +40,9 @@
 	export function setEvents(next: SchedulerEvent[]) {
 		events = next;
 	}
+	export function setView(next: typeof view) {
+		view = next;
+	}
 	export function read() {
 		return { events, date, view };
 	}

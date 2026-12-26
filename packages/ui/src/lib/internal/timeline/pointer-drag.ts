@@ -58,6 +58,23 @@ const EDGE_PX = 40;
 const AIM_PX = 4;
 const MAX_SPEED_PX = 14;
 
+/** The boxes in which a drag runs now. */
+const dragging = new WeakSet<Element>();
+
+/**
+ * Keep this on the box that scrolls, for as long as something in it can be dragged. The browser asks
+ * at the first move of a finger if the page can cancel it, and looks for a listener where the finger
+ * is then, not on the element that it pressed. The listener of a drag covers only that element, thus
+ * this one covers the box. It is there before the press, and it cancels only the moves of a drag.
+ */
+export function holdTouch(box: HTMLElement): () => void {
+	const handle = (event: Event) => {
+		if (dragging.has(box) && event.cancelable) event.preventDefault();
+	};
+	box.addEventListener('touchmove', handle, { passive: false });
+	return () => box.removeEventListener('touchmove', handle);
+}
+
 /** The scroll of one frame along one axis: faster nearer to the edge. */
 export function edgeSpeed(position: number, start: number, end: number, inset = false): number {
 	const edge = Math.min(EDGE_PX, (end - start) / 4);
@@ -80,12 +97,10 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	let started = false;
 	// A finger that waited for the drag to start is a drag only when it moves after that.
 	let moved = false;
-	// The browser keeps the first moves of a finger to itself. A scroll of the box before the page
-	// gets a `touchmove` makes that event one that it cannot cancel, and the pointer is lost.
-	let touchSeen = !waits;
 	let frame = 0;
 	let timer = 0;
 	let resumeSnap: ReturnType<typeof suspendSnap>;
+	let held: HTMLElement | null | undefined;
 
 	const controller = new AbortController();
 	const capture = { capture: true, signal: controller.signal };
@@ -96,6 +111,7 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		view.cancelAnimationFrame(frame);
 		resumeSnap?.({ ...options.insets?.(), keep });
 		resumeSnap = undefined;
+		if (held) dragging.delete(held);
 	}
 
 	function cancel() {
@@ -106,8 +122,9 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	function begin() {
 		started = true;
 		doc.getSelection()?.removeAllRanges();
-		const box = scroller?.();
-		resumeSnap = box ? suspendSnap(box) : undefined;
+		held = scroller?.();
+		if (held) dragging.add(held);
+		resumeSnap = held ? suspendSnap(held) : undefined;
 		options.onStart?.(start);
 	}
 
@@ -153,7 +170,7 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	function scrollFrame() {
 		frame = 0;
 		const box = scroller?.();
-		if (!box || !touchSeen) return;
+		if (!box) return;
 		const speed = speeds(box);
 		const axes = options.axes?.();
 		const { scrollTop, scrollLeft } = box;
@@ -242,9 +259,7 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	source.addEventListener(
 		'touchmove',
 		(event) => {
-			if (!started) return;
-			touchSeen = true;
-			if (event.cancelable) prevent(event);
+			if (started && event.cancelable) prevent(event);
 		},
 		{ passive: false, signal: controller.signal }
 	);

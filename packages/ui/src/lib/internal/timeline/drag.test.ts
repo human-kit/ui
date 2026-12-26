@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startKeyboardDrag } from './keyboard-drag.js';
 import { PendingChanges } from './pending-changes.svelte.js';
-import { edgeSpeed, startPointerDrag, type PointerDragOptions } from './pointer-drag.js';
+import { createTouchMove } from '../../test-utils/touch.js';
+import { edgeSpeed, holdTouch, startPointerDrag, type PointerDragOptions } from './pointer-drag.js';
 import { suspendSnap } from './scroll-snap.js';
 
 function pointer(type: string, x: number, y: number, init: PointerEventInit = {}) {
@@ -208,19 +209,58 @@ describe('startPointerDrag: the scroll along the axes of a drag', () => {
 		expect(Math.min(box.scrollLeft, box.scrollTop)).toBeCloseTo(500, 0);
 	});
 
-	// The browser cancels the pointer of a finger when the box scrolls before the page had a
-	// `touchmove`: then it can not cancel that `touchmove`.
-	it('does not scroll for a finger before its first touchmove', async () => {
-		const { box, source, go } = inBox({}, { pointerType: 'touch' });
+	it('cancels the move of the pressed element from the start of the drag, and not before', async () => {
+		const { source } = inBox({}, { pointerType: 'touch' });
+		const cancels = () => {
+			const move = createTouchMove();
+			source.dispatchEvent(move);
+			return move.defaultPrevented;
+		};
+		expect(cancels()).toBe(false);
 		await wait(300);
-		go(190, 100);
-		await wait(100);
-		expect(box.scrollLeft).toBeCloseTo(500, 0);
-		const touchmove = new Event('touchmove', { bubbles: true, cancelable: true });
-		go(198, 100);
-		source.dispatchEvent(touchmove);
-		expect(touchmove.defaultPrevented).toBe(true);
-		await expect.poll(() => box.scrollLeft).toBeGreaterThan(501);
+		expect(cancels()).toBe(true);
+	});
+});
+
+// The browser looks for the listener where the finger is at its first move, and that can be far
+// from the element that the finger pressed.
+describe('holdTouch', () => {
+	const touch = { pointerType: 'touch' };
+	/** Whether the page cancels a move of a finger that reaches this element. */
+	const cancels = (node: Element) => {
+		const move = createTouchMove();
+		node.dispatchEvent(move);
+		return move.defaultPrevented;
+	};
+
+	it('cancels a move anywhere in the box during a drag, and at no other time', async () => {
+		const box = document.body.appendChild(document.createElement('div'));
+		const source = box.appendChild(document.createElement('div'));
+		const other = box.appendChild(document.createElement('div'));
+		const release = holdTouch(box);
+		const stop = startPointerDrag({
+			event: pointer('pointerdown', 0, 0, touch),
+			source,
+			scroller: () => box,
+			onMove: vi.fn(),
+			onDrop: vi.fn()
+		});
+		// The press can still be a swipe.
+		expect(cancels(other)).toBe(false);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(cancels(other)).toBe(true);
+		stop();
+		expect(cancels(other)).toBe(false);
+		release();
+	});
+
+	it('listens with a listener that can cancel, and takes it away', () => {
+		const box = document.body.appendChild(document.createElement('div'));
+		const add = vi.spyOn(box, 'addEventListener');
+		const remove = vi.spyOn(box, 'removeEventListener');
+		holdTouch(box)();
+		expect(add).toHaveBeenCalledWith('touchmove', expect.any(Function), { passive: false });
+		expect(remove).toHaveBeenCalledWith('touchmove', add.mock.calls[0][1]);
 	});
 });
 

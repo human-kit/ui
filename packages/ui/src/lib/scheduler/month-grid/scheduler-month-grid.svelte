@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { DragPoint } from '../../internal/timeline/pointer-drag.js';
+	import { holdTouch, type DragPoint } from '../../internal/timeline/pointer-drag.js';
 	import { formatDay, monthStart } from '../../internal/timeline/zoned-time.js';
 	import { useSchedulerContext } from '../root/context.js';
 	import { barsOf, type Aim, type Bar } from '../root/model.js';
@@ -80,6 +80,11 @@
 			? null
 			: { mode: 'date', day: found, minutes: 0, resourceId: undefined };
 	}
+
+	// A read-only scheduler has nothing to drag.
+	$effect(() => {
+		if (gridRef && !options.readonly) return holdTouch(gridRef);
+	});
 
 	$effect(() => {
 		if (!shown) return;
