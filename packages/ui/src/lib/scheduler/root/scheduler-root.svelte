@@ -301,9 +301,19 @@
 		if (event) onEventPress?.(event as unknown as T, { element: target, reason, nativeEvent });
 	}
 
+	/** Opens the day view from a control of the month, which goes away with it. */
+	async function openDay(day: number, control: HTMLElement) {
+		const focused = control === control.ownerDocument.activeElement;
+		scheduler.goTo(day, 'day');
+		await tick();
+		if (!focused || control.isConnected) return;
+		// The new grid scrolls to its first hour in this frame: the focus comes after that.
+		requestAnimationFrame(() => requestAnimationFrame(focusPage));
+	}
+
 	function pressMore(target: HTMLElement) {
 		const day = parseDay(target.dataset.schedulerMore!)!;
-		if (!onMorePress) return scheduler.goTo(day, 'day');
+		if (!onMorePress) return void openDay(day, target);
 		const covering = scheduler.entries.filter(
 			(entry) => entry.startDay <= day && entry.endDay >= day
 		);
@@ -322,16 +332,42 @@
 		const target = closest(event, EVENT);
 		if (target) return press(target, event, 'pointer');
 		const label = closest(event, '[data-scheduler-day-label]');
-		if (label) return scheduler.goTo(parseDay(label.dataset.schedulerDayLabel!)!, 'day');
+		if (label) return void openDay(parseDay(label.dataset.schedulerDayLabel!)!, label);
 		if (!scheduler.canCreate || !closest(event, EMPTY)) return;
 		const aim = scheduler.surface?.locate({ x: event.clientX, y: event.clientY });
 		if (aim) scheduler.create(aim, 'pointer');
+	}
+
+	// The root takes the focus of a page that has nothing to take it, and only for that time.
+	let holdsFocus = false;
+
+	/** Gives the focus to what a new page has. */
+	function focusPage() {
+		if (!rootRef) return;
+		const stop =
+			syncTabStop(rootRef, scheduler.day) ??
+			rootRef.querySelector<HTMLElement>('[data-scheduler-cursor]');
+		if (stop) return stop.focus();
+		holdsFocus = true;
+		rootRef.tabIndex = -1;
+		rootRef.focus({ preventScroll: true });
+	}
+
+	async function turnPage(step: 1 | -1) {
+		scheduler.go(step);
+		await tick();
+		focusPage();
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, rootRef);
 		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
 		const { key } = event;
+		if (holdsFocus && event.target === rootRef && (key === 'PageDown' || key === 'PageUp')) {
+			event.preventDefault();
+			void turnPage(key === 'PageDown' ? 1 : -1);
+			return;
+		}
 		const target = closest(event, `${EVENT},[data-scheduler-more],[data-scheduler-day]`);
 		// A control in your own content keeps its keys.
 		if (!target || target !== event.target) return;
@@ -348,7 +384,7 @@
 					resourceId: undefined
 				};
 				if (scheduler.canCreate) scheduler.create(aim, 'keyboard');
-				else scheduler.goTo(aim.day, 'day');
+				else void openDay(aim.day, target);
 				return;
 			}
 			const entry = scheduler.entryOf(target);
@@ -360,8 +396,7 @@
 
 		if (key === 'PageDown' || key === 'PageUp') {
 			event.preventDefault();
-			scheduler.go(key === 'PageDown' ? 1 : -1);
-			void tick().then(() => rootRef && syncTabStop(rootRef, scheduler.day)?.focus());
+			void turnPage(key === 'PageDown' ? 1 : -1);
 			return;
 		}
 		if (rootRef && moveFocus(rootRef, target, key, keptView.value)) event.preventDefault();
@@ -388,13 +423,20 @@
 			if (visible) target.setAttribute('data-focus-visible', 'true');
 			else target.removeAttribute('data-focus-visible');
 		};
-		show(shouldShowFocusVisible(target));
+		const visible = shouldShowFocusVisible(target);
+		show(visible);
+		// The browser leaves an event that is partly under the hours where it is.
+		if (visible) scheduler.surface?.reveal?.(target);
 		stopFollow = followFocusVisible(target, show);
 	}
 
 	function handleFocusOut(event: FocusEvent) {
 		stopFollow?.();
 		const target = event.target as HTMLElement;
+		if (holdsFocus && target === rootRef) {
+			holdsFocus = false;
+			target.removeAttribute('tabindex');
+		}
 		target.removeAttribute('data-focused');
 		target.removeAttribute('data-focus-visible');
 	}

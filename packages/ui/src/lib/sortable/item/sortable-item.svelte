@@ -6,6 +6,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { showPress, trackPress } from '../../primitives/press.js';
 	import {
 		ITEM_DRAGGING,
 		ITEM_DROP_AFTER,
@@ -20,6 +21,9 @@
 	import type { SortableItemProps, SortableItemRenderState } from '../types.js';
 	import SortableItemEnd from './sortable-item-end.svelte';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
+
+	/** What a press can be for, from the item to the smallest control in it. */
+	const PRESSED_PARTS = '[tabindex],a[href],button,input,select,textarea,label,[contenteditable]';
 
 	/**
 	 * Sortable.Item — one item of a list.
@@ -181,12 +185,16 @@
 	) {
 		onpointerdown?.(event);
 		if (event.defaultPrevented || handleRef !== null) return;
+		// The press of a control in the item, or of an item in it, is not a press of this item.
+		const pressed = (event.target as Element).closest(PRESSED_PARTS);
+		if (pressed === node && !item.disabled) showPress(event, trackPress);
 		root.pressSource(event, list.id, id, { handle: false });
 	}
 
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		onkeydown?.(event);
 		if (!isOwnEvent(event)) return;
+		if (!item.disabled) showPress(event, trackPress);
 		root.keySource(event, list.id, id);
 	}
 

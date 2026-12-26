@@ -251,7 +251,14 @@ export function resizeEntry<T>(
 	const minutes = entry.bar
 		? own.minutes
 		: clamp(Math.round(target.minutes / snap) * snap, dayStart, dayEnd);
-	const instant = toInstant(target.day, minutes, timeZone);
+	// An edge that stays at its time on the wall keeps its instant: in the hour that comes back, the
+	// wall alone gives the first of the two.
+	const instant =
+		target.day === own.day && minutes === own.minutes
+			? edge === 'start'
+				? entry.from
+				: entry.to
+			: toInstant(target.day, minutes, timeZone);
 	const step = snap * MINUTE_MS;
 	return edge === 'start'
 		? timedEntry(event, resourceId, Math.min(instant, entry.to - step), entry.to, timeZone)

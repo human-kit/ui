@@ -1,3 +1,5 @@
+import type { ChartValue } from '../types.js';
+
 /**
  * Puts the series one on the other. Each point has a `key` (the x value) and a `y` value. The
  * function returns the bottom and the top of each point, in the order of the input. Positive
@@ -28,3 +30,12 @@ export function stack(
 	}
 	return out;
 }
+
+/**
+ * The two ends of a value that is not in a stack. A number starts at zero. A date has no zero, thus
+ * it starts before each axis, and the mark cuts it at the start of the plot.
+ */
+export const fromBase = (value: ChartValue): [number, number] => [
+	value instanceof Date ? -Infinity : 0,
+	+value
+];

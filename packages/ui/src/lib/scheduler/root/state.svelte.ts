@@ -106,6 +106,8 @@ export type Surface = {
 	scroller?: () => HTMLElement | null;
 	insets?: () => { top: number; left: number; right: number };
 	columnAt?: (point: DragPoint) => Element | undefined;
+	/** Scrolls its box to an element that the keyboard is on. */
+	reveal?: (element: Element) => void;
 };
 
 export type Column = SchedulerColumn & { day: number; weekend: boolean };
@@ -534,16 +536,30 @@ export class SchedulerState {
 		const change = this.#changeOf(draft);
 		const { id } = source.event!;
 		if (!isSamePlace(source, entry)) {
-			const answer = this.pending.settle(
-				id,
-				entry,
-				this.props.onEventChange?.(change as SchedulerEventChange)
-			);
+			let given = this.props.onEventChange?.(change as SchedulerEventChange);
+			// A refused event is a new element at its old place: the focus of the old one goes with it.
+			let focused = false;
+			if (given && typeof given === 'object') {
+				// One `then` for the consumer's value: some values start their work at each one.
+				const promise = Promise.resolve(given);
+				const look = () => {
+					const active = this.rootElement?.querySelector<HTMLElement>(
+						'[data-scheduler-event]:focus'
+					);
+					focused = active?.dataset.eventId === String(id);
+				};
+				// Before the listener of `settle`, which takes the event from its new place.
+				void promise.then(look, look);
+				given = promise;
+			}
+			const answer = this.pending.settle(id, entry, given);
 			if (answer) void this.dropped.mark(id, this.rootElement);
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
 				this.dropped.clear();
-				return this.announce(this.text(REFUSED, { item, from }));
+				this.announce(this.text(REFUSED, { item, from }));
+				if (focused) void tick().then(() => this.focusEvent(id, source.startDay));
+				return;
 			}
 			if (!this.props.controlledEvents) this.#write(id, change);
 		}
@@ -694,7 +710,8 @@ export class SchedulerState {
 		// The place of an event can be bad already: that is not the fault of the user.
 		this.announce(this.text(SORTABLE_PICKED_UP, { item: this.titleOf(source) }));
 
-		const focusBack = () => tick().then(() => this.focusEvent(source.event!.id));
+		const focusBack = (day = source.startDay) =>
+			tick().then(() => this.focusEvent(source.event!.id, day));
 		// The keys can page to a different range. Escape goes back to the one of the pick-up.
 		const origin = { day: this.day, view: this.props.view };
 		this.dropped.clear();
@@ -702,8 +719,9 @@ export class SchedulerState {
 			view: this.rootElement?.ownerDocument.defaultView ?? window,
 			onKey: (key, shift) => this.#step(key, shift, isRtl),
 			onDrop: () => {
+				const day = this.draft?.entry.startDay;
 				void this.drop();
-				void focusBack();
+				void focusBack(day);
 			},
 			onCancel: (back) => {
 				this.cancel();
@@ -731,13 +749,16 @@ export class SchedulerState {
 		const mode = month ? 'date' : bar ? 'allday' : 'time';
 		const grab: Aim = { mode, resourceId, day: entry.startDay, minutes: entry.startMinutes };
 		const aim = { ...grab };
-		let next: Entry<SchedulerEvent>;
+		const length = source.allDay ? undefined : source.to - source.from;
+		const place = () => {
+			if (!shift) return moveEntry(entry, grab, aim, options, length);
+			return month && !bar ? entry : resizeEntry(entry, 'end', aim, options);
+		};
 
 		if (shift) {
 			const days = month ? x + y * 7 : x;
 			aim.day = entry.endDay + days;
 			aim.minutes = entry.endMinutes + (mode === 'time' ? y * options.snap : 0);
-			next = month && !bar ? entry : resizeEntry(entry, 'end', aim, options);
 		} else {
 			if (page) {
 				const from = this.day;
@@ -759,8 +780,19 @@ export class SchedulerState {
 			} else if (!bar && y < 0 && entry.startMinutes <= this.dayStart && this.hasAllDayRow) {
 				aim.mode = 'allday';
 			} else if (!bar) aim.minutes += y * options.snap;
-			const length = source.allDay ? undefined : source.to - source.from;
-			next = moveEntry(entry, grab, aim, options, length);
+		}
+
+		let next = place();
+		// A time that the clock skips goes forward, thus a step up into it goes down: go over it.
+		const side = shift ? 'to' : 'from';
+		while (
+			y < 0 &&
+			aim.mode === 'time' &&
+			next[side] >= entry[side] &&
+			aim.minutes > this.dayStart
+		) {
+			aim.minutes -= options.snap;
+			next = place();
 		}
 
 		this.#aim({ kind: shift ? 'resize' : 'move', reason: 'keyboard', source, entry: next });
@@ -769,19 +801,31 @@ export class SchedulerState {
 		}
 		const time = this.placeText(next);
 		this.announce(this.draft?.valid === false ? this.text(NOT_AVAILABLE, { time }) : time);
-		void tick().then(() =>
-			this.rootElement
-				?.querySelector('[data-scheduler-event][data-preview]')
-				?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-		);
+		void tick().then(() => {
+			const preview = this.rootElement?.querySelector('[data-scheduler-event][data-preview]');
+			if (preview) this.reveal(preview);
+		});
 	}
 
-	focusEvent(id: SchedulerKey) {
+	/** Shows an element that the keyboard is on, or that goes with it. */
+	reveal(element: Element) {
+		if (this.surface?.reveal) this.surface.reveal(element);
+		else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	}
+
+	/** `day` is where the event is now: a month with no room for it takes the focus there. */
+	focusEvent(id: SchedulerKey, day: number) {
 		for (const element of this.rootElement?.querySelectorAll<HTMLElement>(
 			'[data-scheduler-event]:not([data-preview])'
 		) ?? []) {
-			if (element.dataset.eventId === String(id)) return element.focus({ preventScroll: true });
+			if (element.dataset.eventId !== String(id)) continue;
+			element.focus({ preventScroll: true });
+			// A refused drop takes the event back to a day that can be out of sight.
+			return this.reveal(element);
 		}
+		this.rootElement
+			?.querySelector<HTMLElement>(`[data-scheduler-day="${formatDay(day)}"]`)
+			?.focus();
 	}
 
 	/** Stops the drag when the component goes away. */

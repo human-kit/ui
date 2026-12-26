@@ -412,3 +412,23 @@ describe('ColorPicker', () => {
 		await expect.poll(() => hidden().value).toBe('#ff0000');
 	});
 });
+
+describe('ColorPicker, painted from right to left', () => {
+	/** The place of a thumb on its track, from the left edge, in percent. */
+	const place = (thumb: string, track: string) => {
+		const a = byTestId(thumb).getBoundingClientRect();
+		const b = byTestId(track).getBoundingClientRect();
+		return Math.round(((a.left + a.width / 2 - b.left) / b.width) * 100);
+	};
+	const places = () => [place('area-thumb', 'area'), place('hue-thumb', 'hue-slider')];
+
+	it('mirrors the thumbs, and follows a direction that changes', async () => {
+		// A saturation of 75 % and a hue of 90 degrees.
+		const screen = render(ColorPickerTest, { defaultValue: '#9fff40', dir: 'rtl' });
+		await expect.poll(places).toEqual([25, 75]);
+		await screen.rerender({ dir: 'ltr' });
+		await expect.poll(places).toEqual([75, 25]);
+		await screen.rerender({ dir: 'rtl' });
+		await expect.poll(places).toEqual([25, 75]);
+	});
+});

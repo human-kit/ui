@@ -111,7 +111,15 @@ The rule sets no color, no width and no dash pattern. The line and the label use
 }
 ```
 
-Keep the line thinner than the focus ring of a point. A label can move with a CSS `transform`.
+Keep the line thinner than the focus ring of a point.
+
+A label does not move away from another rule or from a mark, and a mark after the rule covers it. When the labels of two rules are near each other, move one of them below its line with a CSS `transform`:
+
+```css
+.chart .average[data-rule] text {
+	transform: translateY(1.3em);
+}
+```
 
 | Element          | Attribute   | When                                    |
 | ---------------- | ----------- | --------------------------------------- |

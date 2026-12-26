@@ -324,6 +324,112 @@ describe('Scheduler: a grid that scrolls sideways', () => {
 	});
 });
 
+describe('Scheduler: the keys in a grid that scrolls sideways', () => {
+	// Columns of 200px in a box of 420px: less than two days are in sight.
+	const grid = { style: 'height:2400px;width:420px;--scheduler-column-width:200px' };
+	const friday = { ...meeting, id: 3, start: '2026-03-20T09:00:00Z', end: '2026-03-20T10:00:00Z' };
+
+	/** The pixels of an element that are out of the box, or under the hours. */
+	const outOfSight = (element: Element | null) => {
+		if (!element) return Infinity;
+		const box = get('time-grid').getBoundingClientRect();
+		const axis = get('time-grid').querySelector<HTMLElement>('[data-scheduler-axis]')!;
+		const { left, right } = element.getBoundingClientRect();
+		return Math.round(
+			Math.max(box.left + axis.offsetWidth - left, 0) + Math.max(right - box.right, 0)
+		);
+	};
+	/** The grid scrolls at the next frames, thus look when it is at rest. */
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+
+	it('keeps the event that a key drag takes to a different page in sight', async () => {
+		show({ events: [meeting], grid });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{ArrowRight}{ArrowRight}{PageDown}');
+		await settle();
+		expect(column('2026-03-19').contains(preview())).toBe(true);
+		expect(outOfSight(preview())).toBe(0);
+		await press('{Enter}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(1));
+		expect(outOfSight(document.activeElement)).toBe(0);
+	});
+
+	it('shows the event that a refused key drop takes back', async () => {
+		show({ events: [meeting], date: '2026-03-09', grid, canChange: () => false });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{ArrowRight}{ArrowRight}');
+		await settle();
+		await press('{Enter}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(1));
+		expect(outOfSight(document.activeElement)).toBe(0);
+	});
+
+	it('shows the event that has the focus after PageDown', async () => {
+		show({ events: [meeting, friday], grid });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(1).focus();
+		await press('{PageDown}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(3));
+		expect(outOfSight(document.activeElement)).toBe(0);
+	});
+
+	it('does not scroll the hours when the focus goes to the all-day row', async () => {
+		const bar = { id: 2, title: 'Trip', start: '2026-03-09', end: '2026-03-09' };
+		const noon = { ...meeting, start: '2026-03-10T12:00:00Z', end: '2026-03-10T13:00:00Z' };
+		show({ events: [bar, noon], date: '2026-03-09', grid: { style: 'height:400px' } });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		get('time-grid').scrollTop = 500;
+		eventOf(1).focus();
+		await press('{ArrowLeft}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(2));
+		// Firefox rounds a scroll to device pixels.
+		expect(get('time-grid').scrollTop).toBeCloseTo(500, 0);
+	});
+
+	it('takes an event that gets the focus of the keyboard out from under the header', async () => {
+		const later = { ...meeting, id: 3, start: '2026-03-09T15:00:00Z', end: '2026-03-09T16:00:00Z' };
+		show({ events: [meeting, later], date: '2026-03-09', grid: { style: 'height:400px' } });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(3).focus();
+		// The first event is now behind the header.
+		get('time-grid').scrollTop =
+			at('2026-03-09', 570).y - column('2026-03-09').getBoundingClientRect().top;
+		await press('{ArrowUp}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(1));
+		const header = get('time-grid').querySelector('[data-scheduler-header]')!;
+		expect(eventOf(1).getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			header.getBoundingClientRect().bottom - 0.5
+		);
+	});
+
+	it('shows the empty time of the keyboard on the next page', async () => {
+		show({ onCreate: () => {}, date: '2026-03-13', grid });
+		await tick();
+		await settle();
+		const cursor = () => document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
+		cursor().focus();
+		// Past the last day: the first day of the next week, which is not the date of the root.
+		await press(
+			'{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}'
+		);
+		await settle();
+		expect(cursor().getAttribute('aria-label')).toContain('March 16');
+		expect(outOfSight(cursor())).toBe(0);
+	});
+});
+
 describe('Scheduler: a drag in a grid that has scroll snap', () => {
 	// Columns of 200px in a box of 360px. The browser holds such a grid at the start of a day.
 	const base =
@@ -876,6 +982,40 @@ describe('Scheduler pointer', () => {
 			expect(preview()).toBeNull();
 			await drop();
 		}
+		expect(onEventChange).not.toHaveBeenCalled();
+	});
+
+	it('does nothing with the release after Escape: no new event and no press', async () => {
+		const onCreate = vi.fn();
+		const onEventPress = vi.fn();
+		const onEventChange = vi.fn();
+		show({ events: [meeting], onCreate, onEventPress, onEventChange });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const release = (on: HTMLElement, point: { x: number; y: number }) => {
+			fire(window, 'pointerup', point);
+			// The browser clicks the element that both ends of the press are in.
+			fire(on, 'click', point);
+		};
+		// An event that goes back to empty time, or that stays under the pointer.
+		for (const [end, on] of [
+			[at('2026-03-09', 700), column('2026-03-09')],
+			[at('2026-03-09', 560), eventOf(1)]
+		] as const) {
+			drag(eventOf(1), at('2026-03-09', 550), end);
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			flushSync();
+			fire(window, 'pointermove', end);
+			expect(preview()).toBeNull();
+			release(on, end);
+		}
+		// A selection of empty time.
+		drag(column('2026-03-10'), at('2026-03-10', 600), at('2026-03-10', 700));
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+		flushSync();
+		release(column('2026-03-10'), at('2026-03-10', 700));
+		await tick();
+		expect(onCreate).not.toHaveBeenCalled();
+		expect(onEventPress).not.toHaveBeenCalled();
 		expect(onEventChange).not.toHaveBeenCalled();
 	});
 
@@ -1551,6 +1691,67 @@ describe('Scheduler keyboard', () => {
 		});
 	});
 
+	it.each([
+		['week', {}],
+		['week', { onCreate: () => {} }],
+		['agenda', {}]
+	])('keeps the focus in the %s view when the next page has no event (%o)', async (view, props) => {
+		const { harness } = show({ events, view, date: '2026-03-09', ...props });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press('{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}');
+		await expect.poll(() => harness.read().date).not.toBe('2026-03-09');
+		const root = get('root');
+		await expect.poll(() => root.contains(document.activeElement)).toBe(true);
+		// The keys go on from there.
+		const date = harness.read().date;
+		await press('{PageUp}');
+		await expect.poll(() => harness.read().date).not.toBe(date);
+	});
+
+	it('focuses the day of a month when a key drop hides the event in it', async () => {
+		const full = Array.from({ length: 3 }, (_, index) => ({
+			id: 20 + index,
+			start: '2026-03-10',
+			end: '2026-03-10'
+		}));
+		show({ view: 'month', events: [meeting, ...full] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{Enter}');
+		await expect.poll(() => eventOf(1)).toBeUndefined();
+		await expect.poll(() => document.activeElement).toBe(day('2026-03-10'));
+	});
+
+	it.each(['[data-scheduler-more]', '[data-scheduler-day="2026-03-10"]'])(
+		'keeps the focus in the day view that Enter on %s opens',
+		async (control) => {
+			const full = Array.from({ length: 4 }, (_, index) => ({
+				id: 20 + index,
+				start: '2026-03-10',
+				end: '2026-03-10'
+			}));
+			const { harness } = show({ view: 'month', events: full });
+			await expect.poll(() => eventOf(20)).toBeTruthy();
+			document.querySelector<HTMLElement>(control)!.focus();
+			await press('{Enter}');
+			await expect.poll(() => harness.read().view).toBe('day');
+			await expect.poll(() => get('root').contains(document.activeElement)).toBe(true);
+		}
+	);
+
+	it('keeps the focus on an event that a promise refuses', async () => {
+		let answer: (accepted: boolean) => void = () => {};
+		show({ events, onEventChange: () => new Promise<boolean>((resolve) => (answer = resolve)) });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{Enter}');
+		await expect.poll(() => column('2026-03-10').contains(document.activeElement)).toBe(true);
+		answer(false);
+		await expect.poll(() => column('2026-03-09').contains(eventOf(1))).toBe(true);
+		await expect.poll(() => document.activeElement === eventOf(1)).toBe(true);
+	});
+
 	it('changes the left and right keys in a right-to-left page', async () => {
 		show({ events, dir: 'rtl' });
 		await expect.poll(() => eventOf(1)).toBeTruthy();
@@ -1560,6 +1761,59 @@ describe('Scheduler keyboard', () => {
 		eventOf(1).focus();
 		await press('{ArrowLeft}');
 		expect(document.activeElement).toBe(eventOf(4));
+	});
+});
+
+describe('Scheduler: the weeks of a clock change', () => {
+	const HOUR = 3_600_000;
+	const spanOf = ({ start, end }: SchedulerEvent) => ({
+		time: start.slice(11),
+		day: start.slice(0, 10),
+		hours: (Date.parse(end) - Date.parse(start)) / HOUR
+	});
+
+	// From the day before the change to the day of the change, at 09:00 on the wall.
+	it.each([
+		['Europe/Madrid', '2026-03-28', '2026-03-29', '+01:00', '+02:00'],
+		['Europe/Madrid', '2026-10-24', '2026-10-25', '+02:00', '+01:00'],
+		['America/New_York', '2026-03-07', '2026-03-08', '-05:00', '-04:00'],
+		['America/New_York', '2026-10-31', '2026-11-01', '-04:00', '-05:00']
+	])(
+		'keeps the time and the length of an event that goes over the change (%s, %s)',
+		async (timeZone, from, to, before, after) => {
+			const event = {
+				id: 1,
+				title: 'Meeting',
+				start: `${from}T09:00:00${before}`,
+				end: `${from}T10:30:00${before}`
+			};
+			const { harness } = show({ events: [event], date: from, timeZone });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			const moved = () => spanOf(harness.read().events[0]);
+			await drag(eventOf(1), at(from, 560), at(to, 560)).drop();
+			expect(moved()).toEqual({ day: to, time: `09:00:00${after}`, hours: 1.5 });
+			await drag(eventOf(1), at(to, 560), at(from, 560)).drop();
+			expect(moved()).toEqual({ day: from, time: `09:00:00${before}`, hours: 1.5 });
+			eventOf(1).focus();
+			await press(' {ArrowRight}{Enter}');
+			expect(moved()).toEqual({ day: to, time: `09:00:00${after}`, hours: 1.5 });
+		}
+	);
+
+	it('moves an event up over the hour that the clock skips', async () => {
+		// 03:00 to 04:00, the first time after the change. 02:00 to 03:00 does not exist.
+		const event = { id: 1, start: '2026-03-29T01:00:00Z', end: '2026-03-29T02:00:00Z' };
+		const { harness } = show({ events: [event], date: '2026-03-29', timeZone: 'Europe/Madrid' });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowUp}{Enter}');
+		expect(harness.read().events[0]).toMatchObject({
+			start: '2026-03-29T01:30:00+01:00',
+			end: '2026-03-29T03:30:00+02:00'
+		});
+		eventOf(1).focus();
+		await press(' {ArrowDown}{Enter}');
+		expect(harness.read().events[0].start).toBe('2026-03-29T03:00:00+02:00');
 	});
 });
 

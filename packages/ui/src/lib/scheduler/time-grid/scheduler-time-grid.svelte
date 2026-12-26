@@ -80,6 +80,11 @@
 	// The end line is necessary: without it, an absolute box goes to the end of the grid.
 	const columnPlace = (column: number) => `grid-column:${column + 2} / ${column + 3};`;
 
+	// What scrolls into view stops under the header. A scroll padding of the grid would do the same
+	// for the all-day row too, which is in the header: its focus, and a mouse that drags over it in
+	// WebKit, would scroll the hours.
+	const BELOW_HEADER = 'scroll-margin-top:var(--scheduler-header-height,0px);';
+
 	const AXIS = 'var(--scheduler-axis-width,4rem)';
 	const COLUMN = 'var(--scheduler-column-width,0rem)';
 	// The header and the body are two grids with the same tracks.
@@ -174,6 +179,7 @@
 		const place =
 			// A gap at the bottom: events that touch do not melt into one block.
 			box(block.start, block.end, 'var(--scheduler-event-gap,1px)') +
+			BELOW_HEADER +
 			// The event is a container: its content can change with its size.
 			'container:scheduler-event/size;' +
 			across(
@@ -210,6 +216,22 @@
 	);
 
 	const nowShown = $derived(nowMinutes >= dayStart && nowMinutes < scheduler.dayEnd);
+
+	// --- Scroll -------------------------------------------------------------------------------
+
+	const axisWidth = () =>
+		bodyRef?.querySelector<HTMLElement>('[data-scheduler-axis]')?.offsetWidth ?? 0;
+
+	/** Scrolls the least that shows an event or a slot, clear of the header and of the hours. */
+	function reveal(element: Element) {
+		if (!gridRef?.contains(element)) return;
+		element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		const [grid, place] = [gridRef.getBoundingClientRect(), element.getBoundingClientRect()];
+		const axis = axisWidth();
+		const rtl = isRtl(gridRef);
+		const under = rtl ? place.right - (grid.right - axis) : grid.left + axis - place.left;
+		if (under > 0 && place.width <= grid.width - axis) gridRef.scrollLeft += rtl ? under : -under;
+	}
 
 	// --- Pointer ------------------------------------------------------------------------------
 
@@ -269,9 +291,10 @@
 		const surface = {
 			locate,
 			columnAt,
+			reveal,
 			scroller: () => gridRef,
 			insets: () => {
-				const axis = bodyRef?.querySelector<HTMLElement>('[data-scheduler-axis]')?.offsetWidth ?? 0;
+				const axis = axisWidth();
 				const rtl = isRtl(gridRef);
 				return { top: headerHeight, left: rtl ? 0 : axis, right: rtl ? axis : 0 };
 			}
@@ -326,11 +349,16 @@
 				`[data-scheduler-column][data-date="${date}"]`
 			);
 			if (!column) return done();
-			const axis = body.querySelector<HTMLElement>('[data-scheduler-axis]')?.offsetWidth ?? 0;
+			const axis = axisWidth();
 			const [box, place] = [grid.getBoundingClientRect(), column.getBoundingClientRect()];
 			grid.scrollLeft += isRtl(grid)
 				? place.right - (box.right - axis)
 				: place.left - (box.left + axis);
+			// The keyboard can be on a day that is not at the start now: its event stays in sight.
+			const kept =
+				grid.querySelector('[data-scheduler-event][data-preview]') ??
+				grid.querySelector('[data-focused]');
+			if (kept) reveal(kept);
 			done();
 		});
 		const done = () => {
@@ -408,9 +436,8 @@
 	$effect(() => {
 		if (!cursorFocused) return;
 		void cursor;
-		gridRef
-			?.querySelector('[data-scheduler-cursor]')
-			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		const button = gridRef?.querySelector('[data-scheduler-cursor]');
+		if (button) reveal(button);
 	});
 
 	// Nothing in the grid takes the focus: the keyboard needs the box itself to scroll the hours.
@@ -430,7 +457,7 @@
 				year: 'numeric'
 			})}
 		class={className}
-		style="overflow:auto;position:relative;touch-action:manipulation;scroll-padding-top:{headerHeight}px;{headerHeight
+		style="overflow:auto;position:relative;touch-action:manipulation;{headerHeight
 			? `--scheduler-header-height:${headerHeight}px;`
 			: ''}{style}"
 		data-scheduler-time-grid="true"
@@ -667,7 +694,7 @@
 						FULL,
 						'0',
 						'100%'
-					)}pointer-events:none;{cursorFocused ? '' : 'opacity:0;'}"
+					)}{BELOW_HEADER}pointer-events:none;{cursorFocused ? '' : 'opacity:0;'}"
 					aria-label={cursorLabel}
 					aria-describedby="{id}-create"
 					data-scheduler-cursor="true"
