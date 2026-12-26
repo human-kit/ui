@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { reverseSegmentRow } from '../../internal/segment-direction.svelte.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useDatePickerContext, type DatePickerSegmentPart } from '../root/context.js';
 	import DatePickerSegment from '../segment/date-picker-segment.svelte';
@@ -8,6 +9,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
+	import { openOnTouch } from '../../internal/open-on-touch.js';
 
 	type DatePickerInputProps = Omit<
 		HTMLAttributes<HTMLDivElement>,
@@ -61,15 +63,28 @@
 			if (datePicker.inputRef === element) datePicker.setInputRef(null);
 		};
 	});
+	$effect(() => {
+		if (!groupRef || !datePicker.opensOnTouch) return;
+		return openOnTouch(groupRef, (event) => datePicker.openPopover('trigger-press', event));
+	});
 	const segments = $derived(datePicker.getSegments());
-	const groupId = $derived(id ? `${id}-group` : `${datePicker.id}-input`);
+	const rowStyle = reverseSegmentRow(
+		() => groupRef,
+		() => segments,
+		() => datePicker.locale
+	);
+	const field = datePicker.field;
+	const formName = $derived(name ?? field?.name);
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
+	const groupId = $derived(field && !id ? field.id : id ? `${id}-group` : `${datePicker.id}-input`);
 	const proxyValue = $derived(datePicker.value ?? '');
 	// The text that the user typed is invalid when the segments do not make a date that the picker
 	// accepts. The part reports it, as the range picker does, and `aria-invalid` can still force it.
 	const isInvalid = $derived(
-		ariaInvalid === true || ariaInvalid === 'true' || datePicker.isRejectedDraft
+		field?.invalid || ariaInvalid === true || ariaInvalid === 'true' || datePicker.isRejectedDraft
 	);
-	const shouldRenderProxyInput = $derived(Boolean(id || name || datePicker.isRequired));
+	const shouldRenderProxyInput = $derived(Boolean(id || formName || datePicker.isRequired));
 	const proxyInputStyle =
 		'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
 
@@ -164,7 +179,7 @@
 {#if shouldRenderProxyInput}
 	<input
 		{id}
-		{name}
+		name={formName}
 		value={proxyValue}
 		readonly={!datePicker.isRequired || datePicker.isReadOnly}
 		required={datePicker.isRequired}
@@ -184,9 +199,11 @@
 	bind:this={groupRef}
 	id={groupId}
 	class={className}
-	{...restProps}
+	{...attributes}
+	style={rowStyle(attributes.style)}
 	role="group"
 	aria-label={ariaLabel}
+	aria-labelledby={attributes['aria-labelledby'] ?? (ariaLabel ? undefined : field?.labelledBy)}
 	tabindex={datePicker.isDisabled || datePicker.focusWithin ? -1 : 0}
 	data-disabled={datePicker.isDisabled || undefined}
 	data-readonly={datePicker.isReadOnly || undefined}

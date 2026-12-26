@@ -3,11 +3,17 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { resolve } from 'path';
+import { renderDemoOnServer } from './vitest.commands';
 
 // Browser-mode tests for the docs app (real Chromium via Playwright), mirroring
 // the library's setup in ../packages/ui. Used for behaviour that only manifests
 // in a real browser with component lifecycle — e.g. the TOC registry across
 // client-side page swaps.
+
+// The server renders of `demo-hydration.test.ts` are in this process: it needs the time zone that
+// `contextOptions` gives to the browser.
+process.env.TZ = 'UTC';
+
 export default defineConfig({
 	// Tailwind, so that a test that imports `app.css` gets the classes the site ships: the
 	// open/close of a panel lives in them, and without them a panel stuck closed looks open.
@@ -39,12 +45,13 @@ export default defineConfig({
 		},
 		browser: {
 			enabled: true,
+			commands: { renderDemoOnServer },
 			api: { host: '127.0.0.1', port: 65122, strictPort: false },
 			// The browser takes the locale and the time zone of the machine. The CI runners are en-US and
 			// UTC, and a machine set to en-GB wrote dates day first and the day period as 'am': the tests
 			// that type or read segments then failed on that machine only. Both are fixed to the CI values.
 			provider: playwright({ contextOptions: { locale: 'en-US', timezoneId: 'UTC' } }),
-			instances: [{ browser: 'chromium' }],
+			instances: [{ browser: (process.env.TEST_BROWSER ?? 'chromium') as 'chromium' }],
 			headless: true,
 			screenshotFailures: false
 		}

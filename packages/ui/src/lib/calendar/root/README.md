@@ -16,6 +16,8 @@ Description: Root state container for date grid rendering, navigation, selection
 | `visibleMonths`     | `number`                                                   | `1`         | Number of month grids rendered simultaneously.                      |
 | `showOutsideDays`   | `boolean`                                                  | `false`     | Whether days outside the visible month remain rendered/interactive. |
 | `isDateUnavailable` | `(date: string) => boolean`                                | `undefined` | Marks specific dates as unavailable.                                |
+| `view`              | `'days' \| 'months' \| 'years'`                            | `'days'`    | Bindable view. The calendar starts in the days each time it mounts. |
+| `onViewChange`      | `(view) => void`                                           | `undefined` | Called when the user changes the view.                              |
 | `disabled`          | `boolean`                                                  | `false`     | Disables interaction and navigation.                                |
 | `readonly`          | `boolean`                                                  | `false`     | Keeps navigation while preventing selection updates.                |
 | `children`          | `Snippet`                                                  | `undefined` | Composed `Calendar` parts.                                          |

@@ -73,9 +73,9 @@
 	}
 
 	const button =
-		'inline-flex size-8 shrink-0 items-center justify-center outline-none transition-colors pointer-coarse:size-10 data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white';
-	const quiet = `${button} text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800`;
-	const send = `${button} ms-auto bg-neutral-900 text-white hover:bg-neutral-700 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
+		'inline-flex size-8 shrink-0 items-center justify-center outline-none transition-colors duration-100 data-pressed:duration-0 pointer-coarse:size-10 data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white';
+	const quiet = `${button} text-neutral-600 hover:bg-neutral-100 data-pressed:bg-neutral-200 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700`;
+	const send = `${button} ms-auto bg-neutral-900 text-white hover:bg-neutral-700 data-pressed:bg-neutral-600 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-pressed:bg-neutral-300 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
 </script>
 
 <div class="flex w-full max-w-xl flex-col gap-3">
@@ -183,7 +183,12 @@
 			p[data-placeholder]:first-child::before {
 				content: attr(data-placeholder);
 				float: inline-start;
-				height: 0;
+				width: 100%;
+				height: 1lh;
+				margin-bottom: -1lh;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 				pointer-events: none;
 				opacity: 0.6;
 			}

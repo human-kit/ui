@@ -63,6 +63,7 @@
 		},
 		selectWheelValue: wheel.selectWheelValue,
 		getSelectedWheelValue: timePicker.getSelectedWheelValue,
+		getPlaceholderWheelValue: wheel.getPlaceholderWheelValue,
 		getWheelOptions: wheel.getWheelOptions,
 		getSegmentLabel: timePicker.getSegmentLabel
 	};

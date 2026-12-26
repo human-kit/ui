@@ -53,7 +53,7 @@ The mark draws one series. Give it the rows of one series only.
 
 ## Names
 
-The name of a slice gives the category, the value and the share: "Solar, Energy (GWh) 412, 37.9%". The share has one decimal at most, in the locale of the chart. Thus the shares of a chart can have a sum that is not exactly 100%.
+The name of a slice gives the category, the value and the share: "Solar, Energy (GWh) 412, 37.9%". The share has one decimal at most, in the locale of the chart. A smaller share has its first digit, thus a small slice shows "0.04%", not "0%". Thus the shares of a chart can have a sum that is not exactly 100%.
 
 ## Labels
 

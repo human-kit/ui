@@ -226,6 +226,65 @@ describe('hideOutside', () => {
 			restore();
 		});
 
+		describe('an element that the app moves while it is hidden', () => {
+			async function move(element: HTMLElement) {
+				document.body.prepend(element);
+				await flushMutations();
+				expect(element.getAttribute('aria-hidden')).toBe('true');
+				expect(element.hasAttribute('inert')).toBe(true);
+			}
+
+			function add() {
+				const element = document.createElement('div');
+				document.body.appendChild(element);
+				return element;
+			}
+
+			it('gets its attributes back on restore', async () => {
+				const target = add();
+				const outside = add();
+				const { restore } = hideOutside([target]);
+				await move(outside);
+				await move(outside);
+
+				restore();
+				expect(outside.hasAttribute('aria-hidden')).toBe(false);
+				expect(outside.hasAttribute('inert')).toBe(false);
+			});
+
+			it.each([
+				['the upper one first', [1, 0]],
+				['the lower one first', [0, 1]]
+			])('gets its attributes back after nested modals, %s', async (_, order) => {
+				const outside = add();
+				const lower = add();
+				const upper = add();
+				const hides = [hideOutside([lower]), hideOutside([upper])];
+				await move(outside);
+
+				hides[order[0]].restore();
+				expect(outside.getAttribute('aria-hidden')).toBe('true');
+				expect(outside.hasAttribute('inert')).toBe(true);
+
+				hides[order[1]].restore();
+				expect(outside.hasAttribute('aria-hidden')).toBe(false);
+				expect(outside.hasAttribute('inert')).toBe(false);
+			});
+
+			it('gets back the values that the app had set', async () => {
+				const target = add();
+				const outside = add();
+				outside.setAttribute('inert', '');
+				outside.setAttribute('aria-hidden', 'false');
+				const { restore } = hideOutside([target]);
+				await move(outside);
+
+				restore();
+				expect(outside.hasAttribute('inert')).toBe(true);
+				expect(outside.getAttribute('aria-hidden')).toBe('false');
+			});
+		});
+
 		it('stops observing after restore', async () => {
 			const target = document.createElement('div');
 			document.body.appendChild(target);

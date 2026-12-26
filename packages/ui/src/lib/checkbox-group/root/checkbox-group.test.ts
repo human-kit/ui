@@ -124,7 +124,7 @@ describe('CheckboxGroup.Root', () => {
 
 	// `required` never reaches the boxes: native `required` on a checkbox demands that one box,
 	// so spreading it would turn "at least one" into "every one". It is not `aria-required`
-	// either, which `role="group"` does not support. It is a styling hook, and nothing more.
+	// either, which `role="group"` does not support. `checkbox-group-required.test.ts` has the form.
 	it('records required on the group alone, with no aria-required anywhere', () => {
 		const screen = render(CheckboxGroupTest, { required: true });
 		const group = screen.getByRole('group', { name: 'Colors' });
