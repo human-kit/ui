@@ -150,6 +150,8 @@ export class MentionController<T = unknown> {
 	#request = 0;
 	#searchedKey: string | null = null;
 	#wasOpen = false;
+	/** The `Enter` that is down was pressed while the suggestions were on their way. */
+	#enterWaited = false;
 	#notifiedKey: string | null = null;
 
 	constructor(options: () => MentionControllerOptions<T>) {
@@ -185,13 +187,18 @@ export class MentionController<T = unknown> {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- made again on each change
 	#indexes = $derived(new Map(this.keys.map((key, index) => [key, index])));
 
-	/** The ids of the suggestions that the keyboard can reach. */
-	enabledKeys = $derived(this.keys.filter((key) => !this.disabledKeys.has(key)));
+	/**
+	 * The ids of the suggestions that the keyboard can reach. While the next ones load, there is
+	 * none: those on screen are of an older query, and only a press picks one.
+	 */
+	enabledKeys = $derived(
+		this.status === 'loading' ? [] : this.keys.filter((key) => !this.disabledKeys.has(key))
+	);
 
 	/** The id of the active option, or null. */
 	get activeKey(): string | null {
 		const id = this.#nav.focusedId;
-		return id === null ? null : String(id);
+		return id === null || this.status === 'loading' ? null : String(id);
 	}
 
 	get listboxId(): string {
@@ -350,7 +357,6 @@ export class MentionController<T = unknown> {
 		const request = this.#request;
 		const abort = new AbortController();
 		this.#abort = abort;
-		this.status = 'loading';
 		const run = () => {
 			this.#timer = undefined;
 			let result: readonly T[] | Promise<readonly T[]>;
@@ -364,6 +370,7 @@ export class MentionController<T = unknown> {
 				if (request === this.#request) this.#setItems(result);
 				return;
 			}
+			this.status = 'loading';
 			Promise.resolve(result).then(
 				(items) => {
 					// A newer query started: this answer is stale.
@@ -373,8 +380,10 @@ export class MentionController<T = unknown> {
 			);
 		};
 		const wait = trigger.debounce ?? this.#options().debounce;
-		if (wait > 0) this.#timer = setTimeout(run, wait);
-		else run();
+		// Not `loading` for an answer that comes at once: the active option stays.
+		if (wait <= 0) return run();
+		this.status = 'loading';
+		this.#timer = setTimeout(run, wait);
 	}
 
 	#fail(request: number, error: unknown) {
@@ -386,21 +395,19 @@ export class MentionController<T = unknown> {
 	}
 
 	#setItems(items: readonly T[]) {
+		// Read before the status changes: after a load there is none, and the first one is active.
+		const active = this.activeKey;
 		this.items = items;
 		this.status = 'ready';
 		const keys = this.enabledKeys;
-		const active = this.activeKey;
-		if (keys.length === 0) {
-			this.#nav.setFocused(null);
-		} else if (this.#options().autoHighlight && (active === null || !keys.includes(active))) {
-			this.#nav.setFocused(keys[0]);
-		} else if (active !== null && !keys.includes(active)) {
-			this.#nav.setFocused(null);
+		if (active === null || !keys.includes(active)) {
+			this.#nav.setFocused((this.#options().autoHighlight ? keys[0] : null) ?? null);
 		}
 	}
 
 	setActive(key: string | null) {
-		this.#nav.setFocused(key);
+		// A pointer on an old row must not choose it for the answer that comes.
+		if (this.status !== 'loading') this.#nav.setFocused(key);
 	}
 
 	/** Moves the active option. Gives false when there is no option to move to. */
@@ -430,7 +437,15 @@ export class MentionController<T = unknown> {
 	 */
 	handleKeydown(event: KeyboardEvent): boolean {
 		if (event.isComposing || event.keyCode === 229 || this.composing) return false;
+		// A held Enter must not pick a suggestion that came after the press, nor reach the host.
+		if (event.key === 'Enter') {
+			if (!event.repeat) this.#enterWaited = this.open && this.status === 'loading';
+			else if (this.#enterWaited) return true;
+		}
 		if (!this.open || event.altKey || event.ctrlKey || event.metaKey) return false;
+		// The arrows go to no old row, and the caret stays where the list is.
+		if (this.status === 'loading' && this.items.length && /^(Arrow|Page)(Up|Down)$/.test(event.key))
+			return true;
 		switch (event.key) {
 			case 'ArrowDown':
 				return this.move('next');
@@ -444,12 +459,10 @@ export class MentionController<T = unknown> {
 			case 'Tab': {
 				if (event.shiftKey && event.key === 'Tab') return false;
 				const key = this.activeKey;
-				if (key === null) {
-					// The list is on its way: an Enter now would reach the host (a send, a new line)
-					// before the user sees the options.
-					return event.key === 'Enter' && this.status === 'loading';
-				}
-				return this.select(key);
+				if (key !== null) return this.select(key);
+				// The list is on its way: an Enter now would reach the host (a send, a new line)
+				// before the user sees the options.
+				return event.key === 'Enter' && !event.shiftKey && this.status === 'loading';
 			}
 			case 'Escape':
 				this.dismiss();

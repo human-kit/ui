@@ -398,6 +398,33 @@ describe('Composer.Mention', () => {
 		});
 	});
 
+	describe('A failed request, or one with no answer', () => {
+		it.each([
+			['Enter after a failure', true, '{Enter}'],
+			['Escape and Enter when no answer comes', false, '{Escape}{Enter}']
+		])('sends with %s', async (_name, fails, keys) => {
+			let reject: (error: unknown) => void = () => {};
+			const items = vi.fn(() => new Promise<object[]>((_, no) => (reject = no)));
+			const onSubmit = vi.fn();
+			const { content } = await setup({
+				triggers: [{ char: '@', items, debounce: 0 }],
+				onSubmit
+			});
+			await userEvent.click(content);
+			await userEvent.keyboard('hi @a');
+			await expect.poll(() => items.mock.calls.length).toBeGreaterThan(0);
+			if (fails) {
+				reject(new Error('offline'));
+				await expect
+					.poll(() => document.querySelector('[data-mention-popup]')?.hasAttribute('data-error'))
+					.toBe(true);
+			}
+			await userEvent.keyboard(keys);
+			expect(onSubmit).toHaveBeenCalledTimes(1);
+			expect(onSubmit.mock.calls[0][0].text).toBe('hi @a');
+		});
+	});
+
 	describe('Closing', () => {
 		it('keeps the options on screen while the popup plays its exit', async () => {
 			const style = document.createElement('style');
