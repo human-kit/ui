@@ -1,0 +1,5 @@
+---
+'@human-kit/ui': patch
+---
+
+Fix the block toggles of `Composer` after `Select all`. A list, a quote or a code block did not look pressed, and the same button did not take it off: the quote went into a second quote. In a list in a quote, the quote button now takes off the quote. A toggle of a list, a quote or a code block is its own step of the undo.
