@@ -7,28 +7,29 @@
 Name: `Composer.Root`  
 Description: Holds the editor state, the commands and the attachments. It makes a `div` with `data-composer-root`, and the other parts read its context. The component is headless.
 
-| Prop                  | Type                                          | Default         | Description                                                               |
-| --------------------- | --------------------------------------------- | --------------- | ------------------------------------------------------------------------- |
-| `value`               | `ComposerValue`                               | `undefined`     | The document as JSON. Bindable.                                           |
-| `defaultValue`        | `ComposerValue`                               | `undefined`     | The document at the start, when there is no `value`.                      |
-| `onValueChange`       | `(value: ComposerValue) => void`              | `undefined`     | Called with the new document after each change by the user.               |
-| `schema`              | `Schema`                                      | default schema  | The schema of the document. Read once.                                    |
-| `placeholder`         | `string`                                      | `undefined`     | The hint of the empty editor.                                             |
-| `disabled`            | `boolean`                                     | `false`         | Stops all edits and commands.                                             |
-| `readonly`            | `boolean`                                     | `false`         | Stops the edits. The text stays selectable.                               |
-| `maxLength`           | `number`                                      | `undefined`     | The maximum number of characters.                                         |
-| `submitOn`            | `'enter' \| 'mod+enter' \| 'none'`            | `'none'`        | The key that sends the message.                                           |
-| `hasSendButton`       | `boolean`                                     | `true`          | Set it to `false` when there is no send button. See the notes.            |
-| `onSubmit`            | `(detail: ComposerSubmitDetail) => void`      | `undefined`     | Called when the user sends the message.                                   |
-| `upload`              | `ComposerUpload`                              | `undefined`     | Uploads a file and returns its URL.                                       |
-| `attachmentMode`      | `'inline' \| 'attachments'`                   | `'attachments'` | Where an uploaded image goes.                                             |
-| `accept`              | `string`                                      | `'image/*'`     | The files that the composer takes.                                        |
-| `onAttachmentsChange` | `(attachments: ComposerAttachment[]) => void` | `undefined`     | Called when an attachment is added, changes or is removed.                |
-| `plugins`             | `ComposerPlugin[]`                            | `[]`            | More editor plugins, before the plugins of the composer. Read once.       |
-| `formatAnnouncement`  | `(name, active) => string \| null`            | `undefined`     | The text of a format announcement. The default is "Bold on" and the like. |
-| `context`             | `ComposerContext`                             | `undefined`     | The state of the composer. Bindable.                                      |
-| `children`            | `Snippet<[ComposerContext]>`                  | `undefined`     | The parts. The snippet gets the context.                                  |
-| `...restProps`        | `HTMLAttributes<HTMLDivElement>`              | `-`             | Other attributes of the element.                                          |
+| Prop                  | Type                                            | Default         | Description                                                               |
+| --------------------- | ----------------------------------------------- | --------------- | ------------------------------------------------------------------------- |
+| `value`               | `ComposerValue`                                 | `undefined`     | The document as JSON. Bindable.                                           |
+| `defaultValue`        | `ComposerValue`                                 | `undefined`     | The document at the start, when there is no `value`.                      |
+| `onValueChange`       | `(value: ComposerValue) => void`                | `undefined`     | Called with the new document after each change by the user.               |
+| `schema`              | `Schema`                                        | default schema  | The schema of the document. Read once.                                    |
+| `placeholder`         | `string`                                        | `undefined`     | The hint of the empty editor.                                             |
+| `disabled`            | `boolean`                                       | `false`         | Stops all edits and commands.                                             |
+| `readonly`            | `boolean`                                       | `false`         | Stops the edits. The text stays selectable.                               |
+| `maxLength`           | `number`                                        | `undefined`     | The maximum number of characters.                                         |
+| `submitOn`            | `'enter' \| 'mod+enter' \| 'none'`              | `'none'`        | The key that sends the message.                                           |
+| `hasSendButton`       | `boolean`                                       | `true`          | Set it to `false` when there is no send button. See the notes.            |
+| `onSubmit`            | `(detail: ComposerSubmitDetail) => void`        | `undefined`     | Called when the user sends the message.                                   |
+| `upload`              | `ComposerUpload`                                | `undefined`     | Uploads a file and returns its URL.                                       |
+| `attachmentMode`      | `'inline' \| 'attachments'`                     | `'attachments'` | Where an uploaded image goes.                                             |
+| `accept`              | `string`                                        | `'image/*'`     | The files that the composer takes.                                        |
+| `onReject`            | `(rejections: ComposerFileRejection[]) => void` | `undefined`     | Called with the files that the composer did not take.                     |
+| `onAttachmentsChange` | `(attachments: ComposerAttachment[]) => void`   | `undefined`     | Called when an attachment is added, changes or is removed.                |
+| `plugins`             | `ComposerPlugin[]`                              | `[]`            | More editor plugins, before the plugins of the composer. Read once.       |
+| `formatAnnouncement`  | `(name, active) => string \| null`              | `undefined`     | The text of a format announcement. The default is "Bold on" and the like. |
+| `context`             | `ComposerContext`                               | `undefined`     | The state of the composer. Bindable.                                      |
+| `children`            | `Snippet<[ComposerContext]>`                    | `undefined`     | The parts. The snippet gets the context.                                  |
+| `...restProps`        | `HTMLAttributes<HTMLDivElement>`                | `-`             | Other attributes of the element.                                          |
 
 Data attributes: `data-disabled`, `data-readonly`, `data-empty`, `data-focused`, `data-uploading`, `data-failed`, `data-limit-reached`.
 

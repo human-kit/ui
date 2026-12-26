@@ -10,6 +10,7 @@ import {
 } from '../../internal/editor/state/index.js';
 import { EditorView } from '../../internal/editor/view/index.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
+import { FILE_UPLOAD_MORE, FILE_UPLOAD_TYPE, localize } from '../../internal/localized-strings.js';
 import {
 	createCommands,
 	getLinkState,
@@ -126,6 +127,15 @@ export type ComposerPlugin = {
 	getState(state: never): unknown;
 };
 
+/** A file that the composer did not take. */
+export type ComposerFileRejection = {
+	readonly file: File;
+	/** `'type'`: the file does not match `accept`. */
+	readonly reason: 'type';
+	/** The reason as text, in the locale of the page. It has the name of the file. */
+	readonly message: string;
+};
+
 /** The names that a format announcement can have. */
 export type ComposerFormatName = ComposerCommandName;
 
@@ -144,6 +154,8 @@ export type ComposerOptions = {
 	upload?: ComposerUpload;
 	attachmentMode?: ComposerAttachmentMode;
 	accept?: string;
+	onReject?: (rejections: ComposerFileRejection[]) => void;
+	locale?: string;
 	onAttachmentsChange?: (attachments: ComposerAttachment[]) => void;
 	plugins?: readonly ComposerPlugin[];
 	formatAnnouncement?: (name: ComposerFormatName, active: boolean) => string | null;
@@ -646,7 +658,12 @@ export class ComposerContext {
 						!!event.clipboardData?.getData('text/html') &&
 						!!content.textBetween(0, content.size, ' ').trim();
 					if (files.length && !isText && this.#options().upload && this.editable) {
-						return this.uploadFiles(files).length > 0;
+						// `true` also for files that are all left out, with nothing else to paste:
+						// the editor would else ask a second time, and they would be told twice.
+						return (
+							this.uploadFiles(files).length > 0 ||
+							!event.clipboardData?.types.some((type) => type.startsWith('text/'))
+						);
 					}
 					const text = event.clipboardData?.getData('text/plain') ?? '';
 					return linkSelection(text)(view.state, view.dispatch);
@@ -781,7 +798,8 @@ export class ComposerContext {
 
 	/**
 	 * Uploads files with `upload`, as from a paste, a drop or a file picker. The files that do
-	 * not match `accept` are left out. Returns the new attachments.
+	 * not match `accept` are left out, announced and given to `onReject`. Returns the new
+	 * attachments.
 	 */
 	uploadFiles(files: Iterable<File>, at?: number): ComposerAttachment[] {
 		const options = this.#options();
@@ -789,8 +807,12 @@ export class ComposerContext {
 		const tokens = parseAccept(options.accept ?? 'image/*');
 		const inlineMode = (options.attachmentMode ?? 'attachments') === 'inline';
 		const added: ComposerAttachment[] = [];
+		const rejected: File[] = [];
 		for (const file of files) {
-			if (!fileMatches(file, tokens)) continue;
+			if (!fileMatches(file, tokens)) {
+				rejected.push(file);
+				continue;
+			}
 			const image = file.type.startsWith('image/');
 			const attachment: ComposerAttachment = {
 				id: `composer-attachment-${++attachmentCount}`,
@@ -807,6 +829,7 @@ export class ComposerContext {
 			};
 			added.push(attachment);
 		}
+		if (rejected.length) this.#reject(rejected);
 		if (!added.length) return [];
 		this.#setAttachments([...this.#attachments, ...added]);
 		for (const attachment of added) {
@@ -815,6 +838,22 @@ export class ComposerContext {
 		}
 		tick().then(() => this.#end?.reveal());
 		return added;
+	}
+
+	/** Tells which files the composer did not take: aloud, and to `onReject`. */
+	#reject(files: File[]) {
+		const { locale, onReject } = this.#options();
+		const rejections = files.map((file): ComposerFileRejection => ({
+			file,
+			reason: 'type',
+			message: localize(locale, FILE_UPLOAD_TYPE, { name: file.name })
+		}));
+		// A long list of names says less than a short one and a count.
+		const spoken = rejections.slice(0, 3).map(({ message }) => message);
+		const more = rejections.length - spoken.length;
+		if (more) spoken.push(localize(locale, FILE_UPLOAD_MORE, { count: more }));
+		announcePolite(spoken.join('. '), this.#view?.dom.ownerDocument);
+		onReject?.(rejections);
 	}
 
 	#placeWidget(attachment: ComposerAttachment, at?: number) {

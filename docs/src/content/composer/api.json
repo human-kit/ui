@@ -104,6 +104,13 @@
 					"description": "The files that the composer accepts, in the syntax of the `accept` attribute."
 				},
 				{
+					"name": "onReject",
+					"type": "(rejections: ComposerFileRejection[]) => void",
+					"required": false,
+					"default": null,
+					"description": "The composer calls it with the files that it did not take, one time for each paste, drop or pick. It also announces them to screen readers."
+				},
+				{
 					"name": "onAttachmentsChange",
 					"type": "(attachments: ComposerAttachment[]) => void",
 					"required": false,

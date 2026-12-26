@@ -19,6 +19,7 @@ export {
 	type ComposerAttachment,
 	type ComposerAttachmentMode,
 	type ComposerAttachmentStatus,
+	type ComposerFileRejection,
 	type ComposerFormatName,
 	type ComposerPlugin,
 	type ComposerSubmitDetail,

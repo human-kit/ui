@@ -17,6 +17,7 @@ The value is the document as JSON, in the format of ProseMirror. The helpers `@h
 - With `submitOn="enter"`, the Enter key of an on-screen keyboard starts a new line, and your send button calls `submit()`. When you have no send button, set `hasSendButton={false}`: that key then sends too.
 - The send key sends nothing while an attachment uploads or has failed, and it does not change the text. Show this state with `data-uploading` and `data-failed` on the root.
 - Give `upload` to accept pasted, dropped and picked images. Use `attachmentMode` to put them into the text or into a list.
+- A file that does not match `accept` is not taken. The composer announces it to screen readers. Use `onReject` to show a notice: it gets each file with the reason.
 - Use the context (`getComposerContext()`, the `context` binding, or the argument of the root snippet) for a custom control, such as a link editor.
 - Style the placeholder with `[data-composer-content] p[data-placeholder]::before { content: attr(data-placeholder) }`. Keep it on one line: a second line comes out of an empty editor. The Composer page has the CSS.
 

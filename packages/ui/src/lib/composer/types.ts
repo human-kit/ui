@@ -12,6 +12,7 @@ import type {
 	ComposerAttachment,
 	ComposerAttachmentMode,
 	ComposerContext,
+	ComposerFileRejection,
 	ComposerFormatName,
 	ComposerPlugin,
 	ComposerSubmitDetail,
@@ -80,6 +81,11 @@ export type ComposerRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' 
 	 * @default 'image/*'
 	 */
 	accept?: string;
+	/**
+	 * The composer calls it with the files that it did not take, one time for each paste, drop or
+	 * pick. It also announces them to screen readers.
+	 */
+	onReject?: (rejections: ComposerFileRejection[]) => void;
 	/** The composer calls it when an attachment is added, changes or is removed. */
 	onAttachmentsChange?: (attachments: ComposerAttachment[]) => void;
 	/**
