@@ -39,9 +39,15 @@
 		)
 	);
 
-	// The dots of a series in the order of x, then of y. The keyboard, the DOM and the data table
-	// all use this order, thus a user can predict the next dot. The order needs the categories of
-	// the scales, thus the extent below reads the rows and not this order.
+	// Categories on the y axis alone make a horizontal chart, as they make horizontal bars.
+	const horizontal = $derived.by(() => {
+		const first = rows[0]?.points[0];
+		return typeof first?.y === 'string' && typeof first.x !== 'string';
+	});
+
+	// The dots of a series in the order of x, then of y; with categories on the y axis, of y first.
+	// The keyboard, the DOM and the data table all use this order, thus a user can predict the next
+	// dot. The order needs the categories of the scales, thus the extent below reads the rows.
 	const groups = $derived.by(() => {
 		// The numbers of the values are read once for each dot, not once for each comparison.
 		const { toX, toY } = ctx;
@@ -50,7 +56,8 @@
 			const xs = points.map((p) => toX(p.x));
 			const ys = points.map((p) => toY(p.y));
 			const order = points.map((_, i) => i);
-			order.sort((a, b) => xs[a] - xs[b] || ys[a] - ys[b]);
+			const [first, then] = horizontal ? [ys, xs] : [xs, ys];
+			order.sort((a, b) => first[a] - first[b] || then[a] - then[b]);
 			return { ...s, points: order.map((i) => points[i]) };
 		});
 	});
@@ -82,6 +89,7 @@
 			return [x[i], y[i]];
 		},
 		list: true,
+		horizontal: () => horizontal,
 		symbol: (si) => ({ name: shapeOf(si), d: symbolPath(shapeOf(si), 40) })
 	});
 	$effect(() => registration.unregister);

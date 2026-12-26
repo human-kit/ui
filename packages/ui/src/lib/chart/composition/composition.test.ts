@@ -65,8 +65,8 @@ describe('charts that are a composition', () => {
 		expect(names()).toEqual([
 			'North, Result, 80',
 			'South, Result, 40',
-			'Target, 60, North',
-			'Target, 100, South'
+			'Target, North, 60',
+			'Target, South, 100'
 		]);
 		const [first, second, target] = boxes();
 		expect(first).toEqual([0, 0, 160, 50]);

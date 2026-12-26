@@ -56,7 +56,7 @@ The horizontal arrows follow the direction of the x axis on the screen, not the 
 
 A mark can have its categories on the y axis, as horizontal bars do. Then the vertical arrows move in the series, and the horizontal arrows move between the series.
 
-A dot mark puts the dots of a series in the order of x, then of y. When two dots of the next series have the same distance in x, `ArrowDown` goes to the dot with the closest y value.
+A dot mark puts the dots of a series in the order of x, then of y. With categories on the y axis, the order is of y, then of x. When two dots of the next series have the same distance in x, `ArrowDown` goes to the dot with the closest y value.
 
 An arc mark has one series, thus all of the arrows move in it. `ArrowRight` and `ArrowDown` go to the next slice, in the clockwise direction. `ArrowLeft` and `ArrowUp` go to the previous slice.
 
