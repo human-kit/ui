@@ -6,7 +6,7 @@ import MarkTest from '../composition/mark-test.svelte';
 const shown = () =>
 	[...document.querySelectorAll('[data-radar-labels] text')]
 		.filter((text) => getComputedStyle(text).visibility !== 'hidden')
-		.map((text) => ({ name: text.textContent, box: text.getBoundingClientRect() }));
+		.map((text) => ({ name: text.textContent, text: text as SVGTextElement }));
 
 function radar(names: string[], size: number) {
 	render(MarkTest, {
@@ -28,9 +28,12 @@ const settle = async () => {
 
 function expectInside() {
 	const svg = document.querySelector('svg')!.getBoundingClientRect();
-	for (const { name, box } of shown()) {
-		expect(box.left, name!).toBeGreaterThanOrEqual(svg.left - 0.5);
-		expect(box.right, name!).toBeLessThanOrEqual(svg.right + 0.5);
+	for (const { name, text } of shown()) {
+		// Not the box of the element: a browser can make it larger than the text.
+		const { x, width } = text.getBBox();
+		const left = text.getScreenCTM()!.e + x - svg.left;
+		expect(left, name!).toBeGreaterThanOrEqual(-0.5);
+		expect(left + width, name!).toBeLessThanOrEqual(svg.width + 0.5);
 	}
 }
 

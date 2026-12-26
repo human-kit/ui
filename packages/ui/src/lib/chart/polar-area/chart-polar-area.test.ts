@@ -159,9 +159,11 @@ describe('Chart.PolarArea', () => {
 		const all = [...document.querySelectorAll('[data-polar-labels] text')];
 		expect(all.map((text) => text.getAttribute('visibility'))).toEqual(all.map(() => null));
 		for (const text of all) {
-			const box = text.getBoundingClientRect();
-			expect(box.left, text.textContent!).toBeGreaterThanOrEqual(svg.left - 0.5);
-			expect(box.right, text.textContent!).toBeLessThanOrEqual(svg.right + 0.5);
+			// Not the box of the element: a browser can make it larger than the text.
+			const { x, width } = (text as SVGTextElement).getBBox();
+			const left = (text as SVGTextElement).getScreenCTM()!.e + x - svg.left;
+			expect(left, text.textContent!).toBeGreaterThanOrEqual(-0.5);
+			expect(left + width, text.textContent!).toBeLessThanOrEqual(svg.width + 0.5);
 		}
 	});
 });
