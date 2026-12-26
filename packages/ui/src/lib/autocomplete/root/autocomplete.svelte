@@ -191,9 +191,6 @@
 		return id === null || older.isOld(id) ? null : id;
 	}
 
-	/** The `Enter` that is down was pressed while the results were on their way. */
-	let enterWaited = false;
-
 	// Visible items (including disabled-but-visible ones). Kept separately from
 	// the navigation registration, which only tracks enabled items, so Empty and
 	// Status reflect what is actually rendered on screen.
@@ -246,11 +243,14 @@
 				break;
 			case 'Enter': {
 				if (readonly) break;
-				if (!event.repeat) enterWaited = older.waiting;
+				// One press does one thing: a held key must not select again, or submit a form.
+				if (event.repeat) {
+					event.preventDefault();
+					break;
+				}
 				const focusedId = activeItemId();
 				// While the results are on their way, a form around the field must not take the key.
-				// A held key must not select a row that came after the press either.
-				if (enterWaited && (event.repeat || focusedId === null)) event.preventDefault();
+				if (older.waiting && focusedId === null) event.preventDefault();
 				else if (focusedId !== null && listboxCtxRef && !listboxCtxRef.isDisabled(focusedId)) {
 					event.preventDefault();
 					listboxCtxRef.select(focusedId);

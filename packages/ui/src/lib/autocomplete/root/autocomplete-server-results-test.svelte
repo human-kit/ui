@@ -8,6 +8,7 @@
 		mark?: 'event' | 'effect' | 'never';
 		autoHighlight?: boolean;
 		virtualized?: boolean;
+		selectionMode?: 'single' | 'multiple';
 		/** A local filter in the place of the server. */
 		local?: boolean;
 		onRequest?: (query: string, answer: (names: string[] | null) => void) => void;
@@ -19,6 +20,7 @@
 		mark = 'event',
 		autoHighlight = true,
 		virtualized = false,
+		selectionMode = 'single',
 		local = false,
 		onRequest,
 		onSelect,
@@ -81,7 +83,7 @@
 		<Autocomplete.Input aria-label="City" />
 		{#if virtualized}
 			<Autocomplete.List
-				selectionMode="single"
+				{selectionMode}
 				onChange={(value) => onSelect?.([...value])}
 				virtualizer={{ rowHeight: 24 }}
 				style="max-height: 96px; overflow: auto"
@@ -91,7 +93,7 @@
 				{/snippet}
 			</Autocomplete.List>
 		{:else}
-			<Autocomplete.List selectionMode="single" onChange={(value) => onSelect?.([...value])}>
+			<Autocomplete.List {selectionMode} onChange={(value) => onSelect?.([...value])}>
 				{#each cities as city (city.id)}
 					{@render row(city)}
 				{/each}

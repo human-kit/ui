@@ -87,7 +87,7 @@ when these are not its `id` and its `textValue`, `label` or `name`.
 
 - `ArrowDown` / `ArrowUp` — move the virtual focus through results.
 - `PageDown` / `PageUp` — jump by a page of results.
-- `Enter` — select the highlighted item.
+- `Enter` — select the highlighted item, once for each press.
 - `Escape` — clear the query.
 
 ## Accessibility
