@@ -49,7 +49,8 @@
 ## Accessibility
 
 - The viewport is a native scroller. Assistive technology reads its scroll, and the scrollbars are `aria-hidden`.
-- The viewport is a tab stop while the content overflows, thus the arrow keys, `Page Up`, `Page Down`, `Home` and `End` scroll it. It has no tab stop while the content fits.
+- The viewport is a tab stop while the content overflows, and it has no tab stop while the content fits.
+- The keys are the ones of the browser. The arrow keys scroll on their axis, and `Page Up`, `Page Down`, `Home` and `End` scroll vertically.
 - An element that you give to `viewport` gets the same tab stop, unless it has a role, a `tabindex` or a control in it.
 - With scripting off, the native scrollbar shows, and the other ones do not.
 - The server writes a rule in the head of the page. It gives the edge variables and the scrollbars of the `auto` mode to the first paint, before the hydration. It needs scroll timelines.

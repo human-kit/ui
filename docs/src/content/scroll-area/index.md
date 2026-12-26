@@ -117,7 +117,7 @@ Without scripting, nothing draws the scrollbars. The server then writes a rule i
 
 ## Keyboard
 
-The viewport is a tab stop while the content is longer than the area. `ArrowUp`, `ArrowDown`, `PageUp`, `PageDown`, `Home`, `End` and `Space` then scroll it. The viewport has no tab stop while the content fits. Set `tabindex={-1}` on the viewport when the content has its own tab stops and one more is not useful.
+The viewport is a tab stop while the content is longer than the area, and the keys are the ones of the browser. `ArrowUp`, `ArrowDown`, `PageUp`, `PageDown`, `Home`, `End` and `Space` scroll it vertically. `ArrowLeft` and `ArrowRight` scroll it horizontally. In an area that scrolls only horizontally, the other keys scroll the page. The viewport has no tab stop while the content fits. Set `tabindex={-1}` on the viewport when the content has its own tab stops and one more is not useful.
 
 ## Usage guidelines
 
