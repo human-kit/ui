@@ -58,10 +58,11 @@ describe('the keys of a chart', () => {
 	});
 
 	it('keep the page at rest under a real key at the end of the data', async () => {
+		render(MarkTest, base);
+		// After the chart: the point is in view, and the page can scroll.
 		const spacer = document.body.appendChild(document.createElement('div'));
 		spacer.style.height = '300vh';
 		try {
-			render(MarkTest, base);
 			points()[1].focus();
 			scrollTo(0, 0);
 			await userEvent.keyboard('{ArrowDown}{End}{PageDown}{ArrowRight}');
