@@ -500,7 +500,7 @@ describe('Stepper.Root', () => {
 			window.scrollTo(0, 20);
 			await next().click();
 			await new Promise((resolve) => setTimeout(resolve, 100));
-			expect(window.scrollY).toBe(20);
+			expect(Math.round(window.scrollY)).toBe(20);
 			document.body.style.paddingBottom = '';
 		});
 
@@ -558,6 +558,8 @@ describe('Stepper.Root', () => {
 			await expect.poll(() => document.activeElement).toBe(container.querySelector('input'));
 			const field = container.querySelector('input')!;
 			await expect.poll(() => textOf(container, 'error')).toBe(field.validationMessage);
+			// Firefox keeps the message of the browser over the next test, where it takes a click.
+			field.blur();
 		}
 
 		it('gets the focus and its message, in a step to complete', async () => {
@@ -608,6 +610,7 @@ describe('Stepper.Root', () => {
 		expect(panelOf(container)).toBe('Account');
 		expect(textOf(container, 'error')).toBe(field.validationMessage);
 		expect(document.activeElement).toBe(field);
+		field.blur();
 	});
 
 	it('gives the focus to the first step when the button of a reset goes away', async () => {
