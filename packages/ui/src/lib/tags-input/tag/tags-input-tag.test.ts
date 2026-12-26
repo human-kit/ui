@@ -174,6 +174,18 @@ describe('TagsInput.Tag: edit', () => {
 		await expect.poll(() => root.dataset.rejected).toBeUndefined();
 	});
 
+	it('keeps the edit open when only the window loses the focus', async () => {
+		const { container, fixture, getByTestId } = setup();
+		await userEvent.dblClick(getByTestId('tag-a'), { position: { x: 2, y: 5 } });
+		await expect.poll(() => document.activeElement).toBe(editField(container));
+		await userEvent.keyboard('al');
+		// The window sends this event, and the edit field stays the active element.
+		editField(container)!.dispatchEvent(new FocusEvent('blur'));
+		flushSync();
+		expect(editField(container)?.value).toBe('al');
+		expect(fixture.getValue()).toEqual(['a', 'b', 'c']);
+	});
+
 	it('accepts the same text, and keeps the order of a list at its limit', async () => {
 		const { container, field, fixture } = setup(['a', 'b'], { max: 2 });
 		await userEvent.click(field);

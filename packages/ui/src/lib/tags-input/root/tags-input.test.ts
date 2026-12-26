@@ -95,6 +95,16 @@ describe('TagsInput: add', () => {
 		expect(second.field.value).toBe('');
 	});
 
+	it('keeps the typed text when only the window loses the focus', async () => {
+		const { container, field } = renderTagsInput({ root: { addOnBlur: true } });
+		await userEvent.click(field);
+		await userEvent.keyboard('ada');
+		// The window sends this event, and the field stays the active element.
+		field.dispatchEvent(new FocusEvent('blur'));
+		expect(tagsOf(container)).toEqual([]);
+		expect(field.value).toBe('ada');
+	});
+
 	it('pastes a list, with the text that is already there', async () => {
 		const { container, field } = renderTagsInput({ initial: ['b'] });
 		await userEvent.click(field);

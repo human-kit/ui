@@ -5,7 +5,7 @@
 	import { TAGS_INPUT_EDIT, localize } from '../../internal/localized-strings.js';
 	import { trackPhase } from '../../primitives/presence.svelte.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
-	import { useTagsInputContext } from '../root/context.svelte.js';
+	import { keepsFocus, useTagsInputContext } from '../root/context.svelte.js';
 
 	type TagsInputTagProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'class' | 'id'> & {
 		/** The text of the tag, and a `TagsInput.TagRemove`. */
@@ -104,9 +104,9 @@
 		if (ctx.editing === null) ctx.focusField();
 	}
 
-	function handleEditBlur() {
+	function handleEditBlur(event: FocusEvent & { currentTarget: HTMLInputElement }) {
 		// The end of an edit removes the field, and that is also a blur.
-		if (ctx.editing !== id) return;
+		if (ctx.editing !== id || keepsFocus(event.currentTarget)) return;
 		// The old text comes back. The rejection stays, thus the user can read why.
 		if (!ctx.commitEdit()) ctx.editing = null;
 		ctx.setActive(null);

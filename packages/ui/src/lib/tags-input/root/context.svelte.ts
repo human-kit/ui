@@ -578,12 +578,20 @@ export class TagsInputContext {
 	};
 
 	onBlur = (event: FocusEvent) => {
-		if (!this.#isField(event)) return;
+		if (!this.#isField(event) || keepsFocus(event.target as Element)) return;
 		this.#active = null;
 		if (!this.options.addOnBlur || !this.canEdit || !this.text.trim()) return;
 		if (this.root?.contains(event.relatedTarget as Node | null)) return;
 		this.#addText();
 	};
+}
+
+/**
+ * True for the blur of an element that stays the active one: only the window lost the focus, and the
+ * user can come back to the text, for example after a copy in a different application.
+ */
+export function keepsFocus(element: Element): boolean {
+	return (element.getRootNode() as Document | ShadowRoot).activeElement === element;
 }
 
 function isCaretAtStart(field: HTMLInputElement): boolean {
