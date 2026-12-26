@@ -323,6 +323,23 @@ describe('Carousel, by its layout', () => {
 		await expectAt('s1');
 	});
 
+	it('follows a direction that changes after the mount', async () => {
+		render(CarouselTest, { slides: 6, defaultIndex: 1 });
+		await atRest();
+		viewport().closest<HTMLElement>('[dir]')!.dir = 'rtl';
+		await atRest();
+		expect(current()).toBe('s1');
+		expect(startOf('s1')).toBe(0);
+		viewport().focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		await expectAt('s2');
+		viewport().closest<HTMLElement>('[dir]')!.dir = 'ltr';
+		await atRest();
+		expect(startOf('s2')).toBe(0);
+		await userEvent.keyboard('{ArrowRight}');
+		await expectAt('s3');
+	});
+
 	it('works with no slide, one slide, and fewer slides than the viewport shows', async () => {
 		const screen = render(CarouselTest, { slides: 0 });
 		await atRest();

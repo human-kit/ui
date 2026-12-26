@@ -642,7 +642,10 @@ export class CarouselState implements CarouselContext {
 		if (!viewport) return;
 		const { vertical } = this;
 		const css = getComputedStyle(viewport);
-		this.rtl = !vertical && isRtl(viewport);
+		const rtl = !vertical && isRtl(viewport);
+		// The scroll offset counts from the other side now: the one of the page is lost.
+		if (rtl !== this.rtl) this.#offset = NaN;
+		this.rtl = rtl;
 		const start = vertical ? 'top' : this.rtl ? 'right' : 'left';
 		const end = vertical ? 'bottom' : this.rtl ? 'left' : 'right';
 		const view = viewSize(viewport, css, vertical);

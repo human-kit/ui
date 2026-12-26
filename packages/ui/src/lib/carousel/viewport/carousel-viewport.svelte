@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { followRtl } from '../../internal/rtl.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import {
 		shouldShowFocusVisible,
@@ -38,6 +39,10 @@
 	let stopFocusVisible: (() => void) | null = null;
 
 	const vertical = $derived(carousel.vertical);
+	// A `dir` that changes later moves no element, thus no observer of sizes tells about it. It is a
+	// derived, not a call in the effect of the layout: Svelte writes a `dir` again when the text of
+	// its element changes, and the layout can change text. The two would not stop.
+	const rtl = $derived(followRtl(element));
 	const viewportStyle = $derived.by(() => {
 		const overflow = carousel.disabled ? 'hidden' : vertical ? 'hidden auto' : 'auto hidden';
 		return (
@@ -81,6 +86,7 @@
 			options.gap
 		];
 		void [options.stacked, options.progress, options.slideProgress, options.autoHeight, vertical];
+		void rtl;
 		untrack(() => carousel.refresh());
 	});
 	$effect(() => () => stopFocusVisible?.());
