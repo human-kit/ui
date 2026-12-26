@@ -780,7 +780,10 @@ export class SchedulerState {
 		for (const element of this.rootElement?.querySelectorAll<HTMLElement>(
 			'[data-scheduler-event]:not([data-preview])'
 		) ?? []) {
-			if (element.dataset.eventId === String(id)) return element.focus({ preventScroll: true });
+			if (element.dataset.eventId !== String(id)) continue;
+			element.focus({ preventScroll: true });
+			// A refused drop takes the event back to a day that can be out of sight.
+			return element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		}
 	}
 

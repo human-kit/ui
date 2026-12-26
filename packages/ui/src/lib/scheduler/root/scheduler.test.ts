@@ -324,6 +324,77 @@ describe('Scheduler: a grid that scrolls sideways', () => {
 	});
 });
 
+describe('Scheduler: the keys in a grid that scrolls sideways', () => {
+	// Columns of 200px in a box of 420px: less than two days are in sight.
+	const grid = { style: 'height:2400px;width:420px;--scheduler-column-width:200px' };
+	const friday = { ...meeting, id: 3, start: '2026-03-20T09:00:00Z', end: '2026-03-20T10:00:00Z' };
+
+	/** The pixels of an element that are out of the box, or under the hours. */
+	const outOfSight = (element: Element | null) => {
+		if (!element) return Infinity;
+		const box = get('time-grid').getBoundingClientRect();
+		const axis = get('time-grid').querySelector<HTMLElement>('[data-scheduler-axis]')!;
+		const { left, right } = element.getBoundingClientRect();
+		return Math.round(
+			Math.max(box.left + axis.offsetWidth - left, 0) + Math.max(right - box.right, 0)
+		);
+	};
+	/** The grid scrolls at the next frames, thus look when it is at rest. */
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+
+	it('keeps the event that a key drag takes to a different page in sight', async () => {
+		show({ events: [meeting], grid });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{ArrowRight}{ArrowRight}{PageDown}');
+		await settle();
+		expect(column('2026-03-19').contains(preview())).toBe(true);
+		expect(outOfSight(preview())).toBe(0);
+		await press('{Enter}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(1));
+		expect(outOfSight(document.activeElement)).toBe(0);
+	});
+
+	it('shows the event that a refused key drop takes back', async () => {
+		show({ events: [meeting], date: '2026-03-09', grid, canChange: () => false });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{ArrowRight}{ArrowRight}');
+		await settle();
+		await press('{Enter}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(1));
+		expect(outOfSight(document.activeElement)).toBe(0);
+	});
+
+	it('shows the event that has the focus after PageDown', async () => {
+		show({ events: [meeting, friday], grid });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(1).focus();
+		await press('{PageDown}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(3));
+		expect(outOfSight(document.activeElement)).toBe(0);
+	});
+
+	it('shows the empty time of the keyboard on the next page', async () => {
+		show({ onCreate: () => {}, date: '2026-03-13', grid });
+		await tick();
+		await settle();
+		const cursor = () => document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
+		cursor().focus();
+		// Past the last day: the first day of the next week, which is not the date of the root.
+		await press('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+		await settle();
+		expect(cursor().getAttribute('aria-label')).toContain('March 16');
+		expect(outOfSight(cursor())).toBe(0);
+	});
+});
+
 describe('Scheduler: a drag in a grid that has scroll snap', () => {
 	// Columns of 200px in a box of 360px. The browser holds such a grid at the start of a day.
 	const base =

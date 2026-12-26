@@ -65,6 +65,7 @@
 	let headerRef: HTMLDivElement | null = $state(null);
 	let bodyRef: HTMLDivElement | null = $state(null);
 	let headerHeight = $state(0);
+	let axisWidth = $state(0);
 	// The script of the server's HTML sets the scroll before the first paint. It goes at the mount.
 	let mounted = $state(false);
 	onMount(() => {
@@ -331,6 +332,11 @@
 			grid.scrollLeft += isRtl(grid)
 				? place.right - (box.right - axis)
 				: place.left - (box.left + axis);
+			// The keyboard can be on a day that is not at the start now: its event stays in sight.
+			const kept =
+				grid.querySelector('[data-scheduler-event][data-preview]') ??
+				grid.querySelector(':focus-visible');
+			kept?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 			done();
 		});
 		const done = () => {
@@ -430,7 +436,7 @@
 				year: 'numeric'
 			})}
 		class={className}
-		style="overflow:auto;position:relative;touch-action:manipulation;scroll-padding-top:{headerHeight}px;{headerHeight
+		style="overflow:auto;position:relative;touch-action:manipulation;scroll-padding-top:{headerHeight}px;scroll-padding-inline-start:{axisWidth}px;{headerHeight
 			? `--scheduler-header-height:${headerHeight}px;`
 			: ''}{style}"
 		data-scheduler-time-grid="true"
@@ -549,6 +555,7 @@
 				></div>
 			{/each}
 			<div
+				bind:offsetWidth={axisWidth}
 				class={classes.axis}
 				style="position:sticky;inset-inline-start:0;z-index:2;grid-row:1;grid-column:1;pointer-events:none;"
 				aria-hidden="true"
