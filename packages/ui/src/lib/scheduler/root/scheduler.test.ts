@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import axe from 'axe-core';
+import { createTouchMove } from '../../test-utils/touch.js';
 import type { SchedulerChange, SchedulerEvent } from '../types.js';
 import SchedulerTest from './scheduler-test.svelte';
 
 type Harness = {
 	read: () => { events: SchedulerEvent[]; date: string; view: string };
 	setEvents: (events: SchedulerEvent[]) => void;
+	setView: (view: 'week' | 'month') => void;
 };
 
 const get = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
@@ -597,6 +599,68 @@ describe('Scheduler: a drag of hours near a side of the grid', () => {
 			await tick();
 			const value = harness.read().events[0][field as 'start' | 'end'].slice(0, 10);
 			expect(side === 'left' ? value <= limit : value >= limit).toBe(true);
+		}
+	);
+});
+
+describe('Scheduler: the first move of a finger', () => {
+	const touch = { pointerType: 'touch' };
+	/** Whether the page cancels a move of a finger that reaches this element. */
+	const cancels = (node: Element) => {
+		const move = createTouchMove();
+		node.dispatchEvent(move);
+		return move.defaultPrevented;
+	};
+	const wait = () => new Promise((resolve) => setTimeout(resolve, 300));
+	/** The boxes that got a `touchmove` listener, from now on. */
+	function watch() {
+		const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
+		return () =>
+			add.mock.contexts.filter(
+				(node, index) => add.mock.calls[index][0] === 'touchmove' && node instanceof HTMLElement
+			) as HTMLElement[];
+	}
+
+	// A first move that lands outside of the pressed element must be one that the page can cancel:
+	// the browser finds the listener of the grid there.
+	it('cancels the move far from the pressed event, only during a drag', async () => {
+		show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const far = [column('2026-03-12'), get('time-grid').querySelector('[data-scheduler-header]')!];
+		expect(far.map(cancels)).toEqual([false, false]);
+		const { left, top } = eventOf(1).getBoundingClientRect();
+		fire(eventOf(1), 'pointerdown', { x: left + 5, y: top + 5 }, touch);
+		expect(far.map(cancels)).toEqual([false, false]);
+		await wait();
+		expect(far.map(cancels)).toEqual([true, true]);
+		fire(window, 'pointercancel', { x: left + 5, y: top + 5 }, touch);
+		expect(far.map(cancels)).toEqual([false, false]);
+	});
+
+	it('does the same in the month, after a change of view', async () => {
+		const { harness } = show({ events: [meeting] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const listening = watch();
+		harness.setView('month');
+		await expect.poll(() => day('2026-03-20')).toBeTruthy();
+		expect(listening().map((node) => node.dataset.schedulerMonthGrid)).toContain('true');
+		const { left, top } = eventOf(1).getBoundingClientRect();
+		fire(eventOf(1), 'pointerdown', { x: left + 5, y: top + 5 }, touch);
+		await wait();
+		expect(cancels(day('2026-03-20'))).toBe(true);
+		fire(window, 'pointercancel', { x: left + 5, y: top + 5 }, touch);
+		expect(cancels(day('2026-03-20'))).toBe(false);
+	});
+
+	it.each(['week', 'month'])(
+		'listens to no finger in a read-only %s, and does once it is not',
+		async (view) => {
+			const listening = watch();
+			const { rerender } = show({ view, events: [meeting], readonly: true });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			expect(listening()).toEqual([]);
+			await rerender({ readonly: false });
+			await expect.poll(() => listening().length).toBeGreaterThan(0);
 		}
 	);
 });

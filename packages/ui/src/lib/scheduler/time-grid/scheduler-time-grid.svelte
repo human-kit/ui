@@ -3,7 +3,7 @@
 	import type { Entry } from '../../internal/timeline/entries.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import type { ColumnSlot } from '../../internal/timeline/lanes.js';
-	import type { DragPoint } from '../../internal/timeline/pointer-drag.js';
+	import { holdTouch, type DragPoint } from '../../internal/timeline/pointer-drag.js';
 	import {
 		DAY_MINUTES,
 		clockChangeOf,
@@ -106,6 +106,11 @@
 
 	$effect(() => {
 		scheduler.hasAllDayRow = !hideAllDay;
+	});
+
+	// A read-only scheduler has nothing to drag.
+	$effect(() => {
+		if (gridRef && !options.readonly) return holdTouch(gridRef);
 	});
 
 	// --- All-day row --------------------------------------------------------------------------
