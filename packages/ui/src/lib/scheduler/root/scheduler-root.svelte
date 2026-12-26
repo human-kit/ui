@@ -301,9 +301,19 @@
 		if (event) onEventPress?.(event as unknown as T, { element: target, reason, nativeEvent });
 	}
 
+	/** Opens the day view from a control of the month, which goes away with it. */
+	async function openDay(day: number, control: HTMLElement) {
+		const focused = control === control.ownerDocument.activeElement;
+		scheduler.goTo(day, 'day');
+		await tick();
+		if (!focused || control.isConnected) return;
+		// The new grid scrolls to its first hour in this frame: the focus comes after that.
+		requestAnimationFrame(() => requestAnimationFrame(focusPage));
+	}
+
 	function pressMore(target: HTMLElement) {
 		const day = parseDay(target.dataset.schedulerMore!)!;
-		if (!onMorePress) return scheduler.goTo(day, 'day');
+		if (!onMorePress) return void openDay(day, target);
 		const covering = scheduler.entries.filter(
 			(entry) => entry.startDay <= day && entry.endDay >= day
 		);
@@ -322,7 +332,7 @@
 		const target = closest(event, EVENT);
 		if (target) return press(target, event, 'pointer');
 		const label = closest(event, '[data-scheduler-day-label]');
-		if (label) return scheduler.goTo(parseDay(label.dataset.schedulerDayLabel!)!, 'day');
+		if (label) return void openDay(parseDay(label.dataset.schedulerDayLabel!)!, label);
 		if (!scheduler.canCreate || !closest(event, EMPTY)) return;
 		const aim = scheduler.surface?.locate({ x: event.clientX, y: event.clientY });
 		if (aim) scheduler.create(aim, 'pointer');
@@ -331,10 +341,8 @@
 	// The root takes the focus of a page that has nothing to take it, and only for that time.
 	let holdsFocus = false;
 
-	/** Goes to the next or the previous page, and gives the focus to what the page has. */
-	async function turnPage(step: 1 | -1) {
-		scheduler.go(step);
-		await tick();
+	/** Gives the focus to what a new page has. */
+	function focusPage() {
 		if (!rootRef) return;
 		const stop =
 			syncTabStop(rootRef, scheduler.day) ??
@@ -343,6 +351,12 @@
 		holdsFocus = true;
 		rootRef.tabIndex = -1;
 		rootRef.focus({ preventScroll: true });
+	}
+
+	async function turnPage(step: 1 | -1) {
+		scheduler.go(step);
+		await tick();
+		focusPage();
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
@@ -370,7 +384,7 @@
 					resourceId: undefined
 				};
 				if (scheduler.canCreate) scheduler.create(aim, 'keyboard');
-				else scheduler.goTo(aim.day, 'day');
+				else void openDay(aim.day, target);
 				return;
 			}
 			const entry = scheduler.entryOf(target);

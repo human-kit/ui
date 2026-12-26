@@ -1718,6 +1718,23 @@ describe('Scheduler keyboard', () => {
 		await expect.poll(() => document.activeElement).toBe(day('2026-03-10'));
 	});
 
+	it.each(['[data-scheduler-more]', '[data-scheduler-day="2026-03-10"]'])(
+		'keeps the focus in the day view that Enter on %s opens',
+		async (control) => {
+			const full = Array.from({ length: 4 }, (_, index) => ({
+				id: 20 + index,
+				start: '2026-03-10',
+				end: '2026-03-10'
+			}));
+			const { harness } = show({ view: 'month', events: full });
+			await expect.poll(() => eventOf(20)).toBeTruthy();
+			document.querySelector<HTMLElement>(control)!.focus();
+			await press('{Enter}');
+			await expect.poll(() => harness.read().view).toBe('day');
+			await expect.poll(() => get('root').contains(document.activeElement)).toBe(true);
+		}
+	);
+
 	it('keeps the focus on an event that a promise refuses', async () => {
 		let answer: (accepted: boolean) => void = () => {};
 		show({ events, onEventChange: () => new Promise<boolean>((resolve) => (answer = resolve)) });
