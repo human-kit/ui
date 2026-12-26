@@ -27,10 +27,12 @@ import {
 	Plugin,
 	PluginKey,
 	Selection,
+	TextSelection,
 	type Command,
 	type EditorState
 } from '../../internal/editor/state/index.js';
 import { Decoration, DecorationSet, type EditorView } from '../../internal/editor/view/index.js';
+import { ownHistoryEvent } from '../../internal/editor/history.js';
 import { insertHardBreak, type ComposerCommandName } from './commands.js';
 import { watchKeyboard } from './keyboard.js';
 
@@ -114,10 +116,76 @@ export function composerInputRules(schema: Schema): Plugin {
 	return inputRules({ rules });
 }
 
+/**
+ * A new line at the end of a code block that ends with two empty lines goes out of the block, to
+ * a new paragraph. One empty line stays in the code. It is the way out for an on-screen keyboard,
+ * which has no other key for it.
+ */
+const leaveCodeOnEmptyLines: Command = (state, dispatch) => {
+	const { $from, empty } = state.selection;
+	const { parent } = $from;
+	if (!empty || !parent.type.spec.code || $from.parentOffset < parent.content.size) return false;
+	if (!parent.textContent.endsWith('\n\n')) return false;
+	const { paragraph } = state.schema.nodes;
+	const index = $from.indexAfter(-1);
+	if (!$from.node(-1).canReplaceWith(index, index, paragraph)) return false;
+	if (dispatch) {
+		const tr = state.tr.delete($from.pos - 2, $from.pos);
+		const after = tr.mapping.map($from.after());
+		tr.insert(after, paragraph.create());
+		tr.setSelection(TextSelection.create(tr.doc, after + 1));
+		dispatch(ownHistoryEvent(tr).scrollIntoView());
+	}
+	return true;
+};
+
+/**
+ * The ways out of a code block for a phone, which no key map can give:
+ * - An on-screen keyboard writes the new line itself (Chrome on Android gives the Enter of a code
+ *   block to no handler), thus the two empty lines are read in `beforeinput`.
+ * - A press below a code block that ends the document goes to a new paragraph after it.
+ */
+export function leaveCodePlugin(): Plugin {
+	return new Plugin({
+		key: new PluginKey('composerLeaveCode'),
+		props: {
+			handleDOMEvents: {
+				beforeinput(view, event) {
+					const { inputType } = event as InputEvent;
+					if (inputType !== 'insertParagraph' && inputType !== 'insertLineBreak') return false;
+					if (view.composing) return false;
+					view.domObserver.forceFlush();
+					if (!leaveCodeOnEmptyLines(view.state, view.dispatch)) return false;
+					event.preventDefault();
+					// iOS: the editor would give the Enter of this key to the handlers again.
+					view.input.lastIOSEnter = 0;
+					return true;
+				},
+				click(view, event) {
+					const { state, dom } = view;
+					if (event.target !== dom || !view.editable) return false;
+					let last = state.doc.lastChild;
+					while (last && !last.isTextblock) last = last.lastChild;
+					if (!last?.type.spec.code) return false;
+					// A drag that ends below the block selects text, and it also gives a click.
+					if (!dom.ownerDocument.getSelection()?.isCollapsed) return false;
+					if (event.clientY <= dom.lastElementChild!.getBoundingClientRect().bottom) return false;
+					const end = state.doc.content.size;
+					const tr = state.tr.insert(end, state.schema.nodes.paragraph.create());
+					tr.setSelection(TextSelection.create(tr.doc, end + 1));
+					view.dispatch(ownHistoryEvent(tr).scrollIntoView());
+					view.focus();
+					return true;
+				}
+			}
+		}
+	});
+}
+
 /** A new block at the selection: a new list item, a new line in code, or a new paragraph. */
 export function newBlockCommand(schema: Schema): Command {
 	const listItem = schema.nodes.listItem;
-	const commands: Command[] = [newlineInCode];
+	const commands: Command[] = [leaveCodeOnEmptyLines, newlineInCode];
 	if (listItem) commands.push(splitListItem(listItem));
 	commands.push(createParagraphNear, liftEmptyBlock, splitBlock);
 	return chainCommands(...commands);
@@ -227,8 +295,11 @@ export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[]
 	if (schema.nodes.bulletList) keys['Mod-Shift-8'] = run('bulletList');
 	if (schema.nodes.orderedList) keys['Mod-Shift-7'] = run('orderedList');
 	if (schema.nodes.blockquote) keys['Mod-Shift-9'] = run('blockquote');
-	if (schema.nodes.listItem) {
-		keys['Enter'] = splitListItem(schema.nodes.listItem);
+	const { listItem } = schema.nodes;
+	keys['Enter'] = listItem
+		? chainCommands(leaveCodeOnEmptyLines, splitListItem(listItem))
+		: leaveCodeOnEmptyLines;
+	if (listItem) {
 		keys['Mod-['] = run('liftListItem');
 		keys['Mod-]'] = run('sinkListItem');
 	}

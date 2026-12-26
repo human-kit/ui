@@ -172,3 +172,38 @@ describe('Composer: Enter while the input method corrects the word', () => {
 		expect(composer.text).toBe('the\n');
 	});
 });
+
+/** The Enter of Gboard with no correction: the key, then the edit, if nothing prevents it. */
+async function screenEnter(target: HTMLElement, command: 'insertParagraph' | 'insertLineBreak') {
+	press(target);
+	fire(target, 'keydown', 'Enter');
+	const init = { inputType: command, bubbles: true, cancelable: true };
+	// `execCommand` gives no `beforeinput`, and a keyboard does.
+	if (target.dispatchEvent(new InputEvent('beforeinput', init))) document.execCommand(command);
+	fire(target, 'keyup', 'Enter');
+	await wait(80);
+}
+
+describe('Composer: the way out of a code block with an on-screen keyboard', () => {
+	const code: ComposerValue = {
+		type: 'doc',
+		content: [{ type: 'codeBlock', content: [{ type: 'text', text: 'a' }] }]
+	};
+
+	it.each([
+		['enter', 'insertParagraph'],
+		['none', 'insertParagraph'],
+		['enter', 'insertLineBreak']
+	] as const)("leaves on the second empty line with '%s' and %s", async (submitOn, command) => {
+		const { composer, content, onSubmit } = await setup(code, { submitOn });
+		await screenEnter(content, command);
+		await screenEnter(content, command);
+		expect(composer.text).toBe('a\n\n');
+		await screenEnter(content, command);
+		document.execCommand('insertText', false, 'b');
+		await expect.poll(() => composer.text).toBe('a\nb');
+		expect(composer.state.doc.childCount).toBe(2);
+		expect(composer.state.doc.lastChild?.type.name).toBe('paragraph');
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+});

@@ -29,6 +29,7 @@ import {
 	countCharacters,
 	findUploadPlaceholder,
 	isDocEmpty,
+	leaveCodePlugin,
 	maxLengthPlugin,
 	placeholderPlugin,
 	submitPlugin,
@@ -269,7 +270,8 @@ export class ComposerContext {
 			history(),
 			maxLengthPlugin({ maxLength: () => options().maxLength }),
 			placeholderPlugin({ placeholder: () => options().placeholder }),
-			uploadPlaceholderPlugin()
+			uploadPlaceholderPlugin(),
+			leaveCodePlugin()
 		];
 	}
 

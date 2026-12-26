@@ -67,7 +67,8 @@ The default schema has paragraphs, hard breaks, quotes, code blocks, bullet list
 - Backspace right after a shortcut takes it back.
 - `Mod+B`, `Mod+I`, `Mod+E` and `Mod+Shift+X` toggle bold, italic, code and strikethrough.
 - `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` toggle a bullet list, a numbered list and a quote.
-- On the last line of a code block at the end of the document, `ArrowDown` goes to a new paragraph after it.
+- To go out of a code block, type two empty lines at its end and press the key for a new line one more time. One empty line stays in the code.
+- On the last line of a code block at the end of the document, `ArrowDown` goes to a new paragraph after it. A press below that block does the same.
 - `Mod+]` and `Mod+[` indent and outdent a list item. `Mod+Z` undoes, and `Mod+Shift+Z` or `Mod+Y` redoes.
 
 ## Mentions
