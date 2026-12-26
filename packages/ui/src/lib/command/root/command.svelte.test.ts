@@ -569,6 +569,22 @@ describe('Command', () => {
 			}
 		);
 
+		// The focus was on nothing, and goes to the trigger, which the user scrolled away from.
+		it('does not scroll to the trigger after the hotkey and Escape', async () => {
+			const view = render(CommandTest, { inDialog: true, hotkey: 'Mod+K' });
+			const pane = view.container;
+			pane.style.cssText = 'height: 300px; overflow: auto';
+			pane.appendChild(document.createElement('div')).style.height = '5000px';
+			pane.scrollTop = 3000;
+			hotkey();
+			await frame();
+			await userEvent.keyboard('{Escape}');
+			await vi.waitFor(() => expect(dialog()).toBeNull());
+			await frame();
+			expect(document.activeElement).toBe(trigger().element());
+			expect(pane.scrollTop).toBe(3000);
+		});
+
 		it('closes with one Escape, and starts again when it opens', async () => {
 			render(CommandTest, { inDialog: true, open: true });
 			await frame();

@@ -7,7 +7,8 @@ import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, isTargetInTopLayerAbove } from './click-
 import { focusWithModality, getInteractionModality } from './input-modality.js';
 
 // The panel can be taller than its box and scroll inside. A focus that scrolls would open it at
-// the place of its first control, which can be at the end of a long text.
+// the place of its first control, which can be at the end of a long text. At the close, it would
+// move the page to an element that the user scrolled away from.
 const FOCUS_WITHOUT_SCROLL: FocusOptions = { preventScroll: true };
 
 const FOCUSABLE_SELECTOR = [
@@ -242,7 +243,7 @@ export function focusTrap(node: HTMLElement, options: boolean | FocusTrapOptions
 		// with the lower one, and the focus goes to where that one would return it.
 		let { previous, parent } = trap;
 		while (parent && !activeTraps.includes(parent)) ({ previous, parent } = parent);
-		if (previous?.isConnected) previous.focus();
+		if (previous?.isConnected) previous.focus(FOCUS_WITHOUT_SCROLL);
 		owesFocus = document.activeElement !== previous;
 	}
 
