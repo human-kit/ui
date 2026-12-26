@@ -67,7 +67,7 @@ function plain(element: Element): string {
 				// The browser writes the spaces of a style again, thus its text differs from the server.
 				.map(({ name, value }) =>
 					name === 'style'
-						? ` style="${(element as HTMLElement).style.cssText}"`
+						? ` style="${(node as HTMLElement).style.cssText}"`
 						: ` ${name}="${value}"`
 				)
 				.sort()
