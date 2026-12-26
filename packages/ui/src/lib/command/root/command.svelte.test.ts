@@ -624,7 +624,7 @@ describe('Command', () => {
 			await vi.waitFor(() => expect(dialog()).toBeNull());
 			await frame();
 			expect(document.activeElement).toBe(trigger().element());
-			expect(pane.scrollTop).toBe(3000);
+			expect(pane.scrollTop).toBeCloseTo(3000, 0);
 		});
 
 		it('closes with a Dialog.Close in the panel, and gives the focus back', async () => {

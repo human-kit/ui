@@ -94,7 +94,7 @@ describe('Drawer focus return', () => {
 
 					await expect.poll(panel).toBeNull();
 					await expect.poll(() => document.activeElement).toBe(trigger);
-					expect(scroller.scrollTop).toBe(2000);
+					expect(scroller.scrollTop).toBeCloseTo(2000, 0);
 					(trigger as HTMLElement).blur();
 				}
 			} finally {

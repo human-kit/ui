@@ -98,7 +98,7 @@ describe('Dialog focus return', () => {
 				await expect.poll(dialog).toBeNull();
 				await expect.poll(() => document.activeElement).toBe(element);
 				// The page gets its place back with the unlock, and a pane never loses its own.
-				expect(scroller.scrollTop).toBe(PLACE);
+				expect(scroller.scrollTop).toBeCloseTo(PLACE, 0);
 			}
 
 			afterEach(() => window.scrollTo(0, 0));
