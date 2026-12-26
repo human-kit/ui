@@ -2,7 +2,8 @@
 	import { untrack } from 'svelte';
 	import { polar } from '../internal/arc.js';
 	import type { Channel } from '../internal/channel.js';
-	import { circlePath, fraction, plotCircle } from '../internal/circle.js';
+	import { circlePath, fraction, namedCircle, plotCircle } from '../internal/circle.js';
+	import { createLabelWidths } from '../internal/label-size.svelte.js';
 	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { groupRows, inDataOrder } from '../internal/series.js';
@@ -52,8 +53,16 @@
 
 	// The categories come from the band scale of x, and the radius from the domain of y.
 	const axes = $derived(ctx.xScale.kind === 'band' ? ctx.xScale.ticks() : []);
-	const circle = $derived(plotCircle(ctx, labels ? 28 : 0));
 	const angle = (index: number) => (2 * Math.PI * index) / Math.max(axes.length, 1);
+	let labelsGroup: SVGGElement | null = $state(null);
+	const labelWidths = createLabelWidths(
+		() => labelsGroup,
+		() => axes.map((index) => ctx.formatX(index))
+	);
+	// A long name takes room from the circle.
+	const circle = $derived(
+		namedCircle(plotCircle(ctx, labels ? 28 : 0), ctx.width, 10, axes.map(angle), labelWidths())
+	);
 	const at = (index: number, value: number) =>
 		polar(circle.r * fraction(ctx.yScale.domain, value), angle(index));
 
@@ -150,10 +159,22 @@
 		</g>
 	{/if}
 	{#if labels}
-		<g aria-hidden="true" data-radar-labels="" direction="ltr" fill="currentColor">
+		<g
+			bind:this={labelsGroup}
+			aria-hidden="true"
+			data-radar-labels=""
+			direction="ltr"
+			fill="currentColor"
+		>
 			{#each axes as index (index)}
 				{@const [lx, ly] = polar(circle.r + 10, angle(index))}
-				<text x={lx} y={ly} dy="0.32em" text-anchor={side(index)}>{ctx.formatX(index)}</text>
+				<text
+					x={lx}
+					y={ly}
+					dy="0.32em"
+					text-anchor={side(index)}
+					visibility={circle.fits[index] ? undefined : 'hidden'}>{ctx.formatX(index)}</text
+				>
 			{/each}
 		</g>
 	{/if}

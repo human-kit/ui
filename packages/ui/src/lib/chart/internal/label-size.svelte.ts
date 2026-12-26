@@ -1,3 +1,33 @@
+import { untrack } from 'svelte';
+
+/** The width of each label of a mark, for a few labels, as the names around a circle. */
+export function createLabelWidths(
+	group: () => SVGGElement | null,
+	texts: () => readonly unknown[]
+) {
+	let widths = $state.raw<number[]>([]);
+	// A web font that loads after the first measure changes the widths.
+	let fonts = $state(0);
+	$effect(() => {
+		const set = document.fonts;
+		if (!set) return;
+		const remeasure = () => fonts++;
+		set.addEventListener('loadingdone', remeasure);
+		void set.ready.then(remeasure);
+		return () => set.removeEventListener('loadingdone', remeasure);
+	});
+	$effect(() => {
+		void [texts(), fonts];
+		const next = Array.from(
+			group()?.querySelectorAll('text') ?? [],
+			(text) => text.getBBox().width
+		);
+		// The same widths are not a change: a layout that reads them would run again with no end.
+		if (untrack(() => widths.join()) !== next.join()) widths = next;
+	});
+	return () => widths;
+}
+
 /**
  * The size of the text of the labels of a mark. It measures one label, the longest one, thus many
  * labels do not make many layout reads. The width of the others comes from their length.
