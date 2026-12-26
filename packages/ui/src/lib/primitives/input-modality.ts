@@ -181,6 +181,9 @@ export function focusWithModality(
 }
 
 export function resolveCloseInteractionModality(reason: string, event?: Event): InputModality {
+	// A `CloseWatcher`, such as for Back, gives a `close` event with the reason of `Escape` but with
+	// no key: the last input says how the user works.
+	if (event?.type === 'close') return currentModality;
 	if (reason === 'escape-key') return 'keyboard';
 	if (event instanceof KeyboardEvent) return 'keyboard';
 	if (event instanceof PointerEvent || event instanceof MouseEvent) return 'pointer';

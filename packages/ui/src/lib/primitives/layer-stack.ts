@@ -1,9 +1,11 @@
+import { untrack } from 'svelte';
 import { createSubscriber } from 'svelte/reactivity';
+import { createCloseRequestWatcher, type CloseRequestHandler } from './close-request.js';
 
 /**
  * Unified global stack of dismissable layers (dialogs, popovers, menus).
  *
- * Every floating surface that can be dismissed with Escape or an outside press
+ * Every floating surface that can be dismissed with Escape, Back or an outside press
  * registers here in open order. Only the topmost layer of the WHOLE stack may
  * respond to a dismiss interaction, regardless of kind — so pressing Escape with
  * a popover open inside a dialog closes just the popover, and the next Escape
@@ -26,7 +28,19 @@ import { createSubscriber } from 'svelte/reactivity';
  */
 export type LayerKind = 'dialog' | 'popover' | 'menu';
 
-type LayerEntry = { id: symbol; kind: LayerKind; isExiting?: () => unknown };
+/**
+ * How a layer answers a close request of the platform, such as Back on Android. It gives the function
+ * that closes the layer, which does nothing for a layer that does not close on `Escape`. A layer that
+ * is a part of the page, such as a fixed sheet, gives nothing: the browser then keeps Back.
+ */
+export type CloseRequest = () => CloseRequestHandler | undefined;
+
+type LayerEntry = {
+	id: symbol;
+	kind: LayerKind;
+	isExiting?: () => unknown;
+	closeRequest?: CloseRequest;
+};
 
 const layerStack: LayerEntry[] = [];
 
@@ -51,14 +65,34 @@ export function subscribeLayerStack(listener: () => void): () => void {
 	};
 }
 
+/** The topmost layer that is not in its exit animation. */
+function getTopLayer(): LayerEntry | undefined {
+	return layerStack.filter((entry) => !entry.isExiting?.()).at(-1);
+}
+
+const updateWatcher = /* @__PURE__ */ createCloseRequestWatcher(() =>
+	// Some callers are in an effect, which must not depend on the state of the other layers.
+	untrack(() => getTopLayer()?.closeRequest?.())
+);
+
+/** Call it when a layer that stays in the stack starts or stops its exit. */
+export function updateCloseRequest(): void {
+	updateWatcher();
+}
+
 /**
  * Register a layer when it opens. Returns its identity for later checks. A layer that stays in the
  * stack until its exit animation ends, to keep its z-index, gives `isExiting` (see `ownsKeys`).
  */
-export function pushLayer(kind: LayerKind, isExiting?: () => unknown): symbol {
+export function pushLayer(
+	kind: LayerKind,
+	isExiting?: () => unknown,
+	closeRequest?: CloseRequest
+): symbol {
 	const id = Symbol(`${kind}-layer`);
-	layerStack.push({ id, kind, isExiting });
+	layerStack.push({ id, kind, isExiting, closeRequest });
 	notifyStackChanged();
+	updateWatcher(true);
 	openedAt = performance.now();
 	return id;
 }
@@ -76,6 +110,7 @@ export function removeLayer(id: symbol): void {
 	if (index !== -1) {
 		layerStack.splice(index, 1);
 		notifyStackChanged();
+		updateWatcher();
 	}
 }
 
@@ -106,7 +141,7 @@ export function isTopmostLayer(id: symbol | null): boolean {
  * click on the overlay that fades out must not close two layers.
  */
 export function ownsKeys(id: symbol | null): boolean {
-	return layerStack.filter((entry) => !entry.isExiting?.()).at(-1)?.id === id;
+	return getTopLayer()?.id === id;
 }
 
 /** Number of open layers, optionally filtered by kind. */

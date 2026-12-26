@@ -27,6 +27,7 @@
 	import {
 		focusWithModality,
 		getInteractionModality,
+		resolveCloseInteractionModality,
 		type InputModality
 	} from '../../primitives/input-modality.js';
 	import type { SelectRootProps } from '../types.js';
@@ -332,14 +333,7 @@
 				? document.activeElement !== trigger
 				: wasInList && TRIGGER_REFOCUS_REASONS.has(reason);
 		if (!returns) return true;
-		const closeModality =
-			modality ??
-			(reason === 'escape-key' || event instanceof KeyboardEvent
-				? 'keyboard'
-				: event instanceof MouseEvent
-					? 'pointer'
-					: 'virtual');
-		focusWithModality(trigger, closeModality);
+		focusWithModality(trigger, modality ?? resolveCloseInteractionModality(reason, event));
 		return true;
 	}
 
