@@ -111,6 +111,8 @@ export class MessageListState implements MessageListContext {
 	// The first visible row, and the distance of its top edge from the end of the scroll.
 	#top = 0;
 	#topEdge = 0;
+	/** The height of the viewport for which `#room` was computed. */
+	#roomHeight = 0;
 
 	/** The index of the message that was the oldest one until older ones came, up to their measure. */
 	#joint = -1;
@@ -436,9 +438,12 @@ export class MessageListState implements MessageListContext {
 			const below = this.#sum(anchor, this.#keys.length) + this.#padding;
 			room = Math.max(0, this.#height - this.#scrollPadding[0] - below);
 			// The answer is longer than the viewport now. Its start stays in place, and the user
-			// scrolls to follow it.
-			if (!room && this.#room) this.#follow(false);
+			// scrolls to follow it. A viewport that gets smaller, as for the keyboard of a phone,
+			// is not that: the list follows the end then.
+			const isLonger = below >= this.#roomHeight - this.#scrollPadding[0];
+			if (!room && this.#room && isLonger) this.#follow(false);
 		}
+		this.#roomHeight = this.#height;
 		this.#room = room;
 		if (this.#tailElement) this.#tailElement.style.height = `${this.#tail + room}px`;
 	}

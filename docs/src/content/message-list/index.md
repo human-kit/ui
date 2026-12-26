@@ -87,7 +87,7 @@ The key does not go away when the user gets to the end: the user still reads the
 
 With `anchor="start"`, the new message goes to the top of the viewport, and the answer grows below it. The user then reads the answer from its start, and the text does not move. Use this value for a chat with an agent. The default is `end`, for a chat between people.
 
-Set `scroll-padding-top` on the viewport for a space above that message.
+Set `scroll-padding-top` on the viewport for a space above that message. When the viewport gets smaller, as for the keyboard of a phone, and the answer does not fit below the question, the list follows the end.
 
 ## Older messages
 

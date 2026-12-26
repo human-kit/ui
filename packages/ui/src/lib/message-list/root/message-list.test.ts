@@ -494,3 +494,35 @@ describe('MessageList and the text selection', () => {
 		expect(getSelection()!.toString()).toContain('Message 299');
 	});
 });
+
+describe('MessageList and the keyboard of a phone', () => {
+	const question = { id: 'q', from: 'user' as const, text: 'Question', height: 40 };
+	const answer = (lines: number) => ({
+		id: 'a',
+		from: 'agent' as const,
+		text: 'word\n'.repeat(lines).trim(),
+		height: 0
+	});
+
+	it('follows the answer with anchor="start" when the list gets smaller', async () => {
+		const list = makeMessages(50);
+		const { rerender, context } = await setup({ items: list, anchor: 'start' });
+		await rerender({ items: [...list, question] });
+		await expect.poll(() => Math.abs(Math.round(topOf('q')))).toBe(0);
+		await rerender({ items: [...list, question, answer(6)], streaming: true });
+		await frames();
+		// The keyboard opens: the answer does not fit below the question now.
+		await rerender({ viewportHeight: 120 });
+		await frames();
+		expect(context.atBottom).toBe(true);
+		expect(bottomOf('a')).toBeCloseTo(0, 0);
+		// The answer grows, and the list still follows it.
+		await rerender({ items: [...list, question, answer(9)], streaming: true });
+		await frames();
+		expect(bottomOf('a')).toBeCloseTo(0, 0);
+		// The keyboard closes: the answer fits again, and the question goes back to the top.
+		await rerender({ viewportHeight: 400 });
+		await expect.poll(() => Math.abs(Math.round(topOf('q')))).toBe(0);
+		expect(context.atBottom).toBe(true);
+	});
+});
