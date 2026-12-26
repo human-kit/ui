@@ -733,13 +733,16 @@ export class SchedulerState {
 		const mode = month ? 'date' : bar ? 'allday' : 'time';
 		const grab: Aim = { mode, resourceId, day: entry.startDay, minutes: entry.startMinutes };
 		const aim = { ...grab };
-		let next: Entry<SchedulerEvent>;
+		const length = source.allDay ? undefined : source.to - source.from;
+		const place = () => {
+			if (!shift) return moveEntry(entry, grab, aim, options, length);
+			return month && !bar ? entry : resizeEntry(entry, 'end', aim, options);
+		};
 
 		if (shift) {
 			const days = month ? x + y * 7 : x;
 			aim.day = entry.endDay + days;
 			aim.minutes = entry.endMinutes + (mode === 'time' ? y * options.snap : 0);
-			next = month && !bar ? entry : resizeEntry(entry, 'end', aim, options);
 		} else {
 			if (page) {
 				const from = this.day;
@@ -761,8 +764,14 @@ export class SchedulerState {
 			} else if (!bar && y < 0 && entry.startMinutes <= this.dayStart && this.hasAllDayRow) {
 				aim.mode = 'allday';
 			} else if (!bar) aim.minutes += y * options.snap;
-			const length = source.allDay ? undefined : source.to - source.from;
-			next = moveEntry(entry, grab, aim, options, length);
+		}
+
+		let next = place();
+		// A time that the clock skips goes forward, thus a step up into it goes down: go over it.
+		const side = shift ? 'to' : 'from';
+		while (y < 0 && aim.mode === 'time' && next[side] >= entry[side] && aim.minutes > this.dayStart) {
+			aim.minutes -= options.snap;
+			next = place();
 		}
 
 		this.#aim({ kind: shift ? 'resize' : 'move', reason: 'keyboard', source, entry: next });

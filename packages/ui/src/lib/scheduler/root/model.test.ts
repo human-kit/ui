@@ -284,6 +284,20 @@ describe('resizeEntry', () => {
 		expect(nothing.startMinutes).toBe(540);
 	});
 
+	it('keeps an edge in the hour that comes back, when its time on the wall does not change', () => {
+		const zone = 'America/New_York';
+		// From 00:30 to the second 01:30, and from the second 01:30 to 02:30.
+		for (const [start, end, edge] of [
+			['2026-11-01T04:30:00Z', '2026-11-01T06:30:00Z', 'end'],
+			['2026-11-01T06:30:00Z', '2026-11-01T07:30:00Z', 'start']
+		] as const) {
+			const entry = one(start, end, zone);
+			const grab = aim('2026-11-01', 95);
+			const same = resizeEntry(entry, edge, aim('2026-11-01', 97), options(zone), grab);
+			expect([same.from, same.to]).toEqual([entry.from, entry.to]);
+		}
+	});
+
 	it('moves the last day of an event of full days', () => {
 		const days = one('2026-03-09', '2026-03-10');
 		const next = resizeEntry(days, 'end', aim('2026-03-12', 0, 'allday'), options());

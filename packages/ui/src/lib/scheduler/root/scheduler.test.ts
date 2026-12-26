@@ -1695,6 +1695,59 @@ describe('Scheduler keyboard', () => {
 	});
 });
 
+describe('Scheduler: the weeks of a clock change', () => {
+	const HOUR = 3_600_000;
+	const spanOf = ({ start, end }: SchedulerEvent) => ({
+		time: start.slice(11),
+		day: start.slice(0, 10),
+		hours: (Date.parse(end) - Date.parse(start)) / HOUR
+	});
+
+	// From the day before the change to the day of the change, at 09:00 on the wall.
+	it.each([
+		['Europe/Madrid', '2026-03-28', '2026-03-29', '+01:00', '+02:00'],
+		['Europe/Madrid', '2026-10-24', '2026-10-25', '+02:00', '+01:00'],
+		['America/New_York', '2026-03-07', '2026-03-08', '-05:00', '-04:00'],
+		['America/New_York', '2026-10-31', '2026-11-01', '-04:00', '-05:00']
+	])(
+		'keeps the time and the length of an event that goes over the change (%s, %s)',
+		async (timeZone, from, to, before, after) => {
+			const event = {
+				id: 1,
+				title: 'Meeting',
+				start: `${from}T09:00:00${before}`,
+				end: `${from}T10:30:00${before}`
+			};
+			const { harness } = show({ events: [event], date: from, timeZone });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			const moved = () => spanOf(harness.read().events[0]);
+			await drag(eventOf(1), at(from, 560), at(to, 560)).drop();
+			expect(moved()).toEqual({ day: to, time: `09:00:00${after}`, hours: 1.5 });
+			await drag(eventOf(1), at(to, 560), at(from, 560)).drop();
+			expect(moved()).toEqual({ day: from, time: `09:00:00${before}`, hours: 1.5 });
+			eventOf(1).focus();
+			await press(' {ArrowRight}{Enter}');
+			expect(moved()).toEqual({ day: to, time: `09:00:00${after}`, hours: 1.5 });
+		}
+	);
+
+	it('moves an event up over the hour that the clock skips', async () => {
+		// 03:00 to 04:00, the first time after the change. 02:00 to 03:00 does not exist.
+		const event = { id: 1, start: '2026-03-29T01:00:00Z', end: '2026-03-29T02:00:00Z' };
+		const { harness } = show({ events: [event], date: '2026-03-29', timeZone: 'Europe/Madrid' });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowUp}{Enter}');
+		expect(harness.read().events[0]).toMatchObject({
+			start: '2026-03-29T01:30:00+01:00',
+			end: '2026-03-29T03:30:00+02:00'
+		});
+		eventOf(1).focus();
+		await press(' {ArrowDown}{Enter}');
+		expect(harness.read().events[0].start).toBe('2026-03-29T03:00:00+02:00');
+	});
+});
+
 describe('Scheduler lifecycle', () => {
 	it('shows the events that come later, and drops the ones that go', async () => {
 		const { harness } = show({ events: [meeting] });
