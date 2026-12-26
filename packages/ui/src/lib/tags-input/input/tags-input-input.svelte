@@ -44,7 +44,7 @@
 	const isInvalid = $derived(options.invalid || ctx.rejection !== null);
 	const focused = $derived(ctx.fieldFocused && !ctx.active && !options.disabled);
 
-	const fieldProps = $derived({
+	const ownProps = $derived({
 		type: 'text',
 		autocomplete: 'off',
 		enterkeyhint: 'enter',
@@ -60,6 +60,8 @@
 		...(ctx.active && { 'aria-activedescendant': ctx.active.id }),
 		'data-tags-input-input': 'true'
 	} as TagsInputFieldProps);
+	// With the name and the description of the `Field` around the root.
+	const fieldProps = $derived(options.field?.named(ownProps) ?? ownProps);
 
 	$effect(() => {
 		// The root finds the field after this: its element does not exist yet.

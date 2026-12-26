@@ -4,6 +4,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { TAGS_INPUT_PENDING, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { shouldShowFocusVisible } from '../../primitives/input-modality.js';
@@ -117,14 +118,20 @@
 	);
 
 	const rootId = untrack(() => id) ?? generatedId;
+	// The field around this one. A `ComboBox` for suggestions, which is inside, then gets none.
+	const field = takeField();
 	const initialValue = untrack(() => keptValue.value ?? defaultValue);
 	if (untrack(() => keptValue.value) === undefined) keptValue.value = initialValue;
 
 	const tags = $derived(keptValue.value ?? []);
-	const isInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalid)));
+	const isDisabled = $derived(disabled || !!field?.disabled);
+	const isRequired = $derived(required || !!field?.required);
+	const isInvalid = $derived(Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalid)));
+	const formName = $derived(name ?? field?.name);
 
 	const ctx = new TagsInputContext({
-		inputId: `${rootId}-input`,
+		inputId: field?.id ?? `${rootId}-input`,
+		field,
 		get locale() {
 			return $localeStore;
 		},
@@ -132,13 +139,13 @@
 			return tags;
 		},
 		get disabled() {
-			return disabled;
+			return isDisabled;
 		},
 		get readonly() {
 			return readonly;
 		},
 		get required() {
-			return required;
+			return isRequired;
 		},
 		get invalid() {
 			return isInvalid;
@@ -200,9 +207,12 @@
 	// A text that is not a tag yet fills the field, but it does not go with the form.
 	$effect(() => {
 		if (!ctx.hasField) return;
-		const isPending = required && tags.length === 0 && ctx.text.trim() !== '';
+		const isPending = isRequired && tags.length === 0 && ctx.text.trim() !== '';
 		ctx.field?.setCustomValidity(isPending ? localize($localeStore, TAGS_INPUT_PENDING) : '');
 	});
+
+	// After the effect above: the field checks a new value, and the message of the text must be gone.
+	field?.track(() => tags);
 
 	function handleFocusIn(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		const { field } = ctx;
@@ -226,13 +236,13 @@
 	class={className}
 	data-tags-input-root="true"
 	data-empty={ctx.isEmpty || undefined}
-	data-disabled={disabled || undefined}
+	data-disabled={isDisabled || undefined}
 	data-readonly={readonly || undefined}
-	data-required={required || undefined}
+	data-required={isRequired || undefined}
 	data-invalid={isInvalid || ctx.rejection !== null || undefined}
 	data-rejected={ctx.rejection?.reason}
-	data-focus-within={(ctx.focusWithin && !disabled) || undefined}
-	data-focus-visible={(ctx.fieldFocused && ctx.fieldFocusVisible && !disabled) || undefined}
+	data-focus-within={(ctx.focusWithin && !isDisabled) || undefined}
+	data-focus-visible={(ctx.fieldFocused && ctx.fieldFocusVisible && !isDisabled) || undefined}
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onkeydowncapture={(event) => {
@@ -255,9 +265,9 @@
 	}}
 >
 	{@render children?.(helpers)}
-	{#if name && !disabled}
+	{#if formName && !isDisabled}
 		{#each ctx.items as item (item.id)}
-			<input type="hidden" {name} value={item.value} />
+			<input type="hidden" name={formName} value={item.value} />
 		{/each}
 	{/if}
 </div>

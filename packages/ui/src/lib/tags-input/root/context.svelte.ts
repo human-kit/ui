@@ -13,6 +13,7 @@ import {
 	localize
 } from '../../internal/localized-strings.js';
 import { isRtl } from '../../internal/rtl.js';
+import type { FieldControl } from '../../primitives/field-context.js';
 import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
 
@@ -83,6 +84,8 @@ export type TagsInputItem = {
 /** The current props of the root, behind getters. */
 export type TagsInputOptions = {
 	readonly inputId: string;
+	/** The `Field` around the root, which names and describes the text field. */
+	readonly field?: FieldControl;
 	readonly locale: string | undefined;
 	readonly tags: string[];
 	readonly disabled: boolean;

@@ -36,6 +36,7 @@
 ## Usage guidelines
 
 - When the user can choose only from a list, use a `ComboBox` with `selectionMode="multiple"`.
+- In a `Field`, put no `TagsInput.Label`: use `Field.Label`. The field gives the name and the states to `TagsInput.Root`.
 - For suggestions, put a `ComboBox` around `TagsInput.Input`, and give `add` to its `onChange`. The snippet of `TagsInput.Input` gives you the `props` for `ComboBox.Input`.
 - Show `rejection.message` near the field. The user then knows why a text did not become a tag. After a paste, the message also names the texts that did not go in.
 - The check for a duplicate compares the exact text. To ignore the case or the accents, use `normalize` or `validate`.

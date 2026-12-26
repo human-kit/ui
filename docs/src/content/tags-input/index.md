@@ -105,6 +105,7 @@ When the user can choose only from a list, use a [ComboBox](/docs/combobox) with
 - With `name`, the form submits one entry for each tag.
 - With `required`, the browser asks for a tag. A text that is not a tag yet is not sufficient.
 - A form reset puts back `defaultValue`.
+- In a [Field](/docs/field), the text field gets the label, the description, the error and the states of the field. The form gets the `name` of the field.
 
 ## Styles
 
