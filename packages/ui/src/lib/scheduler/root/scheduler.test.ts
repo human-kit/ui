@@ -1683,6 +1683,53 @@ describe('Scheduler keyboard', () => {
 		});
 	});
 
+	it.each([
+		['week', {}],
+		['week', { onCreate: () => {} }],
+		['agenda', {}]
+	])(
+		'keeps the focus in the %s view when the next page has no event (%o)',
+		async (view, props) => {
+			const { harness } = show({ events, view, date: '2026-03-09', ...props });
+			await expect.poll(() => eventOf(1)).toBeTruthy();
+			eventOf(1).focus();
+			await press('{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}');
+			await expect.poll(() => harness.read().date).not.toBe('2026-03-09');
+			const root = get('root');
+			await expect.poll(() => root.contains(document.activeElement)).toBe(true);
+			// The keys go on from there.
+			const date = harness.read().date;
+			await press('{PageUp}');
+			await expect.poll(() => harness.read().date).not.toBe(date);
+		}
+	);
+
+	it('focuses the day of a month when a key drop hides the event in it', async () => {
+		const full = Array.from({ length: 3 }, (_, index) => ({
+			id: 20 + index,
+			start: '2026-03-10',
+			end: '2026-03-10'
+		}));
+		show({ view: 'month', events: [meeting, ...full] });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{Enter}');
+		await expect.poll(() => eventOf(1)).toBeUndefined();
+		await expect.poll(() => document.activeElement).toBe(day('2026-03-10'));
+	});
+
+	it('keeps the focus on an event that a promise refuses', async () => {
+		let answer: (accepted: boolean) => void = () => {};
+		show({ events, onEventChange: () => new Promise<boolean>((resolve) => (answer = resolve)) });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press(' {ArrowRight}{Enter}');
+		await expect.poll(() => column('2026-03-10').contains(document.activeElement)).toBe(true);
+		answer(false);
+		await expect.poll(() => column('2026-03-09').contains(eventOf(1))).toBe(true);
+		await expect.poll(() => document.activeElement === eventOf(1)).toBe(true);
+	});
+
 	it('changes the left and right keys in a right-to-left page', async () => {
 		show({ events, dir: 'rtl' });
 		await expect.poll(() => eventOf(1)).toBeTruthy();

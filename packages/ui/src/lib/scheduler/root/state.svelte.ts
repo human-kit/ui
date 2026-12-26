@@ -536,16 +536,28 @@ export class SchedulerState {
 		const change = this.#changeOf(draft);
 		const { id } = source.event!;
 		if (!isSamePlace(source, entry)) {
-			const answer = this.pending.settle(
-				id,
-				entry,
-				this.props.onEventChange?.(change as SchedulerEventChange)
-			);
+			let given = this.props.onEventChange?.(change as SchedulerEventChange);
+			// A refused event is a new element at its old place: the focus of the old one goes with it.
+			let focused = false;
+			if (given && typeof given === 'object') {
+				// One `then` for the consumer's value: some values start their work at each one.
+				const promise = Promise.resolve(given);
+				const look = () => {
+					const active = this.rootElement?.querySelector<HTMLElement>('[data-scheduler-event]:focus');
+					focused = active?.dataset.eventId === String(id);
+				};
+				// Before the listener of `settle`, which takes the event from its new place.
+				void promise.then(look, look);
+				given = promise;
+			}
+			const answer = this.pending.settle(id, entry, given);
 			if (answer) void this.dropped.mark(id, this.rootElement);
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
 				this.dropped.clear();
-				return this.announce(this.text(REFUSED, { item, from }));
+				this.announce(this.text(REFUSED, { item, from }));
+				if (focused) void tick().then(() => this.focusEvent(id, source.startDay));
+				return;
 			}
 			if (!this.props.controlledEvents) this.#write(id, change);
 		}
@@ -696,7 +708,8 @@ export class SchedulerState {
 		// The place of an event can be bad already: that is not the fault of the user.
 		this.announce(this.text(SORTABLE_PICKED_UP, { item: this.titleOf(source) }));
 
-		const focusBack = () => tick().then(() => this.focusEvent(source.event!.id));
+		const focusBack = (day = source.startDay) =>
+			tick().then(() => this.focusEvent(source.event!.id, day));
 		// The keys can page to a different range. Escape goes back to the one of the pick-up.
 		const origin = { day: this.day, view: this.props.view };
 		this.dropped.clear();
@@ -704,8 +717,9 @@ export class SchedulerState {
 			view: this.rootElement?.ownerDocument.defaultView ?? window,
 			onKey: (key, shift) => this.#step(key, shift, isRtl),
 			onDrop: () => {
+				const day = this.draft?.entry.startDay;
 				void this.drop();
-				void focusBack();
+				void focusBack(day);
 			},
 			onCancel: (back) => {
 				this.cancel();
@@ -792,7 +806,8 @@ export class SchedulerState {
 		else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}
 
-	focusEvent(id: SchedulerKey) {
+	/** `day` is where the event is now: a month with no room for it takes the focus there. */
+	focusEvent(id: SchedulerKey, day: number) {
 		for (const element of this.rootElement?.querySelectorAll<HTMLElement>(
 			'[data-scheduler-event]:not([data-preview])'
 		) ?? []) {
@@ -801,6 +816,9 @@ export class SchedulerState {
 			// A refused drop takes the event back to a day that can be out of sight.
 			return this.reveal(element);
 		}
+		this.rootElement
+			?.querySelector<HTMLElement>(`[data-scheduler-day="${formatDay(day)}"]`)
+			?.focus();
 	}
 
 	/** Stops the drag when the component goes away. */

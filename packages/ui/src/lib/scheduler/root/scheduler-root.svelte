@@ -328,10 +328,32 @@
 		if (aim) scheduler.create(aim, 'pointer');
 	}
 
+	// The root takes the focus of a page that has nothing to take it, and only for that time.
+	let holdsFocus = false;
+
+	/** Goes to the next or the previous page, and gives the focus to what the page has. */
+	async function turnPage(step: 1 | -1) {
+		scheduler.go(step);
+		await tick();
+		if (!rootRef) return;
+		const stop =
+			syncTabStop(rootRef, scheduler.day) ??
+			rootRef.querySelector<HTMLElement>('[data-scheduler-cursor]');
+		if (stop) return stop.focus();
+		holdsFocus = true;
+		rootRef.tabIndex = -1;
+		rootRef.focus({ preventScroll: true });
+	}
+
 	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, rootRef);
 		if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
 		const { key } = event;
+		if (holdsFocus && event.target === rootRef && (key === 'PageDown' || key === 'PageUp')) {
+			event.preventDefault();
+			void turnPage(key === 'PageDown' ? 1 : -1);
+			return;
+		}
 		const target = closest(event, `${EVENT},[data-scheduler-more],[data-scheduler-day]`);
 		// A control in your own content keeps its keys.
 		if (!target || target !== event.target) return;
@@ -360,8 +382,7 @@
 
 		if (key === 'PageDown' || key === 'PageUp') {
 			event.preventDefault();
-			scheduler.go(key === 'PageDown' ? 1 : -1);
-			void tick().then(() => rootRef && syncTabStop(rootRef, scheduler.day)?.focus());
+			void turnPage(key === 'PageDown' ? 1 : -1);
 			return;
 		}
 		if (rootRef && moveFocus(rootRef, target, key, keptView.value)) event.preventDefault();
@@ -398,6 +419,10 @@
 	function handleFocusOut(event: FocusEvent) {
 		stopFollow?.();
 		const target = event.target as HTMLElement;
+		if (holdsFocus && target === rootRef) {
+			holdsFocus = false;
+			target.removeAttribute('tabindex');
+		}
 		target.removeAttribute('data-focused');
 		target.removeAttribute('data-focus-visible');
 	}
