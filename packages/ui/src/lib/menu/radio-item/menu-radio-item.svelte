@@ -41,7 +41,11 @@
 		children,
 		class: className = '',
 		element = $bindable(),
-		onclick: onClickExternal,
+		onclick,
+		onpointerdown,
+		onkeydown,
+		onpointerenter,
+		onpointerleave,
 		...restProps
 	}: MenuRadioItemProps = $props();
 
@@ -65,7 +69,7 @@
 		getCloseOnSelect: () => closeOnSelect ?? group.closeOnSelect,
 		getOnAction: () => () => group.select(value),
 		getElement: () => itemRef,
-		getOnClick: () => onClickExternal
+		getHandlers: () => ({ onclick, onpointerdown, onkeydown, onpointerenter, onpointerleave })
 	});
 
 	let itemRef: HTMLElement | null = $state(null);

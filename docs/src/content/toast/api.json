@@ -10,7 +10,7 @@
 					"type": "number",
 					"required": false,
 					"default": "5000",
-					"description": "The default time a toast stays, in milliseconds. `0` keeps each toast until a close."
+					"description": "The default time a toast stays, in milliseconds. `0` or `Infinity` keeps each toast until a close."
 				},
 				{
 					"name": "limit",

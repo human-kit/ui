@@ -254,6 +254,36 @@ describe('Toast', () => {
 			expect(toasts()).toHaveLength(2);
 		});
 
+		it('keeps a toast with timeout Infinity, also after a pause of the timers', async () => {
+			await setup({ timeout: Infinity });
+			await tick();
+
+			getManager().add({ title: 'Default' });
+			getManager().add({ title: 'Own', timeout: Infinity });
+			await advance(5000);
+			getManager().update(getManager().toasts[0].id, { title: 'Changed' });
+			await advance(5000);
+
+			expect(toasts()).toHaveLength(2);
+		});
+
+		it('waits the whole of a timeout that is longer than the longest delay of the browser', async () => {
+			const longest = 2 ** 31 - 1;
+			await setup({ timeout: longest + 1000 });
+			await tick();
+
+			getManager().add({ title: 'In 25 days' });
+			await advance(5000);
+			expect(toasts()).toHaveLength(1);
+
+			await advance(longest - 5000);
+			expect(toasts()).toHaveLength(1);
+			await advance(900);
+			expect(toasts()).toHaveLength(1);
+			await advance(200);
+			await expect.poll(() => toasts()).toHaveLength(0);
+		});
+
 		it('gives a toast its full time again on an update', async () => {
 			await setup({ timeout: 1000 });
 			await tick();

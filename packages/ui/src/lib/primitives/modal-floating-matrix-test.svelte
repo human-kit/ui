@@ -5,6 +5,7 @@
 	import { ComboBox } from '../combobox/index.js';
 	import { Select } from '../select/index.js';
 	import { Menu } from '../menu/index.js';
+	import { NavigationMenu } from '../navigation-menu/index.js';
 	import { Portal } from '../portal/index.js';
 	import { PreviewCard } from '../preview-card/index.js';
 	import { Tooltip } from '../tooltip/index.js';
@@ -21,6 +22,7 @@
 			| 'select'
 			| 'menu'
 			| 'menu-checkable'
+			| 'navigation-menu'
 			| 'popover'
 			| 'bare-popover'
 			| 'bare-portal'
@@ -30,7 +32,14 @@
 			| 'daterangepicker'
 			| 'timepicker'
 			| 'mention';
-		container: 'dialog' | 'alertdialog' | 'drawer' | 'nested-dialog' | 'modal-popover' | 'none';
+		container:
+			| 'dialog'
+			| 'alertdialog'
+			| 'drawer'
+			| 'side-drawer'
+			| 'nested-dialog'
+			| 'modal-popover'
+			| 'none';
 	};
 
 	let { floating, container }: Props = $props();
@@ -139,6 +148,24 @@
 					</div>
 				</Portal>
 			{/if}
+		{:else if floating === 'navigation-menu'}
+			<NavigationMenu.Root aria-label="Site">
+				<NavigationMenu.List>
+					<NavigationMenu.Item>
+						<NavigationMenu.Trigger data-testid="floating-trigger">Products</NavigationMenu.Trigger>
+						<NavigationMenu.Content style="background:white;padding:8px">
+							<NavigationMenu.Link
+								href="#phones"
+								onclick={(event) => {
+									event.preventDefault();
+									picked = 'navigation-link';
+								}}>Phones</NavigationMenu.Link
+							>
+						</NavigationMenu.Content>
+					</NavigationMenu.Item>
+				</NavigationMenu.List>
+				<NavigationMenu.Viewport />
+			</NavigationMenu.Root>
 		{:else if floating === 'tooltip'}
 			<Tooltip.Root delay={0}>
 				<Tooltip.Trigger data-testid="floating-trigger">Hover me</Tooltip.Trigger>
@@ -268,8 +295,8 @@
 			</Dialog.Content>
 		</Dialog.Portal>
 	</Dialog.Root>
-{:else if container === 'drawer'}
-	<Drawer.Root>
+{:else if container === 'drawer' || container === 'side-drawer'}
+	<Drawer.Root modal={container === 'drawer'}>
 		<Drawer.Trigger data-testid="container-trigger">Open container</Drawer.Trigger>
 		<Drawer.Portal>
 			<Drawer.Overlay />

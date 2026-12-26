@@ -8,6 +8,8 @@ import {
 import RadioGroupDuplicateTest from './radio-group-duplicate-test.svelte';
 import RadioGroupFormTest from './radio-group-form-test.svelte';
 import RadioGroupOrphanTest from './radio-group-orphan-test.svelte';
+import RadioGroupRefuseTest from './radio-group-refuse-test.svelte';
+import FormResetTest from '../../primitives/form-reset-test.svelte';
 import RadioGroupTest from './radio-group-test.svelte';
 import RadioGroupUnmountTest from './radio-group-unmount-test.svelte';
 
@@ -208,6 +210,31 @@ describe('RadioGroup.Root', () => {
 
 		expect(getRadio('radio-large').getAttribute('aria-checked')).toBe('true');
 		expect(getRadio('radio-small').getAttribute('aria-checked')).toBe('false');
+	});
+
+	it('keeps the choice when a parent without a binding renders again with its old value', async () => {
+		const props = { control: 'RadioGroup', style: 'default' } as const;
+		const checked = () =>
+			Array.from(document.querySelectorAll('[role="radio"]'), (radio) =>
+				radio.getAttribute('aria-checked')
+			);
+		const { rerender } = render(FormResetTest, { ...props, more: { value: 'apple', title: 'a' } });
+		await userEvent.click(document.querySelector('[role="radio"][aria-label="Pear"]')!);
+		expect(checked()).toEqual(['false', 'true']);
+
+		await rerender({ more: { value: 'apple', title: 'b' } });
+
+		expect(document.querySelector('[role="radiogroup"]')!.getAttribute('title')).toBe('b');
+		expect(checked()).toEqual(['false', 'true']);
+	});
+
+	it('takes the old value back from a parent with a binding', async () => {
+		render(RadioGroupRefuseTest);
+
+		await userEvent.click(getRadio('radio-large'));
+
+		expect(getRadio('radio-small').getAttribute('aria-checked')).toBe('true');
+		expect(getRadio('radio-large').getAttribute('aria-checked')).toBe('false');
 	});
 
 	it('disables every radio while the group is disabled', async () => {

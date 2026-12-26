@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackDirection } from '../../internal/rtl.js';
 	import type { TabsIndicatorProps } from '../types.js';
 	import { useTabsContext } from '../root/context.svelte.js';
 
@@ -37,6 +38,8 @@
 	$effect(() => {
 		void tabs.layoutEpoch;
 		void tabs.orientation;
+		// The tabs change places, and no element changes its size.
+		trackDirection();
 
 		const listElement = tabs.listElement;
 		const tabElement = tabs.getSelectedTab()?.element ?? null;

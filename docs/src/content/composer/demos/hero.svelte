@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Input, Progress, Separator } from '@human-kit/ui';
+	import { Button, Input, Progress, Separator } from '@human-kit/ui';
 	import {
 		Composer,
 		type ComposerAttachment,
@@ -125,10 +125,10 @@
 
 	// 32px for a mouse, 40px for a finger.
 	const button =
-		'inline-flex size-8 shrink-0 items-center justify-center outline-none transition-colors pointer-coarse:size-10 data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white';
-	const quiet = `${button} text-neutral-600 hover:bg-neutral-100 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
+		'inline-flex size-8 shrink-0 items-center justify-center outline-none transition-colors duration-100 data-pressed:duration-0 pointer-coarse:size-10 data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white';
+	const quiet = `${button} text-neutral-600 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
 	const tool = `${quiet} data-active:bg-neutral-100 data-active:text-neutral-900 data-active:inset-shadow-[0_-2px_0_currentColor] dark:data-active:bg-neutral-800 dark:data-active:text-white`;
-	const send = `${button} bg-neutral-900 text-white hover:bg-neutral-700 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
+	const send = `${button} bg-neutral-900 text-white hover:bg-neutral-700 data-pressed:bg-neutral-600 data-disabled:bg-transparent data-disabled:text-neutral-400 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 dark:data-pressed:bg-neutral-300 dark:data-disabled:bg-transparent dark:data-disabled:text-neutral-600`;
 	const line = 'mx-1 h-5 w-px shrink-0 bg-neutral-200 dark:bg-neutral-800';
 </script>
 
@@ -267,12 +267,12 @@
 							<Unlink size={16} />
 						</Composer.Button>
 					{/if}
-					<button
+					<Button.Root
 						type="submit"
-						class="h-8 border border-neutral-300 px-3 text-sm text-neutral-900 outline-none transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 pointer-coarse:h-10 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
+						class="h-8 border border-neutral-300 px-3 text-sm text-neutral-900 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 pointer-coarse:h-10 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:focus-visible:outline-white"
 					>
 						Apply
-					</button>
+					</Button.Root>
 					{#if linkInvalid}
 						<span
 							id="composer-link-error"
@@ -371,7 +371,12 @@
 			p[data-placeholder]:first-child::before {
 				content: attr(data-placeholder);
 				float: inline-start;
-				height: 0;
+				width: 100%;
+				height: 1lh;
+				margin-bottom: -1lh;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 				pointer-events: none;
 				opacity: 0.6;
 			}

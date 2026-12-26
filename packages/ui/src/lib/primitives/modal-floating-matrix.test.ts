@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -21,6 +22,7 @@ type ComponentFloating =
 	| 'select'
 	| 'menu'
 	| 'menu-checkable'
+	| 'navigation-menu'
 	| 'popover'
 	| 'bare-popover'
 	| 'bare-portal'
@@ -38,6 +40,7 @@ const FLOATING: Floating[] = [
 	'select',
 	'menu',
 	'menu-checkable',
+	'navigation-menu',
 	'popover',
 	'bare-popover',
 	'bare-portal',
@@ -72,6 +75,12 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 		surface: '[role="menu"]',
 		pick: '[role="menuitemcheckbox"]',
 		picked: 'grid:true'
+	},
+	'navigation-menu': {
+		// The closed panel stays in the page, thus the state tells which one is open.
+		surface: '[data-navigation-menu-content][data-state="open"]',
+		pick: '[data-navigation-menu-content][data-state="open"] a',
+		picked: 'navigation-link'
 	},
 	popover: {
 		surface: '[aria-label="Details"]',
@@ -124,9 +133,10 @@ async function openContainer(container: Container): Promise<void> {
 	}
 	await expect.poll(() => query('[data-testid="container"]')).toBeTruthy();
 	// `ariaHideOutside` runs in a frame: wait until it is in place, so the test cannot pass by
-	// looking before the hide.
+	// looking before the hide. The outer dialog hides the page too: look at what the inner one hides.
+	const hidden = container === 'nested-dialog' ? 'outer-container' : 'container-trigger';
 	await expect
-		.poll(() => document.body.querySelector('[inert]') !== null, { timeout: 3000 })
+		.poll(() => query(`[data-testid="${hidden}"]`)?.closest('[inert]') != null, { timeout: 3000 })
 		.toBe(true);
 }
 
@@ -224,6 +234,33 @@ describe('keyboard inside a modal', () => {
 	});
 });
 
+describe('a surface that opens in the same frame as its modal', () => {
+	/** Lets the updates reach the page, without a frame in between. */
+	async function settle() {
+		for (let turn = 0; turn < 20; turn++) {
+			flushSync();
+			await Promise.resolve();
+		}
+	}
+
+	it.each([
+		['menu', '[role="menu"]'],
+		['select', '[role="listbox"]']
+	] as const)('keeps the focus in a %s', async (floating, surface) => {
+		render(Matrix, { floating, container: 'dialog' });
+		// The dialog sets its first focus in the next frame: all this comes before it.
+		query('[data-testid="container-trigger"]')!.click();
+		await settle();
+		const trigger = query('[data-testid="floating-trigger"]')!;
+		trigger.focus();
+		const init = { key: 'ArrowDown', bubbles: true, cancelable: true };
+		trigger.dispatchEvent(new KeyboardEvent('keydown', init));
+		await expect.poll(() => query(surface)?.contains(document.activeElement)).toBe(true);
+		for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+		expect(query(surface)?.contains(document.activeElement)).toBe(true);
+	});
+});
+
 describe('checkable menu items inside a modal', () => {
 	it.each(CONTAINERS)('checks a radio item with the keyboard in a %s', async (container) => {
 		render(Matrix, { floating: 'menu-checkable', container });
@@ -245,8 +282,14 @@ describe('time picker inside a modal', () => {
 		render(Matrix, { floating: 'timepicker', container });
 		await openContainer(container);
 		await openFloating('timepicker');
-		await expect.poll(() => query('[role="spinbutton"][data-type="hour"]')).toBeTruthy();
-		query('[role="spinbutton"][data-type="hour"]')!.focus();
+		// The hour segment of the input is a spinbutton too: wait for the focus on the hour wheel.
+		await expect
+			.poll(() =>
+				document.activeElement
+					?.querySelector(':scope > [data-wheel-item]')
+					?.getAttribute('data-type')
+			)
+			.toBe('hour');
 		await userEvent.keyboard('{ArrowDown}');
 		await expect.poll(() => page.getByTestId('picked').element().textContent).toBe('15:30');
 		expect(query('[data-testid="container"]')).toBeTruthy();

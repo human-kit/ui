@@ -32,6 +32,16 @@
 - Give the track a size and the thumb a size. The thumb and the fill are positioned in percent.
 - Give `formatOptions` for the text of the value, and `getValueText` for the text a screen reader reads.
 
+## Right to left
+
+From right to left, `min` is at the right edge, and a `dir` that changes later moves the slider too. The server does not know the direction of the page. Thus, until the hydration, the thumb is off by its own width. For the exact place in the first paint, add this rule:
+
+```css
+[data-slider-thumb][data-orientation='horizontal']:dir(rtl) {
+	translate: 50% -50% !important;
+}
+```
+
 ## API reference
 
 - `Slider.Root`

@@ -1,0 +1,94 @@
+{
+	"component": "link",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The anchor. It has the states of the user as data attributes.",
+			"props": [
+				{
+					"name": "href",
+					"type": "string | null",
+					"required": false,
+					"default": null,
+					"description": "The address. Without it, the element is still a link for the keyboard and for a screen reader,\nand `onclick` tells what it does."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Takes the address away. The link stays in the page as a link that is not available. It has no\ntab stop, and it does not call `onclick`."
+				},
+				{
+					"name": "external",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Opens the address in a new tab, and marks it as another site. A `target` or a `rel` of yours\nreplaces the one that the component sets."
+				},
+				{
+					"name": "current",
+					"type": "LinkCurrent",
+					"required": false,
+					"default": "false",
+					"description": "Marks the link as the place where the user is, with `aria-current`. `true` is the page."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[LinkRenderState]> | Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. As a snippet with one argument, it gets the live state: hovered, pressed, focused,\nfocusVisible, current, disabled and external."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLAnchorElement | null",
+					"required": false,
+					"default": null,
+					"description": "The element. Use `bind:element` to read it."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-link-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-hovered",
+					"description": "Present while the pointer is on the link."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while the user presses the link, with the pointer or with `Enter`."
+				},
+				{
+					"name": "data-focused",
+					"description": "Present while the link has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "Present while the link has the focus and the user moves with the keyboard."
+				},
+				{
+					"name": "data-current",
+					"description": "Present when `current` is set."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the link is not available."
+				},
+				{
+					"name": "data-external",
+					"description": "Present when `external` is set."
+				}
+			]
+		}
+	]
+}

@@ -122,6 +122,28 @@ describe('calendar date utils', () => {
 		}
 	});
 
+	it('knows the first day of a region when the browser has no week info (Firefox)', () => {
+		const OriginalLocale = Intl.Locale;
+
+		class LocaleWithoutWeekInfo {
+			constructor(public readonly tag: string) {}
+			maximize() {
+				return new OriginalLocale(this.tag).maximize();
+			}
+		}
+
+		try {
+			(Intl as { Locale: unknown }).Locale = LocaleWithoutWeekInfo;
+			expect(getFirstDayOfWeek('es-ES')).toBe(1);
+			expect(getFirstDayOfWeek('de')).toBe(1);
+			expect(getFirstDayOfWeek('en-US')).toBe(0);
+			expect(getFirstDayOfWeek('es-CO')).toBe(0);
+			expect(getFirstDayOfWeek('ar-EG')).toBe(6);
+		} finally {
+			(Intl as { Locale: unknown }).Locale = OriginalLocale;
+		}
+	});
+
 	it('formats month heading as month and year without locale connector', () => {
 		const date = parseCalendarDate('2026-05-10')!;
 

@@ -25,18 +25,18 @@
 	const itemClass =
 		// The rows mount again as the list scrolls, and a fade would run again: the mark is still.
 		'group flex h-8 cursor-default items-center justify-between gap-2 px-2 text-sm text-neutral-900 outline-none select-none ' +
-		'data-hovered:bg-neutral-100 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
+		'data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
 		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'data-moved:bg-neutral-100 dark:data-moved:bg-neutral-800 ' +
-		'dark:text-white dark:data-hovered:bg-neutral-800 dark:data-focus-visible:bg-neutral-800 ' +
+		'dark:text-white dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:bg-neutral-800 ' +
 		'dark:data-focus-visible:outline-white';
 
 	const buttonClass =
 		'inline-flex size-8 items-center justify-center border border-neutral-200 text-sm ' +
-		'text-neutral-700 transition-colors hover:bg-neutral-100 aria-disabled:cursor-not-allowed ' +
+		'text-neutral-700 transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 aria-disabled:cursor-not-allowed ' +
 		'aria-disabled:opacity-40 aria-disabled:hover:bg-transparent outline-none focus-visible:outline-solid ' +
 		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 ' +
-		'dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-800 ' +
+		'dark:border-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 ' +
 		'dark:focus-visible:outline-white pointer-coarse:size-10';
 </script>
 

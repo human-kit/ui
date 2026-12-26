@@ -39,4 +39,9 @@ describe('Accordion SSR', () => {
 		const header = getTag(body, 'data-testid="header-overview"');
 		expect(header).toContain('<h3');
 	});
+
+	it('marks a disabled item before hydration', () => {
+		const { body } = render(AccordionTest, { props: { billingDisabled: true } });
+		expect(getTag(body, 'data-testid="item-billing"')).toContain('data-disabled');
+	});
 });

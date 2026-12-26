@@ -32,6 +32,18 @@ describe('Composer demo', () => {
 		expect(document.activeElement).toBe(message.element());
 	});
 
+	it('keeps a placeholder that is too long on one line, in its box', async () => {
+		const { message } = setup();
+		const editor = message.element() as HTMLElement;
+		const paragraph = editor.querySelector<HTMLElement>('p[data-placeholder]')!;
+		const line = paragraph.clientHeight;
+
+		editor.style.width = '30px';
+		// The line of the caret stays at the top: the placeholder takes no space.
+		expect(paragraph.clientHeight).toBe(line);
+		expect(getComputedStyle(paragraph, '::before').textOverflow).toBe('ellipsis');
+	});
+
 	it('shows the counter only near the limit', async () => {
 		const { screen, message } = setup();
 		await message.click();

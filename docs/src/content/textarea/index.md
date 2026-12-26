@@ -41,6 +41,7 @@ Set `autoResize` when the textarea must become larger with the content. Use `min
 - Put the native textarea props (`name`, `value`, `defaultValue`, `placeholder`, `rows`, `cols`, `maxlength`, and `wrap`) directly on `TextArea`.
 - Use `disabled`, `readonly`, `invalid`, and `required` to control the validation state and the interaction state. The native behavior stays correct.
 - Set `autoResize` when the textarea must become larger with the content. Use `minRows` and `maxRows` to set the limits of the height.
+- The server cannot measure the text. With `autoResize` it writes `rows`, or `field-sizing: content` when the text can wrap. Set the width of the textarea in CSS, because `field-sizing` also applies to the width.
 - Give the start value with `value` or `defaultValue`. A `<form>` reset takes the first value back.
 - Write the styles for the state with `data-focused`, `data-focus-visible`, `data-hovered`, `data-disabled`, `data-readonly`, `data-invalid`, `data-required`, and `data-autoresize`.
 

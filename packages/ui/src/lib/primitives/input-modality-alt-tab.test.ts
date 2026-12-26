@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { Button } from '../button/index.js';
@@ -14,6 +14,11 @@ it('does not show a focus ring when Alt+Tab changes the window, or when the user
 	const { container } = render(Button.Root);
 	const button = container.querySelector('button')!;
 	button.style.cssText = 'width: 80px; height: 30px';
+	// Safari does not focus a button on a click, thus `focus()` does it. The library counts a focus
+	// in the 50 ms after a press as a focus of the pointer. The click ends in the browser driver, and
+	// a busy machine can need longer than that: the clock stands still.
+	vi.useFakeTimers({ toFake: ['Date'] });
+	onTestFinished(() => void vi.useRealTimers());
 	await userEvent.click(button);
 	button.focus();
 	for (const shiftKey of [false, true]) {

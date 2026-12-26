@@ -88,7 +88,7 @@ The title and the description are text. That text is what the screen reader hear
 
 ## Timers
 
-A toast stays `timeout` milliseconds: 5000 by default, on the provider or on the toast. `0` keeps it until a close.
+A toast stays `timeout` milliseconds: 5000 by default, on the provider or on the toast. `0` or `Infinity` keeps it until a close.
 
 The timers stop while the pointer rests on the viewport, and while the keyboard focus is in it. A touch has no hover: a tap on a toast holds the stack open, and the timers with it, until a touch outside the viewport. A tap lifts where it landed. A swipe is not a tap, and a press on a button is not one. They also stop while the tab is hidden. They start again with the time each toast had left. A toast that closes while the user reads it is a toast the user did not read.
 
@@ -165,6 +165,12 @@ A swipe pushes the toast out through one of `swipeDirection`: `bottom` and `righ
 
 A swipe never starts on `Toast.Close` or `Toast.Action`. Put `data-hk-swipe-ignore` on other content of your own that must not start one, such as a slider in the toast.
 
+## Over a dialog
+
+A toast stays usable while a dialog, a drawer, a menu or a list is open. The viewport draws above the scrim, also when the dialog opens after the toast. A press on a toast closes nothing below it, and the focus stays in the open panel. A press on the empty area of the viewport is a press outside the panel.
+
+Do not give the viewport a `z-index`: yours wins, and a low one puts the toasts below the scrim. A viewport with `portal={false}` gets no `z-index`, because it has its place in the page.
+
 ## Against an element
 
 Give `anchor` to `add`, with an optional `placement` and `offset`, for a toast that sits against an element in place of the corner. Put `Toast.Positioner` around `Toast.Root` in the viewport snippet. For a toast without an anchor, the positioner is out of the layout, thus one snippet serves both kinds. A toast with an anchor is out of the stack: `--toast-index` reads 0, and `data-anchored` is on the root.
@@ -185,7 +191,7 @@ Give `anchor` to `add`, with an optional `placement` and `offset`, for a toast t
 - Two live regions beside the viewport announce each toast: `role="status"` for the normal priority, and `role="alert"` for the high priority. They are on the page before the first toast, thus the first toast is announced too. Two toasts in the same tick are two messages.
 - `Toast.Root` is a `role="dialog"` that is not modal, or an `alertdialog` for the high priority. It has `aria-labelledby` from the title and `aria-describedby` from the description, and it is a tab stop. A toast without a title takes its name from the description: a dialog without a name is a fault.
 - `Escape` closes the focused toast. The focus moves to the next toast, or back to where it was.
-- The viewport stays reachable behind a modal `Dialog`: `F6` moves the focus into it, `Tab` moves in it, and a `Tab` past its last button goes back to the dialog.
+- The viewport stays reachable over a modal `Dialog`: `F6` moves the focus into it, `Tab` moves in it, and a `Tab` past its last button goes back to the dialog.
 
 ## API reference
 
