@@ -46,8 +46,7 @@
 	}
 
 	// The follow of the connected element: an open content shows the end of the text again.
-	let refollow: (() => void) | null = null;
-	let startRun: (() => void) | null = null;
+	let refollow: ((newRun?: boolean) => void) | null = null;
 
 	if (browser) {
 		$effect(() => {
@@ -62,8 +61,8 @@
 			const open = reasoning.open;
 			const streaming = reasoning.streaming;
 			untrack(() => {
-				if (streaming && !wasStreaming) startRun?.();
-				if (open && (!wasOpen || (streaming && !wasStreaming))) refollow?.();
+				const newRun = streaming && !wasStreaming;
+				if (newRun || (open && !wasOpen)) refollow?.(newRun);
 				wasOpen = open;
 				wasStreaming = streaming;
 			});
@@ -239,7 +238,7 @@
 		node.addEventListener('scroll', onScroll, { passive: true });
 		// Before the click of the press opens or closes the panel.
 		node.addEventListener('click', onClick, { capture: true });
-		const inputs = ['pointerdown', 'wheel', 'touchstart', 'keydown'] as const;
+		const inputs = ['pointerdown', 'wheel', 'keydown'] as const;
 		for (const type of inputs) node.addEventListener(type, onInput, { passive: true });
 
 		const disconnect = reasoning.connectScroller({
@@ -261,16 +260,16 @@
 			}
 		});
 
-		refollow = () => {
+		refollow = (newRun) => {
+			if (newRun) touched = false;
 			letGo();
 			follow();
 			schedule();
 		};
-		startRun = () => (touched = false);
 		refollow();
 
 		return () => {
-			refollow = startRun = null;
+			refollow = null;
 			letGo();
 			if (frame) cancelAnimationFrame(frame);
 			resize.disconnect();
