@@ -502,7 +502,8 @@ describe('Reasoning.Content, a press on a disclosure while the run streams', () 
 		const before = top();
 		trigger.click();
 		await frames();
-		content.dispatchEvent(new TouchEvent('touchstart'));
+		// Desktop Firefox has no TouchEvent.
+		content.dispatchEvent(new Event('touchstart'));
 		token();
 		await frames();
 
