@@ -31,7 +31,7 @@
 			<TagsInput.Tags class="contents">
 				{#snippet children({ item })}
 					<TagsInput.Tag
-						class="inline-flex max-w-full cursor-default items-center gap-1 pointer-coarse:min-h-8 bg-neutral-100 py-0.5 ps-2 pe-1 text-xs text-neutral-700 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white data-[duplicate=true]:outline-1 data-[duplicate=true]:outline-red-600 dark:bg-neutral-800 dark:text-neutral-200 dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900 dark:data-[duplicate=true]:outline-red-400"
+						class="inline-flex max-w-full cursor-default items-center gap-1 pointer-coarse:min-h-9 bg-neutral-100 py-0.5 ps-2 pe-1 text-xs text-neutral-700 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white data-[duplicate=true]:outline-1 data-[duplicate=true]:outline-red-600 dark:bg-neutral-800 dark:text-neutral-200 dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900 dark:data-[duplicate=true]:outline-red-400"
 					>
 						<span class="min-w-6 truncate text-center pointer-coarse:min-w-12">{item.label}</span>
 						<TagsInput.TagRemove

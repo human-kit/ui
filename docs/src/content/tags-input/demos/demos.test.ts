@@ -29,6 +29,8 @@ afterAll(async () => {
 
 const field = () => document.querySelector<HTMLInputElement>('[data-tags-input-input]')!;
 const tags = () => [...document.querySelectorAll<HTMLElement>('[data-tags-input-tag]')];
+const height = (selector: string) =>
+	document.querySelector(selector)!.getBoundingClientRect().height;
 
 /** The pixels in a row or a column through the center of `button` that a tap gives to it. */
 function targetSize(button: Element, axis: 'x' | 'y'): number {
@@ -68,5 +70,17 @@ describe.runIf(chromium)('TagsInput demos on a phone', () => {
 			expect(targetSize(button, 'x')).toBeGreaterThanOrEqual(24);
 			expect(targetSize(button, 'y')).toBeGreaterThanOrEqual(24);
 		}
+	});
+
+	it('validation: an edit does not change the height of the field', async () => {
+		render(Validation);
+		const control = '[data-tags-input-control]';
+		const before = { control: height(control), tag: height('[data-tags-input-tag]') };
+		await userEvent.dblClick(tags()[0], { position: { x: 10, y: 10 } });
+		await expect.poll(() => document.querySelector('[data-tags-input-edit]')).not.toBeNull();
+		expect({ control: height(control), tag: height('[data-tags-input-tag]') }).toEqual(before);
+		// iOS zooms the page into a field with a smaller text.
+		const edit = document.querySelector('[data-tags-input-edit]')!;
+		expect(parseFloat(getComputedStyle(edit).fontSize)).toBeGreaterThanOrEqual(16);
 	});
 });
