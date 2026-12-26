@@ -48,7 +48,7 @@ The plot is one tab stop. The focus moves with a roving `tabindex` over the poin
 | `Enter`, `Space`          | Selects the point, or clears the selection of a selected point.                 |
 | `Escape`                  | Closes the tooltip. The focus stays on the point.                               |
 
-The keys do not wrap. At the last point of a series, `ArrowRight` does nothing.
+The keys do not wrap. At the last point of a series, `ArrowRight` does nothing. The arrows, `Home`, `End`, `PageUp` and `PageDown` do not scroll the page while a point has the focus. With `Alt`, `Ctrl` or `Meta`, these keys stay with the browser.
 
 The keyboard does not stop on a rule. A rule is a reference for the values, not a value.
 

@@ -4,6 +4,9 @@ export type Position = { series: number; index: number };
 /** The number of points that `PageUp` and `PageDown` move. */
 export const PAGE = 10;
 
+/** A key with a modifier is for the browser: Alt and ArrowLeft goes to the page before. */
+export const hasModifier = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey;
+
 /** The position of a point: its value along the series, and its value across the series. */
 export type Place = readonly [number, number];
 
