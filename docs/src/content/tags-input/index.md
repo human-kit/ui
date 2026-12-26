@@ -69,7 +69,11 @@ The component does not use the keys of an input method editor (IME), such as the
 
 A tag that is already in the list is not accepted, unless you set `allowDuplicates`. `max` is the largest number of tags. `validate` is a regular expression, or a function that returns `true`, `false` or a message.
 
-When the field does not accept a text, the text stays there and the user can correct it. The snippet of `TagsInput.Root` gets the `rejection`, with a `message` in the language of `LocaleProvider`, or in English without it. `onReject` gives you the same for each tag of a paste.
+When the field does not accept a typed text, the text stays there and the user can correct it. The snippet of `TagsInput.Root` gets the `rejection`, with a `message` in the language of `LocaleProvider`, or in English without it.
+
+After a paste, only the correct tags stay. The `message` of the `rejection` names the texts that did not go in, and `onReject` gives you each of them.
+
+If the focus leaves the edit of a tag and the new text is not correct, the tag keeps its old text. The `rejection` says why.
 
 In this demo, the user can also change a tag: a double click on it, or `Enter` when the arrow keys are on it.
 

@@ -1360,6 +1360,16 @@ export const TAGS_INPUT_MAX = {
 	it: 'Il limite è di {max} etichette'
 } satisfies LocalizedTable;
 
+/** `tagsInput.notAdded` */
+export const TAGS_INPUT_NOT_ADDED = {
+	en: 'Not added: {tags}',
+	es: 'Sin agregar: {tags}',
+	pt: 'Não adicionadas: {tags}',
+	fr: 'Non ajoutées : {tags}',
+	de: 'Nicht hinzugefügt: {tags}',
+	it: 'Non aggiunte: {tags}'
+} satisfies LocalizedTable;
+
 /** `tagsInput.invalid` */
 export const TAGS_INPUT_INVALID = {
 	en: '{tag} is not valid',

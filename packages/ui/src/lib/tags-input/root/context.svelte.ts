@@ -8,6 +8,7 @@ import {
 	TAGS_INPUT_DUPLICATE,
 	TAGS_INPUT_INVALID,
 	TAGS_INPUT_MAX,
+	TAGS_INPUT_NOT_ADDED,
 	TAGS_INPUT_REMOVED,
 	localize
 } from '../../internal/localized-strings.js';
@@ -50,7 +51,8 @@ export type TagsInputRejection = {
 	reason: TagsInputRejectReason;
 	/**
 	 * The text for the user: the one of `validate`, or a default text in the language of
-	 * `LocaleProvider`, or in English without it.
+	 * `LocaleProvider`, or in English without it. After a paste, the `rejection` of the snippet also
+	 * names the texts that did not go in.
 	 */
 	message: string;
 };
@@ -291,9 +293,13 @@ export class TagsInputContext {
 
 	/**
 	 * Puts `parts` in the list from `at`, in place of `removed` tags. An edit is all or nothing:
-	 * the tag stays as it was if a part of the new text is not correct.
+	 * the tag stays as it was if a part of the new text is not correct. With `drops`, the parts that
+	 * do not go in do not stay in a field, and the message names them.
 	 */
-	#insert(parts: string[], at = this.options.tags.length, removed = 0): TagsInputRejection[] {
+	#insert(
+		parts: string[],
+		{ at = this.options.tags.length, removed = 0, drops = false } = {}
+	): TagsInputRejection[] {
 		const { max = Infinity, allowDuplicates, normalize, validate, locale } = this.options;
 		const next = [...this.options.tags];
 		const items = [...this.items];
@@ -356,7 +362,8 @@ export class TagsInputContext {
 			);
 		}
 		const marked = this.duplicate;
-		this.rejection = rejections.at(-1) ?? null;
+		const last = rejections.at(-1) ?? null;
+		this.rejection = last && drops ? nameLost(last, rejections, locale) : last;
 		if (marked !== null && marked === this.duplicate) this.#restartMark(marked);
 		if (this.rejection) messages.push(this.rejection.message);
 		if (messages.length > 0) this.#announce(messages.join('. '));
@@ -461,7 +468,8 @@ export class TagsInputContext {
 				this.removeItem(id, true);
 				return true;
 			}
-			if (this.draft !== value && this.#insert(parts, index, 1).length > 0) return false;
+			if (this.draft !== value && this.#insert(parts, { at: index, removed: 1 }).length > 0)
+				return false;
 		}
 		this.editing = null;
 		this.#active = index < 0 ? null : index;
@@ -576,7 +584,7 @@ export class TagsInputContext {
 		const start = field.selectionStart ?? field.value.length;
 		const end = field.selectionEnd ?? start;
 		const text = field.value.slice(0, start) + pasted + field.value.slice(end);
-		this.#insert(this.#split(text, separators));
+		this.#insert(this.#split(text, separators), { drops: true });
 		this.setText('');
 	};
 
@@ -587,6 +595,25 @@ export class TagsInputContext {
 		if (this.root?.contains(event.relatedTarget as Node | null)) return;
 		this.#addText();
 	};
+}
+
+/** The largest number of lost texts that a message names. It counts the others. */
+const MAX_NAMES = 5;
+
+/** `last`, with a note about the texts that go away. A duplicate is not lost: it is in the list. */
+function nameLost(
+	last: TagsInputRejection,
+	rejections: TagsInputRejection[],
+	locale: string | undefined
+): TagsInputRejection {
+	const lost = [
+		...new Set(rejections.filter(({ reason }) => reason !== 'duplicate').map(({ tag }) => tag))
+	];
+	if (lost.length === 0) return last;
+	const more = lost.length > MAX_NAMES ? ` +${lost.length - MAX_NAMES}` : '';
+	const tags = lost.slice(0, MAX_NAMES).join(', ') + more;
+	const note = localize(locale, TAGS_INPUT_NOT_ADDED, { tags });
+	return { ...last, message: `${last.message.replace(/\.$/, '')}. ${note}` };
 }
 
 /**

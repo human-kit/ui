@@ -213,6 +213,44 @@ describe('TagsInput: rejection', () => {
 		]);
 	});
 
+	it('names the texts of a paste that did not go in', async () => {
+		const onReject = vi.fn();
+		const { field, getByTestId } = renderTagsInput({
+			initial: ['a'],
+			root: { max: 2, onReject }
+		});
+		await userEvent.click(field);
+		paste(field, 'a,b,c,d,c');
+		const message = 'The limit is 2 tags. Not added: c, d';
+		await expect.element(getByTestId('message')).toHaveTextContent(message);
+		await expect.poll(announcement).toBe(`b added. ${message}`);
+		// Each rejection keeps the message of its own tag.
+		expect(onReject.mock.calls.map(([rejection]) => rejection.message)).toEqual([
+			'a is already in the list',
+			'The limit is 2 tags',
+			'The limit is 2 tags',
+			'The limit is 2 tags'
+		]);
+	});
+
+	it('names the first five texts of a long paste, and counts the others', async () => {
+		const { field, getByTestId } = renderTagsInput({ root: { validate: () => 'No.' } });
+		await userEvent.click(field);
+		paste(field, 'a,b,c,d,e,f,g');
+		await expect
+			.element(getByTestId('message'))
+			.toHaveTextContent('No. Not added: a, b, c, d, e +2');
+	});
+
+	it('adds no note after a paste that only repeats a tag', async () => {
+		const { field, getByTestId } = renderTagsInput({ initial: ['a'] });
+		await userEvent.click(field);
+		paste(field, 'b,a');
+		await expect
+			.poll(() => getByTestId('message').element().textContent)
+			.toBe('a is already in the list');
+	});
+
 	it('checks a tag with a regular expression, also with the `g` flag', async () => {
 		const { container, field } = renderTagsInput({ root: { validate: /^[a-z]+$/g } });
 		await userEvent.click(field);
