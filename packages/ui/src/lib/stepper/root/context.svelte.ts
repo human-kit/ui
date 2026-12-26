@@ -626,14 +626,7 @@ export class StepperContext {
 	/** The native checks of the fields in the panel, and then `validate`. */
 	#check(step: StepperStep): boolean | Promise<boolean> {
 		step.error = null;
-		const field = this.#invalidField(step);
-		if (field) {
-			step.error = field.validationMessage;
-			field.reportValidity();
-			// The browser does not do it when the application cancels `invalid`, to show its own message.
-			field.focus();
-			return false;
-		}
+		if (!this.#checkFields(step)) return false;
 
 		const controller = new AbortController();
 		const { signal } = controller;
@@ -644,7 +637,12 @@ export class StepperContext {
 		this.pending = step;
 		return result
 			.then(
-				(answer) => !signal.aborted && step.isCurrent && this.#settle(step, answer),
+				// The fields again: the user can change one while the check waits.
+				(answer) =>
+					!signal.aborted &&
+					step.isCurrent &&
+					this.#checkFields(step) &&
+					this.#settle(step, answer),
 				(error) => {
 					// A request that `signal` stopped is not a problem.
 					if (signal.aborted) return false;
@@ -654,6 +652,16 @@ export class StepperContext {
 			.finally(() => {
 				if (this.#controller === controller) this.#abort();
 			});
+	}
+
+	#checkFields(step: StepperStep): boolean {
+		const field = this.#invalidField(step);
+		if (!field) return true;
+		step.error = field.validationMessage;
+		field.reportValidity();
+		// The browser does not do it when the application cancels `invalid`, to show its own message.
+		field.focus();
+		return false;
 	}
 
 	#invalidField(step: StepperStep): HTMLInputElement | null {

@@ -467,6 +467,22 @@ describe('Stepper.Root', () => {
 		});
 	});
 
+	it('runs the checks of the fields again after an async check', async () => {
+		let answer!: (value: boolean) => void;
+		const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
+		const steps = withFirst({ field: true, validate });
+		const { container } = render(Fixture, { props: { steps } });
+		const field = container.querySelector('input')!;
+		await userEvent.fill(field, 'a');
+		await next().click();
+		await userEvent.fill(field, '');
+		answer(true);
+		await expect.poll(() => textOf(container, 'state')).not.toContain('pending');
+		expect(panelOf(container)).toBe('Account');
+		expect(textOf(container, 'error')).toBe(field.validationMessage);
+		expect(document.activeElement).toBe(field);
+	});
+
 	it('announces the new step', async () => {
 		render(Fixture, { props: {} });
 		await next().click();

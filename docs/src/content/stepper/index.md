@@ -56,7 +56,7 @@ To show the message of a field in your own place, call `preventDefault()` in its
 
 The second click of a double click does not check the step that the first click opened, and does not complete the last step.
 
-`validate` can be async. While it has no answer, the stepper is pending and `Stepper.Next` does not react. If the user goes back, the `signal` stops the check.
+`validate` can be async. While it has no answer, the stepper is pending and `Stepper.Next` does not react. If the user goes back, the `signal` stops the check. After the answer, the stepper does the native checks again, because the user can change a field in that time.
 
 <Demo source={validationSource}><Validation /></Demo>
 
