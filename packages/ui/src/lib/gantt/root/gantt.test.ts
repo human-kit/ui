@@ -2,6 +2,7 @@ import { flushSync, tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import { createTouchMove } from '../../test-utils/touch.js';
 import type { GanttTask, GanttTaskChange } from '../types.js';
 import GanttTest from './gantt-test.svelte';
 
@@ -817,6 +818,54 @@ describe('Gantt pointer', () => {
 		drag(get('inner-1'), 80);
 		expect(onTaskPress).not.toHaveBeenCalled();
 		expect(onTaskChange).not.toHaveBeenCalled();
+	});
+});
+
+// A first move that lands outside of the pressed bar must be one that the page can cancel: the
+// browser finds the listener of the chart there.
+describe('Gantt: the first move of a finger', () => {
+	const touch = { pointerType: 'touch' };
+	/** Whether the page cancels a move of a finger that reaches this element. */
+	const cancels = (node: Element) => {
+		const move = createTouchMove();
+		node.dispatchEvent(move);
+		return move.defaultPrevented;
+	};
+
+	it('cancels the move far from the pressed bar, only during a drag', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		const far = [row(2), get('chart').querySelector('[data-gantt-header]')!];
+		expect(far.map(cancels)).toEqual([false, false]);
+		const { left, top, width, height } = bar(1).getBoundingClientRect();
+		const [x, y] = [left + width / 2, top + height / 2];
+		bar(1).dispatchEvent(pointer('pointerdown', x, y, touch));
+		expect(far.map(cancels)).toEqual([false, false]);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		expect(far.map(cancels)).toEqual([true, true]);
+		window.dispatchEvent(pointer('pointercancel', x, y, touch));
+		expect(far.map(cancels)).toEqual([false, false]);
+	});
+
+	it('listens to no finger on a read-only chart', async () => {
+		const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
+		const listening = () =>
+			add.mock.contexts.filter(
+				(node, index) => add.mock.calls[index][0] === 'touchmove' && node instanceof HTMLElement
+			);
+		show({ tasks: TASKS, readonly: true });
+		await ready();
+		expect(listening()).toEqual([]);
+		add.mockRestore();
+	});
+
+	it('listens on an editable chart', async () => {
+		const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
+		show({ tasks: TASKS });
+		await ready();
+		const nodes = add.mock.contexts.filter((_, index) => add.mock.calls[index][0] === 'touchmove');
+		expect(nodes).toContain(get('chart'));
+		add.mockRestore();
 	});
 });
 

@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends GanttTask = GanttTask, R extends GanttRow = GanttRow">
 	import { tick, untrack } from 'svelte';
 	import { isRtl } from '../../internal/rtl.js';
-	import type { DragPoint } from '../../internal/timeline/pointer-drag.js';
+	import { holdTouch, type DragPoint } from '../../internal/timeline/pointer-drag.js';
 	import { DAY_MS, weekdayOf } from '../../internal/timeline/zoned-time.js';
 	import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { trackPress } from '../../primitives/press.js';
@@ -471,6 +471,11 @@
 			signal
 		});
 		return () => stop.abort();
+	});
+
+	// A read-only chart has nothing to drag.
+	$effect(() => {
+		if (scroller && !gantt.props.readonly) return holdTouch(scroller);
 	});
 
 	// The press of a bar ends with the chart: no listener stays on the window.
