@@ -44,8 +44,10 @@
 	</Carousel.Viewport>
 
 	<div class="flex items-center gap-3 text-sm text-neutral-600 dark:text-neutral-400">
-		<Carousel.Previous class={button}><ChevronLeft class="size-4" /></Carousel.Previous>
-		<Carousel.Next class={button}><ChevronRight class="size-4" /></Carousel.Next>
+		<Carousel.Previous class={button}
+			><ChevronLeft class="size-4 rtl:-scale-x-100" /></Carousel.Previous
+		>
+		<Carousel.Next class={button}><ChevronRight class="size-4 rtl:-scale-x-100" /></Carousel.Next>
 		<Carousel.Status class="tabular-nums" />
 		<Button.Root
 			class="ml-auto h-8 border border-neutral-200 bg-white px-3 text-neutral-800 outline-none transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 pointer-coarse:h-10 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:outline-white"
