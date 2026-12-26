@@ -527,7 +527,97 @@ describe('MessageList and the keyboard of a phone', () => {
 	});
 });
 
-describe('MessageList and a smooth scroll', () => {
+/** The place of an element in a message, from the top of the viewport. */
+const placeOf = (element: Element) =>
+	element.getBoundingClientRect().top - viewport().getBoundingClientRect().top;
+
+describe('MessageList and the reading place', () => {
+	/** A message of 30 paragraphs, each with a long text that wraps. */
+	async function inTallMessage(props: Record<string, unknown> = {}) {
+		const messages = makeMessages(40);
+		const view = await setup({ items: messages, ...props });
+		const content = byId('m38')!.firstElementChild!;
+		const paragraphs = Array.from({ length: 30 }, (_, index) => {
+			const paragraph = document.createElement('p');
+			paragraph.style.margin = '0 0 8px';
+			paragraph.textContent = Array.from({ length: 40 }, (_, word) => `p${index}w${word}`).join(
+				' '
+			);
+			return paragraph;
+		});
+		content.replaceChildren(...paragraphs);
+		await frames(8);
+		// The middle of the message is at the top of the viewport.
+		viewport().scrollTop += placeOf(paragraphs[15]) + 30;
+		await frames(8);
+		return { ...view, content, paragraphs };
+	}
+
+	/** The first word of the line at the top of the viewport. */
+	function wordAtTop(paragraph: HTMLElement) {
+		const text = paragraph.firstChild as Text;
+		const range = document.createRange();
+		const top = viewport().getBoundingClientRect().top;
+		for (const match of text.data.matchAll(/\S+/g)) {
+			range.setStart(text, match.index);
+			range.setEnd(text, match.index + 1);
+			const rect = range.getBoundingClientRect();
+			if (rect.bottom > top + 1) return { range: range.cloneRange(), top: rect.top - top };
+		}
+		throw new Error('The paragraph is above the viewport.');
+	}
+
+	it('keeps the line at the top when content grows above it in the same message', async () => {
+		const { content, paragraphs } = await inTallMessage();
+		const before = placeOf(paragraphs[15]);
+		const image = document.createElement('div');
+		image.style.height = '200px';
+		content.prepend(image);
+		await frames(8);
+		expect(placeOf(paragraphs[15])).toBeCloseTo(before, 0);
+		image.remove();
+		await frames(8);
+		expect(placeOf(paragraphs[15])).toBeCloseTo(before, 0);
+	});
+
+	it('keeps the line at the top when content grows below it in the same message', async () => {
+		const { content, paragraphs } = await inTallMessage();
+		const before = placeOf(paragraphs[15]);
+		const block = document.createElement('div');
+		block.style.height = '200px';
+		content.append(block);
+		await frames(8);
+		expect(placeOf(paragraphs[15])).toBeCloseTo(before, 0);
+	});
+
+	it('keeps the line at the top when the width changes, as when a phone turns', async () => {
+		const { paragraphs } = await inTallMessage();
+		const word = wordAtTop(paragraphs[15]);
+		const now = () =>
+			word.range.getBoundingClientRect().top - viewport().getBoundingClientRect().top;
+		for (const [width, height] of [
+			[600, 250],
+			[300, 400],
+			[220, 400]
+		]) {
+			byId('root')!.style.width = `${width}px`;
+			viewport().style.height = `${height}px`;
+			await frames(8);
+			// The word stays on the line at the top. The line can break at another word.
+			expect(Math.abs(now() - word.top)).toBeLessThan(1);
+		}
+	});
+
+	it('keeps the end of what you read when only the height changes', async () => {
+		const { paragraphs } = await inTallMessage();
+		const bottom = () =>
+			viewport().getBoundingClientRect().bottom - paragraphs[17].getBoundingClientRect().top;
+		const before = bottom();
+		viewport().style.height = '250px';
+		await frames(8);
+		expect(bottom()).toBeCloseTo(before, 0);
+	});
+
 	it('arrives at a message with a smooth scroll while the list grows', async () => {
 		const list = makeMessages(60);
 		const { rerender, context } = await setup({ items: list, streaming: true });

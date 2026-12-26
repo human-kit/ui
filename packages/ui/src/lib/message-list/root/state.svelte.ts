@@ -8,6 +8,7 @@ import type {
 	ScrollToMessageOptions
 } from '../types.js';
 import type { MessageListContext } from './context.js';
+import { findReadingLine, heightBelow, type ReadingLine } from './reading-line.js';
 
 /** The messages to render: their indexes, and the empty space before each one, in pixels. */
 export type MessageListView = { indexes: number[]; spaces: number[] };
@@ -114,6 +115,10 @@ export class MessageListState implements MessageListContext {
 	// The first visible row, and the distance of its top edge from the end of the scroll.
 	#top = 0;
 	#topEdge = 0;
+	/** The line at the top edge, inside that row, while the list does not follow. */
+	#line: (ReadingLine & { edge: number }) | null = null;
+	/** The width of the viewport at its last measure. */
+	#width = 0;
 	/** The height of the viewport for which `#room` was computed. */
 	#roomHeight = 0;
 
@@ -407,10 +412,16 @@ export class MessageListState implements MessageListContext {
 		const viewport = this.viewport;
 		// A list that is not displayed has no sizes.
 		if (!viewport?.clientHeight) return;
+		/** The height that the viewport lost together with a change of its width. */
+		let turned: number | undefined;
 		for (const { target, borderBoxSize } of entries) {
 			if (target === viewport) {
 				const style = getComputedStyle(viewport);
 				const content = getComputedStyle(this.#tailElement!.parentElement!);
+				if (this.#width && this.#width !== viewport.clientWidth) {
+					turned = this.#height - viewport.clientHeight;
+				}
+				this.#width = viewport.clientWidth;
 				this.#height = viewport.clientHeight;
 				this.#padding = pixels(style.paddingBottom) + pixels(content.paddingBottom);
 				this.#scrollPadding = [pixels(style.scrollPaddingTop), pixels(style.scrollPaddingBottom)];
@@ -433,7 +444,7 @@ export class MessageListState implements MessageListContext {
 		}
 		this.#joint = -1;
 		this.#layout();
-		this.#correct();
+		this.#correct(turned);
 		this.#checkStart();
 		// New rows wait for the next frame: the observer cannot report them in this one.
 		this.#frame ||= requestAnimationFrame(() => {
@@ -490,8 +501,14 @@ export class MessageListState implements MessageListContext {
 		this.#locate();
 	}
 
-	/** Keeps the first visible row in place after a change below its top edge. */
-	#correct() {
+	/**
+	 * Keeps the line at the top edge in place after a change below it. With no line inside the
+	 * first visible row, the top edge of that row stays.
+	 *
+	 * `turned` comes with a new width, as when a phone turns: the height that the viewport lost.
+	 * The text wraps again then, and the top edge stays, and not the end.
+	 */
+	#correct(turned?: number) {
 		// A write of the position stops a smooth scroll: `#arrive` corrects the place at its end.
 		if (this.#seek) return this.#locate();
 		const target = this.#target;
@@ -499,13 +516,16 @@ export class MessageListState implements MessageListContext {
 			const index = this.#keys.indexOf(target.key);
 			if (index >= 0) return this.#jump(this.#place(index, target.align));
 		}
-		const moved = this.#edge(this.#top) - this.#topEdge;
+		const line = this.#line && this.#edgeOfLine(this.#line);
+		const moved = line === null ? this.#edge(this.#top) - this.#topEdge : line - this.#line!.edge;
 		if (this.atBottom && !this.#held) {
 			// The end can be near and not in view. New content would push it away.
 			if (this.#distance && this.#distance <= this.#threshold) this.#jump(0);
 			else this.#locate();
-		} else if (Math.abs(moved) >= 0.5 && this.viewport) {
-			this.#jump(this.#read(this.#distance) + moved);
+		} else if (Math.abs(moved + (turned ?? 0)) >= 0.5 && this.viewport) {
+			// With a new width, the browser can have clamped the position already.
+			const from = turned === undefined ? this.#read(this.#distance) : this.#distance;
+			this.#jump(from + moved + (turned ?? 0));
 			// The end is not in view now, thus the list tells that there is more below.
 			if (
 				this.atBottom &&
@@ -531,6 +551,29 @@ export class MessageListState implements MessageListContext {
 		this.#top = index;
 		this.#topEdge = edge;
 		this.firstVisibleKey = this.#keys[index];
+		// While the list follows, the end stays in place: a stream then costs no read of the page.
+		this.#line = !this.atBottom || this.#held ? this.#findLine(index) : null;
+	}
+
+	#findLine(index: number) {
+		const viewport = this.viewport;
+		if (!viewport) return null;
+		const top = viewport.getBoundingClientRect().top + viewport.clientTop;
+		for (const [element, row] of this.#rows) {
+			if (row.index !== index) continue;
+			const line = findReadingLine(element, top, this.#line);
+			const edge = line && this.#edgeOfLine(line);
+			return line && edge !== null ? { ...line, edge } : null;
+		}
+		return null;
+	}
+
+	/** The distance of a line from the end of the scroll, or `null` when it left the page. */
+	#edgeOfLine(line: ReadingLine): number | null {
+		const index = this.#rows.get(line.row)?.index;
+		const below = index === undefined ? null : heightBelow(line);
+		// The rows after this one come from their heights: a change in this row does not count.
+		return below === null ? null : this.#edge(index! + 1) + below;
 	}
 
 	#follow(on: boolean) {
@@ -554,7 +597,6 @@ export class MessageListState implements MessageListContext {
 		// The event of a write of this class comes later: the position is known.
 		if (!moved) return;
 		this.#distance = distance;
-		this.#locate();
 		// Only a scroll up of the user stops the list: a smooth scroll to the end goes down in steps,
 		// and WebKit can start it from an older place.
 		const up = moved > 0 && !this.#ending;
@@ -566,6 +608,8 @@ export class MessageListState implements MessageListContext {
 			this.#follow(false);
 		}
 		this.#released = up;
+		// After a new width, and before its measure, the line is the one of the old layout.
+		if (!this.#width || this.#width === viewport.clientWidth) this.#locate();
 		if (this.unread) this.unread = Math.min(this.unread, this.#countBelow());
 		this.#refresh();
 		this.#checkStart();
@@ -810,6 +854,8 @@ export class MessageListState implements MessageListContext {
 	#onClick(event: Event) {
 		if (!(event.target as Element).closest('[aria-expanded], summary')) return;
 		this.#toggledUntil = performance.now() + TOGGLE_TIME;
+		// Before the panel changes.
+		this.#locate();
 		setTimeout(() => {
 			if (this.viewport && !this.#held) this.#follow(this.#distance <= this.#threshold);
 		}, TOGGLE_TIME + 20);
@@ -826,6 +872,7 @@ export class MessageListState implements MessageListContext {
 			if (a >= 0 && b >= 0) next = a < b ? [a, b] : [b, a];
 		}
 		this.#selected = next;
+		if (next && !before) this.#locate();
 		if (before && !next && (this.atBottom || this.#paused)) this.scrollToLatest();
 	}
 

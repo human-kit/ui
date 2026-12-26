@@ -87,7 +87,7 @@ The key does not go away when the user gets to the end: the user still reads the
 
 With `anchor="start"`, the new message goes to the top of the viewport, and the answer grows below it. The user then reads the answer from its start, and the text does not move. Use this value for a chat with an agent. The default is `end`, for a chat between people.
 
-Set `scroll-padding-top` on the viewport for a space above that message. When the viewport gets smaller, as for the keyboard of a phone, and the answer does not fit below the question, the list follows the end.
+Set `scroll-padding-top` on the viewport for a space above that message. The viewport can get smaller, as for the keyboard of a phone. When the answer then does not fit below the question, the list follows the end.
 
 ## Older messages
 
@@ -156,6 +156,8 @@ Move the message with `translate`, and do not animate its height: the list measu
 ## Heights
 
 The list measures each message, thus an image, a code block or an open panel can change the height of a message at any time. Give no height to the list. For messages that the list did not measure, it uses the average of the others. `estimatedHeight` sets this value, for a better scrollbar at the start.
+
+While the user reads older messages, the line at the top of the viewport stays in place. It stays when a message changes its height, also the message that holds the line. It also stays when the width changes, as when a phone turns.
 
 An image with `width` and `height` attributes is still a good idea: its message then has the correct height before the image loads.
 
