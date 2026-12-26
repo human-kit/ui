@@ -3,12 +3,13 @@
 	import { scaleBand } from '@human-kit/ui/chart/scales/band';
 	import { waterfall } from '@human-kit/ui/chart/transforms/waterfall';
 
+	// Short names: on a phone, each of the seven bands is about 37 pixels wide.
 	const rows = [
 		{ item: 'Sales', amount: 420 },
 		{ item: 'Other', amount: 130 },
-		{ item: 'Refunds', amount: -45 },
+		{ item: 'Tax', amount: -45 },
 		{ item: 'Net', total: true },
-		{ item: 'Salaries', amount: -260 },
+		{ item: 'Wages', amount: -260 },
 		{ item: 'Rent', amount: -80 },
 		{ item: 'Profit', total: true }
 	];
