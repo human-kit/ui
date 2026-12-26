@@ -38,13 +38,15 @@
 	// A mouse and a pen get the edges when they come over the bar, and a press finds them also when it
 	// comes before: the chart builds them for the press. A finger gets them when active.
 	const edges = $derived(resizable && (active || gantt.edges.id === String(id)));
-	// An active handle is 1.5rem, but no more than a third of the bar: the body stays free to move it.
-	// It goes 0.5rem outside of the bar too, thus a short bar keeps an edge that a finger can hit.
-	const OUT = '0.5rem';
-	const outside = $derived(active ? `-${OUT}` : '0');
+	// An active handle is 1.5rem in the bar at the most, and a third of it at the most. It leaves 24px
+	// of the bar free to move it, or all of a shorter bar. It goes 0.5rem outside of the bar too, and
+	// farther when its part in the bar is small, thus a finger can hit it.
+	const INNER = 'max(0px,min(1.5rem,33.34%,50% - 12px))';
+	const OUT = `max(0.5rem,1rem - ${INNER})`;
+	const outside = $derived(active ? `calc(-1 * ${OUT})` : '0');
 	const handle = $derived(
 		`position:absolute;inset-block:0;cursor:ew-resize;${active || gantt.pointer === 'pen' ? 'touch-action:none;' : ''}` +
-			`width:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--gantt-resize-size,0.5rem),25%)'};`
+			`width:${active ? `calc(${INNER} + ${OUT})` : 'min(var(--gantt-resize-size,0.5rem),25%)'};`
 	);
 	// A long press must not select the text of a bar, or open the menu of the system. The mouse keeps
 	// the text that it can select.

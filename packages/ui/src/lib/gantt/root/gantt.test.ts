@@ -2126,3 +2126,28 @@ describe('Gantt, what goes under the names', () => {
 		}
 	);
 });
+
+describe('Gantt, the handles of a short bar', () => {
+	it('leaves a finger 24 px of the bar to move it', async () => {
+		show({ tasks: [task(1, '2026-03-02'), task(2, '2026-03-05', '2026-03-12')], unitWidth: 28 });
+		await ready();
+		const touch = { pointerType: 'touch' };
+		for (const [id, body] of [
+			[1, 24],
+			// A third for each edge of a long bar.
+			[2, 8 * 28 - 48]
+		]) {
+			const box = bar(id).getBoundingClientRect();
+			const at = [box.left + box.width / 2, box.top + 5] as const;
+			bar(id).dispatchEvent(pointer('pointerdown', ...at, touch));
+			window.dispatchEvent(pointer('pointerup', ...at, touch));
+			bar(id).click();
+			await expect.poll(() => bar(id).dataset.handlesActive).toBe('true');
+			const side = (edge: string) =>
+				bar(id).querySelector(`[data-gantt-resize="${edge}"]`)!.getBoundingClientRect();
+			expect(side('end').left - side('start').right).toBeCloseTo(body, 0);
+			// Each edge stays wide enough to take.
+			expect(side('start').width).toBeGreaterThanOrEqual(16);
+		}
+	});
+});
