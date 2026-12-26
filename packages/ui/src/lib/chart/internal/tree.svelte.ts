@@ -3,6 +3,7 @@ import type { ChartContext, ChartPoint, ChartTable, ChartTexts } from '../root/c
 import type { ChartHierarchyProps } from '../types.js';
 import { channelName } from './channel.js';
 import { hierarchy, hierarchyMove, hierarchyPoints } from './hierarchy.js';
+import { hasModifier } from './navigation.js';
 import { numberFormatter, pointName } from './texts.js';
 
 type TreeProps<T> = Omit<ChartHierarchyProps<T>, 'value'> &
@@ -100,7 +101,7 @@ export function createTree<T>(ctx: ChartContext, part: string, props: () => Tree
 		keydown(event: KeyboardEvent, prefix: string) {
 			const id = (event.target as Element).id;
 			const from = +id.slice(prefix.length);
-			if (!id.startsWith(prefix) || !nodes[from]) return;
+			if (!id.startsWith(prefix) || !nodes[from] || hasModifier(event)) return;
 			const next = hierarchyMove(nodes, from, event.key);
 			if (next === null) return;
 			event.preventDefault();

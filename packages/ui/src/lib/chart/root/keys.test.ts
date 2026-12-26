@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { focusedName, points } from '../../test-utils/chart.js';
+import ChordTest from '../chord/chord-test.svelte';
+import SankeyTest from '../sankey/sankey-test.svelte';
+import TreeTest from '../treemap/tree-test.svelte';
 import MarkTest from '../composition/mark-test.svelte';
 
 const data = [
@@ -68,5 +71,19 @@ describe('the keys of a chart', () => {
 			spacer.remove();
 			scrollTo(0, 0);
 		}
+	});
+
+	// These marks have keys of their own.
+	it.each([
+		['a chord', ChordTest],
+		['a sankey', SankeyTest],
+		['a hierarchy', TreeTest]
+	])('leave a modified arrow to the browser on %s', (_name, Fixture) => {
+		render(Fixture);
+		points()[0].focus();
+		const name = focusedName();
+		const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+		expect(keys.filter((key) => takes(key, { altKey: true }))).toEqual([]);
+		expect(focusedName()).toBe(name);
 	});
 });

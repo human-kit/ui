@@ -6,6 +6,7 @@
 	import { point } from '../internal/point.svelte';
 	import { rectDistance, rectPath } from '../internal/rect.js';
 	import { uniqueKeys } from '../internal/series.js';
+	import { hasModifier } from '../internal/navigation.js';
 	import { numberFormatter, pointName } from '../internal/texts.js';
 	import {
 		getChartPointState,
@@ -205,7 +206,7 @@
 	function onkeydown(event: KeyboardEvent) {
 		const { id } = event.target as Element;
 		const from = +id.slice(prefix.length);
-		if (!id.startsWith(prefix) || !points[from]) return;
+		if (!id.startsWith(prefix) || !points[from] || hasModifier(event)) return;
 		const to = next(from, event.key);
 		if (to === null) return;
 		event.preventDefault();
