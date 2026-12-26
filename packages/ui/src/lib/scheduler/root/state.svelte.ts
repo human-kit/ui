@@ -543,7 +543,9 @@ export class SchedulerState {
 				// One `then` for the consumer's value: some values start their work at each one.
 				const promise = Promise.resolve(given);
 				const look = () => {
-					const active = this.rootElement?.querySelector<HTMLElement>('[data-scheduler-event]:focus');
+					const active = this.rootElement?.querySelector<HTMLElement>(
+						'[data-scheduler-event]:focus'
+					);
 					focused = active?.dataset.eventId === String(id);
 				};
 				// Before the listener of `settle`, which takes the event from its new place.
@@ -783,7 +785,12 @@ export class SchedulerState {
 		let next = place();
 		// A time that the clock skips goes forward, thus a step up into it goes down: go over it.
 		const side = shift ? 'to' : 'from';
-		while (y < 0 && aim.mode === 'time' && next[side] >= entry[side] && aim.minutes > this.dayStart) {
+		while (
+			y < 0 &&
+			aim.mode === 'time' &&
+			next[side] >= entry[side] &&
+			aim.minutes > this.dayStart
+		) {
 			aim.minutes -= options.snap;
 			next = place();
 		}

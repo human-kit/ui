@@ -402,7 +402,8 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 		await settle();
 		eventOf(3).focus();
 		// The first event is now behind the header.
-		get('time-grid').scrollTop = at('2026-03-09', 570).y - column('2026-03-09').getBoundingClientRect().top;
+		get('time-grid').scrollTop =
+			at('2026-03-09', 570).y - column('2026-03-09').getBoundingClientRect().top;
 		await press('{ArrowUp}');
 		await settle();
 		expect(document.activeElement).toBe(eventOf(1));
@@ -419,7 +420,9 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 		const cursor = () => document.querySelector<HTMLElement>('[data-scheduler-cursor]')!;
 		cursor().focus();
 		// Past the last day: the first day of the next week, which is not the date of the root.
-		await press('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+		await press(
+			'{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}'
+		);
 		await settle();
 		expect(cursor().getAttribute('aria-label')).toContain('March 16');
 		expect(outOfSight(cursor())).toBe(0);
@@ -1687,22 +1690,19 @@ describe('Scheduler keyboard', () => {
 		['week', {}],
 		['week', { onCreate: () => {} }],
 		['agenda', {}]
-	])(
-		'keeps the focus in the %s view when the next page has no event (%o)',
-		async (view, props) => {
-			const { harness } = show({ events, view, date: '2026-03-09', ...props });
-			await expect.poll(() => eventOf(1)).toBeTruthy();
-			eventOf(1).focus();
-			await press('{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}');
-			await expect.poll(() => harness.read().date).not.toBe('2026-03-09');
-			const root = get('root');
-			await expect.poll(() => root.contains(document.activeElement)).toBe(true);
-			// The keys go on from there.
-			const date = harness.read().date;
-			await press('{PageUp}');
-			await expect.poll(() => harness.read().date).not.toBe(date);
-		}
-	);
+	])('keeps the focus in the %s view when the next page has no event (%o)', async (view, props) => {
+		const { harness } = show({ events, view, date: '2026-03-09', ...props });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		eventOf(1).focus();
+		await press('{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}{PageDown}');
+		await expect.poll(() => harness.read().date).not.toBe('2026-03-09');
+		const root = get('root');
+		await expect.poll(() => root.contains(document.activeElement)).toBe(true);
+		// The keys go on from there.
+		const date = harness.read().date;
+		await press('{PageUp}');
+		await expect.poll(() => harness.read().date).not.toBe(date);
+	});
 
 	it('focuses the day of a month when a key drop hides the event in it', async () => {
 		const full = Array.from({ length: 3 }, (_, index) => ({
