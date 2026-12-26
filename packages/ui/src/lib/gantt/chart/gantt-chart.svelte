@@ -636,6 +636,41 @@
 		event.preventDefault();
 	}
 
+	// --- The focus ----------------------------------------------------------------------------
+
+	/**
+	 * A change of the tasks, of the rows or of the open groups can take the focused element out of
+	 * the page, or move it. The two leave the focus on the body. It goes back to the same task or
+	 * name, or to what takes its place.
+	 */
+	function keepFocus() {
+		const focused = scroller?.ownerDocument.activeElement as HTMLElement | null | undefined;
+		const active = gantt.active;
+		if (!active || !focused?.matches(FOCUSABLE) || !scroller?.contains(focused)) return;
+		const at = Number(focused.closest<HTMLElement>('[data-gantt-row]')!.dataset.index);
+		const { ownerDocument: doc } = focused;
+		void tick().then(() => {
+			if (!scroller || (doc.activeElement && doc.activeElement !== doc.body)) return;
+			if (focused.isConnected) return focused.focus({ preventScroll: true });
+			const { rows } = gantt;
+			const { task } = active;
+			// The row of the task, or the group that closed around it.
+			const index = task === null ? undefined : gantt.layout.rowOfTask.get(task);
+			const row =
+				rows[index ?? -1] ??
+				rows[gantt.rowIndex(active.row)] ??
+				rows[Math.min(at, rows.length - 1)];
+			if (row) go({ row: row.id, task: index === undefined ? null : task });
+			else scroller.focus({ preventScroll: true });
+		});
+	}
+
+	// Before the page changes: the focused element is still there.
+	$effect.pre(() => {
+		void gantt.layout;
+		untrack(keepFocus);
+	});
+
 	let stopFollow: (() => void) | undefined;
 
 	function handleFocusIn(event: FocusEvent) {
@@ -648,7 +683,10 @@
 			if (shown) target.setAttribute('data-focus-visible', 'true');
 			else target.removeAttribute('data-focus-visible');
 		};
-		show(shouldShowFocusVisible(target));
+		const visible = shouldShowFocusVisible(target);
+		show(visible);
+		// The browser leaves a bar that is partly under the names where it is.
+		if (visible && found) reveal(gantt.rowIndex(found.row.id), found.bar);
 		stopFollow = followFocusVisible(target, show);
 	}
 

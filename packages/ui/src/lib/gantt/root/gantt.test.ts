@@ -1981,3 +1981,118 @@ describe('Gantt, a zoom out and in', () => {
 		expect(Math.abs(chart.scrollLeft - before)).toBeLessThanOrEqual(1);
 	});
 });
+
+describe('Gantt, the focus when the chart changes', () => {
+	const focused = () => document.activeElement as HTMLElement;
+
+	it('goes to the row that takes the place of a deleted task', async () => {
+		const { setTasks } = show({ tasks: TASKS });
+		await ready();
+		bar(2).focus();
+		setTasks(TASKS.filter((item) => item.id !== 2));
+		await expect.poll(() => focused()).toBe(name(3));
+		await userEvent.keyboard('{ArrowUp}');
+		expect(focused()).toBe(name(1));
+	});
+
+	it('stays in the row of a deleted task in a chart with rows', async () => {
+		const tasks = [
+			task(1, '2026-03-02', '2026-03-04', { rowId: 'r1' }),
+			task(2, '2026-03-09', '2026-03-10', { rowId: 'r1' })
+		];
+		const rows = [{ id: 'r1', title: 'Room' }];
+		const { setTasks } = show({ tasks, rows });
+		await ready();
+		bar(2).focus();
+		setTasks([tasks[0]]);
+		await expect.poll(() => focused()).toBe(name('r1'));
+	});
+
+	it('goes to the chart when its last task goes', async () => {
+		const { setTasks } = show({ tasks: [task(1, '2026-03-02')] });
+		await ready();
+		bar(1).focus();
+		setTasks([]);
+		await expect.poll(() => focused()).toBe(get('chart'));
+	});
+
+	it('stays on a task that new tasks move in the list', async () => {
+		const tasks = [task(1, '2026-03-02'), task(2, '2026-03-03'), task(3, '2026-03-04')];
+		const { setTasks } = show({ tasks });
+		await ready();
+		for (const id of [1, 2, 3]) {
+			bar(id).focus();
+			setTasks([tasks[2], tasks[0], tasks[1]]);
+			await expect.poll(rows).toEqual(['3', '1', '2']);
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(focused()).toBe(bar(id));
+			setTasks(tasks);
+			await expect.poll(rows).toEqual(['1', '2', '3']);
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(focused()).toBe(bar(id));
+		}
+	});
+
+	it('goes to the group when it closes around the task', async () => {
+		show({ tasks: TASKS });
+		await ready();
+		bar(2).focus();
+		row('a').querySelector<HTMLElement>('[data-gantt-toggle]')!.click();
+		await expect.poll(() => focused()).toBe(name('a'));
+	});
+
+	it.each([true, false])(
+		'follows a task that a key drop takes to a row, while a save waits (accepted: %s)',
+		async (accepted) => {
+			const rows = [
+				{ id: 'r1', title: 'Room 1' },
+				{ id: 'r2', title: 'Room 2' }
+			];
+			let answer!: (value: boolean) => void;
+			const onTaskChange = () => new Promise<boolean>((resolve) => (answer = resolve));
+			show({ tasks: [task(1, '2026-03-02', '2026-03-04', { rowId: 'r1' })], rows, onTaskChange });
+			await ready();
+			bar(1).focus();
+			await userEvent.keyboard(' {ArrowDown}{Enter}');
+			await expect.poll(() => bar(1).dataset.pending).toBe('true');
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(row('r2').contains(focused())).toBe(true);
+			expect(focused()).toBe(bar(1));
+			answer(accepted);
+			await expect.poll(() => bar(1).dataset.pending).toBeUndefined();
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			expect(row(accepted ? 'r2' : 'r1').contains(bar(1))).toBe(true);
+			expect(focused()).toBe(bar(1));
+		}
+	);
+
+	it('brings a bar that the keyboard comes back to out from under the names', async () => {
+		const tasks = [task(1, '2026-03-02', '2026-03-12'), task(2, '2026-03-13', '2026-06-30')];
+		show({ tasks });
+		await ready();
+		const chart = get('chart');
+		// The chart is one tab stop: the focus comes back to the bar from the button after it.
+		bar(1).focus();
+		get('after').focus();
+		chart.scrollLeft = 200;
+		await tick();
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(focused()).toBe(bar(1));
+		await expect
+			.poll(() => bar(1).getBoundingClientRect().left - name(1).getBoundingClientRect().right)
+			.toBeGreaterThanOrEqual(0);
+	});
+});
+
+describe('Gantt, the focus of a row that the scroll takes off the screen', () => {
+	it('stays on the bar through a long scroll', async () => {
+		show({ tasks: Array.from({ length: 500 }, (_, id) => task(id, '2026-03-02', '2026-03-04')) });
+		await ready();
+		bar(8).focus();
+		for (const top of [40 * 300, 0, 40 * 6, 40 * 14, 40 * 499, 40 * 2]) {
+			get('chart').scrollTop = top;
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(document.activeElement).toBe(bar(8));
+		}
+	});
+});

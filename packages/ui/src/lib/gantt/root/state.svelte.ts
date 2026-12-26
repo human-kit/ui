@@ -577,20 +577,25 @@ export class GanttState {
 			const change = this.#changeOf(draft);
 			const answer = this.pending.settle(id, entry, this.props.onTaskChange?.(change));
 			if (answer) {
+				// The bar is at its new place also while a save waits: the tab stop goes with it.
+				this.#follow(id, entry.resourceId);
 				void this.dropped.mark(id, this.rootElement);
 				if (draft.reason === 'pointer') this.#show(source.entry, entry);
 			}
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
 				this.dropped.clear();
+				this.#follow(id, source.entry.resourceId);
 				return this.announce(this.text(REFUSED, { item, from }));
 			}
 			if (!this.props.controlledTasks) this.#write(id, change);
-			if (this.active?.task === id && entry.resourceId !== undefined) {
-				this.active = { row: entry.resourceId, task: id };
-			}
 		}
 		this.announce(this.text(MOVED, { item, time }));
+	}
+
+	/** The tab stop of a bar goes with it to a different row. */
+	#follow(task: GanttKey, row: GanttKey | undefined) {
+		if (this.active?.task === task && row !== undefined) this.active = { row, task };
 	}
 
 	/** A drag can leave the new date under the names: the chart brings it into view. */
