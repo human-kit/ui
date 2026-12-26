@@ -1820,3 +1820,57 @@ describe('Gantt, the text of a time', () => {
 		await expect.poll(() => bar(1).getAttribute('aria-label')).toMatch(/Mar 2\s–\s5/);
 	});
 });
+
+describe('Gantt, the end of a drag', () => {
+	const own = { pointerId: 7 };
+	const DAY = 40;
+
+	const centerOf = (node: Element) => {
+		const box = node.getBoundingClientRect();
+		return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+	};
+
+	/** Presses the middle of a node and takes the pointer to a point, as a hand does. */
+	function carry(node: HTMLElement, x: number, y?: number, from = centerOf(node)) {
+		node.dispatchEvent(pointer('pointerdown', from.x, from.y, own));
+		window.dispatchEvent(pointer('pointermove', from.x + 8, from.y, own));
+		window.dispatchEvent(pointer('pointermove', x, y ?? from.y, own));
+		flushSync();
+	}
+
+	function release(x = 0, y = 0) {
+		window.dispatchEvent(pointer('pointerup', x, y, own));
+		flushSync();
+	}
+
+	it('does nothing with the release after Escape: no change and no press', async () => {
+		const onTaskPress = vi.fn();
+		const onTaskChange = vi.fn();
+		show({ tasks: TASKS, onTaskPress, onTaskChange });
+		await ready();
+		const end = async () => {
+			await hover(bar(1));
+			return bar(1).querySelector<HTMLElement>('[data-gantt-resize="end"]')!;
+		};
+		for (const find of [async () => bar(1), end]) {
+			const source = await find();
+			const { x, y } = centerOf(source);
+			carry(source, x + 2 * DAY);
+			expect(preview()).not.toBeNull();
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			flushSync();
+			expect(preview()).toBeNull();
+			window.dispatchEvent(pointer('pointermove', x, y, own));
+			flushSync();
+			expect(preview()).toBeNull();
+			release(x, y);
+			// The browser clicks the element that both ends of the press are in.
+			bar(1).click();
+			await new Promise((resolve) => setTimeout(resolve, 5));
+		}
+		expect(onTaskChange).not.toHaveBeenCalled();
+		expect(onTaskPress).not.toHaveBeenCalled();
+		bar(1).click();
+		expect(onTaskPress).toHaveBeenCalledOnce();
+	});
+});

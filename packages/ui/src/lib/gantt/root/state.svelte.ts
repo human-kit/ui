@@ -626,8 +626,15 @@ export class GanttState {
 				}
 				this.#aim({ kind, reason: 'pointer', source: bar, entry: next });
 			},
-			onDrop: () => void this.drop(),
-			onCancel: () => this.cancel()
+			onDrop: () => {
+				this.#stopDrag = undefined;
+				void this.drop();
+			},
+			// The press stays listened to after an `Escape`, thus it must not be stopped from here.
+			onCancel: () => {
+				this.#stopDrag = undefined;
+				this.cancel();
+			}
 		});
 	}
 
