@@ -735,10 +735,13 @@ export class StepperContext {
 		if (!(field instanceof HTMLInputElement) || field.form !== this.root?.closest('form')) return;
 		if (!field.form || /^(button|submit|reset|image|file|color)$/.test(field.type)) return;
 		event.preventDefault();
-		void this.next();
+		// A held key: the focus can be in the field of the next step already.
+		if (!event.repeat) void this.next();
 	};
 
 	handleTriggerKeydown = (event: KeyboardEvent) => {
+		// Such as `Alt` and an arrow, which is the history of the browser.
+		if (event.altKey || event.ctrlKey || event.metaKey) return;
 		const target = event.currentTarget as HTMLElement;
 		const isVertical = this.options.orientation === 'vertical';
 		const rtl = !isVertical && isRtl(target);

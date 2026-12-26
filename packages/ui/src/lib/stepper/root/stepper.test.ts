@@ -483,6 +483,36 @@ describe('Stepper.Root', () => {
 		expect(document.activeElement).toBe(field);
 	});
 
+	// Alt and an arrow is the history of the browser.
+	it('leaves a key of a trigger with a modifier to the browser', () => {
+		const { container } = render(Fixture, { props: { root: { linear: false } } });
+		const trigger = triggersOf(container)[1];
+		trigger.focus();
+		for (const modifier of ['altKey', 'ctrlKey', 'metaKey'] as const) {
+			const event = new KeyboardEvent('keydown', {
+				key: 'ArrowLeft',
+				[modifier]: true,
+				bubbles: true,
+				cancelable: true
+			});
+			expect(trigger.dispatchEvent(event)).toBe(true);
+			expect(document.activeElement).toBe(trigger);
+		}
+	});
+
+	// The focus goes to the field of the next step while the key is still down.
+	it('does not go on for a repeat of a held `Enter`', async () => {
+		const steps = [{ ...STEPS[0], field: true }, STEPS[1], STEPS[2]];
+		const { container } = render(Fixture, { props: { steps, inForm: true } });
+		const field = container.querySelector('input')!;
+		await userEvent.fill(field, 'a');
+		const init = { key: 'Enter', repeat: true, bubbles: true, cancelable: true };
+		// Canceled, thus the browser does not submit the form either.
+		expect(field.dispatchEvent(new KeyboardEvent('keydown', init))).toBe(false);
+		await tick();
+		expect(panelOf(container)).toBe('Account');
+	});
+
 	it('announces the new step', async () => {
 		render(Fixture, { props: {} });
 		await next().click();
