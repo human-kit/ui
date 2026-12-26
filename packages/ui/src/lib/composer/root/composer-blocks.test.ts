@@ -246,3 +246,22 @@ describe('Composer: paste of a URL over a selection', () => {
 		expect(links(composer)).toEqual([]);
 	});
 });
+
+describe('Composer: the lines of a paragraph in a code block', () => {
+	const lines = doc({
+		type: 'paragraph',
+		content: [{ type: 'text', text: 'a' }, { type: 'hardBreak' }, { type: 'text', text: 'b' }]
+	});
+
+	it('keeps them, and gives them back', async () => {
+		const { composer } = await setup(lines);
+		composer.run('codeBlock');
+		expect(composer.value).toEqual(doc(codeBlock('a\nb')));
+		composer.run('codeBlock');
+		expect(composer.value).toEqual(lines);
+		await undo();
+		expect(composer.value).toEqual(doc(codeBlock('a\nb')));
+		await undo();
+		expect(composer.value).toEqual(lines);
+	});
+});

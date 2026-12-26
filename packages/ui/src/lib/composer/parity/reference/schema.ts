@@ -119,6 +119,7 @@ export const composerNodes: Record<ComposerNodeName, NodeSpec> = {
 		inline: true,
 		group: 'inline',
 		selectable: false,
+		linebreakReplacement: true,
 		leafText: () => '\n',
 		parseDOM: [{ tag: 'br' }],
 		toDOM: () => ['br']

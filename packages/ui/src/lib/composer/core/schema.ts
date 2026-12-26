@@ -119,6 +119,8 @@ export const composerNodes: Record<ComposerNodeName, NodeSpec> = {
 		inline: true,
 		group: 'inline',
 		selectable: false,
+		// A change to or from a code block swaps it with a line feed.
+		linebreakReplacement: true,
 		leafText: () => '\n',
 		parseDOM: [{ tag: 'br' }],
 		toDOM: () => ['br']
