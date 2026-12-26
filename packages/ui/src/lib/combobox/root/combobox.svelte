@@ -212,9 +212,6 @@
 		return id === null || isOldRow(id) ? null : id;
 	}
 
-	/** The `Enter` that is down was pressed while the results were on their way. */
-	let enterWaited = false;
-
 	// Persistent label of the selected item (for restore on blur/escape)
 	let selectedLabel: string = $state('');
 
@@ -994,9 +991,8 @@
 				break;
 			case 'Enter':
 				event.preventDefault();
-				// A held key must not select a row that came after the press.
-				if (!event.repeat) enterWaited = older.waiting;
-				else if (enterWaited) break;
+				// One press does one thing: a held key must not open the list and then select.
+				if (event.repeat) break;
 				if (!currentIsOpen) {
 					openPopover();
 					if (currentSelection.size === 0 || selectionMode !== 'single') {

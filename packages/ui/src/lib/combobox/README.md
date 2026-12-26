@@ -14,6 +14,7 @@
 - Let the component filter the items. Do not filter them with `inputValue`: after a selection, that text is the name of the selected item. For a search on a server, set `filter={null}` and use `onInputChange`.
 - With `filter={null}`, set `pending` in `onInputChange`, before a pause of your own. While it is `true`, the rows of an older text are not active: `Enter` and the arrow keys do not use them. A click still selects a row. If a request fails, remove the old rows.
 - Set `autoHighlight` to highlight the first enabled match while the user types. The `Enter` key then selects it.
+- One press of `Enter` does one thing. A key that stays down does not select again.
 - Use `ComboBox.Empty` in the list for the "no results" state. It accepts a `class`, and `emptyPlaceholder` of the list does not.
 - Provide a stable `id` in SSR environments to keep ARIA ids deterministic.
 - Render `ComboBox.Tags`, `ComboBox.Tag`, and `ComboBox.TagRemove` in multiple mode to expose selected values.
