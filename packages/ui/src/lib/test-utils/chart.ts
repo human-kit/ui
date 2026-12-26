@@ -96,6 +96,9 @@ export async function hydration(
 	};
 	const target = document.createElement('div');
 	const other = document.createElement('div');
+	// A pointer that an earlier test left on the page can be over the chart, and it opens the tooltip
+	// of one of the two. An inert box gets no events of the pointer.
+	target.inert = other.inert = true;
 	target.innerHTML = await commands.renderOnServer(file, props);
 	const server = plain(target);
 	document.body.append(target);
