@@ -625,13 +625,16 @@ describe('Scheduler: a drag of hours near a side of the grid', () => {
 			const rect = column('2026-03-11').getBoundingClientRect();
 			const x = sideX(side);
 			const y = box().getBoundingClientRect().top + 200;
-			const move = await press(column('2026-03-11'), { x, y }, pointerType);
+			// A drag scrolls at an edge only after it went toward it: the press is 10px from the side.
+			const from = { x: x + (side === 'left' ? 10 : -10), y };
+			const move = await press(column('2026-03-11'), from, pointerType);
 			const scrollTop = box().scrollTop;
 			move(x, y + 20);
 			move(x, y + 60);
 			await wait(150);
 			expect(box().scrollLeft).toBeCloseTo(900, 0);
 			// Up and down, the grid still goes on at its edge.
+			move(x, bottom() - 10);
 			move(x, bottom());
 			await expect.poll(() => box().scrollTop).toBeGreaterThan(scrollTop + 50);
 			expect(box().scrollLeft).toBeCloseTo(900, 0);
@@ -670,6 +673,7 @@ describe('Scheduler: a drag of hours near a side of the grid', () => {
 			move(sideX(side), from.y + 60);
 			await wait(150);
 			expect(box().scrollLeft).toBeCloseTo(900, 0);
+			move(sideX(side), bottom() - 10);
 			move(sideX(side), bottom());
 			await expect.poll(() => box().scrollTop).toBeGreaterThan(scrollTop + 50);
 			expect(box().scrollLeft).toBeCloseTo(900, 0);
