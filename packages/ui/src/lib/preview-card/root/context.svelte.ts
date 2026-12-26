@@ -78,6 +78,8 @@ export class PreviewCardContext {
 
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#gap: { polygon: Point[]; event: Event } | null = null;
+	/** The pointer left the card with its button down, and the card waits for the release. */
+	#drag: AbortController | null = null;
 	/** The trigger that the pointer crosses on its way to the card. */
 	#crossed: HTMLElement | null = null;
 	#isPointerOnContent = false;
@@ -193,7 +195,8 @@ export class PreviewCardContext {
 	#clearIntent() {
 		clearTimeout(this.#timer);
 		if (this.#gap) document.removeEventListener('pointermove', this.#moveInGap);
-		this.#gap = this.#crossed = null;
+		this.#drag?.abort();
+		this.#gap = this.#crossed = this.#drag = null;
 	}
 
 	// --- Pointer ------------------------------------------------------------------------------
@@ -247,8 +250,23 @@ export class PreviewCardContext {
 	leaveContent(event: PointerEvent) {
 		if (event.pointerType === 'touch') return;
 		this.#isPointerOnContent = false;
-		if (this.isOpen && !this.#hasFocus) this.#scheduleClose(event);
+		if (this.isOpen && !this.#hasFocus) {
+			if (event.buttons) this.#closeOnRelease();
+			else this.#scheduleClose(event);
+		}
 		this.parent?.leaveContent(event);
+	}
+
+	// A drag that selects the text of the card can go out of it.
+	#closeOnRelease() {
+		this.#clearIntent();
+		const drag = (this.#drag = new AbortController());
+		const release = (event: Event) => {
+			this.#clearIntent();
+			this.#scheduleClose(event);
+		};
+		document.addEventListener('pointerup', release, { signal: drag.signal });
+		document.addEventListener('pointercancel', release, { signal: drag.signal });
 	}
 
 	#waitInGap() {
@@ -289,8 +307,12 @@ export class PreviewCardContext {
 		if (next instanceof Node && (this.content?.contains(next) || this.trigger?.contains(next))) {
 			return;
 		}
-		// A press on the text of the card takes the focus away from its links.
-		if (!next && this.#isPointerOnContent) return;
+		// A press on the text of the card takes the focus away from its links. The card stays, and
+		// from then on the pointer holds it: no later blur can tell that the user went away.
+		if (!next && this.#isPointerOnContent) {
+			this.#hasFocus = false;
+			return;
+		}
 		if (!this.isOpen) this.#clearIntent();
 		else if (this.#hasFocus) this.close('focus-out', event);
 		this.#hasFocus = false;

@@ -92,6 +92,19 @@ describe('PreviewCard pointer', () => {
 		await expect.poll(shownName).toBe('Ada');
 	});
 
+	it('stays open while a drag that selects its text goes out of the card', async () => {
+		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await userEvent.hover(trigger('ada'));
+		await expect.poll(shownName).toBe('Ada');
+		await userEvent.hover(card()!);
+		const out = { bubbles: false, pointerType: 'mouse', buttons: 1 };
+		card()!.dispatchEvent(new PointerEvent('pointerleave', out));
+		await wait(100);
+		expect(shownName()).toBe('Ada');
+		point(document, 'pointerup', { x: 0, y: 0 });
+		await expect.poll(card).toBeNull();
+	});
+
 	it('does nothing for a touch: the tap follows the link', async () => {
 		const onLink = vi.fn();
 		render(PreviewCardTest, { delay: 0, onLink });
@@ -150,6 +163,26 @@ describe('PreviewCard keyboard', () => {
 		expect(card()).toBeNull();
 		expect(reasons(onOpenChange)).toEqual(['focus', 'escape-key']);
 	});
+
+	// The press takes the focus away, and from then on only the pointer can hold the card.
+	it.each(['its link', 'a link in the card'])(
+		'closes with the pointer after a press on its text, with the focus on %s',
+		async (from) => {
+			const onOpenChange = vi.fn();
+			render(PreviewCardTest, { delay: 0, closeDelay: 30, onOpenChange });
+			button('Before').focus();
+			await tabTo(trigger('ada'));
+			await expect.poll(shownName).toBe('Ada');
+			if (from !== 'its link') await userEvent.keyboard('{Tab}');
+			await userEvent.click(card()!.querySelector('[data-role]')!);
+			await wait(100);
+			expect(shownName()).toBe('Ada');
+			expect(document.activeElement).toBe(document.body);
+			await userEvent.click(rest());
+			await expect.poll(card).toBeNull();
+			expect(reasons(onOpenChange)).toEqual(['focus', 'hover-out']);
+		}
+	);
 
 	it('does not open for a focus that comes after a press', async () => {
 		render(PreviewCardTest, { delay: 0 });
