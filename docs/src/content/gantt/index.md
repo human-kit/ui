@@ -108,6 +108,8 @@ With `bind:tasks`, the component writes each change for you. Use these props to 
 
 A task moves by full days, and by 15 minutes with the `hour` scale. `snapMinutes` changes the step of a task with a time.
 
+A release far outside the chart changes nothing. The preview shows `data-invalid` there. A release near the chart takes the date and the row at that side of it. When a drop leaves the new date out of view, the chart scrolls to it.
+
 Give `readonly` to stop all of the changes, or `disabled` to one task. The user can still press a task.
 
 ## Time zones
@@ -181,7 +183,7 @@ The page of a server has a first value for `--gantt-header-height`: the height o
 
 When the user scrolls, the left of a bar goes under the names. The title of a bar without your own content stays at the right of the names, as long as the bar is wide enough.
 
-For your own content, give the title `position: sticky` and `inset-inline-start: var(--gantt-label-width)`. Do not set `overflow: hidden` on the bar. The bar then becomes the scroll box of the title, and the title does not move. Let the title clip itself with `truncate`. The browser moves a sticky title, so the scroll costs nothing more.
+For your own content, give the title `position: sticky`, `inset-inline-start: var(--gantt-label-width)` and `width: fit-content`. A title as wide as its bar has no room to move. Do not set `overflow: hidden` on the bar. The bar then becomes the scroll box of the title, and the title does not move. Let the title clip itself with `truncate`. The browser moves a sticky title, so the scroll costs nothing more.
 
 ### A row with no bar on the screen
 
@@ -225,9 +227,9 @@ CSS that selects `[data-gantt-resize]` shows only for that bar. The edge has no 
 
 A swipe that starts on the edge of a bar scrolls the chart, as it does anywhere else. A tap on the bar, or a press that starts a drag, sets `data-handles-active` on it. The edges of the bar then resize it at once, and they stop a scroll.
 
-An active edge is 1.5rem, and no more than a third of the bar. It also goes 0.5rem outside of the bar, thus a short bar keeps an edge that a finger can hit. Do not use `overflow: hidden` on the bar. A press on a different place, or `Escape`, removes the attribute.
+An active edge takes 1.5rem of the bar at the most, and a third of it at the most. The two edges leave 24 px of the bar free to move it. Each edge also goes 0.5rem outside of the bar, and farther on a short bar, thus a finger can hit it. Do not use `overflow: hidden` on the bar. A press on a different place, or `Escape`, removes the attribute.
 
-Use the attribute to show a grip on the line of the bar. Do not paint all of the edge. It is larger than the line, and a band of color over the bar looks like a second bar. The demos draw a circle of 0.875rem. The edge goes 0.5rem outside, thus the grip is 1px from the outer side of it:
+Use the attribute to show a grip on the line of the bar. Do not paint all of the edge. It is larger than the line, and a band of color over the bar looks like a second bar. The demos draw a circle of 0.875rem. The edge goes outside of the bar, thus the grip is 1px from the outer side of it:
 
 ```css
 [data-gantt-bar][data-handles-active] [data-gantt-resize]::after {
@@ -289,7 +291,7 @@ A bar that the user drops at a new place gets `data-dropped`. It keeps the attri
 - Give `title` to each task. A screen reader reads it with the dates.
 - Do not use only a color for the state of a task. Put the state in the content of the bar or of the name.
 - Use `onTaskPress` to open the details of a task. It gives you the element, for example to anchor a [Popover](/docs/popover).
-- Make `--gantt-label-width` small on a phone. Use the width of the root, for example `clamp(6rem, 42cqw, 11rem)` in a root with `@container`. The page then needs no script to know the screen, and it has no jump when it opens.
+- Make `--gantt-label-width` small on a phone. Use the width of the root, for example `clamp(7rem, 42cqw, 11rem)` in a root with `@container`. The page then needs no script to know the screen, and it has no jump when it opens.
 - Make `--gantt-indent` small on a phone too, thus the names of the levels keep their room.
 
 ## Accessibility
@@ -304,6 +306,7 @@ A bar that the user drops at a new place gets `data-dropped`. It keeps the attri
 - A finger drags a bar after a short press. A swipe before that scrolls the chart.
 - A finger that stays on a bar and lifts with no move is a tap. It gives `onTaskPress` and drags nothing.
 - A tap, or a press that starts a drag, selects the bar, and its edges then resize it at once. Before that, a swipe on an edge scrolls.
+- When the focused task goes away, the focus goes to the name of its row, or of the row that takes its place.
 - The chart sets `touch-action: manipulation`: a double tap does not zoom the page, and a swipe still scrolls. A finger cannot select the text of a bar that the user can change. A long press does not open the menu of the system.
 - The icon of a group is a target of 24 px for a finger.
 

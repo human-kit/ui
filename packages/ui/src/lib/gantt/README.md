@@ -40,7 +40,8 @@
 - A date with a time must name its zone. A time without a zone throws an error. A date without a time is for full days, and `end` is the last day.
 - A group without a `start` takes its dates and its progress from its tasks. The user cannot move its bar.
 - The dates of the chart come from the tasks. The chart grows with a bar that goes past its side.
-- The middle of the screen stays in place when the zoom changes.
+- The middle of the screen stays in place when the zoom changes. A zoom out and in comes back to the same date, also at the two ends of the chart.
+- A release far outside the chart changes nothing. A release near it takes the date at that side.
 - `onTaskChange` can return `false` or a promise. The bar goes back when the change is refused.
 - `classes` of the root has one key for each element that the chart makes. A change of one key changes only its elements.
 - `--gantt-row-height` and `--gantt-bar-height` set the heights in CSS. The chart follows a media query, and the row at the top stays in place.
@@ -50,6 +51,7 @@
 ## Accessibility
 
 - The chart is a `role="treegrid"` with one tab stop. The arrow keys go between the rows and the bars.
+- When the focused task goes away, the focus goes to the name of its row, or of the row that takes its place.
 - `Enter` presses a task, and `Space` picks it up. The arrow keys move it, and `Shift` with the arrow keys changes its end.
 - A shared live region tells each move, each drop and each refused change.
 - The lines of the dependencies are hidden from a screen reader. The name of a task tells them.
