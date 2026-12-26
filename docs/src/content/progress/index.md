@@ -71,7 +71,7 @@ Read `percent` and `status` from `bind:context` for a shape that is not a bar, s
 ## Usage guidelines
 
 - Give the bar a name with `Progress.Label`, or with `aria-label` on the root.
-- Use a progress bar for a task. For a measurement that is not a task, such as the disk in use, the correct role is `meter`, which this component does not give.
+- Use a progress bar for a task. For a measurement that is not a task, such as the disk in use, use [Meter](/docs/meter).
 - Put `aria-busy="true"` on the region that the task fills. The bar says how far the task is; it does not say what the task changes.
 - A value change makes no announcement. A screen reader user reads the bar at will. Announce the end of a long task yourself, with a live region.
 

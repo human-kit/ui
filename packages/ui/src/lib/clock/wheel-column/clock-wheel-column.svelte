@@ -1,6 +1,9 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { followRtl } from '../../internal/rtl.js';
+	import { focusAtSide } from '../../internal/segment-direction.svelte.js';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { SWIPE_IGNORE_ATTRIBUTE } from '../../primitives/swipe-gesture.js';
 	import {
 		CLOCK_DAY_PERIOD,
 		CLOCK_WHEEL_PICKER,
@@ -11,7 +14,6 @@
 	import TimePickerWheelItem from '../wheel-item/clock-wheel-item.svelte';
 	import { useWheelScroll, type WheelScrollBehavior } from '../hooks/use-wheel-scroll.svelte.js';
 	import {
-		focusWithModality,
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
@@ -77,6 +79,9 @@
 	let resizeFrameId: number | null = null;
 	let itemHeight = $state(0);
 	let spacerHeight = $state(0);
+	// The wheel and its spacers at the last measurement.
+	let lastWheelHeight: number | undefined;
+	let lastSpacerHeight = 0;
 	// Before the measurement, half of the wheel: the items of the server make up for the difference
 	// (see `ClockWheelItem`).
 	const spacerStyle = $derived(`height:${itemHeight > 0 ? `${spacerHeight}px` : '50%'}`);
@@ -114,6 +119,15 @@
 	const selectedIndex = $derived.by(() => {
 		if (selectedValue === null) return -1;
 		return options.findIndex((option) => option.value === selectedValue);
+	});
+
+	// The place of the wheel while its segment is empty. -1: no placeholder, or there is a value.
+	const placeholderIndex = $derived.by(() => {
+		if (selectedValue !== null) return -1;
+		const placeholder = clock.getPlaceholderWheelValue(type);
+		return placeholder === null
+			? -1
+			: options.findIndex((option) => option.value === placeholder && !option.disabled);
 	});
 
 	const selectedOption = $derived.by(() => {
@@ -155,7 +169,20 @@
 		const nextItemHeight = firstItem.offsetHeight;
 		if (nextItemHeight <= 0) return;
 		itemHeight = nextItemHeight;
-		spacerHeight = Math.max(0, Math.floor((wheelRef.clientHeight - nextItemHeight) / 2));
+
+		// With no limit on its height, the wheel is as high as its content, and the spacers are part of
+		// that content. Half of the wheel for each spacer then makes the wheel grow in each frame. A
+		// wheel whose content fits, and that grew only by its spacers, has no limit: they stay.
+		const { clientHeight, scrollHeight } = wheelRef;
+		const grew = clientHeight - (lastWheelHeight ?? clientHeight);
+		// The effect that mounts the wheel calls this, and a new spacer must not mount it again.
+		const spacer = untrack(() => spacerHeight);
+		const isContentHigh =
+			scrollHeight <= clientHeight && Math.abs(grew - 2 * (spacer - lastSpacerHeight)) <= 1;
+		lastWheelHeight = clientHeight;
+		lastSpacerHeight = spacer;
+		if (isContentHigh) return;
+		spacerHeight = Math.max(0, Math.floor((clientHeight - nextItemHeight) / 2));
 	}
 
 	function mountWheelApi() {
@@ -228,6 +255,9 @@
 
 		lastCenteredIndex = nextIndex;
 
+		// A wheel that rests on the placeholder did not change, so there is still no value.
+		if (nextIndex === placeholderIndex) return nextIndex;
+
 		if (selectedValue !== option.value) {
 			clock.selectWheelValue(type, option.value);
 		}
@@ -242,9 +272,9 @@
 		const nextIndex =
 			selectedIndex >= 0
 				? selectedIndex
-				: enabledOptionIndexes[0] !== undefined
-					? enabledOptionIndexes[0]
-					: 0;
+				: placeholderIndex >= 0
+					? placeholderIndex
+					: (enabledOptionIndexes[0] ?? 0);
 
 		if (nextIndex < 0) return;
 		lastCenteredIndex = nextIndex;
@@ -260,20 +290,16 @@
 		}
 	}
 
-	function focusSiblingColumn(direction: 1 | -1): boolean {
-		const panel = wheelRef?.closest<HTMLElement>('[data-clock="true"]');
-		if (!panel || !wheelRef) return false;
-		const columns = Array.from(panel.querySelectorAll<HTMLElement>('[role="spinbutton"]'));
-		const currentIndex = columns.findIndex((column) => column === wheelRef);
-		if (currentIndex < 0) return false;
-
-		const nextIndex = currentIndex + direction;
-		if (nextIndex < 0 || nextIndex >= columns.length) return false;
-
-		const nextColumn = columns[nextIndex];
-		focusWithModality(nextColumn, 'keyboard');
-		return true;
-	}
+	// In a right-to-left page the numbers keep their order from left to right, and the day period
+	// goes to their left.
+	// A derived reads the element before it is in the page, where it has no direction.
+	// eslint-disable-next-line svelte/prefer-writable-derived
+	let order = $state('');
+	$effect(() => {
+		order = followRtl(wheelRef)
+			? `order:-${['dayPeriod', 'hour', 'minute', 'second'].indexOf(type)};`
+			: '';
+	});
 
 	function moveBy(step: number, behavior: WheelScrollBehavior = 'smooth') {
 		if (options.length === 0) return;
@@ -391,15 +417,13 @@
 			return;
 		}
 
-		if (event.key === 'ArrowRight') {
+		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
 			event.preventDefault();
-			focusSiblingColumn(1);
-			return;
-		}
-
-		if (event.key === 'ArrowLeft') {
-			event.preventDefault();
-			focusSiblingColumn(-1);
+			focusAtSide(
+				event,
+				wheelRef?.closest('[data-clock]')?.querySelectorAll<HTMLElement>('[role="spinbutton"]') ??
+					[]
+			);
 		}
 	}
 
@@ -415,7 +439,7 @@
 			clock.selectWheelValue(type, option.value);
 		}
 
-		wheelApi?.scrollToIndex(index, 'smooth', { silent: true });
+		wheelApi?.scrollToIndex(index, 'smooth');
 	}
 
 	$effect(() => {
@@ -449,10 +473,11 @@
 
 	$effect(() => {
 		if (!clock.open || !wheelApi) return;
-		if (selectedIndex < 0) return;
-		if (selectedIndex === lastCenteredIndex) return;
-		lastCenteredIndex = selectedIndex;
-		wheelApi.scrollToIndex(selectedIndex, 'instant');
+		const index = selectedIndex >= 0 ? selectedIndex : placeholderIndex;
+		if (index < 0) return;
+		if (index === lastCenteredIndex) return;
+		lastCenteredIndex = index;
+		wheelApi.scrollToIndex(index, 'instant');
 	});
 
 	$effect(() => {
@@ -493,6 +518,7 @@
 	});
 </script>
 
+<!-- The wheel owns its drag, so a sheet around it does not close when the wheel is at its end. -->
 <div
 	bind:this={wheelRef}
 	role="spinbutton"
@@ -504,16 +530,19 @@
 	aria-valuetext={valueText}
 	aria-roledescription={wheelRoleDescription}
 	aria-disabled={clock.isDisabled || undefined}
+	{...{ [SWIPE_IGNORE_ATTRIBUTE]: '' }}
 	data-focus-within={focusWithin || undefined}
 	data-focus-visible={focusVisible || undefined}
 	class={resolvedClassName}
-	style="overflow-y:auto;overscroll-behavior-y:contain;position:relative;-webkit-overflow-scrolling:touch"
 	onfocusin={handleFocusIn}
 	onfocusout={handleFocusOut}
 	onmousedown={handleMouseDown}
 	onclick={handleClick}
 	onkeydown={handleKeydown}
 	{...restProps}
+	style={order +
+		(restProps.style ??
+			'overflow-y:auto;overscroll-behavior-y:contain;position:relative;-webkit-overflow-scrolling:touch')}
 >
 	<div data-wheel-spacer="top" style={spacerStyle}></div>
 	<!--

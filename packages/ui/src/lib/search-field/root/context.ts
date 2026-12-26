@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { getContext, setContext } from 'svelte';
 
 const KEY = Symbol('search-field');
@@ -8,6 +9,8 @@ export type SearchFieldChangeReason = 'input' | 'escape-key' | 'clear-press' | '
 export type SearchFieldContext = {
 	id: string;
 	inputId: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	value: string;
 	defaultValue: string;
 	name: string | undefined;

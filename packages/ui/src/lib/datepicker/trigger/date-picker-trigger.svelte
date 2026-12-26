@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { isRtl } from '../../internal/rtl.js';
+	import { focusSegmentAtSide } from '../../internal/segment-direction.svelte.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import { ButtonRoot } from '../../button/index.js';
@@ -17,22 +19,24 @@
 	> & {
 		children?: Snippet;
 		class?: string;
+		/** The button of the trigger, for example for the `triggerRef` of a `Drawer`. */
+		element?: HTMLButtonElement | null;
 	};
 
 	let {
 		children,
 		class: className = '',
+		element: buttonRef = $bindable(),
 		'aria-label': ariaLabelProp,
 		...restProps
 	}: DatePickerTriggerProps = $props();
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
 	let isFocused = $state(false);
 	const datePicker = useDatePickerContext();
 
 	// A trigger whose content has no name of its own (an icon) gets a default, in the locale of
 	// the picker. An `aria-label` of the consumer replaces it.
-	const triggerName = createDefaultTriggerName(() => buttonRef);
+	const triggerName = createDefaultTriggerName(() => buttonRef ?? null);
 	const defaultLabel = $derived(
 		triggerName.needsName ? localize(datePicker.locale, DATE_PICKER_CHOOSE_DATE) : undefined
 	);
@@ -103,11 +107,13 @@
 			datePicker.setFocusVisible(true);
 			return;
 		}
-		if (event.key !== 'ArrowLeft') return;
+		const rtl = isRtl(buttonRef);
+		if (event.key !== (rtl ? 'ArrowRight' : 'ArrowLeft')) return;
 		datePicker.setFocusVisible(true);
 
 		event.preventDefault();
-		datePicker.focusLastSegment();
+		if (rtl) focusSegmentAtSide(event, datePicker.id);
+		else datePicker.focusLastSegment();
 	}
 </script>
 

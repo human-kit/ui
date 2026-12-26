@@ -61,7 +61,7 @@
 	function resolveInitialCalendarFocus(): HTMLElement | null {
 		const dialog = document.getElementById(dialogId);
 		const activeDayCell = dialog?.querySelector<HTMLElement>(
-			'[role="button"][data-date][tabindex="0"]'
+			'[role="button"][tabindex="0"]:is([data-date], [data-year], [data-month])'
 		);
 		return activeDayCell ?? null;
 	}

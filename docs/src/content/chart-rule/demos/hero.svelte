@@ -4,12 +4,12 @@
 
 	type Month = { month: string; sales: number };
 	const data: Month[] = [
-		{ month: 'Jan', sales: 96 },
+		{ month: 'Jan', sales: 84 },
 		{ month: 'Feb', sales: 104 },
 		{ month: 'Mar', sales: 132 },
-		{ month: 'Apr', sales: 118 },
-		{ month: 'May', sales: 141 },
-		{ month: 'Jun', sales: 127 }
+		{ month: 'Apr', sales: 135 },
+		{ month: 'May', sales: 98 },
+		{ month: 'Jun', sales: 102 }
 	];
 	const target = 130;
 	const average = data.reduce((sum, m) => sum + m.sales, 0) / data.length;
@@ -19,6 +19,7 @@
 	{data}
 	x="month"
 	y="sales"
+	xLabel="Month"
 	yLabel="Sales"
 	xScale={{ type: scaleBand }}
 	yFormat={{ maximumFractionDigits: 0 }}

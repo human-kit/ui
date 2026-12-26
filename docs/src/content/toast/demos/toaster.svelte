@@ -59,7 +59,6 @@
 		position: fixed;
 		inset-block-end: 1rem;
 		inset-inline-end: 1rem;
-		z-index: 100;
 		width: 20rem;
 		max-width: calc(100vw - 2rem);
 		height: var(--toast-frontmost-height, 0px);
