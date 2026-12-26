@@ -45,8 +45,8 @@ export type MentionTextFieldOptions = {
 };
 
 /**
- * Tokens that the next `input` brings, with `text` at `start`: a pick, or a paste of mentions.
- * The ranges are relative to `text`.
+ * Tokens that the next `input` brings, with `text` at `start`: a pick, or a paste or a drop of
+ * mentions. The ranges are relative to `text`. The start of a drop is known only after it.
  */
 type Pending = MentionFieldState & { start: number; inputType?: string };
 
@@ -233,18 +233,24 @@ export class MentionTextField implements MentionHostAdapter {
 		const element = this.element;
 		if (!element) return;
 		const next = element.value;
-		const caret =
-			element.selectionStart !== null && element.selectionStart === element.selectionEnd
-				? (element.selectionEnd ?? undefined)
-				: undefined;
 		const { inputType } = event as InputEvent;
+		const dropped = inputType === 'insertFromDrop';
+		const collapsed = element.selectionStart === element.selectionEnd;
+		// A browser selects the text of a drop: the edit ends where the selection ends.
+		const caret = collapsed || dropped ? (element.selectionEnd ?? undefined) : undefined;
 		let ranges = this.ranges;
 		const edit = diffText(this.text, next, caret);
 		if (edit) ranges = applyTextEdit(ranges, edit);
 		const pending = this.#pending;
-		this.#pending = null;
+		// A drag inside the field deletes the text first, and inserts it then.
+		if (inputType !== 'deleteByDrag') this.#pending = null;
 		if (pending && (!pending.inputType || pending.inputType === inputType)) {
-			const { start, text } = pending;
+			const { text } = pending;
+			const start = !dropped
+				? pending.start
+				: collapsed
+					? caret! - text.length
+					: element.selectionStart!;
 			// A field can cut a paste (`maxlength`) or change its line breaks: the mentions that
 			// went in whole stay.
 			const end = pending.inputType && caret !== undefined ? caret : start + text.length;
@@ -300,20 +306,24 @@ export class MentionTextField implements MentionHostAdapter {
 		this.#controller.close();
 	};
 
-	/** `copy`, `cut` and `paste`. A handler of the app runs first, and can prevent ours. */
-	handleClipboard = (event: ClipboardEvent) => {
+	/**
+	 * `copy`, `cut`, `paste`, `dragstart` and `drop`. A handler of the app runs first, and can
+	 * prevent ours.
+	 */
+	handleClipboard = (event: ClipboardEvent | DragEvent) => {
 		// The listener is on the field, and a text field always has a selection.
 		const start = this.element!.selectionStart!;
 		const end = this.element!.selectionEnd!;
-		const data = event.clipboardData;
+		const data = 'dataTransfer' in event ? event.dataTransfer : event.clipboardData;
 		if (!data || event.defaultPrevented) return;
-		if (event.type === 'paste') {
+		if (event.type === 'paste' || event.type === 'drop') {
 			const triggers = this.#ctx.triggerChars;
 			const copied = readMentionClipboard(data, (token) =>
 				triggers.includes(token.trigger) ? this.#tokenText(token) : null
 			);
-			this.#pending = copied && { ...copied, start, inputType: 'insertFromPaste' };
-		} else if (writeMentionClipboard(data, this, start, end)) {
+			const inputType = event.type === 'paste' ? 'insertFromPaste' : 'insertFromDrop';
+			this.#pending = copied && { ...copied, start, inputType };
+		} else if (writeMentionClipboard(data, this, start, end) && event.type !== 'dragstart') {
 			event.preventDefault();
 			if (event.type === 'cut' && this.#editable()) {
 				// The browser does not cut after a `preventDefault`: this delete keeps the native undo.

@@ -332,6 +332,23 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		await expect.poll(() => valueOf('second')).toBe(`${LUCIA} @A`);
 	});
 
+	it.each([
+		['in the field', 'First', ` chau${LUCIA}`],
+		['to another field', 'Second', LUCIA]
+	] as const)('keeps a mention that the user drags %s', async (_, name, value) => {
+		render(MentionUndoTest, { field: kind, initial: `${LUCIA} chau` });
+		const source = field('First');
+		await userEvent.click(source);
+		source.setSelectionRange(0, 16);
+		// From the first letters of the mention to the space after the end of the text.
+		await userEvent.dragAndDrop(source, field(name), {
+			sourcePosition: { x: 30, y: 10 },
+			targetPosition: { x: 280, y: 10 }
+		});
+		const key = name === 'First' ? 'first' : 'second';
+		await expect.poll(() => valueOf(key)).toBe(value);
+	});
+
 	it('writes the copied mentions next to the shown text', async () => {
 		render(MentionUndoTest, { field: kind, initial: HELLO });
 		field('First').setSelectionRange(0, 26);

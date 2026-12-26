@@ -27,7 +27,7 @@ export function useMentionTextField(
 		host.element = element;
 		if (!element) return;
 		onFormReset(element, () => host.reset());
-		const clipboard = ['copy', 'cut', 'paste'] as const;
+		const clipboard = ['copy', 'cut', 'paste', 'dragstart', 'drop'] as const;
 		for (const type of clipboard)
 			element.addEventListener(type, host.handleClipboard as EventListener);
 		const disconnect = ctx.controller.connect(host);
