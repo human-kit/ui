@@ -150,6 +150,30 @@ describe('TagsInput.Tag: edit', () => {
 		expect(fixture.getValue()).toEqual(['a', 'b', 'c']);
 	});
 
+	it.each([
+		['a', 'duplicate', 'a is already in the list'],
+		['1', 'invalid', '1 is not valid']
+	])('says why it drops the edit "%s" when the focus leaves', async (text, reason, message) => {
+		const onReject = vi.fn();
+		const { container, root, field, getByTestId, getByRole } = setup(['a', 'b'], {
+			validate: /^[a-z]+$/,
+			onReject
+		});
+		await userEvent.dblClick(getByTestId('tag-b'), { position: { x: 2, y: 5 } });
+		await expect.poll(() => document.activeElement).toBe(editField(container));
+		await userEvent.keyboard(text);
+		await userEvent.click(getByRole('button', { name: 'After' }));
+		expect(editField(container)).toBeNull();
+		expect(tagsOf(container)).toEqual(['a', 'b']);
+		await expect.element(getByTestId('message')).toHaveTextContent(message);
+		expect(root.dataset.rejected).toBe(reason);
+		expect(onReject).toHaveBeenCalledExactlyOnceWith({ tag: text, reason, message });
+		await expect.poll(announcement).toBe(message);
+		// The next text takes the message away, as after a new tag.
+		await userEvent.type(field, 'c');
+		await expect.poll(() => root.dataset.rejected).toBeUndefined();
+	});
+
 	it('accepts the same text, and keeps the order of a list at its limit', async () => {
 		const { container, field, fixture } = setup(['a', 'b'], { max: 2 });
 		await userEvent.click(field);

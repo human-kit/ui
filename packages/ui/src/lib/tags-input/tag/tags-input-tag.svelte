@@ -107,7 +107,8 @@
 	function handleEditBlur() {
 		// The end of an edit removes the field, and that is also a blur.
 		if (ctx.editing !== id) return;
-		if (!ctx.commitEdit()) ctx.cancelEdit();
+		// The old text comes back. The rejection stays, thus the user can read why.
+		if (!ctx.commitEdit()) ctx.editing = null;
 		ctx.setActive(null);
 	}
 </script>
