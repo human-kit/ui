@@ -924,9 +924,7 @@
 				)};inset-inline-start:calc({LABEL} + {left}px);pointer-events:none;overflow:hidden;clip-path:inset(0 0 0 {Math.max(
 					0,
 					scrollLeft - left
-				)}px);{rtl
-					? 'transform:scaleX(-1);'
-					: ''}"
+				)}px);{rtl ? 'transform:scaleX(-1);' : ''}"
 				data-gantt-links
 			>
 				{#each links as link (link.key)}
