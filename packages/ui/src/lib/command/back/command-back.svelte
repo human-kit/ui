@@ -13,6 +13,7 @@
 		class: className,
 		element = $bindable(),
 		onclick,
+		onmousedown,
 		...props
 	}: CommandBackProps = $props();
 
@@ -28,6 +29,11 @@
 		type="button"
 		class={className}
 		data-command-back="true"
+		onmousedown={(event: MouseEvent) => {
+			onmousedown?.(event as never);
+			// The search field keeps the focus, and a phone keeps its keyboard.
+			event.preventDefault();
+		}}
 		onclick={(event: MouseEvent) => {
 			onclick?.(event as never);
 			if (!event.defaultPrevented) command.state.back();

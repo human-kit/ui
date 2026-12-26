@@ -234,6 +234,18 @@ describe('Command', () => {
 			expect(labels()).toHaveLength(5);
 		});
 
+		// A phone closes its keyboard when the field loses the focus, and opens it again after.
+		it('does not take the focus from the field during a press on Back', async () => {
+			render(CommandTest);
+			await userEvent.click(rows()[2]);
+			input().focus();
+			const blur = vi.fn();
+			input().addEventListener('blur', blur);
+			await userEvent.click(page.getByRole('button', { name: 'Back' }));
+			expect(labels()).toHaveLength(5);
+			expect(blur).not.toHaveBeenCalled();
+		});
+
 		it('goes back by touch, and keeps the focus in the search field', async () => {
 			render(CommandTest);
 			expect(page.getByRole('button', { name: 'Back' }).elements()).toHaveLength(0);
