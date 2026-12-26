@@ -280,7 +280,6 @@ const leaveCodeAtEnd: Command = (state, dispatch, view) => {
 	return exitCode(state, dispatch);
 };
 
-/** The key bindings for the marks, the blocks and the history. */
 /** `Backspace` in a code block with nothing before it: no other key takes the block off. */
 const leaveFirstCode: Command = (state, dispatch) => {
 	const { $from, empty } = state.selection;
@@ -292,6 +291,7 @@ const leaveFirstCode: Command = (state, dispatch) => {
 	);
 };
 
+/** The key bindings for the marks, the blocks and the history. */
 export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[] {
 	const run =
 		(name: ComposerCommandName): Command =>
