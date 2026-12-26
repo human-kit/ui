@@ -1,8 +1,14 @@
-import { lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
-import { redo, undo } from 'prosemirror-history';
+import { setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
+import { closeHistory, redo, undo } from 'prosemirror-history';
 import type { Mark, MarkType, Node as ProseMirrorNode, NodeType } from 'prosemirror-model';
 import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list';
-import { TextSelection, type Command, type EditorState } from 'prosemirror-state';
+import {
+	AllSelection,
+	TextSelection,
+	type Command,
+	type EditorState,
+	type Selection
+} from 'prosemirror-state';
 import { sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from '../../core/url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */
@@ -38,13 +44,33 @@ export function isMarkActive(state: EditorState, type: MarkType): boolean {
 	return state.doc.rangeHasMark(from, to, type);
 }
 
-/** The depth of the nearest ancestor of the selection start with one of the types, or -1. */
+/**
+ * The selection from its first place in text to its last. "Select all" selects the document
+ * itself, whose ends are in no block: read as it is, no list or quote would ever be on.
+ */
+function textRange({ doc, selection }: EditorState): Selection {
+	if (!(selection instanceof AllSelection)) return selection;
+	return TextSelection.between(doc.resolve(0), doc.resolve(doc.content.size));
+}
+
+/** The depth of the nearest node of one of the types that holds all of the selection, or -1. */
 function ancestorDepth(state: EditorState, types: NodeType[]): number {
-	const { $from } = state.selection;
-	for (let depth = $from.depth; depth > 0; depth--) {
+	const { $from, $to } = textRange(state);
+	for (let depth = $from.sharedDepth($to.pos); depth > 0; depth--) {
 		if (types.includes($from.node(depth).type)) return depth;
 	}
 	return -1;
+}
+
+/** Whether each text block of the selection has the type. */
+function isAllOfType(state: EditorState, type: NodeType): boolean {
+	const { from, to } = textRange(state);
+	let all = true;
+	state.doc.nodesBetween(from, to, (node) => {
+		if (node.isTextblock && node.type !== type) all = false;
+		return all;
+	});
+	return all;
 }
 
 /** Whether the selection is in code: the stored marks, or all of the text of the range. */
@@ -61,27 +87,33 @@ function isAllCode(state: EditorState, code: MarkType): boolean {
 	return inCode && !other;
 }
 
-function nearestList(state: EditorState): ProseMirrorNode | null {
-	const types = [state.schema.nodes.bulletList, state.schema.nodes.orderedList].filter(Boolean);
-	const depth = ancestorDepth(state, types);
-	return depth === -1 ? null : state.selection.$from.node(depth);
+function listTypes({ schema }: EditorState): NodeType[] {
+	return [schema.nodes.bulletList, schema.nodes.orderedList].filter(Boolean);
+}
+
+/** The nearest list that holds all of the selection. */
+function selectedList(state: EditorState): ProseMirrorNode | null {
+	const depth = ancestorDepth(state, listTypes(state));
+	return depth === -1 ? null : textRange(state).$from.node(depth);
 }
 
 function toggleList(type: NodeType): Command {
 	return (state, dispatch) => {
 		const itemType = state.schema.nodes.listItem;
 		if (!itemType) return false;
-		const list = nearestList(state);
-		if (list?.type === type) return liftListItem(itemType)(state, dispatch);
-		if (list) {
+		if (selectedList(state)?.type === type) {
+			// The command reads the selection of the state, thus it gets one with ends in the items.
+			const inItems = state.apply(state.tr.setSelection(textRange(state)));
+			return liftListItem(itemType)(inItems, dispatch);
+		}
+		const { $from } = textRange(state);
+		let depth = $from.depth;
+		while (depth > 0 && !listTypes(state).includes($from.node(depth).type)) depth--;
+		const list = depth > 0 ? $from.node(depth) : null;
+		if (list && list.type !== type) {
 			// The other kind of list: change the type of the list and keep its items.
-			const types = [state.schema.nodes.bulletList, state.schema.nodes.orderedList];
-			const depth = ancestorDepth(state, types.filter(Boolean));
 			if (!type.validContent(list.content)) return false;
-			if (dispatch) {
-				const pos = state.selection.$from.before(depth);
-				dispatch(state.tr.setNodeMarkup(pos, type).scrollIntoView());
-			}
+			if (dispatch) dispatch(state.tr.setNodeMarkup($from.before(depth), type).scrollIntoView());
 			return true;
 		}
 		return wrapInList(type)(state, dispatch);
@@ -90,19 +122,35 @@ function toggleList(type: NodeType): Command {
 
 function toggleWrap(type: NodeType): Command {
 	return (state, dispatch) => {
-		if (ancestorDepth(state, [type]) !== -1) return lift(state, dispatch);
-		return wrapIn(type)(state, dispatch);
+		const { $from, $to } = textRange(state);
+		// The blocks of the wrapper itself, not of a list in it: the toggle takes the wrapper off.
+		const range = $from.blockRange($to, (node) => node.type === type);
+		if (!range) return wrapIn(type)(state, dispatch);
+		// `prosemirror-transform` is not a dependency here. In this schema a quote lifts one level.
+		if (dispatch) dispatch(state.tr.lift(range, range.depth - 1).scrollIntoView());
+		return true;
 	};
 }
 
 function toggleBlock(type: NodeType): Command {
 	return (state, dispatch) => {
-		const paragraph = state.schema.nodes.paragraph;
-		if (state.selection.$from.parent.type === type) {
-			return setBlockType(paragraph)(state, dispatch);
-		}
-		return setBlockType(type)(state, dispatch);
+		const next = isAllOfType(state, type) ? state.schema.nodes.paragraph : type;
+		return setBlockType(next)(state, dispatch);
 	};
+}
+
+/** A change of blocks is its own undo step, as `ownHistoryEvent` makes it in the new editor. */
+function ownStep(command: Command): Command {
+	return (state, dispatch, view) =>
+		command(
+			state,
+			dispatch &&
+				((tr) => {
+					dispatch(closeHistory(tr));
+					if (view) view.dispatch(closeHistory(view.state.tr));
+				}),
+			view
+		);
 }
 
 /** Inserts a hard break (a line break in the same block). */
@@ -326,25 +374,25 @@ export function createCommands(
 	] as const) {
 		if (!type || !listItem) continue;
 		commands[name] = {
-			run: toggleList(type),
-			isActive: (state) => nearestList(state)?.type === type
+			run: ownStep(toggleList(type)),
+			isActive: (state) => selectedList(state)?.type === type
 		};
 	}
 	if (blockquote) {
 		commands.blockquote = {
-			run: toggleWrap(blockquote),
+			run: ownStep(toggleWrap(blockquote)),
 			isActive: (state) => ancestorDepth(state, [blockquote]) !== -1
 		};
 	}
 	if (codeBlock) {
 		commands.codeBlock = {
-			run: toggleBlock(codeBlock),
-			isActive: (state) => state.selection.$from.parent.type === codeBlock
+			run: ownStep(toggleBlock(codeBlock)),
+			isActive: (state) => isAllOfType(state, codeBlock)
 		};
 	}
 	commands.paragraph = {
 		run: setBlockType(paragraph),
-		isActive: (state) => state.selection.$from.parent.type === paragraph
+		isActive: (state) => isAllOfType(state, paragraph)
 	};
 	if (schema.nodes.hardBreak) commands.hardBreak = { run: insertHardBreak };
 	commands.undo = { run: undo };
