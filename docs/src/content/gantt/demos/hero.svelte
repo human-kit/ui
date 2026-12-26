@@ -62,6 +62,9 @@
 
 	const line = 'border-neutral-200 dark:border-neutral-800';
 	const surface = 'bg-white dark:bg-neutral-950';
+	// The dates of the drop, above the copy that moves. They stay at the side of the names.
+	const chip =
+		'sticky start-(--gantt-label-width) block w-max rounded bg-neutral-900 px-1.5 text-xs leading-5 font-medium whitespace-nowrap text-white dark:bg-neutral-100 dark:text-neutral-900';
 	const control =
 		'inline-flex h-8 pointer-coarse:h-10 min-w-8 pointer-coarse:min-w-10 items-center justify-center px-2 text-sm text-neutral-700 outline-none transition-colors duration-100 data-pressed:duration-0 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-blue-600 data-disabled:opacity-40 dark:text-neutral-200 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700';
 	// A grip on the edge of the bar that a finger or a mouse selects. The handle itself is only the
@@ -85,7 +88,7 @@
 			columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,
 			columnHeader: `border-s pt-1 text-center data-today:font-semibold data-today:text-blue-600 ${line}`,
 			row: 'border-t border-neutral-100 data-[index="0"]:border-t-0 dark:border-neutral-900',
-			label: `border-e px-1.5 pe-5 text-xs outline-none @xl:pe-6 @xl:text-sm after:absolute after:end-1 after:top-1/2 after:-translate-y-1/2 after:text-neutral-400 data-[offscreen=before]:after:content-['←'] data-[offscreen=after]:after:content-['→']  data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
+			label: `border-e px-1.5 pe-4 text-xs outline-none @xl:pe-6 @xl:text-sm after:absolute after:end-1 after:top-1/2 after:-translate-y-1/2 after:text-neutral-400 data-[offscreen=before]:after:content-['←'] data-[offscreen=after]:after:content-['→']  data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
 			column:
 				'border-s border-neutral-100 data-weekend:bg-neutral-50 dark:border-neutral-900 dark:data-weekend:bg-neutral-900/50',
 			link: 'text-neutral-400 data-broken:text-red-600 dark:text-neutral-500',
@@ -101,7 +104,7 @@
 
 		<!-- The names take a part of the box, and the bars scroll to the side beside them. -->
 		<Gantt.Chart
-			class="h-[min(24rem,70svh)] [--gantt-indent:0.5rem] [--gantt-label-width:clamp(6rem,42cqw,11rem)] @xl:[--gantt-indent:1rem]"
+			class="h-[min(24rem,70svh)] [--gantt-indent:0.5rem] [--gantt-label-width:clamp(7rem,42cqw,11rem)] @xl:[--gantt-indent:1rem]"
 		>
 			{#snippet bar(item)}
 				<Gantt.Bar
@@ -117,6 +120,11 @@
 							class="absolute inset-y-0 start-0 w-(--gantt-progress) bg-blue-400 group-data-pressed:bg-blue-500 dark:bg-blue-700 dark:group-data-pressed:bg-blue-600"
 						></span>
 						<span class="sticky start-(--gantt-label-width) truncate px-2">{item.task.title}</span>
+					{/if}
+					{#if item.preview}
+						<span class="absolute inset-x-0 bottom-full mb-0.5">
+							<span class={chip}>{item.timeText}</span>
+						</span>
 					{/if}
 				</Gantt.Bar>
 			{/snippet}
