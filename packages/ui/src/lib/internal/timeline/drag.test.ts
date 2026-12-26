@@ -265,9 +265,9 @@ describe('startPointerDrag: the speed of the scroll at an edge', () => {
 		run(1000);
 		const before = box.scrollLeft;
 		run(6000);
-		// Three frames of 60 Hz at the most.
+		// Three frames of 60 Hz at the most. A browser can round the scroll to the pixels of the screen.
 		expect(before - box.scrollLeft).toBeGreaterThan(0);
-		expect(before - box.scrollLeft).toBeLessThanOrEqual(3 * 13);
+		expect(before - box.scrollLeft).toBeLessThan(3 * 13 + 2);
 		stop();
 	});
 });

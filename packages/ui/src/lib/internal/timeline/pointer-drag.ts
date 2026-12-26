@@ -227,13 +227,17 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	let frameTime: number | undefined;
 	const rest = { x: 0, y: 0 };
 
-	/** The whole pixels of this frame, from a speed for a frame of 60 Hz. */
+	/** The whole pixels to scroll in this frame, from a speed for a frame of 60 Hz. */
 	function pixels(axis: 'x' | 'y', speed: number, frames: number) {
-		const exact = speed ? rest[axis] + speed * frames : 0;
-		const whole = Math.trunc(exact);
-		rest[axis] = exact - whole;
-		return whole;
+		rest[axis] = speed ? rest[axis] + speed * frames : 0;
+		return Math.trunc(rest[axis]);
 	}
+
+	/**
+	 * What did not move waits for the next frames. A browser can round a scroll to the pixels of the
+	 * screen: this takes that error back too.
+	 */
+	const owed = (axis: 'x' | 'y', moved: number) => Math.max(-1, Math.min(1, rest[axis] - moved));
 
 	function scrollFrame(time: number) {
 		frame = 0;
@@ -260,6 +264,8 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 					? Math.max(next, Math.min(limits.min, scrollLeft))
 					: Math.min(next, Math.max(limits.max, scrollLeft));
 		}
+		rest.x = owed('x', box.scrollLeft - scrollLeft);
+		rest.y = owed('y', box.scrollTop - scrollTop);
 		const scrolled = box.scrollTop !== scrollTop || box.scrollLeft !== scrollLeft;
 		if (scrolled) options.onMove(last);
 		// The scroll goes on while it moves, or while less than a pixel is due. The end of the box, or
@@ -268,6 +274,7 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 			frame = view.requestAnimationFrame(scrollFrame);
 		} else {
 			frameTime = undefined;
+			rest.x = rest.y = 0;
 		}
 	}
 	const first = scroller?.();
