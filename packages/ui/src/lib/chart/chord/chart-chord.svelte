@@ -51,22 +51,22 @@
 
 	const middle = ([start, end]: ChordEnd) => (start + end) / 2;
 
-	// A long name takes room from the circle. The angles of the names are the ones of a circle with
-	// all of its radius: the gaps between the nodes change them very little.
+	// A long name takes room from the circle.
 	let labelsGroup: SVGGElement | null = $state(null);
 	const labelWidths = createLabelWidths(
 		() => labelsGroup,
-		() => chords.nodes
+		// Not the nodes: they change with the radius, which comes from these widths.
+		() => [rows, labels]
 	);
 	const room = $derived(plotCircle(ctx, labels ? 28 : 0));
-	const angles = $derived(
-		labels
-			? chordLayout(rows, room.r ? padding / room.r : 0).nodes.map(({ start, end }) =>
-					middle([start, end])
-				)
-			: []
-	);
-	const circle = $derived(namedCircle(room, ctx.width, 8, angles, labelWidths(), 8));
+	// The gap between two nodes is in pixels, thus the angles of the names depend on the radius.
+	const named = (r: number) => {
+		const { nodes } = chordLayout(rows, r ? padding / r : 0);
+		const angles = nodes.map(({ start, end }) => middle([start, end]));
+		return namedCircle(room, ctx.width, 8, angles, labelWidths(), 8);
+	};
+	// The second pass has the angles of the radius of the first one.
+	const circle = $derived(named(named(room.r).r));
 	const inner = $derived(Math.max(circle.r - Math.max(nodeWidth, 0), 0));
 	const chords = $derived(chordLayout(rows, circle.r ? padding / circle.r : 0));
 

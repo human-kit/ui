@@ -1,6 +1,9 @@
 import { untrack } from 'svelte';
 
-/** The width of each label of a mark, for a few labels, as the names around a circle. */
+/**
+ * The width of each label of a mark, for a few labels, as the names around a circle. It measures again
+ * when `texts` changes, thus `texts` must not read a value that comes from the widths.
+ */
 export function createLabelWidths(
 	group: () => SVGGElement | null,
 	texts: () => readonly unknown[]
