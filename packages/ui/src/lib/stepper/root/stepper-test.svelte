@@ -34,6 +34,7 @@
 		display = false,
 		inItem = false,
 		panelClass,
+		listClass,
 		dir = 'ltr',
 		onsubmit,
 		onreset
@@ -49,6 +50,7 @@
 		/** Puts each panel in its item. */
 		inItem?: boolean;
 		panelClass?: string;
+		listClass?: string;
 		dir?: 'ltr' | 'rtl';
 		onsubmit?: (event: SubmitEvent) => void;
 		onreset?: (event: Event) => void;
@@ -66,7 +68,7 @@
 	<Stepper.Root {...root} bind:value bind:completed>
 		{#snippet children(state)}
 			<!-- A step that is complete has a different indicator: it does not change the height. -->
-			<Stepper.List style="height: 80px">
+			<Stepper.List class={listClass} style="height: 80px">
 				{#each steps as { value, title, description, field, ...step } (value)}
 					<Stepper.Item {value} {...step}>
 						{#if display}
@@ -123,6 +125,14 @@
 		height: 80px;
 		margin: 12px 20px;
 		padding: 5px;
+	}
+	:global(.narrow-list) {
+		display: flex;
+		width: 250px;
+		overflow-x: auto;
+	}
+	:global(.narrow-list > li) {
+		flex: 0 0 100px;
 	}
 	@keyframes -global-moving-panel {
 		from {

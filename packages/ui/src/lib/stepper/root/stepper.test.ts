@@ -467,6 +467,39 @@ describe('Stepper.Root', () => {
 		});
 	});
 
+	describe('a list that scrolls sideways', () => {
+		const many = ['1', '2', '3', '4', '5', '6'].map((value) => ({ value, title: value }));
+
+		/** Whether the item of the current step is in the box of its list. */
+		function isCurrentInList(container: Element) {
+			const list = container.querySelector('[data-stepper-list]')!.getBoundingClientRect();
+			const item = container
+				.querySelector('[data-stepper-item][data-state="current"]')!
+				.getBoundingClientRect();
+			return item.left >= list.left - 1 && item.right <= list.right + 1;
+		}
+
+		it.each(['ltr', 'rtl'] as const)('keeps the current step in view, %s', async (dir) => {
+			const { container } = render(Fixture, {
+				props: { steps: many, listClass: 'narrow-list', dir }
+			});
+			for (let i = 0; i < 5; i++) {
+				await next().click();
+				await expect.poll(() => isCurrentInList(container)).toBe(true);
+			}
+			for (let i = 0; i < 5; i++) {
+				await back().click();
+				await expect.poll(() => isCurrentInList(container)).toBe(true);
+			}
+		});
+
+		it('shows the current step from the start', async () => {
+			const props = { steps: many, listClass: 'narrow-list', root: { defaultValue: '5' } };
+			const { container } = render(Fixture, { props });
+			await expect.poll(() => isCurrentInList(container)).toBe(true);
+		});
+	});
+
 	it('runs the checks of the fields again after an async check', async () => {
 		let answer!: (value: boolean) => void;
 		const validate = () => new Promise<boolean>((resolve) => (answer = resolve));

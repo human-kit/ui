@@ -374,6 +374,21 @@ export class StepperContext {
 		return () => EXIT_STYLES.forEach((name, index) => (style[name] = before[index]));
 	}
 
+	/**
+	 * Scrolls a list that scrolls sideways, such as one with many steps on a phone, until the current
+	 * step is in it. Only the list moves: `scrollIntoView` would also move the page.
+	 */
+	#showInList() {
+		const item = this.currentStep?.element;
+		const list = item?.parentElement;
+		if (!list || list.scrollWidth <= list.clientWidth) return;
+		const box = list.getBoundingClientRect();
+		const { left, right } = item.getBoundingClientRect();
+		// The start of the step wins when it is wider than the list.
+		if (left < box.left) list.scrollLeft += left - box.left;
+		else if (right > box.right) list.scrollLeft += Math.min(right - box.right, left - box.left);
+	}
+
 	/** Follows the current step, for the direction of the change. */
 	track(value: StepperValue | null) {
 		const last = this.#lastValue;
@@ -382,6 +397,7 @@ export class StepperContext {
 		this.#lastValue = value;
 		this.#lastCompleted = completed;
 		if (last === null || value === null || last === value) return;
+		this.#showInList();
 		// Again: a step that came with the move was not in the list before.
 		this.#direct(last, value);
 		// The application moved the user. When it also gave the completed steps, they stay as they are.
@@ -463,6 +479,7 @@ export class StepperContext {
 		this.root = root;
 		this.#isMounted = true;
 		if (!this.currentStep) this.#version++;
+		this.#showInList();
 		const form = root.closest('form');
 		form?.addEventListener('submit', this.#handleSubmit, true);
 		// The fields in the panels are not the ones of the stepper: the browser resets them.
