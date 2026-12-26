@@ -97,7 +97,7 @@ In a vertical list, put each `Stepper.Content` in its item.
 
 Put the stepper in one `<form>`. Each panel that the user opened stays in the page, thus the form sends the fields of all the steps.
 
-- `Enter` in a text field goes to the next step.
+- `Enter` in a text field goes to the next step. So does the action key of a phone keyboard. Without a form, the two do nothing.
 - `Stepper.Next` in the last step submits the form.
 - A form reset goes back to the first step.
 
