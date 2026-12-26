@@ -4,6 +4,7 @@ import type { ChartHierarchyProps } from '../types.js';
 import { channelName } from './channel.js';
 import { hierarchy, hierarchyMove, hierarchyPoints } from './hierarchy.js';
 import { hasModifier } from './navigation.js';
+import { shareFormat } from './number.js';
 import { numberFormatter, pointName } from './texts.js';
 
 type TreeProps<T> = Omit<ChartHierarchyProps<T>, 'value'> &
@@ -41,9 +42,7 @@ export function createTree<T>(ctx: ChartContext, part: string, props: () => Tree
 	});
 
 	const format = $derived(numberFormatter(props().valueFormat, ctx.locale));
-	const percent = $derived(
-		new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
-	);
+	const percent = $derived(shareFormat(ctx.locale, 1));
 	const paths = $derived.by(() => {
 		const out: string[] = [];
 		nodes.forEach((node, i) => {
@@ -51,7 +50,7 @@ export function createTree<T>(ctx: ChartContext, part: string, props: () => Tree
 		});
 		return out;
 	});
-	const share = (i: number) => (total ? percent.format(nodes[i].weight / total) : '');
+	const share = (i: number) => (total ? percent(nodes[i].weight / total) : '');
 	function texts(i: number): ChartTexts {
 		if (!props().value) return { key: paths[i], values: [] };
 		const values: ChartTexts['values'] = [[props().valueLabel ?? '', format(nodes[i].value)]];

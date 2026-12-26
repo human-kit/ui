@@ -10,6 +10,11 @@ describe('scaleLog', () => {
 		expect(scale.invert(200)).toBeCloseTo(100, 9);
 	});
 
+	it('does not read 0 for a small value', () => {
+		const format = scaleLog([0.0001, 1000], [0, 300]).valueFormat([], 'en-US');
+		expect([0.0004, 1000, 2.5].map(format)).toEqual(['0.0004', '1,000', '2.5']);
+	});
+
 	it('works with a reversed domain and a reversed range', () => {
 		expect(scaleLog([1000, 1], [0, 300])(10)).toBeCloseTo(200, 9);
 		expect(scaleLog([1, 1000], [300, 0])(10)).toBeCloseTo(200, 9);

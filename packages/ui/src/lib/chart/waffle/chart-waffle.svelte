@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import { read, type Channel } from '../internal/channel.js';
+	import { shareFormat } from '../internal/number.js';
 	import { point } from '../internal/point.svelte';
 	import { rectPath } from '../internal/rect.js';
 	import { groupRows } from '../internal/series.js';
@@ -54,9 +55,7 @@
 	});
 	const points = $derived(groups[0]?.points ?? []);
 
-	const percent = $derived(
-		new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
-	);
+	const percent = $derived(shareFormat(ctx.locale, 1));
 	const total = $derived(points.reduce((sum, p) => sum + +p.y, 0));
 
 	const across = $derived(Math.max(1, Math.floor(columns) || 1));
@@ -104,7 +103,7 @@
 			const cell = row * across + column;
 			return cell >= starts[i] && cell < starts[i] + counts[i] ? 0 : Infinity;
 		},
-		share: (p) => (total ? percent.format(+p.y / total) : '')
+		share: (p) => (total ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;

@@ -3,6 +3,7 @@
 	import { dev } from '../../internal/environment.js';
 	import { channelName, read, type Channel } from '../internal/channel.js';
 	import { createLabelSize } from '../internal/label-size.svelte.js';
+	import { shareFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance, rectPath, type Rect } from '../internal/rect.js';
@@ -116,20 +117,18 @@
 		);
 	});
 
-	const percent = $derived(
-		new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
-	);
+	const percent = $derived(shareFormat(ctx.locale, 1));
 	const format = $derived(numberFormatter(valueFormat, ctx.locale));
 	// The width of a column is data, thus the name of the category has its share.
 	const columnText = (p: ChartPoint<T>) =>
-		`${ctx.formatX(ctx.toX(p.x))} (${percent.format(columns.get(ctx.toX(p.x))!.share)})`;
+		`${ctx.formatX(ctx.toX(p.x))} (${percent(columns.get(ctx.toX(p.x))!.share)})`;
 	const texts = (si: number, i: number): ChartTexts => {
 		const p = groups[si].points[i];
 		return {
 			key: [ctx.xLabel, columnText(p)].filter(Boolean).join(' '),
 			values: [
 				[valueLabel, format(+p.y)],
-				['', percent.format(boxes[si][i].share)]
+				['', percent(boxes[si][i].share)]
 			]
 		};
 	};

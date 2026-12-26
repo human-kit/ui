@@ -6,6 +6,7 @@ import type {
 	ChartValue
 } from '../root/context.js';
 import type { FormatOptions } from '../scales/types.js';
+import { exactFormat, numberFormat } from './number.js';
 
 /** The format of a number: the options of `Intl.NumberFormat`, or a function that writes the text. */
 export type NumberFormat = Intl.NumberFormatOptions | ((value: number) => string);
@@ -16,6 +17,8 @@ export function numberFormatter(
 	locale: string | undefined
 ): (value: number) => string {
 	if (typeof format === 'function') return format;
+	// Without a format, a small value does not read "0".
+	if (!format) return exactFormat((max) => numberFormat(locale, 0, max), 3);
 	const intl = new Intl.NumberFormat(locale, format as FormatOptions as Intl.NumberFormatOptions);
 	return (value) => intl.format(value);
 }

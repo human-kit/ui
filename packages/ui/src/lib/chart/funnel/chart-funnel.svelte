@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
 	import { read, type Channel } from '../internal/channel.js';
+	import { shareFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance } from '../internal/rect.js';
@@ -54,9 +55,7 @@
 		}
 	});
 
-	const percent = $derived(
-		new Intl.NumberFormat(ctx.locale, { style: 'percent', maximumFractionDigits: 1 })
-	);
+	const percent = $derived(shareFormat(ctx.locale, 1));
 	const first = $derived(points.length ? +points[0].y : 0);
 	const largest = $derived(points.reduce((most, p) => Math.max(most, +p.y), 0));
 
@@ -78,7 +77,7 @@
 		distance: (_, i, px, py) =>
 			rectDistance({ x: middle - space / 2, y: top(i), width: space, height }, px, py),
 		// The part of the first stage that comes to each stage.
-		share: (p) => (first ? percent.format(+p.y / first) : '')
+		share: (p) => (first ? percent(+p.y / first) : '')
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;

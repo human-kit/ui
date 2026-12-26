@@ -1,4 +1,5 @@
 import { dev } from '../../internal/environment.js';
+import { exactFormat, numberFormat } from '../internal/number.js';
 import { ticks as linearTicks } from './linear.js';
 import type { FormatOptions, Scale } from './types.js';
 
@@ -86,6 +87,8 @@ export function scaleLog(
 			return (value: number) => format.format(value);
 		},
 		valueFormat(_values: number[], locale?: string, options?: FormatOptions) {
+			// The values are of very different sizes: a small one does not read "0".
+			if (!options) return exactFormat((max) => numberFormat(locale, 0, max), 3);
 			const format = new Intl.NumberFormat(locale, options as Intl.NumberFormatOptions);
 			return (value: number) => format.format(value);
 		},

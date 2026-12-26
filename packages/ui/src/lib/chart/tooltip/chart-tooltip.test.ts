@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
-import { texts } from '../../test-utils/chart.js';
+import { names, texts } from '../../test-utils/chart.js';
 import PartsTest from '../area/parts-test.svelte';
 import MarkTest from '../composition/mark-test.svelte';
 
@@ -192,5 +192,36 @@ describe('Chart.Tooltip values', () => {
 	it('gives the series a line of its own when the first value has a label', async () => {
 		render(MarkTest, mosaic('People'));
 		expect(await linesOfFirst()).toEqual(['one', 'People 15', '25%']);
+	});
+});
+
+describe('a small part of a mark', () => {
+	const data = [
+		{ k: 'a', v: 99_999 },
+		{ k: 'b', v: 1 }
+	];
+	const root = { data, x: 'k', y: 'v' };
+
+	it.each(['Waffle', 'Funnel'] as const)('does not read 0%% on %s', (mark) => {
+		render(MarkTest, { mark, scales: { x: 'band' }, root });
+		expect(names()[1]).toBe('b, 1, 0.001%');
+	});
+
+	it('does not read 0% on Mosaic', () => {
+		const markProps = { data, x: () => 'all', y: 'v', series: 'k' };
+		render(MarkTest, { mark: 'Mosaic', scales: { x: 'band' }, root: { data: [] }, markProps });
+		expect(names()[1]).toContain('0.001%');
+	});
+
+	it('does not read 0% on Treemap', () => {
+		const markProps = { data, key: 'k', value: 'v' };
+		render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
+		expect(names()[1]).toBe('b, 1, 0.001%');
+	});
+
+	it('does not read 0 for a small value that has no scale', () => {
+		const markProps = { data: [{ k: 'a', v: 0.0004 }], key: 'k', value: 'v' };
+		render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
+		expect(names()[0]).toBe('a, 0.0004, 100%');
 	});
 });
