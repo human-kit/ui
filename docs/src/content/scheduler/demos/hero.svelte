@@ -31,6 +31,7 @@
 
 	function add({ start, end }: SchedulerChange) {
 		last = { events, text: 'New event added.' };
+		picked = null;
 		added = nextId++;
 		events = [...events, { id: added, title: 'New event', start, end }];
 	}
@@ -40,7 +41,7 @@
 		last = added = null;
 	}
 
-	// A tap on an event opens its details under the toolbar. A phone has no room for a panel next to it.
+	// A tap on an event shows its details in the same row. A phone has no room for a panel next to it.
 	let picked = $state.raw<(typeof events)[number] | null>(null);
 	const when = new Intl.DateTimeFormat('en-US', {
 		weekday: 'short',
@@ -83,9 +84,9 @@
 	// partly over the one before it. The scheduler measures its own width (`@container`).
 	// Padding at the end: a card with a card after it keeps its text in the part that stays visible.
 	const room =
-		'@max-5xl:@min-xl:data-[view=week]:pe-[calc((100%_-_55%_*_(var(--scheduler-event-column)_+_1)_/_max(var(--scheduler-event-columns)_-_1,1))_*_min(1,var(--scheduler-event-columns)_-_1_-_var(--scheduler-event-column)))]';
+		'@max-5xl:@min-lg:data-[view=week]:pe-[calc((100%_-_55%_*_(var(--scheduler-event-column)_+_1)_/_max(var(--scheduler-event-columns)_-_1,1))_*_min(1,var(--scheduler-event-columns)_-_1_-_var(--scheduler-event-column)))]';
 	const overlap =
-		'@max-5xl:@min-xl:data-[view=week]:z-(--scheduler-event-column) @max-5xl:@min-xl:data-[view=week]:ring-1 @max-5xl:@min-xl:data-[view=week]:ring-white @max-5xl:@min-xl:data-[view=week]:[--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] @max-5xl:@min-xl:data-[view=week]:[--scheduler-event-width:auto] @max-5xl:@min-xl:data-[view=week]:active:z-20 dark:@max-5xl:@min-xl:data-[view=week]:ring-neutral-950';
+		'@max-5xl:@min-lg:data-[view=week]:z-(--scheduler-event-column) @max-5xl:@min-lg:data-[view=week]:ring-1 @max-5xl:@min-lg:data-[view=week]:ring-white @max-5xl:@min-lg:data-[view=week]:[--scheduler-event-inset:calc(55%_*_var(--scheduler-event-column)_/_max(var(--scheduler-event-columns)_-_1,1))] @max-5xl:@min-lg:data-[view=week]:[--scheduler-event-width:auto] @max-5xl:@min-lg:data-[view=week]:active:z-20 dark:@max-5xl:@min-lg:data-[view=week]:ring-neutral-950';
 	// The time of the clock, for a card that has no room for two.
 	const clock = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'UTC' });
 	const startOf = (value: string) => clock.format(new Date(value));
@@ -103,17 +104,17 @@
 		onEventPress={(event) => (picked = event)}
 		onEventChange={() => {
 			last = { events, text: 'Event changed.' };
-			added = null;
+			added = picked = null;
 		}}
 		classes={{
 			header: `border-b bg-white dark:bg-neutral-950 ${line}`,
-			columnHeader: `border-s p-1.5 text-center @max-xl:text-start text-xs text-neutral-500 data-today:font-semibold data-today:text-blue-600 ${line}`,
+			columnHeader: `border-s p-1.5 text-center @max-lg:text-start text-xs text-neutral-500 data-today:font-semibold data-today:text-blue-600 ${line}`,
 			allDayCell: `border-s border-t ${line}`,
 			allDayLabel: 'bg-white px-1.5 text-end text-[0.6875rem] text-neutral-500 dark:bg-neutral-950',
 			axis: 'bg-white dark:bg-neutral-950',
 			timeLabel: 'px-1.5 text-end text-[0.6875rem] text-neutral-500',
 			slot: 'border-t border-transparent data-hour:border-neutral-100 dark:data-hour:border-neutral-900',
-			column: `border-s @max-xl:snap-start ${line}`,
+			column: `border-s @max-lg:snap-start ${line}`,
 			hover: 'bg-neutral-500/10',
 			selection: 'bg-blue-500/20 p-1 text-xs outline-none ring-1 ring-inset ring-blue-600',
 			resizeHandle: grip,
@@ -157,35 +158,34 @@
 			</ToggleGroup.Root>
 		</div>
 
-		<!-- The box stays in the page, thus a screen reader hears the message when it gets text. -->
-		<div role="status" class="empty:hidden">
-			{#if last}
-				<div
-					class="flex items-center gap-2 border-b bg-blue-50 ps-2 text-xs dark:bg-blue-950 {line}"
-				>
-					<span>{last.text}</span>
-					<Button.Root
-						class="{control} font-medium text-blue-700 underline dark:text-blue-300"
-						onclick={undo}
-					>
-						Undo
-					</Button.Root>
-				</div>
-			{/if}
+		<!-- One row that is always there: a message must not push the calendar away from the finger.
+		     It is one live region, thus a screen reader hears the message when it gets text. -->
+		<div
+			role="status"
+			class="flex h-9 items-center gap-2 border-b ps-2 text-xs pointer-coarse:h-11 {line}"
+		>
 			{#if picked}
-				<div class="flex items-center gap-2 border-b ps-2 text-xs {line}">
-					<span class="min-w-0 flex-1 truncate">
-						<span class="font-medium">{picked.title}</span>
-						{describe(picked)}
-					</span>
-					<Button.Root class={control} onclick={() => (picked = null)}>Close</Button.Root>
-				</div>
+				<span class="min-w-0 flex-1 truncate">
+					<span class="font-medium">{picked.title}</span>
+					{describe(picked)}
+				</span>
+				<Button.Root class={control} onclick={() => (picked = null)}>Close</Button.Root>
+			{:else if last}
+				<span class="min-w-0 truncate">{last.text}</span>
+				<Button.Root
+					class="{control} font-medium text-blue-700 underline dark:text-blue-300"
+					onclick={undo}
+				>
+					Undo
+				</Button.Root>
+			{:else}
+				<span class="min-w-0 truncate text-neutral-500">Move an event, or add one.</span>
 			{/if}
 		</div>
 
-		<!-- In a small box the grid shows one day, and the next one starts at the edge: it scrolls, and a swipe stops at the start of a day. -->
+		<!-- In a box as narrow as a phone the grid shows one day, and the next one starts at the edge: it scrolls, and a swipe stops at the start of a day. -->
 		<Scheduler.TimeGrid
-			class="h-[min(32rem,70svh)] @max-xl:snap-x @max-xl:snap-mandatory @max-xl:scroll-ps-(--scheduler-axis-width) [--scheduler-axis-width:3rem] [--scheduler-slot-height:1.375rem] @max-xl:[--scheduler-column-width:calc(100cqw_-_var(--scheduler-axis-width)_-_1.5rem)] @max-xl:[--scheduler-slot-height:2rem] @xl:[--scheduler-axis-width:3.5rem]"
+			class="h-[min(32rem,70svh)] @max-lg:snap-x @max-lg:snap-mandatory @max-lg:scroll-ps-(--scheduler-axis-width) [--scheduler-axis-width:3rem] [--scheduler-slot-height:1.375rem] @max-lg:[--scheduler-column-width:calc(100cqw_-_var(--scheduler-axis-width)_-_1.5rem)] @max-lg:[--scheduler-slot-height:2rem] @xl:[--scheduler-axis-width:3.5rem]"
 		/>
 		<Scheduler.MonthGrid
 			class="h-[30rem] overflow-auto pointer-coarse:[--scheduler-day-label-height:2.5rem]"
