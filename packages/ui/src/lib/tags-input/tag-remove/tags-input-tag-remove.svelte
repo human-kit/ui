@@ -14,6 +14,9 @@
 	/**
 	 * TagsInput.TagRemove — the button that removes its tag. It is not in the page while the user
 	 * cannot change the tags.
+	 *
+	 * On a phone, keep its touch area off the middle of the tag, or a tap on a short tag removes it.
+	 * Give the text of the tag a minimum width.
 	 */
 	let { 'aria-label': ariaLabel, onmousedown, ...restProps }: TagsInputTagRemoveProps = $props();
 

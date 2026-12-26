@@ -18,3 +18,7 @@ Data attributes:
 
 - `data-tags-input-tag-remove`: always present.
 - `data-hovered`, `data-pressed`: the state of the pointer.
+
+## Usage guidelines
+
+- On a phone, a large touch area of the button can get to the middle of a short tag, and a tap there removes it. Give the text of the tag a minimum width.

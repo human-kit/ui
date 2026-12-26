@@ -114,6 +114,7 @@ When the user can choose only from a list, use a [ComboBox](/docs/combobox) with
 - `TagsInput.Root` and `TagsInput.Control` show `data-focus-within`, `data-focus-visible`, `data-invalid`, `data-disabled`, `data-readonly` and `data-empty`.
 - `TagsInput.Root` shows `data-rejected` with the reason: `duplicate`, `max` or `invalid`.
 - To put the tags and the text field on the same lines, set `display: contents` on `TagsInput.Tags` and `flex-wrap` on `TagsInput.Control`.
+- On a phone, a large touch area of `TagsInput.TagRemove` can get to the middle of a short tag, and a tap there removes it. Give the text of the tag a minimum width.
 
 ## Keyboard
 
