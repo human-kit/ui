@@ -125,6 +125,14 @@ describe('the positions of a track', () => {
 		expect(gaps.visible(160)).toEqual([0, 1]);
 	});
 
+	it('leaves out a slide that shows less than a margin', () => {
+		const slides = track(equal(4, 300));
+		expect(slides.visible(1.5)).toEqual([0, 1]);
+		expect(slides.visible(1.5, 2)).toEqual([0, 0]);
+		expect(slides.visible(3, 2)).toEqual([0, 1]);
+		expect(slides.visible(298.5, 2)).toEqual([1, 1]);
+	});
+
 	it('finds the closest stop, and the one after a position between two stops', () => {
 		const slides = track(equal(4, 300));
 		expect(slides.nearestStop(140)).toBe(0);

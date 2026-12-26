@@ -30,6 +30,8 @@ const TARGETS = [12, 40] as const;
 
 /** With no scroll event for this time, a native scroll is at its end. */
 const IDLE_MS = 150;
+/** A snap can end a pixel away from its stop: the slide next to it does not set the height then. */
+const SLIVER = 2;
 /** A frame of a screen with 60 of them in a second. */
 const FRAME_MS = 1000 / 60;
 
@@ -947,11 +949,18 @@ export class CarouselState implements CarouselContext {
 		this.#targetStop = NaN;
 	}
 
-	/** Gives the viewport the height of the highest slide that it shows at the current stop. */
-	#fitHeight() {
+	/**
+	 * Gives the viewport the height of the highest slide that it shows: at the end of a movement to a
+	 * stop, and else where the slides are. Thus a slide that the user pulls in is not cut.
+	 */
+	#fitHeight(target?: number) {
 		const track = this.#track;
 		if (!track?.count || !this.viewport || !this.#fitsHeight) return;
-		const [first, last] = track.visible(track.position(this.#slot));
+		const motion = this.#motion;
+		const [first, last] = track.visible(
+			target ?? (motion && !motion.free ? motion.target : this.#position),
+			SLIVER
+		);
 		let height = 0;
 		for (let slot = first; slot <= last; slot++) {
 			height = Math.max(height, this.#slideAt(slot)?.cross ?? 0);
@@ -1005,6 +1014,9 @@ export class CarouselState implements CarouselContext {
 			}
 			for (const slide of shown) slide.mark(IN_VIEW, true);
 			this.#shown = shown;
+			// A movement to a stop has the height of its end already. In a delivery of the observer, a
+			// new height waits for a frame: see `#measure`.
+			if (!this.#delivering && (!this.#motion || this.#motion.free)) this.#fitHeight();
 		}
 		if (this.options.props.slideProgress || this.#stacked) this.#writeProgress(first, last, all);
 		if (this.options.props.progress) this.rootStyles.set(PROGRESS, `${this.#progress}`);
@@ -1193,7 +1205,7 @@ export class CarouselState implements CarouselContext {
 		const speed = this.#motion?.velocity ?? velocity;
 		const target = track.position(slot);
 		this.#slot = slot;
-		if (this.#fitsHeight) this.#fitHeight();
+		this.#fitHeight(target);
 		if (instant || reducedMotion()) {
 			this.#halt();
 			this.#snapping(false);
@@ -1264,6 +1276,12 @@ export class CarouselState implements CarouselContext {
 		this.#taken = false;
 	}
 
+	/** The user stops a movement. */
+	#interrupt() {
+		this.#halt();
+		this.#fitHeight();
+	}
+
 	/** The slides are at rest: snap comes back, and the parent hears about the new slide. */
 	#rest() {
 		this.#moving = this.#taken = false;
@@ -1272,7 +1290,7 @@ export class CarouselState implements CarouselContext {
 			this.#rebase();
 			this.#apply();
 		}
-		if (this.#fitsHeight) this.#fitHeight();
+		this.#fitHeight();
 		this.#snapping(true);
 		const { index } = this;
 		this.#reported = index;
@@ -1392,7 +1410,7 @@ export class CarouselState implements CarouselContext {
 		this.#touching = (event as TouchEvent).touches.length > 0;
 		if (event.type === 'touchstart') {
 			this.#corrections = 0;
-			this.#halt();
+			this.#interrupt();
 		} else if (this.#moving) {
 			this.#wait();
 		}
@@ -1404,7 +1422,7 @@ export class CarouselState implements CarouselContext {
 		if (!(this.vertical || shiftKey ? deltaX || deltaY : deltaX) || this.disabled) return;
 		this.#corrections = 0;
 		if (!this.#motion) return;
-		this.#halt();
+		this.#interrupt();
 		this.#wait();
 	};
 
@@ -1454,7 +1472,7 @@ export class CarouselState implements CarouselContext {
 		const far = !!this.#motion && Math.abs(this.#motion.target - this.#position) > 10;
 		this.#corrections = 0;
 		this.#pressed = true;
-		this.#halt();
+		this.#interrupt();
 		return far;
 	}
 

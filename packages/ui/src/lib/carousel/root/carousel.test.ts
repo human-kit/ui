@@ -11,6 +11,7 @@ import {
 	inPort,
 	newLog,
 	dragBy,
+	pointer,
 	nextFrame,
 	release,
 	slide,
@@ -415,6 +416,44 @@ describe('Carousel, by its layout', () => {
 		await expect.poll(() => viewport().getBoundingClientRect().height).toBe(180);
 		byTestId('next').click();
 		await expect.poll(() => viewport().getBoundingClientRect().height).toBe(60);
+	});
+
+	it('shows each slide whole while the user holds the slides between two of them', async () => {
+		const heights = [100, 180, 60];
+		const list = heights.map((height, index) => ({ id: `s${index}`, height }));
+		const height = () => viewport().getBoundingClientRect().height;
+		render(CarouselTest, { slides: list, autoHeight: true });
+		await atRest();
+		// Less than half of the way: the slide that comes in is higher.
+		let at = await dragBy(-80);
+		await expect.poll(height).toBe(180);
+		await release(at);
+		await expectAt('s0');
+		await expect.poll(height).toBe(100);
+		// The current slide is the higher one, and a shorter one comes in.
+		byTestId('next').click();
+		await expectAt('s1');
+		at = await dragBy(-200);
+		await expect.poll(height).toBe(180);
+		await release(at);
+		await expectAt('s2');
+		await expect.poll(height).toBe(60);
+	});
+
+	it('keeps a slide whole in a press that stops a movement', async () => {
+		const heights = [180, 100];
+		const list = heights.map((height, index) => ({ id: `s${index}`, height }));
+		render(CarouselTest, { slides: list, autoHeight: true });
+		await atRest();
+		byTestId('next').click();
+		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(10);
+		const box = viewport().getBoundingClientRect();
+		const at = { x: box.left + 150, y: box.top + 20, target: viewport() };
+		pointer('pointerdown', at);
+		await expect.poll(() => viewport().getBoundingClientRect().height).toBe(180);
+		pointer('pointerup', at);
+		await expectAt('s1');
+		await expect.poll(() => viewport().getBoundingClientRect().height).toBe(100);
 	});
 });
 

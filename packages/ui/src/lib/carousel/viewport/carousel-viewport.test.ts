@@ -481,7 +481,7 @@ describe('Carousel.Viewport, pressed in a movement of the controls', () => {
 // Only Chromium takes real touches from a test. The browser scrolls, with its own momentum.
 describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a finger', () => {
 	/** A swipe of `x` pixels in some frames. Fast ones have momentum after the finger is up. */
-	async function swipe(x: number, y = 0, steps = 6) {
+	async function swipe(x: number, y = 0, steps = 6, held?: () => Promise<unknown>) {
 		const session = cdp();
 		const box = viewport().getBoundingClientRect();
 		// The test runs in a frame of the page.
@@ -498,6 +498,7 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 			await send('touchMove', [at(step / steps)]);
 			await nextFrame();
 		}
+		await held?.();
 		await send('touchEnd', []);
 	}
 
@@ -535,6 +536,18 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 		await swipe(-220);
 		await atRest();
 		expect(Math.abs(startOf(current()!))).toBeLessThan(2);
+	});
+
+	it('takes the height of the slide that it goes back to, with automatic height', async () => {
+		const heights = [100, 180, 60];
+		const list = heights.map((height, index) => ({ id: `s${index}`, height }));
+		const height = () => viewport().getBoundingClientRect().height;
+		render(CarouselTest, { slides: list, autoHeight: true });
+		await atRest();
+		// Less than half of the way, and the finger stays before it lets go: no momentum.
+		await swipe(-100, 0, 6, () => expect.poll(height).toBe(180));
+		await expectAt('s0');
+		await expect.poll(height).toBe(100);
 	});
 
 	it('gives a vertical swipe to the page', async () => {

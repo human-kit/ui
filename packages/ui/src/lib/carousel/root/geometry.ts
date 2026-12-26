@@ -113,13 +113,16 @@ export class Track {
 		return turn * count + low;
 	}
 
-	/** The first and the last slot that the viewport shows at a scroll position. */
-	visible(position: number): [first: number, last: number] {
+	/**
+	 * The first and the last slot that the viewport shows at a scroll position. A slide that shows no
+	 * more than `margin` pixels does not count.
+	 */
+	visible(position: number, margin = EPSILON): [first: number, last: number] {
 		const offset = position - this.options.paddingStart;
-		let first = this.slotAt(offset + EPSILON);
+		let first = this.slotAt(offset + margin);
 		// Only the gap after it is in the viewport.
-		if (this.start(first) + this.size(first) <= offset + EPSILON) first += 1;
-		const last = this.slotAt(offset + this.options.view - EPSILON);
+		if (this.start(first) + this.size(first) <= offset + margin) first += 1;
+		const last = this.slotAt(offset + this.options.view - margin);
 		return [this.loops ? first : Math.min(first, this.count - 1), Math.max(first, last)];
 	}
 
