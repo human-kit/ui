@@ -124,7 +124,7 @@ Use the width of the root to size the columns, thus the same page works on each 
 
 For a swipe that stops at the start of a day, give the grid `scroll-snap-type: x mandatory` and `scroll-padding-inline-start: var(--scheduler-axis-width)`. Give each column `scroll-snap-align: start`. The first demo does this on a small screen. While you drag, the scroll snap is off, thus the grid can scroll at its edges. After the drag, the grid moves smoothly to a snap position.
 
-The grid scrolls while a drag stays near one of its edges. It scrolls only in a direction that can change the event. New hours scroll the grid up and down, not to the side. A resize of the hours scrolls to the side only after the pointer goes to another day.
+The grid scrolls while a drag stays near one of its edges. It starts after the pointer goes toward that edge, thus a press near an edge does not scroll. It scrolls only in a direction that can change the event. New hours scroll the grid up and down, not to the side. A resize of the hours scrolls to the side only after the pointer goes to another day.
 
 ## Dates and hours
 
@@ -312,9 +312,9 @@ CSS that selects `[data-scheduler-resize]` shows only for that event. The edge h
 
 A swipe that starts on the edge of an event scrolls the grid, as it does anywhere else. A tap on the event, or a press that starts a drag, sets `data-handles-active` on it. The edges of the event then resize it at once, and they stop a scroll.
 
-An active edge is 1.5rem, and no more than a third of the event. It also goes 0.5rem outside of the event, thus a short event keeps an edge that a finger can hit. The part in the middle stays free, and a finger can move the event with it. A press on a different place, or `Escape`, removes the attribute.
+An active edge takes 1.5rem of the event at the most, and a third of it at the most. The two edges leave 24 px of the event free to move it, or all of a shorter event. Each edge also goes 0.5rem outside of the event, and farther on a short event, thus a finger can hit it. A press on a different place, or `Escape`, removes the attribute.
 
-Use the attribute to show a grip on the line of the event. Do not paint all of the edge. It is larger than the line, and a band of color over the event looks like a second event. The demos draw a circle of 0.875rem. The edge goes 0.5rem outside, thus the grip is 1px from the outer side of it:
+Use the attribute to show a grip on the line of the event. Do not paint all of the edge. It is larger than the line, and a band of color over the event looks like a second event. The demos draw a circle of 0.875rem. The edge goes outside of the event, thus the grip is 1px from the outer side of it:
 
 ```css
 [data-scheduler-event][data-handles-active] [data-scheduler-resize]::after {

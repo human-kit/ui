@@ -1598,6 +1598,45 @@ describe('Scheduler keyboard', () => {
 		}
 	});
 
+	it('leaves a finger 24 px of a short event to move it, or all of a shorter one', async () => {
+		const at = (id: number, day: number, end: string) => ({
+			id,
+			title: 'Meeting',
+			start: `2026-03-${day}T09:00:00Z`,
+			end: `2026-03-${day}T${end}:00Z`
+		});
+		show({
+			events: [
+				at(1, 10, '09:15'),
+				at(2, 11, '09:30'),
+				at(3, 12, '11:00'),
+				{ id: 4, title: 'Fair', start: '2026-03-13', end: '2026-03-13' }
+			],
+			// The days are narrow too, as on a phone: a bar of one day is short along its own axis.
+			grid: { style: 'height:2400px;width:360px' }
+		});
+		await expect.poll(() => eventOf(4)).toBeTruthy();
+		const touch = { pointerType: 'touch' };
+		for (const id of [1, 2, 3, 4]) {
+			const event = eventOf(id);
+			const box = event.getBoundingClientRect();
+			const point = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+			fire(event, 'pointerdown', point, touch);
+			fire(window, 'pointerup', point, touch);
+			event.click();
+			await expect.poll(() => event.dataset.handlesActive).toBe('true');
+			const [start, end] = ['start', 'end'].map((edge) =>
+				event.querySelector(`[data-scheduler-resize="${edge}"]`)!.getBoundingClientRect()
+			);
+			const bar = event.dataset.bar === 'true';
+			const size = bar ? box.width : box.height;
+			const body = bar ? end.left - start.right : end.top - start.bottom;
+			expect(body, `event ${id}, ${size}px`).toBeGreaterThanOrEqual(Math.min(size, 24) - 0.5);
+			// Each edge stays large enough to take.
+			expect(bar ? start.width : start.height).toBeGreaterThanOrEqual(16 - 0.5);
+		}
+	});
+
 	it('reads the direction at the pick-up, also when it changed after the mount', async () => {
 		const { harness } = show({ events });
 		await expect.poll(() => eventOf(1)).toBeTruthy();

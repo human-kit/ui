@@ -34,23 +34,25 @@
 	// A mouse and a pen get the edges when they come over the event, and a press finds them also
 	// when it comes before: the root builds them for the press. A finger gets them when active.
 	const edges = $derived(resizable && (active || scheduler.edges.id === String(id)));
-	// A handle is no more than a quarter of the event (a third when active): the body stays free to
-	// move it, also for a short event. An active handle goes this far outside of the event, thus a short
-	// event keeps a handle that a finger can hit.
+	// A handle is no more than a quarter of the event: the body stays free to move it, also for a
+	// short event. An active handle is 1.5rem in the event at the most, and a third of it at the most.
+	// It leaves 24px of the event free, or all of a shorter one. It goes 0.5rem outside of the event
+	// too, and farther when its part in the event is small, thus a finger can hit it.
 	// The handles of the event that a finger holds must be over the events near it, also when your CSS
 	// puts them over one another. Only the handles go up, and not the body: an event that is over this
 	// one stays visible and the finger can reach it. The event gives up its own z-index, thus its
 	// handles are not in a stacking context. The month view has no stacking context of its own: it
 	// keeps its order.
 	const lifted = $derived(active && item.view !== 'month');
-	const OUT = '0.5rem';
-	const outside = $derived(active ? `-${OUT}` : '0');
+	const INNER = 'max(0px,min(1.5rem,33.34%,50% - 12px))';
+	const OUT = `max(0.5rem,1rem - ${INNER})`;
+	const outside = $derived(active ? `calc(-1 * ${OUT})` : '0');
 	const handle = $derived(
 		`position:absolute;${lifted ? 'z-index:1000;' : ''}${active || scheduler.pointer === 'pen' ? 'touch-action:none;' : ''}` +
 			`cursor:${item.bar ? 'ew' : 'ns'}-resize;` +
 			(item.bar
-				? `inset-block:0;width:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--scheduler-resize-size,0.5rem),25%)'};`
-				: `inset-inline:0;height:${active ? `calc(min(1.5rem,33.34%) + ${OUT})` : 'min(var(--scheduler-resize-size,0.375rem),25%)'};`)
+				? `inset-block:0;width:${active ? `calc(${INNER} + ${OUT})` : 'min(var(--scheduler-resize-size,0.5rem),25%)'};`
+				: `inset-inline:0;height:${active ? `calc(${INNER} + ${OUT})` : 'min(var(--scheduler-resize-size,0.375rem),25%)'};`)
 	);
 	// A long press must not select the text of an event, or open the menu of the system. The mouse
 	// keeps the text that it can select.

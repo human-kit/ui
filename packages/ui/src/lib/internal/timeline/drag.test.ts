@@ -204,6 +204,74 @@ describe('startPointerDrag at an edge', () => {
 	});
 });
 
+describe('startPointerDrag: the speed of the scroll at an edge', () => {
+	afterEach(() => vi.restoreAllMocks());
+
+	/** The frames of the page, run by hand: each one at the time that the test gives. */
+	function frameClock() {
+		let queue: FrameRequestCallback[] = [];
+		vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => queue.push(frame));
+		vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => (queue = []));
+		return (time: number) => {
+			const due = queue;
+			queue = [];
+			for (const frame of due) frame(time);
+		};
+	}
+
+	/**
+	 * A drag whose pointer went to the zone of the left edge. It stays `rest` pixels from that edge:
+	 * 0 is the full speed, 13 pixels for each frame of 60 Hz, and 38 is the slowest, 1 pixel.
+	 */
+	function held(rest: number) {
+		const run = frameClock();
+		const box = document.body.appendChild(document.createElement('div'));
+		box.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:100px;overflow:auto';
+		box.appendChild(document.createElement('div')).style.cssText = 'width:4000px;height:10px';
+		box.scrollLeft = 2000;
+		const stop = startPointerDrag({
+			event: pointer('pointerdown', 200, 50),
+			source: box.appendChild(document.createElement('div')),
+			scroller: () => box,
+			onMove: vi.fn(),
+			onDrop: vi.fn()
+		});
+		for (const x of [35, 30, rest]) window.dispatchEvent(pointer('pointermove', x, 50));
+		return { box, run, stop };
+	}
+
+	/** The pixels of one second of frames. */
+	function second(rest: number, hz: number) {
+		const { box, run, stop } = held(rest);
+		for (let frame = 0; frame < hz; frame++) run(1000 + (frame * 1000) / hz);
+		stop();
+		return 2000 - box.scrollLeft;
+	}
+
+	it.each([60, 90, 120])('goes as far in a second at %i Hz as at 60 Hz', (hz) => {
+		expect(second(0, hz)).toBeGreaterThan(60 * 13 - 16);
+		expect(second(0, hz)).toBeLessThan(60 * 13 + 16);
+	});
+
+	it.each([60, 90, 120])('keeps a slow speed at %i Hz', (hz) => {
+		// Less than a pixel is due in some frames: they do not stop the scroll, and they do not add one.
+		const pixels = second(38, hz);
+		expect(pixels).toBeGreaterThan(57);
+		expect(pixels).toBeLessThan(63);
+	});
+
+	it('does not jump after a page that stalled', () => {
+		const { box, run, stop } = held(0);
+		run(1000);
+		const before = box.scrollLeft;
+		run(6000);
+		// Three frames of 60 Hz at the most.
+		expect(before - box.scrollLeft).toBeGreaterThan(0);
+		expect(before - box.scrollLeft).toBeLessThanOrEqual(3 * 13);
+		stop();
+	});
+});
+
 describe('startPointerDrag: the scroll along the axes of a drag', () => {
 	const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
