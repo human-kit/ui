@@ -688,6 +688,25 @@ describe('Command', () => {
 			await vi.waitFor(() => expect(dialog()).toBeNull());
 		});
 
+		it('makes one step for each press of Escape with escape="clear", also when held', async () => {
+			render(CommandTest, { inDialog: true, open: true, escape: 'clear' });
+			await frame();
+			await type('theme');
+			await userEvent.keyboard('{Enter}');
+			await type('dark');
+			const hold = async () => {
+				await userEvent.keyboard('{Escape>4/}');
+				expect(dialog()?.getAttribute('data-state')).toBe('open');
+				return [input().value, labels().length];
+			};
+			// The text, then the page, then the text of the first page.
+			expect(await hold()).toEqual(['', 2]);
+			expect(await hold()).toEqual(['theme', 1]);
+			expect(await hold()).toEqual(['', 5]);
+			await userEvent.keyboard('{Escape}');
+			await vi.waitFor(() => expect(dialog()).toBeNull());
+		});
+
 		it('closes before the action, and stays open with keepOpen', async () => {
 			const states: (string | null | undefined)[] = [];
 			render(CommandTest, {

@@ -314,11 +314,18 @@ export class CommandState implements CommandContext {
 		} else if (key === 'Backspace' && !this.query && this.page) {
 			// A held key that emptied the field stops there.
 			if (!event.repeat) this.back();
-		} else if (key === 'Escape' && this.#source.escape === 'clear' && (this.query || this.page)) {
+		} else if (
+			key === 'Escape' &&
+			this.#source.escape === 'clear' &&
+			(event.repeat || this.query || this.page)
+		) {
 			// The dialog around it must not take the same key.
 			event.stopPropagation();
-			if (this.query) this.setQuery('');
-			else this.back();
+			// A held key makes one step: its repeats must not clear, go back or close.
+			if (!event.repeat) {
+				if (this.query) this.setQuery('');
+				else this.back();
+			}
 		} else return;
 		event.preventDefault();
 	};

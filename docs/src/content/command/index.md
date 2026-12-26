@@ -133,7 +133,7 @@ Put a `Dialog.Close` in the panel. With the keyboard open, there is little backd
 - `ArrowDown` and `ArrowUp` move the active row, and go around the ends. `PageDown` and `PageUp` move ten rows. `Enter` runs the row.
 - With `Shift`, `Control`, `Alt` or `Command`, these keys do what they do in a text field and in the browser.
 - `Home` and `End` move the cursor in the text.
-- One `Escape` closes the dialog. With `escape="clear"`, it first clears the text and goes back a page.
+- One `Escape` closes the dialog. With `escape="clear"`, it first clears the text and goes back a page. A held `Escape` makes only one of these steps.
 - The number of results is announced after a pause, in the language of the `LocaleProvider`.
 - The focus goes back to the trigger, or to the element that had it when a shortcut opened the menu.
 - The shortcut of a row is in `aria-keyshortcuts`. The keys that you see are hidden from a screen reader.
