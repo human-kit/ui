@@ -9,6 +9,7 @@
 
 import { untrack } from 'svelte';
 import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
+import { foldForSearch } from '../../primitives/text.js';
 import { detectMentionTrigger, type MentionMatch, type MentionTriggerRules } from './trigger.js';
 import type { MentionToken } from './markup.js';
 
@@ -55,7 +56,7 @@ export type MentionTrigger<T = any> = MentionTriggerRules & {
 	items?: readonly T[] | MentionSource<T>;
 	/**
 	 * Filters an array of `items`. The default keeps an item when its label holds the query, and
-	 * ignores the letter case.
+	 * ignores the letter case and the accents.
 	 */
 	filter?: (item: T, query: string) => boolean;
 	/**
@@ -122,7 +123,7 @@ export function defaultMentionToken(item: unknown, trigger: string): MentionToke
 }
 
 function defaultFilter(label: string, query: string) {
-	return label.toLowerCase().includes(query.trim().toLowerCase());
+	return foldForSearch(label).includes(foldForSearch(query.trim()));
 }
 
 export class MentionController<T = unknown> {

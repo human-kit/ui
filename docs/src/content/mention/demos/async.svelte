@@ -9,14 +9,21 @@
 		{ id: 'user:34', label: 'Elena Sol', role: 'Support' }
 	];
 
+	// The search ignores the letter case and the accents: `gomez` finds `Gómez`.
+	const fold = (text: string) =>
+		text
+			.normalize('NFD')
+			.replace(/\p{Diacritic}/gu, '')
+			.toLowerCase();
+
 	// A fake server: it answers after a delay, and the delay changes with each query. A late answer
 	// to an old query comes after the answer to a new one, and the component ignores it.
 	function search(query: string, { signal }: { signal: AbortSignal }) {
 		return new Promise<typeof people>((resolve, reject) => {
 			const timer = setTimeout(
 				() => {
-					const needle = query.toLowerCase();
-					resolve(people.filter((person) => person.label.toLowerCase().includes(needle)));
+					const needle = fold(query);
+					resolve(people.filter((person) => fold(person.label).includes(needle)));
 				},
 				300 + Math.random() * 500
 			);
