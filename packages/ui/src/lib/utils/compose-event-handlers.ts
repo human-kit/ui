@@ -28,3 +28,18 @@ export function composeEventHandlers<TEvent extends Event>(
 		externalHandler?.(event);
 	};
 }
+
+/**
+ * Runs the handler of the consumer before ours. Returns `true` when that handler prevented the
+ * default action: our handler then does nothing, thus the consumer can replace it.
+ *
+ * A child that prevented the default action earlier does not count. The part must still act.
+ */
+export function consumerPrevents(
+	handler: ((event: never) => unknown) | null | undefined,
+	event: Event
+): boolean {
+	const wasPrevented = event.defaultPrevented;
+	handler?.(event as never);
+	return !wasPrevented && event.defaultPrevented;
+}

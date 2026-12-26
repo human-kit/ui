@@ -122,6 +122,17 @@ describe('Dialog', () => {
 			const dialog = document.querySelector('[role="dialog"]');
 			expect(dialog).toBeTruthy();
 		});
+
+		it('keeps the focus in a dialog that a press outside does not close', async () => {
+			const screen = render(DialogTest, { shouldCloseOnInteractOutside: false });
+			await screen.getByRole('button', { name: 'Open Dialog' }).click();
+			const panel = () => document.querySelector('[role="dialog"]');
+			await expect.poll(() => panel()?.contains(document.activeElement)).toBe(true);
+			await userEvent.click(document.querySelector('[data-dialog-positioner]')!, {
+				position: { x: 5, y: 5 }
+			});
+			expect(panel()?.contains(document.activeElement)).toBe(true);
+		});
 	});
 
 	describe('Accessibility', () => {

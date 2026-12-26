@@ -103,6 +103,7 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 				this.#registered = props.value ?? 'on';
 				group.registerCheckbox(this.#registered, {
 					isDisabled: Boolean(props.disabled),
+					form: props.form,
 					owner: this.#owner
 				});
 			}
@@ -224,11 +225,12 @@ export class CheckboxRootState extends Checkable implements CheckboxContext {
 			// effect that applies the attributes rather than from an effect of its own.
 			const value = this.props.value ?? 'on';
 			const isDisabled = Boolean(this.props.disabled);
+			const form = this.props.form;
 			const element = this.element;
 			untrack(() => {
 				if (this.#registered !== value) group.unregisterCheckbox(this.#registered);
 				this.#registered = value;
-				group.registerCheckbox(value, { isDisabled, element, owner: this.#owner });
+				group.registerCheckbox(value, { isDisabled, form, element, owner: this.#owner });
 			});
 		}
 		super.sync();

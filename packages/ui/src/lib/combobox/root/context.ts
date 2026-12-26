@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { setContext, getContext } from 'svelte';
 import type { ListBoxContext } from '../../listbox/root/context.js';
 
@@ -26,6 +27,8 @@ export type ComboBoxItemActionRegistration = {
 export type ComboBoxContext<T extends object = object> = {
 	/** Unique instance ID for ARIA attributes */
 	instanceId: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	/** Current input value (used for filtering, respects shouldFilter flag) */
 	inputValue: string;
 	/** Display value shown in the input element (always shows actual text) */

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useMentionContext } from '../root/context.js';
@@ -104,8 +105,15 @@
 	});
 </script>
 
-<!-- No space between the blocks: a space there would be text in the layer. -->
-<div bind:this={layer} aria-hidden="true" data-mention-highlight="" {...restProps}>
+<!-- Hidden in the server HTML: the tokens are not in their place before the first copy of the styles.
+     No space between the blocks: a space there would be text in the layer. -->
+<div
+	bind:this={layer}
+	aria-hidden="true"
+	data-mention-highlight=""
+	{...restProps}
+	style:visibility={browser || !syncStyles ? undefined : 'hidden'}
+>
 	{#each parts as part (part.start)}{#if part.type === 'text'}{part.text}{:else if token}{@render token(
 				part.range,
 				part.text

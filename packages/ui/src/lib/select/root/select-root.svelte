@@ -23,6 +23,7 @@
 	import { browser, dev } from '../../internal/environment.js';
 	import { SELECT_PLACEHOLDER, localize } from '../../internal/localized-strings.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import {
 		focusWithModality,
 		getInteractionModality,
@@ -60,18 +61,18 @@
 		closeOnSelect,
 		disabledKeys,
 		loop = false,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
-		invalid = false,
-		name,
+		required: requiredProp = false,
+		invalid: invalidProp = false,
+		name: nameProp,
 		form,
 		autocomplete,
 		items,
 		placeholder,
 		'aria-label': ariaLabel,
-		'aria-labelledby': ariaLabelledBy,
-		'aria-describedby': ariaDescribedBy,
+		'aria-labelledby': labelledByProp,
+		'aria-describedby': describedByProp,
 		children,
 		class: className = '',
 		element = $bindable(),
@@ -97,7 +98,14 @@
 	const localeStore = localeContext?.locale;
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
-	const triggerId = `select-trigger-${instanceId}`;
+	const field = takeField();
+	const triggerId = field?.id ?? `select-trigger-${instanceId}`;
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
+	const invalid = $derived(invalidProp || !!field?.invalid);
+	const name = $derived(nameProp ?? field?.name);
+	const ariaLabelledBy = $derived(labelledByProp ?? (ariaLabel ? undefined : field?.labelledBy));
+	const ariaDescribedBy = $derived(field ? field.describe(describedByProp) : describedByProp);
 	const listboxId = `select-listbox-${instanceId}`;
 
 	let rootRef: HTMLDivElement | null = $state(null);
@@ -523,6 +531,7 @@
 	};
 
 	setSelectContext(ctx);
+	field?.track(() => toExternalValue(currentSelection));
 	context = ctx;
 
 	// `browser` is a constant of the build, read here so that a bundler drops the server copy.

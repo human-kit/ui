@@ -1,0 +1,152 @@
+{
+	"component": "toolbar",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The toolbar. It makes a div with role=\"toolbar\", and it holds one tab stop for all of the controls in it.",
+			"props": [
+				{
+					"name": "orientation",
+					"type": "ToolbarOrientation",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "The direction of the toolbar. It sets the arrow keys that move the focus: the left and right\nkeys, or the up and down keys."
+				},
+				{
+					"name": "loop",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Moves the focus from the last item to the first item, and from the first item to the last\nitem."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Stops the interaction with each item of the toolbar. The items stay focusable, thus a\nkeyboard user finds them."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The controls of the toolbar, as they are."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the toolbar element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the toolbar is disabled."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The direction of the toolbar (\"horizontal\" or \"vertical\")."
+				},
+				{
+					"name": "data-toolbar-root",
+					"description": "Identifies the toolbar element."
+				}
+			]
+		},
+		{
+			"name": "Group",
+			"description": "A set of related controls in the toolbar. It makes a div with role=\"group\". Give it a name with aria-label.",
+			"props": [
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Stops the interaction with each item of the group. The items stay focusable, thus a keyboard\nuser finds them."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The controls of the group."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A bindable reference to the group element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-disabled",
+					"description": "Present when the group is disabled."
+				},
+				{
+					"name": "data-orientation",
+					"description": "The direction of the toolbar (\"horizontal\" or \"vertical\")."
+				},
+				{
+					"name": "data-toolbar-group",
+					"description": "Identifies the group element."
+				}
+			]
+		},
+		{
+			"name": "Separator",
+			"description": "A line between two sets of controls. It is a Separator that crosses the toolbar: vertical in a horizontal toolbar, and horizontal in a vertical toolbar.",
+			"props": [
+				{
+					"name": "decorative",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes the separator a visual line only. A screen reader then skips it."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element. The line has no size of its own."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the separator element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-orientation",
+					"description": "The direction of the line (\"horizontal\" or \"vertical\")."
+				},
+				{
+					"name": "data-toolbar-separator",
+					"description": "Identifies the separator element."
+				}
+			]
+		}
+	]
+}

@@ -14,6 +14,8 @@
 		Dropzone,
 		ListBox,
 		Menu,
+		Menubar,
+		NavigationMenu,
 		NumberField,
 		Popover,
 		RadioGroup,
@@ -60,6 +62,11 @@
 			><Popover.Trigger data-testid="popover">Open popover</Popover.Trigger></Popover.Root
 		>
 		<Menu.Root><Menu.Trigger data-testid="menu">Open menu</Menu.Trigger></Menu.Root>
+		<Menubar.Root aria-label="Editor">
+			<Menubar.Menu value="file">
+				<Menubar.Trigger data-testid="menubar">Open file menu</Menubar.Trigger>
+			</Menubar.Menu>
+		</Menubar.Root>
 		<Tooltip.Root><Tooltip.Trigger data-testid="tooltip">Hint text</Tooltip.Trigger></Tooltip.Root>
 		<Collapsible.Root>
 			<Collapsible.Trigger data-testid="collapsible">Show details</Collapsible.Trigger>
@@ -88,6 +95,23 @@
 				</Breadcrumbs.Item>
 			</Breadcrumbs.List>
 		</Breadcrumbs.Root>
+		<NavigationMenu.Root aria-label="Site">
+			<NavigationMenu.List>
+				<NavigationMenu.Item>
+					<NavigationMenu.Trigger data-testid="nav-trigger" {disabled}
+						>Products list</NavigationMenu.Trigger
+					>
+					<NavigationMenu.Content>Panel</NavigationMenu.Content>
+				</NavigationMenu.Item>
+				<NavigationMenu.Item>
+					<NavigationMenu.Link
+						href="#press"
+						data-testid="nav-link"
+						onclick={(event) => event.preventDefault()}>Pricing page</NavigationMenu.Link
+					>
+				</NavigationMenu.Item>
+			</NavigationMenu.List>
+		</NavigationMenu.Root>
 		<Dropzone data-testid="dropzone" onclick={(event) => event.preventDefault()} {disabled}>
 			Choose some files
 		</Dropzone>
@@ -200,6 +224,12 @@
 			<Sortable.List id="rows" items={[{ id: 'a' }]}>
 				<Sortable.Item id="a">
 					<Sortable.Handle data-testid="handle">Move row</Sortable.Handle>
+				</Sortable.Item>
+			</Sortable.List>
+			<Sortable.List id="cards" items={[{ id: 'b' }]}>
+				<Sortable.Item id="b" data-testid="sortable-item">
+					Card
+					<button type="button" data-testid="in-sortable-item">Edit</button>
 				</Sortable.Item>
 			</Sortable.List>
 		</Sortable.Root>

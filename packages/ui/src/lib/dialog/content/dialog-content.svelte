@@ -144,6 +144,12 @@
 		document.removeEventListener('keydown', handleKeydown);
 	});
 
+	// A press outside that does not close the dialog must not take the focus out of it.
+	function keepFocus(event: MouseEvent) {
+		if (!shouldCloseOnInteractOutside && event.target === event.currentTarget)
+			event.preventDefault();
+	}
+
 	// Calculate z-index based on dialog level
 	const zIndex = $derived(getContentZIndex(dialogLevel));
 
@@ -184,8 +190,10 @@
 	`transform` free for enter/exit animations (zoom/slide) — the same freedom Popover.Content has
 	because it positions with top/left. The layer carries the stacking z-index.
 -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	data-dialog-positioner
+	onmousedown={keepFocus}
 	style="
 		position: fixed;
 		inset: 0;

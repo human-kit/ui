@@ -35,12 +35,15 @@ export type ScaleOptions = {
 	type?: ScaleType;
 	/** The values at the two ends. Without it, the root uses the smallest and the largest value. */
 	domain?: [number | Date, number | Date];
-	/** Extends the domain to round values. The default is the same as for `zero`. */
+	/**
+	 * Extends the domain to round values. The default is `true` for the value axis: the other axis
+	 * of a chart with categories, and y when no axis has categories.
+	 */
 	nice?: boolean;
 	/**
 	 * Extends the domain to include zero. A bar starts at zero, thus a bar chart needs it. The
 	 * default is `true` for the value axis of a chart with categories on the other axis, and for y
-	 * when no axis has categories.
+	 * when no axis has categories. It is `false` for a time scale, whose zero is the year 1970.
 	 */
 	zero?: boolean;
 	/** The space between two bands of a band scale, as a fraction of a step. The default is 0.2. */

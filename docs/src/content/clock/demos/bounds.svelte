@@ -15,7 +15,7 @@
 		class="flex gap-2 border border-neutral-200 bg-white p-2 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 	>
 		{#snippet column(col)}
-			<Clock.WheelColumn type={col.type} class="z-20 h-44 w-16 rounded-none">
+			<Clock.WheelColumn type={col.type} class="z-20 h-44 w-16 [scrollbar-width:none] rounded-none">
 				{#snippet children(option, selected)}
 					<Clock.WheelItem
 						type={col.type}

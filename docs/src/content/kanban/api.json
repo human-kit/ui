@@ -430,6 +430,10 @@
 				{
 					"name": "data-kanban-card",
 					"description": "Present on each card element."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},

@@ -5,6 +5,7 @@
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { SEARCH_FIELD_CLEAR, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import {
@@ -57,9 +58,9 @@
 		onChange,
 		onSubmit,
 		onClear,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		invalid = false,
 		'aria-invalid': ariaInvalid,
 		name,
@@ -76,7 +77,10 @@
 	);
 
 	const rootId = untrack(() => id) ?? generatedId;
-	const inputId = `${rootId}-input`;
+	const field = takeField();
+	const inputId = field?.id ?? `${rootId}-input`;
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 	const initialDefaultValue = untrack(() => defaultValue) ?? '';
 
 	const initialValue = untrack(() => keptValue.value) ?? initialDefaultValue;
@@ -101,7 +105,9 @@
 	});
 
 	const isEmpty = $derived(currentValue === '');
-	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalid)));
+	const resolvedInvalid = $derived(
+		Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalid))
+	);
 	const clearAriaLabel = $derived(localize($localeStore, SEARCH_FIELD_CLEAR));
 
 	$effect(() => {
@@ -155,6 +161,7 @@
 		get inputId() {
 			return inputId;
 		},
+		field,
 		get value() {
 			return currentValue;
 		},
@@ -162,7 +169,7 @@
 			return initialDefaultValue;
 		},
 		get name() {
-			return name;
+			return name ?? field?.name;
 		},
 		get isEmpty() {
 			return isEmpty;
@@ -207,6 +214,7 @@
 	};
 
 	setSearchFieldContext(context);
+	field?.track(() => currentValue);
 </script>
 
 <div

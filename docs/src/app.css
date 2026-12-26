@@ -99,3 +99,57 @@
 		}
 	}
 }
+
+/*
+ * A short fade for a calendar view that opens (the day grid, the month grid or the year list). The
+ * element is in the page and live from its first frame: the fade changes only its opacity, so a
+ * press never waits for it, and the list keeps the size that the scroll code measures.
+ *
+ * A key shows the view at once: the cell with the focus has `data-focus-visible`. It is a transition
+ * and not a keyframe animation, because an animation would start again when that attribute goes away.
+ * A view that opens together with its popover has the fade of the popover only.
+ */
+@utility calendar-view {
+	transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+
+	@starting-style {
+		opacity: 0;
+	}
+
+	&:has([data-focus-visible]),
+	[data-starting-style] & {
+		transition: none;
+	}
+}
+
+/*
+ * An edge fade for a scroll container: it shows that more rows wait out of view. The calendar year
+ * list sets data-overflow-start and data-overflow-end only while rows are out of view in that
+ * direction, so the fade shows only at the edge that can scroll.
+ */
+@utility scroll-fade-y {
+	--fade-start: 0px;
+	--fade-end: 0px;
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		#000 var(--fade-start),
+		#000 calc(100% - var(--fade-end)),
+		transparent
+	);
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		#000 var(--fade-start),
+		#000 calc(100% - var(--fade-end)),
+		transparent
+	);
+
+	&[data-overflow-start] {
+		--fade-start: 1.75rem;
+	}
+
+	&[data-overflow-end] {
+		--fade-end: 1.75rem;
+	}
+}
