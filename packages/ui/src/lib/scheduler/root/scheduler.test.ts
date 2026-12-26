@@ -381,6 +381,37 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 		expect(outOfSight(document.activeElement)).toBe(0);
 	});
 
+	it('does not scroll the hours when the focus goes to the all-day row', async () => {
+		const bar = { id: 2, title: 'Trip', start: '2026-03-09', end: '2026-03-09' };
+		const noon = { ...meeting, start: '2026-03-10T12:00:00Z', end: '2026-03-10T13:00:00Z' };
+		show({ events: [bar, noon], date: '2026-03-09', grid: { style: 'height:400px' } });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		get('time-grid').scrollTop = 500;
+		eventOf(1).focus();
+		await press('{ArrowLeft}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(2));
+		expect(get('time-grid').scrollTop).toBe(500);
+	});
+
+	it('takes an event that gets the focus of the keyboard out from under the header', async () => {
+		const later = { ...meeting, id: 3, start: '2026-03-09T15:00:00Z', end: '2026-03-09T16:00:00Z' };
+		show({ events: [meeting, later], date: '2026-03-09', grid: { style: 'height:400px' } });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		await settle();
+		eventOf(3).focus();
+		// The first event is now behind the header.
+		get('time-grid').scrollTop = at('2026-03-09', 570).y - column('2026-03-09').getBoundingClientRect().top;
+		await press('{ArrowUp}');
+		await settle();
+		expect(document.activeElement).toBe(eventOf(1));
+		const header = get('time-grid').querySelector('[data-scheduler-header]')!;
+		expect(eventOf(1).getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			header.getBoundingClientRect().bottom - 0.5
+		);
+	});
+
 	it('shows the empty time of the keyboard on the next page', async () => {
 		show({ onCreate: () => {}, date: '2026-03-13', grid });
 		await tick();

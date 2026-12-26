@@ -388,7 +388,10 @@
 			if (visible) target.setAttribute('data-focus-visible', 'true');
 			else target.removeAttribute('data-focus-visible');
 		};
-		show(shouldShowFocusVisible(target));
+		const visible = shouldShowFocusVisible(target);
+		show(visible);
+		// The browser leaves an event that is partly under the hours where it is.
+		if (visible) scheduler.surface?.reveal?.(target);
 		stopFollow = followFocusVisible(target, show);
 	}
 

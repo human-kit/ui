@@ -106,6 +106,8 @@ export type Surface = {
 	scroller?: () => HTMLElement | null;
 	insets?: () => { top: number; left: number; right: number };
 	columnAt?: (point: DragPoint) => Element | undefined;
+	/** Scrolls its box to an element that the keyboard is on. */
+	reveal?: (element: Element) => void;
 };
 
 export type Column = SchedulerColumn & { day: number; weekend: boolean };
@@ -769,11 +771,16 @@ export class SchedulerState {
 		}
 		const time = this.placeText(next);
 		this.announce(this.draft?.valid === false ? this.text(NOT_AVAILABLE, { time }) : time);
-		void tick().then(() =>
-			this.rootElement
-				?.querySelector('[data-scheduler-event][data-preview]')
-				?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-		);
+		void tick().then(() => {
+			const preview = this.rootElement?.querySelector('[data-scheduler-event][data-preview]');
+			if (preview) this.reveal(preview);
+		});
+	}
+
+	/** Shows an element that the keyboard is on, or that goes with it. */
+	reveal(element: Element) {
+		if (this.surface?.reveal) this.surface.reveal(element);
+		else element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	}
 
 	focusEvent(id: SchedulerKey) {
@@ -783,7 +790,7 @@ export class SchedulerState {
 			if (element.dataset.eventId !== String(id)) continue;
 			element.focus({ preventScroll: true });
 			// A refused drop takes the event back to a day that can be out of sight.
-			return element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+			return this.reveal(element);
 		}
 	}
 
