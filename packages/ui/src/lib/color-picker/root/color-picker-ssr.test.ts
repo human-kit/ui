@@ -21,8 +21,8 @@ describe('ColorPicker SSR', () => {
 		expect(root).toContain('role="group"');
 		expect(root).toContain('--color-picker-hue: 220');
 		expect(getTag(body, 'data-testid="area"')).toContain('--color-picker-area-x: 75%');
-		expect(getTag(body, 'data-testid="area-thumb"')).toContain('left: 75%');
-		expect(getTag(body, 'data-testid="hue-thumb"')).toContain('left: 61.11%');
+		expect(getTag(body, 'data-testid="area-thumb"')).toContain('inset-inline-start: 75%');
+		expect(getTag(body, 'data-testid="hue-thumb"')).toContain('inset-inline-start: 61.11%');
 		expect(getTag(body, 'data-testid="hex"')).toContain('value="#3366cc"');
 		expect(getTag(body, 'data-testid="red"')).toContain('value="51"');
 	});

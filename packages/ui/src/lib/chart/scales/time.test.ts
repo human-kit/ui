@@ -66,11 +66,44 @@ describe('scaleTime', () => {
 		expect(scale(date(2025))).toBe(100);
 	});
 
-	it('writes the largest calendar field that changes at a tick', () => {
-		const label = scale.tickFormat(10, 'en-US');
-		expect(label(date(2020))).toBe('2020');
-		expect(label(date(2020, 2))).toBe('Mar');
-		expect(label(date(2020, 2, 5))).toBe('Mar 5');
+	/** The labels of the ticks between two dates, with ` / ` between the lines of a label. */
+	const labels = (from: number, to: number, count: number) => {
+		const scale = scaleTime([from, to], [0, 100]);
+		return scale
+			.ticks(count)
+			.map(scale.tickFormat(count, 'en-US'))
+			.map((label) => label.replace('\n', ' / ').replace(/\u202f/g, ' '));
+	};
+
+	it('writes the same calendar field at each tick', () => {
+		expect(labels(date(2023), date(2025), 2)).toEqual(['2023', '2024', '2025']);
+		expect(labels(date(2025, 5, 1), date(2025, 5, 7), 3)).toEqual([
+			'Jun 1',
+			'Jun 3',
+			'Jun 5',
+			'Jun 7'
+		]);
+		// Weeks: a Sunday can be the first day of a month.
+		expect(labels(date(2025, 5, 1), date(2025, 5, 16), 2)).toEqual(['Jun 1', 'Jun 8', 'Jun 15']);
+	});
+
+	it('adds the year on a second line where it starts, and shows a day at midnight', () => {
+		expect(labels(date(2024, 9), date(2025, 6), 4)).toEqual(['Oct', 'Jan / 2025', 'Apr', 'Jul']);
+		expect(labels(date(2024, 11, 31), date(2025, 0, 2), 2)).toEqual([
+			'Dec 31',
+			'Jan 1 / 2025',
+			'Jan 2'
+		]);
+		expect(labels(date(2025, 0, 1, 18), date(2025, 0, 2, 6), 2)).toEqual([
+			'6:00 PM',
+			'Jan 2',
+			'6:00 AM'
+		]);
+		expect(labels(date(2025, 0, 5), date(2025, 0, 5, 0, 1), 2)).toEqual([
+			'Jan 5',
+			'12:00:30 AM',
+			'12:01:00 AM'
+		]);
 	});
 
 	it('writes a value as precise as the data', () => {

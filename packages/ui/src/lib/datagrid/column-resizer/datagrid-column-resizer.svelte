@@ -15,7 +15,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { isRtl } from '../../internal/rtl.js';
+	import { isRtl, trackDirection } from '../../internal/rtl.js';
 	import { isSameTargetDoublePress, trackDoublePresses } from '../../internal/double-press.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
@@ -41,7 +41,10 @@
 	// The handle sits on the column's inline-end edge and is shifted half of
 	// its width outwards; the physical shift direction depends on the layout
 	// direction, resolved once the element mounts.
-	const handleRtl = $derived(element ? isRightToLeft() : false);
+	const handleRtl = $derived.by(() => {
+		trackDirection();
+		return element ? isRightToLeft() : false;
+	});
 	// A column pinned to the inline end is held by that edge: it is the table's, or the next
 	// pinned column's, which paints over it — half the handle was covered and the drag found
 	// nothing there. Its free edge is the inline start, so the handle moves there and the drag

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { reverseSegmentRow } from '../../internal/segment-direction.svelte.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { useTimePickerContext, type TimePickerSegmentPart } from '../root/context.js';
 	import TimePickerSegment from '../segment/time-picker-segment.svelte';
@@ -8,6 +9,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { isClosingRefusalMessage, placeRefusalMessage } from '../../primitives/refused-submit.js';
+	import { openOnTouch } from '../../internal/open-on-touch.js';
 
 	import { composeEventHandlers } from '../internal/strict-props.js';
 
@@ -64,16 +66,25 @@
 			if (timePicker.inputRef === element) timePicker.setInputRef(null);
 		};
 	});
+	$effect(() => {
+		if (!groupRef || !timePicker.opensOnTouch) return;
+		return openOnTouch(groupRef, (event) => timePicker.openPopover('trigger-press', event));
+	});
 	const segments = $derived(timePicker.getSegments());
+	const rowStyle = reverseSegmentRow(() => groupRef);
 	// With an `id` the group keeps a derived one: the id itself belongs to the proxy input, so
 	// a `<label for>` points at something focusable. Mirrors `DatePicker.Input`.
-	const groupId = $derived(id ? `${id}-group` : `${timePicker.id}-input`);
+	const field = timePicker.field;
+	const formName = $derived(name ?? field?.name);
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
+	const groupId = $derived(field && !id ? field.id : id ? `${id}-group` : `${timePicker.id}-input`);
 	const proxyValue = $derived(timePicker.value ?? '');
 	// Invalid is either half: the consumer's (a form rule) or an uncommittable segment draft.
 	const isInvalid = $derived(
-		ariaInvalid === true || ariaInvalid === 'true' || timePicker.isInvalidDraft
+		field?.invalid || ariaInvalid === true || ariaInvalid === 'true' || timePicker.isInvalidDraft
 	);
-	const shouldRenderProxyInput = $derived(Boolean(id || name || timePicker.isRequired));
+	const shouldRenderProxyInput = $derived(Boolean(id || formName || timePicker.isRequired));
 	const proxyInputStyle =
 		'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
 
@@ -154,7 +165,7 @@
 	-->
 	<input
 		{id}
-		{name}
+		name={formName}
 		value={proxyValue}
 		readonly={!timePicker.isRequired || timePicker.isReadOnly}
 		required={timePicker.isRequired}
@@ -175,9 +186,11 @@
 	bind:this={groupRef}
 	id={groupId}
 	class={className}
-	{...restProps}
+	{...attributes}
+	style={rowStyle(attributes.style)}
 	role="group"
 	aria-label={ariaLabel}
+	aria-labelledby={attributes['aria-labelledby'] ?? (ariaLabel ? undefined : field?.labelledBy)}
 	aria-invalid={isInvalid || undefined}
 	tabindex={timePicker.isDisabled || timePicker.focusWithin ? -1 : 0}
 	data-disabled={timePicker.isDisabled || undefined}

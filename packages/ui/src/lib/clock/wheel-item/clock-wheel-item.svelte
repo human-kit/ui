@@ -38,7 +38,8 @@
 
 	function centerOnServer(clock: ReturnType<typeof useClockContext>) {
 		return () => {
-			const selectedValue = clock.getSelectedWheelValue(type);
+			const selectedValue =
+				clock.getSelectedWheelValue(type) ?? clock.getPlaceholderWheelValue(type);
 			const index = clock.getWheelOptions(type).findIndex(({ value }) => value === selectedValue);
 			return `0 ${-100 * Math.max(index, 0) - 50}%`;
 		};

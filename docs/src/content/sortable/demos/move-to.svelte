@@ -36,13 +36,13 @@
 		'text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100';
 	const handleClass =
 		'flex h-full w-8 cursor-grab items-center justify-center rounded-l-md text-neutral-400 outline-none ' +
-		'hover:text-neutral-700 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
-		'data-[focus-visible=true]:outline-neutral-900 dark:hover:text-neutral-200 ' +
+		'hover:text-neutral-700 data-pressed:text-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
+		'data-[focus-visible=true]:outline-neutral-900 dark:hover:text-neutral-200 dark:data-pressed:text-white ' +
 		'dark:data-[focus-visible=true]:outline-white';
 	const triggerClass =
-		'flex size-8 items-center justify-center rounded text-neutral-500 outline-none hover:bg-neutral-100 ' +
-		'hover:text-neutral-900 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
-		'dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:outline-white';
+		'flex size-8 items-center justify-center rounded text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 ' +
+		'hover:text-neutral-900 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
+		'dark:text-neutral-400 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =
 		'min-w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0';
 	const menuItemClass =

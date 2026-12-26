@@ -184,7 +184,7 @@ describe('useWheelScroll', () => {
 		const onSnap = vi.fn();
 		const api = useWheelScroll(container, onSnap);
 
-		api.scrollToIndex(2, 'smooth', { silent: true });
+		api.scrollToIndex(2, 'smooth');
 		container.dispatchEvent(new Event('scroll'));
 		vi.advanceTimersByTime(200);
 
@@ -199,7 +199,7 @@ describe('useWheelScroll', () => {
 		const onSnap = vi.fn();
 		const api = useWheelScroll(container, onSnap);
 
-		api.scrollToIndex(2, 'smooth', { silent: true }); // silent target: scrollTop 50
+		api.scrollToIndex(2, 'smooth'); // silent target: scrollTop 50
 
 		// A premature scrollend far from the target must not lift the window.
 		container.dispatchEvent(new Event('scrollend'));
@@ -226,7 +226,7 @@ describe('useWheelScroll', () => {
 		const onSnap = vi.fn();
 		const api = useWheelScroll(container, onSnap);
 
-		api.scrollToIndex(2, 'smooth', { silent: true });
+		api.scrollToIndex(2, 'smooth');
 		vi.advanceTimersByTime(601);
 
 		container.scrollTop = 70;
@@ -235,6 +235,60 @@ describe('useWheelScroll', () => {
 
 		expect(onSnap).toHaveBeenCalledTimes(1);
 		expect(onSnap).toHaveBeenCalledWith(getExpectedCenteredIndex(container));
+	});
+
+	it.each(['pointerdown', 'wheel'])('gives the wheel back to the user on %s', (type) => {
+		vi.useFakeTimers();
+		const { container } = createWheelFixture();
+		(container.scrollTo as unknown as ReturnType<typeof vi.fn>).mockImplementation(() => {});
+		const onSnap = vi.fn();
+		const api = useWheelScroll(container, onSnap);
+
+		api.scrollToIndex(2, 'smooth');
+		if (type === 'pointerdown') dispatchPressStart(container);
+		else container.dispatchEvent(new WheelEvent('wheel', { deltaY: 40 }));
+		container.scrollTop = 70;
+		container.dispatchEvent(new Event('scroll'));
+		dispatchPressEnd();
+		vi.advanceTimersByTime(120);
+
+		expect(onSnap).toHaveBeenCalledTimes(1);
+		expect(onSnap).toHaveBeenCalledWith(getExpectedCenteredIndex(container));
+	});
+
+	it('takes no value from a smooth scroll that is slow', () => {
+		vi.useFakeTimers();
+		const { container } = createWheelFixture();
+		(container.scrollTo as unknown as ReturnType<typeof vi.fn>).mockImplementation(() => {});
+		const onSnap = vi.fn();
+		const api = useWheelScroll(container, onSnap);
+
+		api.scrollToIndex(2, 'smooth');
+		for (let top = 0; top < 50; top += 5) {
+			container.scrollTop = top;
+			container.dispatchEvent(new Event('scroll'));
+			vi.advanceTimersByTime(100);
+		}
+		container.dispatchEvent(new Event('scrollend'));
+
+		expect(onSnap).not.toHaveBeenCalled();
+	});
+
+	it('ends on its item when something cuts the smooth scroll', () => {
+		vi.useFakeTimers();
+		const { container } = createWheelFixture();
+		(container.scrollTo as unknown as ReturnType<typeof vi.fn>).mockImplementation(() => {});
+		const onSnap = vi.fn();
+		const api = useWheelScroll(container, onSnap);
+
+		api.scrollToIndex(2, 'smooth');
+		container.scrollTop = 20;
+		container.dispatchEvent(new Event('scroll'));
+		container.dispatchEvent(new Event('scrollend'));
+		vi.advanceTimersByTime(1000);
+
+		expect(container.scrollTop).toBe(50);
+		expect(onSnap).not.toHaveBeenCalled();
 	});
 
 	it('snaps to corrected index returned by onSnap', () => {
