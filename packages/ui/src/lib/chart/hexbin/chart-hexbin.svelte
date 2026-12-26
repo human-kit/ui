@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { untrack } from 'svelte';
 	import { channelName, read, type Channel } from '../internal/channel.js';
 	import { hexagonDistance, hexagonPath, hexagons } from '../internal/hexbin.js';
 	import { point } from '../internal/point.svelte';
@@ -46,6 +47,15 @@
 	});
 
 	const radius = $derived(Math.max(r, 1));
+	// A hexagon near an end of a domain goes out of the plot: the margins keep it inside the chart.
+	// The grid starts at the top left corner, thus a center can be out at the other two sides only.
+	const needs = () => {
+		const side = (radius * Math.sqrt(3)) / 2;
+		return { top: radius, right: 2 * side, bottom: 2 * radius, left: side };
+	};
+	const reservation = untrack(() => ctx.reserve(needs()));
+	$effect(() => reservation.unregister);
+	$effect(() => reservation.update(needs()));
 	const inDomain = ({ domain: [a, b] }: Scale, value: number) =>
 		value >= Math.min(a, b) && value <= Math.max(a, b);
 

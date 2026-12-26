@@ -51,6 +51,34 @@ describe('Chart.Hexbin', () => {
 		]);
 	});
 
+	// The place of the last hexagons depends on the size of the plot.
+	it.each([200, 213, 227, 241])('keeps each hexagon inside a chart of %d pixels', async (width) => {
+		const edges = [0, 0.5, 1].flatMap((x) => [0, 0.5, 1].map((y) => ({ w: x * 20, h: y * 10 })));
+		render(MarkTest, {
+			...base,
+			width,
+			height: width - 90,
+			markProps: { ...base.markProps, data: edges, r: 20 },
+			root: { ...root, margin: undefined }
+		});
+		await expect
+			.poll(() => {
+				const frame = document.querySelector('svg')!.getBoundingClientRect();
+				const out = points().map((shape) => {
+					const box = shape.getBoundingClientRect();
+					return Math.max(
+						frame.left - box.left,
+						box.right - frame.right,
+						frame.top - box.top,
+						box.bottom - frame.bottom
+					);
+				});
+				// One pixel for the rounding of the engine.
+				return out.length > 0 && Math.max(...out) <= 1;
+			})
+			.toBe(true);
+	});
+
 	it('gives each hexagon its place in the domain and its step', () => {
 		render(MarkTest, base);
 		expect(points().map((p) => p.style.getPropertyValue('--value'))).toEqual(['1', '0.5', '0.5']);
