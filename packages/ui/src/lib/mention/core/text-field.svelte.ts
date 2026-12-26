@@ -110,7 +110,7 @@ export class MentionTextField implements MentionHostAdapter {
 			this.#tokenText(token)
 		);
 		// An undo can bring back the text that this value replaces.
-		this.#history.record({ text: this.text, ranges: this.ranges }, { text, ranges });
+		this.#history.record({ text, ranges });
 		this.text = text;
 		this.ranges = ranges;
 		this.#emitted = value;
@@ -237,7 +237,6 @@ export class MentionTextField implements MentionHostAdapter {
 			element.selectionStart !== null && element.selectionStart === element.selectionEnd
 				? (element.selectionEnd ?? undefined)
 				: undefined;
-		const before = { text: this.text, ranges: this.ranges };
 		const { inputType } = event as InputEvent;
 		let ranges = this.ranges;
 		const edit = diffText(this.text, next, caret);
@@ -264,10 +263,9 @@ export class MentionTextField implements MentionHostAdapter {
 		}
 		const after = { text: next, ranges };
 		if (inputType === 'historyUndo' || inputType === 'historyRedo') {
-			ranges = this.#history.travel(inputType === 'historyRedo', before, after);
-		} else if (ranges !== before.ranges) {
-			// Every text edit makes a new array. A paste over the same text changes only the ranges.
-			this.#history.record(before, after);
+			ranges = this.#history.travel(inputType === 'historyRedo', after);
+		} else {
+			this.#history.record(after);
 		}
 		this.text = next;
 		this.ranges = ranges;

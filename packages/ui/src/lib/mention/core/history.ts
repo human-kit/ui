@@ -1,55 +1,122 @@
 /**
- * The mentions that the native undo of a field can bring back. The browser owns the undo stack
- * and gives back only text, thus this keeps a sparse copy of its two sides: the states that had
- * a mention which the next change removed, and the states with the same text as one of those, so
- * that the order tells them apart.
+ * The mentions that the native undo of a field can bring back. The browser owns the undo stack.
+ * It gives back only text, and it can put several edits in one step, thus it can go to each
+ * state that the field had. This keeps all of them on two sides, each one as the change from
+ * its neighbor.
  */
 
+import { applyTextEdit, diffText, type TextEdit } from './ranges.js';
 import type { MentionRange } from './markup.js';
 
 /** The text of a field and its mentions at one moment. */
 export type MentionFieldState = { text: string; ranges: MentionRange[] };
 
-// Bounds the memory: at most 1 000 000 characters, and each state counts as 10 000 or more.
-function keep(side: MentionFieldState[], state: MentionFieldState) {
-	side.push(state);
-	while (side.reduce((size, { text }) => size + text.length + 10_000, 0) > 1_000_000) side.shift();
+/** Turns a state into a neighbor: `length` characters at `start` become `text`. */
+type Step = {
+	start: number;
+	length: number;
+	text: string;
+	/** The mentions of the neighbor, only when the edit of the text does not give them. */
+	ranges?: MentionRange[];
+};
+
+const carry = (ranges: MentionRange[], { start, length, text }: Step) =>
+	applyTextEdit(ranges, { start, oldEnd: start + length, newEnd: start + text.length });
+
+/** The step that turns `from` into `to`, which differ only by `edit`. */
+function stepFor(from: MentionFieldState, to: MentionFieldState, edit: TextEdit): Step {
+	const step: Step = {
+		start: edit.start,
+		length: edit.oldEnd - edit.start,
+		text: to.text.slice(edit.start, edit.newEnd)
+	};
+	const carried = carry(from.ranges, step);
+	const same =
+		carried.length === to.ranges.length &&
+		carried.every(
+			({ start, token }, index) =>
+				start === to.ranges[index].start && token === to.ranges[index].token
+		);
+	if (!same) step.ranges = to.ranges;
+	return step;
+}
+
+function stepBetween(from: MentionFieldState, to: MentionFieldState): Step {
+	const edit = diffText(from.text, to.text) ?? { start: 0, oldEnd: 0, newEnd: 0 };
+	return stepFor(from, to, edit);
+}
+
+const apply = ({ text, ranges }: MentionFieldState, step: Step): MentionFieldState => ({
+	text: text.slice(0, step.start) + step.text + text.slice(step.start + step.length),
+	ranges: step.ranges ?? carry(ranges, step)
+});
+
+/** Drops the farthest steps of a side: about a million characters stay, at most 10 000 steps. */
+function trim(side: Step[]) {
+	let size = 0;
+	let index = side.length;
+	while (index > 0 && size < 1_000_000) {
+		const { text, ranges } = side[--index];
+		size += 100 + text.length + 100 * (ranges?.length ?? 0);
+	}
+	side.splice(0, index);
 }
 
 export class MentionHistory {
-	#undo: MentionFieldState[] = [];
-	#redo: MentionFieldState[] = [];
+	/** The state of the field, where the two sides meet. */
+	#now: MentionFieldState = { text: '', ranges: [] };
+	#undo: Step[] = [];
+	#redo: Step[] = [];
 
-	#add(side: MentionFieldState[], before: MentionFieldState, after: MentionFieldState) {
-		const lost = before.ranges.some(
-			({ token }) => !after.ranges.some((range) => range.token === token)
-		);
-		const known = (state: MentionFieldState) => state.text === before.text;
-		if (lost || this.#undo.some(known) || this.#redo.some(known)) keep(side, before);
-	}
-
-	/** A change that is not an undo or a redo. It ends the redo states, as in the browser. */
-	record(before: MentionFieldState, after: MentionFieldState) {
-		this.#add(this.#undo, before, after);
-		this.#redo = [];
+	/** Makes `after` the state of the field, with the state before it on `side`. */
+	#add(side: Step[], after: MentionFieldState) {
+		// The top step of the other side starts at the old state: make it start at the new one.
+		const other = side === this.#undo ? this.#redo : this.#undo;
+		const top = other.pop();
+		if (top) other.push(stepBetween(after, apply(this.#now, top)));
+		side.push(stepBetween(after, this.#now));
+		this.#now = after;
+		trim(side);
+		trim(other);
 	}
 
 	/**
-	 * An undo or a redo of the browser took the field from `before` to `after`. Gives the
-	 * mentions that the text had then, or `after.ranges` when no state has that text.
+	 * A change that is not an undo or a redo. The redo side stays: WebKit can redo after a
+	 * new edit.
 	 */
-	travel(redo: boolean, before: MentionFieldState, after: MentionFieldState): MentionRange[] {
+	record(after: MentionFieldState) {
+		this.#add(this.#undo, after);
+	}
+
+	/**
+	 * An undo or a redo of the browser changed the field to `after`. Gives the mentions of
+	 * the nearest state with that text, or `after.ranges` when there is none.
+	 */
+	travel(redo: boolean, after: MentionFieldState): MentionRange[] {
 		const [from, to] = redo ? [this.#redo, this.#undo] : [this.#undo, this.#redo];
-		let index = from.length - 1;
-		while (index >= 0 && from[index].text !== after.text) index -= 1;
-		if (index < 0) {
-			this.#add(to, before, after);
-			return after.ranges;
+		// The other side too: in WebKit an undo can go to a state of the redo side.
+		const found = this.#go(from, to, after.text) ?? this.#go(to, from, after.text);
+		// A text that the field did not have is one more state.
+		if (!found) this.#add(to, after);
+		return (found ?? after).ranges;
+	}
+
+	/** Moves to the nearest state of the side `from` that has `text`. */
+	#go(from: Step[], to: Step[], text: string): MentionFieldState | undefined {
+		const passed: Step[] = [];
+		let state = this.#now;
+		for (let index = from.length - 1; index >= 0; index--) {
+			const step = from[index];
+			const next = apply(state, step);
+			const { start, length } = step;
+			const back = { start, oldEnd: start + step.text.length, newEnd: start + length };
+			passed.push(stepFor(next, state, back));
+			state = next;
+			if (state.text === text) {
+				from.length = index;
+				to.push(...passed);
+				return (this.#now = state);
+			}
 		}
-		// The states that the browser passed over go to the other side, the nearest one on top.
-		const [found, ...passed] = from.splice(index);
-		// A move from one side to the other: the sizes need no new limit.
-		to.push(before, ...passed.reverse());
-		return found.ranges;
 	}
 }

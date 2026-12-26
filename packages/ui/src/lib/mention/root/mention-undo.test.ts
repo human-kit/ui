@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { userEvent, cdp } from 'vitest/browser';
+import { flushSync } from 'svelte';
 import MentionUndoTest from './mention-undo-test.svelte';
 
 const MOD = /Mac/.test(navigator.platform) ? 'Meta' : 'Control';
@@ -377,5 +378,279 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		});
 		field('First').setSelectionRange(0, 26);
 		expect([...clipboardEvent(field('First'), 'copy').data.types]).toEqual([]);
+	});
+
+	// The browsers put several deletes in one undo step: the undo then goes back to a text
+	// that lost no mention at the first of them.
+	it.each([
+		['two Backspace', '{Backspace}{Backspace}', 22],
+		['a run of Backspace', '{Backspace>8/}', 26],
+		['two Delete', '{Delete}{Delete}', 4],
+		['a run of Delete', '{Delete>9/}', 0]
+	])('brings the mention back after %s and an undo', async (_, keys, caret) => {
+		render(MentionUndoTest, { field: kind });
+		await typeHello();
+		field('First').setSelectionRange(caret, caret);
+		await userEvent.keyboard(keys);
+		await undoUntil(HELLO);
+	});
+
+	it.each([
+		['right after the pick', false],
+		['after the caret moved', true]
+	])('brings the mention of a pick back after two Backspace, %s', async (_, moved) => {
+		render(MentionUndoTest, { field: kind });
+		await userEvent.click(field('First'));
+		await pick();
+		if (moved) {
+			field('First').setSelectionRange(0, 0);
+			field('First').setSelectionRange(17, 17);
+		}
+		await userEvent.keyboard('{Backspace}{Backspace}');
+		await undo();
+		// WebKit can put the pick in the same step: the text of the mention then stays away.
+		const text = field('First').value;
+		if (moved) expect(text).toBe('@Lucía Fernández ');
+		await expect.poll(() => valueOf('first')).toBe(text.replace('@Lucía Fernández', LUCIA));
+	});
+
+	// WebKit can redo after a new edit.
+	it.each([
+		['one mention', 'ab '],
+		['the second of two mentions', `${LUCIA} `]
+	])('gives %s with a redo after an edit that followed an undo', async (_, initial) => {
+		render(MentionUndoTest, { field: kind, initial });
+		await userEvent.click(field('First'));
+		field('First').setSelectionRange(99, 99);
+		await pick();
+		await undo();
+		await userEvent.keyboard('{Backspace}');
+		await redo();
+		const text = field('First').value;
+		await expect.poll(() => valueOf('first')).toBe(text.replaceAll('@Lucía Fernández', LUCIA));
+	});
+
+	it('brings the mention of a value of the app back after two Backspace', async () => {
+		render(MentionUndoTest, { field: kind, initial: `${LUCIA} ` });
+		await userEvent.click(field('First'));
+		field('First').setSelectionRange(17, 17);
+		await userEvent.keyboard('{Backspace}{Backspace}');
+		await undo();
+		await expect.poll(() => valueOf('first')).toBe(`${LUCIA} `);
+	});
+
+	it('brings both mentions back after a run of Backspace through them', async () => {
+		const both = `${LUCIA} @[Ana](u2) `;
+		render(MentionUndoTest, { field: kind, initial: both });
+		await userEvent.click(field('First'));
+		field('First').setSelectionRange(22, 22);
+		await userEvent.keyboard('{Backspace>12/}');
+		await undoUntil(both);
+	});
+
+	it('brings the mention back after a long text typed over it', async () => {
+		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await userEvent.click(field('First'));
+		await selectAll();
+		await userEvent.keyboard('abcdefghij'.repeat(15));
+		await undoUntil(HELLO);
+	});
+});
+
+/** A pseudo-random sequence of numbers in [0, 1) that a seed gives again (mulberry32). */
+function randomFrom(seed: number) {
+	let state = seed;
+	return () => {
+		state = (state + 0x6d2b79f5) | 0;
+		let next = Math.imul(state ^ (state >>> 15), 1 | state);
+		next = (next + Math.imul(next ^ (next >>> 7), 61 | next)) ^ next;
+		return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+const PEOPLE = /@\[[^\]]*\]\([^)]*\)/g;
+const APP_VALUES = [
+	'',
+	`${LUCIA} `,
+	'ab @[Ana](u2) cd',
+	'ab @Ana cd',
+	`@[Ana](u3)@[Ana](u2) ${LUCIA}`
+];
+const SEEDS = 2;
+const STEPS = 50;
+const CHROMIUM = /Chrome/.test(navigator.userAgent);
+
+/**
+ * Random edits, undos and redos. The browser groups them as it likes. After each undo and
+ * redo, the value must be one that the field had before with that same text.
+ */
+async function fuzz(kind: 'textarea' | 'input', seed: number, steps: number) {
+	const random = randomFrom(seed);
+	const below = (count: number) => Math.floor(random() * count);
+	const screen = render(MentionUndoTest, { field: kind, initial: `ab ${LUCIA} cd @[Ana](u2) ` });
+	const component = screen.component as unknown as {
+		get: () => string;
+		set: (value: string) => void;
+	};
+	const target = field('First');
+	const seen = new Map<string, Set<string>>();
+	const log: string[] = [];
+	const stats = { undos: 0, restored: 0, unseen: 0 };
+	let previous = component.get();
+	let failure = '';
+
+	const remember = () => {
+		const values = seen.get(target.value) ?? new Set<string>();
+		seen.set(target.value, values.add(component.get()));
+	};
+	// The window hears an `input` after the handler of the field.
+	const check = (event: Event) => {
+		if (event.target !== target) return;
+		const value = component.get();
+		if ((event as InputEvent).inputType?.startsWith('history')) {
+			stats.undos++;
+			const known = seen.get(target.value);
+			if (known && value.match(PEOPLE)) stats.restored++;
+			if (known && !known.has(value)) {
+				failure ||= `${JSON.stringify(value)} is not one of ${JSON.stringify([...known])}`;
+			}
+			if (!known) {
+				// A text of the browser that the field never had: no mention may come from nowhere.
+				stats.unseen++;
+				const had: string[] = previous.match(PEOPLE) ?? [];
+				for (const mention of value.match(PEOPLE) ?? []) {
+					const index = had.indexOf(mention);
+					if (index < 0) failure ||= `${mention} is new in ${JSON.stringify(value)}`;
+					else had.splice(index, 1);
+				}
+				remember();
+			}
+		} else {
+			remember();
+		}
+		previous = value;
+	};
+
+	remember();
+	window.addEventListener('input', check);
+	await userEvent.click(target);
+	const caret = () => {
+		const length = target.value.length;
+		const start = random() < 0.4 ? length : below(length + 1);
+		const end = random() < 0.75 ? start : Math.min(length, start + 1 + below(12));
+		target.focus();
+		target.setSelectionRange(start, end);
+		return `${start}-${end}`;
+	};
+	const keys = async (name: string, value: string) => {
+		log.push(`${name} ${value}`);
+		await userEvent.keyboard(value);
+	};
+	const edits: [number, () => Promise<unknown>][] = [
+		[14, () => keys('type', ['a', 'b', ' ', 'ab ', ' @Ana', 'Ana', '.'][below(7)])],
+		[10, () => keys('backspace', `{Backspace>${1 + below(7)}/}`)],
+		[7, () => keys('delete', `{Delete>${1 + below(7)}/}`)],
+		[3, () => keys('word', `{${MOD}>}{${random() < 0.5 ? 'Backspace' : 'Delete'}}{/${MOD}}`)],
+		[14, async () => log.push(`caret ${caret()}`)],
+		[
+			7,
+			async () => {
+				await keys('pick', ' @');
+				if (!target.hasAttribute('aria-controls')) return;
+				await keys('pick', `${'{ArrowDown}'.repeat(below(3))}{Enter}`);
+			}
+		],
+		[
+			3,
+			async () => {
+				await selectAll();
+				await keys('all', ['{Backspace}', 'a'][below(2)]);
+			}
+		],
+		[
+			3,
+			async () => {
+				// The clipboard of this engine takes nothing from a page.
+				if (NO_CLIPBOARD) return;
+				log.push('cut');
+				await cut();
+			}
+		],
+		[
+			4,
+			async () => {
+				if (NO_CLIPBOARD) return;
+				log.push('paste');
+				await paste();
+			}
+		],
+		[
+			2,
+			async () => {
+				// Through the native edit command: `keyboard` splits the two halves of an emoji.
+				log.push('emoji');
+				document.execCommand('insertText', false, '👩‍👩‍👧é');
+			}
+		],
+		[
+			3,
+			async () => {
+				if (!CHROMIUM) return;
+				log.push('compose');
+				const session = cdp() as unknown as { send(method: string, params: object): Promise<void> };
+				for (const text of ['n', 'ni']) {
+					const at = text.length;
+					const composing = { text, selectionStart: at, selectionEnd: at };
+					await session.send('Input.imeSetComposition', composing);
+				}
+				await session.send('Input.insertText', { text: 'ñ' });
+			}
+		],
+		[
+			2,
+			async () => {
+				const value = APP_VALUES[below(APP_VALUES.length)];
+				log.push(`app ${JSON.stringify(value)}`);
+				component.set(value);
+				flushSync();
+				previous = component.get();
+				remember();
+			}
+		],
+		[
+			22,
+			async () => {
+				const redoing = random() < 0.35;
+				for (let count = 1 + below(5); count > 0 && !failure; count--) {
+					log.push(redoing ? 'redo' : 'undo');
+					await (redoing ? redo() : undo());
+				}
+			}
+		]
+	];
+	const total = edits.reduce((sum, [weight]) => sum + weight, 0);
+	try {
+		for (let step = 0; step < steps && !failure; step++) {
+			let pick = below(total);
+			await edits.find(([weight]) => (pick -= weight) < 0)![1]();
+		}
+	} finally {
+		window.removeEventListener('input', check);
+		screen.unmount();
+	}
+	if (failure) {
+		throw new Error(`seed ${seed}, ${kind}: ${failure}\n${log.slice(-25).join('\n')}`);
+	}
+	return stats;
+}
+
+describe.each(['textarea', 'input'] as const)('Mention undo at random, %s', (kind) => {
+	it('gives only mentions that the text had', { timeout: 120_000 }, async () => {
+		let restored = 0;
+		for (let seed = 1; seed <= SEEDS; seed++) {
+			restored += (await fuzz(kind, seed, STEPS)).restored;
+		}
+		// The run did bring mentions back.
+		expect(restored).toBeGreaterThan(5);
 	});
 });

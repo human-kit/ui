@@ -20,6 +20,16 @@
 		// A second person with the same name.
 		{ id: 'u3', label: 'Ana' }
 	];
+
+	/** The value of the first field, as the app has it. */
+	export function get() {
+		return first;
+	}
+
+	/** Gives the first field a new value from the app. */
+	export function set(value: string) {
+		first = value;
+	}
 </script>
 
 {#snippet mention(name: string, get: () => string, set: (value: string) => void)}
