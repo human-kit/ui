@@ -26,6 +26,9 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 	let claimed = false;
 	// The press stopped the slides: its click is not for the slide under it.
 	let stopped = false;
+	// The drag goes past an end of the slides. The rest of the app can use its moves, such as an outer
+	// carousel, but it is still a drag: no click, and no drag of the browser, comes of it.
+	let past = false;
 	let samples: SwipeSample[] = [];
 	let clickTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -60,6 +63,7 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 	function down(event: PointerEvent) {
 		if (event.pointerType !== 'mouse' || event.button !== 0 || pointerId !== null) return;
 		if (carousel.disabled || (event.target as Element).closest(IGNORED)) return;
+		past = false;
 		pointerId = event.pointerId;
 		startX = event.clientX;
 		startY = event.clientY;
@@ -78,6 +82,7 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 		if (event.pointerId !== pointerId) return;
 		// The button is up already: the browser does not tell about a release out of its window.
 		if (!(event.buttons & 1)) return up(event);
+		if (past) return;
 		const x = event.clientX - startX;
 		const y = event.clientY - startY;
 		const { vertical } = carousel;
@@ -89,7 +94,15 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 			// A carousel in a slide took it: its listener runs first, because it got the press first.
 			if (event.defaultPrevented) return end();
 			if (Math.abs(main) < THRESHOLD && Math.abs(cross) < THRESHOLD) return;
-			if (Math.abs(cross) > Math.abs(main) || !carousel.canMove(distance)) return end();
+			if (Math.abs(cross) > Math.abs(main)) return end();
+			if (!carousel.canMove(distance)) {
+				// Without slides on either side, there is nothing to drag.
+				if (!carousel.canMove(-distance)) return end();
+				past = true;
+				// The press holds nothing: a movement that it stopped goes on.
+				carousel.release();
+				return;
+			}
 			claimed = true;
 			// The slides start from where they are, without the length of the threshold.
 			startX = event.clientX;
@@ -112,7 +125,7 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 
 	function up(event: PointerEvent) {
 		if (event.pointerId !== pointerId) return;
-		if (claimed || stopped) {
+		if (claimed || stopped || past) {
 			clearClick();
 			window.addEventListener('click', stopClick, true);
 			// No click comes when the press started on a different element.

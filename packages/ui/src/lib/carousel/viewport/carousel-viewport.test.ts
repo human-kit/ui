@@ -212,6 +212,28 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 		expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
 	});
 
+	// A link and an image have a drag of their own, with a picture under the pointer.
+	it('starts no drag of the browser and no click with a drag past the end', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, controls: true });
+		await atRest();
+		const link = byTestId('link-s0');
+		const nativeDrag = () =>
+			link.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
+		const at = await dragBy(100, { target: link });
+		expect(nativeDrag()).toBe(false);
+		await release(at);
+		link.click();
+		expect(log.clicks).toBe(0);
+		// The next press is a new one.
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		await userEvent.click(link);
+		expect(log.clicks).toBe(1);
+		// A finger keeps the drag of the browser, such as after a long press.
+		pointer('pointerdown', { x: 100, pointerType: 'touch', target: link });
+		expect(nativeDrag()).toBe(true);
+	});
+
 	it('drags on the vertical axis, and the other way in a right-to-left page', async () => {
 		const screen = render(CarouselTest, { orientation: 'vertical' });
 		await atRest();
