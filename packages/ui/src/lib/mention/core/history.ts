@@ -5,50 +5,24 @@
  * its neighbor.
  */
 
-import { applyTextEdit, diffText, type TextEdit } from './ranges.js';
+import { diffText } from './ranges.js';
 import type { MentionRange } from './markup.js';
 
 /** The text of a field and its mentions at one moment. */
 export type MentionFieldState = { text: string; ranges: MentionRange[] };
 
 /** Turns a state into a neighbor: `length` characters at `start` become `text`. */
-type Step = {
-	start: number;
-	length: number;
-	text: string;
-	/** The mentions of the neighbor, only when the edit of the text does not give them. */
-	ranges?: MentionRange[];
-};
-
-const carry = (ranges: MentionRange[], { start, length, text }: Step) =>
-	applyTextEdit(ranges, { start, oldEnd: start + length, newEnd: start + text.length });
-
-/** The step that turns `from` into `to`, which differ only by `edit`. */
-function stepFor(from: MentionFieldState, to: MentionFieldState, edit: TextEdit): Step {
-	const step: Step = {
-		start: edit.start,
-		length: edit.oldEnd - edit.start,
-		text: to.text.slice(edit.start, edit.newEnd)
-	};
-	const carried = carry(from.ranges, step);
-	const same =
-		carried.length === to.ranges.length &&
-		carried.every(
-			({ start, token }, index) =>
-				start === to.ranges[index].start && token === to.ranges[index].token
-		);
-	if (!same) step.ranges = to.ranges;
-	return step;
-}
+type Step = { start: number; length: number; text: string; ranges: MentionRange[] };
 
 function stepBetween(from: MentionFieldState, to: MentionFieldState): Step {
 	const edit = diffText(from.text, to.text) ?? { start: 0, oldEnd: 0, newEnd: 0 };
-	return stepFor(from, to, edit);
+	const { start, oldEnd, newEnd } = edit;
+	return { start, length: oldEnd - start, text: to.text.slice(start, newEnd), ranges: to.ranges };
 }
 
-const apply = ({ text, ranges }: MentionFieldState, step: Step): MentionFieldState => ({
+const apply = ({ text }: MentionFieldState, step: Step): MentionFieldState => ({
 	text: text.slice(0, step.start) + step.text + text.slice(step.start + step.length),
-	ranges: step.ranges ?? carry(ranges, step)
+	ranges: step.ranges
 });
 
 /** Drops the farthest steps of a side: about a million characters stay, at most 10 000 steps. */
@@ -57,7 +31,7 @@ function trim(side: Step[]) {
 	let index = side.length;
 	while (index > 0 && size < 1_000_000) {
 		const { text, ranges } = side[--index];
-		size += 100 + text.length + 100 * (ranges?.length ?? 0);
+		size += 100 + text.length + 10 * ranges.length;
 	}
 	side.splice(0, index);
 }
@@ -109,8 +83,12 @@ export class MentionHistory {
 			const step = from[index];
 			const next = apply(state, step);
 			const { start, length } = step;
-			const back = { start, oldEnd: start + step.text.length, newEnd: start + length };
-			passed.push(stepFor(next, state, back));
+			passed.push({
+				start,
+				length: step.text.length,
+				text: state.text.slice(start, start + length),
+				ranges: state.ranges
+			});
 			state = next;
 			if (state.text === text) {
 				from.length = index;
