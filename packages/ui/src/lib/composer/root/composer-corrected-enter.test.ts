@@ -6,7 +6,10 @@ import ComposerTest from './composer-test.svelte';
 import type { ComposerValue } from './context.svelte.js';
 
 // The editor reads the name of the browser when it loads.
-vi.hoisted(() => {
+const WEBKIT = vi.hoisted(() => {
+	// Read before the change: WebKit is the engine that runs, whatever the name says.
+	const webkit =
+		!navigator.userAgent.includes('Chrome') && !navigator.userAgent.includes('Firefox');
 	const phone = {
 		userAgent: 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/133.0.0.0 Safari/537.36',
 		platform: 'Linux armv81',
@@ -14,6 +17,7 @@ vi.hoisted(() => {
 	};
 	for (const [name, value] of Object.entries(phone))
 		Object.defineProperty(navigator, name, { value, configurable: true });
+	return webkit;
 });
 
 const fire = (target: HTMLElement, type: string, key: string, code = '', shiftKey = false) =>
@@ -184,7 +188,9 @@ async function screenEnter(target: HTMLElement, command: 'insertParagraph' | 'in
 	await wait(80);
 }
 
-describe('Composer: the way out of a code block with an on-screen keyboard', () => {
+// Gboard runs with Chrome and Firefox. The `execCommand` of WebKit gives `beforeinput` too, thus
+// this simulation does not hold there. The iPhone run of `composer-blocks` covers WebKit.
+describe.skipIf(WEBKIT)('Composer: the way out of a code block with an on-screen keyboard', () => {
 	const code: ComposerValue = {
 		type: 'doc',
 		content: [{ type: 'codeBlock', content: [{ type: 'text', text: 'a' }] }]

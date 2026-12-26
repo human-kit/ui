@@ -155,6 +155,9 @@ export function leaveCodePlugin(): Plugin {
 					const { inputType } = event as InputEvent;
 					if (inputType !== 'insertParagraph' && inputType !== 'insertLineBreak') return false;
 					if (view.composing) return false;
+					// Outside code there is nothing to do, and a flush there changes how the editor
+					// reads a correction of a word. WebKit sends this event also for `execCommand`.
+					if (!view.state.selection.$from.parent.type.spec.code) return false;
 					view.domObserver.forceFlush();
 					if (!leaveCodeOnEmptyLines(view.state, view.dispatch)) return false;
 					event.preventDefault();
