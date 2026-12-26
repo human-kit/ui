@@ -2,6 +2,7 @@
 	import { browser } from '../../internal/environment.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { trackDirection } from '../../internal/rtl.js';
 	import { useMentionContext } from '../root/context.js';
 	import { splitMentionText } from '../core/ranges.js';
 	import { MIRROR_PROPERTIES } from '../core/caret.js';
@@ -74,6 +75,8 @@
 		const source = field?.element;
 		const target = layer;
 		if (!source || !target) return;
+		// A change of `dir` resizes nothing, but the layer must copy it.
+		trackDirection();
 		const sync = () => {
 			target.scrollTop = source.scrollTop;
 			target.scrollLeft = source.scrollLeft;
