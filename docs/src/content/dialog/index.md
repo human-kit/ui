@@ -48,6 +48,19 @@ Put a `Dialog.Root` in the content of a different dialog to make a stack. The co
 
 <Demo source={nestedSource}><Nested /></Demo>
 
+## Back on a phone
+
+On Android, the Back button or gesture closes the top layer, and the page stays. A dialog, a drawer, a popover, a menu and a list are layers. Each Back closes one layer. When no layer is open, Back leaves the page as usual.
+
+Back follows the rules of the `Escape` key:
+
+- With `shouldCloseOnEscape={false}`, the dialog stays open.
+- With `controlledOpen`, the dialog stays open if you do not send the new value down.
+- A browser lets a page keep Back only one time for each user action. Thus, if the dialog stays open, a second Back with no tap before it leaves the page.
+- A popover, a menu or a list in the dialog reports the reason `escape-key`.
+
+The component uses [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher). In a browser without it, Back leaves the page.
+
 ## Usage guidelines
 
 - Put all of the dialog parts in `Dialog.Root`.

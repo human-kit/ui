@@ -188,6 +188,15 @@ At the close, the focus goes back to the trigger that opened the drawer, and not
 
 Bind `open` to control the drawer from your own code. Then a trigger is optional. Use `defaultOpen` when the component controls the state. The `onOpenChange` prop reports each change. Set `controlledOpen` to stop the component from writing the value back. Thus the parent can refuse a change: the parent does not send the new value down. The `snapPoint` prop has the same behavior.
 
+## Back on a phone
+
+On Android, the Back button or gesture closes the top layer, as the `Escape` key does. A browser without [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher) does not do this.
+
+With `shouldCloseOnEscape={false}`:
+
+- A modal drawer stays open. A second Back with no tap before it leaves the page.
+- A drawer with `modal={false}` is a part of the page. The first Back leaves the page.
+
 ## Usage guidelines
 
 - Always give the drawer a `Drawer.Title`. A `role="dialog"` element gets its name from `aria-labelledby`, and not from the text in it.
