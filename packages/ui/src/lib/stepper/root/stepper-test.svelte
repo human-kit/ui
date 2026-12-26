@@ -126,6 +126,12 @@
 		margin: 12px 20px;
 		padding: 5px;
 	}
+	:global(.long-panel) {
+		height: 1500px;
+	}
+	:global(.anchored-panel) {
+		scroll-margin-top: 60px;
+	}
 	:global(.narrow-list) {
 		display: flex;
 		width: 250px;

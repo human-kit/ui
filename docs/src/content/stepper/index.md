@@ -69,6 +69,8 @@ By default, the user must complete each step before the next one. The triggers g
 - `optional`: the user can go past the step. `skip` of the snippet does that with no check. In the last step, `skip` completes the step.
 - `disabled`: the user cannot open the step, and `Stepper.Next` goes past it.
 
+After a move, the stepper scrolls to the start of the new step if it is not in view. For a header that stays on the screen, set `scroll-margin-top` on `Stepper.Content` (on `Stepper.Item` in a vertical list), or `scroll-padding-top` on the page.
+
 A step can come, go or move at any time. If the current step goes away, the step that takes its place opens.
 
 ### Going back

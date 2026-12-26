@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
@@ -464,6 +464,59 @@ describe('Stepper.Root', () => {
 			await screen.rerender({ value: 'plan' });
 			expect(document.activeElement).toBe(outside);
 			outside.remove();
+		});
+	});
+
+	// The user is at the end of a long step, on its button.
+	describe('scroll', () => {
+		afterEach(() => window.scrollTo(0, 0));
+
+		const topOf = (container: Element, selector = '[data-stepper-content]') =>
+			Math.round(
+				container
+					.querySelector(`${selector}:not([hidden], [data-exiting])`)!
+					.getBoundingClientRect().top
+			);
+
+		it('brings the start of the new step into view, forward and back', async () => {
+			const { container } = render(Fixture, { props: { panelClass: 'long-panel' } });
+			await next().click();
+			await expect.poll(() => topOf(container)).toBe(0);
+			await back().click();
+			await expect.poll(() => topOf(container)).toBe(0);
+		});
+
+		it('keeps the `scroll-margin-top` of the panel', async () => {
+			const { container } = render(Fixture, {
+				props: { panelClass: 'long-panel anchored-panel' }
+			});
+			await next().click();
+			await expect.poll(() => topOf(container)).toBe(60);
+		});
+
+		it('does not scroll to a step whose start is in view', async () => {
+			document.body.style.paddingBottom = '2000px';
+			render(Fixture, { props: {} });
+			window.scrollTo(0, 20);
+			await next().click();
+			await new Promise((resolve) => setTimeout(resolve, 100));
+			expect(window.scrollY).toBe(20);
+			document.body.style.paddingBottom = '';
+		});
+
+		it('brings the item into view in a vertical list', async () => {
+			const { container } = render(Fixture, {
+				props: { inItem: true, panelClass: 'long-panel', root: { orientation: 'vertical' } }
+			});
+			await next().click();
+			await next().click();
+			await back().click();
+			const top = () =>
+				Math.round(
+					container.querySelectorAll('[data-stepper-item]')[1].getBoundingClientRect().top
+				);
+			await expect.poll(top).toBeGreaterThanOrEqual(0);
+			expect(top()).toBeLessThan(window.innerHeight);
 		});
 	});
 

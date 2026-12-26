@@ -222,6 +222,36 @@ export class StepperStep {
 
 type ExitPlace = { panel: HTMLElement; left: number; top: number; width: string };
 
+/** How much of the start of a step must be in view. */
+const START_SIZE = 48;
+
+/**
+ * Whether the start of `element` is in view, with the room that `scroll-margin-top` and
+ * `scroll-padding-top` keep for a header. `scrollIntoView` with `nearest` cannot tell: it does
+ * nothing for a tall element that is partly in view.
+ */
+function isStartInView(element: HTMLElement): boolean {
+	const view = element.ownerDocument.defaultView!;
+	const { documentElement, body } = element.ownerDocument;
+	const pixels = (value: string) => parseFloat(value) || 0;
+	const viewport = view.visualViewport;
+	const offset = viewport?.offsetTop ?? 0;
+	let top = offset + pixels(view.getComputedStyle(documentElement).scrollPaddingTop);
+	let bottom = offset + (viewport?.height ?? view.innerHeight);
+	for (let box = element.parentElement; box; box = box.parentElement) {
+		if (box === body || box === documentElement) break;
+		const style = view.getComputedStyle(box);
+		if (style.overflowY === 'visible') continue;
+		const rect = box.getBoundingClientRect();
+		top = Math.max(top, rect.top + pixels(style.scrollPaddingTop));
+		bottom = Math.min(bottom, rect.bottom);
+	}
+	const rect = element.getBoundingClientRect();
+	const start = rect.top - pixels(view.getComputedStyle(element).scrollMarginTop);
+	// One pixel for the rounding of a scroll.
+	return start >= top - 1 && rect.top + Math.min(rect.height, START_SIZE) <= bottom + 1;
+}
+
 export class StepperContext {
 	readonly options: RootOptions;
 	root: HTMLElement | null = null;
@@ -506,7 +536,7 @@ export class StepperContext {
 			(!this.nextStep || step.validate || this.#invalidField(step))
 		) {
 			// The press took the focus from the step.
-			void this.#focus(step);
+			void this.#show(step);
 			return;
 		}
 		void this.next();
@@ -581,7 +611,9 @@ export class StepperContext {
 		// A trigger keeps the focus, because it stays in the page. The buttons of a panel do not.
 		// A click in Safari can leave the focus on the page, or on a dialog around the stepper.
 		const hasFocus = !!active && !!root && (root.contains(active) || active.contains(root));
-		if (reason !== 'trigger' && hasFocus) void this.#focus(target);
+		// In a vertical list, the panel that closes above a trigger moves its step.
+		const isMoved = reason !== 'trigger' || this.options.orientation === 'vertical';
+		if (hasFocus && isMoved) void this.#show(target, { focus: reason !== 'trigger' });
 		return true;
 	}
 
@@ -626,14 +658,42 @@ export class StepperContext {
 		this.#lastCompleted = this.options.completed;
 	}
 
-	async #focus(target: StepperStep) {
-		const { focusTarget } = this.options;
-		if (focusTarget === 'none') return;
+	/** After a move: puts the focus in the new step and brings its start into view. */
+	async #show(target: StepperStep, { focus = true } = {}) {
 		await tick();
 		const panel = this.#panels.get(target.value);
 		if (!panel) return;
-		const field = focusTarget === 'field' ? getFocusableElements(panel)[0] : undefined;
-		focusWithModality(field ?? panel, getInteractionModality());
+		const { focusTarget } = this.options;
+		let to: HTMLElement | null = null;
+		if (focus && focusTarget !== 'none') {
+			to = (focusTarget === 'field' && getFocusableElements(panel)[0]) || panel;
+		}
+		if (to) focusWithModality(to, getInteractionModality(), { preventScroll: true });
+
+		await this.#exits();
+		if (!target.isCurrent) return;
+		// In a vertical list, the step starts at its item, with the trigger above the panel.
+		const start = target.element?.contains(panel) ? target.element : panel;
+		const here = { block: 'nearest', inline: 'nearest', behavior: 'instant' } as const;
+		if (!isStartInView(start)) start.scrollIntoView({ ...here, block: 'start' });
+		if (to && to !== panel) to.scrollIntoView(here);
+	}
+
+	/**
+	 * Waits until the page has its new layout. A panel that goes out of a vertical list stays in it
+	 * until its motion ends, and moves the steps after it.
+	 */
+	async #exits() {
+		await new Promise(requestAnimationFrame);
+		const panels = [...this.#panels.values()].filter(
+			(panel) =>
+				panel.hasAttribute('data-exiting') &&
+				this.#steps.some(({ element }) => element?.contains(panel))
+		);
+		if (!panels.length) return;
+		const motions = panels.flatMap((panel) => panel.getAnimations());
+		await Promise.allSettled(motions.map((motion) => motion.finished));
+		await new Promise(requestAnimationFrame);
 	}
 
 	#announce(message: string) {
