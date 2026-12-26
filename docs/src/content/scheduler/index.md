@@ -124,7 +124,7 @@ Use the width of the root to size the columns, thus the same page works on each 
 
 For a swipe that stops at the start of a day, give the grid `scroll-snap-type: x mandatory` and `scroll-padding-inline-start: var(--scheduler-axis-width)`. Give each column `scroll-snap-align: start`. The first demo does this on a small screen. While you drag, the scroll snap is off, thus the grid can scroll at its edges. After the drag, the grid moves smoothly to a snap position.
 
-The grid scrolls while a drag stays near one of its edges. It scrolls only in a direction that can change the event. New hours scroll the grid up and down, not to the side. A resize of the hours scrolls to the side only after the pointer goes to another day.
+The grid scrolls while a drag stays near one of its edges. It starts after the pointer goes toward that edge, thus a press near an edge does not scroll. It scrolls only in a direction that can change the event. New hours scroll the grid up and down, not to the side. A resize of the hours scrolls to the side only after the pointer goes to another day.
 
 ## Dates and hours
 
