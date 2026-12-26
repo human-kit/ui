@@ -3,7 +3,7 @@
 	import type { Channel } from '../internal/channel.js';
 	import { groupRows, stackKey } from '../internal/series.js';
 	import { layout, layoutAreaPath, layoutPath } from '../internal/path.js';
-	import { stack } from '../internal/stack.js';
+	import { fromBase, stack } from '../internal/stack.js';
 	import {
 		getChartPointState,
 		useChartContext,
@@ -47,7 +47,7 @@
 					groups.map((s) => s.points.map((p) => ({ key: stackKey(p.x), y: +p.y }))),
 					true
 				)
-			: groups.map((s) => s.points.map((p): [number, number] => [0, +p.y]))
+			: groups.map((s) => s.points.map((p) => fromBase(p.y)))
 	);
 
 	/** The value on the y scale nearest to `value`: an area does not go below the plot. */
@@ -74,7 +74,7 @@
 		read: () => groups as ChartSeries[],
 		extent: () => ({
 			x: own ? groups.flatMap((s) => s.points.map((p) => p.x)) : undefined,
-			y: stacked || own ? spans.flat(2) : undefined
+			y: stacked || own ? spans.flat(2).filter(isFinite) : undefined
 		}),
 		anchor(si, i) {
 			const { x, y } = tops[si];

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getDateTimeFormat } from '../../internal/intl-cache.js';
@@ -31,6 +32,11 @@
 		maxValue?: TimePickerTimeValue;
 		hourCycle?: TimePickerHourCycle;
 		granularity?: TimePickerGranularity;
+		/**
+		 * The time that the wheels show while there is no value. It is never the value: the first
+		 * change of a wheel takes the other units from it. It must be on the steps of the wheels.
+		 */
+		placeholderValue?: string;
 		hourStep?: number;
 		minuteStep?: number;
 		secondStep?: number;
@@ -45,6 +51,13 @@
 		open?: boolean;
 		defaultOpen?: boolean;
 		controlledOpen?: boolean;
+		/**
+		 * Opens the panel when a finger presses the input. The finger then puts the focus on no segment,
+		 * thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader
+		 * use the segments as before. Set it when the panel is a sheet on a phone.
+		 * @default false
+		 */
+		openOnTouch?: boolean;
 		onOpenChange?: (open: boolean, details: TimePickerOpenChangeDetails) => void;
 		children?: Snippet;
 		class?: string;
@@ -64,15 +77,17 @@
 		maxValue,
 		hourCycle,
 		granularity = 'minute',
+		placeholderValue,
 		hourStep = 1,
 		minuteStep = 1,
 		secondStep = 1,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
+		openOnTouch = false,
 		onOpenChange,
 		children,
 		class: className = '',
@@ -101,6 +116,9 @@
 	});
 
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
@@ -134,6 +152,7 @@
 		maxValue: () => maxValue,
 		hourCycle: () => hourCycle,
 		granularity: () => granularity,
+		placeholderValue: () => placeholderValue,
 		hourStep: () => hourStep,
 		minuteStep: () => minuteStep,
 		secondStep: () => secondStep,
@@ -399,11 +418,15 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
 		get isReadOnly() {
 			return readonly;
+		},
+		get opensOnTouch() {
+			return openOnTouch && !disabled && !readonly;
 		},
 		get isRequired() {
 			return required;
@@ -470,6 +493,7 @@
 	};
 
 	setTimePickerContext(context);
+	field?.track(() => timeSelection.value);
 </script>
 
 <div

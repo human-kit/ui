@@ -1,0 +1,429 @@
+{
+	"component": "pagination",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "The pages of a long list. It makes a nav with a name.",
+			"props": [
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The current page, from 1. Use `bind:page`."
+				},
+				{
+					"name": "defaultPage",
+					"type": "number",
+					"required": false,
+					"default": "1",
+					"description": "The page at the start, when you give no `page`."
+				},
+				{
+					"name": "count",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "How many pages there are."
+				},
+				{
+					"name": "total",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "How many items there are. With `pageSize`, it gives the number of pages."
+				},
+				{
+					"name": "pageSize",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "How many items a page has. Use `bind:pageSize`."
+				},
+				{
+					"name": "hasNext",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "There is a next page. Use it when you give no `count` and no `total`."
+				},
+				{
+					"name": "siblings",
+					"type": "number",
+					"required": false,
+					"default": "1",
+					"description": "How many pages show on each side of the current one."
+				},
+				{
+					"name": "href",
+					"type": "(page: number) => string",
+					"required": false,
+					"default": null,
+					"description": "The address of a page. The controls are then links, and the page comes from your address."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables all of the controls."
+				},
+				{
+					"name": "onPageChange",
+					"type": "(page: number) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when the user goes to a different page."
+				},
+				{
+					"name": "onPageSizeChange",
+					"type": "(pageSize: number) => void",
+					"required": false,
+					"default": null,
+					"description": "The component calls it when `setPageSize` changes the page size."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[pagination: PaginationContext]>",
+					"required": false,
+					"default": null,
+					"description": "The parts. The snippet receives the state of the pagination."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when all of the controls are disabled."
+				}
+			]
+		},
+		{
+			"name": "List",
+			"description": "The places of the row: page numbers, and gaps. It shows nothing when the number of pages is not known.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[place: PaginationPlace]>",
+					"required": false,
+					"default": null,
+					"description": "Draws one place. By default it is a `Pagination.Item` with no style."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLUListElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-list",
+					"description": "Always present."
+				}
+			]
+		},
+		{
+			"name": "Item",
+			"description": "A page number, or a gap. It is a button, or a link when the root has `href`.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the link or the button."
+				},
+				{
+					"name": "place",
+					"type": "PaginationPlace",
+					"required": true,
+					"default": null,
+					"description": "The place that the snippet of `Pagination.List` gives."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. By default it is the number, or an ellipsis for a gap."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-item",
+					"description": "Always present."
+				},
+				{
+					"name": "data-current",
+					"description": "Present on the current page."
+				},
+				{
+					"name": "data-gap",
+					"description": "Present on a gap."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the control is disabled."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		},
+		{
+			"name": "Previous",
+			"description": "Goes one page back. At the first page it is disabled, and it stays in its place.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the link or the button."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. By default it is the number, or an ellipsis for a gap."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Disables this control. At an end it is disabled without this prop."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-previous",
+					"description": "Always present."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the control is disabled."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		},
+		{
+			"name": "Next",
+			"description": "Goes one page forward. At the last page it is disabled, and it stays in its place.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the link or the button."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. By default it is the number, or an ellipsis for a gap."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Disables this control. At an end it is disabled without this prop."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-next",
+					"description": "Always present."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the control is disabled."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		},
+		{
+			"name": "First",
+			"description": "Goes to the first page.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the link or the button."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. By default it is the number, or an ellipsis for a gap."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Disables this control. At an end it is disabled without this prop."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-first",
+					"description": "Always present."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the control is disabled."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		},
+		{
+			"name": "Last",
+			"description": "Goes to the last page. It is disabled when the number of pages is not known.",
+			"props": [
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the link or the button."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content. By default it is the number, or an ellipsis for a gap."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Disables this control. At an end it is disabled without this prop."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-last",
+					"description": "Always present."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the control is disabled."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
+				}
+			]
+		},
+		{
+			"name": "Status",
+			"description": "Says \"Page 2 of 10\". It is a polite live region.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[pagination: PaginationContext]>",
+					"required": false,
+					"default": null,
+					"description": "The text. By default it is \"Page 2 of 10\"."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-pagination-status",
+					"description": "Always present."
+				}
+			]
+		}
+	]
+}

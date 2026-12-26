@@ -91,6 +91,34 @@ export function autoUpdate(
 		target.addEventListener('resize', update);
 	}
 
+	// Safari on iOS moves the offset and the height of the visual viewport when the keyboard comes up, and
+	// sends the events with a later frame: a quarter of a second, and seconds on a slow device. The panel
+	// has the place of the old values until then. On a phone, a timer reads the numbers for a while after
+	// the panel opens, the focus moves or the viewport resizes. At rest there is no timer.
+	const view = navigator.maxTouchPoints ? floating.ownerDocument.defaultView?.visualViewport : null;
+	const read = () => `${view!.height} ${view!.offsetTop}`;
+	let last = view ? read() : '';
+	let polls = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const poll = () => {
+		const now = read();
+		if (now !== last) {
+			last = now;
+			polls = 50;
+			update();
+		}
+		timer = polls-- > 0 ? setTimeout(poll, 50) : undefined;
+	};
+	const wake = () => {
+		polls = 50;
+		timer ??= setTimeout(poll, 50);
+	};
+	if (view) {
+		view.addEventListener('resize', wake);
+		floating.ownerDocument.addEventListener('focusin', wake, true);
+		wake();
+	}
+
 	const stopMove =
 		anchor && typeof IntersectionObserver === 'function' ? observeMove(anchor, update) : null;
 
@@ -118,6 +146,9 @@ export function autoUpdate(
 			target.removeEventListener('scroll', update);
 			target.removeEventListener('resize', update);
 		}
+		view?.removeEventListener('resize', wake);
+		floating.ownerDocument.removeEventListener('focusin', wake, true);
+		clearTimeout(timer);
 		stopMove?.();
 		cancelAnimationFrame(frame);
 		resizes?.disconnect();

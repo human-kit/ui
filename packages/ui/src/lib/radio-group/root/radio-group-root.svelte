@@ -179,6 +179,7 @@
 
 <script lang="ts">
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import type { RadioGroupRootProps } from '../types.js';
 	import { createRadioGroupContext, setRadioGroupContext } from './context.svelte.js';
 
@@ -198,9 +199,11 @@
 	// svelte-ignore state_referenced_locally
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
-	const ownProps = (
+	const givenProps = (
 		browser ? rest.valueOf() : { ...rest, value, element, context }
 	) as RadioGroupRootProps & Record<string | symbol, unknown>;
+	const field = takeField();
+	const ownProps = field?.merge(givenProps) ?? givenProps;
 
 	const id = untrack(() => ownProps.id) ?? generatedId;
 	const radioGroup = setRadioGroupContext(
@@ -226,6 +229,7 @@
 	);
 
 	writeBindable(ownProps, 'context', radioGroup);
+	field?.track(() => radioGroup.selectedValue);
 
 	// A parent that supplies `value` drives the selection, bound or not. Latched at init, not
 	// reactive — re-checking `value !== undefined` would switch this on the moment our own

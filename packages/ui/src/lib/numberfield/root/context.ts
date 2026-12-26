@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { getContext, setContext } from 'svelte';
 import type { NumberFieldStep } from './number-utils.js';
 
@@ -19,6 +20,8 @@ export type NumberFieldContext = {
 	id: string;
 	/** The id of the input: the one that `NumberField.Input` registered, else the generated one. */
 	inputId: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	/** Registers the own id of the input. The returned function removes it. */
 	registerInput: (id: string | undefined) => () => void;
 	value: number | null;

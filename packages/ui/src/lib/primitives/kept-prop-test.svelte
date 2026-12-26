@@ -2,8 +2,10 @@
 <script lang="ts" module>
 	export const STATES = [
 		'Accordion',
+		'AlertDialog',
 		'Breadcrumbs',
 		'Calendar',
+		'CalendarView',
 		'Carousel',
 		'CarouselAutoplay',
 		'Clock',
@@ -15,6 +17,7 @@
 		'Menu',
 		'MenuCheckbox',
 		'MenuRadio',
+		'NavigationMenu',
 		'Popover',
 		'Separator',
 		'Tabs',
@@ -27,6 +30,7 @@
 
 <script lang="ts">
 	import { Accordion } from '../accordion/index.js';
+	import { AlertDialog } from '../alert-dialog/index.js';
 	import { Breadcrumbs } from '../breadcrumbs/index.js';
 	import { Calendar } from '../calendar/index.js';
 	import { Carousel } from '../carousel/index.js';
@@ -37,6 +41,7 @@
 	import { Drawer } from '../drawer/index.js';
 	import { ListBox } from '../listbox/index.js';
 	import { Menu } from '../menu/index.js';
+	import { NavigationMenu } from '../navigation-menu/index.js';
 	import { Popover } from '../popover/index.js';
 	import Separator from '../separator/index.js';
 	import { Tabs } from '../tabs/index.js';
@@ -58,6 +63,15 @@
 			</Accordion.Item>
 		{/each}
 	</Accordion.Root>
+{:else if state === 'AlertDialog'}
+	<AlertDialog.Root {...more}>
+		<AlertDialog.Trigger>one</AlertDialog.Trigger>
+		<AlertDialog.Portal>
+			<AlertDialog.Content aria-label="Layer">
+				<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			</AlertDialog.Content>
+		</AlertDialog.Portal>
+	</AlertDialog.Root>
 {:else if state === 'Breadcrumbs'}
 	<Breadcrumbs.Root maxItems={2} {...more}>
 		<Breadcrumbs.List>
@@ -76,6 +90,12 @@
 				{#snippet children(date)}<Calendar.BodyCell {date} />{/snippet}
 			</Calendar.GridBody>
 		</Calendar.Grid>
+	</Calendar.Root>
+{:else if state === 'CalendarView'}
+	<Calendar.Root {...more}>
+		<Calendar.ViewTrigger>one</Calendar.ViewTrigger>
+		<Calendar.MonthGrid />
+		<Calendar.YearGrid />
 	</Calendar.Root>
 {:else if state === 'Carousel'}
 	<Carousel.Root aria-label="Names" style="width: 200px" {...more}>
@@ -134,6 +154,15 @@
 			{/if}
 		</Menu.Content>
 	</Menu.Root>
+{:else if state === 'NavigationMenu'}
+	<NavigationMenu.Root aria-label="Names" {...more}>
+		<NavigationMenu.List>
+			<NavigationMenu.Item value="one">
+				<NavigationMenu.Trigger>one</NavigationMenu.Trigger>
+				<NavigationMenu.Content>Panel</NavigationMenu.Content>
+			</NavigationMenu.Item>
+		</NavigationMenu.List>
+	</NavigationMenu.Root>
 {:else if state === 'Popover'}
 	<Popover.Root {...more}>
 		<Popover.Trigger>one</Popover.Trigger>

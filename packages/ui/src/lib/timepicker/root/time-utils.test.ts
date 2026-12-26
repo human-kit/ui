@@ -154,16 +154,8 @@ describe('buildTimePickerSegments', () => {
 		expect(segments.find((segment) => segment.type === 'dayPeriod')?.text).toBe('PM');
 	});
 
+	// Safari writes a no-break space in `p. m.`. The text has a normal space in each browser.
 	it('maps the internal PM token to the Spanish dayPeriod display text', () => {
-		const expected = new Intl.DateTimeFormat('es', {
-			hour: 'numeric',
-			hour12: true,
-			timeZone: 'UTC'
-		})
-			.formatToParts(new Date(Date.UTC(2024, 0, 1, 15, 0, 0)))
-			.find((part) => part.type === 'dayPeriod')
-			?.value?.trim();
-
 		const segments = buildTimePickerSegments({
 			locale: 'es',
 			hourCycle: 12,
@@ -171,8 +163,7 @@ describe('buildTimePickerSegments', () => {
 			draft: { hour: '2', minute: '30', second: '', dayPeriod: 'PM' }
 		});
 
-		expect(expected).toBeTruthy();
-		expect(segments.find((segment) => segment.type === 'dayPeriod')?.text).toBe(expected);
+		expect(segments.find((segment) => segment.type === 'dayPeriod')?.text).toBe('p. m.');
 	});
 });
 
