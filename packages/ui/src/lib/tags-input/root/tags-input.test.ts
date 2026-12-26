@@ -339,6 +339,22 @@ describe('TagsInput: pointer', () => {
 		expect(document.activeElement).toBe(field);
 		await expect.poll(() => activeTag(container)).toBe('a');
 	});
+
+	it.each([
+		['the field', '[data-tags-input-input]'],
+		['the empty space of the control', '[data-tags-input-control]'],
+		['the label', '[data-tags-input-label]']
+	])('leaves the tag when the user presses %s', async (_, selector) => {
+		const { container, field, getByTestId } = renderTagsInput({ initial: ['a', 'b', 'c'] });
+		await userEvent.click(getByTestId('tag-a'), { position: { x: 2, y: 5 } });
+		await expect.poll(() => activeTag(container)).toBe('a');
+		// The padding of the control is empty space.
+		await userEvent.click(container.querySelector(selector)!, { position: { x: 2, y: 2 } });
+		expect(document.activeElement).toBe(field);
+		await expect.poll(() => activeTag(container)).toBeNull();
+		await userEvent.keyboard('{Backspace}');
+		expect(tagsOf(container)).toEqual(['a', 'b']);
+	});
 });
 
 describe('TagsInput: state', () => {
@@ -501,7 +517,7 @@ describe('TagsInput: the details of a change', () => {
 
 describe('TagsInput.Root: the capture handlers of the consumer', () => {
 	it('run together with ours', async () => {
-		const names = ['keydown', 'input', 'compositionend', 'paste', 'blur'];
+		const names = ['keydown', 'input', 'compositionend', 'paste', 'blur', 'pointerdown'];
 		const calls = vi.fn((event: Event) => event.type);
 		const handlers = Object.fromEntries(names.map((name) => [`on${name}capture`, calls]));
 		const { container, field } = renderTagsInput({ root: { ...handlers, addOnBlur: true } });

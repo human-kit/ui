@@ -530,6 +530,11 @@ export class TagsInputContext {
 		event.stopPropagation();
 	};
 
+	/** The arrow keys leave a tag when the user presses a different place, such as the field. */
+	onPointerDown = (event: PointerEvent) => {
+		if (!(event.target as Element).closest('[data-tags-input-tag]')) this.#active = null;
+	};
+
 	onInput = (event: Event) => {
 		if (this.#writing || !this.#isField(event)) return;
 		const field = event.target as HTMLInputElement;

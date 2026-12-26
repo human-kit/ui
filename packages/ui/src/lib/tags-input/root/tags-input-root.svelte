@@ -103,6 +103,7 @@
 		onkeydowncapture,
 		oninputcapture,
 		oncompositionendcapture,
+		onpointerdowncapture,
 		onpastecapture,
 		onblurcapture,
 		...restProps
@@ -242,6 +243,9 @@
 	}}
 	oncompositionendcapture={(event) => {
 		if (!consumerPrevents(oncompositionendcapture, event)) ctx.onCompositionend(event);
+	}}
+	onpointerdowncapture={(event) => {
+		if (!consumerPrevents(onpointerdowncapture, event)) ctx.onPointerDown(event);
 	}}
 	onpastecapture={(event) => {
 		if (!consumerPrevents(onpastecapture, event)) ctx.onPaste(event);
