@@ -54,9 +54,12 @@
 	// An effect does not run on the server. The autoplay waits there, for the script: a progress of
 	// the current slide starts from zero, and does not go back to it.
 	if (!browser) {
-		carousel.autoplayInterval = interval;
-		// The slides come after it, thus the root looks at their number.
-		carousel.autoplayWaiting = isPlaying && !carousel.disabled;
+		// The server renders one time, thus the first values are the right ones.
+		untrack(() => {
+			carousel.autoplayInterval = interval;
+			// The slides come after it, thus the root looks at their number.
+			carousel.autoplayWaiting = isPlaying && !carousel.disabled;
+		});
 	}
 
 	function setPlaying(next: boolean) {
