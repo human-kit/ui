@@ -312,9 +312,9 @@ CSS that selects `[data-scheduler-resize]` shows only for that event. The edge h
 
 A swipe that starts on the edge of an event scrolls the grid, as it does anywhere else. A tap on the event, or a press that starts a drag, sets `data-handles-active` on it. The edges of the event then resize it at once, and they stop a scroll.
 
-An active edge is 1.5rem, and no more than a third of the event. It also goes 0.5rem outside of the event, thus a short event keeps an edge that a finger can hit. The part in the middle stays free, and a finger can move the event with it. A press on a different place, or `Escape`, removes the attribute.
+An active edge takes 1.5rem of the event at the most, and a third of it at the most. The two edges leave 24 px of the event free to move it, or all of a shorter event. Each edge also goes 0.5rem outside of the event, and farther on a short event, thus a finger can hit it. A press on a different place, or `Escape`, removes the attribute.
 
-Use the attribute to show a grip on the line of the event. Do not paint all of the edge. It is larger than the line, and a band of color over the event looks like a second event. The demos draw a circle of 0.875rem. The edge goes 0.5rem outside, thus the grip is 1px from the outer side of it:
+Use the attribute to show a grip on the line of the event. Do not paint all of the edge. It is larger than the line, and a band of color over the event looks like a second event. The demos draw a circle of 0.875rem. The edge goes outside of the event, thus the grip is 1px from the outer side of it:
 
 ```css
 [data-scheduler-event][data-handles-active] [data-scheduler-resize]::after {
