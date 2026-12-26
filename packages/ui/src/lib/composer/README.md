@@ -69,6 +69,7 @@ The default schema has paragraphs, hard breaks, quotes, code blocks, bullet list
 - `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` toggle a bullet list, a numbered list and a quote.
 - To go out of a code block, type two empty lines at its end and press the key for a new line one more time. One empty line stays in the code.
 - On the last line of a code block at the end of the document, `ArrowDown` goes to a new paragraph after it. A press below that block does the same.
+- In a code block with nothing before it, `Backspace` at its start makes it a paragraph.
 - `Mod+]` and `Mod+[` indent and outdent a list item. `Mod+Z` undoes, and `Mod+Shift+Z` or `Mod+Y` redoes.
 
 ## Mentions

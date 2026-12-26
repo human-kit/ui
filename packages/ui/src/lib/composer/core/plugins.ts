@@ -5,6 +5,7 @@ import {
 	exitCode,
 	liftEmptyBlock,
 	newlineInCode,
+	setBlockType,
 	splitBlock
 } from '../../internal/editor/commands.js';
 import {
@@ -277,6 +278,17 @@ const leaveCodeAtEnd: Command = (state, dispatch, view) => {
 };
 
 /** The key bindings for the marks, the blocks and the history. */
+/** `Backspace` in a code block with nothing before it: no other key takes the block off. */
+const leaveFirstCode: Command = (state, dispatch) => {
+	const { $from, empty } = state.selection;
+	if (!empty || !$from.parent.type.spec.code || $from.parentOffset) return false;
+	if (Selection.findFrom(state.doc.resolve($from.before()), -1)) return false;
+	return setBlockType(state.schema.nodes.paragraph)(
+		state,
+		dispatch && ((tr) => dispatch(ownHistoryEvent(tr)))
+	);
+};
+
 export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[] {
 	const run =
 		(name: ComposerCommandName): Command =>
@@ -285,7 +297,7 @@ export function composerKeymap(schema: Schema, options: KeymapOptions): Plugin[]
 	const keys: Record<string, Command> = {
 		'Mod-z': run('undo'),
 		'Shift-Mod-z': run('redo'),
-		Backspace: undoInputRule
+		Backspace: chainCommands(undoInputRule, leaveFirstCode)
 	};
 	if (!MAC) keys['Mod-y'] = run('redo');
 	if (schema.marks.bold) keys['Mod-b'] = run('bold');

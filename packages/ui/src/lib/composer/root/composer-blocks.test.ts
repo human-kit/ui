@@ -265,3 +265,14 @@ describe('Composer: the lines of a paragraph in a code block', () => {
 		expect(composer.value).toEqual(lines);
 	});
 });
+
+describe('Composer: an empty code block at the start', () => {
+	it('goes back to a paragraph with Backspace', async () => {
+		const { composer } = await setup(textDoc(''));
+		composer.run('codeBlock');
+		await userEvent.keyboard('{Backspace}');
+		expect(shape(composer)).toBe('paragraph');
+		await undo();
+		expect(shape(composer)).toBe('codeBlock');
+	});
+});
