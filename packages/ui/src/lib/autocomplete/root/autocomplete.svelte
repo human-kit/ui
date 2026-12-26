@@ -13,11 +13,18 @@
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
 
 	type AutocompleteProps = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
 		id?: string;
 		disabled?: boolean;
+		/**
+		 * The state while you get data. With `filter={null}`, a row of an older text is not active
+		 * while it is `true`: the keys do not use it. Set it in `onInputChange`, before a pause of
+		 * your own.
+		 */
+		pending?: boolean;
 		readonly?: boolean;
 		/** The search text. You can bind it with `bind:inputValue`. */
 		inputValue?: string;
@@ -54,6 +61,7 @@
 	let {
 		id: rootId,
 		disabled: disabledProp = false,
+		pending = false,
 		readonly = false,
 		inputValue: inputValueProp = $bindable(),
 		defaultInputValue = '',
@@ -94,6 +102,7 @@
 	const currentValue = $derived(keptInputValue.value ?? internalValue);
 
 	function setInputValue(value: string) {
+		if (filter === null) older.hold();
 		internalValue = value;
 		if (keptInputValue.value !== undefined) keptInputValue.value = value;
 		onInputChange?.(value);
@@ -166,8 +175,24 @@
 		instanceId,
 		itemPrefix: 'autocomplete-item',
 		containerRef: () => listboxRef,
-		orderedIds: () => (virtualized ? navigableIds : undefined)
+		orderedIds: () => (virtualized ? navigableIds : undefined),
+		skips: (id) => older.isOld(id)
 	});
+
+	const older = useOlderRows(
+		() => pending,
+		() => nav.itemIds.concat(virtualized ? navigableIds : []),
+		nav.itemLabels
+	);
+
+	/** The highlighted row. A row of an older query is not one. */
+	function activeItemId() {
+		const id = nav.focusedId;
+		return id === null || older.isOld(id) ? null : id;
+	}
+
+	/** The `Enter` that is down was pressed while the results were on their way. */
+	let enterWaited = false;
 
 	// Visible items (including disabled-but-visible ones). Kept separately from
 	// the navigation registration, which only tracks enabled items, so Empty and
@@ -180,12 +205,15 @@
 		// The rows a virtualized list mounts change on every scroll: the array is what says
 		// whether the highlight is still a result.
 		const ids = virtualized ? navigableIds : nav.itemIds;
-		// Re-run when the query changes.
+		// Re-run when the query changes, and for an answer with the same rows.
 		void currentValue;
+		void older.waiting;
 		untrack(() => {
 			if (ids.length === 0) {
 				if (nav.focusedId !== null) nav.setFocused(null);
-			} else if (nav.focusedId === null || !ids.includes(nav.focusedId)) {
+			} else if (activeItemId() === null || !ids.includes(nav.focusedId!)) {
+				// With no row of the new query yet, `first` finds none.
+				nav.setFocused(null);
 				nav.first();
 			}
 		});
@@ -218,8 +246,12 @@
 				break;
 			case 'Enter': {
 				if (readonly) break;
-				const focusedId = nav.focusedId;
-				if (focusedId !== null && listboxCtxRef && !listboxCtxRef.isDisabled(focusedId)) {
+				if (!event.repeat) enterWaited = older.waiting;
+				const focusedId = activeItemId();
+				// While the results are on their way, a form around the field must not take the key.
+				// A held key must not select a row that came after the press either.
+				if (enterWaited && (event.repeat || focusedId === null)) event.preventDefault();
+				else if (focusedId !== null && listboxCtxRef && !listboxCtxRef.isDisabled(focusedId)) {
 					event.preventDefault();
 					listboxCtxRef.select(focusedId);
 				}
@@ -258,7 +290,7 @@
 		get focusedItemId() {
 			// The effect that marks the first item does not run on the server.
 			if (!browser && autoHighlight) return this.itemIds[0] ?? null;
-			return nav.focusedId;
+			return activeItemId();
 		},
 		get itemIds() {
 			return virtualized ? navigableIds : nav.itemIds;
@@ -296,6 +328,8 @@
 			focusVisible = visible;
 		},
 		setFocusedItemId: (id: string | number | null) => {
+			// The pointer on an old row must not choose it for the answer that comes.
+			if (id !== null && older.isOld(id)) return;
 			nav.setFocused(id);
 		},
 		registerItem: (id: string | number, label: string) => {
@@ -354,6 +388,8 @@
 	role={ariaLabel || ariaLabelledby ? 'group' : undefined}
 	class={className}
 	data-disabled={disabled || undefined}
+	data-pending={pending || undefined}
+	aria-busy={pending || undefined}
 	aria-label={ariaLabel}
 	aria-labelledby={ariaLabelledby}
 	onfocusout={handleFocusOut}

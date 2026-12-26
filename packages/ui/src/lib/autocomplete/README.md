@@ -21,6 +21,9 @@ The inner list holds the selection. Put `selectionMode`, `value`, `defaultValue`
 - Use controlled `inputValue` + `onInputChange` on `Autocomplete.Root` only when
   you need external state (e.g. server-side/async filtering). Set `filter={null}`
   to disable local filtering when results come pre-filtered from a backend.
+- With results from a server, set `pending` in `onInputChange`, before a pause of your own. While
+  it is `true`, the rows of an older text are not active: `Enter` and the arrow keys do not use
+  them. A click still selects a row. If a request fails, remove the old rows.
 - Provide an accessible label on `Autocomplete.Input` (`aria-label` or
   `aria-labelledby`).
 - Render `Autocomplete.Empty` for the "no results" state and `Autocomplete.Status`

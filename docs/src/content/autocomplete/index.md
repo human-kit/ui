@@ -50,6 +50,10 @@ Put `selectionMode="multiple"` on `Autocomplete.List`. A selected item shows an 
 
 Set `filter={null}` on `Autocomplete.Root` to stop the local filter. Then calculate the list in your own code, for example from a server, and use `bind:inputValue`.
 
+With a server, set `pending` while the results are on their way. The rows of the older text stay on the screen, but they are not active: `Enter` and the arrow keys do not use them, and `Enter` does not submit a form around the field. A click still selects a row. When the results come, `autoHighlight` highlights the first one. Set `pending` in `onInputChange`, or in an effect that follows it, and not after a pause of your own. The root gets `data-pending`.
+
+If a request fails, remove the old rows. When `pending` is `false`, the rows on the screen are the results of the text.
+
 ## Usage guidelines
 
 - Put all of the parts in `Autocomplete.Root`.
