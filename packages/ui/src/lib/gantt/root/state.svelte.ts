@@ -13,7 +13,7 @@ import { isSamePlace, placementOf, type Entry } from '../../internal/timeline/en
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
 import { EdgeHover } from '../../internal/timeline/edge-hover.svelte.js';
-import { startPointerDrag, type DragPoint } from '../../internal/timeline/pointer-drag.js';
+import { isAway, startPointerDrag, type DragPoint } from '../../internal/timeline/pointer-drag.js';
 import {
 	CANNOT_MOVE,
 	MOVED,
@@ -101,6 +101,8 @@ export type Draft = {
 	source: Bar;
 	entry: Entry<GanttTask>;
 	valid: boolean;
+	/** The pointer is far outside the chart: a drop there changes nothing. */
+	away?: boolean;
 };
 
 /** What has the tab stop: the name of a row, or a bar in it. */
@@ -508,11 +510,13 @@ export class GanttState {
 	}
 
 	#aim(draft: Omit<Draft, 'valid'>) {
-		if (this.draft && isSamePlace(this.draft.entry, draft.entry)) return;
+		const known = this.draft;
+		if (known && known.away === draft.away && isSamePlace(known.entry, draft.entry)) return;
 		if (!this.draft) this.#atPickUp = this.range;
 		const { start, end } = this.#limits;
 		const sides = sidesOf(draft.entry, this.timeZone);
 		const valid =
+			!draft.away &&
 			sides.start >= start &&
 			sides.end <= end &&
 			this.props.canChange?.(this.#changeOf(draft)) !== false;
@@ -562,7 +566,7 @@ export class GanttState {
 	async drop() {
 		const { draft } = this;
 		this.#end();
-		if (!draft) return;
+		if (!draft || draft.away) return;
 		const { source, entry } = draft;
 		const time = this.#placeText(entry, source.milestone);
 		const { id } = source.entry.event!;
@@ -572,7 +576,10 @@ export class GanttState {
 		if (!isSamePlace(source.entry, entry)) {
 			const change = this.#changeOf(draft);
 			const answer = this.pending.settle(id, entry, this.props.onTaskChange?.(change));
-			if (answer) void this.dropped.mark(id, this.rootElement);
+			if (answer) {
+				void this.dropped.mark(id, this.rootElement);
+				if (draft.reason === 'pointer') this.#show(source.entry, entry);
+			}
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
 				this.dropped.clear();
@@ -584,6 +591,17 @@ export class GanttState {
 			}
 		}
 		this.announce(this.text(MOVED, { item, time }));
+	}
+
+	/** A drag can leave the new date under the names: the chart brings it into view. */
+	#show(from: Entry<unknown>, to: Entry<unknown>) {
+		const before = sidesOf(from, this.timeZone);
+		const after = sidesOf(to, this.timeZone);
+		let at: number;
+		if (after.start !== before.start) at = after.start;
+		else if (after.end !== before.end) at = after.end - this.msPerPixel;
+		else return;
+		void tick().then(() => this.surface?.reveal(-1, { start: at, end: at }));
 	}
 
 	#write(id: GanttKey, { start, end, rowId }: GanttTaskChange) {
@@ -624,7 +642,9 @@ export class GanttState {
 				if (this.props.rows && kind === 'move' && this.rows[row]) {
 					next = { ...next, resourceId: this.rows[row].id };
 				}
-				this.#aim({ kind, reason: 'pointer', source: bar, entry: next });
+				const box = surface.scroller()?.getBoundingClientRect();
+				const away = !!box && isAway(point, box);
+				this.#aim({ kind, reason: 'pointer', source: bar, entry: next, away });
 			},
 			onDrop: () => {
 				this.#stopDrag = undefined;

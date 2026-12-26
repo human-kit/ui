@@ -501,8 +501,9 @@ describe('Gantt pointer', () => {
 			const pixels = pixelsOf(scale);
 			await pull(handle(1, 'start'), -pixels, 20, 1200);
 			expect(read().tasks[1].start).toBe(shifted('2026-03-02', -days));
+			// A point of the long bar that is on the screen.
 			const box = bar(1).getBoundingClientRect();
-			await sweep(bar(1), box.left + box.width / 2, box.top + 5, -pixels, 20, 1200);
+			await sweep(bar(1), box.left + 100, box.top + 5, -pixels, 20, 1200);
 			expect(read().tasks[1].start).toBe(shifted('2026-03-02', -2 * days));
 		}
 	);
@@ -1873,4 +1874,79 @@ describe('Gantt, the end of a drag', () => {
 		bar(1).click();
 		expect(onTaskPress).toHaveBeenCalledOnce();
 	});
+
+	it('changes nothing for a release far outside the chart, and shows it before', async () => {
+		const onTaskChange = vi.fn();
+		show({ tasks: TASKS, onTaskChange });
+		await ready();
+		const chart = get('chart').getBoundingClientRect();
+		const { x, y } = centerOf(bar(1));
+		for (const [toX, toY] of [
+			[chart.left - 200, y],
+			[chart.right + 200, y],
+			[x + DAY, chart.top - 200],
+			[x + DAY, chart.bottom + 200]
+		]) {
+			carry(bar(1), toX, toY);
+			expect(preview()!.dataset.invalid).toBe('true');
+			// The way back makes the place good again.
+			window.dispatchEvent(pointer('pointermove', x + DAY, y, own));
+			flushSync();
+			expect(preview()!.dataset.invalid).toBeUndefined();
+			window.dispatchEvent(pointer('pointermove', toX, toY, own));
+			release(toX, toY);
+			await new Promise((resolve) => setTimeout(resolve, 5));
+			expect(preview()).toBeNull();
+		}
+		expect(onTaskChange).not.toHaveBeenCalled();
+	});
+
+	it.each(['ltr', 'rtl'])(
+		'gives the date at the side of the screen for a release just past it (%s)',
+		async (dir) => {
+			const saved: (string | undefined)[] = [];
+			const onTaskChange = (change: GanttTaskChange) => {
+				saved.push(change.start);
+				return false;
+			};
+			show({ tasks: TASKS, onTaskChange, dir });
+			await ready();
+			const chart = get('chart').getBoundingClientRect();
+			const [end, toEnd] = dir === 'rtl' ? [chart.left, -1] : [chart.right, 1];
+			// A bar of two days: its middle is at the start of a day, far from a rounding.
+			for (const past of [-2, 60]) {
+				carry(bar(2), end + past * toEnd);
+				release();
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+			expect(saved).toHaveLength(2);
+			expect(saved[1]).toBe(saved[0]);
+		}
+	);
+
+	it.each(['ltr', 'rtl'])(
+		'brings into view a date that a drop leaves under the names (%s)',
+		async (dir) => {
+			const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-06-30')];
+			const { read } = show({ tasks, dir });
+			await ready();
+			const sign = dir === 'rtl' ? -1 : 1;
+			get('chart').scrollLeft = 200 * sign;
+			await tick();
+			const names = () => name(1).getBoundingClientRect();
+			const edge = () => (dir === 'rtl' ? names().left : names().right);
+			// The pointer stops over the names, short of the zone that scrolls.
+			const to = edge() - DAY * sign;
+			const { y } = centerOf(bar(2));
+			carry(bar(2), to, y, { x: edge() + 5 * DAY * sign, y });
+			release(to);
+			await expect.poll(() => read().tasks[1].start).not.toBe('2026-03-05');
+			await expect
+				.poll(() => {
+					const box = bar(2).getBoundingClientRect();
+					return ((dir === 'rtl' ? box.right : box.left) - edge()) * sign;
+				})
+				.toBeGreaterThanOrEqual(0);
+		}
+	);
 });

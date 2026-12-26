@@ -58,6 +58,22 @@ const EDGE_PX = 40;
 const AIM_PX = 4;
 const MAX_SPEED_PX = 14;
 
+/** The distance outside a box where a drop cancels. */
+const AWAY_PX = 96;
+
+/**
+ * Whether the pointer is far outside a box: a drop there cancels, it does not choose the nearest
+ * place.
+ */
+export function isAway({ x, y }: DragPoint, box: DOMRect): boolean {
+	return (
+		x < box.left - AWAY_PX ||
+		x > box.right + AWAY_PX ||
+		y < box.top - AWAY_PX ||
+		y > box.bottom + AWAY_PX
+	);
+}
+
 /** The boxes in which a drag runs now. */
 const dragging = new WeakSet<Element>();
 

@@ -395,6 +395,8 @@
 		else readScroll();
 	}
 
+	const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
 	const FOCUSABLE = '[data-gantt-label],[data-gantt-bar]:not([data-preview])';
 
 	function focusStop() {
@@ -409,8 +411,15 @@
 				// The scroll of a drag has no event yet.
 				readScroll();
 				const box = bodyRef!.getBoundingClientRect();
-				const from = rtl ? box.right - x : x - box.left;
-				return { instant: gantt.instantAt(from - labelWidth), row: gantt.rowAt(y - box.top) };
+				// A pointer that left the chart takes the place at that side of it: the user does not
+				// see the dates or the rows farther than that.
+				const port = scroller!.getBoundingClientRect();
+				const left = port.left + scroller!.clientLeft;
+				const top = port.top + scroller!.clientTop;
+				const atX = clamp(x, left, left + scroller!.clientWidth - 1);
+				const atY = clamp(y, top + headerHeight, top + scroller!.clientHeight - 1);
+				const from = rtl ? box.right - atX : atX - box.left;
+				return { instant: gantt.instantAt(from - labelWidth), row: gantt.rowAt(atY - box.top) };
 			},
 			scroller: () => scroller,
 			limitsOf: (range) => {
