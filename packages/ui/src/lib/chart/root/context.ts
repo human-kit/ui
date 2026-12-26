@@ -170,8 +170,11 @@ export type ChartEntry = {
 	series: number;
 	points: ChartPoint[];
 	horizontal: boolean;
-	/** Whether the mark shows parts of a whole: all of the arrows move in the series. */
-	share: boolean;
+	/**
+	 * The share of a point as text, for a mark that shows parts of a whole. Then all of the arrows
+	 * move in the series.
+	 */
+	share?: ChartMark['share'];
 };
 
 /** A tick of an axis. */

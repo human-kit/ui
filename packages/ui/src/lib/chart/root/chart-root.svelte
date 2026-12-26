@@ -117,7 +117,7 @@
 		const out: ChartEntry[] = [];
 		for (const [mark, m] of marks) {
 			const horizontal = m.horizontal?.() ?? false;
-			const share = !!m.share;
+			const share = m.share;
 			m.read().forEach((s, index) => {
 				if (s.points.length) out.push({ mark, series: index, points: s.points, horizontal, share });
 			});

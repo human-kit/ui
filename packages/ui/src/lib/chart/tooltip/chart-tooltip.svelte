@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { useChartContext } from '../root/context.js';
+	import { useChartContext, type ChartTexts } from '../root/context.js';
 	import type { ChartTooltipProps } from '../types.js';
 
 	let {
@@ -24,7 +24,7 @@
 	const tip = $derived.by(() => {
 		const found = ctx.locate(id);
 		if (!found) return null;
-		const { mark, series, points, horizontal } = found.entry;
+		const { mark, series, points, horizontal, share } = found.entry;
 		const point = points[found.index];
 		const anchor = ctx.anchor(mark, series, found.index);
 		if (!anchor) return null;
@@ -40,6 +40,17 @@
 			[ctx.yLabel, yText]
 		].map((part) => part.join(' ').trim());
 		if (horizontal) pair.reverse();
+		const values = texts?.values ?? [['', pair[1]]];
+		// The series names the first value. A label of that value has the place, thus the series goes
+		// on a line of its own before it.
+		const [[label, text] = ['', '']] = values;
+		const named: ChartTexts['values'] = !point.series
+			? values
+			: label
+				? [[point.series, ''], ...values]
+				: [[point.series, text], ...values.slice(1)];
+		// The share of a part of a whole is in its name, thus the tooltip says it too.
+		const part = share?.(point);
 		return {
 			point,
 			x: follow && hoveredId ? pointerX : left,
@@ -49,7 +60,8 @@
 			horizontal,
 			key: texts?.key ?? pair[0],
 			values: [
-				...(texts?.values ?? [[point.series, pair[1]]]),
+				...named,
+				...(part ? [['', part] as [string, string]] : []),
 				...ctx.marks.flatMap((mark) => mark.note?.(point) ?? [])
 			]
 		};
