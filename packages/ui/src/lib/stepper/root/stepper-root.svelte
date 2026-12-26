@@ -137,8 +137,13 @@
 		get getText() {
 			return getText;
 		},
-		setValue: (next) => (keptValue.value = next),
-		setCompleted: (next) => (keptCompleted.value = next),
+		// Blocks: an arrow that returns the assignment makes Svelte warn in development.
+		setValue: (next) => {
+			keptValue.value = next;
+		},
+		setCompleted: (next) => {
+			keptCompleted.value = next;
+		},
 		onChange: (next, details) => onChange?.(next, details),
 		onComplete: () => onComplete?.()
 	});
