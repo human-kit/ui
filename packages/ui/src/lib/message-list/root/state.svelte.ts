@@ -41,7 +41,10 @@ const DEFAULT_OVERSCAN = 600;
 const MAX_SELECTED = 300;
 /** The time in which a disclosure in a message can change its height after a press. */
 const TOGGLE_TIME = 500;
-/** The time in which new measures still move the target of `scrollToMessage`. */
+/**
+ * The time in which new measures still move the target of `scrollToMessage`, and after which a
+ * smooth scroll that did not arrive ends at once.
+ */
 const TARGET_TIME = 1000;
 /** The longest announcement. A live region that reads a long text is hard to stop. */
 const MAX_ANNOUNCEMENT = 500;
@@ -133,6 +136,13 @@ export class MessageListState implements MessageListContext {
 	/** The user scrolled up, also by less than the threshold: a new token must not pull back. */
 	#released = false;
 	#target: { key: MessageKey; align: MessageAlign; until: number } | null = null;
+	/** A smooth scroll to a message is on its way to the distance `to`. */
+	#seek: {
+		key: MessageKey;
+		align: MessageAlign;
+		to: number;
+		timer: ReturnType<typeof setTimeout>;
+	} | null = null;
 	/** A smooth scroll to the end is on its way. The timer ends one that the browser stopped. */
 	#ending: ReturnType<typeof setTimeout> | 0 = 0;
 	#loading = false;
@@ -335,6 +345,7 @@ export class MessageListState implements MessageListContext {
 		const release = () => {
 			this.#target = null;
 			this.#stopEnding();
+			this.#stopSeek();
 		};
 		viewport.addEventListener('scroll', () => this.#onScroll(), { passive: true, signal });
 		viewport.addEventListener('wheel', release, { passive: true, signal });
@@ -350,6 +361,7 @@ export class MessageListState implements MessageListContext {
 			observer.disconnect();
 			cancelAnimationFrame(this.#frame);
 			this.#frame = 0;
+			this.#stopSeek();
 			this.viewport = this.#tailElement = this.#observer = null;
 		};
 	}
@@ -480,6 +492,8 @@ export class MessageListState implements MessageListContext {
 
 	/** Keeps the first visible row in place after a change below its top edge. */
 	#correct() {
+		// A write of the position stops a smooth scroll: `#arrive` corrects the place at its end.
+		if (this.#seek) return this.#locate();
 		const target = this.#target;
 		if (target && performance.now() < target.until) {
 			const index = this.#keys.indexOf(target.key);
@@ -555,6 +569,7 @@ export class MessageListState implements MessageListContext {
 		if (this.unread) this.unread = Math.min(this.unread, this.#countBelow());
 		this.#refresh();
 		this.#checkStart();
+		if (this.#seek && Math.abs(distance - this.#seek.to) < 1) this.#arrive();
 	}
 
 	/** The number of messages whose start is below the viewport. */
@@ -589,6 +604,7 @@ export class MessageListState implements MessageListContext {
 		if (this.#isOther) {
 			this.#isOther = false;
 			this.#anchor = this.#target = null;
+			this.#stopSeek();
 			this.firstUnreadKey = undefined;
 			this.#follow(true);
 			this.#jump(0);
@@ -670,11 +686,29 @@ export class MessageListState implements MessageListContext {
 		this.#ending = 0;
 	}
 
+	#stopSeek() {
+		if (this.#seek) clearTimeout(this.#seek.timer);
+		this.#seek = null;
+	}
+
+	/** The end of a smooth scroll to a message: the list can have grown while it moved. */
+	#arrive() {
+		if (!this.#seek) return;
+		const { key, align } = this.#seek;
+		this.#stopSeek();
+		const index = this.#keys.indexOf(key);
+		if (index < 0) return;
+		this.#target = { key, align, until: performance.now() + TARGET_TIME };
+		this.#jump(this.#place(index, align));
+		this.#refresh();
+	}
+
 	scrollToLatest = ({ behavior }: { behavior?: 'smooth' | 'instant' } = {}) => {
 		const viewport = this.viewport;
 		if (!viewport) return;
 		this.#target = null;
 		this.#stopEnding();
+		this.#stopSeek();
 		this.#follow(true);
 		if (this.#behavior(behavior) === 'instant') {
 			this.#jump(0);
@@ -708,10 +742,14 @@ export class MessageListState implements MessageListContext {
 		// By distance: with `virtualized={false}`, each message is in the page.
 		const near = Math.abs(distance - this.#distance) <= this.#height * 3;
 		this.#stopEnding();
+		this.#stopSeek();
 		this.#follow(distance <= this.#threshold);
 		if (rendered && this.#behavior(behavior ?? (near ? 'smooth' : 'instant')) === 'smooth') {
 			this.#target = null;
-			this.viewport.scrollTo({ top: -Math.max(0, distance), behavior: 'smooth' });
+			const to = Math.max(0, distance);
+			const timer = setTimeout(() => this.#arrive(), TARGET_TIME);
+			this.#seek = { key, align, to, timer };
+			this.viewport.scrollTo({ top: -to, behavior: 'smooth' });
 		} else {
 			this.#target = { key, align, until: performance.now() + TARGET_TIME };
 			this.#jump(distance);

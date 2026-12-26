@@ -526,3 +526,23 @@ describe('MessageList and the keyboard of a phone', () => {
 		expect(context.atBottom).toBe(true);
 	});
 });
+
+describe('MessageList and a smooth scroll', () => {
+	it('arrives at a message with a smooth scroll while the list grows', async () => {
+		const list = makeMessages(60);
+		const { rerender, context } = await setup({ items: list, streaming: true });
+		const grown = (lines: number) => ({
+			items: [...list.slice(0, -1), { ...list[59], text: 'word\n'.repeat(lines) }]
+		});
+		for (let run = 0; run < 4; run++) {
+			await scrollTo(100);
+			const id = `m${50 - run}`;
+			context.scrollToMessage(id);
+			for (let token = 1; token <= 8; token++) {
+				await rerender(grown(run * 8 + token));
+				await frame();
+			}
+			await expect.poll(() => Math.abs(Math.round(topOf(id))), { timeout: 3000 }).toBe(0);
+		}
+	});
+});
