@@ -4,9 +4,11 @@
 	import {
 		createCalendarContext,
 		setCalendarContext,
+		type CalendarRangeState,
 		type CalendarRangeValue,
 		type CalendarSelectionMode,
-		type CalendarValue
+		type CalendarValue,
+		type CalendarView
 	} from './context.svelte.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
@@ -16,6 +18,7 @@
 		type CalendarMonthHeadingStyle
 	} from './date-utils.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	function isRangeValue(
 		valueToCheck: CalendarValue | undefined
@@ -55,9 +58,23 @@
 		 */
 		maxValue?: CalendarDateValue;
 		isDateUnavailable?: (date: string) => boolean;
+		/**
+		 * The choice that the calendar shows: `'days'` (the default), `'months'` or `'years'`. Use
+		 * `bind:view` to read it or to change it. The view parts (`Calendar.ViewTrigger`,
+		 * `Calendar.MonthGrid` and `Calendar.YearGrid`) change it, and the calendar starts in the day
+		 * view each time that it mounts.
+		 */
+		view?: CalendarView;
+		/** Called when the user changes the view. */
+		onViewChange?: (view: CalendarView) => void;
 		disabled?: boolean;
 		readonly?: boolean;
-		children?: Snippet;
+		/**
+		 * The parts of the calendar. The snippet gets `range` and `isPickingEnd`. `range` is the range
+		 * that the calendar shows, with the preview. `isPickingEnd` is true while the range waits for
+		 * its last day.
+		 */
+		children?: Snippet<[CalendarRangeState]>;
 		class?: string;
 		id?: string;
 		element?: HTMLDivElement | null;
@@ -89,6 +106,8 @@
 		minValue,
 		maxValue,
 		isDateUnavailable,
+		view = $bindable('days'),
+		onViewChange,
 		disabled = false,
 		readonly = false,
 		value: valueProp = $bindable(),
@@ -106,7 +125,14 @@
 		() => [rest.valueOf(), rest],
 		'value',
 		() => valueProp,
-		(next) => (valueProp = next)
+		(next) => (valueProp = next),
+		sameContent
+	);
+	const keptView = keptProp(
+		() => [rest.valueOf(), rest],
+		'view',
+		() => view,
+		(next) => (view = next)
 	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
@@ -148,6 +174,11 @@
 			maxValue:
 				typeof maxValue === 'string' && isValidCalendarDateValue(maxValue) ? maxValue : undefined,
 			isDateUnavailable,
+			view: keptView.value,
+			onViewChange: (nextView: CalendarView) => {
+				onViewChange?.(nextView);
+				keptView.value = nextView;
+			},
 			isDisabled: disabled,
 			isReadOnly: readonly,
 			value: keptValue.value,
@@ -159,15 +190,28 @@
 					(onChange as ((value: CalendarDateValue) => void) | undefined)?.(nextValue);
 				}
 				keptValue.value = nextValue;
+				reports++;
 			}
 		};
 	}
 
+	let reports = $state(0);
 	const context = createCalendarContext(getSyncOptions());
 
 	setCalendarContext(context);
 
+	const rangeState: CalendarRangeState = {
+		get range() {
+			return context.rangeValue;
+		},
+		get isPickingEnd() {
+			return context.isPickingEnd;
+		}
+	};
+
 	$effect(() => {
+		// Also when the parent keeps its value: the calendar then goes back to it.
+		void reports;
 		context.sync(getSyncOptions());
 	});
 </script>
@@ -179,10 +223,11 @@
 	role={ariaLabel ? 'group' : undefined}
 	data-disabled={disabled || undefined}
 	data-readonly={readonly || undefined}
+	data-view={context.view === 'days' ? undefined : context.view}
 	inert={disabled || undefined}
 	aria-label={ariaLabel}
 >
 	{#if children}
-		{@render children()}
+		{@render children(rangeState)}
 	{/if}
 </div>

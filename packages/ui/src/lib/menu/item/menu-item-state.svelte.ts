@@ -1,5 +1,5 @@
 import { onDestroy, untrack } from 'svelte';
-import type { MouseEventHandler } from 'svelte/elements';
+import type { HTMLAttributes } from 'svelte/elements';
 import { storeReader } from '../../internal/store-reader.js';
 import { followKeyPress, followPress, isPressKey } from '../../primitives/press.js';
 import { enterHoverRow, leaveHoverRow } from '../../primitives/pointer-hover.js';
@@ -16,8 +16,14 @@ export type MenuItemStateOptions = {
 	getCloseOnSelect: () => boolean | undefined;
 	getOnAction: () => ((event?: Event) => void) | undefined;
 	getElement: () => HTMLElement | null;
-	getOnClick: () => MouseEventHandler<HTMLDivElement> | null | undefined;
+	/** The handlers of the consumer. Each one runs after ours, as in Menu.SubmenuTrigger. */
+	getHandlers: () => Pick<
+		HTMLAttributes<HTMLDivElement>,
+		'onclick' | 'onpointerdown' | 'onkeydown' | 'onpointerenter' | 'onpointerleave'
+	>;
 };
+
+type ItemEvent<E extends Event> = E & { currentTarget: EventTarget & HTMLDivElement };
 
 /**
  * The behaviour that Menu.Item, Menu.CheckboxItem and Menu.RadioItem share: registration with
@@ -91,38 +97,45 @@ export function createMenuItemState(options: MenuItemStateOptions) {
 		get isPressed() {
 			return isPressedComputed;
 		},
-		handleClick(event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		handleClick(event: ItemEvent<MouseEvent>) {
 			if (options.getDisabled()) return;
 			ctx.selectItem(itemId, event);
-			options.getOnClick()?.(event);
+			options.getHandlers().onclick?.(event);
 		},
-		handlePointerDown(event: PointerEvent) {
-			if (options.getDisabled() || event.button !== 0) return;
-			isPressed = holdsPointer = true;
-			followPress(event, endPress);
+		handlePointerDown(event: ItemEvent<PointerEvent>) {
+			if (!options.getDisabled() && event.button === 0) {
+				isPressed = holdsPointer = true;
+				followPress(event, endPress);
+			}
+			options.getHandlers().onpointerdown?.(event);
 		},
 		/** The menu acts on the key: this is only how the item looks while the key is down. */
-		handleKeyDown(event: KeyboardEvent) {
-			if (options.getDisabled() || event.repeat || event.target !== event.currentTarget) return;
-			if (!isPressKey(event)) return;
-			isPressed = true;
-			followKeyPress(event, endPress);
+		handleKeyDown(event: ItemEvent<KeyboardEvent>) {
+			const isOwn = event.target === event.currentTarget && !event.repeat;
+			if (!options.getDisabled() && isOwn && isPressKey(event)) {
+				isPressed = true;
+				followKeyPress(event, endPress);
+			}
+			options.getHandlers().onkeydown?.(event);
 		},
-		handlePointerEnter(event: PointerEvent) {
-			if (options.getDisabled()) return;
-			const row = { key: rowKey, start: highlight, stop: () => {} };
-			if (enterHoverRow(event, row)) highlight(event);
+		handlePointerEnter(event: ItemEvent<PointerEvent>) {
+			if (!options.getDisabled()) {
+				const row = { key: rowKey, start: highlight, stop: () => {} };
+				if (enterHoverRow(event, row)) highlight(event);
 
-			// Re-entering the item that started the press (button still held) restores its
-			// pressed look; arriving on an item that didn't start the press leaves it alone.
-			isPressed = holdsPointer && (event.buttons & 1) === 1;
+				// Re-entering the item that started the press (button still held) restores its
+				// pressed look; arriving on an item that didn't start the press leaves it alone.
+				isPressed = holdsPointer && (event.buttons & 1) === 1;
+			}
+			options.getHandlers().onpointerenter?.(event);
 		},
-		handlePointerLeave(event: PointerEvent) {
+		handlePointerLeave(event: ItemEvent<PointerEvent>) {
 			leaveHoverRow(rowKey);
 			isPressed = false;
 			// A mouse keeps the highlight where it rested, as a menu does. A finger has no hover,
 			// and its press gave the highlight: when the finger leaves, the item is not the target.
 			if (event.pointerType === 'touch') ctx.clearHighlightFromPointer(itemId);
+			options.getHandlers().onpointerleave?.(event);
 		}
 	};
 }

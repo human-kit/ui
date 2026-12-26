@@ -58,23 +58,22 @@ describe('TimePicker.Segment', () => {
 		await expect.poll(() => hourSegment.element()?.getAttribute('data-focused')).toBe('true');
 	});
 
-	it('inverts segment arrow navigation in RTL layouts', async () => {
+	it('moves to the segment at the side of the arrow in RTL layouts', async () => {
 		const previousDir = document.documentElement.dir;
 		document.documentElement.dir = 'rtl';
 
 		try {
 			render(TimePickerTest);
-			const hourSegment = getSegment('hour');
-			const minuteSegment = getSegment('minute');
+			// The digits of a time keep their order from left to right in a right-to-left page.
+			const [left, right] = [
+				...document.querySelectorAll<HTMLElement>('[data-time-picker-segment]')
+			].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
 
-			hourSegment.element()?.focus();
-			// Visually left in RTL is the next logical segment.
-			await userEvent.keyboard('{ArrowLeft}');
-			await expect.poll(() => document.activeElement).toBe(minuteSegment.element());
-
-			// Visually right in RTL is the previous logical segment.
+			left.focus();
 			await userEvent.keyboard('{ArrowRight}');
-			await expect.poll(() => document.activeElement).toBe(hourSegment.element());
+			await expect.poll(() => document.activeElement).toBe(right);
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(() => document.activeElement).toBe(left);
 		} finally {
 			document.documentElement.dir = previousDir;
 		}

@@ -5,7 +5,6 @@
 	let progress = $state<ProgressContext>();
 	// The ring reads the percentage from the context. The root stays the progressbar, with the
 	// same name and numbers as a bar.
-	const dashOffset = $derived(100 - (progress?.percent ?? 0));
 </script>
 
 <Progress.Root value={72} bind:context={progress} aria-label="Upload" class="relative size-16">
@@ -22,7 +21,7 @@
 			r="14"
 			pathLength="100"
 			stroke-dasharray="100"
-			stroke-dashoffset={dashOffset}
+			stroke-dashoffset={100 - (progress?.percent ?? 0)}
 			stroke-linecap="round"
 			class="fill-none stroke-neutral-900 stroke-[3] transition-[stroke-dashoffset] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:stroke-white"
 		/>

@@ -52,12 +52,13 @@ describe('NumberField, hydrated', () => {
 		expect(hidden.value).toBe('5');
 	});
 
-	it('drops the hidden input of the server without a name', async () => {
+	it('has no hidden input without a name, on the server and after hydration', async () => {
 		const props = { defaultValue: 4 };
 		target = document.createElement('div');
 		target.innerHTML = await commands.renderOnServer(FIXTURE, props);
 		document.body.append(target);
 		const page = target;
+		expect(page.querySelector('[data-number-field-hidden-input]')).toBeNull();
 
 		const warn = vi.spyOn(console, 'warn');
 		try {

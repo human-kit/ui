@@ -27,7 +27,7 @@
 - Give the bar a name with `Progress.Label`, or with `aria-label` on the root.
 - Give `value={null}` while the end of the task is not known. Animate the indicator with CSS on `data-indeterminate`.
 - Give `format` to show the value in a unit. Without it, the text is the position in the range as a percentage.
-- Read `percent` and `status` from `bind:context` for a shape of your own, such as a ring.
+- Read `percent` and `status` from `bind:context` for a shape of your own, such as a ring. Read it in the markup, not in a `$derived`: on the server a `$derived` keeps its first value, and the page changes when it hydrates.
 - Put `aria-busy="true"` on the region that the task fills. The bar says how far the task is; it does not say what the task changes.
 
 ## API reference

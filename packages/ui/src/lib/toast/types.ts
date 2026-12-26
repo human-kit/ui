@@ -15,7 +15,8 @@ export type {
 
 export type ToastProviderProps = {
 	/**
-	 * The default time a toast stays, in milliseconds. `0` keeps each toast until a close.
+	 * The default time a toast stays, in milliseconds. `0` or `Infinity` keeps each toast until a
+	 * close.
 	 * @default 5000
 	 */
 	timeout?: number;

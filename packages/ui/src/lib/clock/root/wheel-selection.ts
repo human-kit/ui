@@ -3,8 +3,12 @@ import { buildWheelOptions } from './wheel-options.js';
 import {
 	buildTimePartsFromDraft,
 	formatTimePickerValue,
+	isSegmentValueEmpty,
 	isTimeOutOfRange,
+	isValidTimePickerValue,
+	normalizeTimePickerValue,
 	parseTimePickerValue,
+	toDraftFromTimeValue,
 	type TimePickerDraft,
 	type TimePickerEditableSegmentType,
 	type TimePickerTimeValue
@@ -20,6 +24,8 @@ export type TimeSelectionWheelOption = {
 export type WheelSelection = {
 	selectWheelValue: (type: TimePickerEditableSegmentType, optionValue: string) => void;
 	getWheelOptions: (type: TimePickerEditableSegmentType) => TimeSelectionWheelOption[];
+	/** Where the wheel stands while its segment is empty, or `null` for the first option. */
+	getPlaceholderWheelValue: (type: TimePickerEditableSegmentType) => string | null;
 };
 
 /**
@@ -93,10 +99,34 @@ export function createWheelSelection(selection: TimeSelectionState): WheelSelect
 		}
 	}
 
+	/** The placeholder time, held inside the limits. */
+	function getPlaceholderDraft(): TimePickerDraft | null {
+		const raw = options.placeholderValue();
+		if (!isValidTimePickerValue(raw)) return null;
+		const { minValue, maxValue } = source;
+		const granularity = options.granularity();
+		let time = normalizeTimePickerValue(raw);
+		if (maxValue && isTimeOutOfRange(time, undefined, maxValue, granularity)) time = maxValue;
+		else if (minValue && isTimeOutOfRange(time, minValue, undefined, granularity)) time = minValue;
+		return toDraftFromTimeValue(time, source.hourCycle);
+	}
+
+	function getPlaceholderWheelValue(type: TimePickerEditableSegmentType): string | null {
+		return getPlaceholderDraft()?.[type] || null;
+	}
+
 	function selectWheelValue(type: TimePickerEditableSegmentType, optionValue: string) {
 		if (!options.isEditable()) return;
 
 		const nextValue = type === 'dayPeriod' ? optionValue.toUpperCase() : optionValue;
+		// The other wheels show the placeholder, so the time that the user sees is the one that commits.
+		const placeholder = getPlaceholderDraft();
+		if (placeholder) {
+			for (const segment of SEGMENT_SIGNIFICANCE) {
+				if (isSegmentValueEmpty(source.draft[segment]))
+					source.draft[segment] = placeholder[segment];
+			}
+		}
 		source.writeSegmentValue(type, nextValue);
 		clampDraftToRangeBoundary(type);
 		source.commitDraft();
@@ -179,5 +209,5 @@ export function createWheelSelection(selection: TimeSelectionState): WheelSelect
 		});
 	}
 
-	return { selectWheelValue, getWheelOptions };
+	return { selectWheelValue, getWheelOptions, getPlaceholderWheelValue };
 }

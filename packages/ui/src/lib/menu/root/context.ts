@@ -155,6 +155,16 @@ export type MenuContext = {
 	cancelPendingHighlight: () => void;
 };
 
+/**
+ * Closes a menu and each menu above it, the deepest one first. `close` acts on one level, thus
+ * every close of the whole menu goes through here. A level that refuses does not stop the others.
+ */
+export function closeMenuChain(menu: MenuContext, reason: MenuCloseReason, event?: Event) {
+	for (let level: MenuContext | null = menu; level; level = level.parent) {
+		level.close(reason, event);
+	}
+}
+
 const MENU_CONTEXT_KEY = Symbol('menu');
 
 export function setMenuContext(ctx: MenuContext) {

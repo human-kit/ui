@@ -59,6 +59,25 @@ describe('Dropzone', () => {
 		expect(files.map((file) => file.name)).toEqual(['a.txt', 'b.txt']);
 	});
 
+	it('gives all of the files to onFiles, and the data of a drop', () => {
+		const onFiles = vi.fn();
+		const onFilesPicked = vi.fn();
+		const screen = render(DropzoneTest, { accept: '.txt', onFiles, onFilesPicked });
+		const files = ['a.txt', 'b.txt', 'c.exe'].map((name) => new File(['x'], name));
+
+		pickFiles(fileInput(), ...files);
+		dropFiles(
+			screen.getByRole('button', { name: 'Attachments' }).element() as HTMLElement,
+			files[2]
+		);
+
+		expect(onFiles.mock.calls.map(([all]) => all.length)).toEqual([3, 1]);
+		expect(onFiles.mock.calls[0][1]).toBeUndefined();
+		expect(onFiles.mock.calls[1][1].types).toContain('Files');
+		expect(onFilesPicked).toHaveBeenCalledTimes(1);
+		expect(onFilesPicked.mock.calls[0][0]).toHaveLength(1);
+	});
+
 	it('keeps only the first file when multiple is false', () => {
 		const onFilesPicked = vi.fn();
 		render(DropzoneTest, { onFilesPicked });

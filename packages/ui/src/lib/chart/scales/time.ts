@@ -100,53 +100,37 @@ function format(locale: string | undefined, options: Intl.DateTimeFormatOptions,
 	return formatter.format(value);
 }
 
-/** The label of a tick: only the largest calendar field that changes at the tick. */
-function tickLabel(value: number, locale?: string): string {
+/** How precise a date is: 0 for the first of January, 1 for the first of a month, 4 for seconds. */
+function precision(value: number): number {
 	const d = new Date(value);
-	return format(
-		locale,
-		d.getSeconds()
-			? { hour: 'numeric', minute: '2-digit', second: '2-digit' }
-			: d.getMinutes() || d.getHours()
-				? { hour: 'numeric', minute: '2-digit' }
-				: d.getDate() !== 1
-					? { month: 'short', day: 'numeric' }
-					: d.getMonth()
-						? { month: 'short' }
-						: { year: 'numeric' },
-		value
-	);
+	return d.getSeconds()
+		? 4
+		: d.getMinutes() || d.getHours()
+			? 3
+			: d.getDate() !== 1
+				? 2
+				: d.getMonth()
+					? 1
+					: 0;
 }
 
-/**
- * The format of a date in full: as precise as the most precise of `values`. Dates that are all
- * on the first of January show only the year.
- */
-function fullFormat(values: number[]): Intl.DateTimeFormatOptions {
-	let level = 0;
-	for (const value of values) {
-		const d = new Date(value);
-		level = Math.max(
-			level,
-			d.getSeconds()
-				? 4
-				: d.getMinutes() || d.getHours()
-					? 3
-					: d.getDate() !== 1
-						? 2
-						: d.getMonth()
-							? 1
-							: 0
-		);
-	}
-	return [
-		{ year: 'numeric' },
-		{ month: 'long', year: 'numeric' },
-		{ dateStyle: 'medium' },
-		{ dateStyle: 'medium', timeStyle: 'short' },
-		{ dateStyle: 'medium', timeStyle: 'medium' }
-	][level] as Intl.DateTimeFormatOptions;
-}
+/** The formats of a tick, for each precision. */
+const TICK: Intl.DateTimeFormatOptions[] = [
+	{ year: 'numeric' },
+	{ month: 'short' },
+	{ month: 'short', day: 'numeric' },
+	{ hour: 'numeric', minute: '2-digit' },
+	{ hour: 'numeric', minute: '2-digit', second: '2-digit' }
+];
+
+/** The formats of a date in full. */
+const FULL: Intl.DateTimeFormatOptions[] = [
+	{ year: 'numeric' },
+	{ month: 'long', year: 'numeric' },
+	{ dateStyle: 'medium' },
+	{ dateStyle: 'medium', timeStyle: 'short' },
+	{ dateStyle: 'medium', timeStyle: 'medium' }
+];
 
 /** Makes a time scale from `domain` (times in milliseconds) to `range`. */
 export function scaleTime(
@@ -157,9 +141,21 @@ export function scaleTime(
 	return Object.assign((value: number) => linear(value), linear, {
 		kind: 'time' as const,
 		ticks: (count?: number) => timeTicks(domain[0], domain[1], count),
-		tickFormat: (_count?: number, locale?: string) => (value: number) => tickLabel(value, locale),
+		tickFormat(count = 10, locale?: string) {
+			// All of the ticks show the calendar field of the interval between them. Between ticks of
+			// hours, midnight shows its day. The first day of a year has the year on a second line.
+			const [field] = interval(Math.abs(domain[1] - domain[0]), count) ?? [5];
+			const level = [0, 1, 2, 3, 3, 4, 2][field];
+			return (value: number) => {
+				const start = precision(value);
+				const text = format(locale, TICK[level > 2 && start < 3 ? 2 : level], value);
+				return level && !start ? `${text}\n${format(locale, TICK[0], value)}` : text;
+			};
+		},
 		valueFormat(values: number[], locale?: string, options?: FormatOptions) {
-			const resolved = (options as Intl.DateTimeFormatOptions) ?? fullFormat(values);
+			const resolved =
+				(options as Intl.DateTimeFormatOptions) ??
+				FULL[values.reduce((level, value) => Math.max(level, precision(value)), 0)];
 			return (value: number) => format(locale, resolved, value);
 		},
 		nice(count = 10): [number, number] {

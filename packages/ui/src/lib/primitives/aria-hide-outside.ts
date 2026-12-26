@@ -8,7 +8,7 @@
  * two exemptions (see `EXEMPT_SELECTOR`).
  */
 
-import { TOP_LAYER_SELECTOR } from './click-outside.js';
+import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, TOP_LAYER_SELECTOR } from './click-outside.js';
 
 /**
  * Live regions are exempt from hiding ENTIRELY (neither `aria-hidden` nor `inert` is applied,
@@ -17,13 +17,6 @@ import { TOP_LAYER_SELECTOR } from './click-outside.js';
  * region staying reachable behind a modal — is intentional: status/alert content is transient
  * and announcing it is the whole point.
  */
-/**
- * An element that opts out of the hide, without being a live region itself: a toast viewport,
- * whose toasts are announced by a live region beside it, but whose buttons must stay reachable
- * behind a modal.
- */
-export const HIDE_OUTSIDE_EXEMPT_ATTRIBUTE = 'data-hk-hide-outside-exempt';
-
 const LIVE_REGION_SELECTOR = `[aria-live], [role="status"], [role="alert"], [role="log"], [${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`;
 
 /**
@@ -206,7 +199,9 @@ export function hideOutside(targets: HTMLElement[]): HideOutsideResult {
 	function processAddedElement(element: Element): void {
 		const tagName = element.tagName;
 		if (tagName === 'SCRIPT' || tagName === 'STYLE' || tagName === 'LINK') return;
-		if (targetSet.has(element)) return;
+		// A move is also an addition: to hide the element again would add a count that the restore
+		// does not take back.
+		if (targetSet.has(element) || affectedElements.has(element)) return;
 		// Top layers portalled while this hide is active are stacked above the modal; live
 		// regions must keep announcing. Both stay untouched (see EXEMPT_SELECTOR).
 		if (element.matches(EXEMPT_SELECTOR)) return;

@@ -19,7 +19,7 @@
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { Portal } from '../../portal/index.js';
-	import { useMenuContext } from '../root/context.js';
+	import { closeMenuChain, useMenuContext } from '../root/context.js';
 	import { dropWithoutRoom, rowOffset } from './submenu-position.js';
 	import { pushMenuLayer, removeMenuLayer, isTopmostMenu } from '../root/menu-stack.js';
 	import { getFloatingLayerZIndex, layerStyle, ownsKeys } from '../../primitives/layer-stack.js';
@@ -96,8 +96,13 @@
 		if (ctx.isOpen) shownRtl = isRtl(triggerRef);
 		return shownRtl;
 	});
+	// The menus of a vertical menu bar open at the side of their row, the same as a submenu.
+	const verticalBar = $derived(
+		triggerRef?.closest<HTMLElement>('[role="menubar"][aria-orientation="vertical"]')
+	);
+	const opensAtSide = $derived(!!ctx.parent || !!verticalBar);
 	const resolvedPlacementProp = $derived(
-		placement ?? (ctx.parent ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')
+		placement ?? (opensAtSide ? (rtl ? 'left-start' : 'right-start') : 'bottom-start')
 	);
 	// A context menu opens AT the pointer, so the anchor is a zero-size point rather than
 	// the surface, and it sits flush against it — the 4px gap a dropdown keeps from its
@@ -105,11 +110,11 @@
 	// (`bottom-start`) already matches how a native context menu unfolds down and to the
 	// right, and `flip`/`shift` handle the viewport edges.
 	const resolvedOffset = $derived(offset ?? (ctx.isContextMenu ? 0 : 4));
-	const dropsWithoutRoom = $derived(!!ctx.parent && !placement && shouldFlip);
+	const dropsWithoutRoom = $derived(opensAtSide && !placement && shouldFlip);
 	const dropStep = dropWithoutRoom(() => ({
 		gap: resolvedOffset,
 		boundary: boundaryElement,
-		parent: ctx.parent?.contentRef
+		parent: ctx.parent?.contentRef ?? verticalBar
 	}));
 	// The point the menu is shown at, held through its exit: the state drops the point as soon as
 	// the menu closes (a later keyboard open must land on the trigger), and following it then
@@ -161,15 +166,6 @@
 		return menuRef.parentElement.closest<HTMLElement>(TOP_LAYER_SELECTOR);
 	}
 
-	/** Closes this menu and every ancestor menu (used for Tab-away / outside-press). */
-	function closeChainOutward(reason: 'focus-out' | 'outside-press', event?: Event) {
-		let node: typeof ctx | null = ctx;
-		while (node) {
-			node.close(reason, event);
-			node = node.parent;
-		}
-	}
-
 	// A list in the panel (a ListBox, or the list of an Autocomplete) takes the place of the
 	// menu items: a pick there closes the whole chain, as a menu item does.
 	setSelectionHost({
@@ -187,11 +183,7 @@
 					: modality === 'pointer'
 						? new PointerEvent('pointerup')
 						: undefined);
-			let node: typeof ctx | null = ctx;
-			while (node) {
-				node.close('item-select', closeEvent);
-				node = node.parent;
-			}
+			closeMenuChain(ctx, 'item-select', closeEvent);
 		}
 	});
 
@@ -253,7 +245,7 @@
 			let root: typeof ctx = ctx;
 			while (root.parent) root = root.parent;
 			root.triggerRef?.focus();
-			closeChainOutward('focus-out', event);
+			closeMenuChain(ctx, 'focus-out', event);
 		}
 	}
 
@@ -286,7 +278,7 @@
 			node = node.parent;
 		}
 
-		closeChainOutward('focus-out', event);
+		closeMenuChain(ctx, 'focus-out', event);
 	}
 
 	async function applyOpenFocus() {
@@ -399,6 +391,13 @@
 		}
 	});
 
+	function handlePointerEnter(
+		event: PointerEvent & { currentTarget: EventTarget & HTMLDivElement }
+	) {
+		ctx.parent?.cancelPendingHighlight();
+		restProps.onpointerenter?.(event);
+	}
+
 	// Track pointer movement for the submenu "safe triangle" intent. Attached directly
 	// (not via `onpointermove`) because the portalled content sits outside Svelte's event
 	// delegation root, where delegated bubbling handlers would never fire.
@@ -445,7 +444,7 @@
 			offset: (state) => {
 				// Under its row the panel touches it: with a gap, a part of the next row shows.
 				if (dropsWithoutRoom && isUnderRow(state.placement)) {
-					return [0, rowOffset(state, ctx.parent!.contentRef)];
+					return [0, rowOffset(state, ctx.parent?.contentRef ?? verticalBar)];
 				}
 				// The trigger is a row of a menu, or of a menu bar. Another trigger has no line of text
 				// to share with the panel.
@@ -483,15 +482,15 @@
 				// No preventDefault: the outside press keeps its native behavior
 				// (focusing the clicked element, placing the caret). `clickOutside` takes
 				// only its `click`, so the press does not also activate what is under it.
-				closeChainOutward('outside-press', event);
+				closeMenuChain(ctx, 'outside-press', event);
 			},
 			enabled: isOpen && shouldCloseOnInteractOutside,
 			ignore: [triggerRef, getEnclosingLayer()]
 		}}
 		use:scrollLock={presence.isMounted && positioning}
 		use:ctx.keyboardNav.action
-		onpointerenter={() => ctx.parent?.cancelPendingHighlight()}
 		{...restProps}
+		onpointerenter={handlePointerEnter}
 		style={panelStyle}
 	>
 		{#if children}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { cdp, page, userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { axeViolations } from './axe.js';
 import AccordionHarness from '../accordion/root/accordion-test.svelte';
 import ListBoxHarness from '../listbox/root/listbox-test.svelte';
@@ -251,12 +251,8 @@ describe('listbox', () => {
 		['typeahead off', false, 'Apple']
 	])('moves to a typed letter with %s', async (_name, typeahead, expected) => {
 		// A pointer that an earlier test left over the page hovers an option as the list renders
-		// under it, and the hover moves the focus. Park the pointer below the list first.
-		await cdp().send('Input.dispatchMouseEvent', {
-			type: 'mouseMoved',
-			x: 1,
-			y: window.innerHeight - 1
-		});
+		// under it, and the hover moves the focus. Move the pointer to the corner of the page first.
+		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
 		render(ListBoxHarness, { typeahead });
 		options()[0].focus();
 		await userEvent.keyboard('c');

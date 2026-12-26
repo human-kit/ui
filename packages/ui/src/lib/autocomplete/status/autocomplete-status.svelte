@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '../../internal/environment.js';
 	import { useAutocompleteContext } from '../root/context.js';
 	import { visuallyHiddenStyle } from '../../primitives/visually-hidden.js';
 
@@ -17,7 +18,8 @@
 	}: AutocompleteStatusProps = $props();
 
 	const ctx = useAutocompleteContext();
-	const message = $derived(formatMessage(ctx.visibleCount));
+	// On the server, the status can come before the items: it is empty and not "no results".
+	const message = $derived(browser || ctx.visibleCount > 0 ? formatMessage(ctx.visibleCount) : '');
 </script>
 
 <span role="status" aria-live="polite" aria-atomic="true" style={visuallyHiddenStyle}>

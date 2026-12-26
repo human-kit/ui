@@ -42,6 +42,7 @@ description: Grouped toggle buttons with single or multiple selection, roving fo
 ## Usage guidelines
 
 - Use `value` and `defaultValue` arrays for a single selection and for more than one selection.
+- Without a binding, a new array is a new value, also with the same content. An array made new at each change, such as `value={['one']}` in a spread, undoes the selection of the user. Thus keep the array in a variable.
 - Use `selectionMode="single"` when only one toggle can be selected.
 - Use `selectionMode="multiple"` when more than one toggle can be selected.
 - Use `disallowEmptySelection` when one enabled toggle must stay selected.

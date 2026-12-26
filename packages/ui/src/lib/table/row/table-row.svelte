@@ -11,6 +11,7 @@
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
 	import { handleTableBodyKeydown } from '../utils/handle-body-keydown.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	let {
 		id,
@@ -38,7 +39,8 @@
 	const shouldSeedInitialRegistration = true;
 	let bodyCellOrderSealed = !isBodyRow;
 
-	function handleFocus() {
+	function handleFocus(event: FocusEvent) {
+		if (consumerPrevents(restProps.onfocus, event)) return;
 		if (section.section !== 'body') return;
 		if (isAriaDisabled) return;
 		if (!table.isRowTabStop(rowToken)) return;
@@ -47,11 +49,13 @@
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (consumerPrevents(restProps.onmousedown, event)) return;
 		trackInteractionModality(event, rowElement ?? null);
 		table.setFocusVisible(false);
 	}
 
 	function handleKeyDown(event: KeyboardEvent) {
+		if (consumerPrevents(restProps.onkeydown, event)) return;
 		if (section.section !== 'body') return;
 		if (table.keyboardNavigation === 'none') return;
 		if (event.target !== rowElement) return;
@@ -310,10 +314,10 @@
 		: undefined}
 	aria-disabled={section.section === 'body' && isAriaDisabled ? true : undefined}
 	aria-rowindex={ariaRowIndex}
+	{...restProps}
 	onfocus={handleFocus}
 	onmousedown={handleMouseDown}
 	onkeydown={handleKeyDown}
-	{...restProps}
 >
 	{#if children}
 		{@render children()}
