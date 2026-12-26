@@ -564,6 +564,8 @@ export class StepperContext {
 	};
 
 	reset = () => {
+		const active = this.root?.ownerDocument.activeElement as HTMLElement | null | undefined;
+		const from = active && this.root?.contains(active) ? active : null;
 		this.#abort();
 		for (const step of this.#steps) step.error = null;
 		this.options.setCompleted([]);
@@ -572,7 +574,18 @@ export class StepperContext {
 			(this.#start !== undefined && this.stepOf(this.#start)) ||
 			this.#steps.find((step) => !step.isDisabled);
 		if (start && !start.isCurrent) this.#set(start, 'reset');
+		if (start && from) void this.#keepFocus(from, start);
 	};
+
+	/** A button for a reset can be one that goes away with it, as at the end of the steps. */
+	async #keepFocus(from: HTMLElement, step: StepperStep) {
+		await tick();
+		if (from.getClientRects().length && !from.closest('[inert]')) return;
+		const { activeElement, body } = from.ownerDocument;
+		// The application already put the focus in a different place.
+		if (activeElement !== from && activeElement !== body) return;
+		void this.#show(step);
+	}
 
 	#next(): boolean | Promise<boolean> {
 		if (this.options.disabled || this.pending) return false;

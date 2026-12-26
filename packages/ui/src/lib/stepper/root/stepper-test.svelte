@@ -34,6 +34,7 @@
 		display = false,
 		inItem = false,
 		panelClass,
+		againAtEnd = false,
 		listClass,
 		dir = 'ltr',
 		onsubmit,
@@ -50,6 +51,8 @@
 		/** Puts each panel in its item. */
 		inItem?: boolean;
 		panelClass?: string;
+		/** A reset button that is in the page only at the end. */
+		againAtEnd?: boolean;
 		listClass?: string;
 		dir?: 'ltr' | 'rtl';
 		onsubmit?: (event: SubmitEvent) => void;
@@ -93,6 +96,9 @@
 			<button type="button" onclick={() => state.skip()}>Skip</button>
 			<button type="button" onclick={() => state.reset()}>Start again</button>
 			<button type="button" onclick={() => state.goTo('review')}>Go to review</button>
+			{#if againAtEnd && state.isComplete}
+				<button type="button" onclick={() => state.reset()}>Again</button>
+			{/if}
 			<p data-testid="state">
 				{state.index + 1}/{state.count}
 				{Math.round(state.progress)}% {state.isFirst ? 'first' : ''}{state.isLast

@@ -610,6 +610,22 @@ describe('Stepper.Root', () => {
 		expect(document.activeElement).toBe(field);
 	});
 
+	it('gives the focus to the first step when the button of a reset goes away', async () => {
+		const { container } = render(Fixture, {
+			props: { againAtEnd: true, inItem: true, root: { orientation: 'vertical' } }
+		});
+		await next().click();
+		await next().click();
+		await next().click();
+		const again = page.getByRole('button', { name: 'Again', exact: true });
+		(again.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => document.activeElement)
+			.toBe(container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])'));
+		expect(panelOf(container)).toBe('Account');
+	});
+
 	// Alt and an arrow is the history of the browser.
 	it('leaves a key of a trigger with a modifier to the browser', () => {
 		const { container } = render(Fixture, { props: { root: { linear: false } } });
