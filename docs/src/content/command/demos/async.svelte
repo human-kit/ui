@@ -48,7 +48,7 @@
 							: 'top-4'}"
 					/>
 					<Command.Empty
-						class="absolute inset-x-0 top-4 text-center text-sm text-neutral-500 dark:text-neutral-400"
+						class="absolute inset-x-0 top-4 px-4 text-center text-sm wrap-anywhere text-neutral-500 dark:text-neutral-400"
 					>
 						{#snippet children(query)}No city has "{query}" in its name.{/snippet}
 					</Command.Empty>

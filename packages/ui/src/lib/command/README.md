@@ -14,6 +14,7 @@
 - `Command.Content`
 - `Command.Back`
 - `Command.Input`
+- `Dialog.Close`
 - `Command.List`
 - `Command.Item`
 - `Command.Shortcut`
@@ -29,6 +30,7 @@
 			<Command.Overlay />
 			<Command.Content>
 				<Command.Input />
+				<Dialog.Close>Close</Dialog.Close>
 				<Command.List>
 					{#snippet children(item)}
 						<Command.Item {item} />
@@ -45,6 +47,7 @@
 
 - Give the commands as data, each with an `id` that no other one has.
 - Use `Command.Root` with no `Command.Dialog` for a menu in the page.
+- Put a `Dialog.Close` in the panel. A phone has no `Escape` key, and with its keyboard open there is little backdrop to press.
 - Give the list a maximum height and `overflow-y: auto`. It must be the element that scrolls.
 - Use `ComboBox` for a value of a form, and `Menu` for a short list of actions on one thing.
 
@@ -61,7 +64,7 @@
 ## Accessibility
 
 - The field is a `combobox`, and the list is a `listbox` with named groups. The focus stays in the field.
-- `ArrowDown`, `ArrowUp`, `PageDown` and `PageUp` move the active row. `Enter` runs it, once for each press. `Backspace` in an empty field goes back a page. `Escape` closes the dialog.
+- `ArrowDown`, `ArrowUp`, `PageDown` and `PageUp` move the active row. With a modifier, they stay keys of the text field. `Enter` runs it, once for each press. `Backspace` in an empty field goes back a page, but not while the key is held. `Escape` closes the dialog.
 - The number of results is announced after a pause.
 - The focus goes to the field in the event of the press. At the close, it goes back to where it was.
 

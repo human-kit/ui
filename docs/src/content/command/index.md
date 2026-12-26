@@ -24,7 +24,7 @@ To choose a value for a form, use a [ComboBox](/docs/combobox). For a short list
 
 ```svelte
 <script>
-	import { Command } from '@human-kit/ui';
+	import { Command, Dialog } from '@human-kit/ui';
 
 	const items = [
 		{ id: 'new', label: 'New document', group: 'Documents', onAction: create },
@@ -40,6 +40,7 @@ To choose a value for a form, use a [ComboBox](/docs/combobox). For a short list
 			<Command.Content>
 				<Command.Back>Back</Command.Back>
 				<Command.Input placeholder="Search" />
+				<Dialog.Close>Close</Dialog.Close>
 				<Command.List>
 					{#snippet children(item)}
 						<Command.Item {item} />
@@ -57,6 +58,8 @@ To choose a value for a form, use a [ComboBox](/docs/combobox). For a short list
 The commands are data. The root filters them, and the snippet of the list draws each one. Put your own fields in an item, such as an icon, and use them in the snippet.
 
 For a menu in the page, use `Command.Root` with no `Command.Dialog`.
+
+`Command.Dialog` is a [Dialog](/docs/dialog), thus its other parts work in it, such as `Dialog.Close`, `Dialog.Title` and `Dialog.Description`.
 
 ## Items
 
@@ -85,7 +88,7 @@ In a form, the reset puts back the first query and the first page.
 
 ## Pages
 
-An item with `items` or `load` opens a page and does not run. `Command.Back` goes back, and it shows only in such a page. `Backspace` in an empty field does the same. The menu then has the same query and the same row as before. With `escape="clear"`, `Escape` goes back too.
+An item with `items` or `load` opens a page and does not run. `Command.Back` goes back, and it shows only in such a page. `Backspace` in an empty field does the same, but a held `Backspace` stops at the empty field. The menu then has the same query and the same row as before. With `escape="clear"`, `Escape` goes back too.
 
 Say which page is open: the snippet of the root gives `page`, and its label is a good placeholder for the field. Give the panel a constant height, so it does not jump when the number of rows changes.
 
@@ -120,12 +123,15 @@ The list must be the element that scrolls: give it a maximum height and `overflo
 
 ## On a phone
 
-The search field gets the focus in the same event as the press, thus the on-screen keyboard opens. `--command-viewport-height` on `Command.Content` is the height that the keyboard leaves free. Use it for the height, and put the panel at the top. Subtract the margins of the panel from it. If you do not, the last row is below the page on a low screen.
+The search field gets the focus in the same event as the press, thus the on-screen keyboard opens. `--command-viewport-height` on `Command.Content` is the height that the keyboard leaves free. A pinch zoom does not change it. Use it for the height, and put the panel at the top. Subtract the margins of the panel from it. If you do not, the last row is below the page on a low screen.
+
+Put a `Dialog.Close` in the panel. With the keyboard open, there is little backdrop to press, and a phone has no `Escape` key. A phone also has no use for the shortcuts: hide `Command.Shortcut` there, for example with `@media (hover: hover) and (pointer: fine)`.
 
 ## Accessibility
 
 - The field is a `combobox`, and the list is a `listbox` with named groups. The focus stays in the field, and `aria-activedescendant` tells the active row.
 - `ArrowDown` and `ArrowUp` move the active row, and go around the ends. `PageDown` and `PageUp` move ten rows. `Enter` runs the row.
+- With `Shift`, `Control`, `Alt` or `Command`, these keys do what they do in a text field and in the browser.
 - `Home` and `End` move the cursor in the text.
 - One `Escape` closes the dialog. With `escape="clear"`, it first clears the text and goes back a page.
 - The number of results is announced after a pause, in the language of the `LocaleProvider`.

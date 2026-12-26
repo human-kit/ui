@@ -627,6 +627,18 @@ describe('Command', () => {
 			expect(pane.scrollTop).toBe(3000);
 		});
 
+		it('closes with a Dialog.Close in the panel, and gives the focus back', async () => {
+			render(CommandTest, { inDialog: true, close: true });
+			const button = trigger().element();
+			await userEvent.click(trigger());
+			await type('theme');
+			await userEvent.click(page.getByRole('button', { name: 'Close' }));
+			await vi.waitFor(() => expect(dialog()).toBeNull());
+			expect(document.activeElement).toBe(button);
+			await userEvent.click(trigger());
+			expect(input().value).toBe('');
+		});
+
 		// The panel takes its height from this value: it must follow the keyboard, not a zoom.
 		it('gives the height that the keyboard leaves free, also with a pinch zoom', async () => {
 			const viewport = Object.assign(new EventTarget(), { height: 800, scale: 1 });

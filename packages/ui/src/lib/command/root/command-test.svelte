@@ -25,6 +25,7 @@
 </script>
 
 <script lang="ts">
+	import { Dialog } from '../../dialog/index.js';
 	import { LocaleProvider } from '../../locale-provider/index.js';
 	import { Command } from '../index.js';
 	import type { CommandRootProps } from '../types.js';
@@ -35,6 +36,7 @@
 		virtualized,
 		locale = 'en',
 		tall = false,
+		close = false,
 		query = $bindable(''),
 		open = $bindable(false),
 		items = ITEMS,
@@ -45,6 +47,7 @@
 		virtualized?: boolean;
 		locale?: string;
 		tall?: boolean;
+		close?: boolean;
 	} = $props();
 </script>
 
@@ -75,7 +78,10 @@
 				{#if trigger}<Command.Trigger>Open menu</Command.Trigger>{/if}
 				<Command.Portal>
 					<Command.Overlay />
-					<Command.Content>{@render menu()}</Command.Content>
+					<Command.Content>
+						{@render menu()}
+						{#if close}<Dialog.Close>Close</Dialog.Close>{/if}
+					</Command.Content>
 				</Command.Portal>
 			</Command.Dialog>
 		{:else}

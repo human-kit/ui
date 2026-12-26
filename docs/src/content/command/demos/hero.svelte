@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Command } from '@human-kit/ui';
+	import { Command, Dialog } from '@human-kit/ui';
 	import type { CommandItemData } from '@human-kit/ui/command';
 
 	let last = $state('');
@@ -44,9 +44,10 @@
 					class="inline-flex h-8 items-center gap-6 pointer-coarse:h-10 border border-neutral-300 px-4 text-sm text-neutral-600 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-neutral-300 dark:focus-visible:outline-white"
 				>
 					Search commands
+					<!-- A phone has no keys for it: show the shortcut only with a mouse or a trackpad. -->
 					<Command.Shortcut
 						keys="Mod+J"
-						class="flex gap-1 text-xs text-neutral-600 dark:text-neutral-300"
+						class="hidden gap-1 text-xs text-neutral-600 [@media(hover:hover)_and_(pointer:fine)]:flex dark:text-neutral-300"
 					/>
 				</Command.Trigger>
 				<Command.Portal>
@@ -73,6 +74,15 @@
 								placeholder={page?.label ?? 'Search commands'}
 								class="h-12 min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400"
 							/>
+							<!-- With the keyboard of a phone open, there is little backdrop to press. -->
+							<Dialog.Close
+								aria-label="Close"
+								class="flex size-12 shrink-0 items-center justify-center text-neutral-600 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
+							>
+								<svg viewBox="0 0 16 16" class="size-4" fill="none" aria-hidden="true">
+									<path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.5" />
+								</svg>
+							</Dialog.Close>
 						</div>
 						<div class="relative min-h-0 flex-1">
 							<Command.List
@@ -95,7 +105,7 @@
 										{#if item.shortcut}
 											<Command.Shortcut
 												keys={item.shortcut}
-												class="flex gap-1 text-xs text-neutral-600 dark:text-neutral-300"
+												class="hidden gap-1 text-xs text-neutral-600 [@media(hover:hover)_and_(pointer:fine)]:flex dark:text-neutral-300"
 											/>
 										{:else if item.items}
 											<svg
