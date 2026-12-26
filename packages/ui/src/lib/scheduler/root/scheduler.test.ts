@@ -875,6 +875,40 @@ describe('Scheduler pointer', () => {
 		expect(onEventChange).not.toHaveBeenCalled();
 	});
 
+	it('does nothing with the release after Escape: no new event and no press', async () => {
+		const onCreate = vi.fn();
+		const onEventPress = vi.fn();
+		const onEventChange = vi.fn();
+		show({ events: [meeting], onCreate, onEventPress, onEventChange });
+		await expect.poll(() => eventOf(1)).toBeTruthy();
+		const release = (on: HTMLElement, point: { x: number; y: number }) => {
+			fire(window, 'pointerup', point);
+			// The browser clicks the element that both ends of the press are in.
+			fire(on, 'click', point);
+		};
+		// An event that goes back to empty time, or that stays under the pointer.
+		for (const [end, on] of [
+			[at('2026-03-09', 700), column('2026-03-09')],
+			[at('2026-03-09', 560), eventOf(1)]
+		] as const) {
+			drag(eventOf(1), at('2026-03-09', 550), end);
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			flushSync();
+			fire(window, 'pointermove', end);
+			expect(preview()).toBeNull();
+			release(on, end);
+		}
+		// A selection of empty time.
+		drag(column('2026-03-10'), at('2026-03-10', 600), at('2026-03-10', 700));
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+		flushSync();
+		release(column('2026-03-10'), at('2026-03-10', 700));
+		await tick();
+		expect(onCreate).not.toHaveBeenCalled();
+		expect(onEventPress).not.toHaveBeenCalled();
+		expect(onEventChange).not.toHaveBeenCalled();
+	});
+
 	it('creates an event with a drag, and with a click', async () => {
 		const onCreate = vi.fn();
 		show({ onCreate });

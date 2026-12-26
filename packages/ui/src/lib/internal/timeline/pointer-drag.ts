@@ -4,7 +4,7 @@
  *
  * It follows `Sortable`: a mouse moves a few pixels first, a finger stays for a moment first (a
  * swipe still scrolls the page), `Escape` and the loss of the window cancel, and the click that
- * comes after a drag goes nowhere.
+ * comes after a drag, or after its `Escape`, goes nowhere.
  */
 
 import { suspendSnap } from './scroll-snap.js';
@@ -89,6 +89,8 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	let started = false;
 	// A finger that waited for the drag to start is a drag only when it moves after that.
 	let moved = false;
+	// `Escape` ended the drag, but the pointer is still down: the rest of its press does nothing.
+	let escaped = false;
 	let frame = 0;
 	let timer = 0;
 	let resumeSnap: ReturnType<typeof suspendSnap>;
@@ -97,18 +99,46 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	const controller = new AbortController();
 	const capture = { capture: true, signal: controller.signal };
 
-	function stop(keep?: Element | null) {
-		controller.abort();
+	/** Ends what the drag does to the page. The listeners stay. */
+	function release(keep?: Element | null) {
 		view.clearTimeout(timer);
 		view.cancelAnimationFrame(frame);
 		resumeSnap?.({ ...options.insets?.(), keep });
 		resumeSnap = undefined;
+	}
+
+	function stop(keep?: Element | null) {
+		controller.abort();
+		release(keep);
 		if (held) dragging.delete(held);
 	}
 
 	function cancel() {
 		stop();
-		options.onCancel?.(started);
+		// After an `Escape`, the caller knows that the drag ended.
+		if (!escaped) options.onCancel?.(started);
+	}
+
+	/** The click of the release is not a click on what was pressed. */
+	function swallowClick() {
+		const swallow = (click: Event) => {
+			click.preventDefault();
+			click.stopPropagation();
+		};
+		view.addEventListener('click', swallow, true);
+		view.setTimeout(() => view.removeEventListener('click', swallow, true));
+	}
+
+	function escape() {
+		escaped = true;
+		release();
+		// A new press of this pointer says that the release of the old one did not arrive.
+		view.addEventListener(
+			'pointerdown',
+			(event) => (event.isPrimary || !isOther(event)) && stop(),
+			capture
+		);
+		options.onCancel?.(true);
 	}
 
 	function begin() {
@@ -157,6 +187,7 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 			if (isOther(event)) return;
 			// The button went up where the page could not see it.
 			if (event.pointerType === 'mouse' && event.buttons === 0) return cancel();
+			if (escaped) return;
 			last = { x: event.clientX, y: event.clientY };
 			if (!started) {
 				const distance = Math.hypot(last.x - start.x, last.y - start.y);
@@ -179,17 +210,15 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		'pointerup',
 		(event) => {
 			if (isOther(event)) return;
+			if (escaped) {
+				swallowClick();
+				return stop();
+			}
 			// A long tap is a press, as a short one is: a finger drops only after it moves.
 			if (!started || (waits && !moved)) return cancel();
 			last = { x: event.clientX, y: event.clientY };
 			stop(options.keep?.(last));
-			// The click of the release is not a click on the bar.
-			const swallow = (click: Event) => {
-				click.preventDefault();
-				click.stopPropagation();
-			};
-			view.addEventListener('click', swallow, true);
-			view.setTimeout(() => view.removeEventListener('click', swallow, true));
+			swallowClick();
 			options.onDrop(last, event);
 		},
 		capture
@@ -199,10 +228,10 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 	view.addEventListener(
 		'keydown',
 		(event) => {
-			if (event.key !== 'Escape' || !started) return;
+			if (event.key !== 'Escape' || !started || escaped) return;
 			event.preventDefault();
 			event.stopPropagation();
-			cancel();
+			escape();
 		},
 		capture
 	);

@@ -89,6 +89,37 @@ describe('startPointerDrag', () => {
 		expect(onStart).not.toHaveBeenCalled();
 	});
 
+	it('does nothing with the rest of the press after Escape, click included', async () => {
+		const { source, onMove, onDrop, onCancel } = start();
+		const onClick = vi.fn();
+		source.addEventListener('click', onClick);
+		window.dispatchEvent(pointer('pointermove', 20, 0));
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+		expect(onCancel).toHaveBeenCalledExactlyOnceWith(true);
+		window.dispatchEvent(pointer('pointermove', 40, 0));
+		window.dispatchEvent(pointer('pointerup', 40, 0, { buttons: 0 }));
+		source.click();
+		expect(onClick).not.toHaveBeenCalled();
+		expect(onMove).toHaveBeenCalledTimes(1);
+		expect(onDrop).not.toHaveBeenCalled();
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		source.click();
+		expect(onClick).toHaveBeenCalledOnce();
+		expect(onCancel).toHaveBeenCalledOnce();
+	});
+
+	it('does not take the click of a new press when the release after Escape is lost', () => {
+		const { source } = start();
+		const onClick = vi.fn();
+		source.addEventListener('click', onClick);
+		window.dispatchEvent(pointer('pointermove', 20, 0));
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+		window.dispatchEvent(pointer('pointerdown', 0, 0));
+		window.dispatchEvent(pointer('pointerup', 0, 0, { buttons: 0 }));
+		source.click();
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
 	it('cancels when the button went up out of sight', () => {
 		const { onCancel } = start();
 		window.dispatchEvent(pointer('pointermove', 20, 0));
