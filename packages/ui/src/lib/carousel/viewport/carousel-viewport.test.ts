@@ -360,6 +360,124 @@ describe('Carousel.Viewport, scrolled by the browser', () => {
 	});
 });
 
+// A press that does not move the slides stops a movement of the controls on its way. The index, the
+// slide trigger, the text of the position and the slides must still agree at the end.
+describe('Carousel.Viewport, pressed in a movement of the controls', () => {
+	const at = () => {
+		const box = viewport().getBoundingClientRect();
+		return { x: box.left + 150, y: box.top + 50, target: viewport() };
+	};
+	const touches = (type: string, count: number) =>
+		viewport().dispatchEvent(
+			Object.defineProperty(new Event(type, { bubbles: true }), 'touches', {
+				value: { length: count }
+			})
+		);
+	const ways: [string, () => void | Promise<void>][] = [
+		[
+			'a click',
+			() => {
+				pointer('pointerdown', at());
+				pointer('pointerup', at());
+			}
+		],
+		[
+			'a drag across the axis',
+			() => {
+				pointer('pointerdown', at());
+				pointer('pointermove', { ...at(), y: at().y + 40 });
+				pointer('pointerup', { ...at(), y: at().y + 40 });
+			}
+		],
+		[
+			'a tap of a finger',
+			() => {
+				touches('touchstart', 1);
+				touches('touchend', 0);
+			}
+		],
+		[
+			'a wheel that moves nothing',
+			() => void viewport().dispatchEvent(new WheelEvent('wheel', { deltaX: 1, bubbles: true }))
+		]
+	];
+	// Without `snap`, a press late in the movement leaves the slides where they are: the slide of
+	// the index is then only the closest one.
+	const agree = async (index: number, { free = false } = {}) => {
+		if (free) {
+			await atRest();
+			expect(Math.abs(startOf(`s${index}`))).toBeLessThan(150);
+		} else await expectAt(`s${index}`);
+		const dot = byTestId('indicators').querySelector<HTMLElement>('[aria-current="true"]')!;
+		expect(dot.dataset.carouselSlideTrigger).toBe(String(index));
+		expect(byTestId('status').textContent).toBe(`${index + 1} of 5`);
+	};
+
+	describe.each([
+		['without a loop', {}],
+		['in a loop', { loop: true }],
+		['without snap', { snap: false }]
+	])('%s', (_, props) => {
+		it.each(ways)('goes on to the slide after %s', async (_, press) => {
+			const log = newLog();
+			render(CarouselTest, { ...props, log });
+			await atRest();
+			byTestId('next').click();
+			// Early in the movement: the slide before it is still the closest one.
+			await expect.poll(() => viewport().scrollLeft % 300, { interval: 5 }).toBeGreaterThan(10);
+			await press();
+			// A finger and a wheel give the slides back to the carousel only after a short wait.
+			await expect.poll(() => log.ends, { timeout: 8000 }).toEqual([1]);
+			await agree(1, { free: 'snap' in props });
+			expect(log.changes).toEqual([[1, 'next']]);
+		});
+	});
+
+	// In a browser, the event of the last scroll offset that the carousel wrote can come after the
+	// press: it is not a move of the user.
+	it.each([['mouse'], ['finger']])(
+		'keeps the index when a scroll event is late after the press of a %s',
+		async (kind) => {
+			const log = newLog();
+			render(CarouselTest, { log });
+			await atRest();
+			byTestId('next').click();
+			await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(10);
+			if (kind === 'mouse') pointer('pointerdown', at());
+			else touches('touchstart', 1);
+			viewport().dispatchEvent(new Event('scroll'));
+			expect(log.changes).toEqual([[1, 'next']]);
+			if (kind === 'mouse') pointer('pointerup', at());
+			else touches('touchend', 0);
+			await expect.poll(() => log.ends, { timeout: 8000 }).toEqual([1]);
+			await agree(1);
+		}
+	);
+
+	it('goes on to the slide of a slide trigger that is far', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		byTestId('indicators').querySelectorAll('button')[3].click();
+		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(100);
+		pointer('pointerdown', at());
+		pointer('pointerup', at());
+		await agree(3);
+	});
+
+	it('keeps them together after a change of the size in the movement', async () => {
+		const screen = render(CarouselTest, {});
+		await atRest();
+		byTestId('next').click();
+		await expect.poll(() => viewport().scrollLeft).toBeGreaterThan(10);
+		pointer('pointerdown', at());
+		await screen.rerender({ width: 240 });
+		await nextFrame();
+		await nextFrame();
+		pointer('pointerup', at());
+		await agree(1);
+	});
+});
+
 // Only Chromium takes real touches from a test. The browser scrolls, with its own momentum.
 describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a finger', () => {
 	/** A swipe of `x` pixels in some frames. Fast ones have momentum after the finger is up. */

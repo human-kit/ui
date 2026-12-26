@@ -1287,15 +1287,15 @@ export class CarouselState implements CarouselContext {
 		clearTimeout(this.#timer);
 		this.#timer = undefined;
 		let slot = this.#within(track.nearestStop(this.#position));
-		// The parent did not accept the slide that the user moved to.
-		const refused =
-			!!this.options.props.controlledIndex &&
-			modulo(track.stopOf(slot), track.count) !== this.index;
-		if (refused) slot = track.nearestSlot(this.#wanted, this.#position);
+		// The slides are not at the current index: the parent did not accept the slide that the user
+		// moved to, or a press that moved nothing stopped the slides on the way to it. The index is
+		// what the parts show, thus the slides go there.
+		const astray = modulo(track.stopOf(slot), track.count) !== this.index;
+		if (astray) slot = track.nearestSlot(this.#wanted, this.#position);
 		const away = Math.abs(track.position(slot) - this.#position);
 		// Your CSS can give the slides a different snap position (a scroll margin). The browser wins
 		// then: two that correct each other do not stop.
-		if ((this.#snap || refused) && away > EPSILON && this.#corrections++ < 2) this.#go(slot);
+		if ((this.#snap || astray) && away > EPSILON && this.#corrections++ < 2) this.#go(slot);
 		else this.#rest();
 	}
 
@@ -1356,10 +1356,14 @@ export class CarouselState implements CarouselContext {
 			}
 			return;
 		}
-		// The event of an offset that the carousel wrote.
-		if (!this.#moving && !(Math.abs(offset - this.#offset) > EPSILON)) return;
+		// The event of an offset that the carousel wrote is not a move of the user, also when it comes
+		// after a press stopped the slides. A lost offset (NaN) counts only during a scroll.
+		const away = Math.abs(offset - this.#offset);
+		if (away <= EPSILON || (!this.#moving && Number.isNaN(away))) return;
 		if (!this.#moving) {
 			this.#moving = true;
+			this.onInteract?.();
+		}
 			this.onInteract?.();
 		}
 		this.#offset = offset;
