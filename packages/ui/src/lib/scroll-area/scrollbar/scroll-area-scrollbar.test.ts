@@ -81,6 +81,24 @@ describe('ScrollArea.Scrollbar', () => {
 		expect(viewport.scrollTop).toBe(end);
 	});
 
+	it('stops at the release of a long press, like a native scrollbar', async () => {
+		// Long enough that the repeats run ahead of a smooth scroll during the whole press.
+		render(ScrollAreaTest, { height: 100_000 });
+		await measured();
+		const viewport = byTestId('viewport');
+		pointer('pointerdown', { x: 5, y: 95 });
+		await wait(1500);
+		const top = viewport.scrollTop;
+		pointer('pointerup', { x: 5, y: 95 });
+		await wait(1000);
+		// No more than the page that was on its way, which is 87.5px.
+		expect(viewport.scrollTop - top).toBeLessThanOrEqual(89);
+		expect(viewport.scrollTop).toBeGreaterThanOrEqual(top);
+		const end = viewport.scrollTop;
+		await wait(200);
+		expect(viewport.scrollTop).toBe(end);
+	});
+
 	it('goes to the pointer with Shift, and the thumb then follows it', async () => {
 		render(ScrollAreaTest);
 		await measured();

@@ -496,6 +496,7 @@ export class ScrollAreaState implements ScrollAreaContext {
 		let at = pointerAt(event);
 		let grab = at - thumbAt(this.#position(axis));
 		let hold: ReturnType<typeof setTimeout> | undefined;
+		let endPaging: (() => void) | undefined;
 		const drag = () => {
 			const ratio = travel() ? (at - grab) / travel() : 0;
 			this.#scrollTo(axis, clamp(ratio, 1) * this.#range[axis], 'instant');
@@ -525,6 +526,14 @@ export class ScrollAreaState implements ScrollAreaContext {
 				hold = setTimeout(page, hold === undefined ? HOLD_DELAY : HOLD_INTERVAL);
 			};
 			page();
+			// The repeats can run far ahead of a smooth scroll (Chromium). As with a native scrollbar,
+			// only the page that is on its way stays after the release.
+			endPaging = () => {
+				const position = this.#position(axis);
+				if (Math.abs(target - position) > Math.abs(step)) {
+					this.#scrollTo(axis, position + step, behavior);
+				}
+			};
 		}
 
 		const move = (event: PointerEvent) => {
@@ -534,6 +543,7 @@ export class ScrollAreaState implements ScrollAreaContext {
 		const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
 		const stop = () => {
 			clearTimeout(hold);
+			endPaging?.();
 			bar.removeEventListener('pointermove', move);
 			for (const type of ends) bar.removeEventListener(type, stop);
 			this.#stopPress = null;
