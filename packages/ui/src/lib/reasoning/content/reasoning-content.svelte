@@ -6,6 +6,9 @@
 	import { useReasoningContext } from '../root/context.js';
 	import type { ReasoningContentProps } from '../types.js';
 
+	/** The time in which a disclosure can change its height after a press. */
+	const TOGGLE_TIME = 500;
+
 	/**
 	 * Reasoning.Content — the text of the reasoning, and the steps.
 	 *
@@ -17,9 +20,6 @@
 	 * It is not a live region: a screen reader does not read each new word. The status line of
 	 * `Reasoning.Trigger` tells the progress.
 	 */
-	/** The time in which a disclosure can change its height after a press. */
-	const TOGGLE_TIME = 500;
-
 	let {
 		threshold = 8,
 		onAtBottomChange,
@@ -84,8 +84,8 @@
 		// The user moved up: the position alone does not start the follow again.
 		let released = false;
 		let observed: Element | null = null;
-		// The user pressed a control, or moved up: see `reading`.
-		let pressed = false;
+		// The user pressed a control, or moved up, in this run: see `reading`.
+		let touched = false;
 		// The control of a disclosure that the user pressed. It stays in its place while the text
 		// changes, and the follow waits while its panel opens or closes.
 		let held: { control: Element; top: number } | null = null;
@@ -166,7 +166,7 @@
 		function onClick(event: Event) {
 			const target = event.target as Element;
 			if (!target.closest('button, a[href], summary, [aria-expanded]')) return;
-			pressed = true;
+			touched = true;
 			const control = target.closest('[aria-expanded], summary');
 			if (!control || !reasoning.streaming) return;
 			letGo();
@@ -211,7 +211,7 @@
 			// nothing below is the bounce of a touch screen, and 1 px is the rounding of a zoom.
 			const margin = reasoning.streaming ? 1 : Math.max(threshold, 1);
 			if (!clamped && top < lastTop && distance > margin) {
-				released = true;
+				released = touched = true;
 				heldBack = false;
 				setAtBottom(false);
 			} else if (distance <= 1 || (distance <= threshold && (!released || top > lastTop))) {
@@ -240,7 +240,7 @@
 					!!selection &&
 					!selection.isCollapsed &&
 					(node.contains(selection.anchorNode) || node.contains(selection.focusNode));
-				return released || pressed || selected;
+				return touched || selected;
 			}
 		});
 
@@ -249,7 +249,7 @@
 			follow();
 			schedule();
 		};
-		startRun = () => (pressed = false);
+		startRun = () => (touched = false);
 		refollow();
 
 		return () => {

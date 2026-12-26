@@ -353,6 +353,15 @@ describe('Reasoning.Root, auto open and collapse', () => {
 			expect(isOpen()).toBe(true);
 		});
 
+		it('stays open after the user scrolled up and came back to the end', async () => {
+			const screen = await inARun();
+			await scrollUp();
+			content().scrollTop = content().scrollHeight;
+			await expect.poll(() => content().hasAttribute('data-at-bottom')).toBe(true);
+			await endTheRun(screen);
+			expect(isOpen()).toBe(true);
+		});
+
 		it('stays open after a scroll up in the delay', async () => {
 			const screen = await inARun();
 			await screen.rerender({ streaming: false });
