@@ -94,6 +94,8 @@
 
 <script lang="ts">
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import { takeField } from '../../primitives/field-context.js';
+	import RequiredSelect from '../../primitives/required-select.svelte';
 	import type { CheckboxGroupRootProps } from '../types.js';
 	import { createCheckboxGroupContext, setCheckboxGroupContext } from './context.svelte.js';
 
@@ -113,9 +115,11 @@
 	// svelte-ignore state_referenced_locally
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
-	const ownProps = (
+	const givenProps = (
 		browser ? rest.valueOf() : { ...rest, value, element, context }
 	) as CheckboxGroupRootProps & Record<string | symbol, unknown>;
+	const field = takeField();
+	const ownProps = field?.merge(givenProps) ?? givenProps;
 
 	const id = untrack(() => ownProps.id) ?? generatedId;
 	const checkboxGroup = setCheckboxGroupContext(
@@ -140,6 +144,7 @@
 	);
 
 	writeBindable(ownProps, 'context', checkboxGroup);
+	field?.track(() => [...checkboxGroup.selectedValues]);
 	// `ownProps` is a copy on the server. An assignment reaches the parent there, and Svelte renders
 	// the parent again: a "select all" outside of the group then has its state in the HTML.
 	if (!browser) context = checkboxGroup;
@@ -191,4 +196,13 @@
 	</div>
 {/snippet}
 
+{#if checkboxGroup.isRequired && !checkboxGroup.isReadOnly}
+	<RequiredSelect
+		missing={checkboxGroup.isMissing}
+		form={checkboxGroup.form}
+		disabled={checkboxGroup.isDisabled}
+		control={() => part.element}
+		target={checkboxGroup.getFirstEnabled}
+	/>
+{/if}
 {@render render(part)}

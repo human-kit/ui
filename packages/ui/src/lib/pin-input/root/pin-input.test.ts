@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 import PinInputFormTest from './pin-input-form-test.svelte';
+import { pasteText } from '../../test-utils/paste.js';
 import PinInputTest from './pin-input-test.svelte';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -22,18 +23,7 @@ function boundValue(): string | null {
 
 /** Pastes text into the cell that has the focus. */
 async function paste(target: HTMLElement, text: string) {
-	const data = new DataTransfer();
-	data.setData('text', text);
-	const event = new ClipboardEvent('paste', {
-		clipboardData: data,
-		bubbles: true,
-		cancelable: true
-	});
-	// Firefox drops the data of the init of a script event, and a real paste has it.
-	if (!event.clipboardData?.getData('text')) {
-		Object.defineProperty(event, 'clipboardData', { value: data });
-	}
-	target.dispatchEvent(event);
+	pasteText(target, text);
 	await tick();
 }
 

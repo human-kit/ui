@@ -29,7 +29,7 @@
 						>
 							{item.label}
 							<ComboBox.TagRemove
-								class="relative after:absolute after:-inset-[5px] hover:bg-neutral-200 pointer-coarse:after:-inset-[13px] dark:hover:bg-neutral-700"
+								class="relative after:absolute after:-inset-[5px] hover:bg-neutral-200 data-pressed:bg-neutral-300 pointer-coarse:after:-inset-[13px] dark:hover:bg-neutral-700 dark:data-pressed:bg-neutral-600"
 							>
 								<X class="size-3.5" />
 							</ComboBox.TagRemove>
@@ -43,7 +43,7 @@
 				/>
 			</div>
 			<ComboBox.Trigger
-				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 pointer-coarse:size-8"
+				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:hover:text-neutral-200 pointer-coarse:size-8"
 			/>
 		</div>
 
@@ -55,7 +55,7 @@
 					<ComboBox.Item
 						id={fruit.id}
 						textValue={fruit.name}
-						class="flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 dark:text-white dark:data-[focused=true]:bg-neutral-800 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
+						class="flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 dark:text-white dark:data-[focused=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
 					>
 						{fruit.name}
 						<ComboBox.ItemIndicator />

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { isRtl } from '../../internal/rtl.js';
+	import { focusSegmentAtSide } from '../../internal/segment-direction.svelte.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import {
@@ -24,6 +26,8 @@
 	> & {
 		children?: Snippet;
 		class?: string;
+		/** The button of the trigger, for example for the `triggerRef` of a `Drawer`. */
+		element?: HTMLButtonElement | null;
 	};
 
 	const generatedId = $props.id();
@@ -31,6 +35,7 @@
 	let {
 		children,
 		class: className = '',
+		element: buttonRef = $bindable(),
 		onmousedown: onMouseDownExternal,
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,
@@ -39,7 +44,6 @@
 		...restProps
 	}: TimePickerTriggerProps = $props();
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
 	const timePicker = useTimePickerContext();
 
 	$effect(() => {
@@ -98,10 +102,12 @@
 			timePicker.setFocusVisible(true);
 			return;
 		}
-		if (event.key !== 'ArrowLeft') return;
+		const rtl = isRtl(buttonRef);
+		if (event.key !== (rtl ? 'ArrowRight' : 'ArrowLeft')) return;
 		timePicker.setFocusVisible(true);
 		event.preventDefault();
-		timePicker.focusLastSegment();
+		if (rtl) focusSegmentAtSide(event, timePicker.id);
+		else timePicker.focusLastSegment();
 	}
 
 	// The hover, press and focus state of a `Button.Root`, without its component: the trigger is
@@ -128,7 +134,7 @@
 
 	// A trigger whose content has no name of its own (an icon) gets a default, in the locale of
 	// the picker. An `aria-label` of the consumer replaces it.
-	const triggerName = createDefaultTriggerName(() => buttonRef);
+	const triggerName = createDefaultTriggerName(() => buttonRef ?? null);
 	const label = $derived(
 		restProps['aria-label'] ??
 			(triggerName.needsName ? localize(timePicker.locale, TIME_PICKER_CHOOSE_TIME) : undefined)

@@ -107,7 +107,7 @@ describe('Slider', () => {
 	it('positions the thumb and the fill in percent of the value', async () => {
 		render(SliderTest, { defaultValue: 25 });
 
-		expect(byTestId('thumb-0').style.left).toBe('25%');
+		expect(byTestId('thumb-0').style.insetInlineStart).toBe('25%');
 		expect(byTestId('fill').style.width).toBe('25%');
 		expect(byTestId('fill').style.insetInlineStart).toBe('0%');
 	});
@@ -410,7 +410,7 @@ describe('Slider', () => {
 			await pointer(track, 'pointerup', at(track, 0.25));
 
 			expect(input().value).toBe('75');
-			expect(byTestId('thumb-0').style.left).toBe('25%');
+			expect(byTestId('thumb-0').style.insetInlineStart).toBe('75%');
 		});
 
 		it('reads the bottom edge as min on a vertical track', async () => {
@@ -660,7 +660,7 @@ describe('Slider', () => {
 			await screen.rerender({ value: 60 });
 
 			expect(input().value).toBe('60');
-			expect(byTestId('thumb-0').style.left).toBe('60%');
+			expect(byTestId('thumb-0').style.insetInlineStart).toBe('60%');
 		});
 
 		it('lets a controlled parent refuse a change', async () => {
@@ -677,7 +677,7 @@ describe('Slider', () => {
 			expect(changes).toEqual([26]);
 			expect(input().value).toBe('25');
 			expect(input().getAttribute('aria-valuenow')).toBe('25');
-			expect(byTestId('thumb-0').style.left).toBe('25%');
+			expect(byTestId('thumb-0').style.insetInlineStart).toBe('25%');
 		});
 
 		it('takes a change that assistive technology writes to the native input', async () => {

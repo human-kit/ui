@@ -1,7 +1,14 @@
 <!-- A layer over a dialog or a drawer, and an action in the upper one that closes the two. -->
 <script lang="ts" module>
 	export const LOWER = ['Dialog', 'Drawer'] as const;
-	export const UPPER = ['Dialog', 'Drawer', 'Popover', 'NonModalPopover', 'Menu'] as const;
+	export const UPPER = [
+		'Dialog',
+		'AlertDialog',
+		'Drawer',
+		'Popover',
+		'NonModalPopover',
+		'Menu'
+	] as const;
 	export const CLOSES = ['upper-first', 'lower-first', 'lower', 'lower-then-upper'] as const;
 </script>
 
@@ -9,6 +16,7 @@
 	import { Dialog } from '../dialog/index.js';
 	import { Drawer } from '../drawer/index.js';
 	import { Menu } from '../menu/index.js';
+	import { AlertDialog } from '../alert-dialog/index.js';
 	import { Popover } from '../popover/index.js';
 
 	type Props = {
@@ -22,7 +30,9 @@
 	let upperOpen = $state(false);
 
 	const Lower = $derived(lower === 'Drawer' ? Drawer : Dialog);
-	const Upper = $derived(upper === 'Drawer' ? Drawer : Dialog);
+	const Upper = $derived(
+		upper === 'Drawer' ? Drawer : upper === 'AlertDialog' ? AlertDialog : Dialog
+	);
 
 	function close() {
 		if (closes === 'upper-first') upperOpen = false;

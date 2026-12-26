@@ -53,6 +53,12 @@ Set `hourCycle={12}` to add a day-period column. In the code, the value is alway
 
 <Demo source={twelveHourSource}><TwelveHour /></Demo>
 
+## Right to left
+
+In a right-to-left page, the columns are in the order of the time as a text. The hour stays at the left of the minutes, and the day period is at the left of the hour. The left and right arrow keys go to the column at that side.
+
+This order needs `display: flex` on `Clock.Root`, and the columns directly in it.
+
 ## Usage guidelines
 
 - When your own code controls the state, use `value` with `onChange`. When the component controls the state, use `defaultValue`. Each value is an `HH:mm` string or an `HH:mm:ss` string.

@@ -5,6 +5,7 @@ import ColorPickerHarness from '../color-picker/root/color-picker-test.svelte';
 import CollapsibleHarness from '../collapsible/root/collapsible-test.svelte';
 import PinInputHarness from '../pin-input/root/pin-input-test.svelte';
 import ProgressHarness from '../progress/root/progress-test.svelte';
+import { pasteText } from './paste.js';
 
 const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
 const input = (id: string) => byId(id).querySelector<HTMLInputElement>('input[type="range"]')!;
@@ -269,11 +270,7 @@ describe('pin input', () => {
 	it('takes a pasted code', async () => {
 		render(PinInputHarness, { length: 4, type: 'numeric' });
 		cells()[0].focus();
-		const data = new DataTransfer();
-		data.setData('text/plain', '9876');
-		cells()[0].dispatchEvent(
-			new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-		);
+		pasteText(cells()[0], '9876');
 		await expect.poll(() => boundText()).toBe('9876');
 	});
 

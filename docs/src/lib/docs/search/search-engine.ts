@@ -42,6 +42,14 @@ const KIND_WEIGHT: Record<SearchRecord['kind'], number> = {
 	api: 1
 };
 
+/**
+ * `focusableWhenDisabled`, `onOpenChange`: the name of a prop. The reader wants the part that
+ * documents it, and not each section that mentions it. The name of a component starts with a
+ * capital letter.
+ */
+const PROP_NAME = /^[a-z]+[A-Z]\w*$/;
+const PROP_NAME_API_WEIGHT = 4;
+
 const KIND_LABEL: Record<SearchRecord['kind'], string> = {
 	component: 'Components',
 	guide: 'Guides',
@@ -62,6 +70,7 @@ export function createIndex(records: SearchRecord[]): MiniSearch<SearchRecord> {
 export function searchIndex(index: MiniSearch<SearchRecord>, query: string): SearchHit[] {
 	const trimmed = query.trim();
 	if (trimmed === '') return [];
+	const isPropName = PROP_NAME.test(trimmed);
 
 	return index
 		.search(trimmed, {
@@ -75,7 +84,10 @@ export function searchIndex(index: MiniSearch<SearchRecord>, query: string): Sea
 			// "table" into a match for "tabs".
 			fuzzy: (term, index, terms) => (index === terms.length - 1 ? 0.2 : false),
 			combineWith: 'AND',
-			boostDocument: (_id, _term, stored) => KIND_WEIGHT[stored?.kind as SearchRecord['kind']] ?? 1
+			boostDocument: (_id, _term, stored) =>
+				isPropName && stored?.kind === 'api'
+					? PROP_NAME_API_WEIGHT
+					: (KIND_WEIGHT[stored?.kind as SearchRecord['kind']] ?? 1)
 		})
 		.slice(0, RESULT_LIMIT)
 		.map((result) => ({

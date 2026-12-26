@@ -55,7 +55,11 @@
 		children,
 		class: className = '',
 		element = $bindable(),
-		onclick: onClickExternal,
+		onclick,
+		onpointerdown,
+		onkeydown,
+		onpointerenter,
+		onpointerleave,
 		...restProps
 	}: MenuCheckboxItemProps = $props();
 
@@ -96,7 +100,7 @@
 		getCloseOnSelect: () => closeOnSelect,
 		getOnAction: () => toggle,
 		getElement: () => itemRef,
-		getOnClick: () => onClickExternal
+		getHandlers: () => ({ onclick, onpointerdown, onkeydown, onpointerenter, onpointerleave })
 	});
 
 	let itemRef: HTMLElement | null = $state(null);

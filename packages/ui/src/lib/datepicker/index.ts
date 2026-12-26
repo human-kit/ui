@@ -7,6 +7,9 @@ import type DatePickerHeadingComponent from '../calendar/heading/calendar-headin
 import type DatePickerHeaderCellComponent from '../calendar/header-cell/calendar-header-cell.svelte';
 import type DatePickerTriggerNextComponent from '../calendar/trigger-next/calendar-trigger-next.svelte';
 import type DatePickerTriggerPreviousComponent from '../calendar/trigger-previous/calendar-trigger-previous.svelte';
+import type DatePickerViewTriggerComponent from '../calendar/view-trigger/calendar-view-trigger.svelte';
+import type DatePickerMonthGridComponent from '../calendar/month-grid/calendar-month-grid.svelte';
+import type DatePickerYearGridComponent from '../calendar/year-grid/calendar-year-grid.svelte';
 import type DatePickerCalendarComponent from './calendar/date-picker-calendar.svelte';
 import type DatePickerInputComponent from './input/date-picker-input.svelte';
 import type DatePickerPopoverComponent from './popover/date-picker-popover.svelte';
@@ -30,6 +33,9 @@ export { default as DatePickerGridHeader } from '../calendar/grid-header/calenda
 export { default as DatePickerHeaderCell } from '../calendar/header-cell/calendar-header-cell.svelte';
 export { default as DatePickerGridBody } from '../calendar/grid-body/calendar-grid-body.svelte';
 export { default as DatePickerBodyCell } from '../calendar/body-cell/calendar-body-cell.svelte';
+export { default as DatePickerViewTrigger } from '../calendar/view-trigger/calendar-view-trigger.svelte';
+export { default as DatePickerMonthGrid } from '../calendar/month-grid/calendar-month-grid.svelte';
+export { default as DatePickerYearGrid } from '../calendar/year-grid/calendar-year-grid.svelte';
 export type DatePickerRootProps = ComponentProps<typeof DatePickerRootComponent>;
 export type DatePickerInputProps = ComponentProps<typeof DatePickerInputComponent>;
 export type DatePickerSegmentProps = ComponentProps<typeof DatePickerSegmentComponent>;
@@ -46,6 +52,9 @@ export type DatePickerGridHeaderProps = ComponentProps<typeof DatePickerGridHead
 export type DatePickerHeaderCellProps = ComponentProps<typeof DatePickerHeaderCellComponent>;
 export type DatePickerGridBodyProps = ComponentProps<typeof DatePickerGridBodyComponent>;
 export type DatePickerBodyCellProps = ComponentProps<typeof DatePickerBodyCellComponent>;
+export type DatePickerViewTriggerProps = ComponentProps<typeof DatePickerViewTriggerComponent>;
+export type DatePickerMonthGridProps = ComponentProps<typeof DatePickerMonthGridComponent>;
+export type DatePickerYearGridProps = ComponentProps<typeof DatePickerYearGridComponent>;
 
 export {
 	getDatePickerContext,
