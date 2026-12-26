@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends object = object">
 	import { takeField } from '../../primitives/field-context.js';
-	import { untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
@@ -21,11 +21,17 @@
 	} from '../../primitives/input-modality.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
+	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
 
 	type ComboBoxProps<T> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
 		id?: string;
 		disabled?: boolean;
+		/**
+		 * The state while you get data. With `filter={null}`, a row of an older text is not active
+		 * while it is `true`: the keys do not use it. Set it in `onInputChange`, before a pause of
+		 * your own.
+		 */
 		pending?: boolean;
 		readonly?: boolean;
 		/**
@@ -185,8 +191,29 @@
 	const navigation = useVirtualFocus({
 		instanceId,
 		containerRef: () => listboxRef,
-		orderedIds: () => (isListVirtualized && items ? filteredItemIds : undefined)
+		orderedIds: () => (isListVirtualized && items ? filteredItemIds : undefined),
+		skips: (id) => isOldRow(id)
 	});
+
+	const older = useOlderRows(
+		() => pending,
+		() => navigation.itemIds.concat(isListVirtualized ? filteredItemIds : []),
+		navigation.itemLabels
+	);
+
+	function isOldRow(id: string | number) {
+		// An action row that the filter does not touch, such as "Create …", is not a result.
+		return (filterActionItems || !itemActions.has(id)) && older.isOld(id);
+	}
+
+	/** The highlighted row. A row of an older query is not one. */
+	function activeItemId() {
+		const id = navigation.focusedId;
+		return id === null || isOldRow(id) ? null : id;
+	}
+
+	/** The `Enter` that is down was pressed while the results were on their way. */
+	let enterWaited = false;
 
 	// Persistent label of the selected item (for restore on blur/escape)
 	let selectedLabel: string = $state('');
@@ -378,6 +405,8 @@
 	function isMatch(id: string | number) {
 		// `disabledKeys` of the list, and a disabled row that a virtualized list has mounted.
 		if (listboxCtxRef?.isDisabled(id)) return false;
+		// Nor is an action the first match while the results are on their way.
+		if (older.waiting && itemActions.has(id)) return false;
 		if (visibleItemIds.has(id) && !navigation.itemIds.includes(id)) return false;
 		// An action row that the filter does not touch, such as "Create …", is not a match.
 		return filterActionItems || !itemActions.has(id);
@@ -393,6 +422,8 @@
 		const ids = virtualized ? filteredItemIds : navigation.itemIds;
 		// A row of a virtualized list says that it is disabled only after it mounts.
 		if (virtualized) void visibleItemIds.has(ids[0]);
+		// An answer with the same rows changes no id.
+		void older.waiting;
 		untrack(() => {
 			const focusedId = navigation.focusedId;
 			// A highlight that the user moved stays, while its item is in the list. The one that
@@ -423,6 +454,11 @@
 	function setInputValueHandler(val: string) {
 		// Clear tag virtual focus when typing
 		focusedTagId = null;
+		if (filter === null) {
+			older.hold();
+			// The rows that mount with the list that this text opens are old too.
+			if (!currentIsOpen) void tick().then(older.hold);
+		}
 		if (!isInputControlled) {
 			inputValueInternal = val;
 			keptInputValue.value = val; // Update bindable prop
@@ -573,6 +609,7 @@
 	}
 
 	function clearSelection() {
+		if (filter === null && currentInputValue) older.hold();
 		const emptySelection = new Set<string | number>();
 
 		if (!isSelectionControlled) {
@@ -689,16 +726,10 @@
 
 	// Use navigation hook methods for keyboard navigation
 	function selectFocusedItem() {
-		if (navigation.focusedId !== null) {
-			if (listboxCtxRef?.isDisabled(navigation.focusedId)) {
-				return;
-			}
-			if (activateItemAction(navigation.focusedId, 'keyboard')) {
-				return;
-			}
-			const label = navigation.itemLabels.get(navigation.focusedId) ?? String(navigation.focusedId);
-			selectItem(navigation.focusedId, label);
-		}
+		const id = activeItemId();
+		if (id === null || listboxCtxRef?.isDisabled(id)) return;
+		if (activateItemAction(id, 'keyboard')) return;
+		selectItem(id, navigation.itemLabels.get(id) ?? String(id));
 	}
 
 	function registerItemAction(id: string | number, registration: ComboBoxItemActionRegistration) {
@@ -963,6 +994,9 @@
 				break;
 			case 'Enter':
 				event.preventDefault();
+				// A held key must not select a row that came after the press.
+				if (!event.repeat) enterWaited = older.waiting;
+				else if (enterWaited) break;
 				if (!currentIsOpen) {
 					openPopover();
 					if (currentSelection.size === 0 || selectionMode !== 'single') {
@@ -970,9 +1004,7 @@
 					}
 					break;
 				}
-				if (navigation.focusedId !== null) {
-					selectFocusedItem();
-				}
+				selectFocusedItem();
 				break;
 			case 'Escape':
 				if (currentIsOpen && shouldCloseOnEscapeState) {
@@ -1061,7 +1093,7 @@
 			return filterActionItems;
 		},
 		get focusedItemId() {
-			return navigation.focusedId;
+			return activeItemId();
 		},
 		get itemIds() {
 			return navigation.itemIds;
@@ -1125,7 +1157,11 @@
 		removeItem,
 		clearSelection,
 		onOpenChange: setIsOpen,
-		setFocusedItemId: navigation.setFocused,
+		setFocusedItemId: (id) => {
+			// The pointer on an old row must not choose it for the answer that comes.
+			if (id !== null && isOldRow(id)) return;
+			navigation.setFocused(id);
+		},
 		registerItem: navigation.register,
 		unregisterItem: (id) => {
 			navigation.unregister(id);

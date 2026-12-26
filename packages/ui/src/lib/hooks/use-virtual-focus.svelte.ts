@@ -45,6 +45,8 @@ export type VirtualFocusOptions = {
 	 * that window. Return `undefined` to fall back to the DOM order.
 	 */
 	orderedIds?: () => (string | number)[] | undefined;
+	/** The items that the keys and a pending direction go past. */
+	skips?: (id: string | number) => boolean;
 };
 
 export type VirtualFocusReturn = {
@@ -79,7 +81,8 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		instanceId,
 		itemPrefix = 'combobox-item',
 		containerRef,
-		orderedIds: getOrderedIds
+		orderedIds: getOrderedIds,
+		skips
 	} = options;
 
 	// Internal state
@@ -99,11 +102,17 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		itemIds.length === 0 ? 10 : Math.max(5, Math.min(10, Math.ceil(itemIds.length / 3)))
 	);
 
+	/** The ids that the keys can go to, in order. */
+	function getItemIdsInOrder(): (string | number)[] {
+		const ids = getAllItemIdsInOrder();
+		return skips ? ids.filter((id) => !skips(id)) : ids;
+	}
+
 	/**
 	 * Get item IDs in DOM order.
 	 * Uses cache when available, queries DOM otherwise.
 	 */
-	function getItemIdsInOrder(): (string | number)[] {
+	function getAllItemIdsInOrder(): (string | number)[] {
 		// Given order wins over the DOM, and is never cached: it is derived from the caller's
 		// own list, which already changes exactly when the order does.
 		const given = getOrderedIds?.();
@@ -225,7 +234,7 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		itemLabels.set(id, label);
 
 		// Apply pending focus if this is the target item
-		if (pendingFocusDirection !== null && itemIds.length > 0) {
+		if (pendingFocusDirection !== null && itemIds.length > 0 && !skips?.(id)) {
 			if (pendingFocusDirection === 'first' && itemIds[0] === id) {
 				focusedId = id;
 				pendingFocusDirection = null;

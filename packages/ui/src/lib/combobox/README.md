@@ -12,6 +12,7 @@
 - Prefer `ComboBox.Trigger` in new code. `ComboBox.Button` remains available as a compatibility alias.
 - Use `ComboBox.Clear` when you want a control that removes the input text and the selected value together.
 - Let the component filter the items. Do not filter them with `inputValue`: after a selection, that text is the name of the selected item. For a search on a server, set `filter={null}` and use `onInputChange`.
+- With `filter={null}`, set `pending` in `onInputChange`, before a pause of your own. While it is `true`, the rows of an older text are not active: `Enter` and the arrow keys do not use them. A click still selects a row. If a request fails, remove the old rows.
 - Set `autoHighlight` to highlight the first enabled match while the user types. The `Enter` key then selects it.
 - Use `ComboBox.Empty` in the list for the "no results" state. It accepts a `class`, and `emptyPlaceholder` of the list does not.
 - Provide a stable `id` in SSR environments to keep ARIA ids deterministic.
