@@ -96,7 +96,14 @@
 			readPosition();
 			schedule();
 		});
-		const mutation = new MutationObserver(schedule);
+		// A removed part, such as the jump button, can move the position up by itself. The scroll
+		// event of that move comes later: new text before it would make it look like one of the user.
+		const mutation = new MutationObserver((records) => {
+			if (records.some((record) => record.removedNodes.length) && maxTop() < lastMax) {
+				readPosition();
+			}
+			schedule();
+		});
 		mutation.observe(node, { childList: true, subtree: true, characterData: true });
 
 		function maxTop() {
