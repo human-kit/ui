@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackDirection } from '../../internal/rtl.js';
 	import type { TabsIndicatorProps } from '../types.js';
 	import { useTabsContext } from '../root/context.svelte.js';
 
@@ -12,7 +13,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLSpanElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: TabsIndicatorProps = $props();
 
@@ -37,6 +38,8 @@
 	$effect(() => {
 		void tabs.layoutEpoch;
 		void tabs.orientation;
+		// The tabs change places, and no element changes its size.
+		trackDirection();
 
 		const listElement = tabs.listElement;
 		const tabElement = tabs.getSelectedTab()?.element ?? null;
@@ -51,9 +54,10 @@
 			frame = 0;
 			const listRect = listElement.getBoundingClientRect();
 			const tabRect = tabElement.getBoundingClientRect();
+			// An absolute child starts at the padding box of the list, inside its border.
 			measurement = {
-				left: tabRect.left - listRect.left + listElement.scrollLeft,
-				top: tabRect.top - listRect.top + listElement.scrollTop,
+				left: tabRect.left - listRect.left - listElement.clientLeft + listElement.scrollLeft,
+				top: tabRect.top - listRect.top - listElement.clientTop + listElement.scrollTop,
 				width: tabRect.width,
 				height: tabRect.height
 			};

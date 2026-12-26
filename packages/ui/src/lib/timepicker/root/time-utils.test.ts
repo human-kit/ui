@@ -131,7 +131,7 @@ describe('buildTimePickerSegments', () => {
 		expect(segments.find((segment) => segment.type === 'minute')?.text).toBe('00');
 	});
 
-	it('shows 1:00 when draft hour is 1 in 24h mode', () => {
+	it('shows 01:00 when draft hour is 1 in 24h mode', () => {
 		const segments = buildTimePickerSegments({
 			locale: 'en-US',
 			hourCycle: 24,
@@ -139,7 +139,7 @@ describe('buildTimePickerSegments', () => {
 			draft: { hour: '1', minute: '0', second: '', dayPeriod: '' }
 		});
 
-		expect(segments.find((segment) => segment.type === 'hour')?.text).toBe('1');
+		expect(segments.find((segment) => segment.type === 'hour')?.text).toBe('01');
 		expect(segments.find((segment) => segment.type === 'minute')?.text).toBe('00');
 	});
 
@@ -154,16 +154,8 @@ describe('buildTimePickerSegments', () => {
 		expect(segments.find((segment) => segment.type === 'dayPeriod')?.text).toBe('PM');
 	});
 
+	// Safari writes a no-break space in `p. m.`. The text has a normal space in each browser.
 	it('maps the internal PM token to the Spanish dayPeriod display text', () => {
-		const expected = new Intl.DateTimeFormat('es', {
-			hour: 'numeric',
-			hour12: true,
-			timeZone: 'UTC'
-		})
-			.formatToParts(new Date(Date.UTC(2024, 0, 1, 15, 0, 0)))
-			.find((part) => part.type === 'dayPeriod')
-			?.value?.trim();
-
 		const segments = buildTimePickerSegments({
 			locale: 'es',
 			hourCycle: 12,
@@ -171,8 +163,7 @@ describe('buildTimePickerSegments', () => {
 			draft: { hour: '2', minute: '30', second: '', dayPeriod: 'PM' }
 		});
 
-		expect(expected).toBeTruthy();
-		expect(segments.find((segment) => segment.type === 'dayPeriod')?.text).toBe(expected);
+		expect(segments.find((segment) => segment.type === 'dayPeriod')?.text).toBe('p. m.');
 	});
 });
 

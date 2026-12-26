@@ -114,14 +114,14 @@
 		if (ctx.orientation === 'vertical') {
 			return `position: absolute; bottom: ${percent()}%; left: 50%; translate: -50% 50%;`;
 		}
-		// A physical `left`, because the `translate` that centers the thumb is physical too.
-		const left = ctx.isRtl ? 100 - percent() : percent();
-		return `position: absolute; left: ${left}%; top: 50%; translate: -50% -50%;`;
+		// The place follows the direction on its own, as the fill does. The `translate` that centers
+		// the thumb is physical, thus its sign does not.
+		return `position: absolute; inset-inline-start: ${percent()}%; top: 50%; translate: ${ctx.isRtl ? '' : '-'}50% -50%;`;
 	};
 	// The thumb the user touched last draws above the others: two thumbs at the same value
 	// would hide the one that just moved.
 	const resolvedStyle = () =>
-		`${positionStyle()} touch-action: none;${active() ? ' z-index: 1;' : ''}${style ? ` ${style}` : ''}`;
+		`${positionStyle()} touch-action: ${ctx.orientation === 'vertical' ? 'pan-x' : 'pan-y'};${active() ? ' z-index: 1;' : ''}${style ? ` ${style}` : ''}`;
 
 	// The keyboard reports `onChange` on each key press, and `onChangeEnd` one time at the
 	// release, thus a held key does not report an end on each repeat.

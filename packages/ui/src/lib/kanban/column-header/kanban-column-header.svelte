@@ -12,7 +12,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: KanbanColumnHeaderProps = $props();
 </script>

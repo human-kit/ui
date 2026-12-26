@@ -35,6 +35,7 @@ Use `disabled`, `readonly`, `invalid`, and `required` to control the validation 
 ## Usage guidelines
 
 - Put the native input props (`type`, `name`, `value`, `defaultValue`, `placeholder`, and `autocomplete`) directly on `Input`.
+- Give the start value with `value` or `defaultValue`. A `<form>` reset takes the first value back.
 - Write the styles for the state with `data-focused`, `data-focus-visible`, `data-hovered`, `data-disabled`, `data-readonly`, `data-invalid`, and `data-required`.
 
 ## Accessibility

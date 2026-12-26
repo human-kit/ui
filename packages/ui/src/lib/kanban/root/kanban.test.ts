@@ -291,6 +291,20 @@ describe('Kanban constraints', () => {
 		expect(columnOrder()).toEqual(['todo', 'done']);
 	});
 
+	it('lets another column move past a locked one, which does not move itself', async () => {
+		render(KanbanTest, {
+			columns: [
+				{ id: 'todo', title: 'To do', cards: [{ id: 'a', title: 'Alpha' }] },
+				{ id: 'doing', title: 'Doing', locked: true, cards: [{ id: 'd', title: 'Delta' }] },
+				{ id: 'done', title: 'Done', cards: [{ id: 'e', title: 'Echo' }] }
+			]
+		});
+
+		await dragTo(byTestId('header-todo'), rightOf(byTestId('column-done')));
+
+		expect(columnOrder()).toEqual(['doing', 'done', 'todo']);
+	});
+
 	it('takes only the card types of accepts', async () => {
 		render(KanbanTest, {
 			columns: [
@@ -489,4 +503,53 @@ describe('Kanban accessibility', () => {
 		expect(ctx.moveItem('a', { listId: 'done', index: 0 }, 'keyboard')).toBe(true);
 		await expect.poll(order).toEqual({ todo: ['b', 'c'], doing: ['d'], done: ['a', 'e'] });
 	});
+});
+
+describe('Kanban dropAnimation', () => {
+	it('slides a card and a column after a drop, only with the prop', async () => {
+		const sliding = () =>
+			Array.from(
+				document.querySelectorAll<HTMLElement>('[data-testid^="card-"], [data-testid^="column-"]')
+			).filter((node) => node.getAnimations().length > 0);
+
+		const off = render(KanbanTest);
+		await dragTo(byTestId('card-a'), center(byTestId('list-done')));
+		expect(order().done).toContain('a');
+		expect(sliding()).toEqual([]);
+		off.unmount();
+
+		render(KanbanTest, { dropAnimation: true });
+		await dragTo(byTestId('card-a'), center(byTestId('list-done')));
+		await tick();
+		expect(sliding().length).toBeGreaterThan(0);
+	});
+
+	// A card inside a column that moves has the same difference as its column: it must not
+	// slide that distance twice.
+	it.each([false, true])(
+		'starts each card where it was before a column drop (overlay: %s)',
+		async (withOverlay) => {
+			render(KanbanTest, { dropAnimation: { duration: 4000 }, withOverlay });
+			const header = byTestId('header-todo');
+			const point = rightOf(byTestId('column-done'));
+			await startDrag(header, point);
+			const cards = ['a', 'b', 'c', 'd', 'e'];
+			const before = Object.fromEntries(
+				cards.map((id) => [id, byTestId(`card-${id}`).getBoundingClientRect()])
+			);
+			firePointer(header, 'pointerup', point);
+			await tick();
+			await tick();
+			expect(columnOrder()).not.toEqual(['todo', 'doing', 'done']);
+			// The cards of the dragged column go with their overlay, or with the column.
+			for (const id of cards.filter((card) => !(withOverlay && ['a', 'b', 'c'].includes(card)))) {
+				const now = byTestId(`card-${id}`).getBoundingClientRect();
+				expect(now.left, id).toBeCloseTo(before[id].left, 0);
+				expect(now.top, id).toBeCloseTo(before[id].top, 0);
+			}
+			// A card that moves with its column has no slide of its own.
+			const own = byTestId('card-d').getAnimations().length;
+			expect(own).toBeLessThanOrEqual(1);
+		}
+	);
 });

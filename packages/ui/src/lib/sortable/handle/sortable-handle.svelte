@@ -5,12 +5,14 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { followPress, showPress } from '../../primitives/press.js';
 	import {
 		useSortableItemContext,
 		useSortableListContext,
 		useSortableRootContext
 	} from '../root/context.js';
 	import type { SortableHandleProps } from '../types.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	/**
 	 * Sortable.Handle — the part of an item that starts a drag.
@@ -27,7 +29,7 @@
 		delayTouch,
 		children,
 		class: className,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onpointerdown,
 		onkeydown,
@@ -69,11 +71,13 @@
 	) {
 		onpointerdown?.(event);
 		if (event.defaultPrevented) return;
+		showPress(event, followPress);
 		root.pressSource(event, list.id, item.id, { handle: true, delayTouch });
 	}
 
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		onkeydown?.(event);
+		showPress(event, followPress);
 		root.keySource(event, list.id, item.id);
 	}
 
@@ -91,6 +95,7 @@
 	// `focusin` and `focusout` are delegated: no listener per handle. An `onfocus` or `onblur`
 	// of the consumer goes to the element with the other props.
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusin, event)) return;
 		if (!node || event.target !== node) return;
 		trackInteractionModality(event, node);
 		list.setActiveItem(item.id);
@@ -100,6 +105,7 @@
 	}
 
 	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		if (event.target !== node) return;
 		stopFocusVisible?.();
 		stopFocusVisible = null;

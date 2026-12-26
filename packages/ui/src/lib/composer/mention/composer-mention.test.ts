@@ -366,6 +366,61 @@ describe('Composer.Mention', () => {
 		});
 	});
 
+	describe('Loading', () => {
+		it('does not send on Enter while the suggestions load', async () => {
+			let resolve: (items: { id: string; label: string }[]) => void = () => {};
+			const items = vi.fn(
+				() =>
+					new Promise<{ id: string; label: string }[]>((done) => {
+						resolve = done;
+					})
+			);
+			const onSubmit = vi.fn();
+			const { composer, content } = await setup({
+				triggers: [{ char: '@', items, debounce: 0 }],
+				onSubmit
+			});
+			await userEvent.click(content);
+			await userEvent.keyboard('hi @a');
+			await expect.poll(() => document.querySelector('[data-mention-loading]')).toBeTruthy();
+			await userEvent.keyboard('{Enter}');
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(composer.state.doc.childCount).toBe(1);
+			expect(composer.text).toBe('hi @a');
+
+			// With the results in, Enter picks one; after that Enter sends.
+			resolve([{ id: 'user:9', label: 'ada' }]);
+			await expect.poll(options).toEqual(['ada']);
+			await userEvent.keyboard('{Enter}');
+			expect(onSubmit).not.toHaveBeenCalled();
+			await userEvent.keyboard('{Enter}');
+			expect(onSubmit).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('Closing', () => {
+		it('keeps the options on screen while the popup plays its exit', async () => {
+			const style = document.createElement('style');
+			style.textContent =
+				'@keyframes hk-test-exit { from { opacity: 1 } to { opacity: 0.5 } } [data-mention-popup][data-exiting] { animation: hk-test-exit 600ms linear; }';
+			document.head.append(style);
+			try {
+				const { content } = await setup();
+				await userEvent.click(content);
+				await userEvent.keyboard('@');
+				await expect.poll(options).toEqual(['Ana Gómez', 'Bruno Díaz', 'Carla Ruiz']);
+				await userEvent.keyboard('{Enter}');
+				await expect
+					.poll(() => document.querySelector('[data-mention-popup][data-exiting]'))
+					.toBeTruthy();
+				expect(options()).toEqual(['Ana Gómez', 'Bruno Díaz', 'Carla Ruiz']);
+				await expect.poll(() => document.querySelector('[data-mention-popup]')).toBeNull();
+			} finally {
+				style.remove();
+			}
+		});
+	});
+
 	describe('IME', () => {
 		it('reads no trigger during a composition, and reads it when the composition ends', async () => {
 			const { composer, content } = await setup();

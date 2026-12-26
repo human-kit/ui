@@ -20,7 +20,7 @@
 	let {
 		children,
 		class: className,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		...restProps
 	}: PopoverTriggerProps = $props();
@@ -42,7 +42,7 @@
 	// The element goes to the root through the binding itself: a state and an effect per trigger
 	// did only that.
 	function getElement() {
-		return element;
+		return element ?? null;
 	}
 	function setElement(node: HTMLButtonElement | null) {
 		element = node;

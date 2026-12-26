@@ -91,7 +91,12 @@ export function clampSegmentDraft(
 		}
 	}
 
-	if (nextDraft.day && nextDraft.month && nextDraft.year) {
+	// While the user types the year, its first digits name a year that is still too short, like
+	// 2 or 202. Such a year is never a leap year, so a clamp now would turn 02/29 into 02/28 before
+	// the year says 2028. The clamp waits for the fourth digit.
+	const isYearStillInTyping = fromTyping && type === 'year' && rawNumericLength < 4;
+
+	if (nextDraft.day && nextDraft.month && nextDraft.year && !isYearStillInTyping) {
 		const year = Number(nextDraft.year);
 		const month = Number(nextDraft.month);
 		const day = Number(nextDraft.day);

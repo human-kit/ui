@@ -29,7 +29,7 @@
 	let {
 		children,
 		// `class` reaches the element with the other props (see `syncRest`).
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		onkeydown: onKeyDownExternal,
 		onmousedown: onMouseDownExternal,
 		...restProps

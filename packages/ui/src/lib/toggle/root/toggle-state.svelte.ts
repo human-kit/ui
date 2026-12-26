@@ -4,6 +4,7 @@ import {
 	trackInteractionModality
 } from '../../primitives/input-modality.js';
 import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+import { followPress } from '../../primitives/press.js';
 import { writeBindable } from '../../primitives/bindable.js';
 import type { ContentHost } from '../../primitives/content-host.svelte.js';
 import {
@@ -407,9 +408,9 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 				this.setFlag(PRESSED, true);
 				this.#pressedKey = null;
 				if (type === 'pointerdown') {
-					// A cancelled pointer (a scroll that takes over a touch) ends the press. Listened
-					// for the press only, rather than on every toggle for the life of the page.
-					button.addEventListener('pointercancel', handleToggleEvent, { once: true });
+					followPress(event as PointerEvent, () => {
+						if (this.#pressedKey === null) this.setFlag(PRESSED, false);
+					});
 				}
 				return;
 			}
@@ -420,10 +421,6 @@ export class ToggleState implements ToggleRenderState, ContentHost, RestOwner {
 				}
 				return;
 			}
-			case 'pointercancel':
-				this.setFlag(PRESSED, false);
-				this.#pressedKey = null;
-				return;
 			case 'pointerover': {
 				const pointer = event as PointerEvent;
 				if (!entersOrLeaves(pointer, button)) return;

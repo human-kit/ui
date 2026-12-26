@@ -217,8 +217,10 @@
 	// own write-back defines it, and a `defaultValue`-only group would start following the
 	// echo of its own changes.
 	if (untrack(() => ownProps.value !== undefined)) {
+		// A derived stops a spread that changes and gives the same value.
+		const given = $derived(ownProps.value);
 		$effect(() => {
-			toggleGroup.setSelectedValues(ownProps.value);
+			toggleGroup.setSelectedValues(given);
 		});
 	}
 

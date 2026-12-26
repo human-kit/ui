@@ -69,6 +69,7 @@ On the closed trigger:
 - `ArrowUp` opens the list. The focus goes to the selected option, or to the last option.
 - `Home` and `End` open the list on the first option and on the last option.
 - A letter or a digit opens the list on the first option that starts with it.
+- A press with a mouse, a finger or a pen opens the list. The focus goes to the selected option. When no option is selected, the focus goes to the list, and no option is highlighted. Then the `ArrowDown` key goes to the first option, and the `ArrowUp` key goes to the last option.
 
 In the open list:
 
@@ -100,6 +101,7 @@ Give the root a `name`. The root makes a native `<select>` that the form reads, 
 - The name of the trigger is `Select.Label` and `Select.Value`, in that order. A screen reader announces "Fruit, Apple, combo box". An `aria-labelledby` on the root replaces the label, and an `aria-label` on the root is read in its place.
 - `Select.Label` is a native `<label>` for the trigger. A click on it moves the focus to the trigger, and it does not open the list.
 - `Select.List` has `role="listbox"` with the trigger as its name, and each option has `aria-selected`. The list gets the DOM focus when the popover opens, on the selected option.
+- A pointer at rest does not move the focus when the list opens under it, or when the keyboard scrolls the list. The next move or press of the pointer gives the focus to the option under it.
 - `aria-required`, `aria-readonly` and `aria-invalid` are on the combobox, which supports all three.
 - The popover is not a dialog. It has `role="presentation"`, and the listbox is what assistive technology lands on.
 - The focus returns to the trigger after `Escape`, after a selection, and after a close by code. After an outside press, a scroll or a `Tab`, it stays where the user put it. An outside press on nothing focusable is the exception: the focus goes back to the trigger, thus the keyboard can open the list again.

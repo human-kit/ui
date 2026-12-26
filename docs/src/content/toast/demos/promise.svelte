@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { Toast } from '@human-kit/ui';
-	import type { ToastManager } from '@human-kit/ui';
-	import Viewport from './viewport.svelte';
+	import { Button, useToastManager } from '@human-kit/ui';
 
-	let manager = $state<ToastManager>();
+	// From the provider around the app.
+	const toasts = useToastManager();
 
 	// A fake upload that fails one time in three, thus the demo shows both ends.
 	function upload() {
@@ -13,8 +12,8 @@
 				else reject(new Error('Timeout'));
 			}, 1500);
 		});
-		manager
-			?.promise(task, {
+		toasts
+			.promise(task, {
 				loading: 'Uploading photo.png',
 				success: (name) => `${name} is on the server`,
 				error: (error) => `The upload failed: ${(error as Error).message}`
@@ -23,13 +22,9 @@
 	}
 </script>
 
-<Toast.Provider bind:manager>
-	<button
-		type="button"
-		onclick={upload}
-		class="border border-neutral-300 px-3 py-1 text-sm text-neutral-900 outline-none hover:bg-neutral-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:focus-visible:outline-white"
-	>
-		Upload
-	</button>
-	<Viewport />
-</Toast.Provider>
+<Button.Root
+	onclick={upload}
+	class="border border-neutral-300 px-3 py-1 text-sm text-neutral-900 outline-none transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:focus-visible:outline-white"
+>
+	Upload
+</Button.Root>

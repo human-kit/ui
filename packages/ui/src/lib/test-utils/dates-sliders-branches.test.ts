@@ -60,6 +60,8 @@ describe('calendar value from the owner', () => {
 		['a range with no end', { start: '2026-02-10' }],
 		['an empty range', {}]
 	])('does not select %s', async (_name, next) => {
+		// A pointer that another file left on the calendar would show the preview of a started range.
+		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
 		const screen = render(Calendar, {
 			selectionMode: 'range',
 			value: { start: '2026-02-03', end: '2026-02-05' }
@@ -88,6 +90,8 @@ describe('calendar range draft', () => {
 			defaultValue: { start: '2026-02-03', end: '2026-02-05' }
 		});
 		cell('2026-02-10')!.click();
+		// After a key of the test before, the first event of the pointer is not a move yet.
+		await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
 		await userEvent.hover(cell('2026-02-14')!);
 		await expect.poll(() => gridcell('2026-02-12')?.hasAttribute('data-in-range')).toBe(true);
 	});
@@ -485,11 +489,11 @@ describe('date range picker segments', () => {
 
 	it.each([
 		[
-			'the start month up, which swaps the ends to keep the order',
+			'the start month up, which puts the start after the end and publishes no value',
 			'start',
 			0,
 			'{ArrowUp}',
-			'2026-02-12/2026-03-10'
+			''
 		],
 		['the start day up', 'start', 1, '{ArrowUp}', '2026-02-11/2026-02-12'],
 		['the end day up', 'end', 1, '{ArrowUp}', '2026-02-10/2026-02-13'],

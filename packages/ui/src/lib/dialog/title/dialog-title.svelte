@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { browser } from '../../internal/environment.js';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
@@ -39,7 +39,9 @@
 
 	const dialogCtx = ctx;
 	const generatedId = $props.id();
-	const id = $derived(idProp ?? generatedId);
+	// The first title takes the id that the server gave to the content (see `Dialog.Content`).
+	const defaultId = untrack(() => (dialogCtx.labelledBy ? generatedId : dialogCtx.titleId));
+	const id = $derived(idProp ?? defaultId);
 
 	// Registered during setup, before `Dialog.Content` renders its attributes: the content then
 	// gets its name in its first render, not in a second one. The unregister runs on destroy,

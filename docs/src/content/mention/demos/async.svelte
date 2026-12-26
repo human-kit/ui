@@ -34,7 +34,7 @@
 			aria-label="Reply"
 			placeholder="Type @ and a name"
 			rows={3}
-			class="block w-full resize-none border border-neutral-300 bg-white px-2 py-1.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white"
+			class="block w-full resize-none border border-neutral-300 bg-white px-2 py-1.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-white"
 		/>
 		<Mention.Popup
 			class="min-w-56 overflow-auto border border-neutral-200 bg-white p-1 text-sm shadow-md dark:border-neutral-800 dark:bg-neutral-900 data-[loading]:opacity-80"

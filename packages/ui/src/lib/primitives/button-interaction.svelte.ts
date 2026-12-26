@@ -1,5 +1,6 @@
 import { shouldShowFocusVisible, trackInteractionModality } from './input-modality.js';
 import { followFocusVisible } from './focus-visible.svelte.js';
+import { followPress } from './press.js';
 
 // Interaction flags in one signal. Buttons are the most mounted part of the library (every tab,
 // trigger and stepper is one), and a signal per flag per button is memory and mount time that
@@ -43,10 +44,8 @@ export abstract class ButtonInteractionBase {
 	 * Updates the flags for an event of the button. A `blocked` button (pending or disabled) shows no
 	 * hover or press, and its activation events are prevented: the caller then reads
 	 * `defaultPrevented` and does not call the handler of the consumer.
-	 *
-	 * @param listener The handler of the component: it gets the `pointercancel` of a press.
 	 */
-	update(event: Event, blocked: boolean, listener: (event: Event) => void) {
+	update(event: Event, blocked: boolean) {
 		const button = event.currentTarget as HTMLButtonElement;
 		let next = this.flags;
 		switch (event.type) {
@@ -97,20 +96,15 @@ export abstract class ButtonInteractionBase {
 					next |= PRESSED;
 					this.#pressedKey = null;
 					if (event.type === 'pointerdown') {
-						// A cancelled pointer (a scroll that takes over a touch) ends the press.
-						// Listened for the press only, rather than on every button for the life of
-						// the page.
-						button.addEventListener('pointercancel', listener, { once: true });
+						followPress(event as PointerEvent, () => {
+							if (this.#pressedKey === null) this.flags &= ~PRESSED;
+						});
 					}
 				}
 				break;
 			case 'pointerup':
 			case 'mouseup':
 				if ((event as MouseEvent).button === 0 && this.#pressedKey === null) next &= ~PRESSED;
-				break;
-			case 'pointercancel':
-				next &= ~PRESSED;
-				this.#pressedKey = null;
 				break;
 			case 'pointerover': {
 				const pointer = event as PointerEvent;
@@ -190,11 +184,9 @@ const ACTIVATION_EVENTS = new Set(['click', 'keydown', 'keyup', 'pointerdown', '
 
 /**
  * Calls the handler that the consumer gave in `props` for the event, as `Button.Root` does: not
- * for an activation that the button prevented, and not for an event that the component does not
- * take over (a `pointercancel` reaches the consumer through the spread).
+ * for an activation that the button prevented.
  */
 export function forwardButtonEvent(props: Record<string, unknown>, event: Event) {
-	if (!FORWARDED_EVENTS.has(event.type)) return;
 	if (event.defaultPrevented && ACTIVATION_EVENTS.has(event.type)) return;
 	const handler = props[`on${event.type}`];
 	if (typeof handler === 'function') handler.call(event.currentTarget, event);

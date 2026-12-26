@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { getContext, setContext } from 'svelte';
 import type {
 	DatePickerDateValue,
@@ -27,13 +28,20 @@ export type DateRangePickerActiveSegment = {
 
 export type DateRangePickerContext = {
 	id: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	isDisabled: boolean;
 	isReadOnly: boolean;
+	isRequired: boolean;
+	/** The press of a finger on the input opens the panel. False while the picker is not editable. */
+	opensOnTouch: boolean;
 	open: boolean;
 	focusVisible: boolean;
 	focusWithin: boolean;
 	isInvalidDraft: boolean;
 	isPartInvalid: (part: DateRangePickerRangePart) => boolean;
+	/** Whether a form refuses a submit while this part has no date in the value. */
+	isPartRequired: (part: DateRangePickerRangePart) => boolean;
 	activeSegment: DateRangePickerActiveSegment | null;
 	value: DateRangePickerRangeValue | null;
 	locale: string;
@@ -43,6 +51,9 @@ export type DateRangePickerContext = {
 	maxValue: DatePickerDateValue | undefined;
 	triggerRef: HTMLElement | null;
 	setTriggerRef: (element: HTMLElement | null) => void;
+	/** The element of the input. The popover hangs from it. */
+	inputRef: HTMLElement | null;
+	setInputRef: (element: HTMLElement | null) => void;
 	setFocusVisible: (visible: boolean) => void;
 	syncFocusWithin: () => void;
 	setActiveSegment: (

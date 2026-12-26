@@ -36,7 +36,7 @@
 		children,
 		'aria-label': ariaLabelExternal,
 		onclick: onClickExternal,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReorderButtonProps = $props();
 
@@ -74,7 +74,7 @@
 <ButtonRoot
 	bind:element={buttonRef}
 	{disabled}
-	focusableWhenDisabled
+	focusableWhenDisabled={!ctx.disabled}
 	aria-label={ariaLabelExternal ?? defaultLabel}
 	data-transfer-reorder={direction}
 	onclick={handleClick}

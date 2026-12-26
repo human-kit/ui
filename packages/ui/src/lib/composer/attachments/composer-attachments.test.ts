@@ -229,9 +229,9 @@ describe('Composer.Attachments', () => {
 		const revoke = vi.spyOn(URL, 'revokeObjectURL');
 		composer.uploadFiles([imageFile()]);
 		await expect.poll(() => pending.length).toBe(1);
-		composer.submit();
-		expect(onSubmit.mock.calls[0][0].uploading).toBe(true);
-		expect(onSubmit.mock.calls[0][0].attachments).toHaveLength(1);
+		// The upload runs: a send would lose the file.
+		expect(composer.submit()).toBe(false);
+		expect(onSubmit).not.toHaveBeenCalled();
 		const preview = composer.attachments[0].previewUrl;
 		composer.clear();
 		expect(composer.attachments).toEqual([]);

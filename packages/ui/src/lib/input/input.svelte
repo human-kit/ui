@@ -27,10 +27,13 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { takeField } from '../primitives/field-context.js';
+	import { onFormReset } from '../primitives/form-reset.js';
 	import { stopRest, syncRest, type RestOwner } from '../primitives/rest-props.svelte.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type AriaInvalidValue = HTMLInputAttributes['aria-invalid'];
 
@@ -58,6 +61,8 @@
 		required?: boolean | null;
 		/** The value. You can bind it. */
 		value?: HTMLInputAttributes['value'];
+		/** The value at the start, for when you give no `value`. A form reset goes back to it. */
+		defaultValue?: HTMLInputAttributes['value'];
 		/** A bindable reference to the input element. */
 		element?: HTMLInputElement | null;
 	};
@@ -76,8 +81,9 @@
 		invalid,
 		'aria-invalid': ariaInvalidProp,
 		autofocus,
-		value = $bindable<HTMLInputElement['value']>(),
-		element = $bindable<HTMLInputElement | null>(null),
+		value: valueProp = $bindable<HTMLInputElement['value']>(),
+		defaultValue,
+		element = $bindable(),
 		oninput: onInputExternal,
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,
@@ -87,7 +93,19 @@
 		...restProps
 	}: InputProps = $props();
 
-	const resolvedId = untrack(() => id) ?? generatedId;
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
+	const field = takeField();
+	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.rest(restProps) ?? restProps;
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
 	let inputRef: HTMLInputElement | null = $state(null);
 	// Handed the element by `bindElement` rather than in an effect of its own.
@@ -95,7 +113,9 @@
 	// `HOVERED`, `FOCUSED` and `FOCUS_VISIBLE`.
 	let flags = $state(0);
 
-	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalidProp)));
+	const resolvedInvalid = $derived(
+		Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalidProp))
+	);
 	const renderedAriaInvalid = $derived.by<AriaInvalidValue | undefined>(() => {
 		if (!resolvedInvalid) return undefined;
 		return ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
@@ -109,7 +129,7 @@
 	const rest: RestOwner & { readonly sync: undefined } = {
 		rest: null,
 		get sync() {
-			if (inputRef) syncRest(rest, inputRef, restProps, OWN_PROPS);
+			if (inputRef) syncRest(rest, inputRef, attributes, OWN_PROPS);
 			return undefined;
 		}
 	};
@@ -124,6 +144,7 @@
 			return;
 		}
 		typed.settle(node);
+		onFormReset(node, () => (keptValue.value = initialValue));
 		// Native `autofocus` only focuses the first autofocus element inserted per document, so
 		// it silently fails for inputs that mount inside an already-open popover/dialog or remount
 		// as a view swaps. Focus the element on mount instead so it works every time it appears.
@@ -131,7 +152,7 @@
 	}
 
 	$effect(() => {
-		if (disabled) flags = 0;
+		if (disabled || field?.disabled) flags = 0;
 	});
 
 	function setFlags(next: number) {
@@ -141,7 +162,7 @@
 	// The binding below compares a number input's value as a number (`bind:value` does), so it
 	// is handed one; the value itself stays the string the input writes.
 	function boundValue() {
-		const shown = typed.read(value);
+		const shown = typed.read(keptValue.value);
 		if (type !== 'number' && type !== 'range') return shown;
 		if (shown === '' || shown === null || shown === undefined) return null;
 		const numeric = Number(shown);
@@ -159,11 +180,11 @@
 		let external: unknown;
 		switch (event.type) {
 			case 'input':
-				value = input.value;
+				keptValue.value = input.value;
 				external = onInputExternal;
 				break;
 			case 'focusin':
-				if (!disabled) {
+				if (!(disabled || field?.disabled)) {
 					setFlags(
 						(flags & HOVERED) | FOCUSED | (shouldShowFocusVisible(input) ? FOCUS_VISIBLE : 0)
 					);
@@ -190,7 +211,7 @@
 				external = event.type === 'mousedown' ? onMouseDownExternal : onPointerDownExternal;
 				break;
 			case 'mouseover':
-				setFlags(disabled ? flags & ~HOVERED : flags | HOVERED);
+				setFlags(disabled || field?.disabled ? flags & ~HOVERED : flags | HOVERED);
 				return;
 			case 'mouseout':
 				setFlags(flags & ~HOVERED);
@@ -209,17 +230,17 @@
 		id={rest.sync ?? resolvedId}
 		{type}
 		bind:value={boundValue, typed.adopt}
-		{disabled}
+		disabled={disabled || field?.disabled}
 		{readonly}
-		{required}
+		required={required || field?.required}
 		aria-invalid={renderedAriaInvalid}
 		aria-readonly={readonly || undefined}
-		aria-required={required || undefined}
+		aria-required={required || field?.required || undefined}
 		data-input-root="true"
-		data-disabled={disabled || undefined}
+		data-disabled={disabled || field?.disabled || undefined}
 		data-readonly={readonly || undefined}
 		data-invalid={resolvedInvalid || undefined}
-		data-required={required || undefined}
+		data-required={required || field?.required || undefined}
 		data-hovered={(flags & HOVERED) !== 0 || undefined}
 		data-focused={(flags & FOCUSED) !== 0 || undefined}
 		data-focus-visible={(flags & FOCUS_VISIBLE) !== 0 || undefined}
@@ -237,21 +258,21 @@
 
 {#snippet inputServer()}
 	<input
-		{...restProps}
+		{...attributes}
 		id={resolvedId}
 		{type}
-		{value}
-		{disabled}
+		value={keptValue.value}
+		disabled={disabled || field?.disabled}
 		{readonly}
-		{required}
+		required={required || field?.required}
 		aria-invalid={renderedAriaInvalid}
 		aria-readonly={readonly || undefined}
-		aria-required={required || undefined}
+		aria-required={required || field?.required || undefined}
 		data-input-root="true"
-		data-disabled={disabled || undefined}
+		data-disabled={disabled || field?.disabled || undefined}
 		data-readonly={readonly || undefined}
 		data-invalid={resolvedInvalid || undefined}
-		data-required={required || undefined}
+		data-required={required || field?.required || undefined}
 		class={className}
 	/>
 {/snippet}

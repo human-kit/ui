@@ -1,4 +1,4 @@
-import { getDateTimeFormat } from '../../internal/intl-cache.js';
+import { getDateTimeFormat, getSystemLocale } from '../../internal/intl-cache.js';
 
 export type TimePickerGranularity = 'hour' | 'minute' | 'second';
 export type TimePickerHourCycle = 12 | 24;
@@ -77,6 +77,33 @@ function formatDraftTwoDigits(value: string): string {
 	return pad2(Math.trunc(numeric));
 }
 
+const hourPaddingCache = new Map<string, boolean>();
+
+/**
+ * The text of an hour, for the field and for the wheel alike, so both show the same text. The
+ * locale decides if an hour has two digits (`09:30` or `9:30`). A locale that writes no leading
+ * zero in the 24-hour cycle still writes `00` for midnight.
+ */
+export function formatHourText(
+	hour: number,
+	hourCycle: TimePickerHourCycle,
+	locale: string | undefined
+): string {
+	const key = `${locale ?? ''}|${hourCycle}`;
+	let pads = hourPaddingCache.get(key);
+	if (pads === undefined) {
+		const probe = getDateTimeFormat(locale ?? getSystemLocale(), {
+			hour: 'numeric',
+			hourCycle: hourCycle === 12 ? 'h12' : 'h23',
+			timeZone: 'UTC'
+		}).formatToParts(new Date(Date.UTC(2000, 0, 1, 1)));
+		pads = (probe.find((part) => part.type === 'hour')?.value.length ?? 1) > 1;
+		hourPaddingCache.set(key, pads);
+	}
+	if (pads) return pad2(hour);
+	return hourCycle === 24 && hour === 0 ? '00' : String(hour);
+}
+
 // Cached per-locale formatters used to translate the internal 'AM'/'PM'
 // tokens into the locale's dayPeriod strings for display purposes only.
 const dayPeriodFormatterCache = new Map<string, Intl.DateTimeFormat | null>();
@@ -109,7 +136,9 @@ export function getLocalizedDayPeriod(locale: string, period: 'AM' | 'PM'): stri
 		.formatToParts(sampleDate)
 		.find((part) => part.type === 'dayPeriod')
 		?.value?.trim();
-	return dayPeriod && dayPeriod.length > 0 ? dayPeriod : period;
+	// The space in `a. m.` is a no-break space in some versions of ICU: the server and the browser
+	// must write the same one.
+	return dayPeriod ? dayPeriod.replace(/\s+/g, ' ') : period;
 }
 
 function getDayPeriodPlaceholder(locale: string): string {
@@ -364,14 +393,18 @@ export function buildTimePickerSegments(params: {
 			if (part.type === 'literal') {
 				return {
 					type: 'literal',
-					text: part.value,
+					// The server and the browser can have two different spaces before the day period.
+					text: part.value.replace(/\s+/g, ' '),
 					isPlaceholder: false
 				};
 			}
 
 			if (part.type === 'hour') {
 				const isPlaceholder = isSegmentValueEmpty(draft.hour);
-				const hourText = hourCycle === 24 && draft.hour.trim() === '0' ? '00' : draft.hour;
+				const hourNumber = Number(draft.hour);
+				const hourText = Number.isFinite(hourNumber)
+					? formatHourText(Math.trunc(hourNumber), hourCycle, locale)
+					: draft.hour;
 				return {
 					type: 'hour',
 					text: isPlaceholder ? (hourCycle === 12 ? 'hh' : 'HH') : hourText,

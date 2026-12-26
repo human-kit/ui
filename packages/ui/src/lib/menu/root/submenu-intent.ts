@@ -85,6 +85,10 @@ export function createSubmenuIntent(getActiveChild: () => MenuContext | null): S
 		// Without prior movement (or no movement since), there's no trajectory to judge.
 		if (!previous || (previous.x === point.x && previous.y === point.y)) return false;
 		const apex = previous;
+		// Under or above its trigger, the submenu is not at a side to aim at: the pointer goes
+		// straight in.
+		const besideRow = apex.y >= rect.top && apex.y <= rect.bottom;
+		if (!besideRow && rect.left < apex.x && apex.x < rect.right) return false;
 		const submenuOnRight = rect.left >= point.x;
 		const nearX = submenuOnRight ? rect.left : rect.right;
 		const topCorner = { x: nearX, y: rect.top - EDGE_PADDING };

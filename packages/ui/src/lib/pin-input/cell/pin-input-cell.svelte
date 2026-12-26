@@ -142,9 +142,22 @@
 				? raw.slice(character.length)
 				: raw;
 
+		// A soft keyboard can delete without a `Backspace` key event (it sends only the `input`
+		// event). The value is the source of the character, so the DOM edit is undone below, and the
+		// deletion goes to the context as the `Backspace` key does.
+		const deleted =
+			character !== '' &&
+			raw === '' &&
+			((event as unknown as InputEvent).inputType ?? '').startsWith('delete');
+
 		// The value is the source of the character: put back what the value says, and let the
 		// context answer the text. A refused character then leaves no trace.
 		node.value = character;
+		if (deleted) {
+			ctx.deleteCharacter(index, { reason: 'delete', event });
+			ctx.focusCell(index);
+			return;
+		}
 		if (!inserted) return;
 		ctx.insertText(index, inserted, { reason: 'input', event });
 	}

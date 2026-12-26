@@ -17,12 +17,13 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { DatePickerSegmentPart } from '../root/context.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import { useDatePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { isRtl } from '../../internal/rtl.js';
+	import { focusSegmentAtSide } from '../../internal/segment-direction.svelte.js';
 	import { SEGMENT_EMPTY, localize } from '../../internal/localized-strings.js';
 
 	type DatePickerSegmentProps = Omit<
@@ -197,18 +198,13 @@
 
 		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
 			event.preventDefault();
-			// Segments follow the locale's logical order in the DOM: under RTL
-			// the visually next segment is the previous logical one, so the
-			// physical arrows are inverted.
-			const rtl = isRtl(event.currentTarget as HTMLElement);
-			const isNext = rtl ? event.key === 'ArrowLeft' : event.key === 'ArrowRight';
-			if (isNext) {
-				if (!datePicker.focusNextSegment(segment.type)) {
-					datePicker.triggerRef?.focus();
-				}
-				return;
+			if (isRtl(event.currentTarget as HTMLElement)) {
+				focusSegmentAtSide(event, datePicker.id, datePicker.triggerRef);
+			} else if (event.key === 'ArrowLeft') {
+				datePicker.focusPreviousSegment(segment.type);
+			} else if (!datePicker.focusNextSegment(segment.type)) {
+				datePicker.triggerRef?.focus();
 			}
-			datePicker.focusPreviousSegment(segment.type);
 			return;
 		}
 
@@ -333,7 +329,9 @@
 		aria-valuenow={currentNumericValue}
 		aria-label={segmentLabel}
 		aria-readonly={datePicker.isReadOnly || undefined}
+		aria-required={datePicker.isRequired || undefined}
 		aria-disabled={datePicker.isDisabled || undefined}
+		aria-invalid={datePicker.isRejectedDraft || datePicker.field?.invalid || undefined}
 		contenteditable={!datePicker.isDisabled && !datePicker.isReadOnly}
 		spellcheck="false"
 		enterkeyhint="next"

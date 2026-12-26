@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Progress } from '@human-kit/ui';
+	import { Button, Progress } from '@human-kit/ui';
 
 	let value = $state(31);
 
@@ -21,16 +21,15 @@
 		</div>
 		<Progress.Track class="h-2 w-full bg-neutral-200 dark:bg-neutral-800">
 			<Progress.Indicator
-				class="bg-neutral-900 transition-[width] duration-300 data-[complete=true]:bg-green-600 dark:bg-white dark:data-[complete=true]:bg-green-400"
+				class="bg-neutral-900 transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none data-[complete=true]:bg-green-600 dark:bg-white dark:data-[complete=true]:bg-green-400"
 			/>
 		</Progress.Track>
 	</Progress.Root>
 
-	<button
-		type="button"
+	<Button.Root
 		onclick={start}
-		class="self-start border border-neutral-300 px-3 py-1 text-sm text-neutral-900 hover:bg-neutral-100 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800"
+		class="self-start border border-neutral-300 px-3 py-1 text-sm text-neutral-900 transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 	>
 		Start
-	</button>
+	</Button.Root>
 </div>

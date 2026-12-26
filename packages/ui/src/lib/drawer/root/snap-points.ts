@@ -122,6 +122,26 @@ const DISMISS_FRACTION = 0.5;
 /** px/ms past which a release counts as a flick regardless of distance. */
 const FLICK_VELOCITY = 0.4;
 
+/** px/ms up to which the strength of a release falls fast: a finger that lets the panel go. */
+const SOFT_RELEASE = 0.2;
+/** px/ms of a really hard throw. */
+const HARD_THROW = 5;
+
+/**
+ * The value of `--drawer-swipe-strength`: `1` for a still release, down to `0.1` for a hard throw.
+ *
+ * It falls in two parts that meet at `SOFT_RELEASE`. The second part is long on purpose: a flick
+ * has any speed from `FLICK_VELOCITY` up, and with the lowest value at the first of them, each
+ * flick closed the panel in two frames, much faster than the finger moved.
+ */
+export function getReleaseStrength(velocity: number): number {
+	const speed = Math.abs(velocity);
+	// An invalid value would make the whole `transition-duration` invalid.
+	if (Number.isNaN(speed)) return 1;
+	if (speed <= SOFT_RELEASE) return 1 - speed * 2.25;
+	return Math.max(0.1, 0.55 - ((speed - SOFT_RELEASE) / (HARD_THROW - SOFT_RELEASE)) * 0.45);
+}
+
 /**
  * Where a release should land.
  *

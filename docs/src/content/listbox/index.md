@@ -56,6 +56,7 @@ Use `disabled` on a `ListBox.Item`, or `disabledKeys` on the root, to stop the o
 - The arrow keys move the focus between the items. The `Home` key and the `End` key move the focus to the first item and to the last item.
 - The `Space` key and the `Enter` key select the item with the focus. In the multiple mode, `Ctrl+A` selects all of the items.
 - The component shows each visual state in a data attribute for the styles: `data-selected`, `data-focused`, `data-focus-visible`, `data-hovered`, `data-pressed`, and `data-disabled`.
+- A key press ends the hover of the row under the pointer, and `data-hovered` goes away. The next move or press of the pointer starts it again. A pointer at rest gets no hover when a list opens under it, or when the keyboard scrolls the list.
 
 ## API reference
 

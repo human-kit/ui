@@ -1,6 +1,6 @@
 import { flushSync, hydrate, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { commands } from 'vitest/browser';
 import type { TreeContext } from '../index.js';
 import TreeLazyTest from './tree-lazy-test.svelte';
@@ -93,7 +93,10 @@ beforeEach(() => {
 	idle = stubIdle();
 });
 
-afterEach(() => {
+afterEach(async () => {
+	// The unmount cancels the background step, thus it needs the stub: WebKit has no
+	// `cancelIdleCallback`.
+	await cleanup();
 	idle.restore();
 });
 

@@ -55,6 +55,13 @@
 					"description": "Keeps the input focusable, but stops the changes. In the read-only mode, the calendar trigger is not in the DOM."
 				},
 				{
+					"name": "required",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Makes a form refuse a submit while the picker has no date. The message is at the input, and\nthe focus goes to the first empty segment. A picker that is disabled or read-only is never\nrefused."
+				},
+				{
 					"name": "minValue",
 					"type": "DatePickerDateValue",
 					"required": false,
@@ -95,6 +102,13 @@
 					"required": false,
 					"default": "false",
 					"description": ""
+				},
+				{
+					"name": "openOnTouch",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Opens the panel when a finger presses the input. The finger then puts the focus on no segment,\nthus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader\nuse the segments as before. Set it when the panel is a sheet on a phone."
 				},
 				{
 					"name": "onOpenChange",
@@ -292,6 +306,13 @@
 					"required": false,
 					"default": "''",
 					"description": ""
+				},
+				{
+					"name": "element",
+					"type": "HTMLButtonElement | null",
+					"required": false,
+					"default": null,
+					"description": "The button of the trigger, for example for the `triggerRef` of a `Drawer`."
 				}
 			],
 			"dataAttributes": [
@@ -387,11 +408,25 @@
 					"description": "The element, or the selector of the element, that gets the focus first in the modal mode."
 				},
 				{
+					"name": "positioning",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover."
+				},
+				{
 					"name": "open",
 					"type": "boolean",
 					"required": false,
 					"default": null,
 					"description": "The open state, when you use the part alone."
+				},
+				{
+					"name": "anchorRef",
+					"type": "HTMLElement | null",
+					"required": false,
+					"default": "null",
+					"description": "The element that the panel is positioned against. The default is the trigger. Use it when the\npanel must hang from a larger element, for example the whole field."
 				},
 				{
 					"name": "triggerRef",
@@ -485,6 +520,20 @@
 					"description": "Makes specified days unavailable. The user cannot select them. Those cells keep the focus, and they have aria-disabled."
 				},
 				{
+					"name": "view",
+					"type": "CalendarView",
+					"required": false,
+					"default": "'days'",
+					"description": "The choice that the calendar shows: `'days'` (the default), `'months'` or `'years'`. Use\n`bind:view` to read it or to change it. The view parts (`Calendar.ViewTrigger`,\n`Calendar.MonthGrid` and `Calendar.YearGrid`) change it, and the calendar starts in the day\nview each time that it mounts."
+				},
+				{
+					"name": "onViewChange",
+					"type": "(view: CalendarView) => void",
+					"required": false,
+					"default": null,
+					"description": "Called when the user changes the view."
+				},
+				{
 					"name": "disabled",
 					"type": "boolean",
 					"required": false,
@@ -509,7 +558,7 @@
 					"name": "element",
 					"type": "HTMLDivElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -760,6 +809,218 @@
 				{
 					"name": "data-unavailable",
 					"description": "Present when `isDateUnavailable` makes the day unavailable."
+				}
+			]
+		},
+		{
+			"name": "ViewTrigger",
+			"description": "The button that changes the view of the calendar. Without a target it is the heading: it opens the year view and goes back to the day view. With a target it opens the month view or the year view.",
+			"props": [
+				{
+					"name": "target",
+					"type": "'month' | 'year'",
+					"required": false,
+					"default": null,
+					"description": "What the trigger shows and opens. Without it the trigger is the whole heading: it shows the\nmonth and the year, and it opens the year view. `'month'` shows the name of the month and opens\nthe month view of the same year. `'year'` shows the year and opens the year view."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "CSS class names of the element."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[CalendarViewTriggerState]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the trigger. The default content is the text of the trigger."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-calendar-view-trigger",
+					"description": "Identifies the trigger: `heading`, `month`, or `year`."
+				},
+				{
+					"name": "data-open",
+					"description": "Present while the trigger shows the view that it opens."
+				},
+				{
+					"name": "data-view",
+					"description": "The view that is not the day view: `months` or `years`. Absent in the day view."
+				}
+			]
+		},
+		{
+			"name": "MonthGrid",
+			"description": "The month view: the twelve months of one year as a grid. It has content only while the view is `months`.",
+			"props": [
+				{
+					"name": "columns",
+					"type": "number",
+					"required": false,
+					"default": "3",
+					"description": "The number of months in a row."
+				},
+				{
+					"name": "monthStyle",
+					"type": "CalendarMonthLabelStyle",
+					"required": false,
+					"default": "'short'",
+					"description": "The style of the month names."
+				},
+				{
+					"name": "cellClass",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "CSS class names of each month cell."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[CalendarMonthItem]>",
+					"required": false,
+					"default": null,
+					"description": "The content of a month cell. The default content is the name of the month."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A reference to the element. Bind it with `bind:element`."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-calendar-months",
+					"description": "Identifies the container of the month view."
+				},
+				{
+					"name": "data-current",
+					"description": "On a cell: present on the month that the heading shows, in each year."
+				},
+				{
+					"name": "data-disabled",
+					"description": "On a cell: present when the bounds exclude the month."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On a cell: present while the focus must be visible (keyboard modality)."
+				},
+				{
+					"name": "data-focused",
+					"description": "On a cell: present while the cell has focus."
+				},
+				{
+					"name": "data-hovered",
+					"description": "On a cell: present while the mouse or the pen is over the cell. A key removes it, until the pointer moves."
+				},
+				{
+					"name": "data-month",
+					"description": "On a cell: the `YYYY-MM` month."
+				},
+				{
+					"name": "data-pressed",
+					"description": "On a cell: present while the user presses the cell. A scroll with a finger removes it."
+				},
+				{
+					"name": "data-selected",
+					"description": "On a cell: present on the month of the selected date."
+				},
+				{
+					"name": "data-today",
+					"description": "On a cell: present on the month of today."
+				}
+			]
+		},
+		{
+			"name": "YearGrid",
+			"description": "The year view: one scrollable list of years. It has content only while the view is `years`.",
+			"props": [
+				{
+					"name": "columns",
+					"type": "number",
+					"required": false,
+					"default": "4",
+					"description": "The number of years in a row."
+				},
+				{
+					"name": "cellClass",
+					"type": "string",
+					"required": false,
+					"default": "''",
+					"description": "CSS class names of each year cell."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[CalendarYearItem]>",
+					"required": false,
+					"default": null,
+					"description": "The content of a year cell. The default content is the year."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": "null",
+					"description": "A reference to the element. Bind it with `bind:element`."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-calendar-scroll",
+					"description": "Identifies the scroll container of the year list."
+				},
+				{
+					"name": "data-calendar-years",
+					"description": "Identifies the container of the year view."
+				},
+				{
+					"name": "data-current",
+					"description": "On a cell: present on the year that the heading shows."
+				},
+				{
+					"name": "data-disabled",
+					"description": "On a cell: present when the bounds exclude the year."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On a cell: present while the focus must be visible (keyboard modality)."
+				},
+				{
+					"name": "data-focused",
+					"description": "On a cell: present while the cell has focus."
+				},
+				{
+					"name": "data-hovered",
+					"description": "On a cell: present while the mouse or the pen is over the cell. A key removes it, until the pointer moves."
+				},
+				{
+					"name": "data-overflow-end",
+					"description": "Present while rows are out of view after the rows in view. Use it for an edge fade."
+				},
+				{
+					"name": "data-overflow-start",
+					"description": "Present while rows are out of view before the rows in view. Use it for an edge fade."
+				},
+				{
+					"name": "data-pressed",
+					"description": "On a cell: present while the user presses the cell. A scroll with a finger removes it."
+				},
+				{
+					"name": "data-selected",
+					"description": "On a cell: present on the year of the selected date."
+				},
+				{
+					"name": "data-today",
+					"description": "On a cell: present on the year of today."
+				},
+				{
+					"name": "data-year",
+					"description": "On a cell: the year."
 				}
 			]
 		}

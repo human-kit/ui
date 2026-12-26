@@ -20,7 +20,7 @@
 		itemClass = '',
 		separator,
 		'aria-label': ariaLabelProp,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onclick,
 		...restProps
 	}: BreadcrumbsEllipsisProps = $props();

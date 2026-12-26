@@ -71,7 +71,7 @@ The resting transform is the sum of the snap point and the drag:
 ```css
 .DrawerContent {
 	transform: translateY(calc(var(--drawer-snap-point-offset) + var(--drawer-swipe-movement-y)));
-	transition: transform calc(300ms * var(--drawer-swipe-strength));
+	transition: transform max(120ms, calc(300ms * var(--drawer-swipe-strength)));
 }
 .DrawerContent[data-swiping] {
 	transition: none;
@@ -80,19 +80,20 @@ The resting transform is the sum of the snap point and the drag:
 
 ## Data attributes
 
-| Attribute                        | On                       | When                                                                           |
-| -------------------------------- | ------------------------ | ------------------------------------------------------------------------------ |
-| `data-state`                     | overlay, viewport, panel | `open` / `closed`                                                              |
-| `data-entering` / `data-exiting` | overlay, viewport, panel | during the enter / exit animation                                              |
-| `data-starting-style`            | overlay, panel           | the first painted frame after mounting, so a transition has somewhere to start |
-| `data-side`                      | panel, overlay, viewport | the anchored edge                                                              |
-| `data-nested`                    | overlay                  | a drawer is already open behind this one, so this backdrop stands down         |
-| `data-swiping`                   | panel, overlay           | a drag is in flight                                                            |
-| `data-swipe-dismiss`             | panel                    | the drawer was dismissed by a swipe                                            |
-| `data-swipe-direction`           | panel, swipe area        | direction of the gesture                                                       |
-| `data-expanded`                  | panel                    | at the most open snap point                                                    |
-| `data-nested-drawer-open`        | panel                    | a drawer opened after this one is open                                         |
-| `data-nested-drawer-swiping`     | panel                    | that nested drawer is being dragged                                            |
+| Attribute                        | On                       | When                                                                        |
+| -------------------------------- | ------------------------ | --------------------------------------------------------------------------- |
+| `data-state`                     | overlay, viewport, panel | `open` / `closed`                                                           |
+| `data-entering` / `data-exiting` | overlay, viewport, panel | during the enter / exit animation                                           |
+| `data-starting-style`            | overlay, viewport, panel | the first painted frame of an enter, so a transition has somewhere to start |
+| `data-ending-style`              | overlay, viewport, panel | during the exit, for the end state of a transition                          |
+| `data-side`                      | panel, overlay, viewport | the anchored edge                                                           |
+| `data-nested`                    | overlay                  | a drawer or a dialog is already open behind this one                        |
+| `data-swiping`                   | panel, overlay           | a drag is in flight                                                         |
+| `data-swipe-dismiss`             | panel                    | the drawer was dismissed by a swipe                                         |
+| `data-swipe-direction`           | panel, swipe area        | direction of the gesture                                                    |
+| `data-expanded`                  | panel                    | at the most open snap point                                                 |
+| `data-nested-drawer-open`        | panel                    | a drawer opened after this one is open                                      |
+| `data-nested-drawer-swiping`     | panel                    | that nested drawer is being dragged                                         |
 
 ## Accessibility
 

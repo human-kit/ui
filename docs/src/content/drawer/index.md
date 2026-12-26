@@ -61,7 +61,7 @@ The drawer never writes a transform of its own. It publishes the numbers, and yo
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `--drawer-swipe-movement-x` / `-y`   | The drag distance in px, with a sign. Use it directly in a translation.      |
 | `--drawer-swipe-progress`            | From `0` to `1`, toward **dismissal**. Also on `Drawer.Overlay`.             |
-| `--drawer-swipe-strength`            | `1` for a release without speed, down to `0.1` for a fast flick.             |
+| `--drawer-swipe-strength`            | `1` for a release without speed, down to `0.1` for a very hard throw. Also on `Drawer.Overlay`. |
 | `--drawer-overdrag`                  | The pull past the open position, in px, with resistance. At other times, 0.  |
 | `--drawer-snap-point-offset`         | The translation of the current snap point, in px.                            |
 | `--drawer-width` / `--drawer-height` | The measured size of the panel.                                              |
@@ -81,7 +81,9 @@ The rest position is the snap point plus the live drag. Keep the closed offset i
 />
 ```
 
-The panel has `data-starting-style` for the first painted frame after it goes into the DOM, and for no other frame. A transition needs a start value, and a node that goes directly to its final position has none. Without this rule, the drawer has an exit animation but no entrance animation. Give it the same value as the closed state.
+The panel has `data-starting-style` for the first painted frame after it goes into the DOM, and for no other frame. A transition needs a start value, and a node that goes directly to its final position has none. Without this rule, the drawer has an exit animation but no entrance animation. Give it the same value as the closed state. See [Motion](/docs/motion) for the other attributes and the times.
+
+To give the panel the speed of the finger, multiply the time by `--drawer-swipe-strength`: `transition-duration: max(120ms, calc(var(--drawer-swipe-strength, 1) * 300ms))`. The minimum of 120 ms keeps the movement visible after a very hard throw.
 
 The `data-swiping` rule removes the transition. This is what makes the panel follow the finger, and not stay one frame behind it.
 

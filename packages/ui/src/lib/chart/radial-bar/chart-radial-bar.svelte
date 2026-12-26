@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
-	import { arcPath, inArc, polar } from '../internal/arc.js';
+	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import type { Channel } from '../internal/channel.js';
 	import { fraction, plotCircle } from '../internal/circle.js';
 	import { round } from '../internal/path.js';
@@ -79,7 +79,7 @@
 		},
 		// All of the ring of a bar is under the pointer: a small value has a small bar.
 		distance: (_, i, px, py) =>
-			inArc(...radii(i), 0, 2 * Math.PI, px - circle.cx, py - circle.cy) ? 0 : Infinity
+			arcDistance(...radii(i), 0, 2 * Math.PI, px - circle.cx, py - circle.cy)
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;

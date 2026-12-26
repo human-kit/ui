@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-	import { arcPath, inArc, polar } from '../internal/arc.js';
+	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { sunburst } from '../internal/hierarchy.js';
 	import { createLabelSize } from '../internal/label-size.svelte.js';
 	import { round } from '../internal/path.js';
@@ -44,8 +44,8 @@
 			const [x, y] = middle(i);
 			return [cx + x, cy + y, tree.texts(i)];
 		},
-		// The hole and the space out of the circle are far from each node, thus they open no tooltip.
-		distance: (_, i, px, py) => (inArc(...radii(i), ...angles[i], px - cx, py - cy) ? 0 : Infinity)
+		// Only the nodes near the pointer: the middle of the hole opens no tooltip.
+		distance: (_, i, px, py) => arcDistance(...radii(i), ...angles[i], px - cx, py - cy)
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;

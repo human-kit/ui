@@ -39,7 +39,7 @@
 	let {
 		children,
 		// `class` reaches the element with the other props (see `syncRest`).
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: CollapsibleTriggerProps = $props();
 
@@ -49,7 +49,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, collapsible.isDisabled, handleEvent);
+		interaction.update(event, collapsible.isDisabled);
 		if (event.type === 'click' && !event.defaultPrevented) collapsible.toggle();
 		forwardButtonEvent(restProps, event);
 	}
@@ -76,8 +76,8 @@
 		data-sync={host.sync}
 		type="button"
 		disabled={collapsible.isDisabled}
-		aria-expanded={collapsible.isOpen ? 'true' : 'false'}
-		aria-controls={collapsible.panelId}
+		aria-expanded={collapsible.panels?.missing ? undefined : collapsible.isOpen ? 'true' : 'false'}
+		aria-controls={collapsible.panels?.missing ? undefined : collapsible.panelId}
 		data-button-root="true"
 		data-collapsible-trigger="true"
 		data-open={collapsible.isOpen || undefined}
@@ -107,8 +107,8 @@
 		id={collapsible.triggerId}
 		type="button"
 		disabled={collapsible.isDisabled}
-		aria-expanded={collapsible.isOpen}
-		aria-controls={collapsible.panelId}
+		aria-expanded={collapsible.panels?.missing ? undefined : collapsible.isOpen}
+		aria-controls={collapsible.panels?.missing ? undefined : collapsible.panelId}
 		data-button-root="true"
 		data-collapsible-trigger="true"
 		data-open={collapsible.isOpen || undefined}

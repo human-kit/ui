@@ -12,6 +12,16 @@ import type {
 } from './root/context.js';
 import type { SortableMoveTarget } from './move-targets/move-targets.js';
 
+/** The options of `dropAnimation`. */
+export type SortableDropAnimationOptions = {
+	/** The duration in milliseconds. The default is 200. */
+	duration?: number;
+	/** The CSS easing. The default is `cubic-bezier(0.23, 1, 0.32, 1)`. */
+	easing?: string;
+};
+
+export type SortableDropAnimation = boolean | SortableDropAnimationOptions;
+
 export type SortableRootProps = {
 	/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
 	id?: string;
@@ -61,6 +71,13 @@ export type SortableRootProps = {
 	 * page. The default is off.
 	 */
 	haptics?: boolean;
+	/**
+	 * Slides the items from where they were shown to their new places after a drop, a cancel or a
+	 * move from a menu. Give `true` for 200 ms, or the duration in milliseconds and the easing.
+	 * It animates only the items on the screen, with `transform`, and it does nothing with
+	 * `prefers-reduced-motion`. A new drag, or a new move, stops it at once. The default is off.
+	 */
+	dropAnimation?: SortableDropAnimation;
 	/**
 	 * The text that tells a screen reader how to move an item with the keyboard. The default is a
 	 * text in the locale.

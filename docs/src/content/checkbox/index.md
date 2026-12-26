@@ -58,7 +58,7 @@ The mixed state has its own `indeterminate` and `defaultIndeterminate` bindings.
 ## Accessibility
 
 - `Checkbox.Root` has `role="checkbox"` with `aria-checked="true" | "false" | "mixed"`.
-- Push the `Space` key to change the checkbox.
+- Push the `Space` key to change the checkbox. The `Enter` key does not change it, as for a native checkbox. In a form, it does what it does for a native checkbox. It presses the first submit button. A form with no button and at most one text field is submitted.
 - The `readonly` prop keeps the checkbox focusable, but it stops the state changes.
 
 ## API reference

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { isRtl } from '../../internal/rtl.js';
+	import { focusWithModality } from '../../primitives/input-modality.js';
 	import { withColorChannel } from '../root/color.js';
 	import { useColorPickerContext, setColorPickerAreaContext } from '../root/context.js';
 	import type { ColorPickerAreaProps } from '../types.js';
@@ -17,7 +18,7 @@
 		yChannel = 'brightness',
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		style,
 		onpointerdown,
 		...restProps
@@ -137,7 +138,12 @@
 		if (event.defaultPrevented) return;
 		const target = event.currentTarget;
 		beginDrag(event, target);
-		if (dragging) applyPointer(event);
+		if (!dragging) return;
+		applyPointer(event);
+		// The press does not give the focus by itself (`beginDrag` stops it): the thumb takes it, with
+		// no focus ring, and the arrow keys then work.
+		const input = areaRef?.querySelector<HTMLInputElement>('[data-color-picker-area-input]');
+		if (input && document.activeElement !== input) focusWithModality(input, 'pointer');
 	}
 
 	setColorPickerAreaContext({

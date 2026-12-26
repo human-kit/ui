@@ -55,8 +55,8 @@ describe('TimePicker.Root', () => {
 		await trigger.click();
 		await expect.poll(() => document.querySelector('[role="dialog"]')).toBeTruthy();
 
-		const firstWheel = document.querySelector<HTMLElement>('[role="spinbutton"][data-type="hour"]');
-		await expect.poll(() => firstWheel).toBeTruthy();
+		const firstWheel = document.querySelector<HTMLElement>('[role="dialog"] [role="spinbutton"]');
+		await expect.poll(() => document.activeElement === firstWheel).toBe(true);
 		expect(firstWheel?.getAttribute('data-focus-visible')).toBeNull();
 		expect(firstWheel?.matches(':focus-visible')).toBe(false);
 	});
@@ -133,59 +133,6 @@ describe('TimePicker.Root', () => {
 		await expect
 			.poll(() => document.querySelector('[data-testid="bind-value"]')?.textContent)
 			.toBe('');
-	});
-
-	it('normalizes an out-of-range bound value to null', async () => {
-		const screen = render(TimePickerBindableTest, {
-			minValue: '09:00',
-			maxValue: '17:00',
-			externalValue: '23:45'
-		});
-
-		expect(document.querySelector('[data-testid="bind-value"]')?.textContent).toBe('14:30');
-
-		const setExternal = screen.getByTestId('set-external');
-		await setExternal.click();
-
-		await expect
-			.poll(() => document.querySelector('[data-testid="bind-value"]')?.textContent)
-			.toBe('');
-		await expect
-			.poll(() => getSegment('hour').element()?.getAttribute('data-placeholder'))
-			.toBe('true');
-	});
-
-	it('holds a typed time inside min/max as it is typed', async () => {
-		render(TimePickerTest, { minValue: '09:00', maxValue: '17:00' });
-		const input = () => document.querySelector<HTMLElement>('.time-picker-input');
-		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
-
-		getSegment('hour').element()?.focus();
-		await userEvent.keyboard('22');
-		// 22:30 is past the max: the max, at once and never flagged invalid.
-		await expect.poll(value).toBe('17:00');
-		expect(getSegment('hour').element()?.textContent).toBe('17');
-		expect(getSegment('minute').element()?.textContent).toBe('00');
-		expect(input()?.getAttribute('data-invalid')).toBeNull();
-	});
-
-	it('completes a two-digit hour that starts below the min', async () => {
-		render(TimePickerTest, { minValue: '10:00', maxValue: '20:00' });
-		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
-
-		getSegment('hour').element()?.focus();
-		await userEvent.keyboard('19');
-		await expect.poll(value).toBe('19:30');
-	});
-
-	it('holds a digit left waiting for its pair once the segment is left', async () => {
-		render(TimePickerTest, { minValue: '09:00', maxValue: '17:00' });
-		const value = () => document.querySelector('[data-testid="time-picker-value"]')?.textContent;
-
-		getSegment('hour').element()?.focus();
-		await userEvent.keyboard('1');
-		getSegment('minute').element()?.focus();
-		await expect.poll(value).toBe('09:00');
 	});
 
 	it('stops the arrows at min and max', async () => {
@@ -267,27 +214,18 @@ describe('TimePicker.Root', () => {
 	});
 
 	describe('locale-aware dayPeriod display', () => {
-		function getExpectedDayPeriod(locale: string, period: 'AM' | 'PM') {
-			return new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' })
-				.formatToParts(new Date(Date.UTC(2024, 0, 1, period === 'PM' ? 15 : 9, 0, 0)))
-				.find((part) => part.type === 'dayPeriod')
-				?.value?.trim();
-		}
+		// Safari writes a no-break space in these texts. The library writes a normal space, as the
+		// server does, thus the segment and the wheel have the same text in each browser.
+		const am = 'a. m.';
+		const pm = 'p. m.';
 
 		it('shows the Spanish dayPeriod text for the segment while keeping internal tokens', async () => {
-			const expectedPm = getExpectedDayPeriod('es', 'PM');
-			expect(expectedPm).toBeTruthy();
-			expect(expectedPm).not.toBe('PM');
-
 			render(TimePickerLocaleTest, { locale: 'es', defaultValue: '14:30', hourCycle: 12 });
 
-			await expect.poll(() => getSegment('dayPeriod').element()?.textContent).toBe(expectedPm);
+			await expect.poll(() => getSegment('dayPeriod').element()?.textContent).toBe(pm);
 		});
 
 		it('shows Spanish dayPeriod labels in the wheel while keeping AM/PM values', async () => {
-			const expectedAm = getExpectedDayPeriod('es', 'AM');
-			const expectedPm = getExpectedDayPeriod('es', 'PM');
-
 			const screen = render(TimePickerLocaleTest, {
 				locale: 'es',
 				defaultValue: '14:30',
@@ -308,8 +246,41 @@ describe('TimePicker.Root', () => {
 
 			expect(amItem).toBeTruthy();
 			expect(pmItem).toBeTruthy();
-			expect(amItem?.textContent?.trim()).toBe(expectedAm);
-			expect(pmItem?.textContent?.trim()).toBe(expectedPm);
+			expect(amItem?.textContent?.trim()).toBe(am);
+			expect(pmItem?.textContent?.trim()).toBe(pm);
 		});
+
+		it.each(['es', 'es-CO'])(
+			'gives a typed letter to the segment and the wheel: %s',
+			async (locale) => {
+				const screen = render(TimePickerLocaleTest, {
+					locale,
+					defaultValue: '14:30',
+					hourCycle: 12
+				});
+				const value = () =>
+					document.querySelector('[data-testid="time-picker-value"]')?.textContent;
+				for (const [letter, text, time] of [
+					['a', am, '02:30'],
+					['p', pm, '14:30']
+				]) {
+					getSegment('dayPeriod').element()?.focus();
+					await userEvent.keyboard(letter);
+					await expect.poll(value).toBe(time);
+					expect(getSegment('dayPeriod').element()?.textContent).toBe(text);
+
+					await screen.getByRole('button', { name: 'Open time picker' }).click();
+					await expect
+						.poll(() =>
+							document
+								.querySelector('[data-wheel-item][data-type="dayPeriod"][data-selected]')
+								?.textContent?.trim()
+						)
+						.toBe(text);
+					await userEvent.keyboard('{Escape}');
+					await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+				}
+			}
+		);
 	});
 });

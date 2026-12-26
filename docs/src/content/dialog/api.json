@@ -115,12 +115,24 @@
 					"description": "Identifies the overlay element."
 				},
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation operates."
 				},
 				{
 					"name": "data-exiting",
 					"description": "Present while the exit animation operates."
+				},
+				{
+					"name": "data-nested",
+					"description": "Present when a dialog or a drawer is already open behind this one. Use it to paint one backdrop and not two."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-state",
@@ -171,12 +183,20 @@
 					"description": "Identifies the fixed element that puts the panel at the center."
 				},
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation operates."
 				},
 				{
 					"name": "data-exiting",
 					"description": "Present while the exit animation operates."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-state",

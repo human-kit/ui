@@ -10,6 +10,8 @@ export { default as SortableMoveTargets } from './move-targets/sortable-move-tar
 
 export type {
 	SortableRootProps,
+	SortableDropAnimation,
+	SortableDropAnimationOptions,
 	SortableListProps,
 	SortableItemProps,
 	SortableItemRenderState,

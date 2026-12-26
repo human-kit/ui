@@ -119,7 +119,8 @@ function normalizeExtendedPlacement(placement: ExtendedPlacement): FloatingPlace
  * Calculates the transform origin based on the final placement.
  * Used for animations that should originate from the anchor point.
  */
-function getTransformOrigin(placement: FloatingPlacement): string {
+// The one change of this copy: the first version ignored right to left.
+function getTransformOrigin(placement: FloatingPlacement, rtl: boolean): string {
 	const [side, align] = placement.split('-') as [string, string | undefined];
 
 	const sideMap: Record<string, string> = {
@@ -130,8 +131,8 @@ function getTransformOrigin(placement: FloatingPlacement): string {
 	};
 
 	const alignMap: Record<string, string> = {
-		start: 'left',
-		end: 'right'
+		start: rtl ? 'right' : 'left',
+		end: rtl ? 'left' : 'right'
 	};
 
 	const vertical = side === 'top' || side === 'bottom';
@@ -219,7 +220,10 @@ export function legacyFloating(
 					floatingEl.style.setProperty('--trigger-height', `${rects.reference.height}px`);
 					floatingEl.style.setProperty('--available-width', `${clampedAvailableWidth}px`);
 					floatingEl.style.setProperty('--available-height', `${clampedAvailableHeight}px`);
-					floatingEl.style.setProperty('--transform-origin', getTransformOrigin(placement));
+					floatingEl.style.setProperty(
+						'--transform-origin',
+						getTransformOrigin(placement, getComputedStyle(floatingEl).direction === 'rtl')
+					);
 					floatingEl.style.maxWidth = `${clampedAvailableWidth}px`;
 					floatingEl.style.maxHeight = `${clampedAvailableHeight}px`;
 				}

@@ -61,6 +61,9 @@ afterEach(() => {
 	restoreScrollHeight();
 });
 
+/** Not by role: Firefox and WebKit compute the name with the `getComputedStyle` that a test mocks. */
+const getTextArea = () => document.querySelector('textarea')!;
+
 describe('TextArea', () => {
 	it('renders a native textarea', () => {
 		const screen = render(TextAreaTest);
@@ -86,7 +89,10 @@ describe('TextArea', () => {
 		const screen = render(TextAreaTest);
 		const textArea = screen.getByRole('textbox', { name: 'Message' });
 
-		await userEvent.tab();
+		// Firefox can lose a key while its window takes the focus, thus only one Tab, from a known place.
+		const before = screen.getByRole('button', { name: 'Before' }).element() as HTMLElement;
+		before.focus();
+		await expect.poll(() => document.hasFocus() && document.activeElement).toBe(before);
 		await userEvent.tab();
 
 		await expect.poll(() => textArea.element()?.getAttribute('data-focused')).toBe('true');
@@ -193,11 +199,11 @@ describe('TextArea', () => {
 		mockTextAreaMeasurements();
 		mockScrollHeight(() => 200);
 
-		const screen = render(TextAreaTest, { autoResize: false, value: 'Fixed height' });
-		const textArea = screen.getByRole('textbox', { name: 'Message' });
+		render(TextAreaTest, { autoResize: false, value: 'Fixed height' });
+		const textArea = getTextArea();
 
-		expect((textArea.element() as HTMLTextAreaElement).style.height).toBe('');
-		expect((textArea.element() as HTMLTextAreaElement).style.overflowY).toBe('');
+		expect(textArea.style.height).toBe('');
+		expect(textArea.style.overflowY).toBe('');
 	});
 
 	it('auto-resizes when enabled', async () => {
@@ -205,31 +211,45 @@ describe('TextArea', () => {
 		mockTextAreaMeasurements();
 		mockScrollHeight(() => scrollHeight);
 
-		const screen = render(TextAreaTest, { autoResize: true, minRows: 2, value: 'Short' });
-		const textArea = screen.getByRole('textbox', { name: 'Message' });
+		render(TextAreaTest, { autoResize: true, minRows: 2, value: 'Short' });
+		const textArea = getTextArea();
 
-		await expect.poll(() => (textArea.element() as HTMLTextAreaElement).style.height).toBe('50px');
-		expect((textArea.element() as HTMLTextAreaElement).style.overflowY).toBe('hidden');
+		await expect.poll(() => textArea.style.height).toBe('50px');
+		expect(textArea.style.overflowY).toBe('hidden');
 
 		scrollHeight = 88;
-		await userEvent.type(textArea.element() as HTMLTextAreaElement, ' and a longer message');
+		await userEvent.type(textArea, ' and a longer message');
 
-		await expect.poll(() => (textArea.element() as HTMLTextAreaElement).style.height).toBe('90px');
+		await expect.poll(() => textArea.style.height).toBe('90px');
 	});
 
 	it('caps auto-resize height at maxRows and enables vertical overflow', async () => {
 		mockTextAreaMeasurements();
 		mockScrollHeight(() => 200);
 
-		const screen = render(TextAreaTest, {
+		render(TextAreaTest, {
 			autoResize: true,
 			minRows: 2,
 			maxRows: 3,
 			value: 'Long'
 		});
-		const textArea = screen.getByRole('textbox', { name: 'Message' });
+		const textArea = getTextArea();
 
-		await expect.poll(() => (textArea.element() as HTMLTextAreaElement).style.height).toBe('70px');
-		expect((textArea.element() as HTMLTextAreaElement).style.overflowY).toBe('auto');
+		await expect.poll(() => textArea.style.height).toBe('70px');
+		expect(textArea.style.overflowY).toBe('auto');
+	});
+
+	it('grows and shrinks with the real size of the text', async () => {
+		render(TextAreaTest, { autoResize: true, value: 'One' });
+		const textArea = getTextArea();
+		await expect.poll(() => textArea.style.height).not.toBe('');
+		const oneLine = textArea.clientHeight;
+
+		await userEvent.fill(textArea, 'One\nTwo\nThree\nFour\nFive\nSix');
+		await expect.poll(() => textArea.clientHeight).toBeGreaterThan(oneLine * 2);
+		expect(textArea.scrollHeight).toBeLessThanOrEqual(textArea.clientHeight + 1);
+
+		await userEvent.fill(textArea, 'One');
+		await expect.poll(() => textArea.clientHeight).toBe(oneLine);
 	});
 });

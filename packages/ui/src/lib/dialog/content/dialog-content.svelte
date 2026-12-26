@@ -8,7 +8,9 @@
 		'inert',
 		'data-state',
 		'data-entering',
-		'data-exiting'
+		'data-exiting',
+		'data-starting-style',
+		'data-ending-style'
 	]);
 </script>
 
@@ -29,6 +31,7 @@
 		pushDialog,
 		popDialog,
 		isTopmostDialog,
+		ownsKeys,
 		getContentZIndex,
 		getDialogLevel,
 		subscribeDialogStack
@@ -88,16 +91,12 @@
 		return () => presence?.setMotionTarget(null);
 	});
 
-	function isTopmost() {
-		return dialogId !== null && isTopmostDialog(dialogId);
-	}
-
 	/**
 	 * Closes on an outside press only if this is the topmost dialog. `false` tells
 	 * `clickOutside` that nothing closed, so the press keeps its `click`.
 	 */
 	function closeIfTopmost(event: MouseEvent) {
-		return isTopmost() && dialogCtx.close('outside-press', event);
+		return isTopmostDialog(dialogId) && dialogCtx.close('outside-press', event);
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -107,7 +106,7 @@
 		if (event.key === 'Escape' && isOpen && shouldCloseOnEscape) {
 			// Only handle if this is the topmost dismissable layer (a popover or menu
 			// opened inside the dialog sits above it in the unified layer stack).
-			if (isTopmost()) {
+			if (ownsKeys(dialogId)) {
 				event.preventDefault();
 				dialogCtx.close('escape-key', event);
 			}
@@ -119,22 +118,18 @@
 	onMount(() => {
 		if (!browser) return;
 		// Register this dialog in the stack
-		const { id, level } = pushDialog(() => dialogCtx.close('imperative-action'));
-		dialogId = id;
-		dialogLevel = level;
-		// Share level with overlay via context
-		dialogCtx.setStackLevel(level);
+		const id = (dialogId = pushDialog(() => !isOpen).id);
 		// The level is the dialog's CURRENT index in the stack, not a value frozen at push
 		// time: with two sibling dialogs, closing and reopening the first used to mint it the
 		// same level as the still-open second one (duplicate z-index). Re-derive on every
 		// stack change so reopened siblings never share a level.
-		unsubscribeStack = subscribeDialogStack(() => {
-			if (dialogId === null) return;
-			const currentLevel = getDialogLevel(dialogId);
-			if (currentLevel === dialogLevel) return;
-			dialogLevel = currentLevel;
-			dialogCtx.setStackLevel(currentLevel);
-		});
+		const syncLevel = () => {
+			dialogLevel = getDialogLevel(id);
+			// Share level with overlay via context
+			dialogCtx.setStackLevel(dialogLevel);
+		};
+		syncLevel();
+		unsubscribeStack = subscribeDialogStack(syncLevel);
 		document.addEventListener('keydown', handleKeydown);
 	});
 
@@ -148,6 +143,12 @@
 		}
 		document.removeEventListener('keydown', handleKeydown);
 	});
+
+	// A press outside that does not close the dialog must not take the focus out of it.
+	function keepFocus(event: MouseEvent) {
+		if (!shouldCloseOnInteractOutside && event.target === event.currentTarget)
+			event.preventDefault();
+	}
 
 	// Calculate z-index based on dialog level
 	const zIndex = $derived(getContentZIndex(dialogLevel));
@@ -166,12 +167,16 @@
 		inert: isOpen ? undefined : '',
 		'data-state': isOpen ? 'open' : 'closed',
 		'data-entering': presence?.isEntering ? 'true' : undefined,
-		'data-exiting': presence?.isExiting ? 'true' : undefined
+		'data-exiting': presence?.isExiting ? 'true' : undefined,
+		'data-starting-style': presence?.isStarting ? 'true' : undefined,
+		'data-ending-style': presence?.isExiting ? 'true' : undefined
 	}));
 
 	function bindDialog(node: HTMLElement | null) {
 		dialogRef = node ?? undefined;
 		dialogCtx.setContentElement(node);
+		// The id that the server gave can have no title. The first sync writes the right one.
+		node?.removeAttribute('aria-labelledby');
 		part.connect(node);
 	}
 
@@ -185,8 +190,10 @@
 	`transform` free for enter/exit animations (zoom/slide) — the same freedom Popover.Content has
 	because it positions with top/left. The layer carries the stacking z-index.
 -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	data-dialog-positioner
+	onmousedown={keepFocus}
 	style="
 		position: fixed;
 		inset: 0;
@@ -209,7 +216,7 @@
 			enabled: isOpen && shouldCloseOnInteractOutside,
 			ignore: [dialogCtx.triggerRef]
 		}}
-		use:focusTrap={isOpen}
+		use:focusTrap={{ enabled: isOpen, trigger: dialogCtx.triggerRef }}
 		use:scrollLock={shouldLockScroll}
 		use:ariaHideOutside={isOpen}
 	>
@@ -220,17 +227,20 @@
 {/snippet}
 
 {#snippet serverDialog()}
+	<!-- The title comes after the panel: the panel gives the id that the title takes. -->
 	<div
 		class={className}
 		role="dialog"
 		aria-modal={isOpen ? 'true' : undefined}
-		aria-labelledby={dialogCtx.labelledBy}
+		aria-labelledby={restProps['aria-label'] ? undefined : dialogCtx.titleId}
 		aria-describedby={dialogCtx.describedBy}
 		inert={!isOpen}
 		data-dialog-content
 		data-state={isOpen ? 'open' : 'closed'}
 		data-entering={presence?.isEntering || undefined}
 		data-exiting={presence?.isExiting || undefined}
+		data-starting-style={presence?.isStarting || undefined}
+		data-ending-style={presence?.isExiting || undefined}
 		{...restProps}
 	>
 		{#if children}

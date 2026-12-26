@@ -59,7 +59,7 @@
 					"type": "string",
 					"required": false,
 					"default": null,
-					"description": "The text in the input. You can bind it with `bind:inputValue`."
+					"description": "The text in the input. You can bind it with `bind:inputValue`. After a selection it is the\nname of the selected item, thus do not filter your items with it: the component filters\nthem already."
 				},
 				{
 					"name": "defaultInputValue",
@@ -130,6 +130,13 @@
 					"required": false,
 					"default": "true",
 					"description": "Puts the items that have an `onAction` function into the local filter."
+				},
+				{
+					"name": "autoHighlight",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Highlights the first enabled item that agrees with the search text, each time that text\nchanges. Thus the `Enter` key selects that item. The default is false."
 				},
 				{
 					"name": "onInputChange",
@@ -478,6 +485,13 @@
 					"required": false,
 					"default": null,
 					"description": "The element, or the selector of the element, that gets the focus first in the modal mode."
+				},
+				{
+					"name": "positioning",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Positions the panel against the trigger, in a portal. Set `false` to render the panel in\nplace, for example as a bottom sheet in a `Drawer.Content`. Then the panel has no position\nstyle and no portal. It does not hold the focus, stop the scroll or hide the page: the overlay\naround it does that. A press in that overlay does not close the popover."
 				}
 			],
 			"dataAttributes": [
@@ -574,6 +588,13 @@
 					"required": false,
 					"default": null,
 					"description": "The id of an element that the user sees, and that gives the listbox its name. Use it in place\nof `aria-label` when the list already has a heading."
+				},
+				{
+					"name": "closeOnSelect",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Closes the menu around the list when the user picks an option. It applies only to a list in\na `Menu.Content`, where the list takes the place of the menu items. The default for a single\nselection is the `closeOnSelect` value of the menu, which is `true`. A multiple selection\nkeeps the menu open by default, so the user can pick more than one option."
 				},
 				{
 					"name": "disableFocusHandling",
@@ -713,6 +734,32 @@
 				{
 					"name": "data-state",
 					"description": "\"checked\" while the item is selected, \"unchecked\" otherwise."
+				}
+			]
+		},
+		{
+			"name": "Empty",
+			"description": "The content of the list while no item agrees with the search text. Put it in the list, after the items.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content while the list is empty. The default is \"No results\"."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-empty",
+					"description": "Always there. The element is in the DOM only while the list is empty."
 				}
 			]
 		},

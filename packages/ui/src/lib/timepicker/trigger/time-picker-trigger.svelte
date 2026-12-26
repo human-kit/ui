@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { isRtl } from '../../internal/rtl.js';
+	import { focusSegmentAtSide } from '../../internal/segment-direction.svelte.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import {
@@ -9,6 +11,8 @@
 		PRESSED,
 		forwardButtonEvent
 	} from '../../primitives/button-interaction.svelte.js';
+	import { TIME_PICKER_CHOOSE_TIME, localize } from '../../internal/localized-strings.js';
+	import { createDefaultTriggerName } from '../../internal/default-trigger-name.svelte.js';
 	import { useTimePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -22,6 +26,8 @@
 	> & {
 		children?: Snippet;
 		class?: string;
+		/** The button of the trigger, for example for the `triggerRef` of a `Drawer`. */
+		element?: HTMLButtonElement | null;
 	};
 
 	const generatedId = $props.id();
@@ -29,6 +35,7 @@
 	let {
 		children,
 		class: className = '',
+		element: buttonRef = $bindable(),
 		onmousedown: onMouseDownExternal,
 		onfocus: onFocusExternal,
 		onblur: onBlurExternal,
@@ -37,7 +44,6 @@
 		...restProps
 	}: TimePickerTriggerProps = $props();
 
-	let buttonRef: HTMLButtonElement | null = $state(null);
 	const timePicker = useTimePickerContext();
 
 	$effect(() => {
@@ -96,10 +102,12 @@
 			timePicker.setFocusVisible(true);
 			return;
 		}
-		if (event.key !== 'ArrowLeft') return;
+		const rtl = isRtl(buttonRef);
+		if (event.key !== (rtl ? 'ArrowRight' : 'ArrowLeft')) return;
 		timePicker.setFocusVisible(true);
 		event.preventDefault();
-		timePicker.focusLastSegment();
+		if (rtl) focusSegmentAtSide(event, timePicker.id);
+		else timePicker.focusLastSegment();
 	}
 
 	// The hover, press and focus state of a `Button.Root`, without its component: the trigger is
@@ -120,9 +128,17 @@
 	};
 
 	function handleEvent(event: Event) {
-		interaction.update(event, timePicker.isDisabled, handleEvent);
+		interaction.update(event, timePicker.isDisabled);
 		forwardButtonEvent(`on${event.type}` in ownHandlers ? ownHandlers : restProps, event);
 	}
+
+	// A trigger whose content has no name of its own (an icon) gets a default, in the locale of
+	// the picker. An `aria-label` of the consumer replaces it.
+	const triggerName = createDefaultTriggerName(() => buttonRef ?? null);
+	const label = $derived(
+		restProps['aria-label'] ??
+			(triggerName.needsName ? localize(timePicker.locale, TIME_PICKER_CHOOSE_TIME) : undefined)
+	);
 </script>
 
 {#if !timePicker.isReadOnly}
@@ -133,6 +149,7 @@
 		type="button"
 		disabled={timePicker.isDisabled}
 		class={className}
+		aria-label={label}
 		aria-haspopup="dialog"
 		aria-expanded={timePicker.open}
 		data-button-root="true"

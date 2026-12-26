@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import ClockLocaleTest from './clock-locale-test.svelte';
 import ClockRootTest from './clock-root-test.svelte';
 
 function getClockRoot(): HTMLElement | null {
@@ -288,7 +289,7 @@ describe('Clock.Root', () => {
 		expect(getClockRoot()?.getAttribute('data-invalid')).toBeNull();
 	});
 
-	it('normalizes an out-of-range external value to null', async () => {
+	it('keeps an out-of-range external value in the binding and flags it invalid', async () => {
 		render(ClockRootTest, {
 			defaultValue: '10:00',
 			minValue: '09:00',
@@ -302,14 +303,13 @@ describe('Clock.Root', () => {
 
 		document.querySelector<HTMLElement>('[data-testid="set-external"]')?.click();
 
-		await expect
-			.poll(() => document.querySelector('[data-testid="clock-value"]')?.textContent)
-			.toBe('');
-		// The draft is cleared, so the root is not flagged invalid.
-		expect(getClockRoot()?.getAttribute('data-invalid')).toBeNull();
+		// The time of the application is never erased: it is shown, and it is invalid.
+		await expect.poll(() => getClockRoot()?.getAttribute('data-invalid')).toBe('true');
+		expect(document.querySelector('[data-testid="clock-value"]')?.textContent).toBe('23:00');
+		expect(getSpinbuttons().item(0)?.getAttribute('aria-valuetext')).toBe('23');
 	});
 
-	it('normalizes an out-of-range initial default value to null', async () => {
+	it('keeps an out-of-range initial default value in the binding and flags it invalid', async () => {
 		render(ClockRootTest, {
 			defaultValue: '08:00',
 			minValue: '09:00',
@@ -317,7 +317,8 @@ describe('Clock.Root', () => {
 		});
 
 		await expect.poll(() => getClockRoot()).toBeTruthy();
-		expect(document.querySelector('[data-testid="clock-value"]')?.textContent).toBe('');
+		expect(document.querySelector('[data-testid="clock-value"]')?.textContent).toBe('08:00');
+		expect(getClockRoot()?.getAttribute('data-invalid')).toBe('true');
 	});
 
 	it('accepts an H:mm initial value and normalizes the binding to HH:mm', async () => {
@@ -343,5 +344,24 @@ describe('Clock.Root', () => {
 		await expect
 			.poll(() => document.querySelector('[data-testid="clock-value"]')?.textContent)
 			.toBe('09:45');
+	});
+
+	it('names the day period wheel in the language of the page', async () => {
+		const names: Record<string, string> = {
+			en: 'Day period',
+			es: 'Periodo del día',
+			pt: 'Período do dia',
+			fr: 'Période de la journée',
+			de: 'Tageshälfte',
+			it: 'Periodo del giorno'
+		};
+		for (const [locale, name] of Object.entries(names)) {
+			const screen = render(ClockLocaleTest, { locale });
+			await expect.poll(() => getSpinbuttons().length).toBe(3);
+			expect(
+				Array.from(getSpinbuttons()).some((wheel) => wheel.getAttribute('aria-label') === name)
+			).toBe(true);
+			screen.unmount();
+		}
 	});
 });

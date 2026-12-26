@@ -64,14 +64,14 @@ Without `format`, the text of the value is the position in the range as a percen
 
 ## A shape of your own
 
-Read `percent` and `status` from `bind:context` for a shape that is not a bar, such as a ring. The root stays the progress bar, thus the screen reader gets the same name and numbers.
+Read `percent` and `status` from `bind:context` for a shape that is not a bar, such as a ring. The root stays the progress bar, thus the screen reader gets the same name and numbers. Read it in the markup, not in a `$derived`: on the server a `$derived` keeps its first value, and the page changes when it hydrates.
 
 <Demo source={ringSource}><Ring /></Demo>
 
 ## Usage guidelines
 
 - Give the bar a name with `Progress.Label`, or with `aria-label` on the root.
-- Use a progress bar for a task. For a measurement that is not a task, such as the disk in use, the correct role is `meter`, which this component does not give.
+- Use a progress bar for a task. For a measurement that is not a task, such as the disk in use, use [Meter](/docs/meter).
 - Put `aria-busy="true"` on the region that the task fills. The bar says how far the task is; it does not say what the task changes.
 - A value change makes no announcement. A screen reader user reads the bar at will. Announce the end of a long task yourself, with a live region.
 

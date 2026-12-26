@@ -16,7 +16,7 @@ This file is for an agent that changes this repository. To use the library in a 
 ```bash
 pnpm install
 pnpm run dev         # the docs site
-pnpm run lint        # prettier, eslint, the TODO format, the prose check, the imports
+pnpm run lint        # prettier, eslint, the TODO format, the prose check, the imports, the focus rings
 pnpm run typecheck   # svelte-check for the library and the docs
 pnpm run test        # the tests of the library, in a real browser
 pnpm run build       # the package, its docs folder and publint

@@ -73,6 +73,8 @@
 >
 	<Popover.Content
 		id={dialogId}
+		placement="bottom-start"
+		anchorRef={timePicker.inputRef}
 		class={className}
 		aria-label={ariaLabel}
 		onmousedown={composeEventHandlers(handlePointerDown, onMouseDownExternal ?? undefined)}

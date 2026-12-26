@@ -2,10 +2,10 @@ import { arrow as arrowStep } from '../internal/floating/arrow.js';
 import { autoUpdate } from '../internal/floating/auto-update.js';
 import { computePosition } from '../internal/floating/compute.js';
 import { flip } from '../internal/floating/flip.js';
-import { offset as offsetStep } from '../internal/floating/offset.js';
+import { offset as offsetStep, type Offset } from '../internal/floating/offset.js';
 import { limitShift, shift } from '../internal/floating/shift.js';
 import { size } from '../internal/floating/size.js';
-import type { VirtualElement } from '../internal/floating/types.js';
+import type { Step, VirtualElement } from '../internal/floating/types.js';
 
 export type { VirtualElement };
 
@@ -93,8 +93,13 @@ export type ExtendedPlacement =
  * Options for the floating element positioning.
  */
 export type FloatingOptions = {
-	/** Offset along the main axis from the anchor. */
-	offset?: number;
+	/**
+	 * Offset along the main axis from the anchor. A function gives it for each placement, together
+	 * with an offset along the edge of the anchor.
+	 */
+	offset?: Offset;
+	/** A step that runs before the others, for a component with its own rule for the placement. */
+	firstStep?: Step;
 	/** The position against the anchor element. */
 	placement?: ExtendedPlacement;
 	/** Moves the panel to the opposite side when the space is not sufficient. */
@@ -114,9 +119,36 @@ export type FloatingOptions = {
 	 * that edge is for the CSS of the arrow.
 	 */
 	arrow?: HTMLElement | null;
+	/**
+	 * The inline style of the element, from `layerStyle`. A new value replaces all the inline
+	 * styles, and the action then writes its own ones again before the paint.
+	 */
+	style?: string;
 	/** Callback when position is updated. */
 	onPositionUpdate?: (x: number, y: number, placement: Placement) => void;
 };
+
+/**
+ * Runs a step with the height that the content needs. The `size` step of an earlier pass limited
+ * the panel to the space of its side, and a measure would take that limit for the height of
+ * the panel: a panel that grew would stay on its side, squashed, and never flip. Only a panel
+ * that is as tall as its limit can have more content, so the others read nothing more. It
+ * reads the limit of an earlier pass: after the `size` step wrote its own, the height is right.
+ */
+function withContentHeight(step: Step, limit: () => number): Step {
+	return (state) => {
+		const { floating, rects } = state;
+		// The part that scrolls is the panel, or a part with its own use of the limit.
+		const part =
+			rects.floating.height >= limit() &&
+			(floating.querySelector<HTMLElement>('[style*="--available-height"]') ?? floating);
+		const extra = part && part.offsetHeight >= limit() ? part.scrollHeight - part.clientHeight : 0;
+		rects.floating.height += extra;
+		const result = step(state);
+		rects.floating.height -= extra;
+		return result;
+	};
+}
 
 /** Viewport gutter applied when no `collisionPadding` is given. */
 const DEFAULT_COLLISION_PADDING = 8;
@@ -160,8 +192,9 @@ function normalizeExtendedPlacement(placement: ExtendedPlacement): Placement {
 /**
  * Calculates the transform origin based on the final placement.
  * Used for animations that should originate from the anchor point.
+ * In a right-to-left panel, `start` is the right edge of a `top` or `bottom` placement.
  */
-function getTransformOrigin(placement: Placement): string {
+function getTransformOrigin(placement: Placement, rtl: boolean): string {
 	const [side, align] = placement.split('-') as [string, string | undefined];
 
 	const sideMap: Record<string, string> = {
@@ -172,8 +205,8 @@ function getTransformOrigin(placement: Placement): string {
 	};
 
 	const alignMap: Record<string, string> = {
-		start: 'left',
-		end: 'right'
+		start: rtl ? 'right' : 'left',
+		end: rtl ? 'left' : 'right'
 	};
 
 	const vertical = side === 'top' || side === 'bottom';
@@ -240,6 +273,33 @@ export function floating(
 	// bound a tick later) left the panel unpositioned forever.
 	let currentOptions = options;
 	let cleanup: (() => void) | null = null;
+	// Whether the `size` step wrote `overflow-y` (see below), so that only that value is removed.
+	let ownsOverflow = false;
+	// The `style` option of the last pass, and the limits of the size that it has.
+	let seenStyle: string | undefined;
+	let ownLimits = ['', ''];
+
+	/** Reads the limits in a new inline style, and takes away what would move or stretch the panel. */
+	function readStyle() {
+		if (currentOptions.style === seenStyle) return;
+		seenStyle = currentOptions.style;
+		const { style } = floatingElement;
+		ownsOverflow = false;
+		ownLimits = [style.maxWidth, style.maxHeight];
+		// Not only in `layerStyle`: this one also wins against `!important`.
+		style.position = 'fixed';
+		style.right = style.bottom = 'auto';
+	}
+
+	/**
+	 * Writes the limit of the application and the one of the space together. `min()` takes no
+	 * keyword, such as `max-content`: the browser then keeps the first write, the space.
+	 */
+	function limitSize(name: 'maxWidth' | 'maxHeight', own: string, available: number) {
+		const { style } = floatingElement;
+		style[name] = `${available}px`;
+		if (own) style[name] = `min(${own}, ${available}px)`;
+	}
 
 	function buildSteps() {
 		const offset = currentOptions.offset ?? 8;
@@ -247,9 +307,13 @@ export function floating(
 		const boundary = currentOptions.boundaryElement || null;
 		const padding = currentOptions.collisionPadding ?? DEFAULT_COLLISION_PADDING;
 
+		// The limit that an earlier pass wrote. The `size` step of this pass ends its use (NaN).
+		let limit = parseFloat(floatingElement.style.getPropertyValue('--available-height')) - 1;
+
 		return [
+			...(currentOptions.firstStep ? [currentOptions.firstStep] : []),
 			offsetStep(offset),
-			...(shouldFlip ? [flip({ boundary, padding })] : []),
+			...(shouldFlip ? [withContentHeight(flip({ boundary, padding }), () => limit)] : []),
 			// The main axis of `shift` is the one running ALONG the placement edge, and its
 			// cross axis is off by default. For `top`/`bottom` that main axis is x, so a
 			// dropdown too wide for the viewport is pulled back into view. For
@@ -273,7 +337,8 @@ export function floating(
 			// which clip the panel leave.
 			size({
 				padding,
-				apply({ rects, availableWidth, availableHeight, placement }) {
+				apply({ rects, availableWidth, availableHeight, placement, rtl }) {
+					limit = NaN;
 					const clampedAvailableWidth = Math.max(0, availableWidth);
 					const clampedAvailableHeight = Math.max(0, availableHeight);
 					const style = floatingElement.style;
@@ -281,9 +346,38 @@ export function floating(
 					style.setProperty('--trigger-height', `${rects.reference.height}px`);
 					style.setProperty('--available-width', `${clampedAvailableWidth}px`);
 					style.setProperty('--available-height', `${clampedAvailableHeight}px`);
-					style.setProperty('--transform-origin', getTransformOrigin(placement));
-					style.maxWidth = `${clampedAvailableWidth}px`;
-					style.maxHeight = `${clampedAvailableHeight}px`;
+					style.setProperty('--transform-origin', getTransformOrigin(placement, rtl));
+					limitSize('maxWidth', ownLimits[0], clampedAvailableWidth);
+					limitSize('maxHeight', ownLimits[1], clampedAvailableHeight);
+					// A panel that does not fit in the room it has must scroll. Without it, the content
+					// goes out of the box, over the trigger, for example the calendar of a date picker
+					// on a phone that is turned on its side. The measure is only made for a panel that
+					// is near its limit, and the value is the one of this step: a panel that has its
+					// own `overflow` keeps it.
+					if (rects.floating.height + 1 >= clampedAvailableHeight || ownsOverflow) {
+						// An arrow that sticks out under the box adds to `scrollHeight`, but it is not
+						// content: it must not start a scroll for a panel that fits.
+						const arrowElement = currentOptions.arrow;
+						const arrowOverhang = arrowElement
+							? Math.max(
+									0,
+									arrowElement.getBoundingClientRect().bottom -
+										floatingElement.getBoundingClientRect().bottom
+								)
+							: 0;
+						const spills =
+							floatingElement.scrollHeight - arrowOverhang > clampedAvailableHeight + 1;
+						if (spills && style.overflowY === '' && !ownsOverflow) {
+							const own = getComputedStyle(floatingElement).overflowY;
+							if (own === 'visible') {
+								style.overflowY = 'auto';
+								ownsOverflow = true;
+							}
+						} else if (!spills && ownsOverflow) {
+							style.overflowY = '';
+							ownsOverflow = false;
+						}
+					}
 				}
 			}),
 			...(currentOptions.arrow ? [arrowStep(currentOptions.arrow)] : [])
@@ -304,6 +398,7 @@ export function floating(
 	function updatePosition() {
 		const anchor = currentOptions.anchor;
 		if (!anchor || !floatingElement) return;
+		readStyle();
 
 		const {
 			x,

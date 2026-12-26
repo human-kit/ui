@@ -22,6 +22,8 @@ This is a headless tab component with roving focus and disabled tabs. The keyboa
 
 Give each `Tabs.Tab` a unique `value`, and give the same value to its `Tabs.Panel`. `Tabs.Indicator` is optional. It follows the active tab through four CSS variables (`--active-tab-left`, `--active-tab-top`, `--active-tab-width`, and `--active-tab-height`). Thus it can move from one tab to the next tab with an animation.
 
+Put the indicator at the top left corner of the list, with `position: absolute`, `top: 0` and `left: 0`, and move it with the variables. The list must have `position: relative`. The variables start inside the border of the list, thus a border does not move the indicator. Show no motion for a key press: a user of the keyboard goes through many tabs. `data-focus-visible` is on the tab then, and the demo uses it.
+
 ```svelte
 <script>
 	import { Tabs } from '@human-kit/ui';

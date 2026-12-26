@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { TimePickerSegmentPart } from '../root/context.js';
+	import { isRtl } from '../../internal/rtl.js';
 	import { useTimePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../../primitives/input-modality.js';
-	import { isRtl } from '../../internal/rtl.js';
+	import { focusSegmentAtSide, useReversedRow } from '../../internal/segment-direction.svelte.js';
 	import { SEGMENT_EMPTY, localize } from '../../internal/localized-strings.js';
 
 	type TimePickerSegmentProps = Omit<
@@ -41,6 +42,13 @@
 
 	let { segment, class: className = '', ...restProps }: TimePickerSegmentProps = $props();
 	let isFocused = $state(false);
+	// In a reversed row the day period goes to the left, with the space beside it.
+	const isReversed = useReversedRow();
+	const order = $derived.by(() => {
+		if (!isReversed?.()) return '';
+		if (segment.type === 'dayPeriod') return 'order:-2;';
+		return segment.text.trim() ? '' : 'order:-1;';
+	});
 	let segmentRef: HTMLSpanElement | null = $state(null);
 	let domResetVersion = $state(0);
 
@@ -230,18 +238,13 @@
 
 		if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
 			event.preventDefault();
-			// Segments follow the locale's logical order in the DOM: under RTL
-			// the visually next segment is the previous logical one, so the
-			// physical arrows are inverted.
-			const rtl = isRtl(event.currentTarget as HTMLElement);
-			const isNext = rtl ? event.key === 'ArrowLeft' : event.key === 'ArrowRight';
-			if (isNext) {
-				if (!timePicker.focusNextSegment(segment.type)) {
-					timePicker.triggerRef?.focus();
-				}
-				return;
+			if (isRtl(event.currentTarget as HTMLElement)) {
+				focusSegmentAtSide(event, timePicker.id, timePicker.triggerRef);
+			} else if (event.key === 'ArrowLeft') {
+				timePicker.focusPreviousSegment(segment.type);
+			} else if (!timePicker.focusNextSegment(segment.type)) {
+				timePicker.triggerRef?.focus();
 			}
-			timePicker.focusPreviousSegment(segment.type);
 			return;
 		}
 
@@ -274,13 +277,15 @@
 		if (event.key === 'Home') {
 			event.preventDefault();
 			if (segment.type === 'hour') {
-				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '1' : '0');
+				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '1' : '0', {
+					clamp: true
+				});
 			} else if (segment.type === 'minute') {
-				timePicker.setSegmentValue('minute', '0');
+				timePicker.setSegmentValue('minute', '0', { clamp: true });
 			} else if (segment.type === 'second') {
-				timePicker.setSegmentValue('second', '0');
+				timePicker.setSegmentValue('second', '0', { clamp: true });
 			} else {
-				timePicker.setSegmentValue('dayPeriod', 'AM');
+				timePicker.setSegmentValue('dayPeriod', 'AM', { clamp: true });
 			}
 			return;
 		}
@@ -288,13 +293,15 @@
 		if (event.key === 'End') {
 			event.preventDefault();
 			if (segment.type === 'hour') {
-				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '12' : '23');
+				timePicker.setSegmentValue('hour', timePicker.hourCycle === 12 ? '12' : '23', {
+					clamp: true
+				});
 			} else if (segment.type === 'minute') {
-				timePicker.setSegmentValue('minute', '59');
+				timePicker.setSegmentValue('minute', '59', { clamp: true });
 			} else if (segment.type === 'second') {
-				timePicker.setSegmentValue('second', '59');
+				timePicker.setSegmentValue('second', '59', { clamp: true });
 			} else {
-				timePicker.setSegmentValue('dayPeriod', 'PM');
+				timePicker.setSegmentValue('dayPeriod', 'PM', { clamp: true });
 			}
 			return;
 		}
@@ -308,8 +315,8 @@
 				}
 				return;
 			}
-			// Erasing is on the way to typing: held to min/max once the segment is left.
-			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1), { clamp: false });
+			// Erasing is on the way to typing: the limits do not hold it.
+			timePicker.setSegmentValue(segment.type, currentValue.slice(0, -1));
 			return;
 		}
 
@@ -347,6 +354,7 @@
 		{...restProps}
 		data-placeholder={segment.isPlaceholder || undefined}
 		data-type={segment.type}
+		style={order ? order + (restProps.style ?? '') : restProps.style}
 		aria-hidden="true"
 	>
 		{segment.text}
@@ -371,15 +379,17 @@
 			aria-label={segmentLabel}
 			aria-readonly={timePicker.isReadOnly || undefined}
 			aria-required={timePicker.isRequired || undefined}
+			aria-invalid={timePicker.isInvalidDraft || timePicker.field?.invalid || undefined}
 			aria-disabled={timePicker.isDisabled || undefined}
 			contenteditable={!timePicker.isDisabled && !timePicker.isReadOnly}
 			spellcheck="false"
 			enterkeyhint="next"
 			inputmode={segment.type === 'dayPeriod' ? 'text' : 'numeric'}
 			tabindex={timePicker.isDisabled ? -1 : 0}
-			style={segment.isPlaceholder
-				? 'caret-color: transparent; user-select: none;'
-				: 'caret-color: transparent;'}
+			style={order +
+				(segment.isPlaceholder
+					? 'caret-color: transparent; user-select: none;'
+					: 'caret-color: transparent;')}
 			onfocus={handleFocus}
 			onblur={handleBlur}
 			onmousedown={handleMouseDown}

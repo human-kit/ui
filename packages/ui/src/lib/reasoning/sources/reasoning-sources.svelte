@@ -4,6 +4,7 @@
 	import { setReasoningSourcesContext, type ReasoningSourcesContext } from '../root/context.js';
 	import { OpenState } from '../root/open-state.svelte.js';
 	import type { ReasoningSource, ReasoningSourcesProps } from '../types.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Reasoning.Sources — the sources of the run or of a step.
@@ -19,15 +20,22 @@
 		controlledOpen = false,
 		onOpenChange,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningSourcesProps = $props();
 
+	const keptOpen = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
 	const openState = new OpenState(
 		untrack(() => defaultOpen),
-		() => openProp,
+		() => keptOpen.value,
 		() => controlledOpen,
-		(next) => (openProp = next),
+		(next) => (keptOpen.value = next),
 		() => onOpenChange
 	);
 

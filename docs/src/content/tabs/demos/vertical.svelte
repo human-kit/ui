@@ -14,19 +14,19 @@
 	>
 		<Tabs.Tab
 			value="profile"
-			class="px-3 py-2 text-left text-sm font-medium text-neutral-600 outline-none transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-45 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:bg-white data-selected:text-neutral-900 data-selected:shadow-sm dark:text-neutral-400 dark:data-selected:bg-neutral-700 dark:data-selected:text-white dark:data-focus-visible:outline-white"
+			class="px-3 py-2 text-left text-sm font-medium text-neutral-600 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-disabled:cursor-not-allowed data-disabled:opacity-45 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:bg-white data-selected:text-neutral-900 data-selected:shadow-sm dark:text-neutral-400 dark:data-selected:bg-neutral-700 dark:data-selected:text-white dark:data-focus-visible:outline-white forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:forced-color-adjust-none"
 		>
 			Profile
 		</Tabs.Tab>
 		<Tabs.Tab
 			value="security"
-			class="px-3 py-2 text-left text-sm font-medium text-neutral-600 outline-none transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-45 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:bg-white data-selected:text-neutral-900 data-selected:shadow-sm dark:text-neutral-400 dark:data-selected:bg-neutral-700 dark:data-selected:text-white dark:data-focus-visible:outline-white"
+			class="px-3 py-2 text-left text-sm font-medium text-neutral-600 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-disabled:cursor-not-allowed data-disabled:opacity-45 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:bg-white data-selected:text-neutral-900 data-selected:shadow-sm dark:text-neutral-400 dark:data-selected:bg-neutral-700 dark:data-selected:text-white dark:data-focus-visible:outline-white forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:forced-color-adjust-none"
 		>
 			Security
 		</Tabs.Tab>
 		<Tabs.Tab
 			value="danger"
-			class="px-3 py-2 text-left text-sm font-medium text-neutral-600 outline-none transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-45 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:bg-white data-selected:text-neutral-900 data-selected:shadow-sm dark:text-neutral-400 dark:data-selected:bg-neutral-700 dark:data-selected:text-white dark:data-focus-visible:outline-white"
+			class="px-3 py-2 text-left text-sm font-medium text-neutral-600 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-disabled:cursor-not-allowed data-disabled:opacity-45 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:bg-white data-selected:text-neutral-900 data-selected:shadow-sm dark:text-neutral-400 dark:data-selected:bg-neutral-700 dark:data-selected:text-white dark:data-focus-visible:outline-white forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:forced-color-adjust-none"
 		>
 			Danger zone
 		</Tabs.Tab>

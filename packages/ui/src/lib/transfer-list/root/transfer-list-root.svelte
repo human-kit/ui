@@ -2,10 +2,19 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { untrack } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { dev } from '../../internal/environment.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
-	import { oppositeSide, type TransferListKey, type TransferListMoveDetails } from './types.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
+	import {
+		oppositeSide,
+		type TransferListKey,
+		type TransferListMoved,
+		type TransferListMoveDetails
+	} from './types.js';
 
 	/**
 	 * TransferList.Root - Owns which side each item is on and shares it with the two
@@ -64,30 +73,46 @@
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledBy,
 		getKey = (item: T) => (item as { id: TransferListKey }).id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
 		disabledKeys,
-		name,
+		name: nameProp,
 		moveShortcut = true,
 		class: className = '',
 		children,
 		...restProps
 	}: TransferListRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next),
+		sameContent
+	);
+
+	const field = takeField();
+	const name = $derived(nameProp ?? field?.name);
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
+
 	// Controlled-ness is opt-in, never inferred from `value` being defined: `bind:value={keys}`
 	// and `value={keys}` are indistinguishable at runtime, and inferring it silently breaks
 	// every `bind:value` (the same trap documented in ListBox and Dialog).
 	const isControlled = untrack(() => controlledValue);
 
-	let internalValue = $state<TransferListKey[]>(untrack(() => [...(value ?? defaultValue ?? [])]));
-	const targetKeys = $derived(isControlled ? (value ?? []) : internalValue);
+	let internalValue = $state<TransferListKey[]>(
+		untrack(() => [...(keptValue.value ?? defaultValue ?? [])])
+	);
+	const initialValue = untrack(() => internalValue.slice());
+	const targetKeys = $derived(isControlled ? (keptValue.value ?? []) : internalValue);
 
 	// Keeps the uncontrolled copy in step when the parent assigns `value` directly.
 	$effect(() => {
-		if (isControlled || value === undefined) return;
-		const next = value;
+		if (isControlled || keptValue.value === undefined) return;
+		const next = keptValue.value;
 		untrack(() => {
 			if (!sameKeys(next, internalValue)) internalValue = [...next];
 		});
@@ -138,6 +163,11 @@
 	let targetListElement = $state<HTMLElement | null>(null);
 	let lastMove = $state<TransferListMoveDetails | null>(null);
 	/**
+	 * The rows of the last move, until the next one or a change of the selection. A row shows it
+	 * only at the side it went to, thus a move that the parent refuses marks nothing.
+	 */
+	let moved = $state.raw<TransferListMoved | null>(null);
+	/**
 	 * The keys each list is actually showing, once its `filter` has run.
 	 *
 	 * `null` until a list registers — which on the server is never, since effects do not run
@@ -170,6 +200,10 @@
 		});
 	});
 
+	function isDisabled(key: TransferListKey) {
+		return !!field?.disabled || disabledSet.has(key);
+	}
+
 	function itemsOf(side: 'source' | 'target') {
 		return side === 'source' ? sourceItems : targetItems;
 	}
@@ -184,7 +218,7 @@
 	function movableKeysOf(side: 'source' | 'target') {
 		const visible = side === 'source' ? sourceVisibleKeys : targetVisibleKeys;
 		const keys = visible ?? itemsOf(side).map(getKey);
-		return keys.filter((key) => !disabledSet.has(key));
+		return keys.filter((key) => !isDisabled(key));
 	}
 
 	function move(keys: Iterable<TransferListKey>, to: 'source' | 'target') {
@@ -205,13 +239,23 @@
 
 	function commit(next: TransferListKey[], details: TransferListMoveDetails) {
 		lastMove = details;
+		moved = details.type === 'move' ? { to: details.to, keys: new Set(details.keys) } : null;
 
 		if (!isControlled) {
 			internalValue = next;
-			value = next;
+			keptValue.value = next;
 		}
 
 		onChange?.(next, details);
+	}
+
+	function reset() {
+		sourceSelection = [];
+		targetSelection = [];
+		if (sameKeys(initialValue, targetKeys)) return;
+		commit(initialValue.slice(), { type: 'form-reset', keys: [], from: 'target', to: 'target' });
+		// The status part announces what the user did in the lists, and this is not a move.
+		lastMove = null;
 	}
 
 	/**
@@ -226,7 +270,7 @@
 	 */
 	function reorderedTarget(direction: 'up' | 'down') {
 		const selected = new Set(targetSelection);
-		if (selected.size === 0) return null;
+		if (selected.size === 0 || field?.disabled) return null;
 
 		const next = [...targetKeys];
 		if (direction === 'up') {
@@ -269,7 +313,10 @@
 		get targetItems() {
 			return targetItems;
 		},
-		isDisabled: (key) => disabledSet.has(key),
+		get disabled() {
+			return !!field?.disabled;
+		},
+		isDisabled,
 		getItems: itemsOf,
 		getMovableKeys: movableKeysOf,
 		getMovableSelection: (side) => {
@@ -278,6 +325,7 @@
 		},
 		getSelection: (side) => (side === 'source' ? sourceSelection : targetSelection),
 		setSelection: (side, keys) => {
+			moved = null;
 			if (side === 'source') sourceSelection = keys;
 			else targetSelection = keys;
 		},
@@ -309,6 +357,9 @@
 		get lastMove() {
 			return lastMove;
 		},
+		get moved() {
+			return moved;
+		},
 		focusItemAt: (side, index) => {
 			const list = itemsOf(side);
 			if (list.length === 0) return false;
@@ -325,6 +376,7 @@
 	};
 
 	setTransferListContext(ctx);
+	field?.track(() => targetKeys);
 </script>
 
 <!-- Two listboxes and a row of buttons otherwise reach assistive technology as unrelated
@@ -332,17 +384,22 @@
 	so the role is added exactly when there is a name to hang on it. -->
 <div
 	class={className}
-	role={ariaLabel || ariaLabelledBy ? 'group' : undefined}
+	role={ariaLabel || ariaLabelledBy || field ? 'group' : undefined}
 	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledBy}
+	aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : field?.labelledBy)}
 	data-transfer-list
-	{...restProps}
+	id={field?.id}
+	aria-disabled={field?.disabled || undefined}
+	data-disabled={field?.disabled || undefined}
+	data-invalid={field?.invalid || undefined}
+	{...attributes}
+	use:onFormReset={reset}
 >
 	{@render children?.()}
 
 	{#if name}
 		{#each targetKeys as key (key)}
-			<input type="hidden" {name} value={key} />
+			<input type="hidden" {name} value={key} disabled={field?.disabled} />
 		{/each}
 	{/if}
 </div>

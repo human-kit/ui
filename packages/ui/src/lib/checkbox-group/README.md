@@ -34,7 +34,8 @@ required state, and it reports the counts a parent "select all" checkbox needs.
   truth either way, and `onChange` always reports.
 - A parent that holds `value` and refuses a change — it sends no new value down — still sees the
   group move. The group then goes back to the value of the parent at the next render. Refuse a
-  change with a render, and not with silence.
+  change with a render, and not with silence. An array made new at each change, such as
+  `value={['one']}` in a spread, is a new value here. Thus keep the array in a variable.
 - Give the group a `name` to submit the checked values as one field. Each `Checkbox.Root` puts its
   own `value` on a hidden input under that name, which is what a native checkbox group does.
 - `CheckboxGroup.Item` is `Checkbox.Root` under the namespace of the group, and the two names
@@ -64,19 +65,22 @@ required state, and it reports the counts a parent "select all" checkbox needs.
 ## Accessibility
 
 - `CheckboxGroup.Root` renders `role="group"`.
-- `required` gives `data-required` only. It marks no element with `aria-required`, because
-  `role="group"` does not support that property. It also never goes down to the boxes. Native
-  `required` on a checkbox demands that one box. It would thus turn "at least one" into
-  "every one". Put the word in the group label, and give the reason with `aria-describedby`.
+- With `required`, a form refuses a submit until at least one box is checked. The browser shows its
+  message, and the focus goes to the first box that is not disabled. A disabled or read-only group
+  does not refuse it.
+- `required` marks no element with `aria-required`, because `role="group"` does not support that
+  property. It also never goes down to the boxes. Native `required` on a checkbox demands that one
+  box. It would thus turn "at least one" into "every one". Put the word in the group label.
 - Provide an accessible group name with `CheckboxGroup.Label`, or with `aria-label` on the root for
   a name the user does not see. Two labels read as one name, in the order they appear. An
   `aria-labelledby` that the caller gives stands, thus an element of your own wins.
 - `CheckboxGroup.Label` renders a span, and not a `<label>`: a `<label>` names one control, thus it
   cannot name a set.
-- The id reaches the group through the context. The server cannot do that: the group tag is
-  already written when the label registers. Thus `aria-labelledby` appears at hydration. Give
-  `aria-label` as well when the name must be there on the first paint.
-- Every checkbox keeps its own tab stop, and `Space` toggles the focused one. The group adds no
+- The id reaches the group through the context. The server writes the group tag before the label
+  registers. Thus it writes the id that the first label takes: the id of the group, and `-label`.
+  A label with an `id` of its own gives the name at hydration. Give `aria-labelledby` on the root
+  when that name must be there on the first paint.
+- Every checkbox keeps its own tab stop, and `Space` toggles the focused one. `Enter` does not: in a form, it submits the form as for a native checkbox. The group adds no
   arrow-key navigation. This matches the APG, React Aria and Base UI: React Aria gives each
   checkbox of a group `tabindex="0"`, measured on its own live example. Arrow keys and one tab
   stop for a full set belong to a radio group, which is the `radiogroup` role.

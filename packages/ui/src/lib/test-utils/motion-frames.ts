@@ -19,8 +19,15 @@ export type HeightSample = { at: number; height: number };
  * the height at the call, before the frame that follows.
  */
 export async function sampleHeight(ms: number, read: () => number): Promise<HeightSample[]> {
-	const sample = () => ({ at: performance.now(), height: read() });
-	return [sample(), ...(await sampleFrames(ms, sample))];
+	const samples: HeightSample[] = [{ at: performance.now(), height: read() }];
+	const start = performance.now();
+	while (performance.now() - start < ms) {
+		// The time of the frame, and not the time of the read: an animation has the height of the
+		// frame, and a read that comes late on a slow machine would show a speed that is too low.
+		const at = await nextFrame();
+		samples.push({ at, height: read() });
+	}
+	return samples;
 }
 
 /**
@@ -103,4 +110,43 @@ export function installHeightTransition(
 	`;
 	document.head.append(style);
 	return () => style.remove();
+}
+
+export type HeightAnimation = { animation: Animation; duration: number; from: number; to: number };
+
+/**
+ * The height animation of a transition on the element that goes `up` or `down`, or
+ * `undefined`. A transition makes one keyframe for each frame, so a dummy animation with no
+ * keyframes (the delay) does not count.
+ */
+export function heightAnimation(
+	element: Element | null | undefined,
+	direction: 'up' | 'down'
+): HeightAnimation | undefined {
+	for (const animation of element?.getAnimations() ?? []) {
+		const effect = animation.effect as KeyframeEffect | null;
+		const heights = effect?.getKeyframes().map((keyframe) => parseFloat(String(keyframe.height)));
+		const duration = Number(effect?.getTiming().duration);
+		if (!heights || heights.length < 2 || !(duration > 0)) continue;
+		const [from, to] = [heights[0], heights.at(-1)!];
+		if (direction === 'up' ? to > from : to < from) return { animation, duration, from, to };
+	}
+	return undefined;
+}
+
+/** Waits on animation frames until `find` gives a value. */
+export async function framesFor<T>(find: () => T | undefined, timeout = 2000): Promise<T> {
+	let found: T | undefined;
+	await framesUntil(() => (found = find()) !== undefined, timeout);
+	return found as T;
+}
+
+/**
+ * Pauses the animation at a part of its time (from 0 to 1). The height is then the height of
+ * that time, on any machine: a test that waits for a frame to reach it depends on the speed of
+ * the machine.
+ */
+export function seekAnimation(animation: Animation, part: number): void {
+	animation.pause();
+	animation.currentTime = Number(animation.effect!.getTiming().duration) * part;
 }

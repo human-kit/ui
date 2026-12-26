@@ -1,7 +1,9 @@
 <script lang="ts" module>
 	import { untrack, type Snippet } from 'svelte';
+	import { browser } from '../../internal/environment.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import { PlainPart, type Attributes } from '../../primitives/checkable.svelte.js';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import type { CheckboxGroupContext } from './context.svelte.js';
 
 	// The props that the group renders or handles itself; the others go to the element as they
@@ -35,6 +37,7 @@
 	class GroupPart extends PlainPart {
 		readonly id: string;
 		readonly group: CheckboxGroupContext;
+		#connected = false;
 
 		constructor(props: Record<string | symbol, unknown>, id: string, group: CheckboxGroupContext) {
 			super(props, OWN_PROPS);
@@ -43,7 +46,11 @@
 		}
 
 		connect(element: Element | null) {
+			// The id that the server gave can have no label. The first sync writes the right one.
+			if (!this.#connected) element?.removeAttribute('aria-labelledby');
+			this.#connected = true;
 			super.connect(element);
+			if (element) onFormReset(element, this.group.reset);
 			writeBindable(this.props, 'element', element);
 		}
 
@@ -51,7 +58,11 @@
 			const group = this.group;
 			return {
 				id: this.id,
-				'aria-labelledby': this.props['aria-labelledby'] ?? group.labelledBy,
+				// The server writes the root before its label: it gives the id that the first label takes.
+				'aria-labelledby':
+					this.props['aria-labelledby'] ??
+					group.labelledBy ??
+					(browser || this.props['aria-label'] ? undefined : `${this.id}-label`),
 				'data-orientation': group.orientation,
 				'data-disabled': group.isDisabled,
 				'data-readonly': group.isReadOnly,
@@ -82,8 +93,9 @@
 </script>
 
 <script lang="ts">
-	import { browser } from '../../internal/environment.js';
 	import { syncedContent } from '../../primitives/checkable.svelte.js';
+	import { takeField } from '../../primitives/field-context.js';
+	import RequiredSelect from '../../primitives/required-select.svelte';
 	import type { CheckboxGroupRootProps } from '../types.js';
 	import { createCheckboxGroupContext, setCheckboxGroupContext } from './context.svelte.js';
 
@@ -103,13 +115,17 @@
 	// svelte-ignore state_referenced_locally
 	// The server gets a copy of the props without the bindable ones: it puts them back, to render
 	// their values.
-	const ownProps = (
+	const givenProps = (
 		browser ? rest.valueOf() : { ...rest, value, element, context }
 	) as CheckboxGroupRootProps & Record<string | symbol, unknown>;
+	const field = takeField();
+	const ownProps = field?.merge(givenProps) ?? givenProps;
 
+	const id = untrack(() => ownProps.id) ?? generatedId;
 	const checkboxGroup = setCheckboxGroupContext(
 		createCheckboxGroupContext(
 			untrack(() => ({
+				id,
 				// `value` seeds the initial selection whenever it is supplied, bound or not.
 				initialValue: ownProps.value ?? ownProps.defaultValue,
 				name: ownProps.name,
@@ -128,6 +144,10 @@
 	);
 
 	writeBindable(ownProps, 'context', checkboxGroup);
+	field?.track(() => [...checkboxGroup.selectedValues]);
+	// `ownProps` is a copy on the server. An assignment reaches the parent there, and Svelte renders
+	// the parent again: a "select all" outside of the group then has its state in the HTML.
+	if (!browser) context = checkboxGroup;
 
 	// Marks the window in which a checkbox disappearing is a real change rather than the group
 	// itself coming or going. `$effect.pre` because Svelte destroys an effect's children
@@ -146,17 +166,19 @@
 	// own write-back defines it, and a `defaultValue`-only group would start following the
 	// echo of its own changes.
 	if (untrack(() => ownProps.value !== undefined)) {
+		// A derived stops a spread that changes and gives the same value.
+		const given = $derived(ownProps.value);
 		// The group starts with this value already: the first run has nothing to adopt.
-		let adopted = untrack(() => ownProps.value);
+		let adopted = untrack(() => given);
 		$effect(() => {
-			const next = ownProps.value;
+			const next = given;
 			if (next === adopted) return;
 			adopted = undefined;
 			checkboxGroup.setSelectedValues(next);
 		});
 	}
 
-	const part = new GroupPart(ownProps, untrack(() => ownProps.id) ?? generatedId, checkboxGroup);
+	const part = new GroupPart(ownProps, id, checkboxGroup);
 
 	// The client renders the group without a spread (see `syncRest`); the server renders the
 	// same attributes with one. `browser` is a constant of the build, read here so that a
@@ -174,4 +196,13 @@
 	</div>
 {/snippet}
 
+{#if checkboxGroup.isRequired && !checkboxGroup.isReadOnly}
+	<RequiredSelect
+		missing={checkboxGroup.isMissing}
+		form={checkboxGroup.form}
+		disabled={checkboxGroup.isDisabled}
+		control={() => part.element}
+		target={checkboxGroup.getFirstEnabled}
+	/>
+{/if}
 {@render render(part)}

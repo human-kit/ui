@@ -32,6 +32,8 @@ Description: Floating panel rendered in a portal. Supports context mode (`Popove
 - `data-state="open" | "closed"`
 - `data-entering`
 - `data-exiting`
+- `data-starting-style`
+- `data-ending-style`
 - `data-placement="top" | "right" | "bottom" | "left"`
 
 Exit animations keep the panel mounted until the element's own CSS transition or animation finishes. If no motion is defined, the panel unmounts immediately.

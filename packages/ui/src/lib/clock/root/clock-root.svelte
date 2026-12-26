@@ -11,6 +11,7 @@
 		TimePickerHourCycle,
 		TimePickerTimeValue
 	} from './time-utils.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type ClockRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> & {
 		id?: string;
@@ -21,6 +22,11 @@
 		maxValue?: TimePickerTimeValue;
 		hourCycle?: TimePickerHourCycle;
 		granularity?: TimePickerGranularity;
+		/**
+		 * The time that the wheels show while there is no value. It is never the value: the first
+		 * change of a wheel takes the other units from it. It must be on the steps of the wheels.
+		 */
+		placeholderValue?: string;
 		hourStep?: number;
 		minuteStep?: number;
 		secondStep?: number;
@@ -36,13 +42,14 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		onChange,
 		minValue,
 		maxValue,
 		hourCycle,
 		granularity = 'minute',
+		placeholderValue,
 		hourStep = 1,
 		minuteStep = 1,
 		secondStep = 1,
@@ -50,10 +57,17 @@
 		column: columnSnippet,
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		...restProps
 	}: ClockRootProps = $props();
+
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
 
 	let rootRef: HTMLDivElement | null = $state(null);
 
@@ -75,16 +89,17 @@
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
 
 	const timeSelection = createTimeSelectionState({
-		value: () => value,
+		value: () => keptValue.value,
 		defaultValue: () => defaultValue,
 		writeValue: (next) => {
-			value = next;
+			keptValue.value = next;
 		},
 		onChange: (next) => onChange?.(next),
 		minValue: () => minValue,
 		maxValue: () => maxValue,
 		hourCycle: () => hourCycle,
 		granularity: () => granularity,
+		placeholderValue: () => placeholderValue,
 		hourStep: () => hourStep,
 		minuteStep: () => minuteStep,
 		secondStep: () => secondStep,
@@ -116,6 +131,7 @@
 		},
 		selectWheelValue: wheel.selectWheelValue,
 		getSelectedWheelValue: timeSelection.getSelectedWheelValue,
+		getPlaceholderWheelValue: wheel.getPlaceholderWheelValue,
 		getWheelOptions: wheel.getWheelOptions,
 		getSegmentLabel: timeSelection.getSegmentLabel
 	};

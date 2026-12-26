@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-	import { arcPath, inArc, polar } from '../internal/arc.js';
+	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { channelName, read } from '../internal/channel.js';
 	import { chordLayout, type ChordEnd } from '../internal/chord.js';
 	import { plotCircle } from '../internal/circle.js';
@@ -159,7 +159,8 @@
 		distance(_, i, px, py) {
 			const [x, y] = [px - circle.cx, py - circle.cy];
 			const node = chords.nodes[i];
-			if (node) return inArc(inner, circle.r, node.start, node.end, x, y) ? -1 : Infinity;
+			// Less than zero in the arc of the node: it comes before the ribbons.
+			if (node) return arcDistance(inner, circle.r, node.start, node.end, x, y) || -1;
 			if (Math.hypot(x, y) > inner) return Infinity;
 			// A later ribbon is on top of the ones before it.
 			return ribbonDistance(outlines[i - count], x, y) - i * 1e-6;

@@ -24,6 +24,20 @@ export function sanitizeLinkUrl(url: unknown): string | null {
 	return protocol === null || LINK_PROTOCOLS.has(protocol) ? trimmed : null;
 }
 
+// A host with a common top-level domain, or `www.`, and then a port, a path, a query or a
+// fragment. It is narrow on purpose: `readme.md` and `report.pdf` are files, not domains.
+const BARE_DOMAIN =
+	/^(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}|(?:[a-z0-9-]+\.)+(?:(?:com|org|net|edu|gov|io|dev|app|co|info|biz|ai|me|xyz)|(?:com|co|org|net|gov|edu)\.[a-z]{2}))(?::\d+)?(?:[/?#]|$)/i;
+
+/**
+ * Adds `https://` to a text that clearly is a domain, such as `example.com/docs`. Any other text
+ * stays as it is: a relative path, an anchor, `mailto:`, `tel:` or a URL with a protocol.
+ */
+export function withLinkProtocol(url: string): string {
+	const trimmed = url.trim();
+	return BARE_DOMAIN.test(trimmed) ? `https://${trimmed}` : trimmed;
+}
+
 /**
  * Returns the URL when an image may load it, or `null`: http, https, blob, a raster `data:`
  * image, or a relative URL. An SVG `data:` URL is dropped, because it can carry script.

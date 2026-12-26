@@ -59,6 +59,10 @@ Thus `value` is exactly what a form submits, and `value` also gives the sequence
 - After a double click or the keyboard shortcut, the row of the user is gone. The focus goes to the row that takes its position. If that row was the last row, the focus goes to the new last row. When the side
   empties, it follows the items to the destination list rather than falling to the `<body>`.
 
+## The rows that moved
+
+A row that arrives has `data-moved`, for the rows of the last move. The mark goes away at the next move or when the user changes the selection. Use it for a quiet background that fades. The list that gets the rows scrolls to the first of them, if it is not in view. Only the list scrolls, and the focus does not move.
+
 ## Accessibility
 
 - Give the **Root** an `aria-label` or `aria-labelledby`. It then renders `role="group"`, which

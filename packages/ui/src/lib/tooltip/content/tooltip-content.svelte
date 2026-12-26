@@ -9,8 +9,10 @@
 		'data-state',
 		'data-entering',
 		'data-exiting',
+		'data-starting-style',
+		'data-ending-style',
+		'data-instant',
 		'data-placement',
-		'style',
 		'onpointerenter',
 		'onpointerleave'
 	]);
@@ -19,7 +21,7 @@
 <script lang="ts">
 	import { floating, type FloatingAnchor } from '../../primitives/floating.js';
 	import { stopRest, syncRest, type RestOwner } from '../../primitives/rest-props.svelte.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { Portal } from '../../portal/index.js';
 	import { useTooltipContext } from '../root/context.js';
@@ -40,9 +42,10 @@
 		boundaryElement = null,
 		followPointer,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		onpointerenter,
 		onpointerleave,
+		style,
 		...restProps
 	}: TooltipContentProps = $props();
 
@@ -50,22 +53,15 @@
 
 	let contentRef: HTMLDivElement | null = $state(null);
 	let resolvedPlacement = $state<'top' | 'right' | 'bottom' | 'left'>('top');
-	// Resolved when the tooltip opens, thus it draws above the topmost dialog of that moment. Written
-	// on the element by hand: a dynamic `style` attribute brings the style runtime of Svelte into
-	// every app with a tooltip, for one property.
-	let zIndex = getFloatingLayerZIndex();
-	let panel: HTMLDivElement | null = null;
-	function applyZIndex() {
-		panel?.style.setProperty('z-index', String(zIndex));
-	}
+	// Resolved when the tooltip opens, thus it draws above the topmost dialog of that moment.
+	let zIndex = $state(getFloatingLayerZIndex());
+	const panelStyle = $derived(layerStyle(zIndex, style));
 	// The last position of the pointer on the trigger, for a panel that follows it. Null while
 	// the pointer was never on the trigger: a keyboard focus opened the tooltip.
 	let pointerPosition = $state<{ x: number; y: number } | null>(null);
 
 	$effect(() => {
 		element = contentRef;
-		panel = contentRef;
-		applyZIndex();
 		ctx.setContentRef(contentRef);
 		return () => {
 			ctx.setContentRef(null);
@@ -85,6 +81,11 @@
 		return () => stopRest(owner);
 	});
 
+	// By hand too: a dynamic `style` attribute brings the style runtime of Svelte.
+	$effect(() => {
+		if (contentRef) contentRef.style.cssText = panelStyle;
+	});
+
 	function resolvePlacementSide(value: string) {
 		const side = value.split(/[-\s]/)[0];
 		return side === 'top' || side === 'right' || side === 'left' ? side : 'bottom';
@@ -102,10 +103,23 @@
 			if (event.pointerType === 'touch') return;
 			pointerPosition = { x: event.clientX, y: event.clientY };
 		};
+		// A pointer that leaves the trigger with no tooltip open takes its position away, so a
+		// later keyboard focus does not open the tooltip where the pointer was.
+		const handleLeave = () => {
+			if (!presence.isMounted) pointerPosition = null;
+		};
 		trigger.addEventListener('pointermove', handleMove);
+		trigger.addEventListener('pointerleave', handleLeave);
 		return () => {
 			trigger.removeEventListener('pointermove', handleMove);
+			trigger.removeEventListener('pointerleave', handleLeave);
 		};
+	});
+
+	// The position belongs to one open. Once the panel is gone, the next open starts at the center
+	// of the trigger, unless the pointer moves on the trigger again.
+	$effect(() => {
+		if (!presence.isMounted) pointerPosition = null;
 	});
 
 	const anchor = $derived.by<FloatingAnchor>(() => {
@@ -143,11 +157,15 @@
 	// Mounted through the exit animation, with the phases timed from the CSS motion of the panel.
 	const presence = createPresence(
 		() => ctx.isOpen,
-		() => contentRef,
+		() => {
+			// `data-instant` can come in the middle of the exit, when the next tooltip shows. The exit
+			// then reads its motion again, and ends at once when the CSS has none for that state.
+			void ctx.isInstant;
+			return contentRef;
+		},
 		{
 			onOpen: () => {
 				zIndex = getFloatingLayerZIndex();
-				applyZIndex();
 			}
 		}
 	);
@@ -164,6 +182,9 @@
 			data-state={ctx.isOpen ? 'open' : 'closed'}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
+			data-starting-style={presence.isStarting || undefined}
+			data-ending-style={presence.isExiting || undefined}
+			data-instant={ctx.isInstant || undefined}
 			data-placement={resolvedPlacement}
 			use:floating={{
 				anchor,
@@ -172,6 +193,7 @@
 				shouldFlip,
 				boundaryElement,
 				arrow: ctx.arrowRef,
+				style: panelStyle,
 				onPositionUpdate: (_, __, finalPlacement) => {
 					resolvedPlacement = resolvePlacementSide(finalPlacement);
 				}

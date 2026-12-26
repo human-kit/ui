@@ -3,7 +3,7 @@
 	import { Portal } from '../../portal/index.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { getPopoverContext } from '../root/context.js';
-	import { getFloatingLayerOverlayZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerOverlayZIndex, overlayStyle } from '../../primitives/layer-stack.js';
 
 	/**
 	 * Popover.Overlay - An optional backdrop rendered behind the popover.
@@ -18,7 +18,7 @@
 		class?: string;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class'>;
 
-	let { class: className = '', ...restProps }: PopoverOverlayProps = $props();
+	let { class: className = '', style, ...restProps }: PopoverOverlayProps = $props();
 
 	const ctx = getPopoverContext();
 
@@ -58,7 +58,9 @@
 			data-state={isOpen ? 'open' : 'closed'}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
-			style="position: fixed; inset: 0; z-index: {zIndex};"
+			data-starting-style={presence.isStarting || undefined}
+			data-ending-style={presence.isExiting || undefined}
+			style={overlayStyle(zIndex, style)}
 			{...restProps}
 		></div>
 	</Portal>

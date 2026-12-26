@@ -11,6 +11,9 @@
 - Use `pending` on `ComboBox.Root` to expose async loading state on the root while keeping the rest of the composition under your control.
 - Prefer `ComboBox.Trigger` in new code. `ComboBox.Button` remains available as a compatibility alias.
 - Use `ComboBox.Clear` when you want a control that removes the input text and the selected value together.
+- Let the component filter the items. Do not filter them with `inputValue`: after a selection, that text is the name of the selected item. For a search on a server, set `filter={null}` and use `onInputChange`.
+- Set `autoHighlight` to highlight the first enabled match while the user types. The `Enter` key then selects it.
+- Use `ComboBox.Empty` in the list for the "no results" state. It accepts a `class`, and `emptyPlaceholder` of the list does not.
 - Provide a stable `id` in SSR environments to keep ARIA ids deterministic.
 - Render `ComboBox.Tags`, `ComboBox.Tag`, and `ComboBox.TagRemove` in multiple mode to expose selected values.
 - Use `ComboBox.Status` to announce the number of the results to a screen reader when the filter changes. It is a hidden `aria-live="polite"` region. `LocaleProvider` localizes the default message, and the `formatMessage` prop replaces it. The region announces only while the popover is open.
@@ -29,6 +32,7 @@ Import the component and compose its parts:
 	<ComboBox.Popover>
 		<ComboBox.List>
 			<ComboBox.Item id="1">Option 1</ComboBox.Item>
+			<ComboBox.Empty>No results</ComboBox.Empty>
 		</ComboBox.List>
 	</ComboBox.Popover>
 </ComboBox.Root>
@@ -43,6 +47,7 @@ Import the component and compose its parts:
 - `ComboBox.List`
 - `ComboBox.Item`
 - `ComboBox.ItemIndicator`
+- `ComboBox.Empty`
 - `ComboBox.Status`
 - `ComboBox.Tags`
 - `ComboBox.Tag`

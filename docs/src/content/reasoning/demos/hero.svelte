@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {
+		Button,
 		Reasoning,
 		Shimmer,
 		type ReasoningSource,
@@ -136,17 +137,19 @@
 		class="w-full text-sm text-neutral-900 dark:text-white"
 	>
 		<Reasoning.Trigger
-			class="group flex items-center gap-1.5 py-1 text-neutral-500 outline-none hover:text-neutral-900 data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:text-neutral-400 dark:hover:text-white dark:data-focus-visible:outline-white"
+			class="group flex items-center gap-1.5 py-1 text-neutral-500 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 hover:text-neutral-900 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-offset-2 data-focus-visible:outline-neutral-900 dark:text-neutral-400 dark:hover:text-white dark:data-focus-visible:outline-white"
 		>
 			{#snippet children({ streaming, label })}
 				<Shimmer.Text>{streaming ? (label ?? 'Thinking') : 'Thought for'}</Shimmer.Text>
 				<Shimmer.Elapsed class="tabular-nums" />
-				<ChevronDown class="size-4 transition-transform group-data-open:rotate-180" />
+				<ChevronDown
+					class="size-4 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none group-data-open:rotate-180"
+				/>
 			{/snippet}
 		</Reasoning.Trigger>
 
 		<Reasoning.Content
-			class="relative mt-2 max-h-80 overflow-y-auto border-l-2 border-neutral-200 pl-4 outline-none focus-visible:outline-2 focus-visible:outline-neutral-900 dark:border-neutral-800 dark:focus-visible:outline-white"
+			class="relative mt-2 max-h-80 overflow-y-auto border-l-2 border-neutral-200 pl-4 outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 dark:border-neutral-800 dark:focus-visible:outline-white"
 		>
 			<p class="leading-6 text-neutral-600 dark:text-neutral-300">{text}</p>
 
@@ -161,7 +164,7 @@
 						onRetry={() => retry(step.id)}
 						class="reasoning-step relative py-1.5 pl-7"
 					>
-						<span class="reasoning-icon absolute top-2 left-0 grid size-5 place-items-center">
+						<span class="reasoning-icon absolute top-1.5 left-0 grid size-5 place-items-center">
 							{#if step.status === 'running'}
 								<LoaderCircle class="size-3.5 animate-spin motion-reduce:animate-none" />
 							{:else if step.status === 'error'}
@@ -173,7 +176,7 @@
 						<div class="flex items-center gap-2">
 							{#if step.sources || step.input || step.error}
 								<Reasoning.StepTrigger
-									class="group flex items-center gap-1 text-left outline-none data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
+									class="group flex items-center gap-1 text-left outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white"
 								>
 									<Reasoning.StepLabel />
 									<ChevronDown class="size-3.5 text-neutral-400 group-data-open:rotate-180" />
@@ -182,7 +185,7 @@
 								<Reasoning.StepLabel />
 							{/if}
 							{#if step.status === 'done' && step.duration}
-								<span class="text-xs text-neutral-400 tabular-nums">
+								<span class="text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
 									{(step.duration / 1000).toFixed(1)}s
 								</span>
 							{/if}
@@ -190,7 +193,7 @@
 								<Check class="size-3.5 text-neutral-400" />
 							{/if}
 							<Reasoning.StepRetry
-								class="ml-auto flex items-center gap-1 border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+								class="ml-auto flex items-center gap-1 border border-neutral-300 px-2 py-0.5 text-xs transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 dark:border-neutral-700 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 							>
 								<RotateCcw class="size-3" /> Retry
 							</Reasoning.StepRetry>
@@ -203,7 +206,7 @@
 							{#if step.sources}
 								<Reasoning.Sources sources={step.sources}>
 									<Reasoning.SourcesTrigger
-										class="flex items-center gap-1.5 text-xs text-neutral-500 outline-none hover:text-neutral-900 data-focus-visible:outline-2 dark:hover:text-white"
+										class="flex items-center gap-1.5 text-xs text-neutral-500 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 hover:text-neutral-900 data-focus-visible:outline-solid data-focus-visible:outline-2 dark:text-neutral-400 dark:hover:text-white"
 									>
 										{#snippet children({ sources, count })}
 											<span class="flex -space-x-1">
@@ -243,14 +246,14 @@
 									>
 										<div class="flex items-center justify-between px-2 py-1 text-xs">
 											<Reasoning.StepTrigger
-												class="group flex items-center gap-1 outline-none data-focus-visible:outline-2"
+												class="group flex items-center gap-1 outline-none transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 data-focus-visible:outline-solid data-focus-visible:outline-2"
 											>
 												{block.name}
 												<ChevronDown class="size-3 group-data-open:rotate-180" />
 											</Reasoning.StepTrigger>
 											<Reasoning.StepCopy
 												aria-label={`Copy the ${block.name.toLowerCase()}`}
-												class="text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+												class="text-neutral-500 transition-[color,opacity] duration-100 data-pressed:opacity-60 data-pressed:duration-0 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
 											>
 												<Copy class="size-3" />
 											</Reasoning.StepCopy>
@@ -268,32 +271,31 @@
 			</Reasoning.Steps>
 
 			<Reasoning.JumpToLatest
-				class="sticky bottom-2 left-full flex items-center gap-1 border border-neutral-300 bg-white px-2 py-1 text-xs shadow-sm dark:border-neutral-700 dark:bg-neutral-900"
+				class="sticky bottom-2 left-full flex items-center gap-1 border border-neutral-300 bg-white px-2 py-1 text-xs shadow-sm transition-colors duration-100 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 			>
 				<ArrowDown class="size-3" /> Jump to latest
 			</Reasoning.JumpToLatest>
 		</Reasoning.Content>
 	</Reasoning.Root>
 
-	<button
-		type="button"
+	<Button.Root
 		onclick={run}
 		disabled={streaming}
-		class="border border-neutral-300 px-3 py-1 text-sm text-neutral-900 hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800"
+		class="border border-neutral-300 px-3 py-1 text-sm text-neutral-900 transition-colors duration-100 data-pressed:duration-0 hover:bg-neutral-100 data-pressed:bg-neutral-200 data-disabled:opacity-50 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700"
 	>
 		Run again
-	</button>
+	</Button.Root>
 </div>
 
 <style>
 	/* The sweep of the status line and of the running step. */
 	:global(.reasoning-hero [data-shimmer-text]) {
-		--shimmer-base: var(--color-neutral-400);
+		--shimmer-base: var(--color-neutral-500);
 		--shimmer-shine: var(--color-neutral-900);
 	}
 
 	:global(.dark .reasoning-hero [data-shimmer-text]) {
-		--shimmer-base: var(--color-neutral-500);
+		--shimmer-base: var(--color-neutral-400);
 		--shimmer-shine: var(--color-white);
 	}
 
@@ -314,8 +316,8 @@
 	:global(.reasoning-hero .reasoning-step:not(:last-child)::before) {
 		content: '';
 		position: absolute;
-		top: 1.75rem;
-		bottom: -0.25rem;
+		top: 1.625rem;
+		bottom: -0.125rem;
 		left: 0.6rem;
 		width: 1px;
 		background: var(--color-neutral-200);

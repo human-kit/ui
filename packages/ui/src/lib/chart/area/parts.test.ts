@@ -41,7 +41,8 @@ describe('Chart.DataTable', () => {
 
 	it('keeps the table off the screen by default, and shows it on request', () => {
 		const { rerender } = render(PartsTest);
-		const hidden = getComputedStyle(document.querySelector('table')!);
+		// The styles that hide the table are on the box around it.
+		const hidden = getComputedStyle(document.querySelector('table')!.parentElement!);
 		expect(hidden.clipPath).toBe('inset(50%)');
 		expect(hidden.position).toBe('absolute');
 

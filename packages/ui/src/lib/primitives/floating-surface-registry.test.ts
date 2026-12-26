@@ -24,6 +24,7 @@ const REGISTRY: Record<string, string> = {
 	combobox: 'combobox, multi-combobox',
 	select: 'select',
 	menu: 'menu',
+	'navigation-menu': 'navigation-menu',
 	popover: 'popover, bare-popover, modal-popover container',
 	tooltip: 'tooltip',
 	datepicker: 'datepicker',

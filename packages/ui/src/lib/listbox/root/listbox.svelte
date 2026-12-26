@@ -17,9 +17,12 @@
 	import { stopRest, syncOver, type OverOwner } from '../../primitives/rest-props.svelte.js';
 	import { createListBoxContext, type ListBoxContext, type ScrollIndexOptions } from './context.js';
 	import { trackInteractionModality } from '../../primitives/input-modality.js';
+	import { holdHover } from '../../primitives/pointer-hover.js';
 	import { computeListWindow, scrollTopForIndex } from '../../primitives/list-virtualizer.js';
 	import type { NavigationIntent } from '../../primitives/keyboard-navigation.js';
 	import { getSelectionHost } from '../../primitives/selection-host.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	/**
 	 * Props for the ListBox component.
@@ -141,7 +144,7 @@
 		getItemText,
 		disabledKeys,
 		selectionMode = 'single',
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		children,
@@ -166,6 +169,14 @@
 		...restProps
 	}: ListBoxProps & { context?: ListBoxContext; element?: HTMLElement } = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next),
+		sameContent
+	);
+
 	let listboxElement: HTMLElement;
 
 	// Expose the element through the bindable prop, and apply the props of the consumer to it by
@@ -186,7 +197,8 @@
 	// The setter of `bind:this`: an element that goes away takes what was applied with it.
 	function bindList(node: HTMLElement | null) {
 		listboxElement = node as HTMLElement;
-		if (!node) stopRest(rest);
+		if (node) holdHover();
+		else stopRest(rest);
 	}
 
 	function parseSelection(val: Iterable<string | number> | undefined): Set<string | number> {
@@ -222,12 +234,12 @@
 			return typeahead ?? !disableFocusHandling;
 		},
 		// Use function to capture initial value only (not reactive)
-		initialSelection: (() => parseSelection(value ?? defaultValue))(),
+		initialSelection: (() => parseSelection(keptValue.value ?? defaultValue))(),
 		isControlled,
 		onSelectionChange: (newSelection) => {
 			if (!isControlled) {
 				// Uncontrolled mode: keep `bind:value` in sync with the selection.
-				value = Array.from(newSelection);
+				keptValue.value = Array.from(newSelection);
 			}
 			onChange?.(newSelection);
 			// Only a pick of the user comes here: a new `value` from the parent does not.
@@ -246,8 +258,8 @@
 	const { action: keyboardAction } = ctx.keyboardNav;
 
 	$effect(() => {
-		if (value !== undefined) {
-			const newSelection = parseSelection(value);
+		if (keptValue.value !== undefined) {
+			const newSelection = parseSelection(keptValue.value);
 			ctx.setSelection(newSelection);
 		}
 	});
@@ -344,7 +356,8 @@
 	);
 
 	const listWindow = $derived(
-		isVirtual && rowHeight > 0 && pitch > 0
+		// `measuredPitch` also with a declared `rowHeight`: the gap still comes from a measurement.
+		isVirtual && measuredPitch > 0 && rowHeight > 0
 			? computeListWindow({
 					count: itemsArray.length,
 					itemHeight: rowHeight,
@@ -355,6 +368,20 @@
 					padding: measuredPadding
 				})
 			: undefined
+	);
+	/**
+	 * The styles of the spacer and of the window. Before the first measurement (the server HTML)
+	 * only CSS can know the height of a row: rows of `1fr` are all as tall as the tallest one, also
+	 * the empty ones, thus the list already fills its box and hydration moves nothing. 1000 rows are
+	 * more than any box shows, and the browsers limit the rows of a grid.
+	 */
+	const spacerStyle = $derived(
+		listWindow ? `height: ${listWindow.contentHeight}px` : 'gap: inherit'
+	);
+	const windowStyle = $derived(
+		listWindow
+			? `position: absolute; top: ${listWindow.offset}px; left: 0; right: 0; display: flex; flex-direction: column; gap: ${measuredGap}px`
+			: `display: grid; grid-template: repeat(${Math.min(itemsArray.length, 1000)}, 1fr) / minmax(0, 1fr); gap: inherit`
 	);
 	const visibleItems = $derived.by(() => {
 		if (listWindow) {
@@ -460,6 +487,8 @@
 
 		observer.observe(element);
 		viewportHeight = element.clientHeight;
+		// The user can scroll the server HTML before the list hydrates.
+		scrollTop = element.scrollTop;
 
 		return () => observer.disconnect();
 	});
@@ -785,15 +814,8 @@
 			listbox's own gap so rows sit exactly where the maths says they do. -->
 		<!-- `flex: 0 0 auto` because the listbox is usually a flex column: without it the
 			spacer is shrunk to the viewport height and there is nothing left to scroll. -->
-		<div
-			data-listbox-spacer
-			style="position: relative; flex: 0 0 auto; height: {listWindow?.contentHeight ?? 0}px"
-		>
-			<div
-				data-listbox-window
-				style="position: absolute; top: {listWindow?.offset ??
-					0}px; left: 0; right: 0; display: flex; flex-direction: column; gap: {measuredGap}px"
-			>
+		<div data-listbox-spacer style="position: relative; flex: 0 0 auto; {spacerStyle}">
+			<div data-listbox-window style={windowStyle}>
 				{#each visibleItems as item (item)}
 					{@render (children as Snippet<[T]>)(item)}
 				{/each}

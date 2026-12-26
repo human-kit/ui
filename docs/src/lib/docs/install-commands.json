@@ -17,22 +17,22 @@
 			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">bun</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> add</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> @human-kit/ui</span></span>"
 		}
 	},
-	"svelte@^5": {
+	"svelte@^5.31": {
 		"pnpm": {
-			"cmd": "pnpm add svelte@^5",
-			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">pnpm</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> add</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5</span></span>"
+			"cmd": "pnpm add svelte@^5.31",
+			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">pnpm</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> add</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5.31</span></span>"
 		},
 		"npm": {
-			"cmd": "npm install svelte@^5",
-			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">npm</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> install</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5</span></span>"
+			"cmd": "npm install svelte@^5.31",
+			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">npm</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> install</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5.31</span></span>"
 		},
 		"yarn": {
-			"cmd": "yarn add svelte@^5",
-			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">yarn</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> add</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5</span></span>"
+			"cmd": "yarn add svelte@^5.31",
+			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">yarn</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> add</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5.31</span></span>"
 		},
 		"bun": {
-			"cmd": "bun add svelte@^5",
-			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">bun</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> add</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5</span></span>"
+			"cmd": "bun add svelte@^5.31",
+			"html": "<span class=\"line\"><span style=\"--shiki-light:#6F42C1;--shiki-dark:#B392F0\">bun</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> add</span><span style=\"--shiki-light:#032F62;--shiki-dark:#9ECBFF\"> svelte@^5.31</span></span>"
 		}
 	}
 }

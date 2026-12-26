@@ -39,7 +39,9 @@
 	const numberField = useNumberFieldContext();
 
 	function handleMouseDown(event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement }) {
-		if (event.target instanceof HTMLInputElement) {
+		// A press that a part has taken (a stepper keeps the focus where it is) is not the group's
+		// to move to the input. A finger would open the keyboard of the phone on a step.
+		if (event.target instanceof HTMLInputElement || event.defaultPrevented) {
 			onmousedown?.(event);
 			return;
 		}

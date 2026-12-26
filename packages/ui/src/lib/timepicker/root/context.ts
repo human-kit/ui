@@ -1,3 +1,4 @@
+import type { FieldControl } from '../../primitives/field-context.js';
 import { getContext, setContext } from 'svelte';
 import type {
 	TimePickerEditableSegmentType,
@@ -18,9 +19,13 @@ export type TimePickerOpenChangeDetails = PopoverOpenChangeDetails;
 
 export type TimePickerContext = {
 	id: string;
+	/** The `Field.Root` around the control. */
+	field: FieldControl | undefined;
 	isDisabled: boolean;
 	isReadOnly: boolean;
 	isRequired: boolean;
+	/** The press of a finger on the input opens the panel. False while the picker is not editable. */
+	opensOnTouch: boolean;
 	granularity: TimePickerGranularity;
 	hourCycle: TimePickerHourCycle;
 	open: boolean;
@@ -32,6 +37,9 @@ export type TimePickerContext = {
 	triggerRef: HTMLElement | null;
 	activeSegment: Exclude<TimePickerSegmentType, 'literal'> | null;
 	setTriggerRef: (element: HTMLElement | null) => void;
+	/** The element of the input. The popover hangs from it. */
+	inputRef: HTMLElement | null;
+	setInputRef: (element: HTMLElement | null) => void;
 	setFocusVisible: (visible: boolean) => void;
 	syncFocusWithin: () => void;
 	setActiveSegment: (segment: Exclude<TimePickerSegmentType, 'literal'> | null) => void;
@@ -45,6 +53,7 @@ export type TimePickerContext = {
 	setSegmentValue: (
 		type: Exclude<TimePickerSegmentType, 'literal'>,
 		nextValue: string,
+		/** `clamp` holds the time inside `minValue` and `maxValue`: a step does, typing does not. */
 		options?: { clamp?: boolean }
 	) => void;
 	typeSegmentDigit: (type: Exclude<TimePickerSegmentType, 'literal'>, digit: string) => boolean;

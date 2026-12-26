@@ -32,7 +32,7 @@ const INTRO = `# ${BRAND}
 
 ${BRAND} (also written ${BRAND_ALTERNATES.map((name) => `"${name}"`).join(', ')}) is a library of headless, accessible UI components for Svelte 5, published on npm as \`@human-kit/ui\`. Each component gives the behavior: the ARIA roles and attributes, the keyboard operation, the focus control, and the position of floating elements. The components have no styles. Each part accepts a \`class\` and shows its state in \`data-*\` attributes.
 
-- Install: \`npm install @human-kit/ui\` (Svelte 5 is a peer dependency).
+- Install: \`npm install @human-kit/ui\` (Svelte 5.31 or a later 5.x version is a peer dependency).
 - Import a component as a namespace of parts: \`import { Dialog } from '@human-kit/ui'\`, or from its subpath (\`@human-kit/ui/dialog\`) for the smallest bundle.
 - Source code: ${GITHUB_URL}
 - License: MIT`;

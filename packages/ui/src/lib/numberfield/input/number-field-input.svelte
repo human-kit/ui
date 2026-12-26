@@ -63,6 +63,8 @@
 
 <script lang="ts">
 	import { browser } from '../../internal/environment.js';
+	import { registerAtSetup } from '../../primitives/register-at-setup.svelte.js';
+	import { isClosingRefusalMessage, watchRefusalMessage } from '../../primitives/refused-submit.js';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import {
 		shouldShowFocusVisible,
@@ -113,9 +115,13 @@
 	}: NumberFieldInputProps = $props();
 
 	const numberField = useNumberFieldContext();
+	// The steppers point to the input with `aria-controls`: they need its own id.
+	registerAtSetup(numberField.registerInput, () => id ?? undefined);
 
 	// svelte-ignore state_referenced_locally
-	const host = new InputPart(restProps, numberField, (node) => {
+	const attributes = numberField.field?.named(restProps) ?? restProps;
+
+	const host = new InputPart(attributes, numberField, (node) => {
 		element = node as HTMLInputElement | null;
 		numberField.setInputRef(element);
 	});
@@ -132,6 +138,7 @@
 		const typed = node && node.value !== node.defaultValue ? node.value : null;
 		node?.removeAttribute('value');
 		host.connect(node);
+		if (node) watchRefusalMessage(node);
 		if (node && typed !== null) {
 			node.value = typed;
 			node.dispatchEvent(new Event('input', { bubbles: true }));
@@ -242,6 +249,7 @@
 	// stand in for `focus` and `blur`: an input has no descendants, so they are the same moments,
 	// and they are delegated.
 	function handleEvent(event: Event) {
+		if (isClosingRefusalMessage()) return;
 		switch (event.type) {
 			case 'input':
 				handleInput(event);
@@ -312,7 +320,7 @@
 
 {#snippet inputServer()}
 	<input
-		{...restProps}
+		{...attributes}
 		id={id ?? numberField.inputId}
 		type="text"
 		role="spinbutton"

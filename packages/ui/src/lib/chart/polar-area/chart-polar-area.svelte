@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
-	import { arcPath, inArc, polar } from '../internal/arc.js';
+	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { circlePath, fraction, plotCircle } from '../internal/circle.js';
 	import { round } from '../internal/path.js';
@@ -106,7 +106,7 @@
 		},
 		distance(si, i, px, py) {
 			const { r0, r1, a0, a1 } = slices[si][i];
-			return inArc(r0, r1, a0, a1, px - circle.cx, py - circle.cy) ? 0 : Infinity;
+			return arcDistance(r0, r1, a0, a1, px - circle.cx, py - circle.cy);
 		}
 	});
 	$effect(() => registration.unregister);

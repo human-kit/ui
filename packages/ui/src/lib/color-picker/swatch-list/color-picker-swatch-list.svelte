@@ -2,12 +2,12 @@
 	import { readable } from 'svelte/store';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { COLOR_PICKER_SWATCHES, localize } from '../../internal/localized-strings.js';
-	import { isRtl } from '../../internal/rtl.js';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { focusWithModality } from '../../primitives/input-modality.js';
 	import { colorsAreEqual, parseColor } from '../root/color.js';
 	import { setColorPickerSwatchListContext, useColorPickerContext } from '../root/context.js';
 	import type { ColorPickerSwatchListProps } from '../types.js';
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
 	/**
 	 * ColorPicker.SwatchList — a set of colors to choose from.
@@ -19,7 +19,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		'aria-label': ariaLabel,
 		...restProps
 	}: ColorPickerSwatchListProps = $props();
@@ -94,9 +94,8 @@
 				focusIndex(indexes[indexes.length - 1]);
 				return;
 			}
-			const direction = isRtl(listRef) ? -step : step;
 			const at = indexes.indexOf(from);
-			const next = Math.min(Math.max(at + direction, 0), indexes.length - 1);
+			const next = Math.min(Math.max(at + step, 0), indexes.length - 1);
 			focusIndex(indexes[next]);
 		},
 		select(color, event) {
@@ -108,6 +107,7 @@
 	});
 
 	function handleFocusOut(event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+		if (consumerPrevents(restProps.onfocusout, event)) return;
 		const next = event.relatedTarget;
 		if (next instanceof Node && event.currentTarget.contains(next)) return;
 		// The tab order goes back to the swatch of the color when the focus leaves the list.

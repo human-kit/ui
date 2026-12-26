@@ -84,3 +84,5 @@
 
 <!-- Button outside the combobox for testing blur behavior -->
 <button type="button" data-testid="outside-button">Outside</button>
+<!-- A field takes the focus when it is pressed in every browser. A button does not in Safari. -->
+<input type="text" aria-label="Outside field" data-testid="outside-field" />

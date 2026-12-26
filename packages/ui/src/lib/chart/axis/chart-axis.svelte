@@ -45,11 +45,11 @@
 	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
 
 	// A web font that loads after the first measure changes the size of the labels.
-	let fonts = $state(0);
+	let measures = $state(0);
 	$effect(() => {
 		const set = document.fonts;
 		if (!set) return;
-		const remeasure = () => fonts++;
+		const remeasure = () => measures++;
 		set.addEventListener('loadingdone', remeasure);
 		void set.ready.then(remeasure);
 		return () => set.removeEventListener('loadingdone', remeasure);
@@ -57,8 +57,16 @@
 
 	$effect(() => {
 		// Measure again after each change of the ticks, the label, the position and the fonts.
-		void [ticks, label, offset, range, fonts];
+		void [ticks, label, offset, range, measures];
 		if (!group || !ticksGroup) return;
+		// Another part can change the width or a margin in this pass of effects. The page then still
+		// shows the last range, and its labels say nothing about this one: measure again after the
+		// page has it.
+		const c = horizontal ? 'x' : 'y';
+		if (!group.querySelector(`[${c}1="${range[0]}"][${c}2="${range[1]}"]`)) {
+			measures++;
+			return;
+		}
 		const tickBox = ticksGroup.getBBox();
 		depth = horizontal ? tickBox.height : tickBox.width;
 		const box = group.getBBox();
@@ -80,6 +88,12 @@
 	});
 
 	const labelGap = 6;
+	const dy = $derived(position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em');
+	// The label of a date can have a second line. A vertical axis has the two on one line.
+	const dates = $derived((horizontal ? ctx.xScale : ctx.yScale).kind === 'time');
+	const lines = (label: string) =>
+		!dates ? [label] : horizontal ? label.split('\n') : [label.replace('\n', ' ')];
+	const secondLines = $derived(ticks.filter(({ label }) => lines(label)[1]));
 </script>
 
 <g
@@ -112,10 +126,16 @@
 				<text
 					x={horizontal ? 0 : sign * reach}
 					y={horizontal ? sign * reach : 0}
-					dy={position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em'}
-					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}>{tick.label}</text
+					{dy}
+					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}
+					>{lines(tick.label)[0]}</text
 				>
 			</g>
+		{/each}
+		{#each secondLines as { value, position: x, label } (value)}
+			<text {x} y={sign * reach} dy={sign > 0 ? '1.91em' : '-1.2em'} text-anchor="middle"
+				>{lines(label)[1]}</text
+			>
 		{/each}
 	</g>
 	{#if label}

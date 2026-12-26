@@ -124,7 +124,7 @@ describe('CheckboxGroup.Root', () => {
 
 	// `required` never reaches the boxes: native `required` on a checkbox demands that one box,
 	// so spreading it would turn "at least one" into "every one". It is not `aria-required`
-	// either, which `role="group"` does not support. It is a styling hook, and nothing more.
+	// either, which `role="group"` does not support. `checkbox-group-required.test.ts` has the form.
 	it('records required on the group alone, with no aria-required anywhere', () => {
 		const screen = render(CheckboxGroupTest, { required: true });
 		const group = screen.getByRole('group', { name: 'Colors' });
@@ -231,6 +231,21 @@ describe('CheckboxGroup.Root', () => {
 
 		expect(getCheckbox('checkbox-red').getAttribute('aria-checked')).toBe('true');
 		expect(changes).toEqual([['red']]);
+	});
+
+	it('does not toggle with the Enter key, and submits the form', async () => {
+		const submissions: string[][] = [];
+		render(CheckboxGroupFormTest, {
+			defaultValue: ['red'],
+			onSubmitted: (values) => submissions.push(values)
+		});
+
+		getCheckbox('checkbox-green').focus();
+		await userEvent.keyboard('{Enter}');
+
+		// The submission is the default action of the key: it comes in the next task.
+		await expect.poll(() => submissions).toEqual([['red']]);
+		expect(getCheckbox('checkbox-green').getAttribute('aria-checked')).toBe('false');
 	});
 
 	it('gives every checkbox the name of the group, and submits the checked values', async () => {

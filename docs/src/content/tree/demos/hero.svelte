@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Tree } from '@human-kit/ui';
+	import Check from '@lucide/svelte/icons/check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	type Node = { id: string; title: string; children?: Node[] };
@@ -18,7 +19,7 @@
 	];
 
 	const itemClass =
-		'flex w-full items-center gap-1.5 py-1 pr-2 text-sm font-medium text-neutral-700 outline-none transition-colors hover:bg-neutral-100 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 data-selected:bg-neutral-900 data-selected:text-white dark:text-neutral-300 dark:hover:bg-neutral-800 dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:data-focus-visible:outline-white';
+		'group/row flex w-full items-center gap-1.5 py-1 pr-2 text-sm font-medium text-neutral-700 outline-none data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:bg-neutral-100 data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 data-focus-visible:outline-solid dark:text-neutral-300 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:data-focus-visible:bg-neutral-800 dark:data-focus-visible:outline-white';
 </script>
 
 {#snippet node(item: Node)}
@@ -26,7 +27,7 @@
 		{#if item.children?.length}
 			<Tree.Trigger
 				aria-label={`Toggle ${item.title}`}
-				class="touch-target group inline-flex size-5 shrink-0 items-center justify-center text-current opacity-60 outline-none transition-opacity hover:opacity-100"
+				class="touch-target group inline-flex size-5 shrink-0 items-center justify-center text-current opacity-60 outline-none transition-opacity duration-100 hover:opacity-100 active:opacity-40 data-pressed:duration-0 not-data-expanded:data-pressed:opacity-40"
 			>
 				<ChevronRight class="size-3.5 transition-transform group-data-expanded:rotate-90" />
 			</Tree.Trigger>
@@ -34,6 +35,7 @@
 			<span class="size-5 shrink-0"></span>
 		{/if}
 		<Tree.Label>{item.title}</Tree.Label>
+		<Check class="invisible ms-auto size-4 shrink-0 group-data-selected/row:visible" />
 		{#if item.children?.length}
 			<Tree.Children class="mt-1 space-y-1">
 				{#each item.children as child (child.id)}

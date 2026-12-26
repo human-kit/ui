@@ -148,9 +148,22 @@ export type MenuContext = {
 		y: number,
 		pointerType?: string
 	) => void;
+	/** Takes the highlight off an item when a finger leaves it. A finger has no hover: the
+	 *  highlight that its press gave must not stay once the finger is gone. */
+	clearHighlightFromPointer: (id: string | number) => void;
 	/** Cancels a pending deferred highlight (pointer reached the submenu). */
 	cancelPendingHighlight: () => void;
 };
+
+/**
+ * Closes a menu and each menu above it, the deepest one first. `close` acts on one level, thus
+ * every close of the whole menu goes through here. A level that refuses does not stop the others.
+ */
+export function closeMenuChain(menu: MenuContext, reason: MenuCloseReason, event?: Event) {
+	for (let level: MenuContext | null = menu; level; level = level.parent) {
+		level.close(reason, event);
+	}
+}
 
 const MENU_CONTEXT_KEY = Symbol('menu');
 

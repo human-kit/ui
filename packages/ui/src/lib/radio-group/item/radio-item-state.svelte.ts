@@ -4,6 +4,7 @@ import {
 	trackInteractionModality
 } from '../../primitives/input-modality.js';
 import { followFocusVisible } from '../../primitives/focus-visible.svelte.js';
+import { followPress } from '../../primitives/press.js';
 import { writeBindable } from '../../primitives/bindable.js';
 import type { ContentHost } from '../../primitives/content-host.svelte.js';
 import {
@@ -309,9 +310,7 @@ export class RadioItemState implements RadioGroupItemContext, ContentHost, RestO
 					this.#pressed = false;
 				} else if (pointer.button === 0) {
 					this.#pressed = true;
-					// A cancelled pointer (a scroll that takes over a touch) ends the press. Listened
-					// for the press only, rather than on every radio for the life of the page.
-					root.addEventListener('pointercancel', handleRadioEvent, { once: true });
+					followPress(pointer, () => (this.#pressed = false));
 				}
 				props.onpointerdown?.(pointer);
 				return;
@@ -322,9 +321,6 @@ export class RadioItemState implements RadioGroupItemContext, ContentHost, RestO
 				props.onpointerup?.(pointer);
 				return;
 			}
-			case 'pointercancel':
-				this.#pressed = false;
-				return;
 			// `pointerover` / `pointerout` stand in for `pointerenter` / `pointerleave`, which Svelte
 			// cannot delegate: those cost two listeners on every radio.
 			case 'pointerover': {

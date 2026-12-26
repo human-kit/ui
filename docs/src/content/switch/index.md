@@ -48,7 +48,7 @@ Both parts show each visual state in `data-*` attributes. Thus you write all of 
 ## Accessibility
 
 - `Switch.Root` has `role="switch"` with `aria-checked="true" | "false"`.
-- Push the `Space` key to change the switch.
+- Push the `Space` key or the `Enter` key to change the switch. In a form, the `Enter` key changes the switch and does not submit the form.
 - The `readonly` prop keeps the switch focusable, but it stops the state changes.
 
 ## API reference

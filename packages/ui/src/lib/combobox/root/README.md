@@ -23,6 +23,7 @@ Description: State container for combobox behavior, including open state, input 
 | `open`              | `boolean`                                                           | `undefined`                      | The open state. Supports `bind:open`.                          |
 | `trigger`           | `'focus' \| 'input' \| 'press'`                                     | `'press'`                        | Opening strategy for the popover.                              |
 | `filterActionItems` | `boolean`                                                           | `true`                           | Whether `onAction` items participate in local filtering.       |
+| `autoHighlight`     | `boolean`                                                           | `false`                          | Highlights the first enabled match each time the text changes. |
 | `onInputChange`     | `(value: string) => void`                                           | `undefined`                      | The component calls it when the text in the input changes.     |
 | `onOpenChange`      | `(open: boolean) => void`                                           | `undefined`                      | Called when open state changes.                                |
 | `onChange`          | `(value: string \| number \| null \| (string \| number)[]) => void` | `undefined`                      | Called when selection changes.                                 |

@@ -191,6 +191,10 @@
 				{
 					"name": "data-disabled",
 					"description": "Present on a disabled link."
+				},
+				{
+					"name": "data-pressed",
+					"description": "Present while a pointer or the keyboard presses the part."
 				}
 			]
 		},

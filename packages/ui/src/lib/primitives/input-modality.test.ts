@@ -31,6 +31,30 @@ describe('input-modality primitive', () => {
 		button.remove();
 	});
 
+	it('shows the focus ring after a key press, also when the browser says it does not match', () => {
+		// Firefox does not turn `:focus-visible` on for an element that a script focuses after a
+		// mouse press, even when a key press comes in between. The key press is the input.
+		const button = document.createElement('button');
+		document.body.appendChild(button);
+		const matches = vi.spyOn(button, 'matches').mockImplementation(() => false);
+
+		trackInteractionModality(new MouseEvent('mousedown', { bubbles: true }), button);
+		expect(shouldShowFocusVisible(button)).toBe(false);
+
+		trackInteractionModality(
+			new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+			button
+		);
+		expect(shouldShowFocusVisible(button)).toBe(true);
+
+		// With no input at all, the browser decides.
+		focusWithModality(button, 'virtual');
+		expect(shouldShowFocusVisible(button)).toBe(false);
+
+		matches.mockRestore();
+		button.remove();
+	});
+
 	it('applies atomic modality with focusWithModality for programmatic focus', () => {
 		const button = document.createElement('button');
 		document.body.appendChild(button);

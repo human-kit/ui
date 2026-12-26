@@ -12,14 +12,29 @@
 
 	type TimePickerClockProps = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children'> & {
 		column?: Snippet<[ClockColumnInfo]>;
+		/** Rendered after the columns, for example `TimePicker.Axis`. */
+		children?: Snippet;
 		class?: string;
 	};
 
 	let {
 		column: columnSnippet,
+		children,
 		class: className = '',
 		...restProps
 	}: TimePickerClockProps = $props();
+
+	// A part inside the clock, such as the axis, positions itself against the clock.
+	function hasExplicitPositionClass(value: string): boolean {
+		return /(^|\s)(?:[\w-]+:)*(?:static|fixed|absolute|relative|sticky)(?:\s|$)/.test(value);
+	}
+
+	const resolvedClassName = $derived.by(() => {
+		const trimmed = className.trim();
+		if (trimmed.length === 0) return 'relative';
+		if (hasExplicitPositionClass(trimmed)) return trimmed;
+		return `${trimmed} relative`;
+	});
 
 	const timePicker = useTimePickerContext();
 	const wheel = timePicker.installWheel(createWheelSelection);
@@ -48,6 +63,7 @@
 		},
 		selectWheelValue: wheel.selectWheelValue,
 		getSelectedWheelValue: timePicker.getSelectedWheelValue,
+		getPlaceholderWheelValue: wheel.getPlaceholderWheelValue,
 		getWheelOptions: wheel.getWheelOptions,
 		getSegmentLabel: timePicker.getSegmentLabel
 	};
@@ -59,7 +75,7 @@
 	);
 </script>
 
-<div class={className} data-clock="true" {...restProps}>
+<div class={resolvedClassName} data-clock="true" {...restProps}>
 	{#each visibleColumns as col (col.type)}
 		{#if columnSnippet}
 			{@render columnSnippet(col)}
@@ -67,4 +83,7 @@
 			<ClockWheelColumn type={col.type} />
 		{/if}
 	{/each}
+	{#if children}
+		{@render children()}
+	{/if}
 </div>

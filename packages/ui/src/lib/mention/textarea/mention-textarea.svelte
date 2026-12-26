@@ -6,6 +6,7 @@
 	import type { MentionValueDetails } from '../core/text-field.svelte.js';
 	import { TypedBeforeHydration } from '../../primitives/typed-before-hydration.svelte.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type MentionTextareaProps = Omit<HTMLTextareaAttributes, 'value' | 'defaultValue'> & {
 		/**
@@ -40,7 +41,7 @@
 	};
 
 	let {
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		onValueChange,
 		serialize,
@@ -48,7 +49,7 @@
 		getTokenText,
 		atomicDelete = false,
 		name,
-		element = $bindable(null),
+		element = $bindable(),
 		oninput,
 		onbeforeinput,
 		onkeydown,
@@ -62,14 +63,29 @@
 		...restProps
 	}: MentionTextareaProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const ctx = useMentionContext('Mention.Textarea');
 	let inputRef = $state<HTMLTextAreaElement | null>(null);
 	const typed = new TypedBeforeHydration(() => inputRef);
 
 	const host = useMentionTextField(
 		ctx,
-		() => ({ value, defaultValue, serialize, parse, getTokenText, atomicDelete, onValueChange }),
-		(next) => (value = next),
+		() => ({
+			value: keptValue.value,
+			defaultValue,
+			serialize,
+			parse,
+			getTokenText,
+			atomicDelete,
+			onValueChange
+		}),
+		(next) => (keptValue.value = next),
 		() => inputRef
 	);
 

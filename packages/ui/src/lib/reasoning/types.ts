@@ -45,7 +45,8 @@ export type ReasoningRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'
 		autoOpen?: boolean;
 		/**
 		 * Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user
-		 * opens or closes the content during the run, the content stays as the user set it.
+		 * opens or closes the content during the run, the content stays as the user set it. While the
+		 * focus is in the content, the close waits until the focus leaves.
 		 * @default false
 		 */
 		autoCollapse?: boolean;

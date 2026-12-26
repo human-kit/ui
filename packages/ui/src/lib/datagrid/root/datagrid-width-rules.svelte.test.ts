@@ -189,6 +189,23 @@ describe('DataGrid.Root column width rules', () => {
 		expect(inner?.style.touchAction).toBe('none');
 	});
 
+	it('gives the resizer 24 px of width for a coarse pointer, over its inline width', async () => {
+		const screen = render(DataGridWidthRules);
+		await frame();
+		const root = screen.container;
+		const resizer = root.querySelector<HTMLElement>('[data-testid="resizer-a"]')!;
+		// A mouse keeps the grip of 0.75rem.
+		expect(resizer.style.width).toBe('0.75rem');
+		const style = root.querySelector<HTMLStyleElement>('[role="grid"] > style')!;
+		const media = [...style.sheet!.cssRules].find(
+			(rule): rule is CSSMediaRule => rule instanceof CSSMediaRule
+		);
+		const inner = media?.cssRules[0] as CSSStyleRule | undefined;
+		expect(inner?.style.getPropertyValue('width')).toBe('1.5rem');
+		// An inline style wins over a rule, unless the rule is important.
+		expect(inner?.style.getPropertyPriority('width')).toBe('important');
+	});
+
 	it('keeps two tables independent', async () => {
 		const first = render(DataGridWidthRules);
 		const second = render(DataGridWidthRules, {

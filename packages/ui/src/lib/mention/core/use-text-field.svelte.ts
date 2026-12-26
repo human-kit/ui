@@ -1,5 +1,6 @@
 import { onDestroy, untrack } from 'svelte';
 import type { MentionContext } from '../root/context.js';
+import { onFormReset } from '../../primitives/form-reset.js';
 import { MentionTextField, type MentionTextFieldOptions } from './text-field.svelte.js';
 
 /**
@@ -15,7 +16,7 @@ export function useMentionTextField(
 ): MentionTextField {
 	const host = new MentionTextField(ctx, options, writeValue);
 
-	// A value from outside: a parent that sets `value`, or a form reset through `bind:value`.
+	// A value from outside: a parent that sets `value`.
 	$effect.pre(() => {
 		const { value } = options();
 		host.syncValue(value);
@@ -25,6 +26,7 @@ export function useMentionTextField(
 		const element = getElement();
 		host.element = element;
 		if (!element) return;
+		onFormReset(element, () => host.reset());
 		const disconnect = ctx.controller.connect(host);
 		untrack(() => ctx.setTextField(host));
 		let observer: ResizeObserver | undefined;

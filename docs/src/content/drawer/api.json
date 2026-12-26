@@ -206,6 +206,10 @@
 					"description": "Identifies the backdrop element."
 				},
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation operates."
 				},
@@ -215,7 +219,7 @@
 				},
 				{
 					"name": "data-nested",
-					"description": "Present when a drawer is already open behind this one. This backdrop then paints nothing. Only the backdrop at the back of the stack paints."
+					"description": "Present when a drawer or a dialog is already open behind this one. Behind a drawer, this backdrop paints nothing. In front of a dialog, use the attribute to paint one backdrop and not two."
 				},
 				{
 					"name": "data-side",
@@ -260,6 +264,10 @@
 					"description": "Identifies the positioning layer."
 				},
 				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
+				},
+				{
 					"name": "data-entering",
 					"description": "Present while the enter animation operates."
 				},
@@ -270,6 +278,10 @@
 				{
 					"name": "data-side",
 					"description": "The edge the drawer is anchored to: `top`, `right`, `bottom` or `left`."
+				},
+				{
+					"name": "data-starting-style",
+					"description": "Present for the first painted frame of an enter. A CSS transition starts from the styles that you give it."
 				},
 				{
 					"name": "data-state",
@@ -318,6 +330,10 @@
 				{
 					"name": "data-drawer-content",
 					"description": "Identifies the panel."
+				},
+				{
+					"name": "data-ending-style",
+					"description": "Present during the exit. A CSS transition goes to the styles that you give it."
 				},
 				{
 					"name": "data-entering",

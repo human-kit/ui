@@ -25,4 +25,9 @@ describe('Table.Root SSR', () => {
 		expect(tableTag).toContain('min-width: 1058px');
 		expect(tableTag).toContain('table-layout: fixed');
 	});
+
+	it('does not call a body with rows empty', () => {
+		const { body } = render(TableSsrWrapperTest);
+		expect(body).not.toContain('data-empty');
+	});
 });

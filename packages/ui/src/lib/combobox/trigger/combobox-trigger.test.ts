@@ -33,6 +33,15 @@ describe('ComboBox.Trigger', () => {
 		});
 	});
 
+	it('shows the keyboard focus while it is pending: it keeps the focus', async () => {
+		const screen = render(ComboBoxTest, { pending: true });
+		const trigger = screen.getByRole('button', { name: 'Show options' }).element() as HTMLElement;
+		await userEvent.tab();
+		trigger.focus();
+		expect(document.activeElement).toBe(trigger);
+		await expect.poll(() => trigger.getAttribute('data-focus-visible')).toBe('true');
+	});
+
 	describe('Interaction', () => {
 		it('toggles popover on click', async () => {
 			const screen = render(ComboBoxTest);

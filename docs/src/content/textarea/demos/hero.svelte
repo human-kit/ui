@@ -4,7 +4,7 @@
 	let value = $state('TextArea renders a native multiline textbox with headless state attributes.');
 
 	const textAreaClass =
-		'w-full border border-neutral-300 bg-white p-2 text-sm text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 data-[focused=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-500 dark:data-[focused=true]:border-white';
+		'w-full border border-neutral-300 bg-white p-2 text-sm text-neutral-900 outline-none transition-colors duration-100 placeholder:text-neutral-500 data-[focused=true]:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:placeholder:text-neutral-400 dark:data-[focused=true]:border-white';
 </script>
 
 <div class="w-full max-w-md">

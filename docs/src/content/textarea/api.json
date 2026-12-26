@@ -48,10 +48,17 @@
 					"description": "The text. You can bind it with `bind:value`."
 				},
 				{
+					"name": "defaultValue",
+					"type": "TextAreaValue",
+					"required": false,
+					"default": null,
+					"description": "The value at the start, for when you give no `value`. A form reset goes back to it."
+				},
+				{
 					"name": "element",
 					"type": "HTMLTextAreaElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the textarea element."
 				},
 				{

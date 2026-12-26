@@ -9,11 +9,7 @@
 	 * It is a `Shimmer.Text` of the step: it has `data-active` while the step runs, and it copies
 	 * its text to `data-text` for the sweep.
 	 */
-	let {
-		children,
-		element = $bindable<HTMLSpanElement | null>(null),
-		...restProps
-	}: ReasoningStepLabelProps = $props();
+	let { children, element = $bindable(), ...restProps }: ReasoningStepLabelProps = $props();
 
 	const step = useReasoningStepContext('Reasoning.StepLabel');
 </script>

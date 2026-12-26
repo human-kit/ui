@@ -46,19 +46,19 @@
 
 	.stars {
 		--rating-gate: 0;
-		transition: --rating-gate 100ms ease-out;
+		transition: --rating-gate 100ms cubic-bezier(0.23, 1, 0.32, 1);
 	}
 
 	:global([data-rating-root][data-dragging]) .stars {
 		--rating-gate: 1;
-		transition: --rating-gate 150ms ease-out 150ms;
+		transition: --rating-gate 150ms cubic-bezier(0.23, 1, 0.32, 1) 150ms;
 	}
 
 	.star {
 		scale: calc(1 + var(--rating-item-proximity, 0) * 0.35 * var(--rating-gate));
 		transform-origin: bottom;
 		/* The release removes the proximity at once: this brings the star back smoothly. */
-		transition: scale 100ms ease-out;
+		transition: scale 100ms cubic-bezier(0.23, 1, 0.32, 1);
 	}
 
 	:global([data-rating-root][data-dragging]) .star {

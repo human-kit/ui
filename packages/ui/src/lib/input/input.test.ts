@@ -6,6 +6,7 @@ import {
 	expectFocusVisibleImpliesFocused,
 	expectNoFalseFocusAttributes
 } from '../test-utils/focus-contract.js';
+import Input from './index.js';
 import InputTest from './input-test.svelte';
 
 describe('Input', () => {
@@ -34,7 +35,10 @@ describe('Input', () => {
 		const screen = render(InputTest);
 		const input = screen.getByRole('textbox', { name: 'Email' });
 
-		await userEvent.tab();
+		// Firefox can lose a key while its window takes the focus, thus only one Tab, from a known place.
+		const before = screen.getByRole('button', { name: 'Before' }).element() as HTMLElement;
+		before.focus();
+		await expect.poll(() => document.hasFocus() && document.activeElement).toBe(before);
 		await userEvent.tab();
 
 		await expect.poll(() => input.element()?.getAttribute('data-focused')).toBe('true');
@@ -55,6 +59,17 @@ describe('Input', () => {
 		expect(input.element()?.getAttribute('data-focused')).toBe('true');
 		await expect.poll(() => input.element()?.getAttribute('data-focus-visible')).toBeNull();
 		expectNoFalseFocusAttributes(document);
+	});
+
+	it('starts with `defaultValue`, and `value` wins over it', () => {
+		const screen = render(Input, { defaultValue: 'first', 'aria-label': 'Name' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('first');
+		expect(input.hasAttribute('defaultvalue')).toBe(false);
+		screen.unmount();
+
+		const both = render(Input, { value: 'mine', defaultValue: 'first', 'aria-label': 'Name' });
+		expect((both.getByRole('textbox').element() as HTMLInputElement).value).toBe('mine');
 	});
 
 	it('disables the native input when disabled is true', () => {

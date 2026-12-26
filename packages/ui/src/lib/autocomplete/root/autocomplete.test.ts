@@ -136,6 +136,37 @@ describe('Autocomplete', () => {
 		});
 	});
 
+	describe.each([true, false])(
+		'Auto-highlight with a disabled match (item prop %s)',
+		(markDisabledItems) => {
+			it('highlights the first enabled match, and Enter selects it', async () => {
+				const onValueChange = vi.fn();
+				const screen = render(AutocompleteTest, {
+					disabledKeys: ['cherry'],
+					markDisabledItems,
+					onValueChange
+				});
+				const input = screen.getByRole('searchbox');
+
+				// "Cherry" and "Peach" match "ch", and Cherry is disabled.
+				await input.fill('ch');
+				await expect
+					.poll(() => getActiveDescendantText(input.element() as HTMLElement))
+					.toBe('Peach');
+				await userEvent.keyboard('{Enter}');
+				expect(onValueChange).toHaveBeenCalledWith(['peach']);
+			});
+
+			it('highlights nothing when every match is disabled', async () => {
+				const screen = render(AutocompleteTest, { disabledKeys: ['cherry'], markDisabledItems });
+				const input = screen.getByRole('searchbox');
+				await input.fill('cher');
+				await expect.poll(() => document.querySelectorAll('[role="option"]').length).toBe(1);
+				expect(getActiveDescendantText(input.element() as HTMLElement)).toBeFalsy();
+			});
+		}
+	);
+
 	describe('Selection', () => {
 		it('selects the highlighted item on Enter', async () => {
 			const onValueChange = vi.fn();
@@ -262,6 +293,33 @@ describe('Autocomplete', () => {
 			// The input never shows focus markers while an option is active.
 			expect(inputEl.hasAttribute('data-focused')).toBe(false);
 			expect(inputEl.hasAttribute('data-focus-visible')).toBe(false);
+		});
+
+		it('shows the keyboard focus on the active option when Tab enters the input', async () => {
+			const screen = render(AutocompleteTest);
+			const inputEl = screen.getByRole('searchbox').element() as HTMLElement;
+
+			await userEvent.keyboard('{Tab}');
+			expect(document.activeElement).toBe(inputEl);
+
+			// The input gives its focus markers to the active option, thus the option needs both.
+			const option = document.getElementById(inputEl.getAttribute('aria-activedescendant')!)!;
+			expect(option.getAttribute('data-focused')).toBe('true');
+			await expect.poll(() => option.getAttribute('data-focus-visible')).toBe('true');
+		});
+
+		it('shows the keyboard focus on the active option after a press, once the user types', async () => {
+			const screen = render(AutocompleteTest);
+			const input = screen.getByRole('searchbox');
+			const inputEl = input.element() as HTMLElement;
+			const active = () => document.getElementById(inputEl.getAttribute('aria-activedescendant')!);
+
+			await input.click();
+			await expect.poll(() => active()?.getAttribute('data-focused')).toBe('true');
+			expect(active()?.hasAttribute('data-focus-visible')).toBe(false);
+
+			await userEvent.keyboard('a');
+			await expect.poll(() => active()?.getAttribute('data-focus-visible')).toBe('true');
 		});
 
 		it('shows input focus markers only when no option is active', async () => {

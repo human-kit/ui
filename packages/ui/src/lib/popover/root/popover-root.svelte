@@ -15,6 +15,7 @@
 		applyTriggerCloseFocusState,
 		clearTriggerFocusState
 	} from './focus-state.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Popover.Root - State management wrapper for Popover components.
@@ -49,13 +50,25 @@
 	};
 
 	let {
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen,
 		controlledOpen,
 		onOpenChange,
-		triggerRef = $bindable<HTMLElement | null>(null),
-		children
+		triggerRef = $bindable(),
+		children,
+		...rest
 	}: PopoverRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let ownTrigger = $state.raw<HTMLElement | null>(null);
+	const currentTrigger = $derived(triggerRef === undefined ? ownTrigger : triggerRef);
 	let closeReason: PopoverCanonicalCloseReason = $state('none');
 	let cleanupTriggerBlurListener: (() => void) | undefined;
 	let pendingTriggerCloseFocusFrame: number | undefined;
@@ -69,7 +82,9 @@
 	// `open={value}` are indistinguishable at runtime, so inferring it silently broke
 	// every `bind:open` seeded with `false` — the popover would report the open and then
 	// drop it, never appearing at all. It is opt-in via `controlledOpen` instead.
-	const isOpen = $derived(controlledOpen ? Boolean(open) : (open ?? isOpenInternal));
+	const isOpen = $derived(
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? isOpenInternal)
+	);
 
 	function setOpenWithDetails(
 		value: boolean,
@@ -96,7 +111,7 @@
 		if (controlledOpen) return;
 
 		isOpenInternal = value;
-		open = value;
+		keptOpen.value = value;
 	}
 
 	function toggle(reason: PopoverOpenReason = 'trigger-press', event?: Event) {
@@ -132,21 +147,20 @@
 		const wasOpen = isOpen;
 		setOpenWithDetails(false, { reason, event });
 		if (!wasOpen || isOpen) return;
-		if (!triggerRef) return;
-		scheduleTriggerCloseFocus(triggerRef, reason, event);
+		if (!currentTrigger) return;
+		scheduleTriggerCloseFocus(currentTrigger, reason, event);
 	}
 
 	function setTriggerRef(el: HTMLElement | null) {
 		clearPendingTriggerCloseFocus();
 		cleanupTriggerBlurListener?.();
 		cleanupTriggerBlurListener = undefined;
-		if (triggerRef && triggerRef !== el) {
-			clearTriggerFocusState(triggerRef);
+		if (currentTrigger && currentTrigger !== el) {
+			clearTriggerFocusState(currentTrigger);
 		}
-		triggerRef = el;
-		if (!triggerRef) return;
-		const currentTrigger = triggerRef;
-		cleanupTriggerBlurListener = addTriggerBlurCleanup(currentTrigger);
+		ownTrigger = triggerRef = el;
+		if (!el) return;
+		cleanupTriggerBlurListener = addTriggerBlurCleanup(el);
 	}
 
 	function handleOpenChange(newOpen: boolean, details: PopoverOpenChangeDetails) {
@@ -161,7 +175,7 @@
 			return isOpen;
 		},
 		get triggerRef() {
-			return triggerRef ?? null;
+			return currentTrigger;
 		},
 		setTriggerRef,
 		toggle,

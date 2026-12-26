@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Portal } from '../../portal/index.js';
 	import { Sortable } from '../index.js';
+	import type { SortableDropAnimation } from '../types.js';
 	import type {
 		SortableAccepts,
 		SortableAnnouncementDetails,
@@ -32,6 +33,7 @@
 		dragThreshold?: number;
 		autoScroll?: boolean;
 		haptics?: boolean;
+		dropAnimation?: SortableDropAnimation;
 		/** Puts the overlay in a `Portal`, composed inside the root. */
 		overlayPortal?: boolean;
 		/** Gives the page a transform, which moves a fixed element. */
@@ -80,6 +82,7 @@
 		dragThreshold,
 		autoScroll,
 		haptics = false,
+		dropAnimation = false,
 		overlayPortal = false,
 		transformed = false,
 		shifted = false,
@@ -127,6 +130,7 @@
 		{dragThreshold}
 		{autoScroll}
 		{haptics}
+		{dropAnimation}
 		{instructions}
 		{getAnnouncement}
 		{onMove}

@@ -28,7 +28,7 @@
 		// `class` reaches the element with the other props (see `syncRest`). `style` is named, so
 		// that the size of the content joins it.
 		style,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: CollapsiblePanelProps = $props();
 

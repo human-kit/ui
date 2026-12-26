@@ -13,7 +13,6 @@
 <PinInput.Root
 	length={4}
 	mask
-	placeholder="•"
 	invalid={wrong}
 	onChange={() => {
 		wrong = false;

@@ -433,15 +433,18 @@ describe('Select', () => {
 			await userEvent.click(queryTrigger());
 			await expect.poll(() => queryOpenListbox()).toBeTruthy();
 
-			const after = document.querySelector<HTMLButtonElement>('[data-testid="after"]')!;
-			await userEvent.click(after);
+			// An input, not a button: Safari gives no focus to a button that the user presses.
+			const outside = document.body.appendChild(document.createElement('input'));
+			outside.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 60px';
+			await userEvent.click(outside);
 
 			await expect.poll(() => queryOpenListbox()).toBeNull();
 			expect(onChange).not.toHaveBeenCalled();
-			await expect.poll(() => document.activeElement).toBe(after);
+			await expect.poll(() => document.activeElement).toBe(outside);
 			expect(queryTrigger().hasAttribute('data-focused')).toBe(false);
 			expect(queryRoot().hasAttribute('data-focus-within')).toBe(false);
 			expectNoFalseFocusAttributes();
+			outside.remove();
 		});
 
 		it('returns the focus to the trigger after an outside press on nothing focusable', async () => {
@@ -637,6 +640,28 @@ describe('Select', () => {
 				.toBe('1');
 			expect(document.querySelector('[data-testid="submit-count"]')?.textContent).toBe('0');
 			await expect.poll(() => document.activeElement).toBe(queryTrigger());
+			// The message of Firefox stays on the page for the next test: a selection closes it.
+			await openWithKeyboard('{ArrowDown}');
+		});
+
+		// Firefox keeps the message of a refused submit on the page until the control loses the focus.
+		// The message was over the submit button, and got the click.
+		it('submits at the first press after a refused submit and a selection', async () => {
+			render(SelectFormTest, { required: true });
+			const submit = document.querySelector<HTMLElement>('[data-testid="submit"]')!;
+			await userEvent.click(submit);
+			await expect
+				.poll(() => document.querySelector('[data-testid="invalid-count"]')?.textContent)
+				.toBe('1');
+			await expect.poll(() => document.activeElement).toBe(queryTrigger());
+
+			await openWithKeyboard('{ArrowDown}');
+			await userEvent.keyboard('{Enter}');
+			await expect.poll(() => queryOpenListbox()).toBeNull();
+			await userEvent.click(submit);
+			await expect
+				.poll(() => document.querySelector('[data-testid="submitted"]')?.textContent)
+				.toBe('["apple"]');
 		});
 
 		it('submits a required select once it has a value', async () => {

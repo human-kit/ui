@@ -14,6 +14,7 @@
 	import { ElementPart } from '../../primitives/element-part.js';
 	import type { CollapsibleRootProps } from '../types.js';
 	import { setCollapsibleContext, type CollapsibleContext } from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
@@ -27,10 +28,17 @@
 		children,
 		// `class` is not taken out: it reaches the element with the other props (see `syncRest`),
 		// which keeps the class handling of Svelte out of the bundle.
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: CollapsibleRootProps = $props();
+
+	const keptOpen = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
 
 	const instanceId = untrack(() => id) ?? generatedId;
 
@@ -43,14 +51,15 @@
 	// every `bind:open` seeded with `false`. It is opt-in via `controlledOpen` instead.
 	// A getter, not a derived: it is cheap to read again, and a page of collapsibles saves one
 	// derived each.
-	const isOpen = () => (controlledOpen ? Boolean(openProp) : (openProp ?? internalOpen));
+	const isOpen = () =>
+		controlledOpen ? Boolean(keptOpen.value) : (keptOpen.value ?? internalOpen);
 
 	function setOpen(next: boolean) {
 		if (disabled || next === isOpen()) return;
 		if (!controlledOpen) {
 			// Apply the change and keep `bind:open` in sync.
 			internalOpen = next;
-			openProp = next;
+			keptOpen.value = next;
 		}
 		// Controlled: request the change and let the parent apply it via the prop.
 		onOpenChange?.(next);

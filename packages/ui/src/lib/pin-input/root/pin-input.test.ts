@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { expectNoFalseFocusAttributes } from '../../test-utils/focus-contract.js';
 import PinInputFormTest from './pin-input-form-test.svelte';
+import { pasteText } from '../../test-utils/paste.js';
 import PinInputTest from './pin-input-test.svelte';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -22,11 +23,7 @@ function boundValue(): string | null {
 
 /** Pastes text into the cell that has the focus. */
 async function paste(target: HTMLElement, text: string) {
-	const data = new DataTransfer();
-	data.setData('text', text);
-	target.dispatchEvent(
-		new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-	);
+	pasteText(target, text);
 	await tick();
 }
 
@@ -169,6 +166,18 @@ describe('PinInput', () => {
 		expect(document.activeElement).toBe(cell(0));
 	});
 
+	it('clears the cell when a soft keyboard deletes without a Backspace key event', async () => {
+		render(PinInputTest, { defaultValue: '12' });
+
+		await userEvent.click(cell(1));
+		// The cell selects its character on focus: this is a delete as an input method makes it,
+		// an `input` event of type `deleteContentBackward` and no `keydown`.
+		document.execCommand('delete');
+
+		await expect.poll(boundValue).toBe('1');
+		expect(document.activeElement).toBe(cell(1));
+	});
+
 	it('moves the characters after the one it removes to the left', async () => {
 		render(PinInputTest, { defaultValue: '1234' });
 
@@ -225,7 +234,8 @@ describe('PinInput', () => {
 		expect(screen.getByRole('group', { name: 'Verification code' }).element()).toBe(
 			byTestId('root')
 		);
-		expect(cell(0).autocomplete).toBe('one-time-code');
+		// The attribute, and not the property: Firefox does not reflect this token in the property.
+		expect(cell(0).getAttribute('autocomplete')).toBe('one-time-code');
 	});
 
 	it('changes nothing while disabled, and leaves the cells out of the tab order', async () => {
@@ -277,9 +287,6 @@ describe('PinInput', () => {
 		expect(hidden().value).toBe('123');
 
 		byTestId<HTMLButtonElement>('reset').click();
-		await new Promise((resolve) => queueMicrotask(() => resolve(null)));
-		await tick();
-
-		expect(hidden().value).toBe('12');
+		await expect.poll(() => hidden().value).toBe('12');
 	});
 });

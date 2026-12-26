@@ -55,40 +55,67 @@
 		};
 	});
 
-	// A move of the focus to another point opens the tooltip again.
+	// The next point is another `tip`, but the tooltip is still open.
+	const open = $derived(!!tip);
+
+	// A move of the focus to another point opens the tooltip again. Escape after a tap only makes the
+	// focus visible, and that is not a move: this looks at the id alone.
+	const focusId = $derived(ctx.focus.id);
 	$effect(() => {
-		void ctx.focus.id;
+		void focusId;
 		dismissed = false;
+	});
+
+	// The point under the pointer when Escape closed the tooltip. The tooltip stays closed there: it
+	// opens at another point, or when the pointer comes back.
+	let closedAt: string | null = null;
+
+	/**
+	 * Closes the open tooltip, wherever the focus is. One Escape dismisses one thing: the tooltip
+	 * goes before the layers under it, but not when a dialog covers the chart.
+	 */
+	function onEscape(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || event.defaultPrevented || !tip) return;
+		if (ctx.plotElement?.closest('[inert]')) return;
+		event.preventDefault();
+		closedAt = hoveredId;
+		dismissed = true;
+		hoveredId = null;
+	}
+	$effect(() => {
+		if (!open) return;
+		document.addEventListener('keydown', onEscape, true);
+		return () => document.removeEventListener('keydown', onEscape, true);
 	});
 
 	$effect(() => {
 		const plot = ctx.plotElement;
 		if (!plot) return;
+		// A finger that slides to the side goes through the points, and one that slides up or down
+		// scrolls the page. Without this, Android takes each slide for the page.
+		plot.style.touchAction ||= 'pan-y pinch-zoom';
 		// One signal removes all of the listeners.
 		const controller = new AbortController();
 		const on = <E extends Event>(type: string, handler: (event: E) => void, target: Node = plot) =>
 			target.addEventListener(type, handler as (event: Event) => void, controller);
 		const onPointer = (event: PointerEvent) => {
 			const next = ctx.nearest(event.clientX, event.clientY);
+			if (closedAt !== null && next === closedAt) return;
+			closedAt = null;
 			if (next !== hoveredId) dismissed = false;
 			hoveredId = next;
 			pointerX = event.clientX - plot.getBoundingClientRect().left;
 		};
 		on('pointermove', onPointer);
 		on('pointerdown', onPointer);
+		// Each tap enters too, thus a second tap at a point opens its tooltip again.
+		on('pointerenter', () => (closedAt = null));
 		// A finger leaves the plot when it lifts. The tooltip of a tap stays until the next tap.
 		on<PointerEvent>('pointerleave', (event) => {
 			if (event.pointerType !== 'touch') hoveredId = null;
 		});
 		// A finger that scrolls the page cancels its pointer: that is not a tap.
 		on('pointercancel', () => (hoveredId = null));
-		on<KeyboardEvent>('keydown', (event) => {
-			// Only a visible tooltip uses the key; otherwise a dialog around the chart gets it.
-			if (event.key !== 'Escape' || !tip) return;
-			event.preventDefault();
-			dismissed = true;
-			hoveredId = null;
-		});
 		// A tap out of the plot closes the tooltip of a tap.
 		on(
 			'pointerdown',

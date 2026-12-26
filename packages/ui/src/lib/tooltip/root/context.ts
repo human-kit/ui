@@ -29,6 +29,11 @@ export type TooltipContext = {
 	contentId: string;
 	/** Whether the tooltip is open. */
 	isOpen: boolean;
+	/**
+	 * Whether the tooltip shows, or goes, with no motion: it opened with no delay, or another one
+	 * took its place.
+	 */
+	isInstant: boolean;
 	/** Whether the tooltip never opens. */
 	isDisabled: boolean;
 	/** The reference to the trigger element. */

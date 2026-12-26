@@ -1,5 +1,8 @@
 <script lang="ts">
 	import CollapsiblePanel from '../../collapsible/panel/collapsible-panel.svelte';
+	import { onMount } from 'svelte';
+	import { panelsOf } from '../../collapsible/root/panel-registry.svelte.js';
+	import { useCollapsibleContext } from '../../collapsible/root/context.js';
 	import type { ReasoningStepContentProps } from '../types.js';
 
 	/**
@@ -11,9 +14,13 @@
 	let {
 		forceMount = false,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningStepContentProps = $props();
+
+	// The trigger of the step does not announce a state while there is no content to control.
+	const panels = panelsOf(useCollapsibleContext());
+	onMount(() => panels.add());
 </script>
 
 <CollapsiblePanel

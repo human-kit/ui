@@ -4,6 +4,7 @@
 	import { untrack } from 'svelte';
 	import MenuGroup from '../group/menu-group.svelte';
 	import { setMenuRadioGroupContext } from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	/**
 	 * Menu.RadioGroup - A group of Menu.RadioItem parts where one item is checked (role="group").
@@ -31,18 +32,25 @@
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'children' | 'role'>;
 
 	let {
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		onValueChange,
 		closeOnSelect,
 		disabled = false,
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: MenuRadioGroupProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	let valueInternal = $state(untrack(() => defaultValue));
-	const isControlled = $derived(value !== undefined);
-	const currentValue = $derived(isControlled ? value : valueInternal);
+	const isControlled = $derived(keptValue.value !== undefined);
+	const currentValue = $derived(isControlled ? keptValue.value : valueInternal);
 
 	setMenuRadioGroupContext({
 		get value() {
@@ -57,7 +65,7 @@
 		select(next) {
 			if (next === currentValue) return;
 			if (isControlled) {
-				value = next;
+				keptValue.value = next;
 			} else {
 				valueInternal = next;
 			}

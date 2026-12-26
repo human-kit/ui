@@ -1,17 +1,34 @@
 <script lang="ts">
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartPlotProps } from '../types.js';
 
 	let {
 		children,
 		class: className = '',
-		element = $bindable<SVGSVGElement | null>(null),
+		element: elementProp = $bindable(),
 		...restProps
 	}: ChartPlotProps = $props();
 
+	// Kept here too: without a binding, Svelte drops a value written to a prop when the props change.
+	let element = $state.raw<SVGSVGElement | null>(null);
+
 	const ctx = useChartContext('Chart.Plot');
+	// Each handler of the chart runs after the one that the consumer gives to the plot.
+	const handlers = Object.fromEntries(
+		Object.entries(ctx.plotHandlers).map(([name, run]) => [
+			name,
+			(event: never) => {
+				if (!consumerPrevents(restProps[name as keyof typeof ctx.plotHandlers], event)) run(event);
+			}
+		])
+	);
 	$effect(() => {
 		ctx.plotElement = element;
+		if (!element) return;
+		const { style } = element;
+		// A finger that stays on a point must not select the text of a label near it.
+		style.userSelect ||= style.webkitUserSelect ||= 'none';
 	});
 </script>
 
@@ -23,7 +40,7 @@
 	must not make the page wider.
 -->
 <svg
-	bind:this={element}
+	bind:this={() => element, (node) => (elementProp = element = node)}
 	class={className}
 	width={ctx.fluid ? '100%' : ctx.width}
 	height={ctx.height}
@@ -33,7 +50,7 @@
 	{...ctx.labels}
 	data-plot=""
 	{...restProps}
-	{...ctx.plotHandlers}
+	{...handlers}
 >
 	{@render children?.()}
 </svg>

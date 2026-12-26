@@ -25,7 +25,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onfocus: onFocusExternal,
 		onmousedown: onMouseDownExternal,
 		onclick: onClickExternal,

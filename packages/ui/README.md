@@ -25,7 +25,7 @@ give you the behavior, and you give them the styles.
 npm install @human-kit/ui
 ```
 
-Svelte `^5.0.0` is a peer dependency.
+Svelte 5.31 or a later 5.x version is a peer dependency.
 
 ## Usage
 

@@ -32,8 +32,8 @@ state, and it controls the roving focus the pattern asks for.
 - Use `bind:value` to hand the group your state, or plain `value` + `onChange` to own it yourself.
   There is no flag to declare which: supplying `value` makes it the source of truth either way, and
   `onChange` always reports.
-- A parent that holds `value` and refuses a change — it sends no new value down — still sees the
-  group move. The group then goes back to the value of the parent at the next render.
+- Without a binding, the group keeps the choice of the user until the parent sends a different value.
+  To refuse a change, use `bind:value` and write the old value back after `await tick()`.
 - Give the group a `name` to submit the answer as one field.
 - Every `RadioGroup.Item` must provide a unique `value`, and it must sit inside a `RadioGroup.Root`. A
   radio on its own has nothing to answer, and the component reports that rather than guessing.
@@ -74,9 +74,10 @@ It renders a span, and it registers its id with the group as `aria-labelledby`.
   `aria-labelledby` that the caller gives stands, thus an element of your own wins.
 - `RadioGroup.Label` renders a span, and not a `<label>`: a `<label>` names one control, thus it
   cannot name a set.
-- The id reaches the group through the context. The server cannot do that: the group tag is
-  already written when the label registers. Thus `aria-labelledby` appears at hydration. Give
-  `aria-label` as well when the name must be there on the first paint.
+- The id reaches the group through the context. The server writes the group tag before the label
+  registers. Thus it writes the id that the first label takes: the id of the group, and `-label`.
+  A label with an `id` of its own gives the name at hydration. Give `aria-labelledby` on the root
+  when that name must be there on the first paint.
 - The group holds **one** tab stop, on the checked radio, and on the first enabled radio while
   nothing is checked. Thus Tab enters the group where the user left it, and Tab leaves the group
   rather than walking through it.

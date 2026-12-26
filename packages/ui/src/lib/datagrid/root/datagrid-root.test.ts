@@ -250,6 +250,16 @@ describe('DataGrid.Root', () => {
 			// Visually left in RTL is the next logical column.
 			await userEvent.keyboard('{ArrowLeft}');
 			await expect.poll(() => document.activeElement).toBe(groupHeader);
+
+			// The body cells follow the same rule.
+			const cell = () => (document.activeElement as HTMLElement | null)?.textContent;
+			await userEvent.keyboard('{ArrowDown}');
+			await expect.poll(() => document.activeElement).not.toBe(groupHeader);
+			const group = cell();
+			await userEvent.keyboard('{ArrowRight}');
+			await expect.poll(cell).not.toBe(group);
+			await userEvent.keyboard('{ArrowLeft}');
+			await expect.poll(cell).toBe(group);
 		} finally {
 			document.documentElement.dir = previousDir;
 		}

@@ -1,4 +1,5 @@
 import {
+	formatHourText,
 	getLocalizedDayPeriod,
 	type TimePickerDraft,
 	type TimePickerEditableSegmentType,
@@ -89,7 +90,10 @@ export function buildWheelOptions(params: {
 
 		options.push({
 			value: valueString,
-			label: String(current).padStart(2, '0'),
+			label:
+				type === 'hour'
+					? formatHourText(current, hourCycle, locale)
+					: String(current).padStart(2, '0'),
 			disabled
 		});
 	}

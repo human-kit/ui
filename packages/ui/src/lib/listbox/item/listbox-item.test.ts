@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ListBoxTest from '../root/listbox-test.svelte';
 
 describe('ListBox.Item', () => {
+	// A pointer at rest starts no hover, and a test leaves the pointer where the rows of the next
+	// one render.
+	beforeEach(() => userEvent.hover(document.body, { position: { x: 0, y: 0 } }));
+
 	describe('Accessibility', () => {
 		it('has role="option"', async () => {
 			const screen = render(ListBoxTest);

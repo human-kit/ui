@@ -29,11 +29,16 @@ async function drag(
 	target: Element,
 	from: { x: number; y: number },
 	steps: Array<{ x: number; y: number }>,
-	options: { stepDelay?: number; release?: boolean } = {}
+	options: { stepDelay?: number; release?: boolean; pointerType?: 'touch' | 'mouse' } = {}
 ) {
 	const pointerId = nextPointerId++;
 	const stepDelay = options.stepDelay ?? 25;
-	const base = { bubbles: true, pointerId, pointerType: 'touch' as const, isPrimary: true };
+	const base = {
+		bubbles: true,
+		pointerId,
+		pointerType: options.pointerType ?? ('touch' as const),
+		isPrimary: true
+	};
 
 	target.dispatchEvent(
 		new PointerEvent('pointerdown', { ...base, button: 0, clientX: from.x, clientY: from.y })
@@ -352,7 +357,34 @@ describe('Drawer', () => {
 			expect(panel()).toBeTruthy();
 		});
 
-		it('never drags from the body, even scrolled to the top and with a finger', async () => {
+		it('never drags from the body with a mouse, which selects text there', async () => {
+			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await expect.poll(panel).toBeTruthy();
+
+			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
+			expect(body.scrollTop).toBe(0);
+
+			const rect = body.getBoundingClientRect();
+			await drag(
+				body,
+				{ x: rect.left + 20, y: rect.top + 5 },
+				[
+					{ x: rect.left + 20, y: rect.top + 60 },
+					{ x: rect.left + 20, y: rect.top + 130 },
+					{ x: rect.left + 20, y: rect.top + 190 }
+				],
+				{ pointerType: 'mouse' }
+			);
+
+			// "Cannot be dragged" has to mean nothing moves at all, not that it moves a little
+			// and springs back.
+			await wait(50);
+			expect(panel()).toBeTruthy();
+			expect(panel()!.style.getPropertyValue('--drawer-swipe-movement-y')).toBe('0px');
+			expect(panel()!.hasAttribute('data-swiping')).toBe(false);
+		});
+
+		it('drags from the body with a finger once the body is at its top', async () => {
 			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
 			await expect.poll(panel).toBeTruthy();
 
@@ -366,12 +398,43 @@ describe('Drawer', () => {
 				{ x: rect.left + 20, y: rect.top + 190 }
 			]);
 
-			// The body is content, not a handle — and "cannot be dragged" has to mean
-			// nothing moves at all, not that it moves a little and springs back.
+			await expect.poll(panel).toBeNull();
+		});
+
+		it('springs back after a short, slow drag that starts in the body', async () => {
+			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await expect.poll(panel).toBeTruthy();
+
+			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
+			const rect = body.getBoundingClientRect();
+			await drag(
+				body,
+				{ x: rect.left + 20, y: rect.top + 5 },
+				[
+					{ x: rect.left + 20, y: rect.top + 11 },
+					{ x: rect.left + 20, y: rect.top + 17 }
+				],
+				{ stepDelay: 60 }
+			);
+
 			await wait(50);
 			expect(panel()).toBeTruthy();
 			expect(panel()!.style.getPropertyValue('--drawer-swipe-movement-y')).toBe('0px');
-			expect(panel()!.style.getPropertyValue('--drawer-overdrag')).toBe('0px');
+		});
+
+		it('keeps a horizontal drag in the body for the body', async () => {
+			render(DrawerTest, { defaultOpen: true, scrollableBody: true });
+			await expect.poll(panel).toBeTruthy();
+
+			const body = document.querySelector<HTMLElement>('[data-drawer-body]')!;
+			const rect = body.getBoundingClientRect();
+			await drag(body, { x: rect.left + 20, y: rect.top + 5 }, [
+				{ x: rect.left + 120, y: rect.top + 15 },
+				{ x: rect.left + 220, y: rect.top + 25 }
+			]);
+
+			await wait(50);
+			expect(panel()).toBeTruthy();
 			expect(panel()!.hasAttribute('data-swiping')).toBe(false);
 		});
 

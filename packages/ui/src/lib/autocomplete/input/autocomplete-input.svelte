@@ -39,15 +39,18 @@
 		onpointerdown: onPointerDownExternal,
 		onblur: onBlurExternal,
 		onkeydown: onKeyDownExternal,
-		element = $bindable<HTMLInputElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: AutocompleteInputProps & { element?: HTMLInputElement | null } = $props();
 
-	const resolvedId = untrack(() => id) ?? generatedId;
+	const ctx = useAutocompleteContext();
+	const field = ctx.field;
+	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.merge(restProps) ?? restProps;
 
 	let inputRef = $state<HTMLInputElement | null>(null);
 	const typed = new TypedBeforeHydration(() => inputRef);
-	const ctx = useAutocompleteContext();
 
 	let isFocused = $state(false);
 	let isFocusVisible = $state(false);
@@ -70,6 +73,8 @@
 	function handleFocus() {
 		isFocused = true;
 		isFocusVisible = shouldShowFocusVisible(inputRef);
+		// The active option shows the focus in the place of the input.
+		ctx.setFocusVisible(isFocusVisible);
 	}
 
 	function handleBlur() {
@@ -92,13 +97,13 @@
 	function handleKeyDown(event: KeyboardEvent) {
 		trackInteractionModality(event, inputRef);
 		isFocusVisible = isFocused ? true : shouldShowFocusVisible(inputRef);
+		ctx.setFocusVisible(isFocusVisible);
 		ctx.handleKeydown(event);
 	}
 </script>
 
 <input
 	bind:this={inputRef}
-	id={resolvedId}
 	type="text"
 	role="searchbox"
 	aria-autocomplete="list"
@@ -124,5 +129,6 @@
 	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
 	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
 	class={className}
-	{...restProps}
+	{...attributes}
+	id={resolvedId}
 />

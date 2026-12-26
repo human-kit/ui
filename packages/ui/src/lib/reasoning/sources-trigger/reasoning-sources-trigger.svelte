@@ -10,11 +10,7 @@
 	 * state. Put the icons and the number in it, such as "3 sources": the text is the name of the
 	 * button.
 	 */
-	let {
-		children,
-		element = $bindable<HTMLButtonElement | null>(null),
-		...restProps
-	}: ReasoningSourcesTriggerProps = $props();
+	let { children, element = $bindable(), ...restProps }: ReasoningSourcesTriggerProps = $props();
 
 	const sources = useReasoningSourcesContext('Reasoning.SourcesTrigger');
 </script>

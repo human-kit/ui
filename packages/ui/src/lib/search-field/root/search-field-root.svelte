@@ -2,8 +2,10 @@
 	import { readable } from 'svelte/store';
 	import { untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { SEARCH_FIELD_CLEAR, localize } from '../../internal/localized-strings.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import { isAriaInvalidValue } from '../../utils/aria-invalid.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import {
@@ -11,6 +13,7 @@
 		type SearchFieldChangeReason,
 		type SearchFieldContext
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type SearchFieldRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'id'> & {
 		children?: Snippet;
@@ -50,14 +53,14 @@
 		children,
 		class: className,
 		id,
-		value = $bindable<string | undefined>(undefined),
+		value: valueProp = $bindable<string | undefined>(undefined),
 		defaultValue = '',
 		onChange,
 		onSubmit,
 		onClear,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		invalid = false,
 		'aria-invalid': ariaInvalid,
 		name,
@@ -66,11 +69,21 @@
 		...restProps
 	}: SearchFieldRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
 	const rootId = untrack(() => id) ?? generatedId;
-	const inputId = `${rootId}-input`;
+	const field = takeField();
+	const inputId = field?.id ?? `${rootId}-input`;
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 	const initialDefaultValue = untrack(() => defaultValue) ?? '';
 
-	const initialValue = untrack(() => value) ?? initialDefaultValue;
+	const initialValue = untrack(() => keptValue.value) ?? initialDefaultValue;
 
 	let currentValue = $state(initialValue);
 	let focused = $state(false);
@@ -78,21 +91,23 @@
 	let focusWithin = $state(false);
 	let inputRef: HTMLInputElement | null = $state(null);
 
-	if (untrack(() => value) === undefined) {
-		value = initialValue;
+	if (untrack(() => keptValue.value) === undefined) {
+		keptValue.value = initialValue;
 	}
 
 	// A new value from the parent replaces the text. The text that the user types goes to the
 	// parent through `setValue`, thus the two stay equal and this does nothing for it.
 	$effect(() => {
-		const next = value ?? '';
+		const next = keptValue.value ?? '';
 		untrack(() => {
 			if (next !== currentValue) currentValue = next;
 		});
 	});
 
 	const isEmpty = $derived(currentValue === '');
-	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalid)));
+	const resolvedInvalid = $derived(
+		Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalid))
+	);
 	const clearAriaLabel = $derived(localize($localeStore, SEARCH_FIELD_CLEAR));
 
 	$effect(() => {
@@ -102,23 +117,12 @@
 		focusWithin = false;
 	});
 
-	$effect(() => {
-		const form = inputRef?.form;
-		if (!form) return;
-
-		// The browser puts `defaultValue` back in the input, but it sends no `input` event.
-		const handleFormReset = () => setValue(initialDefaultValue, 'form-reset');
-
-		form.addEventListener('reset', handleFormReset);
-		return () => form.removeEventListener('reset', handleFormReset);
-	});
-
 	function setValue(next: string, reason: SearchFieldChangeReason) {
 		if (reason !== 'form-reset' && (disabled || readonly)) return;
 		if (next === currentValue) return;
 
 		currentValue = next;
-		value = next;
+		keptValue.value = next;
 		onChange?.(next);
 	}
 
@@ -157,6 +161,7 @@
 		get inputId() {
 			return inputId;
 		},
+		field,
 		get value() {
 			return currentValue;
 		},
@@ -164,7 +169,7 @@
 			return initialDefaultValue;
 		},
 		get name() {
-			return name;
+			return name ?? field?.name;
 		},
 		get isEmpty() {
 			return isEmpty;
@@ -209,10 +214,12 @@
 	};
 
 	setSearchFieldContext(context);
+	field?.track(() => currentValue);
 </script>
 
 <div
 	{...restProps}
+	use:onFormReset={() => setValue(initialValue, 'form-reset')}
 	id={rootId}
 	class={className}
 	data-search-field-root="true"

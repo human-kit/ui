@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDatePickerContext, type DatePickerContext } from './context.js';
@@ -36,6 +38,7 @@
 		focusPreviousDatePickerSegment,
 		registerDatePickerSegmentRef
 	} from './segment-controller.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	type DatePickerRootProps = {
 		id?: string;
@@ -45,12 +48,25 @@
 		onChange?: (value: DatePickerDateValue | null) => void;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no date. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
+		required?: boolean;
 		minValue?: DatePickerDateValue;
 		maxValue?: DatePickerDateValue;
 		isDateUnavailable?: (date: DatePickerDateValue) => boolean;
 		open?: boolean;
 		defaultOpen?: boolean;
 		controlledOpen?: boolean;
+		/**
+		 * Opens the panel when a finger presses the input. The finger then puts the focus on no segment,
+		 * thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader
+		 * use the segments as before. Set it when the panel is a sheet on a phone.
+		 * @default false
+		 */
+		openOnTouch?: boolean;
 		onOpenChange?: (open: boolean, details: DatePickerOpenChangeDetails) => void;
 		closeOnSelect?: boolean;
 		children?: Snippet;
@@ -62,7 +78,7 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		/**
 		 * Opt into fully controlled selection: the component stops writing back to `value`
@@ -73,30 +89,50 @@
 		 */
 		controlledValue = false,
 		onChange,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
+		required: requiredProp = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		/** Give your own code full control of the open state. Read `controlledValue`. */
 		controlledOpen = false,
+		openOnTouch = false,
 		onOpenChange,
 		closeOnSelect = true,
 		children,
 		class: className = '',
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: DatePickerRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
 
-	const initialValueProp = untrack(() => value);
+	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() =>
 		normalizeDatePickerValue(defaultValue, isValidDatePickerValue)
 	);
@@ -115,9 +151,9 @@
 	let lastPublishedValue = $state<DatePickerDateValue | null>(initialPropValue);
 
 	if (initialValueProp === undefined) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	} else if (initialValueProp !== initialPropValue) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	}
 
 	const localeContext = useLocaleContextOptional();
@@ -129,19 +165,22 @@
 	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
 
 	$effect(() => {
-		if (open !== undefined && open !== openInternal) {
-			openInternal = open;
+		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
+			openInternal = keptOpen.value;
 		}
 	});
 
 	$effect(() => {
-		if (value === undefined) return;
-		const nextValue = normalizeDatePickerValue(value, isValidDatePickerValue);
+		if (keptValue.value === undefined) return;
+		const nextValue = normalizeDatePickerValue(keptValue.value, isValidDatePickerValue);
+		// A controlled parent that refuses a change: the value is the same, and only the fields go
+		// back. The digits stay in the buffer, thus the user can still type a longer number.
+		const isRefusal = nextValue === untrack(() => valueInternal);
+		valueInternal = nextValue;
 		if (nextValue === lastPublishedValue) return;
 		lastPublishedValue = nextValue;
-		valueInternal = nextValue;
 		segmentDraft = nextValue ? toDraftFromValue(nextValue) : createEmptySegmentDraft();
-		segmentTypeBuffer = createEmptySegmentDraft();
+		if (!isRefusal) segmentTypeBuffer = createEmptySegmentDraft();
 	});
 
 	const normalizedMinValue = $derived(isValidDatePickerValue(minValue) ? minValue : undefined);
@@ -169,20 +208,25 @@
 		})
 	);
 	const isInvalidDraft = $derived(draftEvaluation.isInvalid);
+	// A full date that the picker rejects: it does not exist, or the bounds or the rule of the
+	// consumer exclude it. A date that the user has not finished typing is not rejected yet.
+	const isRejectedDraft = $derived(isInvalidDraft && draftEvaluation.status !== 'incomplete');
 
 	function publishCommittedValue(
 		nextValue: DatePickerDateValue | null,
 		emitChange: boolean
 	): boolean {
-		const normalizedBindableValue = normalizeBindableDatePickerValue(value);
+		const normalizedBindableValue = normalizeBindableDatePickerValue(keptValue.value);
 		const didInternalChange = valueInternal !== nextValue;
 		const didBindableValueChange = normalizedBindableValue !== nextValue;
 
 		if (!didInternalChange && !didBindableValueChange) return false;
 
-		// Fully controlled: report only, and let the parent flow the value back down.
+		// Fully controlled: report only, and let the parent flow the value back down. The effect
+		// above compares the report with the value of the parent.
 		if (controlledValue) {
 			if (emitChange && didInternalChange) {
+				lastPublishedValue = nextValue;
 				onChange?.(nextValue);
 			}
 			return true;
@@ -190,7 +234,7 @@
 
 		valueInternal = nextValue;
 		if (didBindableValueChange) {
-			value = nextValue;
+			keptValue.value = nextValue;
 		}
 		lastPublishedValue = nextValue;
 
@@ -199,6 +243,15 @@
 		}
 
 		return true;
+	}
+
+	function reset() {
+		publishCommittedValue(initialPropValue, true);
+		// Also with no change of the value: a part of a date is not a value yet.
+		segmentDraft = initialPropValue
+			? toDraftFromValue(initialPropValue)
+			: createEmptySegmentDraft();
+		segmentTypeBuffer = createEmptySegmentDraft();
 	}
 
 	function closeCalendarAfterSelection(selectionFocusVisible: boolean) {
@@ -233,7 +286,7 @@
 		if (controlledOpen) return;
 
 		openInternal = nextOpen;
-		open = nextOpen;
+		keptOpen.value = nextOpen;
 	}
 
 	function setValue(nextValue: DatePickerDateValue, source: 'calendar' | 'input' = 'calendar') {
@@ -278,6 +331,11 @@
 	function togglePopover(reason: DatePickerOpenChangeReason = 'trigger-press', event?: Event) {
 		if (disabled || readonly) return;
 		setOpen(!openInternal, { reason, event });
+	}
+
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
 	}
 
 	function setTriggerRef(element: HTMLElement | null) {
@@ -388,11 +446,18 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
 		get isReadOnly() {
 			return readonly;
+		},
+		get opensOnTouch() {
+			return openOnTouch && !disabled && !readonly;
+		},
+		get isRequired() {
+			return required;
 		},
 		get open() {
 			return openInternal;
@@ -405,6 +470,9 @@
 		},
 		get isInvalidDraft() {
 			return isInvalidDraft;
+		},
+		get isRejectedDraft() {
+			return isRejectedDraft;
 		},
 		get activeSegment() {
 			return activeSegment;
@@ -425,6 +493,10 @@
 			return triggerRef;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
@@ -457,9 +529,11 @@
 	};
 
 	setDatePickerContext(context);
+	field?.track(() => valueInternal);
 </script>
 
 <div
+	use:onFormReset={reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}

@@ -8,7 +8,7 @@
 		orientation = 'horizontal',
 		loop = true,
 		class: className,
-		element = $bindable(null),
+		element = $bindable(),
 		children,
 		...rest
 	}: ComposerToolbarProps = $props();

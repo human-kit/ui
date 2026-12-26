@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { insideEffect } from './effect-tracking.svelte.js';
 import TableBodyItemsTest from './table-body-items-test.svelte';
 
-const flushedInsideEffect = vi.hoisted(() => ({ count: 0 }));
+const flushedInsideEffect = vi.hoisted(() => ({ count: 0, calls: 0 }));
 
 // Svelte forbids `flushSync` inside an effect (`flush_sync_in_effect`): outside async mode it
 // doesn't throw, it flushes the batch the effect belongs to, and every effect after it in the
@@ -14,6 +14,7 @@ vi.mock('svelte', async (importOriginal) => {
 	return {
 		...svelte,
 		flushSync: <T>(fn?: () => T) => {
+			flushedInsideEffect.calls += 1;
 			if (insideEffect()) flushedInsideEffect.count += 1;
 			return svelte.flushSync(fn);
 		}
@@ -32,6 +33,9 @@ describe('Table.Body measuring its scroll container', () => {
 		await expect
 			.poll(() => Boolean(document.querySelector('tbody [data-item-id="row-040"]')))
 			.toBe(true);
+		// The scroll above flushes once at least. If the mock were not in place, the count would stay
+		// at 0 and the test would pass with no check at all.
+		expect(flushedInsideEffect.calls).toBeGreaterThan(0);
 		expect(flushedInsideEffect.count).toBe(0);
 	});
 });

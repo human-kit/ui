@@ -5,6 +5,8 @@ description: A short message about an event, for a time, in a landmark the keybo
 
 <script>
 	import { Demo, ApiReference } from '$lib/docs/components/index.js';
+	import DemoApp from './demos/toaster.svelte';
+	import toasterSource from './demos/toaster.svelte?highlight';
 	import Hero from './demos/hero.svelte';
 	import heroSource from './demos/hero.svelte?highlight';
 	import PromiseDemo from './demos/promise.svelte';
@@ -13,8 +15,11 @@ description: A short message about an event, for a time, in a landmark the keybo
 	import actionSource from './demos/action.svelte?highlight';
 	import Anchored from './demos/anchored.svelte';
 	import anchoredSource from './demos/anchored.svelte?highlight';
+	import Stack from './demos/stack.svelte';
 	import api from './api.json';
 </script>
+
+<DemoApp>
 
 # Toast
 
@@ -24,7 +29,7 @@ description: A short message about an event, for a time, in a landmark the keybo
 
 ## Anatomy
 
-`Toast.Provider` holds the list of toasts and the timers. Put one around the app. `Toast.Viewport` is the region where the toasts land. Put one in the provider, and give it a snippet that renders a `Toast.Root` for each item.
+`Toast.Provider` holds the list of toasts and the timers. Put one around the app. With two of them, each has a viewport, and their toasts lie on each other in the same corner. `Toast.Viewport` is the region where the toasts land. Put one in the provider, and give it a snippet that renders a `Toast.Root` for each item.
 
 `Toast.Content` holds `Toast.Title` and `Toast.Description`. `Toast.Action` and `Toast.Close` are the buttons, outside the content. `Toast.Positioner` is optional: it puts a toast with an `anchor` against that element.
 
@@ -83,7 +88,7 @@ The title and the description are text. That text is what the screen reader hear
 
 ## Timers
 
-A toast stays `timeout` milliseconds: 5000 by default, on the provider or on the toast. `0` keeps it until a close.
+A toast stays `timeout` milliseconds: 5000 by default, on the provider or on the toast. `0` or `Infinity` keeps it until a close.
 
 The timers stop while the pointer rests on the viewport, and while the keyboard focus is in it. A touch has no hover: a tap on a toast holds the stack open, and the timers with it, until a touch outside the viewport. A tap lifts where it landed. A swipe is not a tap, and a press on a button is not one. They also stop while the tab is hidden. They start again with the time each toast had left. A toast that closes while the user reads it is a toast the user did not read.
 
@@ -91,7 +96,11 @@ The timers stop while the pointer rests on the viewport, and while the keyboard 
 
 The viewport shows the newest toasts up to `limit`: 3 by default. The older ones wait behind, hidden and inert, with their timers stopped, and they come forward as the newer ones close.
 
-Each toast gets `--toast-index`, `--toast-offset-y` and `--toast-height`, and the viewport gets `--toast-frontmost-height`. `data-front` marks the one toast in front. A toast on its way out drops it, and it keeps the place it had. `data-expanded` is on the viewport and on each toast while the pointer rests on the viewport, or while the focus is in it. A tap on a toast holds it on until a touch outside the viewport. The viewport of the first demo stacks the toasts in the corner with them, and spreads them out on `data-expanded`. Its source is in `viewport.svelte`, under the demo.
+Each toast gets `--toast-index`, `--toast-offset-y` and `--toast-height`, and the viewport gets `--toast-frontmost-height`. `data-front` marks the one toast in front. A toast on its way out drops it, and it keeps the place it had. `data-expanded` is on the viewport and on each toast while the pointer rests on the viewport, or while the focus is in it. A tap on a toast holds it on until a touch outside the viewport. The demo stacks the toasts in the corner with them, and spreads them out on `data-expanded`.
+
+All the demos of this page use one `Toaster`. The code of this demo is that component: it has the provider, the viewport and the styles.
+
+<Demo source={toasterSource}><Stack /></Demo>
 
 ```css
 .toast {
@@ -123,23 +132,23 @@ The pointer must not leave the viewport on its way from one toast to the next. T
 
 ## Motion
 
-`data-entering` is on the toast through the enter motion, and `data-exiting` through the exit motion. The toast leaves the DOM when the exit motion ends. Write the enter as an animation on `data-entering`. The attribute stays on for the whole motion, thus a transition would sit still in the start state. Write the exit as a transition on `data-exiting`: it is the end state, and the motion runs from where the toast is. Keep the place in the stack in that end state. A `transform` that reads only `translateY(1rem)` puts a toast from behind under the front one for its exit.
+`data-entering` is on the toast through the enter motion, and `data-exiting` through the exit motion. The toast leaves the DOM when the exit motion ends. Write the enter as an animation on `data-entering`, or as a transition from `data-starting-style`. See [Motion](/docs/motion). Write the exit as a transition on `data-exiting`: it is the end state, and the motion runs from where the toast is. Keep the place in the stack in that end state. A `transform` that reads only `translateY(1rem)` puts a toast from behind under the front one for its exit.
 
 Move the enter with `translate`, and leave `transform` to the place in the stack. A toast that comes in while the next one arrives is pushed back at that moment. With the enter on `transform` too, the two fight for the property, and the toast jumps to its new place.
 
 ```css
 .toast {
 	transform: translateY(calc(var(--toast-index) * -12px));
-	transition: transform 0.4s;
+	transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .toast[data-entering] {
-	animation: toast-in 0.4s ease-out;
+	animation: toast-in 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .toast[data-exiting] {
 	opacity: 0;
-	transition: opacity 0.3s;
+	transition: opacity 0.15s;
 }
 
 @keyframes toast-in {
@@ -155,6 +164,12 @@ Move the enter with `translate`, and leave `transform` to the place in the stack
 A swipe pushes the toast out through one of `swipeDirection`: `bottom` and `right` by default. The toast follows the finger with `--toast-swipe-movement-x` and `--toast-swipe-movement-y`, and it comes back when the swipe is short. A pull the other way gives 8 px at most, thus the toast behind stays behind. `data-swipe-dismissed` and `data-swipe-direction` are on the toast for the exit.
 
 A swipe never starts on `Toast.Close` or `Toast.Action`. Put `data-hk-swipe-ignore` on other content of your own that must not start one, such as a slider in the toast.
+
+## Over a dialog
+
+A toast stays usable while a dialog, a drawer, a menu or a list is open. The viewport draws above the scrim, also when the dialog opens after the toast. A press on a toast closes nothing below it, and the focus stays in the open panel. A press on the empty area of the viewport is a press outside the panel.
+
+Do not give the viewport a `z-index`: yours wins, and a low one puts the toasts below the scrim. A viewport with `portal={false}` gets no `z-index`, because it has its place in the page.
 
 ## Against an element
 
@@ -176,8 +191,10 @@ Give `anchor` to `add`, with an optional `placement` and `offset`, for a toast t
 - Two live regions beside the viewport announce each toast: `role="status"` for the normal priority, and `role="alert"` for the high priority. They are on the page before the first toast, thus the first toast is announced too. Two toasts in the same tick are two messages.
 - `Toast.Root` is a `role="dialog"` that is not modal, or an `alertdialog` for the high priority. It has `aria-labelledby` from the title and `aria-describedby` from the description, and it is a tab stop. A toast without a title takes its name from the description: a dialog without a name is a fault.
 - `Escape` closes the focused toast. The focus moves to the next toast, or back to where it was.
-- The viewport stays reachable behind a modal `Dialog`: `F6` moves the focus into it, `Tab` moves in it, and a `Tab` past its last button goes back to the dialog.
+- The viewport stays reachable over a modal `Dialog`: `F6` moves the focus into it, `Tab` moves in it, and a `Tab` past its last button goes back to the dialog.
 
 ## API reference
 
 <ApiReference api={api} />
+
+</DemoApp>

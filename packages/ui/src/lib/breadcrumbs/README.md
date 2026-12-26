@@ -18,13 +18,13 @@
 	<Breadcrumbs.List>
 		<Breadcrumbs.Item>
 			<Breadcrumbs.Link href="/">Home</Breadcrumbs.Link>
-			<Breadcrumbs.Separator />
 		</Breadcrumbs.Item>
 		<Breadcrumbs.Item>
+			<Breadcrumbs.Separator />
 			<Breadcrumbs.Link href="/docs">Docs</Breadcrumbs.Link>
-			<Breadcrumbs.Separator />
 		</Breadcrumbs.Item>
 		<Breadcrumbs.Item>
+			<Breadcrumbs.Separator />
 			<Breadcrumbs.Link current>Breadcrumbs</Breadcrumbs.Link>
 		</Breadcrumbs.Item>
 	</Breadcrumbs.List>
@@ -34,7 +34,7 @@
 ## Usage guidelines
 
 - Set `current` on the last link. It can keep its `href`: a link to the page the user is on is a way to reload it.
-- Put the separator in the item, after the link, on every item but the last.
+- Put the separator in the item, before the link, on every item but the first. It then goes to the next line with its page.
 - Give the root an `aria-label` when the page has two sets of breadcrumbs.
 - Use `disabled` for a page the user cannot open now. The text stays, the link goes.
 - Give `maxItems` to fold a long trail, and put a `Breadcrumbs.Ellipsis` after the first item.

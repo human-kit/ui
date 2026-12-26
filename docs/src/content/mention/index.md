@@ -146,7 +146,7 @@ The [Composer](/docs/composer#mentions) has this adapter already. `Composer.Ment
 - The field always has `aria-autocomplete="list"`.
 - The list has `role="listbox"`, and each item has `role="option"`.
 - The `ArrowDown` key and the `ArrowUp` key move the active option. The `PageDown` key and the `PageUp` key go to the last option and to the first option.
-- The `Enter` key and the `Tab` key insert the token. The `Escape` key closes the suggestions and keeps the text.
+- The `Enter` key and the `Tab` key insert the token. The `Escape` key closes the suggestions and keeps the text. While the list loads and no option is active, `Enter` does nothing, so that it does not reach the field.
 - The `Home` key and the `End` key move the caret in the field, as in an editable combobox.
 - A press on an option does not move the DOM focus from the field.
 - `Mention.Highlight` has `aria-hidden="true"`. A screen reader reads the text of the field only.

@@ -1,4 +1,5 @@
-import { getContext, setContext, untrack } from 'svelte';
+import { getContext, setContext } from 'svelte';
+import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 import { asCommand } from '../../internal/as-command.js';
 
 // Strings only. A radio carries its value on a native `<input>`, which stores it as a string,
@@ -14,6 +15,7 @@ type RadioRegistration = {
 };
 
 export type CreateRadioGroupContextOptions = {
+	id?: string;
 	initialValue?: RadioGroupValue | null;
 	name?: string;
 	form?: string;
@@ -21,10 +23,13 @@ export type CreateRadioGroupContextOptions = {
 	isReadOnly?: boolean;
 	isRequired?: boolean;
 	orientation?: RadioGroupOrientation;
-	onValueChange?: (value: RadioGroupValue) => void;
+	/** Only a reset gives no value. */
+	onValueChange?: (value: RadioGroupValue | null | undefined) => void;
 };
 
 export type RadioGroupContext = {
+	/** The id of the group element. */
+	id?: string;
 	name: string | undefined;
 	form: string | undefined;
 	isDisabled: boolean;
@@ -49,6 +54,8 @@ export type RadioGroupContext = {
 	setRequired: (required: boolean) => void;
 	setOrientation: (orientation: RadioGroupOrientation) => void;
 	setSelectedValue: (value?: RadioGroupValue | null) => void;
+	/** Goes back to the first selection, also when the group is disabled. */
+	reset: () => void;
 	selectValue: (value: RadioGroupValue) => boolean;
 	setFocusedValue: (value: RadioGroupValue | null) => void;
 	focusValue: (value: RadioGroupValue) => void;
@@ -79,8 +86,9 @@ export function createRadioGroupContext(
 	let isReadOnly = $state(options.isReadOnly ?? false);
 	let isRequired = $state(options.isRequired ?? false);
 	let orientation = $state(options.orientation ?? 'vertical');
-	let labelIds = $state.raw<string[]>([]);
-	let selectedValue = $state<RadioGroupValue | null>(options.initialValue ?? null);
+	const labels = new IdRegistry();
+	const initialValue = options.initialValue;
+	let selectedValue = $state<RadioGroupValue | null>(initialValue ?? null);
 	let focusedValue = $state<RadioGroupValue | null>(null);
 	let focusVisible = $state(false);
 	// Whether the selected radio left the tree. It parts the two ways a selected value can have
@@ -283,6 +291,13 @@ export function createRadioGroupContext(
 		setSelection(value ?? null, { notify: false });
 	}
 
+	// The one way back to no selection. It tells the binding, which had the same value.
+	function reset() {
+		if (setSelection(initialValue ?? null, { notify: false })) {
+			options.onValueChange?.(initialValue);
+		}
+	}
+
 	// There is no unselecting: a radio group answers a question, and the platform gives the user
 	// no way to take the answer back. Thus this only ever sets.
 	function selectValue(value: RadioGroupValue) {
@@ -349,8 +364,9 @@ export function createRadioGroupContext(
 		get isRequired() {
 			return isRequired;
 		},
+		id: options.id,
 		get labelledBy() {
-			return labelIds.length > 0 ? labelIds.join(' ') : undefined;
+			return labels.list;
 		},
 		get orientation() {
 			return orientation;
@@ -370,21 +386,12 @@ export function createRadioGroupContext(
 		setRequired: asCommand(setRequired),
 		setOrientation: asCommand(setOrientation),
 		setSelectedValue: asCommand(setSelectedValue),
+		reset: asCommand(reset),
 		selectValue: asCommand(selectValue),
 		setFocusedValue: asCommand(setFocusedValue),
 		focusValue: asCommand(focusValue),
 		setFocusVisible: asCommand(setFocusVisible),
-		// `untrack` because the caller registers from an effect: reading `labelIds` here would
-		// make that effect depend on what it writes, and the pair would run without end.
-		registerLabel(id: string) {
-			untrack(() => {
-				labelIds = [...labelIds, id];
-			});
-			return () =>
-				untrack(() => {
-					labelIds = labelIds.filter((candidate) => candidate !== id);
-				});
-		},
+		registerLabel: labels.register,
 		isSelected,
 		isFocused,
 		isFocusVisible,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import TimePicker from '../index.js';
 
 	type Props = {
@@ -11,7 +12,10 @@
 		required?: boolean;
 		minValue?: string;
 		maxValue?: string;
+		minuteStep?: number;
+		showAxis?: boolean;
 		popoverAriaLabel?: string;
+		popoverPlacement?: ComponentProps<typeof TimePicker.Popover>['placement'];
 		rootAriaLabel?: string;
 		inputId?: string;
 		inputName?: string;
@@ -29,7 +33,10 @@
 		required = false,
 		minValue,
 		maxValue,
+		minuteStep = 1,
+		showAxis = false,
 		popoverAriaLabel = 'Time picker',
+		popoverPlacement,
 		rootAriaLabel,
 		inputId,
 		inputName,
@@ -52,6 +59,7 @@
 	{required}
 	{minValue}
 	{maxValue}
+	{minuteStep}
 	aria-label={rootAriaLabel}
 	onChange={(nextValue) => {
 		selectedValue = nextValue;
@@ -78,11 +86,19 @@
 	</TimePicker.Input>
 	<TimePicker.Trigger class="time-picker-trigger">Open time picker</TimePicker.Trigger>
 
-	<TimePicker.Popover class="time-picker-popover" aria-label={popoverAriaLabel}>
+	<TimePicker.Popover
+		class="time-picker-popover"
+		aria-label={popoverAriaLabel}
+		placement={popoverPlacement}
+		data-wanted={popoverPlacement}
+	>
 		<TimePicker.Clock class="time-picker-columns">
 			{#snippet column(col)}
 				<TimePicker.WheelColumn type={col.type} class="time-picker-column h-44" />
 			{/snippet}
+			{#if showAxis}
+				<TimePicker.Axis class="h-8" />
+			{/if}
 		</TimePicker.Clock>
 	</TimePicker.Popover>
 </TimePicker.Root>

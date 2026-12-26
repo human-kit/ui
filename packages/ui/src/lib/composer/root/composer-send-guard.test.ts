@@ -1,0 +1,348 @@
+import { TextSelection } from 'prosemirror-state';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { byTestId, imageFile, setupComposer, textDoc } from '../../test-utils/composer.js';
+import { createComposerSchema, mentionNodeSpec } from '../core/schema.js';
+import ComposerTest from './composer-test.svelte';
+import type { ComposerUploadOptions } from './context.svelte.js';
+
+type Pending = {
+	file: File;
+	options: ComposerUploadOptions;
+	resolve: (url: string) => void;
+	reject: (error: unknown) => void;
+};
+
+function fakeUpload() {
+	const pending: Pending[] = [];
+	const upload = vi.fn(
+		(file: File, options: ComposerUploadOptions) =>
+			new Promise<string>((resolve, reject) => {
+				pending.push({ file, options, resolve, reject });
+			})
+	);
+	return { upload, pending };
+}
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
+
+describe('Composer: sending with attachments', () => {
+	it('does not send while an upload runs, and sends when it ends', async () => {
+		const { upload, pending } = fakeUpload();
+		const onSubmit = vi.fn();
+		const { composer, content } = await setupComposer(ComposerTest, {
+			upload,
+			onSubmit,
+			submitOn: 'enter',
+			defaultValue: textDoc('Look')
+		});
+		composer.uploadFiles([imageFile()]);
+		await expect.poll(() => pending.length).toBe(1);
+		await userEvent.click(content);
+		await userEvent.keyboard('{Enter}');
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(composer.submit()).toBe(false);
+		expect(composer.attachments).toHaveLength(1);
+		expect(byTestId('root').hasAttribute('data-uploading')).toBe(true);
+
+		pending[0].resolve('https://cdn.example.com/photo.png');
+		await expect.poll(() => composer.uploading).toBe(false);
+		expect(composer.submit()).toBe(true);
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(onSubmit.mock.calls[0][0].attachments[0].status).toBe('done');
+	});
+
+	it('does not send a failed attachment, says so, and sends after a retry or a remove', async () => {
+		const { upload, pending } = fakeUpload();
+		const onSubmit = vi.fn();
+		const { composer } = await setupComposer(ComposerTest, { upload, onSubmit });
+		composer.uploadFiles([imageFile('a.png'), imageFile('b.png')]);
+		await expect.poll(() => pending.length).toBe(2);
+		pending[0].reject(new Error('Network'));
+		pending[1].resolve('https://cdn.example.com/b.png');
+		await expect.poll(() => composer.attachments[0].status).toBe('error');
+		expect(composer.uploading).toBe(false);
+		expect(composer.failed).toBe(true);
+		expect(byTestId('root').hasAttribute('data-failed')).toBe(true);
+		expect(composer.submit()).toBe(false);
+		expect(onSubmit).not.toHaveBeenCalled();
+
+		composer.retryAttachment(composer.attachments[0].id);
+		expect(composer.failed).toBe(false);
+		await expect.poll(() => pending.length).toBe(3);
+		pending[2].resolve('https://cdn.example.com/a.png');
+		await expect.poll(() => composer.attachments[0].status).toBe('done');
+		expect(composer.submit()).toBe(true);
+
+		composer.uploadFiles([imageFile('c.png')]);
+		await expect.poll(() => pending.length).toBe(4);
+		pending[3].reject(new Error('Network'));
+		await expect.poll(() => composer.failed).toBe(true);
+		expect(composer.submit()).toBe(false);
+		composer.removeAttachment(composer.attachments[2].id);
+		expect(composer.failed).toBe(false);
+		expect(composer.submit()).toBe(true);
+		expect(onSubmit).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('Composer: the send key while an attachment stops the send', () => {
+	const paragraph = { type: 'paragraph', content: [{ type: 'text', text: 'msg' }] };
+	const list = (...items: object[]) => ({
+		type: 'bulletList',
+		content: items.map((item) => ({ type: 'listItem', content: [item] }))
+	});
+	const code = (text: string) => ({ type: 'codeBlock', content: [{ type: 'text', text }] });
+	const empty = { type: 'paragraph' };
+	const blocks = [
+		{ name: 'text', before: [paragraph], after: [paragraph, empty] },
+		{ name: 'a list', before: [list(paragraph)], after: [list(paragraph, empty)] },
+		{ name: 'a code block', before: [code('msg')], after: [code('msg\n')] }
+	];
+	const modes = [
+		{ submitOn: 'enter', send: '{Enter}', newBlock: '{Shift>}{Enter}{/Shift}' },
+		{ submitOn: 'mod+enter', send: '{Control>}{Enter}{/Control}', newBlock: '{Enter}' }
+	] as const;
+	const cases = modes.flatMap((mode) =>
+		(['uploading', 'failed'] as const).flatMap((state) =>
+			blocks.map((block) => ({ ...mode, ...block, state }))
+		)
+	);
+
+	it.each(cases)(
+		'$submitOn, $state, in $name: changes nothing, and the new block key works',
+		async ({ submitOn, send, newBlock, state, before, after }) => {
+			const { upload, pending } = fakeUpload();
+			const onSubmit = vi.fn();
+			const onValueChange = vi.fn();
+			const { composer, content } = await setupComposer(ComposerTest, {
+				upload,
+				onSubmit,
+				onValueChange,
+				submitOn,
+				defaultValue: { type: 'doc', content: before }
+			});
+			composer.uploadFiles([imageFile()]);
+			await expect.poll(() => pending.length).toBe(1);
+			if (state === 'failed') pending[0].reject(new Error('Network'));
+			await expect.poll(() => composer[state]).toBe(true);
+
+			await userEvent.click(content);
+			composer.view?.dispatch(
+				composer.state.tr.setSelection(TextSelection.atEnd(composer.state.doc))
+			);
+			await userEvent.keyboard(send);
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(composer.value).toMatchObject({ type: 'doc', content: before });
+
+			await userEvent.keyboard(newBlock);
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(composer.value).toMatchObject({ type: 'doc', content: after });
+
+			// Without the attachment, the same key sends.
+			composer.removeAttachment(composer.attachments[0].id);
+			await userEvent.keyboard(send);
+			expect(onSubmit).toHaveBeenCalledTimes(1);
+		}
+	);
+
+	it('still calls onSubmit for an empty composer', async () => {
+		const onSubmit = vi.fn();
+		const { composer, content } = await setupComposer(ComposerTest, {
+			onSubmit,
+			submitOn: 'enter'
+		});
+		await userEvent.click(content);
+		await userEvent.keyboard('{Enter}');
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(onSubmit.mock.calls[0][0].isEmpty).toBe(true);
+		expect(composer.state.doc.childCount).toBe(1);
+	});
+});
+
+describe('Composer: isEmpty', () => {
+	const mentionSchema = createComposerSchema({ nodes: { mention: mentionNodeSpec } });
+	const empty = (text: string, extra = {}) =>
+		setupComposer(ComposerTest, { defaultValue: textDoc(text), ...extra });
+
+	it('is true for spaces, empty lines and line breaks only', async () => {
+		expect((await empty('   ')).composer.isEmpty).toBe(true);
+		const lines = {
+			type: 'doc',
+			content: [
+				{ type: 'paragraph', content: [{ type: 'text', text: ' ' }] },
+				{ type: 'paragraph' },
+				{ type: 'paragraph', content: [{ type: 'hardBreak' }] }
+			]
+		};
+		const { composer } = await setupComposer(ComposerTest, { defaultValue: lines });
+		expect(composer.isEmpty).toBe(true);
+		expect(byTestId('root').hasAttribute('data-empty')).toBe(true);
+	});
+
+	it('is false for text, a mention and an attachment', async () => {
+		expect((await empty(' a ')).composer.isEmpty).toBe(false);
+		const mention = {
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{ type: 'mention', attrs: { trigger: '@', id: 'u:1', label: 'Ana', data: null } }
+					]
+				}
+			]
+		};
+		const withMention = await setupComposer(ComposerTest, {
+			schema: mentionSchema,
+			defaultValue: mention
+		});
+		expect(withMention.composer.isEmpty).toBe(false);
+
+		const { upload, pending } = fakeUpload();
+		const { composer } = await setupComposer(ComposerTest, { upload });
+		expect(composer.isEmpty).toBe(true);
+		composer.uploadFiles([imageFile()]);
+		await expect.poll(() => pending.length).toBe(1);
+		expect(composer.isEmpty).toBe(false);
+		composer.removeAttachment(composer.attachments[0].id);
+		expect(composer.isEmpty).toBe(true);
+	});
+
+	it('reports a blank message to onSubmit as empty, and clear() still removes the blanks', async () => {
+		const onSubmit = vi.fn();
+		const { composer } = await setupComposer(ComposerTest, {
+			defaultValue: textDoc('  '),
+			onSubmit
+		});
+		composer.submit();
+		expect(onSubmit.mock.calls[0][0].isEmpty).toBe(true);
+		composer.dispatch(composer.state.tr.setSelection(TextSelection.atStart(composer.state.doc)));
+		composer.clear();
+		expect(composer.text).toBe('');
+	});
+});
+
+describe('Composer: drop on the root', () => {
+	function dropEvent(type: 'drop' | 'dragover', files: File[], at?: HTMLElement) {
+		const data = new DataTransfer();
+		for (const file of files) data.items.add(file);
+		const rect = at?.getBoundingClientRect();
+		return new DragEvent(type, {
+			dataTransfer: data,
+			clientX: rect ? rect.left + 2 : 0,
+			clientY: rect ? rect.top + 2 : 0,
+			bubbles: true,
+			cancelable: true
+		});
+	}
+
+	it('takes files that fall outside the editor, such as on the toolbar', async () => {
+		const { upload, pending } = fakeUpload();
+		const { composer } = await setupComposer(ComposerTest, { upload });
+		const toolbar = byTestId('toolbar');
+		const over = dropEvent('dragover', [imageFile('over.png')]);
+		toolbar.dispatchEvent(over);
+		expect(over.defaultPrevented).toBe(true);
+		const drop = dropEvent('drop', [imageFile('dropped.png')]);
+		toolbar.dispatchEvent(drop);
+		await expect.poll(() => pending.length).toBe(1);
+		expect(pending[0].file.name).toBe('dropped.png');
+		expect(composer.attachments).toHaveLength(1);
+		expect(drop.defaultPrevented).toBe(true);
+	});
+
+	it('handles a drop on the editor once', async () => {
+		const { upload, pending } = fakeUpload();
+		const { composer, content } = await setupComposer(ComposerTest, { upload });
+		content.dispatchEvent(dropEvent('drop', [imageFile('once.png')], content));
+		await expect.poll(() => pending.length).toBe(1);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(pending).toHaveLength(1);
+		expect(composer.attachments).toHaveLength(1);
+	});
+
+	it('keeps the browser from opening a file that falls on a composer that cannot take it', async () => {
+		const { upload, pending } = fakeUpload();
+		for (const props of [{ upload, disabled: true }, { upload, readonly: true }, {}]) {
+			const { screen } = await setupComposer(ComposerTest, props);
+			const drop = dropEvent('drop', [imageFile('x.png')]);
+			byTestId('toolbar').dispatchEvent(drop);
+			expect(drop.defaultPrevented).toBe(true);
+			await screen.unmount();
+		}
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(pending).toHaveLength(0);
+	});
+
+	it('leaves a drag with no files alone', async () => {
+		const { upload } = fakeUpload();
+		await setupComposer(ComposerTest, { upload });
+		const data = new DataTransfer();
+		data.setData('text/plain', 'hello');
+		const toolbar = byTestId('toolbar');
+		const over = new DragEvent('dragover', { dataTransfer: data, bubbles: true, cancelable: true });
+		const drop = new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true });
+		toolbar.dispatchEvent(over);
+		toolbar.dispatchEvent(drop);
+		expect(over.defaultPrevented).toBe(false);
+		expect(drop.defaultPrevented).toBe(false);
+	});
+});
+
+describe('Composer: setLink with a bare domain', () => {
+	async function link(href: string) {
+		const { composer } = await setupComposer(ComposerTest, { defaultValue: textDoc('docs') });
+		composer.dispatch(
+			composer.state.tr.setSelection(TextSelection.create(composer.state.doc, 1, 5))
+		);
+		const ok = composer.setLink(href);
+		return { ok, href: composer.link.href };
+	}
+
+	it('adds https:// to a text that clearly is a domain', async () => {
+		for (const [input, expected] of [
+			['human-kit.com', 'https://human-kit.com'],
+			['  www.human-kit.com/docs?a=1#x ', 'https://www.human-kit.com/docs?a=1#x'],
+			['docs.human-kit.dev:8080/a', 'https://docs.human-kit.dev:8080/a'],
+			['human-kit.com.ar', 'https://human-kit.com.ar']
+		]) {
+			expect(await link(input)).toEqual({ ok: true, href: expected });
+		}
+	});
+
+	it('keeps relative paths, anchors, queries, mailto:, tel: and existing schemes as they are', async () => {
+		for (const input of [
+			'/docs/page',
+			'./readme.md',
+			'docs/readme.md',
+			'readme.md',
+			'report.pdf',
+			'#section',
+			'?a=1',
+			'mailto:ana@example.com',
+			'tel:+5712345',
+			'http://example.com',
+			'https://example.com/a',
+			'HTTPS://EXAMPLE.COM'
+		]) {
+			expect(await link(input)).toEqual({ ok: true, href: input });
+		}
+	});
+
+	it('still rejects unsafe schemes', async () => {
+		for (const input of [
+			'javascript:alert(1)',
+			'JavaScript:alert(1)',
+			' java\tscript:alert(1)',
+			'data:text/html,<script>alert(1)</script>',
+			'vbscript:msgbox(1)',
+			'javascript:alert(1)//example.com'
+		]) {
+			expect(await link(input)).toEqual({ ok: false, href: null });
+		}
+	});
+});

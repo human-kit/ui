@@ -130,7 +130,9 @@ Each item shows its state in `data-selected`, `data-highlighted`, `data-partial`
 
 ## Forms
 
-Give `name` for the value of the field. The root renders a hidden input with the value as a number, and a `<form>` reset takes the first value back. `required` marks the field as necessary, and `invalid` marks the value as wrong.
+Give `name` for the value of the field. The root renders a hidden input with the value as a number, and a `<form>` reset takes the first value back. `invalid` marks the value as wrong.
+
+With `required`, the form refuses a submit while the value is 0. The browser shows its message, and the focus goes to the rating. A disabled or read-only rating does not refuse the form.
 
 ## API reference
 

@@ -12,7 +12,7 @@
 	let {
 		forceMount = false,
 		children,
-		element = $bindable<HTMLDivElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: ReasoningSourcesContentProps = $props();
 

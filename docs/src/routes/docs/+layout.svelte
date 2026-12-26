@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LocaleProvider } from '@human-kit/ui';
 	import { DocsShell, Search } from '$lib/docs/components/index.js';
 	import Logo from '$lib/docs/components/icons/logo.svelte';
 	import Npm from '$lib/docs/components/icons/npm.svelte';
@@ -34,5 +35,10 @@
 			{packageVersion}
 		</a>
 	{/snippet}
-	{@render children()}
+	<!-- The demos have English text, so the dates, the numbers and the placeholders of a demo
+	     use one language, not the language of the browser of the reader. The demos about
+	     locales set their own. -->
+	<LocaleProvider locale="en-US">
+		{@render children()}
+	</LocaleProvider>
 </DocsShell>

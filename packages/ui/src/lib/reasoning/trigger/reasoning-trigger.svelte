@@ -12,12 +12,7 @@
 	 * live region, around the button and not in it: the content of a button is not a region of
 	 * its own for a screen reader.
 	 */
-	let {
-		children,
-		duration,
-		element = $bindable<HTMLButtonElement | null>(null),
-		...restProps
-	}: ReasoningTriggerProps = $props();
+	let { children, duration, element = $bindable(), ...restProps }: ReasoningTriggerProps = $props();
 
 	const reasoning = useReasoningContext('Reasoning.Trigger');
 

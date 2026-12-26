@@ -244,6 +244,67 @@ describe('Reasoning.Root, auto open and collapse', () => {
 		expect(elapsed.textContent).toBe('12s');
 	});
 
+	describe('the auto close while the focus is in the content', () => {
+		const steps = [
+			{ id: 's1', status: 'error' as const, label: 'Search', detail: 'The search failed.' }
+		];
+
+		async function endTheRunWithTheFocusOn(testId: string) {
+			const screen = render(ReasoningTest, {
+				autoOpen: true,
+				autoCollapse: true,
+				collapseDelay: 500,
+				streaming: true,
+				steps
+			});
+			await screen.rerender({ streaming: false });
+			const target = byTestId<HTMLElement>(testId)!;
+			target.focus();
+			expect(document.activeElement).toBe(target);
+			await advance(2000);
+			return { screen, target };
+		}
+
+		it.each(['step-retry-s1', 'step-trigger-s1'])(
+			'keeps the content open and the focus on %s, and closes when the focus leaves',
+			async (testId) => {
+				const { target } = await endTheRunWithTheFocusOn(testId);
+				expect(isOpen()).toBe(true);
+				expect(document.activeElement).toBe(target);
+				trigger().focus();
+				await advance(0);
+				expect(isOpen()).toBe(false);
+				expect(document.activeElement).toBe(trigger());
+			}
+		);
+
+		it('does not close for a focus that moves inside the content', async () => {
+			await endTheRunWithTheFocusOn('step-retry-s1');
+			byTestId<HTMLElement>('step-trigger-s1')!.focus();
+			await advance(1000);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('does not close after a toggle of the user while it waits', async () => {
+			await endTheRunWithTheFocusOn('step-retry-s1');
+			trigger().click();
+			await tick();
+			trigger().click();
+			await tick();
+			trigger().focus();
+			await advance(1000);
+			expect(isOpen()).toBe(true);
+		});
+
+		it('does not close after a new run starts while it waits', async () => {
+			const { screen } = await endTheRunWithTheFocusOn('step-retry-s1');
+			await screen.rerender({ streaming: true });
+			trigger().focus();
+			await advance(1000);
+			expect(isOpen()).toBe(true);
+		});
+	});
+
 	it('clears its timers when it goes', async () => {
 		const screen = render(ReasoningTest, {
 			autoCollapse: true,

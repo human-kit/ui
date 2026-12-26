@@ -7,7 +7,7 @@
 		type VirtualElement
 	} from '../../primitives/floating.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
-	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
+	import { getFloatingLayerZIndex, layerStyle } from '../../primitives/layer-stack.js';
 	import { Portal } from '../../portal/index.js';
 	import { useMentionContext } from '../root/context.js';
 
@@ -41,7 +41,8 @@
 		shouldFlip = true,
 		boundaryElement = null,
 		children,
-		element = $bindable(null),
+		element = $bindable(),
+		style,
 		onmousedown,
 		...restProps
 	}: MentionPopupProps = $props();
@@ -51,11 +52,11 @@
 
 	let popupRef = $state<HTMLDivElement | null>(null);
 	let side = $state<'top' | 'right' | 'bottom' | 'left'>('bottom');
-	let zIndex = getFloatingLayerZIndex();
+	let zIndex = $state(getFloatingLayerZIndex());
+	const popupStyle = $derived(layerStyle(zIndex, style));
 
 	$effect(() => {
 		element = popupRef;
-		popupRef?.style.setProperty('z-index', String(zIndex));
 	});
 
 	const presence = createPresence(
@@ -64,7 +65,6 @@
 		{
 			onOpen: () => {
 				zIndex = getFloatingLayerZIndex();
-				popupRef?.style.setProperty('z-index', String(zIndex));
 			}
 		}
 	);
@@ -111,17 +111,20 @@
 			data-placement={side}
 			data-entering={presence.isEntering || undefined}
 			data-exiting={presence.isExiting || undefined}
+			data-starting-style={presence.isStarting || undefined}
+			data-ending-style={presence.isExiting || undefined}
 			use:floating={{
 				anchor,
 				placement,
 				offset,
 				shouldFlip,
 				boundaryElement,
+				style: popupStyle,
 				onPositionUpdate: (_x, _y, finalPlacement) => {
 					side = finalPlacement.split('-')[0] as typeof side;
 				}
 			}}
-			style="position: fixed;"
+			style={popupStyle}
 			onmousedown={handleMouseDown}
 			{...restProps}
 		>

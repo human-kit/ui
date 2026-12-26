@@ -14,7 +14,7 @@
 	let {
 		orientation = 'horizontal',
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: MenuSeparatorProps = $props();
 </script>

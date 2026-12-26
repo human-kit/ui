@@ -41,7 +41,7 @@
 		children,
 		'aria-label': ariaLabelExternal,
 		onclick: onClickExternal,
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: MoveButtonProps = $props();
 
@@ -96,7 +96,7 @@
 <ButtonRoot
 	bind:element={buttonRef}
 	{disabled}
-	focusableWhenDisabled
+	focusableWhenDisabled={!ctx.disabled}
 	aria-label={ariaLabelExternal ?? defaultLabel}
 	data-transfer-move={scope}
 	data-direction={to === 'target' ? 'to-target' : 'to-source'}

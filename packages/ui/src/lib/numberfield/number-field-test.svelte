@@ -24,6 +24,8 @@
 		incrementAriaLabel?: string;
 		decrementAriaLabel?: string;
 		onChange?: (value: number | null) => void;
+		/** An own id for the input. */
+		inputId?: string;
 	};
 
 	let {
@@ -47,7 +49,8 @@
 		name,
 		incrementAriaLabel,
 		decrementAriaLabel,
-		onChange
+		onChange,
+		inputId
 	}: Props = $props();
 
 	let submittedEntries = $state('');
@@ -93,7 +96,7 @@
 			</NumberField.ScrubArea>
 			<NumberField.Group>
 				<NumberField.Decrement>Decrease</NumberField.Decrement>
-				<NumberField.Input aria-label="Amount" />
+				<NumberField.Input id={inputId} aria-label="Amount" />
 				<NumberField.Increment>Increase</NumberField.Increment>
 			</NumberField.Group>
 		</NumberField.Root>

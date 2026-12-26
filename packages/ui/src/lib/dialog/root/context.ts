@@ -24,6 +24,8 @@ export type DialogContext = {
 	onOpenChange: (open: boolean) => void;
 	/** ids of the `Dialog.Title` parts, for `aria-labelledby`. */
 	readonly labelledBy: string | undefined;
+	/** The id that the first `Dialog.Title` takes: the server gives it to the content before. */
+	readonly titleId: string;
 	/** ids of the `Dialog.Description` parts, for `aria-describedby`. */
 	readonly describedBy: string | undefined;
 	/** Registers a label id; the returned function unregisters it. */

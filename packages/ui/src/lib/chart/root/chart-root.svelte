@@ -21,6 +21,7 @@
 		type ChartTick,
 		type ChartValue
 	} from './context.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
 	const generatedId = $props.id();
 
@@ -37,8 +38,8 @@
 		height = 300,
 		margin: marginProp,
 
-		focused = $bindable(null),
-		selected = $bindable(null),
+		focused: focusedProp = $bindable(null),
+		selected: selectedProp = $bindable(null),
 		onSelect,
 		locale,
 		xFormat,
@@ -51,10 +52,23 @@
 		children,
 		class: className = '',
 
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		context = $bindable(),
 		...restProps
 	}: ChartRootProps<T> = $props();
+
+	const keptFocused = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'focused',
+		() => focusedProp,
+		(next) => (focusedProp = next)
+	);
+	const keptSelected = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'selected',
+		() => selectedProp,
+		(next) => (selectedProp = next)
+	);
 
 	const instanceId = untrack(() => idProp) ?? generatedId;
 
@@ -71,6 +85,8 @@
 	let reserveCount = 0;
 	const sameNeeds = (a: Partial<ChartMargin>, b: Partial<ChartMargin>) =>
 		SIDES.every((side) => Math.abs((a[side] ?? 0) - (b[side] ?? 0)) < 1);
+	const sizesOf = (needs: Partial<ChartMargin>) =>
+		SIDES.map((side) => Math.max(MIN_MARGIN, Math.ceil(needs[side] ?? 0))).join();
 	const margin = $derived.by(() => {
 		const out: ChartMargin = { top: 0, right: 0, bottom: 0, left: 0 };
 		for (const side of SIDES) {
@@ -78,6 +94,10 @@
 			for (const needs of reserved.values()) size = Math.max(size, Math.ceil(needs[side] ?? 0));
 			out[side] = marginProp?.[side] ?? size;
 		}
+		// In a box that is too small for the labels, the plot has no size. A larger margin would turn
+		// the ranges around, and the marks would go out of the chart.
+		out.right = Math.min(out.right, width - out.left);
+		out.bottom = Math.min(out.bottom, height - out.top);
 		return out;
 	});
 
@@ -192,16 +212,17 @@
 	): Scale {
 		const type = options?.type ?? scaleLinear;
 		const given = options?.domain;
-		let domain: [number, number] = given
+		const domain: [number, number] = given
 			? [+given[0], +given[1]]
 			: values.length
 				? [Math.min(...values), Math.max(...values)]
 				: [0, 1];
-		if (!given && (options?.zero ?? defaults.zero)) {
-			domain = [Math.min(domain[0], 0), Math.max(domain[1], 0)];
-		}
 		const settings = { categories, padding: options?.padding };
-		const scale = type(domain, range, settings);
+		let scale = type(domain, range, settings);
+		// The zero of a time scale is the year 1970: only a consumer can ask for it.
+		if (!given && (options?.zero ?? (defaults.zero && scale.kind !== 'time'))) {
+			scale = type([Math.min(domain[0], 0), Math.max(domain[1], 0)], range, settings);
+		}
 		return (options?.nice ?? defaults.nice) ? type(scale.nice(count), range, settings) : scale;
 	}
 
@@ -334,7 +355,11 @@
 	 * and a proxy is not equal to its row.
 	 */
 	function isSelected(point: ChartPoint) {
-		return !!selected && selected.key === point.key && selected.series === point.series;
+		return (
+			!!keptSelected.value &&
+			keptSelected.value.key === point.key &&
+			keptSelected.value.series === point.series
+		);
 	}
 
 	function targetId(event: Event) {
@@ -357,11 +382,16 @@
 			const mark = marks.get(entry.mark);
 			entry.points.forEach((_, index) => {
 				if (!mark) return;
-				const anchor = mark.distance ? null : mark.anchor(entry.series, index);
-				const d = anchor
-					? (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2
-					: mark.distance!(entry.series, index, px, py);
-				if (d < distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
+				let d = mark.distance?.(entry.series, index, px, py);
+				if (d === undefined) {
+					const anchor = mark.anchor(entry.series, index);
+					d = (anchor[0] - px) ** 2 + (anchor[1] - py) ** 2;
+					// A dot on a bar is a small part of it. Less than 8 pixels from the dot, the distance
+					// is below zero: the dot comes before the bar.
+					if (d < 64) d = d / 64 - 1;
+				}
+				// The pointer can be in two marks. The last one is on top.
+				if (d <= distance) [best, distance] = [pointId(entry.mark, entry.series, index), d];
 			});
 		}
 		return best;
@@ -371,7 +401,7 @@
 	function select(id: string) {
 		const point = pointAt(id) as ChartPoint<T> | null;
 		if (!point) return;
-		selected = isSelected(point) ? null : point;
+		keptSelected.value = isSelected(point) ? null : point;
 		onSelect?.(point);
 	}
 
@@ -396,7 +426,7 @@
 		activeId = element.id;
 		if (hadFocus) {
 			focusedId = element.id;
-			focused = pointAt(element.id) as ChartPoint<T> | null;
+			keptFocused.value = pointAt(element.id) as ChartPoint<T> | null;
 			(element as HTMLElement).focus();
 		}
 	});
@@ -418,6 +448,7 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
+	let lifted: MouseEvent | null = null;
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
 			const id = targetId(event);
@@ -449,7 +480,7 @@
 			activeId = id;
 			focusedId = id;
 			focusVisible = isFocusVisible(event.target as Element);
-			focused = pointAt(id) as ChartPoint<T> | null;
+			keptFocused.value = pointAt(id) as ChartPoint<T> | null;
 		},
 		onfocusout(event) {
 			// A move to another point keeps the state, and focusin changes it. A move to another
@@ -457,10 +488,19 @@
 			if (positions.has((event.relatedTarget as Element | null)?.id ?? '')) return;
 			focusedId = null;
 			focusVisible = false;
-			focused = null;
+			keptFocused.value = null;
+		},
+		onpointerup(event) {
+			lifted = event;
 		},
 		onclick(event) {
-			const id = targetId(event) ?? nearest(event.clientX, event.clientY);
+			// A pointer selects the point of the tooltip. A browser can move the click of a tap to an
+			// element near the finger, thus the place is the one where the finger lifted. A click
+			// without a pointer, as from a screen reader, is for its element.
+			const { clientX, clientY } = (event.detail && lifted) || event;
+			lifted = null;
+			const [at, target] = [nearest(clientX, clientY), targetId(event)];
+			const id = event.detail ? (at ?? target) : (target ?? at);
 			if (id) select(id);
 		}
 	};
@@ -523,9 +563,21 @@
 			// pass is all of the updates before the next microtask: a flush of effects.
 			let seen: Partial<ChartMargin>[] | null = null;
 			let circled = false;
+			let measuredAt: number | undefined;
 			return {
 				update(next) {
-					const last = reserved.get(id);
+					let last = reserved.get(id);
+					// A need belongs to the width of its measure. Another width starts again: a need of
+					// the last width, in this pass or before it, says nothing about this one.
+					const now = untrack(() => width);
+					if (measuredAt !== now) {
+						measuredAt = now;
+						seen = null;
+						circled = false;
+						// The same margins in whole pixels: nothing moves.
+						if (last && sizesOf(last) === sizesOf(next)) return;
+						last = undefined;
+					}
 					// A change below one pixel does not count: it stops a loop of measures.
 					if (last && sameNeeds(last, next)) return;
 					if (!seen) {
@@ -657,7 +709,7 @@
 			return focusVisible ? focusedId : null;
 		},
 		get selected() {
-			return selected ?? none;
+			return keptSelected.value ?? none;
 		},
 		label: (mark, point) => pointLabel(point, marks.get(mark))
 	});

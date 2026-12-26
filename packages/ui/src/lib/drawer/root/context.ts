@@ -33,6 +33,8 @@ export type DrawerContext = {
 
 	/** ids of the `Drawer.Title` parts, for `aria-labelledby`. */
 	readonly labelledBy: string | undefined;
+	/** The id that the first `Drawer.Title` takes: the server gives it to the content before. */
+	readonly titleId: string;
 	/** ids of the `Drawer.Description` parts, for `aria-describedby`. */
 	readonly describedBy: string | undefined;
 	/** Registers a label id; the returned function unregisters it. */
@@ -51,6 +53,8 @@ export type DrawerContext = {
 
 	/** How far the panel has been dragged toward dismissal, 0–1. */
 	readonly swipeProgress: number;
+	/** The value of `--drawer-swipe-strength`, for the panel and the overlay. Written by `Drawer.Content`. */
+	swipeStrength: number;
 	/** Whether a drag is currently in flight. */
 	readonly isSwiping: boolean;
 	/** Published by `Drawer.Content`, which owns the gesture. */

@@ -63,7 +63,9 @@
 
 	// Plain functions rather than deriveds: each is cheap, and a derived per value per item is
 	// memory and mount time for a list that mounts every item at once.
-	const isDisabled = () => Boolean(disabled) || ctx.isDisabled;
+	// `disabledKeys` of the list disables an item that has no `disabled` of its own.
+	const isDisabled = () =>
+		Boolean(disabled) || ctx.isDisabled || (ctx.listboxCtx?.disabledKeys.has(id) ?? false);
 
 	// Visible when there is no query, filtering is disabled, the text value hasn't
 	// resolved yet (keep visible until mount resolves it), or the filter matches.

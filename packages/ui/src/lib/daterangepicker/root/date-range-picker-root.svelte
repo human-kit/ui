@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
+	import { onFormReset } from '../../primitives/form-reset.js';
 	import { getSystemLocale } from '../../internal/intl-cache.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { setDateRangePickerContext, type DateRangePickerContext } from './context.js';
@@ -50,6 +52,8 @@
 		registerDatePickerSegmentRef,
 		type DatePickerSegmentRefs
 	} from '../../datepicker/root/segment-controller.js';
+	import { keptProp } from '../../primitives/kept-prop.svelte.js';
+	import { sameContent } from '../../primitives/same-content.js';
 
 	type DateRangePickerRootProps = {
 		id?: string;
@@ -59,12 +63,25 @@
 		onChange?: (value: DateRangePickerRangeValue | null) => void;
 		disabled?: boolean;
 		readonly?: boolean;
+		/**
+		 * Makes a form refuse a submit while the picker has no range. The message is at the input, and
+		 * the focus goes to the first empty segment. A picker that is disabled or read-only is never
+		 * refused.
+		 */
+		required?: boolean;
 		minValue?: DatePickerDateValue;
 		maxValue?: DatePickerDateValue;
 		isDateUnavailable?: (date: DatePickerDateValue) => boolean;
 		open?: boolean;
 		defaultOpen?: boolean;
 		controlledOpen?: boolean;
+		/**
+		 * Opens the panel when a finger presses the input. The finger then puts the focus on no segment,
+		 * thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and a screen reader
+		 * use the segments as before. Set it when the panel is a sheet on a phone.
+		 * @default false
+		 */
+		openOnTouch?: boolean;
 		onOpenChange?: (open: boolean, details: DateRangePickerOpenChangeDetails) => void;
 		closeOnSelect?: boolean;
 		children?: Snippet;
@@ -76,33 +93,54 @@
 
 	let {
 		id,
-		value = $bindable(),
+		value: valueProp = $bindable(),
 		defaultValue,
 		controlledValue = false,
 		onChange,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
+		required: requiredProp = false,
 		minValue,
 		maxValue,
 		isDateUnavailable,
-		open = $bindable(),
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		controlledOpen = false,
+		openOnTouch = false,
 		onOpenChange,
 		closeOnSelect = true,
 		children,
 		class: className = '',
-		'aria-label': ariaLabel
+		'aria-label': ariaLabel,
+		...rest
 	}: DateRangePickerRootProps = $props();
 
+	const keptValue = keptProp(
+		() => [rest.valueOf(), rest],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next),
+		sameContent
+	);
+	const keptOpen = keptProp(
+		() => [rest.valueOf(), rest],
+		'open',
+		() => openProp,
+		(next) => (openProp = next)
+	);
+
 	const instanceId = untrack(() => id) ?? generatedInstanceId;
+	const field = takeField();
+	const disabled = $derived(disabledProp || !!field?.disabled);
+	const required = $derived(requiredProp || !!field?.required);
 
 	let triggerRef: HTMLElement | null = $state(null);
+	let inputRef: HTMLElement | null = $state(null);
 	let openInternal = $state((() => defaultOpen)());
 	let focusVisible = $state(false);
 	let focusWithin = $state(false);
 
-	const initialValueProp = untrack(() => value);
+	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() => normalizeDateRangePickerValue(defaultValue));
 	const initialPropValue =
 		initialValueProp === undefined
@@ -127,9 +165,9 @@
 	let lastPublishedValue = $state<DateRangePickerRangeValue | null>(initialPropValue);
 
 	if (initialValueProp === undefined) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	} else if (!areRangesEqual(initialValueProp, initialPropValue)) {
-		value = initialPropValue;
+		keptValue.value = initialPropValue;
 	}
 
 	const localeContext = useLocaleContextOptional();
@@ -141,19 +179,26 @@
 	const resolvedLocale = $derived(localeFromContext ?? getSystemLocale());
 
 	$effect(() => {
-		if (open !== undefined && open !== openInternal) {
-			openInternal = open;
+		if (keptOpen.value !== undefined && keptOpen.value !== openInternal) {
+			openInternal = keptOpen.value;
 		}
 	});
 
 	$effect(() => {
-		if (value === undefined) return;
-		const nextValue = normalizeDateRangePickerValue(value);
+		if (keptValue.value === undefined) return;
+		const nextValue = normalizeDateRangePickerValue(keptValue.value);
+		// A controlled parent that refuses a change: the value is the same, and only the fields go
+		// back. The digits stay in the buffer, thus the user can still type a longer number.
+		const isRefusal = areRangesEqual(
+			nextValue,
+			untrack(() => valueInternal)
+		);
+		if (!isRefusal) valueInternal = nextValue;
 		if (areRangesEqual(nextValue, lastPublishedValue)) return;
 		lastPublishedValue = nextValue;
-		valueInternal = nextValue;
 		startSegmentDraft = nextValue ? toDraftFromValue(nextValue.start) : createEmptySegmentDraft();
 		endSegmentDraft = nextValue ? toDraftFromValue(nextValue.end) : createEmptySegmentDraft();
+		if (isRefusal) return;
 		startSegmentTypeBuffer = createEmptySegmentDraft();
 		endSegmentTypeBuffer = createEmptySegmentDraft();
 	});
@@ -198,19 +243,35 @@
 			end: endDraftEvaluation.value
 		});
 	});
+	// A typed end before the start is not a range. The text stays as the user typed it and the
+	// picker never swaps it: the draft is invalid, and no value is published (the calendar can
+	// swap the two ends of a range, because the user sees the result at once).
+	const isDraftRangeReversed = $derived.by(() => {
+		if (!startDraftEvaluation.isCommitable || !startDraftEvaluation.value) return false;
+		if (!endDraftEvaluation.isCommitable || !endDraftEvaluation.value) return false;
+		return compareDatePickerValues(startDraftEvaluation.value, endDraftEvaluation.value) > 0;
+	});
 	// Validity is tracked per range part: an empty draft is never invalid, and
 	// a completed start must not flag the still-empty end (and vice versa).
-	// An unavailable interior day flags BOTH parts: the blocked path is a
+	// An unavailable interior day or a reversed pair flags BOTH parts: the problem is a
 	// property of the (start, end) pair, not of a single endpoint, so both
 	// inputs surface data-invalid/aria-invalid through the per-part mechanism.
-	const isStartPartInvalid = $derived(
-		startDraftEvaluation.isInvalid || isDraftRangePathUnavailable
-	);
-	const isEndPartInvalid = $derived(endDraftEvaluation.isInvalid || isDraftRangePathUnavailable);
+	const isPairInvalid = $derived(isDraftRangePathUnavailable || isDraftRangeReversed);
+	const isStartPartInvalid = $derived(startDraftEvaluation.isInvalid || isPairInvalid);
+	const isEndPartInvalid = $derived(endDraftEvaluation.isInvalid || isPairInvalid);
 	const isInvalidDraft = $derived(isStartPartInvalid || isEndPartInvalid);
 
 	function isPartInvalid(part: DateRangePickerRangePart): boolean {
 		return part === 'start' ? isStartPartInvalid : isEndPartInvalid;
+	}
+
+	// There is a value only when the two parts have a date. While one part waits for its date, the
+	// form must point at that part, and not at the one that the user already filled.
+	function isPartRequired(part: DateRangePickerRangePart): boolean {
+		if (!required) return false;
+		const own = part === 'start' ? startDraftEvaluation : endDraftEvaluation;
+		const other = part === 'start' ? endDraftEvaluation : startDraftEvaluation;
+		return !own.value || !!other.value;
 	}
 
 	function areRangesEqual(
@@ -262,15 +323,17 @@
 		emitChange: boolean
 	): boolean {
 		const normalizedNextValue = normalizeDateRangePickerValue(nextValue);
-		const normalizedBindableValue = normalizeDateRangePickerValue(value);
+		const normalizedBindableValue = normalizeDateRangePickerValue(keptValue.value);
 		const didInternalChange = !areRangesEqual(valueInternal, normalizedNextValue);
 		const didBindableValueChange = !areRangesEqual(normalizedBindableValue, normalizedNextValue);
 
 		if (!didInternalChange && !didBindableValueChange) return false;
 
-		// Fully controlled: report only, and let the parent flow the value back down.
+		// Fully controlled: report only, and let the parent flow the value back down. The effect
+		// above compares the report with the value of the parent.
 		if (controlledValue) {
 			if (emitChange && didInternalChange) {
+				lastPublishedValue = normalizedNextValue;
 				onChange?.(normalizedNextValue);
 			}
 			return true;
@@ -278,7 +341,7 @@
 
 		valueInternal = normalizedNextValue;
 		if (didBindableValueChange) {
-			value = normalizedNextValue;
+			keptValue.value = normalizedNextValue;
 		}
 		lastPublishedValue = normalizedNextValue;
 
@@ -287,6 +350,16 @@
 		}
 
 		return true;
+	}
+
+	function reset() {
+		publishCommittedValue(initialPropValue, true);
+		// Also with no change of the value: a part of a date is not a value yet.
+		const current = initialPropValue;
+		startSegmentDraft = current ? toDraftFromValue(current.start) : createEmptySegmentDraft();
+		endSegmentDraft = current ? toDraftFromValue(current.end) : createEmptySegmentDraft();
+		startSegmentTypeBuffer = createEmptySegmentDraft();
+		endSegmentTypeBuffer = createEmptySegmentDraft();
 	}
 
 	function closeCalendarAfterSelection(selectionFocusVisible: boolean) {
@@ -360,7 +433,7 @@
 		if (controlledOpen) return;
 
 		openInternal = nextOpen;
-		open = nextOpen;
+		keptOpen.value = nextOpen;
 	}
 
 	function setValue(
@@ -424,6 +497,11 @@
 		setOpen(!openInternal, { reason, event });
 	}
 
+	function setInputRef(element: HTMLElement | null) {
+		if (untrack(() => inputRef) === element) return;
+		inputRef = element;
+	}
+
 	function setTriggerRef(element: HTMLElement | null) {
 		// The trigger calls this from an effect. A tracked read here made that effect depend on the
 		// ref it writes, and its cleanup and body then cleared and set it in a loop.
@@ -480,20 +558,20 @@
 			endEvaluation.isCommitable &&
 			endEvaluation.value
 		) {
-			const nextRange = normalizeDateRangePickerValue({
+			const nextRange = {
 				start: startEvaluation.value,
 				end: endEvaluation.value
-			});
+			};
 			// A typed range must validate the whole path, not just the endpoints:
 			// when an interior day is unavailable the draft is treated as invalid
 			// (both parts flag it, see `isDraftRangePathUnavailable`) and the
-			// public value clears below instead of committing.
-			if (nextRange && !hasUnavailableInteriorDay(nextRange)) {
-				// Publish the normalized (sorted) value, but keep the segment drafts
-				// exactly as the user typed them. Rewriting the drafts from the sorted
-				// range here would swap start/end mid-typing (e.g. while typing a year
-				// digit-by-digit the partial value can sort ahead of the other date),
-				// corrupting subsequent keystrokes.
+			// public value clears below instead of committing. The same holds for an
+			// end before the start (`isDraftRangeReversed`): the text is never swapped,
+			// so the value never shows another range than the text does.
+			if (
+				compareDatePickerValues(nextRange.start, nextRange.end) <= 0 &&
+				!hasUnavailableInteriorDay(nextRange)
+			) {
 				setValue(nextRange, 'input');
 				return;
 			}
@@ -627,11 +705,18 @@
 		get id() {
 			return instanceId;
 		},
+		field,
 		get isDisabled() {
 			return disabled;
 		},
 		get isReadOnly() {
 			return readonly;
+		},
+		get opensOnTouch() {
+			return openOnTouch && !disabled && !readonly;
+		},
+		get isRequired() {
+			return required;
 		},
 		get open() {
 			return openInternal;
@@ -646,6 +731,7 @@
 			return isInvalidDraft;
 		},
 		isPartInvalid,
+		isPartRequired,
 		get activeSegment() {
 			return activeSegment;
 		},
@@ -665,6 +751,10 @@
 			return triggerRef;
 		},
 		setTriggerRef,
+		get inputRef() {
+			return inputRef;
+		},
+		setInputRef,
 		setFocusVisible,
 		syncFocusWithin,
 		setActiveSegment,
@@ -697,9 +787,11 @@
 	};
 
 	setDateRangePickerContext(context);
+	field?.track(() => valueInternal);
 </script>
 
 <div
+	use:onFormReset={reset}
 	id={instanceId}
 	class={className}
 	role={ariaLabel ? 'group' : undefined}

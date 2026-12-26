@@ -48,7 +48,7 @@
 - The board is a horizontal sortable list of columns. Each card list is a vertical sortable list. One Sortable root moves both.
 - The header moves the column. A finger waits for `touchDelay` on it, thus a swipe on a header scrolls the board.
 - A card list refuses a column, and the board refuses a card. A column drag over the cards of a column goes to the board.
-- A full column (`maxCards`) takes no card, and it shows `data-full`. A locked column does not move, and its cards do not move.
+- A full column (`maxCards`) takes no card, and it shows `data-full`. A locked column cannot be dragged, its cards do not move, and it takes no card. Other columns can still move past it.
 - The move of a card or of a column comes in `onMove`, with `kind`. It comes before the document changes.
 
 ## Accessibility

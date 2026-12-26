@@ -104,7 +104,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, ctx.isPending || disabled, handleEvent);
+		interaction.update(event, ctx.isPending || disabled);
 		switch (event.type) {
 			case 'pointerdown':
 				wasOpenOnPress = ctx.isOpen;
@@ -183,8 +183,7 @@
 			((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
 			undefined}
 		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
-			undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled) || undefined}
 		onclick={handleEvent}
 		onkeydown={handleEvent}
 		onkeyup={handleEvent}
@@ -221,8 +220,7 @@
 			((interaction.flags & PRESSED) !== 0 && !isTriggerDisabled) ||
 			undefined}
 		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
-		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !isTriggerDisabled) ||
-			undefined}
+		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !disabled) || undefined}
 	>
 		{@render content()}
 	</button>

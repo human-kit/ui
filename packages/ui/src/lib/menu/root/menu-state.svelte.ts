@@ -1,4 +1,8 @@
 import { SvelteMap } from 'svelte/reactivity';
+import {
+	focusWithModality,
+	resolveCloseInteractionModality
+} from '../../primitives/input-modality.js';
 import { createKeyboardNavigation } from '../../primitives/keyboard-navigation.js';
 import { createSubmenuIntent } from './submenu-intent.js';
 import {
@@ -6,11 +10,11 @@ import {
 	applyTriggerCloseFocusState,
 	clearTriggerFocusState
 } from './focus-state.js';
+import { closeMenuChain } from './context.js';
 import type {
 	MenuAnchorPoint,
 	MenuCanonicalCloseReason,
 	MenuChangeReason,
-	MenuCloseReason,
 	MenuContext,
 	MenuInternalCloseReason,
 	MenuItemData,
@@ -75,7 +79,7 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		const shouldClose = data.closeOnSelect ?? options.getCloseOnSelect();
 		if (shouldClose) {
 			// Closing the whole menu chain on select is the expected behaviour.
-			closeChain('item-select', event);
+			closeMenuChain(ctx, 'item-select', event);
 		}
 	}
 
@@ -173,7 +177,10 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		closeReason = canonicalReason;
 		const wasOpen = isOpen;
 		setOpenWithDetails(false, { reason: canonicalReason, event });
-		if (!wasOpen || isOpen) return;
+		if (isOpen) return;
+		// The page can close this menu itself during a selection, in `onAction` or in the
+		// `onOpenChange` of a submenu. The selection still gives the focus back.
+		if (!wasOpen && reason !== 'item-select') return;
 		// Clear the highlight/pending intents only once the close actually happened — a close
 		// cancelled by the consumer must leave the menu's interaction state untouched.
 		keyboardNav.setCurrentId(null);
@@ -188,17 +195,23 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		// is already closing.
 		const outsidePressOnRoot = reason === 'outside-press' && options.parent === null;
 		if (!TRIGGER_REFOCUS_REASONS.includes(reason) && !outsidePressOnRoot) return;
+		// A selection can open an overlay in the same update, such as a dialog. That overlay
+		// reads the focused element when it opens, to give the focus back when it closes, and
+		// the focused item is about to leave the page. The focus goes to the trigger now, and
+		// not in the next frame, only while it is still in the menu: an item that moved the
+		// focus on its own keeps it.
+		if (
+			reason === 'item-select' &&
+			options.parent === null &&
+			document.activeElement?.closest('[data-menu-content]')
+		) {
+			focusWithModality(triggerRef, resolveCloseInteractionModality(reason, event), {
+				preventScroll: true
+			});
+		}
 		// The INTERNAL reason drives the trigger focus visuals ('submenu-back' styles like an
 		// Escape); only the reason reported to consumers is canonicalized.
 		scheduleTriggerCloseFocus(triggerRef, reason, event);
-	}
-
-	/** Closes this menu and, for selections, any ancestor menus too. */
-	function closeChain(reason: MenuCloseReason, event?: Event) {
-		closeMenu(reason, event);
-		if (reason === 'item-select') {
-			options.parent?.close(reason, event);
-		}
 	}
 
 	function setTriggerRef(el: HTMLElement | null) {
@@ -295,6 +308,11 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		);
 	}
 
+	function clearHighlightFromPointer(id: string | number) {
+		submenuIntent.cancel();
+		if (isHighlighted(id)) keyboardNav.setCurrentId(null);
+	}
+
 	function cancelPendingHighlight() {
 		submenuIntent.cancel();
 	}
@@ -358,6 +376,7 @@ export function createMenuState(options: CreateMenuStateOptions): MenuState {
 		closeActiveChild,
 		trackPointer,
 		highlightItemFromPointer,
+		clearHighlightFromPointer,
 		cancelPendingHighlight
 	};
 

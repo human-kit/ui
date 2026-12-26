@@ -66,7 +66,7 @@
 	let {
 		children,
 		class: className = '',
-		element = $bindable<HTMLButtonElement | null>(null),
+		element = $bindable(),
 		onclick: onClickExternal,
 		onkeydown: onKeyDownExternal,
 		onfocus: onFocusExternal,
@@ -232,7 +232,7 @@
 	const interaction = new ButtonInteraction();
 
 	function handleEvent(event: Event) {
-		interaction.update(event, ctx.isDisabled, handleEvent);
+		interaction.update(event, ctx.isDisabled);
 		switch (event.type) {
 			case 'click':
 				if (!event.defaultPrevented) {

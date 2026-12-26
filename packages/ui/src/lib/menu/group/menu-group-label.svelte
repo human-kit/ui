@@ -20,7 +20,7 @@
 		id,
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
+		element = $bindable(),
 		...restProps
 	}: MenuGroupLabelProps = $props();
 

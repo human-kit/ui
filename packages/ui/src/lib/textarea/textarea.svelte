@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { browser } from '../internal/environment.js';
 	import { tick, untrack } from 'svelte';
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	import {
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { takeField } from '../primitives/field-context.js';
+	import { onFormReset } from '../primitives/form-reset.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
 	import { isAriaInvalidValue } from '../utils/aria-invalid.js';
 	import type { ClassValue } from '../utils/cn.js';
 	import { composeEventHandlers } from '../utils/compose-event-handlers.js';
+	import { keptProp } from '../primitives/kept-prop.svelte.js';
 
 	type AriaInvalidValue = HTMLTextareaAttributes['aria-invalid'];
 	type TextAreaValue = HTMLTextareaAttributes['value'];
@@ -20,6 +24,8 @@
 		invalid?: boolean;
 		required?: boolean | null;
 		value?: TextAreaValue;
+		/** The value at the start, for when you give no `value`. A form reset goes back to it. */
+		defaultValue?: TextAreaValue;
 		element?: HTMLTextAreaElement | null;
 		autoResize?: boolean;
 		minRows?: number;
@@ -57,14 +63,15 @@
 	let {
 		id,
 		class: className,
-		disabled = false,
+		disabled: disabledProp = false,
 		readonly = false,
-		required = false,
+		required: requiredProp = false,
 		invalid = false,
 		'aria-invalid': ariaInvalidProp,
 		autofocus = false,
-		value = $bindable<TextAreaValue>(),
-		element = $bindable<HTMLTextAreaElement | null>(null),
+		value: valueProp = $bindable<TextAreaValue>(),
+		defaultValue,
+		element = $bindable(),
 		autoResize = false,
 		minRows,
 		maxRows,
@@ -79,7 +86,21 @@
 		...restProps
 	}: TextAreaProps = $props();
 
-	const resolvedId = untrack(() => id) ?? generatedId;
+	const keptValue = keptProp(
+		() => [restProps.valueOf(), restProps],
+		'value',
+		() => valueProp,
+		(next) => (valueProp = next)
+	);
+
+	const field = takeField();
+	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.rest(restProps) ?? restProps;
+	const disabled = $derived(disabledProp || field?.disabled);
+	const required = $derived(requiredProp || field?.required);
+	const initialValue = untrack(() => keptValue.value ?? defaultValue);
+	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
 	let textAreaRef: HTMLTextAreaElement | null = $state(null);
 	const typed = new TypedBeforeHydration(() => textAreaRef);
@@ -87,7 +108,9 @@
 	let focused = $state(false);
 	let focusVisible = $state(false);
 
-	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalidProp)));
+	const resolvedInvalid = $derived(
+		Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalidProp))
+	);
 	const renderedAriaInvalid = $derived.by<AriaInvalidValue | undefined>(() => {
 		if (!resolvedInvalid) return undefined;
 		return ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
@@ -97,6 +120,7 @@
 
 	$effect(() => {
 		element = textAreaRef;
+		if (textAreaRef) onFormReset(textAreaRef, () => (keptValue.value = initialValue));
 		return () => {
 			element = null;
 		};
@@ -119,7 +143,7 @@
 	});
 
 	$effect(() => {
-		const currentValue = value;
+		const currentValue = keptValue.value;
 		const currentMinRows = minRows;
 		const currentMaxRows = maxRows;
 
@@ -187,6 +211,34 @@
 			maxHeight !== undefined && desiredHeight > maxHeight ? 'auto' : 'hidden';
 	}
 
+	/** The characters that fit on a line of a narrow field: more of them can wrap. */
+	const SHORT_LINE = 30;
+
+	/**
+	 * The size of the server render with `autoResize`. The server cannot measure the text. When it
+	 * surely has fewer or more lines than the limits, `rows` gives the exact height. If not, the
+	 * browser sizes the field to its content, and `rows` is for a browser without `field-sizing`.
+	 */
+	function getServerSize(): { rows?: number; style?: string } {
+		// As the measurement: the native height of the field, which has 2 rows, is a minimum too.
+		const min = Math.max(Number(restProps.rows) || 2, minRows ?? 0);
+		const max = maxRows === undefined ? Infinity : Math.max(maxRows, minRows ?? 0);
+		const lines = String(keptValue.value ?? '').split('\n');
+		if (lines.length >= max) return { rows: max };
+		const mostLines = lines.reduce(
+			(sum, line) => sum + Math.max(1, Math.ceil(line.length / SHORT_LINE)),
+			0
+		);
+		if (mostLines <= min) return { rows: Math.min(min, max) };
+		const limits = `min-height: ${min}lh;${max === Infinity ? '' : ` max-height: ${max}lh;`}`;
+		return {
+			rows: Math.min(Math.max(min, lines.length), max),
+			style: `field-sizing: content; ${limits} ${restProps.style ?? ''}`
+		};
+	}
+
+	const serverSize = !browser && untrack(() => autoResize) ? getServerSize() : undefined;
+
 	function handleFocus() {
 		if (disabled) return;
 		focused = true;
@@ -199,7 +251,7 @@
 	}
 
 	function handleInput(event: Event) {
-		value = (event.currentTarget as HTMLTextAreaElement).value;
+		keptValue.value = (event.currentTarget as HTMLTextAreaElement).value;
 		resizeTextArea();
 	}
 
@@ -208,23 +260,13 @@
 		focusVisible = focused ? true : shouldShowFocusVisible(textAreaRef);
 	}
 
-	function handleMouseDown(event: MouseEvent) {
-		trackInteractionModality(event, textAreaRef);
-		focusVisible = false;
-	}
-
-	function handlePointerDown(event: PointerEvent) {
+	function handlePress(event: MouseEvent) {
 		trackInteractionModality(event, textAreaRef);
 		focusVisible = false;
 	}
 
 	function handleMouseEnter() {
-		if (disabled) {
-			hovered = false;
-			return;
-		}
-
-		hovered = true;
+		hovered = !disabled;
 	}
 
 	function handleMouseLeave() {
@@ -233,10 +275,12 @@
 </script>
 
 <textarea
-	{...restProps}
+	{...attributes}
+	rows={serverSize?.rows ?? attributes.rows}
+	style={serverSize?.style ?? attributes.style}
 	bind:this={textAreaRef}
 	id={resolvedId}
-	bind:value={() => typed.read(value), typed.adopt}
+	bind:value={() => typed.read(keptValue.value), typed.adopt}
 	{disabled}
 	{readonly}
 	{required}
@@ -256,8 +300,8 @@
 	onfocus={composeEventHandlers(handleFocus, onFocusExternal ?? undefined)}
 	onblur={composeEventHandlers(handleBlur, onBlurExternal ?? undefined)}
 	onkeydown={composeEventHandlers(handleKeyDown, onKeyDownExternal ?? undefined)}
-	onmousedown={composeEventHandlers(handleMouseDown, onMouseDownExternal ?? undefined)}
-	onpointerdown={composeEventHandlers(handlePointerDown, onPointerDownExternal ?? undefined)}
+	onmousedown={composeEventHandlers(handlePress, onMouseDownExternal ?? undefined)}
+	onpointerdown={composeEventHandlers(handlePress, onPointerDownExternal ?? undefined)}
 	onmouseenter={composeEventHandlers(handleMouseEnter, onMouseEnterExternal ?? undefined)}
 	onmouseleave={composeEventHandlers(handleMouseLeave, onMouseLeaveExternal ?? undefined)}
 	class={className}

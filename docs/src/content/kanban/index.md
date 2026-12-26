@@ -111,7 +111,7 @@ A drag of a column goes over the cards of the other columns. A card list refuses
 
 - `accepts` on a column is an array of card types, or a function. The `type` of a card gives its type. A column always takes its own cards back.
 - `maxCards` is the most cards in a column: a limit of the work in progress. A full column takes no card from a different column. It shows `data-full`, and its render state has `full`.
-- `locked` locks a column. Its cards do not move, it takes no card, and the column does not move. It shows `data-locked`, and its header has `aria-disabled`.
+- `locked` locks a column. The user cannot drag the column, and cannot move it with the keyboard. Its cards do not move, and it takes no card. Other columns can still move past it. The position of a locked column in the list can change when another column goes from one side of it to the other. It shows `data-locked`, and its header has `aria-disabled`.
 - `disabled` on a card stops its drag. `disabled` on the root stops each drag.
 
 During a card drag, the column that the card covers most shows `data-over`. It also shows `data-drop-target` when it takes the card. A drop on a column that refuses the card cancels the drag.
@@ -163,7 +163,9 @@ Put `Kanban.MoveTargets` in a card for a menu with the moves of the card. The mo
 - During a drag, a column or a card carries `--sortable-shift`, and the dragged one carries `--sortable-drag-x` and `--sortable-drag-y`.
 - A card list that takes a card carries `--sortable-list-shift`. Add it to its padding to make room for the card.
 
-`onDragEnd` and `onMove` come before the page changes. The demo on this page reads the rects of the cards and of the columns there. After `tick()`, it slides them to their new place. It does nothing when `prefers-reduced-motion: reduce` matches. Give the transitions `motion-reduce:transition-none` for the same reason.
+A `translate` on a column makes a layer, and the cards of a column stay under the next column. Thus a card that moves to another column goes under it. Make the layer only for a column with a shift: `data-shifted:translate-x-(--sortable-shift)`. Also raise the column of a card that the keyboard moves: `has-[[data-kanban-card][data-dragging=true]]:z-10`. The demos on this page do both.
+
+Give `dropAnimation` to the root. It slides the cards and the columns to their new place after a drop, a cancel or a menu move. It is off by default, it takes `true` or `{ duration, easing }`, and it does nothing when `prefers-reduced-motion: reduce` matches. The demo on this page uses it. Give the transitions `motion-reduce:transition-none` for the same reason.
 
 ## Keyboard
 

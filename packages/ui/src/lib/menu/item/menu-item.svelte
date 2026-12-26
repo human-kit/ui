@@ -38,8 +38,12 @@
 		textValue,
 		children,
 		class: className = '',
-		element = $bindable<HTMLElement | null>(null),
-		onclick: onClickExternal,
+		element = $bindable(),
+		onclick,
+		onpointerdown,
+		onkeydown,
+		onpointerenter,
+		onpointerleave,
 		...restProps
 	}: MenuItemProps = $props();
 
@@ -54,7 +58,7 @@
 		getCloseOnSelect: () => closeOnSelect,
 		getOnAction: () => onAction,
 		getElement: () => itemRef,
-		getOnClick: () => onClickExternal
+		getHandlers: () => ({ onclick, onpointerdown, onkeydown, onpointerenter, onpointerleave })
 	});
 
 	let itemRef: HTMLElement | null = $state(null);
@@ -79,7 +83,7 @@
 	data-pressed={item.isPressed || undefined}
 	onclick={item.handleClick}
 	onpointerdown={item.handlePointerDown}
-	onpointerup={item.handlePointerUp}
+	onkeydown={item.handleKeyDown}
 	onpointerenter={item.handlePointerEnter}
 	onpointerleave={item.handlePointerLeave}
 	{...restProps}

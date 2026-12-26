@@ -87,7 +87,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Marks the rating as necessary. The root gets `aria-required`."
+					"description": "Marks the rating as necessary. The root gets `aria-required`, and a form refuses a submit\nwhile the value is 0."
 				},
 				{
 					"name": "invalid",
