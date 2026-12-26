@@ -303,6 +303,35 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		await expect.poll(() => valueOf('first')).toBe(`ya ${value}`);
 	});
 
+	// `hola @Lucía Fernández chau` is 26 characters, and the mention ends at 21.
+	it.each([
+		[24, `hola ${LUCIA} ch`],
+		[10, 'hola @Lucí']
+	])('keeps the whole mentions of a paste that maxlength %i cuts', async (limit, value) => {
+		render(MentionUndoTest, { field: kind, initial: HELLO });
+		field('First').setSelectionRange(0, 26);
+		const { data } = clipboardEvent(field('First'), 'copy');
+		const target = field('Second');
+		target.maxLength = limit;
+		await userEvent.click(target);
+		// What the browser does for this paste: only the part that fits goes in.
+		clipboardEvent(target, 'paste', data);
+		target.setRangeText(data.getData('text/plain').slice(0, limit), 0, 0, 'end');
+		target.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+		await expect.poll(() => valueOf('second')).toBe(value);
+	});
+
+	it.skipIf(NO_CLIPBOARD)('keeps the mentions of a real paste that maxlength cuts', async () => {
+		render(MentionUndoTest, { field: kind, initial: `${LUCIA} @[Ana](u2) chau` });
+		await userEvent.click(field('First'));
+		await selectAll();
+		await copy();
+		field('Second').maxLength = 19;
+		await userEvent.click(field('Second'));
+		await paste();
+		await expect.poll(() => valueOf('second')).toBe(`${LUCIA} @A`);
+	});
+
 	it('writes the copied mentions next to the shown text', async () => {
 		render(MentionUndoTest, { field: kind, initial: HELLO });
 		field('First').setSelectionRange(0, 26);

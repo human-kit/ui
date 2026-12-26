@@ -243,23 +243,25 @@ export class MentionTextField implements MentionHostAdapter {
 		if (edit) ranges = applyTextEdit(ranges, edit);
 		const pending = this.#pending;
 		this.#pending = null;
-		// Not so when the field cut the text (`maxlength`) or changed its line breaks.
-		if (
-			pending &&
-			(!pending.inputType || pending.inputType === inputType) &&
-			next.startsWith(pending.text, pending.start)
-		) {
-			const { start } = pending;
-			const end = start + pending.text.length;
-			ranges = [
-				...ranges.filter((existing) => existing.end <= start),
-				...pending.ranges.map((range) => ({
-					...range,
-					start: range.start + start,
-					end: range.end + start
-				})),
-				...ranges.filter((existing) => existing.start >= end)
-			];
+		if (pending && (!pending.inputType || pending.inputType === inputType)) {
+			const { start, text } = pending;
+			// A field can cut a paste (`maxlength`) or change its line breaks: the mentions that
+			// went in whole stay.
+			const end = pending.inputType && caret !== undefined ? caret : start + text.length;
+			const added = pending.ranges
+				.map((range) => ({ ...range, start: range.start + start, end: range.end + start }))
+				.filter(
+					(range) =>
+						range.end <= end &&
+						next.slice(range.start, range.end) === text.slice(range.start - start, range.end - start)
+				);
+			if (added.length) {
+				ranges = [
+					...ranges.filter((existing) => existing.end <= start),
+					...added,
+					...ranges.filter((existing) => existing.start >= end)
+				];
+			}
 		}
 		const after = { text: next, ranges };
 		if (inputType === 'historyUndo' || inputType === 'historyRedo') {
