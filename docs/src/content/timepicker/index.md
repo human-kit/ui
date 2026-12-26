@@ -107,6 +107,12 @@ Give `TimePicker.Input` a `name`. The form then sends the time as `HH:mm`, or as
 
 With `required` on the root, the browser refuses to send the form while the picker has no time. It shows its message at the input, and the focus goes to the first empty segment. A text that is not a valid time is no value, and it stops the form. A picker that is disabled or read-only never stops the form.
 
+## Right to left
+
+In a right-to-left page, the segments are in the order of the text of the locale. The hour stays at the left of the minutes, `9:30`, and the day period is at the left of the hour. The left and right arrow keys go to the segment at that side.
+
+This order needs `display: flex` or `inline-flex` on `TimePicker.Input`. Separators of your own keep their place between the segments. A `dir` of your own on `TimePicker.Input` wins over the one of the page.
+
 ## Usage guidelines
 
 - When your own code controls the state, use `value` with `onChange`. When the component controls the state, use `defaultValue`. The empty state is `null`.

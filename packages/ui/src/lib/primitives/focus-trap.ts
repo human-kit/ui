@@ -3,8 +3,7 @@
  * Traps keyboard focus within a container element.
  */
 
-import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE } from './aria-hide-outside.js';
-import { isTargetInTopLayerAbove } from './click-outside.js';
+import { HIDE_OUTSIDE_EXEMPT_ATTRIBUTE, isTargetInTopLayerAbove } from './click-outside.js';
 import { focusWithModality, getInteractionModality } from './input-modality.js';
 
 // The panel can be taller than its box and scroll inside. A focus that scrolls would open it at

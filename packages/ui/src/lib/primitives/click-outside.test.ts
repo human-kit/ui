@@ -200,10 +200,10 @@ describe('overlays: the press that dismisses does not act under them', () => {
 			await expect.poll(() => query(panelSelector[kind])).toBeNull();
 			expect(onUnderneathClick).not.toHaveBeenCalled();
 			// The focus goes where the press put it. Safari does not focus a pressed button, and the
-			// focus goes back to the trigger, as it does for a press on nothing.
-			expect(document.activeElement).toBe(
-				focusesButtons ? underneath : screen.getByTestId('trigger').element()
-			);
+			// focus goes back to the trigger in the next frame, as it does for a press on nothing.
+			await expect
+				.poll(() => document.activeElement)
+				.toBe(focusesButtons ? underneath : screen.getByTestId('trigger').element());
 
 			await userEvent.click(underneath);
 			expect(onUnderneathClick).toHaveBeenCalledTimes(1);

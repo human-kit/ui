@@ -61,6 +61,12 @@ Visible columns are resolved automatically in stable order: `hour â†’ minute? â†
   - `type: 'hour' | 'minute' | 'second' | 'dayPeriod'`
   - `label?: string`
 
+## Right to left
+
+In a right-to-left page, the columns are in the order of the time as a text. The hour stays at the left of the minutes, and the day period is at the left of the hour. The left and right arrow keys go to the column at that side.
+
+This order needs `display: flex` on `Clock.Root`, and the columns directly in it.
+
 ## Accessibility
 
 - Each wheel column exposes `role="spinbutton"` with `aria-valuenow`, `aria-valuetext`, `aria-valuemin`, and `aria-valuemax`.
