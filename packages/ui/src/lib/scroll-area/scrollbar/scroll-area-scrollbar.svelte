@@ -40,7 +40,7 @@
 				// A finger on the track scrolls the content as on any page. The thumb takes the touch.
 				style += ' pointer-events: none;';
 			}
-			return `position: absolute; touch-action: none; user-select: none; ${style}`;
+			return `position: absolute; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; ${style}`;
 		}
 
 		override get attributes() {

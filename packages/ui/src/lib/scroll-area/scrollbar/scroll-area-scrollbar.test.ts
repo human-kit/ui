@@ -42,6 +42,13 @@ describe('ScrollArea.Scrollbar', () => {
 		expect(document.activeElement).toBe(viewport);
 	});
 
+	// Safari knows only the name with the prefix.
+	it('selects no text under a long press on it', async () => {
+		render(ScrollAreaTest);
+		await measured();
+		expect(getComputedStyle(byTestId('bar-y')).webkitUserSelect).toBe('none');
+	});
+
 	it('moves by a page on a press of the track, and stops at the edge', async () => {
 		render(ScrollAreaTest, { visibility: 'auto' });
 		await measured();
