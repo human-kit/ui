@@ -281,6 +281,24 @@ describe('Chart.Chord', () => {
 		expect(style.userSelect ?? style.webkitUserSelect).toBe('none');
 	});
 
+	it('makes the circle smaller for a long name of a node', async () => {
+		const data = [
+			{ from: 'North', to: 'South', people: 3 },
+			{ from: 'South', to: 'Western region', people: 2 },
+			{ from: 'Western region', to: 'North', people: 1 }
+		];
+		render(ChordTest, { data, width: 300, height: 300 });
+		for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+		const svg = document.querySelector('svg')!.getBoundingClientRect();
+		const all = [...document.querySelectorAll('[data-node-labels] text')];
+		expect(all.map((text) => text.getAttribute('visibility'))).toEqual(all.map(() => null));
+		for (const text of all) {
+			const box = text.getBoundingClientRect();
+			expect(box.left, text.textContent!).toBeGreaterThanOrEqual(svg.left - 0.5);
+			expect(box.right, text.textContent!).toBeLessThanOrEqual(svg.right + 0.5);
+		}
+	});
+
 	it('hydrates the server markup without a warning', async () => {
 		const result = await hydration('src/lib/chart/chord/chord-test.svelte', ChordTest);
 		expect(result.warnings).toEqual([]);

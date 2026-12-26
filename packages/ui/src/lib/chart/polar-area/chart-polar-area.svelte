@@ -3,7 +3,8 @@
 	import { dev } from '../../internal/environment.js';
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
-	import { circlePath, fraction, plotCircle } from '../internal/circle.js';
+	import { circlePath, fraction, namedCircle, plotCircle } from '../internal/circle.js';
+	import { createLabelWidths } from '../internal/label-size.svelte.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { groupRows, inDataOrder } from '../internal/series.js';
@@ -78,8 +79,22 @@
 	);
 
 	const axes = $derived(ctx.xScale.kind === 'band' ? ctx.xScale.ticks() : []);
-	const circle = $derived(plotCircle(ctx, labels ? 24 : 0));
 	const step = $derived((2 * Math.PI) / Math.max(axes.length, 1));
+	let labelsGroup: SVGGElement | null = $state(null);
+	const labelWidths = createLabelWidths(
+		() => labelsGroup,
+		() => axes.map((index) => ctx.formatX(index))
+	);
+	// A long name takes room from the circle.
+	const circle = $derived(
+		namedCircle(
+			plotCircle(ctx, labels ? 24 : 0),
+			ctx.width,
+			10,
+			axes.map((index) => (index + 0.5) * step),
+			labelWidths()
+		)
+	);
 	// The area shows the value, thus the radius is a square root. An area starts at zero.
 	const top = $derived(Math.max(...ctx.yScale.domain, 0));
 	const radius = (value: number) => circle.r * Math.sqrt(fraction([0, top], value));
@@ -158,11 +173,17 @@
 		</g>
 	{/if}
 	{#if labels}
-		<g aria-hidden="true" data-polar-labels="" direction="ltr">
+		<g bind:this={labelsGroup} aria-hidden="true" data-polar-labels="" direction="ltr">
 			{#each axes as index (index)}
 				{@const angle = (index + 0.5) * step}
 				{@const [lx, ly] = polar(circle.r + 10, angle)}
-				<text x={lx} y={ly} dy="0.32em" text-anchor={side(angle)}>{ctx.formatX(index)}</text>
+				<text
+					x={lx}
+					y={ly}
+					dy="0.32em"
+					text-anchor={side(angle)}
+					visibility={circle.fits[index] ? undefined : 'hidden'}>{ctx.formatX(index)}</text
+				>
 			{/each}
 		</g>
 	{/if}

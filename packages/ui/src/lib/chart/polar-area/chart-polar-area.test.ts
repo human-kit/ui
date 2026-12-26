@@ -143,4 +143,25 @@ describe('Chart.PolarArea', () => {
 			many: [Array.from({ length: 1000 }, (_, i) => ({ k: `${i}`, v: i % 7 })), 1000]
 		}
 	);
+
+	it('makes the circle smaller for a long name of a category', async () => {
+		const long = data.map((row) => (row.k === 'b' ? { ...row, k: 'Long category' } : row));
+		render(MarkTest, {
+			mark: 'PolarArea',
+			scales: { x: 'band' },
+			root: { data: long, x: 'k', y: 'v' },
+			width: 300,
+			height: 300,
+			legend: false
+		});
+		for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+		const svg = document.querySelector('svg')!.getBoundingClientRect();
+		const all = [...document.querySelectorAll('[data-polar-labels] text')];
+		expect(all.map((text) => text.getAttribute('visibility'))).toEqual(all.map(() => null));
+		for (const text of all) {
+			const box = text.getBoundingClientRect();
+			expect(box.left, text.textContent!).toBeGreaterThanOrEqual(svg.left - 0.5);
+			expect(box.right, text.textContent!).toBeLessThanOrEqual(svg.right + 0.5);
+		}
+	});
 });

@@ -2,12 +2,13 @@
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { channelName, read } from '../internal/channel.js';
 	import { chordLayout, type ChordEnd } from '../internal/chord.js';
-	import { plotCircle } from '../internal/circle.js';
+	import { namedCircle, plotCircle } from '../internal/circle.js';
 	import type { FlowRow } from '../internal/flow.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { uniqueKeys } from '../internal/series.js';
 	import { hasModifier } from '../internal/navigation.js';
+	import { createLabelWidths } from '../internal/label-size.svelte.js';
 	import { numberFormatter, pointName } from '../internal/texts.js';
 	import { FLOW_WORDS, useWords } from '../internal/words.js';
 	import {
@@ -48,7 +49,24 @@
 		return rows;
 	});
 
-	const circle = $derived(plotCircle(ctx, labels ? 28 : 0));
+	const middle = ([start, end]: ChordEnd) => (start + end) / 2;
+
+	// A long name takes room from the circle. The angles of the names are the ones of a circle with
+	// all of its radius: the gaps between the nodes change them very little.
+	let labelsGroup: SVGGElement | null = $state(null);
+	const labelWidths = createLabelWidths(
+		() => labelsGroup,
+		() => chords.nodes
+	);
+	const room = $derived(plotCircle(ctx, labels ? 28 : 0));
+	const angles = $derived(
+		labels
+			? chordLayout(rows, room.r ? padding / room.r : 0).nodes.map(({ start, end }) =>
+					middle([start, end])
+				)
+			: []
+	);
+	const circle = $derived(namedCircle(room, ctx.width, 8, angles, labelWidths(), 8));
 	const inner = $derived(Math.max(circle.r - Math.max(nodeWidth, 0), 0));
 	const chords = $derived(chordLayout(rows, circle.r ? padding / circle.r : 0));
 
@@ -99,8 +117,6 @@
 			]
 		};
 	}
-
-	const middle = ([start, end]: ChordEnd) => (start + end) / 2;
 
 	/** A ribbon: an arc at each end, and two curves that bend to the center of the circle. */
 	function ribbon(id: number) {
@@ -251,12 +267,13 @@
 		<!-- The names of the nodes already have these texts: the labels are for the eye only. A long press
 			on the mark would select the word that is near it, and show the handles of the system. -->
 		<g
+			bind:this={labelsGroup}
 			aria-hidden="true"
 			data-node-labels=""
 			direction="ltr"
 			style="-webkit-user-select:none;user-select:none"
 		>
-			{#each chords.nodes as node (node.name)}
+			{#each chords.nodes as node, i (node.name)}
 				{@const [x, y] = polar(circle.r + 8, middle([node.start, node.end]))}
 				<text
 					{x}
@@ -264,6 +281,7 @@
 					dy="0.32em"
 					text-anchor={Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end'}
 					data-category={node.name}
+					visibility={circle.fits[i] ? undefined : 'hidden'}
 					>{typeof labels === 'function'
 						? labels({ name: node.name, out: node.out, in: node.in })
 						: node.name}</text
