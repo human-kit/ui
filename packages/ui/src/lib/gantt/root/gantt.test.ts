@@ -2096,3 +2096,33 @@ describe('Gantt, the focus of a row that the scroll takes off the screen', () =>
 		}
 	});
 });
+
+describe('Gantt, what goes under the names', () => {
+	it.each(['ltr', 'rtl'])(
+		'draws no line under the names, also between two of them (%s)',
+		async (dir) => {
+			const tasks = [
+				task(1, '2026-03-02', '2026-03-04'),
+				task(2, '2026-03-05', '2026-06-30'),
+				task(3, '2026-03-02', '2026-03-03')
+			];
+			show({ tasks, dir, dependencies: [{ from: 2, to: 3 }] });
+			await ready();
+			get('chart').scrollLeft = dir === 'rtl' ? -300 : 300;
+			await expect
+				.poll(() => {
+					const links = document.querySelector<SVGElement>('[data-gantt-links]')!;
+					// The part of the box of the lines that shows, from the side of the start.
+					const cut = /inset\(0px 0px 0px (\d+(?:\.\d+)?)px\)/.exec(
+						getComputedStyle(links).clipPath
+					)?.[1];
+					const box = links.getBoundingClientRect();
+					const names = name(1).getBoundingClientRect();
+					return dir === 'rtl'
+						? names.left - (box.right - Number(cut ?? 0))
+						: box.left + Number(cut ?? 0) - names.right;
+				})
+				.toBeGreaterThanOrEqual(-0.5);
+		}
+	);
+});

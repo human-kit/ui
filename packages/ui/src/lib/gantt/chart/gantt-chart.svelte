@@ -921,7 +921,10 @@
 				preserveAspectRatio="none"
 				style="position:absolute;top:{linesOf(topLine)};height:{linesOf(
 					lineCount
-				)};inset-inline-start:calc({LABEL} + {left}px);pointer-events:none;overflow:hidden;{rtl
+				)};inset-inline-start:calc({LABEL} + {left}px);pointer-events:none;overflow:hidden;clip-path:inset(0 0 0 {Math.max(
+					0,
+					scrollLeft - left
+				)}px);{rtl
 					? 'transform:scaleX(-1);'
 					: ''}"
 				data-gantt-links
@@ -941,7 +944,7 @@
 			</svg>
 		{/if}
 
-		{#if nowX !== undefined}
+		{#if nowX !== undefined && nowX >= scrollLeft}
 			<div
 				aria-hidden="true"
 				class={classes.now}
