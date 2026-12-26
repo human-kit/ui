@@ -47,9 +47,10 @@
 	const grip =
 		"after:pointer-events-none after:absolute after:top-1/2 after:hidden after:size-3.5 after:-translate-y-1/2 after:rounded-full after:border-2 after:border-emerald-600 after:bg-white after:content-[''] group-data-handles-active:after:block data-[gantt-resize=start]:after:start-px data-[gantt-resize=end]:after:end-px dark:after:bg-neutral-950";
 	const surface = 'bg-white dark:bg-neutral-950';
-	// The times of the drop, above the copy that moves. They stay at the side of the names.
+	// The times of the drop, above the copy that moves. They stay between the names and the end of the
+	// chart, and they take more lines when a small screen does not have room for one.
 	const chip =
-		'sticky start-(--gantt-label-width) block w-max max-w-32 rounded bg-neutral-900 px-1.5 font-medium text-white @xl:max-w-none dark:bg-neutral-100 dark:text-neutral-900';
+		'sticky start-(--gantt-label-width) end-0 block h-fit w-max max-w-[min(8rem,calc(100cqw-var(--gantt-label-width)-0.5rem))] shrink-0 rounded bg-neutral-900 px-1.5 font-medium text-white @xl:max-w-none dark:bg-neutral-100 dark:text-neutral-900';
 </script>
 
 <!-- One language for the dates of the demo, not the language of the browser. -->
@@ -88,8 +89,10 @@
 						{item.task.title}
 					</div>
 					{#if item.preview}
-						<div class="absolute inset-x-0 bottom-full mb-0.5 leading-5">
-							<span class={chip}>{item.timeText}</span>
+						<!-- The space before the times lets them go to the left of a copy near the end. -->
+						<div class="absolute -start-48 end-0 bottom-full mb-0.5 flex leading-5">
+							<div class="w-48 shrink-0"></div>
+							<div class={chip}>{item.timeText}</div>
 						</div>
 					{/if}
 				</Gantt.Bar>
