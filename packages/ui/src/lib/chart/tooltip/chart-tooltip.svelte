@@ -43,10 +43,37 @@
 		};
 	});
 
-	// A move of the focus to another point opens the tooltip again.
+	// The next point is another `tip`, but the tooltip is still open.
+	const open = $derived(!!tip);
+
+	// A move of the focus to another point opens the tooltip again. Escape after a tap only makes the
+	// focus visible, and that is not a move: this looks at the id alone.
+	const focusId = $derived(ctx.focus.id);
 	$effect(() => {
-		void ctx.focus.id;
+		void focusId;
 		untrack(() => (dismissed = false));
+	});
+
+	// The point under the pointer when Escape closed the tooltip. The tooltip stays closed there: it
+	// opens at another point, or when the pointer comes back.
+	let closedAt: string | null = null;
+
+	/**
+	 * Closes the open tooltip, wherever the focus is. One Escape dismisses one thing: the tooltip
+	 * goes before the layers under it, but not when a dialog covers the chart.
+	 */
+	function onEscape(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || event.defaultPrevented || !tip) return;
+		if (ctx.plotElement?.closest('[inert]')) return;
+		event.preventDefault();
+		closedAt = hoveredId;
+		dismissed = true;
+		hoveredId = null;
+	}
+	$effect(() => {
+		if (!open) return;
+		document.addEventListener('keydown', onEscape, true);
+		return () => document.removeEventListener('keydown', onEscape, true);
 	});
 
 	$effect(() => {
@@ -57,11 +84,15 @@
 		plot.style.touchAction ||= 'pan-y pinch-zoom';
 		const onPointerMove = (event: PointerEvent) => {
 			const next = ctx.nearest(event.clientX, event.clientY);
+			if (closedAt !== null && next === closedAt) return;
+			closedAt = null;
 			if (next !== hoveredId) dismissed = false;
 			hoveredId = next;
 			const box = plot.getBoundingClientRect();
 			pointer = [event.clientX - box.left, event.clientY - box.top];
 		};
+		// Each tap enters too, thus a second tap at a point opens its tooltip again.
+		const onPointerEnter = () => (closedAt = null);
 		// A finger leaves the plot when it lifts. The tooltip of a tap stays until the next tap.
 		const onPointerLeave = (event: PointerEvent) => {
 			if (event.pointerType !== 'touch') hoveredId = null;
@@ -72,26 +103,19 @@
 		const onOutside = (event: PointerEvent) => {
 			if (!plot.contains(event.target as Node)) hoveredId = null;
 		};
-		const onKeyDown = (event: KeyboardEvent) => {
-			// Only a visible tooltip uses the key; otherwise a dialog around the chart gets it.
-			if (event.key !== 'Escape' || !tip) return;
-			event.preventDefault();
-			dismissed = true;
-			hoveredId = null;
-		};
+		plot.addEventListener('pointerenter', onPointerEnter);
 		plot.addEventListener('pointermove', onPointerMove);
 		plot.addEventListener('pointerdown', onPointerMove);
 		plot.addEventListener('pointerleave', onPointerLeave);
 		plot.addEventListener('pointercancel', onPointerCancel);
-		plot.addEventListener('keydown', onKeyDown);
 		document.addEventListener('pointerdown', onOutside);
 		return () => {
 			document.removeEventListener('pointerdown', onOutside);
 			plot.removeEventListener('pointerdown', onPointerMove);
+			plot.removeEventListener('pointerenter', onPointerEnter);
 			plot.removeEventListener('pointermove', onPointerMove);
 			plot.removeEventListener('pointerleave', onPointerLeave);
 			plot.removeEventListener('pointercancel', onPointerCancel);
-			plot.removeEventListener('keydown', onKeyDown);
 		};
 	});
 

@@ -4,6 +4,7 @@
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { dev } from '../../internal/environment.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import type { ListBoxContext } from '../../listbox/root/context.js';
 	import { setTransferListContext, type TransferListContext } from './context.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
@@ -77,7 +78,7 @@
 		controlledValue = false,
 		onChange,
 		disabledKeys,
-		name,
+		name: nameProp,
 		moveShortcut = true,
 		class: className = '',
 		children,
@@ -91,6 +92,11 @@
 		(next) => (valueProp = next),
 		sameContent
 	);
+
+	const field = takeField();
+	const name = $derived(nameProp ?? field?.name);
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.named(restProps) ?? restProps;
 
 	// Controlled-ness is opt-in, never inferred from `value` being defined: `bind:value={keys}`
 	// and `value={keys}` are indistinguishable at runtime, and inferring it silently breaks
@@ -194,6 +200,10 @@
 		});
 	});
 
+	function isDisabled(key: TransferListKey) {
+		return !!field?.disabled || disabledSet.has(key);
+	}
+
 	function itemsOf(side: 'source' | 'target') {
 		return side === 'source' ? sourceItems : targetItems;
 	}
@@ -208,7 +218,7 @@
 	function movableKeysOf(side: 'source' | 'target') {
 		const visible = side === 'source' ? sourceVisibleKeys : targetVisibleKeys;
 		const keys = visible ?? itemsOf(side).map(getKey);
-		return keys.filter((key) => !disabledSet.has(key));
+		return keys.filter((key) => !isDisabled(key));
 	}
 
 	function move(keys: Iterable<TransferListKey>, to: 'source' | 'target') {
@@ -260,7 +270,7 @@
 	 */
 	function reorderedTarget(direction: 'up' | 'down') {
 		const selected = new Set(targetSelection);
-		if (selected.size === 0) return null;
+		if (selected.size === 0 || field?.disabled) return null;
 
 		const next = [...targetKeys];
 		if (direction === 'up') {
@@ -303,7 +313,10 @@
 		get targetItems() {
 			return targetItems;
 		},
-		isDisabled: (key) => disabledSet.has(key),
+		get disabled() {
+			return !!field?.disabled;
+		},
+		isDisabled,
 		getItems: itemsOf,
 		getMovableKeys: movableKeysOf,
 		getMovableSelection: (side) => {
@@ -363,6 +376,7 @@
 	};
 
 	setTransferListContext(ctx);
+	field?.track(() => targetKeys);
 </script>
 
 <!-- Two listboxes and a row of buttons otherwise reach assistive technology as unrelated
@@ -370,18 +384,22 @@
 	so the role is added exactly when there is a name to hang on it. -->
 <div
 	class={className}
-	role={ariaLabel || ariaLabelledBy ? 'group' : undefined}
+	role={ariaLabel || ariaLabelledBy || field ? 'group' : undefined}
 	aria-label={ariaLabel}
-	aria-labelledby={ariaLabelledBy}
+	aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : field?.labelledBy)}
 	data-transfer-list
-	{...restProps}
+	id={field?.id}
+	aria-disabled={field?.disabled || undefined}
+	data-disabled={field?.disabled || undefined}
+	data-invalid={field?.invalid || undefined}
+	{...attributes}
 	use:onFormReset={reset}
 >
 	{@render children?.()}
 
 	{#if name}
 		{#each targetKeys as key (key)}
-			<input type="hidden" {name} value={key} />
+			<input type="hidden" {name} value={key} disabled={field?.disabled} />
 		{/each}
 	{/if}
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartPlotProps } from '../types.js';
 
@@ -13,6 +14,15 @@
 	let element = $state.raw<SVGSVGElement | null>(null);
 
 	const ctx = useChartContext('Chart.Plot');
+	// Each handler of the chart runs after the one that the consumer gives to the plot.
+	const handlers = Object.fromEntries(
+		Object.entries(ctx.plotHandlers).map(([name, run]) => [
+			name,
+			(event: never) => {
+				if (!consumerPrevents(restProps[name as keyof typeof ctx.plotHandlers], event)) run(event);
+			}
+		])
+	);
 	$effect(() => {
 		ctx.plotElement = element;
 		if (!element) return;
@@ -40,7 +50,7 @@
 	{...ctx.labels}
 	data-plot=""
 	{...restProps}
-	{...ctx.plotHandlers}
+	{...handlers}
 >
 	{@render children?.()}
 </svg>

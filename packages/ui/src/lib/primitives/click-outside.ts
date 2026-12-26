@@ -96,6 +96,19 @@ export const TOP_LAYER_SELECTOR =
 	'[data-top-layer], [data-dialog-content], [role="dialog"], [data-menu-content], [role="menu"]';
 
 /**
+ * An element that a modal does not hide, without being a live region itself: a toast viewport,
+ * whose toasts are announced by a live region beside it, but whose buttons must stay reachable
+ * behind a modal. What is in it stays usable over any open layer, and closes none of them.
+ */
+export const HIDE_OUTSIDE_EXEMPT_ATTRIBUTE = 'data-hk-hide-outside-exempt';
+
+/** Whether the target is in such an element: on a toast, not on the empty area around it. */
+export function isInExemptElement(target: EventTarget | null | undefined): boolean {
+	const exempt = target instanceof Element && target.closest(`[${HIDE_OUTSIDE_EXEMPT_ATTRIBUTE}]`);
+	return !!exempt && exempt !== target;
+}
+
+/**
  * Check if a click landed on a "top layer" (dialog, popover, menu, etc.) stacked
  * *above* the reference node — i.e. a portal spawned from within it.
  *
@@ -106,8 +119,11 @@ export const TOP_LAYER_SELECTOR =
  * a modal layer marks everything outside itself `inert`, an outside click often
  * resolves to that ancestor. Treating it as "inside" would wrongly keep `node`
  * open, so those clicks must still dismiss, exactly like clicking the page.
+ *
+ * A toast is above every layer, wherever its viewport is in the document.
  */
 export function isTargetInTopLayerAbove(node: Node, target: Node): boolean {
+	if (isInExemptElement(target)) return true;
 	const layer = target instanceof Element ? target.closest(TOP_LAYER_SELECTOR) : null;
 	return !!layer && (node.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
@@ -139,7 +155,9 @@ export function clickOutside(node: HTMLElement, options: ClickOutsideOptions) {
 			ignore?.some((el) => el?.contains(target)) ||
 			// Don't trigger if clicking on a top-layer element stacked above this node
 			// (a nested popover/dialog/menu). An enclosing ancestor overlay still dismisses.
-			isTargetInTopLayerAbove(node, target)
+			(isTargetInTopLayerAbove(node, target) &&
+				// A panel that opened from a toast does close on a press on the toasts.
+				!(isInExemptElement(target) && ignore?.some(isInExemptElement)))
 		) {
 			return;
 		}

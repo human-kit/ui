@@ -147,6 +147,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { hostContent } from '../../primitives/content-host.svelte.js';
+	import { takeField } from '../../primitives/field-context.js';
 	import { storeReader } from '../../internal/store-reader.js';
 	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import {
@@ -243,7 +244,8 @@
 	);
 
 	const rootId = untrack(() => id) ?? generatedId;
-	const generatedInputId = `${rootId}-input`;
+	const field = takeField();
+	const generatedInputId = field?.id ?? `${rootId}-input`;
 	const inputIds = new IdRegistry();
 	const initialValueProp = untrack(() => keptValue.value);
 	const initialDefaultValue = untrack(() => defaultValue) ?? null;
@@ -280,16 +282,16 @@
 	const view = $derived.by(() => {
 		const outOfRange = isOutOfRange();
 		const isInvalid =
-			Boolean(invalid) ||
+			Boolean(invalid || field?.invalid) ||
 			ariaInvalid === true ||
 			ariaInvalid === 'true' ||
 			(flags & INPUT_INVALID) !== 0 ||
 			outOfRange;
 		return (
 			flags |
-			(disabled ? DISABLED : 0) |
+			(disabled || field?.disabled ? DISABLED : 0) |
 			(readonly ? READONLY : 0) |
-			(required ? REQUIRED : 0) |
+			(required || field?.required ? REQUIRED : 0) |
 			(isInvalid ? INVALID : 0) |
 			(outOfRange ? OUT_OF_RANGE : 0)
 		);
@@ -303,7 +305,8 @@
 	// its focus and its scrub, a new `value` from the parent replaces the state, and a field that
 	// the user is not editing shows the formatted value.
 	$effect(() => {
-		if (disabled) setFlag(FOCUSED | FOCUS_VISIBLE | FOCUS_WITHIN | SCRUBBING, false);
+		if (disabled || field?.disabled)
+			setFlag(FOCUSED | FOCUS_VISIBLE | FOCUS_WITHIN | SCRUBBING, false);
 
 		const nextValue = normalizeValue(keptValue.value);
 		if (nextValue !== lastPublishedValue) {
@@ -389,7 +392,7 @@
 	}
 
 	function setInputValue(nextInputValue: string, reason: NumberFieldChangeReason) {
-		if (disabled || readonly) return;
+		if (disabled || field?.disabled || readonly) return;
 
 		inputValue = nextInputValue;
 		const parsed = parseNumberInput(nextInputValue, resolvedLocale, formatOptions);
@@ -424,7 +427,7 @@
 	}
 
 	function commitInputValue() {
-		if (disabled || readonly) return;
+		if (disabled || field?.disabled || readonly) return;
 
 		const parsed = parseNumberInput(inputValue, resolvedLocale, formatOptions);
 
@@ -457,7 +460,7 @@
 	}
 
 	function commitValue(nextValue: number) {
-		if (disabled || readonly) return;
+		if (disabled || field?.disabled || readonly) return;
 
 		const clampedValue = clampNumber(nextValue, min, max);
 		commitParsedValue(roundNumberValueToFormat(clampedValue, resolvedLocale, formatOptions), true);
@@ -467,7 +470,7 @@
 		direction: -1 | 1,
 		options: { reason: NumberFieldChangeReason; multiplier?: number }
 	) {
-		if (disabled || readonly) return;
+		if (disabled || field?.disabled || readonly) return;
 
 		const steppedValue = stepNumberValue(valueInternal, direction, {
 			min,
@@ -495,6 +498,7 @@
 		get inputId() {
 			return inputIds.last ?? generatedInputId;
 		},
+		field,
 		registerInput: (id) => (id === undefined ? () => {} : inputIds.register(id)),
 		get value() {
 			return valueInternal;
@@ -601,6 +605,7 @@
 	};
 
 	setNumberFieldContext(numberFieldContext);
+	field?.track(() => valueInternal);
 
 	// The client renders the root without a spread or a binding (see `ElementPart`); the server
 	// renders a spread. `browser` is a constant of the build, read here so that a bundler drops
@@ -608,7 +613,11 @@
 	// svelte-ignore state_referenced_locally
 	const host = new RootPart(
 		restProps,
-		() => ({ name, value: numberFieldContext.formValue, disabled }),
+		() => ({
+			name: name ?? field?.name,
+			value: numberFieldContext.formValue,
+			disabled: numberFieldContext.isDisabled
+		}),
 		(node) => {
 			rootRef = node;
 			if (node) onFormReset(node, () => commitParsedValue(initialValue, true));
@@ -657,9 +666,9 @@
 	<div {...serverAttributes()}>
 		{@render children?.()}<input
 			type="hidden"
-			{name}
+			name={name ?? field?.name}
 			value={numberFieldContext.formValue}
-			disabled={disabled || undefined}
+			disabled={numberFieldContext.isDisabled || undefined}
 			data-number-field-hidden-input="true"
 		/>
 	</div>

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import SubmenuPositionTest from './submenu-position-test.svelte';
 
@@ -44,6 +44,10 @@ function tap(element: HTMLElement) {
 	element.dispatchEvent(new PointerEvent('pointerleave', { ...init, bubbles: false }));
 	element.dispatchEvent(new PointerEvent('click', init));
 }
+
+// The pointer stays where the test file before this one left it. On a row next to the trigger, it
+// closed the submenu that the test had just opened.
+beforeEach(() => userEvent.hover(document.body, { position: { x: 0, y: 0 } }));
 
 afterEach(() => {
 	document.documentElement.removeAttribute('dir');

@@ -5,14 +5,9 @@
  * Everything here starts at the press and goes with it. A part that nobody presses pays nothing.
  */
 
-// On the control from the touch until a moment after it, for the rule below.
+// On the control from the touch until a moment after it, for the rule of `holdTouchRule`. It
+// is also the id of the style element with that rule.
 const TOUCH_PRESS = 'data-touch-press';
-
-// A long press on a control selects its label or opens the callout of iOS, and two quick taps
-// zoom the page. The rule stops all three. It has no specificity and it is in a layer that comes
-// first in the page, so any rule of the consumer wins, a utility class in a layer included. An
-// inline style would beat the classes. A control is as selectable as before for a mouse.
-const TOUCH_RULE = `@layer human-kit{:where([${TOUCH_PRESS}]){touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}`;
 
 // How long the rule stays after the finger goes up: the second tap of a double tap comes in this
 // time, and the browser reads `touch-action` before the page hears of that tap.
@@ -22,20 +17,47 @@ const TOUCH_RULE_LINGER_MS = 500;
 // link (open in a new tab, copy) is the callout: the rule never goes on a link or in one.
 const KEEPS_LONG_PRESS = 'a[href],input,textarea,select';
 
-const sheets = new WeakMap<Node, HTMLStyleElement>();
-
-/** Stops the long press and the double tap of a touch on the control. */
+/**
+ * Stops the long press and the double tap of a touch on the control.
+ *
+ * A long press selects the label or opens the callout of iOS, and two quick taps zoom the page.
+ * One rule stops all three. It is in the weakest cascade layer, so any rule of the consumer wins,
+ * a utility class in a layer included. An inline style would beat the classes. A control is as
+ * selectable as before for a mouse.
+ *
+ * The weakest layer is a new one in the first layer of the page, and it can go last in the head.
+ * A new first layer is as weak. But a layer in front of the others makes Chrome register each
+ * `@property` and each font again, and then restyle and lay out the full page at the first touch.
+ */
 function holdTouchRule(element: Element, target: HTMLElement, id: string) {
 	if (target.isContentEditable || target.closest(KEEPS_LONG_PRESS)) return;
 
 	const root = element.getRootNode() as Document | ShadowRoot;
-	if (!sheets.get(root)?.isConnected) {
-		const sheet = document.createElement('style');
+	// The root of an element that is not in the page has no such function.
+	if (!root.getElementById?.(TOUCH_PRESS)) {
+		const style = document.createElement('style');
+		let layer = '@layer hk';
+		let add: 'append' | 'prepend' = 'append';
+		style.id = TOUCH_PRESS;
 		// A strict policy of the page lets the style in with the nonce of the page.
-		sheet.nonce = document.querySelector<HTMLElement>('[nonce]')?.nonce ?? '';
-		sheet.textContent = TOUCH_RULE;
-		((root as Document).head ?? root).prepend(sheet);
-		sheets.set(root, sheet);
+		style.nonce = document.querySelector<HTMLElement>('[nonce]')?.nonce ?? '';
+		try {
+			[...root.styleSheets].some((sheet) =>
+				[...sheet.cssRules].some(
+					(rule) =>
+						// Most rules of a page are style rules (1), and their text is slow to get.
+						rule.type !== 1 &&
+						rule.cssText.includes('layer') &&
+						(layer = rule.cssText.match(/^@layer [\w.-]+/)![0])
+				)
+			);
+		} catch {
+			// The first layer is not known: it has no name, it is in a condition or an import, or a
+			// sheet of another origin comes before it.
+			add = 'prepend';
+		}
+		style.textContent = `${layer}.hk{[${TOUCH_PRESS}]{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none}}`;
+		((root as Document).head ?? root)[add](style);
 	}
 	element.setAttribute(TOUCH_PRESS, id);
 }

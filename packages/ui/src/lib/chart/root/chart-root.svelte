@@ -212,16 +212,17 @@
 	): Scale {
 		const type = options?.type ?? scaleLinear;
 		const given = options?.domain;
-		let domain: [number, number] = given
+		const domain: [number, number] = given
 			? [+given[0], +given[1]]
 			: values.length
 				? [Math.min(...values), Math.max(...values)]
 				: [0, 1];
-		if (!given && (options?.zero ?? defaults.zero)) {
-			domain = [Math.min(domain[0], 0), Math.max(domain[1], 0)];
-		}
 		const settings = { categories, padding: options?.padding };
-		const scale = type(domain, range, settings);
+		let scale = type(domain, range, settings);
+		// The zero of a time scale is the year 1970: only a consumer can ask for it.
+		if (!given && (options?.zero ?? (defaults.zero && scale.kind !== 'time'))) {
+			scale = type([Math.min(domain[0], 0), Math.max(domain[1], 0)], range, settings);
+		}
 		return (options?.nice ?? defaults.nice) ? type(scale.nice(count), range, settings) : scale;
 	}
 
@@ -447,9 +448,7 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
-	// A handler in `plotHandlers` would replace the one that the consumer gives to the plot.
 	let lifted: MouseEvent | null = null;
-	$effect(() => plotElement?.addEventListener('pointerup', (event) => (lifted = event)));
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
 			const id = targetId(event);
@@ -490,6 +489,9 @@
 			focusedId = null;
 			focusVisible = false;
 			keptFocused.value = null;
+		},
+		onpointerup(event) {
+			lifted = event;
 		},
 		onclick(event) {
 			// A pointer selects the point of the tooltip. A browser can move the click of a tap to an
