@@ -58,6 +58,22 @@ const EDGE_PX = 40;
 const AIM_PX = 4;
 const MAX_SPEED_PX = 14;
 
+/** The distance outside a box where a drop cancels. */
+const AWAY_PX = 96;
+
+/**
+ * Whether the pointer is far outside a box: a drop there cancels, it does not choose the nearest
+ * place.
+ */
+export function isAway({ x, y }: DragPoint, box: DOMRect): boolean {
+	return (
+		x < box.left - AWAY_PX ||
+		x > box.right + AWAY_PX ||
+		y < box.top - AWAY_PX ||
+		y > box.bottom + AWAY_PX
+	);
+}
+
 /** The boxes in which a drag runs now. */
 const dragging = new WeakSet<Element>();
 
@@ -75,14 +91,20 @@ export function holdTouch(box: HTMLElement): () => void {
 	return () => box.removeEventListener('touchmove', handle);
 }
 
-/** The scroll of one frame along one axis: faster nearer to the edge. */
+/**
+ * The scroll of one frame along one axis: faster nearer to the edge. A small box, as the dates of a
+ * chart on a phone, has narrow zones and a slow scroll: the user needs room to aim, and the same
+ * speed would cross the box a few times each second.
+ */
 export function edgeSpeed(position: number, start: number, end: number, inset = false): number {
-	const edge = Math.min(EDGE_PX, (end - start) / 4);
+	const size = end - start;
+	const edge = Math.min(EDGE_PX, size / 6);
 	if (edge <= 0 || (inset && position < start)) return 0;
+	const max = Math.min(MAX_SPEED_PX, size / 32);
 	const before = start + edge - position;
 	const after = position - (end - edge);
-	if (before > 0) return -Math.ceil(MAX_SPEED_PX * Math.min(1, before / edge));
-	if (after > 0) return Math.ceil(MAX_SPEED_PX * Math.min(1, after / edge));
+	if (before > 0) return -Math.ceil(max * Math.min(1, before / edge));
+	if (after > 0) return Math.ceil(max * Math.min(1, after / edge));
 	return 0;
 }
 

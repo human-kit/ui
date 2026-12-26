@@ -384,6 +384,16 @@ describe('edgeSpeed', () => {
 		expect(edgeSpeed(399, 0, 400)).toBeGreaterThan(edgeSpeed(370, 0, 400));
 	});
 
+	it('has narrow zones and a slow scroll in a small box, as the dates of a phone', () => {
+		// The names take the rest of a phone: the two zones leave most of the box to aim in.
+		expect(edgeSpeed(30, 0, 172)).toBe(0);
+		expect(edgeSpeed(142, 0, 172)).toBe(0);
+		expect(edgeSpeed(-50, 0, 172)).toBeGreaterThanOrEqual(-6);
+		expect(edgeSpeed(500, 0, 172)).toBeLessThanOrEqual(6);
+		expect(edgeSpeed(500, 0, 448)).toBe(14);
+		expect(edgeSpeed(421, 0, 448)).toBeGreaterThan(0);
+	});
+
 	it('does not scroll from a header that stays in place', () => {
 		expect(edgeSpeed(-10, 0, 400, true)).toBe(0);
 		expect(edgeSpeed(-10, 0, 400)).toBeLessThan(0);

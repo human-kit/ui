@@ -32,6 +32,7 @@ import { Dropped } from '../../internal/timeline/dropped.svelte.js';
 import { startKeyboardDrag } from '../../internal/timeline/keyboard-drag.js';
 import { PendingChanges } from '../../internal/timeline/pending-changes.svelte.js';
 import {
+	isAway,
 	startPointerDrag,
 	type DragAxes,
 	type DragPoint
@@ -88,9 +89,6 @@ type Setters = {
 };
 
 /** A change that is not made yet: the drag of an event, or the empty time that the user selects. */
-/** The distance outside the view where a drop cancels. */
-const AWAY_PX = 96;
-
 export type Draft = {
 	kind: 'create' | 'move' | 'resize';
 	reason: SchedulerReason;
@@ -493,17 +491,11 @@ export class SchedulerState {
 		);
 	}
 
-	/** The pointer is far outside the view: a drop there cancels, it does not choose the nearest place. */
+	/** The pointer is far outside the view. */
 	#away = false;
 	#awayFrom(point: DragPoint) {
 		const box = this.surface?.scroller?.()?.getBoundingClientRect();
-		if (!box) return false;
-		return (
-			point.x < box.left - AWAY_PX ||
-			point.x > box.right + AWAY_PX ||
-			point.y < box.top - AWAY_PX ||
-			point.y > box.bottom + AWAY_PX
-		);
+		return !!box && isAway(point, box);
 	}
 
 	cancel() {
