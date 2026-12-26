@@ -31,7 +31,7 @@ function token() {
 
 /** A content that streams, shows its end, and has 100 px of height. */
 async function streamingContent(
-	props: { threshold?: number; contentStyle?: string; steps?: TestStep[] } = {}
+	props: { threshold?: number; contentStyle?: string; steps?: TestStep[]; text?: string } = {}
 ) {
 	const screen = render(ReasoningTest, {
 		defaultOpen: true,
@@ -477,7 +477,7 @@ describe('Reasoning.Content, a press on a disclosure while the run streams', () 
 		await expectFollowing(content);
 	});
 
-	it('follows again after a press that leaves nothing below', async () => {
+	it('follows again after a step that opened and closed at once', async () => {
 		const { content, trigger } = await atTheEnd();
 		trigger.click();
 		await frames();
@@ -497,13 +497,92 @@ describe('Reasoning.Content, a press on a disclosure while the run streams', () 
 		await expectFollowing(content);
 	});
 
+	it('keeps the follow on a press that closes a step at the end', async () => {
+		const { content, trigger } = await atTheEnd();
+		trigger.click();
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		byTestId('jump')!.click();
+		await frames();
+
+		trigger.click();
+		await wait(600);
+
+		await expectFollowing(content);
+	});
+
+	const short = [
+		{ id: 'a', label: 'Search', detail: 'Three results.' },
+		{ id: 'b', label: 'Read', detail: 'One page.' }
+	];
+	const later = Array.from({ length: 12 }, (_, index) => ({ id: `c${index}`, label: 'Write' }));
+
+	/** A box that still has room for the part that a press opens: nothing goes below the view. */
+	async function openedInView(anchoring = 'none') {
+		const { screen, content } = await streamingContent({
+			contentStyle: `max-height: 300px; overflow-y: auto; overflow-anchor: ${anchoring}`,
+			text: lines(3),
+			steps: short
+		});
+		const trigger = byTestId('step-trigger-b')!;
+		const top = () => trigger.getBoundingClientRect().top - content.getBoundingClientRect().top;
+		trigger.click();
+		await wait(600);
+		return { screen, content, trigger, top };
+	}
+
+	it.each(['none', 'auto'])(
+		'stops the follow also when the opened part fits (scroll anchoring: %s)',
+		async (anchoring) => {
+			const { screen, content, top } = await openedInView(anchoring);
+			const before = top();
+			expect(byTestId('jump')).toBeNull();
+			expect(content.getAttribute('data-at-bottom')).toBe('true');
+
+			// One more step that still fits: nothing is hidden, thus there is no button.
+			await screen.rerender({ steps: [...short, later[0]] });
+			await frames();
+			expect(byTestId('jump')).toBeNull();
+
+			await screen.rerender({ steps: [...short, ...later] });
+			await expect.poll(() => byTestId('jump')).not.toBeNull();
+			expect(content.hasAttribute('data-at-bottom')).toBe(false);
+			expect(Math.abs(top() - before)).toBeLessThan(1);
+
+			// Text above the row grows: the row stays, and the follow does not start.
+			byTestId('text')!.append('\nOne more line\nAnd one more');
+			await frames();
+			expect(Math.abs(top() - before)).toBeLessThan(1);
+			expect(content.hasAttribute('data-at-bottom')).toBe(false);
+		}
+	);
+
+	it('follows again when the user scrolls down to the end after a step opened', async () => {
+		const { screen, content } = await openedInView();
+		await screen.rerender({ steps: [...short, ...later] });
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+
+		content.scrollTop = content.scrollHeight;
+		await expect.poll(() => content.getAttribute('data-at-bottom')).toBe('true');
+
+		await expectFollowing(content);
+	});
+
+	it('follows again when the user closes a step with the end in view', async () => {
+		const { screen, content, trigger } = await openedInView();
+		trigger.click();
+		await wait(600);
+
+		await screen.rerender({ steps: [...short, ...later] });
+
+		await expectFollowing(content);
+	});
+
 	it('does not jump to the end when a finger starts to scroll the open step', async () => {
 		const { content, trigger, top } = await atTheEnd();
 		const before = top();
 		trigger.click();
 		await frames();
-		// Desktop Firefox has no TouchEvent.
-		content.dispatchEvent(new Event('touchstart'));
+		content.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }));
 		token();
 		await frames();
 

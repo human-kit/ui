@@ -77,7 +77,7 @@ Use `open` with `bind:open`, or `defaultOpen`, as on `Collapsible.Root`. With `c
 
 Give `Reasoning.Content` a height and `overflow-y: auto`. While the run streams, the content keeps the end of the text in view as it grows. When the user scrolls up, also by a few pixels, the content stops. When the user scrolls back down to the end, it starts again.
 
-While the run streams, the user can open a part of the content, such as a step. The button that the user pressed stays in its place. When the new part goes below the view, the content stops to follow the end.
+While the run streams, the user can open a part of the content, such as a step. The button that the user pressed stays in its place, and the content stops to follow the end. The follow starts again when the user scrolls down to the end. It also starts again when the user closes the step with the end in view. Before the content gets to its maximum height, new text above the step can push the step down.
 
 `data-at-bottom` is on the content while it shows the end of the text, and `onAtBottomChange` reports each change. `Reasoning.JumpToLatest` is a button that is in the page only while the user is away from the end. It scrolls to the end, and the content follows the text again.
 

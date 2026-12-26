@@ -14,8 +14,8 @@
 	 *
 	 * It is a `Collapsible.Panel`, and the element that scrolls. While the run streams, it keeps
 	 * its end in view as the text grows. When the user scrolls up, it stops; when the user comes
-	 * back down to the end, it starts again. A control that opens a part of the text, such as a
-	 * step, stays in its place when the user presses it.
+	 * back down to the end, it starts again. A press that opens a part of the text, such as a step,
+	 * stops it too, and the pressed control stays in its place.
 	 *
 	 * It is not a live region: a screen reader does not read each new word. The status line of
 	 * `Reasoning.Trigger` tells the progress.
@@ -81,17 +81,15 @@
 		let frame = 0;
 		let lastTop = node.scrollTop;
 		let lastMax = maxTop();
-		// The user moved up: the position alone does not start the follow again.
-		let released = false;
-		let observed: Element | null = null;
+		// Why the follow stopped: the user moved up, or opened a step to read it.
+		let stop: 'scroll' | 'press' | null = null;
 		// The user pressed a control, or moved up, in this run: see `reading`.
 		let touched = false;
-		// The control of a disclosure that the user pressed. It stays in its place while the text
-		// changes, and the follow waits while its panel opens or closes.
-		let held: { control: Element; top: number } | null = null;
-		let holding: ReturnType<typeof setTimeout> | undefined;
-		// A press stopped the follow, and not a scroll: a press can start it again.
-		let heldBack = false;
+		// The last press on a disclosure. `place` is where its control was, until the user moves on.
+		// `wait` runs while the panel opens or closes, and the follow waits with it.
+		type Press = { control: Element; place: number | null; wait?: ReturnType<typeof setTimeout> };
+		let press: Press | null = null;
+		let observed: Element | null = null;
 
 		// After a change of size, the layout can have moved the position: a clamp, or the scroll
 		// anchoring of the browser. The scroll events of the user came before the layout.
@@ -117,8 +115,14 @@
 		}
 
 		function follow() {
-			released = heldBack = false;
+			stop = null;
 			setAtBottom(true);
+		}
+
+		/** The text below the view. The button that a stop brings is not text of the run. */
+		function hiddenBelow() {
+			const jump = node.querySelector<HTMLElement>('[data-reasoning-jump-to-latest]');
+			return distanceToBottom(node) - (jump?.offsetHeight ?? 0);
 		}
 
 		/** The place of an element from the top of the content. */
@@ -126,33 +130,42 @@
 			return element.getBoundingClientRect().top - node.getBoundingClientRect().top;
 		}
 
+		/** How far the pressed control is from its place, while it has one. */
+		function drift() {
+			if (press?.place == null || !press.control.isConnected) return 0;
+			const moved = placeOf(press.control) - press.place;
+			return Math.abs(moved) < 1 ? 0 : moved;
+		}
+
 		function keepPlace() {
-			if (!held?.control.isConnected) return;
-			const moved = placeOf(held.control) - held.top;
-			if (Math.abs(moved) < 1) return;
+			const moved = drift();
+			if (!moved) return;
 			node.scrollTop += moved;
 			readPosition();
 		}
 
 		function letGo() {
-			clearTimeout(holding);
-			holding = undefined;
-			held = null;
+			clearTimeout(press?.wait);
+			press = null;
 		}
 
-		/** The panel did its change: the follow stops when it left text below the view. */
+		/**
+		 * The panel did its change. A step that opened stops the follow, also with nothing below:
+		 * the next steps would push it out of the view.
+		 */
 		function settle() {
-			if (holding === undefined) return;
-			clearTimeout(holding);
-			holding = undefined;
-			if (released && !heldBack) return;
-			// The button that the stop brings is not text of the run.
-			const jump = node.querySelector<HTMLElement>('[data-reasoning-jump-to-latest]');
-			if (distanceToBottom(node) - (jump?.offsetHeight ?? 0) > threshold) {
-				released = heldBack = true;
-				setAtBottom(false);
-			} else {
-				follow();
+			if (press?.wait === undefined) return;
+			clearTimeout(press.wait);
+			press.wait = undefined;
+			const { control } = press;
+			const opened =
+				control.getAttribute('aria-expanded') === 'true' ||
+				control.matches('details[open] > summary');
+			if (opened) stop = 'press';
+			// A step that closed keeps the follow while the end is in view.
+			else if (stop !== 'scroll') {
+				if (hiddenBelow() <= threshold) follow();
+				else stop = 'press';
 			}
 			schedule();
 		}
@@ -160,7 +173,7 @@
 		// A press, a wheel or a key: the user moves on.
 		function onInput() {
 			settle();
-			held = null;
+			press = null;
 		}
 
 		function onClick(event: Event) {
@@ -170,8 +183,7 @@
 			const control = target.closest('[aria-expanded], summary');
 			if (!control || !reasoning.streaming) return;
 			letGo();
-			held = { control, top: placeOf(control) };
-			holding = setTimeout(settle, TOGGLE_TIME);
+			press = { control, place: placeOf(control), wait: setTimeout(settle, TOGGLE_TIME) };
 		}
 
 		function update() {
@@ -184,12 +196,14 @@
 				observed = content;
 			}
 			keepPlace();
-			if (holding !== undefined) return;
+			if (press?.wait !== undefined) return;
+			// After a press, the position alone does not start the follow again.
+			if (stop === 'press') return setAtBottom(hiddenBelow() <= threshold);
 			if (reasoning.streaming && reasoning.atBottom) return pin();
 			const distance = distanceToBottom(node);
-			// With nothing below, there is nothing to read up there.
-			if (released && distance > 1) return;
-			released = false;
+			// After a scroll up, with nothing below there is nothing to read up there.
+			if (stop && distance > 1) return;
+			stop = null;
 			setAtBottom(distance <= threshold);
 		}
 
@@ -206,16 +220,19 @@
 			const distance = distanceToBottom(node);
 			// A scroll that moved the pressed control gave it a new place. The scroll anchoring of the
 			// browser does not move it.
-			if (top !== lastTop && held && Math.abs(placeOf(held.control) - held.top) >= 1) held = null;
+			if (top !== lastTop && drift()) press!.place = null;
 			// While the text streams, a step inside the threshold counts too. A move up that leaves
 			// nothing below is the bounce of a touch screen, and 1 px is the rounding of a zoom.
-			const margin = reasoning.streaming ? 1 : Math.max(threshold, 1);
+			const near = Math.max(threshold, 1);
+			const margin = reasoning.streaming ? 1 : near;
 			if (!clamped && top < lastTop && distance > margin) {
-				released = touched = true;
-				heldBack = false;
+				stop = 'scroll';
+				touched = true;
 				setAtBottom(false);
-			} else if (distance <= 1 || (distance <= threshold && (!released || top > lastTop))) {
-				follow();
+			} else if (distance <= near) {
+				// A move down of the user starts the follow again. The position alone does it after
+				// a scroll up only at the very end, and never after a press.
+				if (top > lastTop || !stop || (stop === 'scroll' && distance <= 1)) follow();
 			}
 			readPosition();
 		}
