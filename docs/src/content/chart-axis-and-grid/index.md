@@ -37,6 +37,8 @@ Both parts go in `Chart.Plot`. Put the grid before the marks, so that the marks 
 
 The root makes about one tick for each 80 pixels of a horizontal axis, and one tick for each 40 pixels of a vertical axis. A band scale has a tick for each category. When there is not sufficient space, it shows one category in two, or one in three.
 
+The axis also measures the names of the categories. When two names would touch, the axis shows one of every few names. The tooltip, the data table and the names of the points for a screen reader keep each category. When your CSS turns the names with `rotate` or `transform`, the axis shows each one.
+
 ## Margins
 
 Without a `margin` on `Chart.Root`, each axis measures its labels after the mount and asks the root for the space. The margin of a side is the largest space that an axis on that side needs. Before the first measure, for example on the server, the root uses an estimate.
