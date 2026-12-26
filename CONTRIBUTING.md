@@ -68,7 +68,11 @@ operations:
 - If changesets are present, it pushes a `changeset-release/main` branch with
   the new version and the changelog. Merge that branch to publish.
 - If no changesets are present, it publishes the package to npm and pushes the
-  tags.
+  tag.
+
+The job that publishes does not install the dependencies. It sends to npm the
+file that a different job built with a read-only token. Keep the two apart, and
+write each action with the full SHA of its commit.
 
 A change that touches only `docs/` does not change a version. It only deploys
 the site again. After a release, run `pnpm run docs:releases` to update the

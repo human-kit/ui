@@ -31,7 +31,6 @@
 		"ste:check": "node scripts/check-ste.mjs",
 		"changeset:auto:draft": "node scripts/changeset-auto.mjs --draft --only-if-missing",
 		"changeset:auto:apply": "node scripts/changeset-auto.mjs --apply --only-if-missing",
-		"release": "pnpm run build && node scripts/publish.mjs",
 		"pr": "bash scripts/pr.sh"
 	},
 	"devDependencies": {
