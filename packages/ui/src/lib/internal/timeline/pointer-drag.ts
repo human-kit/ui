@@ -57,6 +57,10 @@ const EDGE_PX = 40;
 /** The pixels that the pointer goes toward an edge before the scroll of that edge starts. */
 const AIM_PX = 4;
 const MAX_SPEED_PX = 14;
+/** The frame for which `edgeSpeed` gives the pixels: one of a 60 Hz screen. */
+const FRAME_MS = 1000 / 60;
+/** The longest time that one frame counts for: a page that stalled does not jump. */
+const MAX_FRAME_MS = 50;
 
 /** The distance outside a box where a drop cancels. */
 const AWAY_PX = 96;
@@ -92,7 +96,7 @@ export function holdTouch(box: HTMLElement): () => void {
 }
 
 /**
- * The scroll of one frame along one axis: faster nearer to the edge. A small box, as the dates of a
+ * The scroll of one frame of 60 Hz along one axis: faster nearer to the edge. A small box, as the dates of a
  * chart on a phone, has narrow zones and a slow scroll: the user needs room to aim, and the same
  * speed would cross the box a few times each second.
  */
@@ -219,26 +223,52 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		};
 	}
 
-	function scrollFrame() {
+	// The time of the last frame of the scroll, and the part of a pixel that each axis still has to go.
+	let frameTime: number | undefined;
+	const rest = { x: 0, y: 0 };
+
+	/** The whole pixels of this frame, from a speed for a frame of 60 Hz. */
+	function pixels(axis: 'x' | 'y', speed: number, frames: number) {
+		const exact = speed ? rest[axis] + speed * frames : 0;
+		const whole = Math.trunc(exact);
+		rest[axis] = exact - whole;
+		return whole;
+	}
+
+	function scrollFrame(time: number) {
 		frame = 0;
 		const box = scroller?.();
 		if (!box) return;
-		const speed = speeds(box);
+		const due = speeds(box);
 		const axes = options.axes?.();
+		const speed = { x: axes?.x === false ? 0 : due.x, y: axes?.y === false ? 0 : due.y };
+		// The speed goes by time, thus it is the same on each screen. Nothing says how long the first
+		// frame of a scroll was: it counts as one.
+		const frames =
+			frameTime === undefined ? 1 : Math.min(time - frameTime, MAX_FRAME_MS) / FRAME_MS;
+		frameTime = time;
+		const x = pixels('x', speed.x, frames);
+		const y = pixels('y', speed.y, frames);
 		const { scrollTop, scrollLeft } = box;
-		if (axes?.y !== false) box.scrollTop += speed.y;
-		if (speed.x && axes?.x !== false) {
+		if (y) box.scrollTop += y;
+		if (x) {
 			const limits = options.scrollLimits?.() ?? { min: -Infinity, max: Infinity };
 			// A scroll that is already out of the limits does not go farther, and it is not pulled back.
-			const next = scrollLeft + speed.x;
+			const next = scrollLeft + x;
 			box.scrollLeft =
-				speed.x < 0
+				x < 0
 					? Math.max(next, Math.min(limits.min, scrollLeft))
 					: Math.min(next, Math.max(limits.max, scrollLeft));
 		}
-		if (box.scrollTop === scrollTop && box.scrollLeft === scrollLeft) return;
-		options.onMove(last);
-		frame = view.requestAnimationFrame(scrollFrame);
+		const scrolled = box.scrollTop !== scrollTop || box.scrollLeft !== scrollLeft;
+		if (scrolled) options.onMove(last);
+		// The scroll goes on while it moves, or while less than a pixel is due. The end of the box, or
+		// a limit, stops it.
+		if (scrolled || (speed.x && !x) || (speed.y && !y)) {
+			frame = view.requestAnimationFrame(scrollFrame);
+		} else {
+			frameTime = undefined;
+		}
 	}
 	const first = scroller?.();
 	if (first) speeds(first);
