@@ -122,17 +122,20 @@ describe.each(['textarea', 'input'] as const)('Mention while the next rows load,
 });
 
 // A function that answers at once never loads: the active option stays, as with an array.
-it.each([true, false])('keeps the active option of an immediate answer, %s', async (autoHighlight) => {
-	const items = () => [
-		{ id: '1', label: 'Alba' },
-		{ id: '2', label: 'Alma' }
-	];
-	render(MentionTest, { autoHighlight, triggers: [{ char: '@', items, debounce: 0 }] });
-	await userEvent.click(field());
-	await userEvent.keyboard('@');
-	await userEvent.keyboard(autoHighlight ? '{ArrowDown}' : '{ArrowDown}{ArrowDown}');
-	await expect.poll(activeText).toBe('Alma');
-	await userEvent.keyboard('a');
-	await expect.poll(() => field().value).toBe('@a');
-	expect(activeText()).toBe('Alma');
-});
+it.each([true, false])(
+	'keeps the active option of an immediate answer, %s',
+	async (autoHighlight) => {
+		const items = () => [
+			{ id: '1', label: 'Alba' },
+			{ id: '2', label: 'Alma' }
+		];
+		render(MentionTest, { autoHighlight, triggers: [{ char: '@', items, debounce: 0 }] });
+		await userEvent.click(field());
+		await userEvent.keyboard('@');
+		await userEvent.keyboard(autoHighlight ? '{ArrowDown}' : '{ArrowDown}{ArrowDown}');
+		await expect.poll(activeText).toBe('Alma');
+		await userEvent.keyboard('a');
+		await expect.poll(() => field().value).toBe('@a');
+		expect(activeText()).toBe('Alma');
+	}
+);

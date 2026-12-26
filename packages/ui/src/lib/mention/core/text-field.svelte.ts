@@ -259,7 +259,8 @@ export class MentionTextField implements MentionHostAdapter {
 				.filter(
 					(range) =>
 						range.end <= end &&
-						next.slice(range.start, range.end) === text.slice(range.start - start, range.end - start)
+						next.slice(range.start, range.end) ===
+							text.slice(range.start - start, range.end - start)
 				);
 			if (added.length) {
 				ranges = [
