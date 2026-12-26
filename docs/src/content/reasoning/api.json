@@ -52,7 +52,7 @@
 					"type": "boolean",
 					"required": false,
 					"default": "false",
-					"description": "Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user\nopens or closes the content during the run, the content stays as the user set it. While the\nfocus is in the content, the close waits until the focus leaves."
+					"description": "Closes the content `collapseDelay` milliseconds after `streaming` goes off. When the user\nopens or closes the content during the run, the content stays as the user set it. It stays\nopen after a scroll up or a press on a control in it, and with a text selection in it. It\nalso stays open when the user opened it by hand before the run. While the focus is in the\ncontent, the close waits until the focus leaves."
 				},
 				{
 					"name": "collapseDelay",

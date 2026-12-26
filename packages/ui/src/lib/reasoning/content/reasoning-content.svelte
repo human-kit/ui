@@ -43,6 +43,7 @@
 
 	// The follow of the connected element: an open content shows the end of the text again.
 	let refollow: (() => void) | null = null;
+	let startRun: (() => void) | null = null;
 
 	if (browser) {
 		$effect(() => {
@@ -57,6 +58,7 @@
 			const open = reasoning.open;
 			const streaming = reasoning.streaming;
 			untrack(() => {
+				if (streaming && !wasStreaming) startRun?.();
 				if (open && (!wasOpen || (streaming && !wasStreaming))) refollow?.();
 				wasOpen = open;
 				wasStreaming = streaming;
@@ -78,6 +80,8 @@
 		// The user moved up: the position alone does not start the follow again.
 		let released = false;
 		let observed: Element | null = null;
+		// The user pressed a control, or moved up: see `reading`.
+		let pressed = false;
 
 		// After a change of size, the layout can have moved the position: a clamp, or the scroll
 		// anchoring of the browser. The scroll events of the user came before the layout.
@@ -105,6 +109,12 @@
 		function follow() {
 			released = false;
 			setAtBottom(true);
+		}
+
+		function onClick(event: Event) {
+			if ((event.target as Element).closest('button, a[href], summary, [aria-expanded]')) {
+				pressed = true;
+			}
 		}
 
 		function update() {
@@ -147,6 +157,7 @@
 			readPosition();
 		}
 		node.addEventListener('scroll', onScroll, { passive: true });
+		node.addEventListener('click', onClick, { capture: true });
 
 		const disconnect = reasoning.connectScroller({
 			get element() {
@@ -155,6 +166,14 @@
 			jumpToLatest() {
 				pin();
 				follow();
+			},
+			get reading() {
+				const selection = node.ownerDocument.getSelection();
+				const selected =
+					!!selection &&
+					!selection.isCollapsed &&
+					(node.contains(selection.anchorNode) || node.contains(selection.focusNode));
+				return released || pressed || selected;
 			}
 		});
 
@@ -162,14 +181,16 @@
 			follow();
 			schedule();
 		};
+		startRun = () => (pressed = false);
 		refollow();
 
 		return () => {
-			refollow = null;
+			refollow = startRun = null;
 			if (frame) cancelAnimationFrame(frame);
 			resize.disconnect();
 			mutation.disconnect();
 			node.removeEventListener('scroll', onScroll);
+			node.removeEventListener('click', onClick, { capture: true });
 			disconnect();
 			setAtBottom(true);
 		};

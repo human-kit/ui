@@ -67,6 +67,8 @@ Without more props, the content opens and closes only with the trigger. Two prop
 - `autoOpen` opens the content when `streaming` comes on.
 - `autoCollapse` closes the content `collapseDelay` milliseconds after `streaming` goes off. The default delay is 1000. While the focus is in the content, the close waits until the focus leaves.
 
+The content does not close while the user reads it. It stays open after the user scrolls up in it, or presses a control in it, such as a step. It stays open with a text selection in it. It also stays open when the user opened it by hand before the run.
+
 When the user opens or closes the content during the run, the user wins. The content stays as the user set it, and the auto close does not come. A toggle in the delay after the run also stops the auto close. The next run gives the auto behavior back.
 
 Use `open` with `bind:open`, or `defaultOpen`, as on `Collapsible.Root`. With `controlledOpen`, the auto behavior only calls `onOpenChange`.
