@@ -357,7 +357,7 @@
 			// The keyboard can be on a day that is not at the start now: its event stays in sight.
 			const kept =
 				grid.querySelector('[data-scheduler-event][data-preview]') ??
-				grid.querySelector(':focus-visible');
+				grid.querySelector('[data-focused]');
 			if (kept) reveal(kept);
 			done();
 		});

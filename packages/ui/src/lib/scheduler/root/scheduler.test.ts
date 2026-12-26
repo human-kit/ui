@@ -392,7 +392,8 @@ describe('Scheduler: the keys in a grid that scrolls sideways', () => {
 		await press('{ArrowLeft}');
 		await settle();
 		expect(document.activeElement).toBe(eventOf(2));
-		expect(get('time-grid').scrollTop).toBe(500);
+		// Firefox rounds a scroll to device pixels.
+		expect(get('time-grid').scrollTop).toBeCloseTo(500, 0);
 	});
 
 	it('takes an event that gets the focus of the keyboard out from under the header', async () => {
