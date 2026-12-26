@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { byTestId, setupComposer, textDoc } from '../../test-utils/composer.js';
+import { byTestId, clipboardEvent, setupComposer, textDoc } from '../../test-utils/composer.js';
 import { TextSelection } from '../../internal/editor/state/index.js';
 import type { ComposerRootProps } from '../types.js';
 import ComposerTest from './composer-test.svelte';
@@ -167,5 +167,82 @@ describe('Composer: the way out of a code block', () => {
 		await screen.rerender({ readonly: true });
 		await userEvent.click(content, { position: { x: 20, y: 180 } });
 		expect(composer.value).toEqual(code);
+	});
+});
+
+describe('Composer: paste of a URL over a selection', () => {
+	const url = 'https://example.com/docs';
+
+	function paste(target: HTMLElement, text: string) {
+		const data = new DataTransfer();
+		data.setData('text/plain', text);
+		target.dispatchEvent(clipboardEvent('paste', data));
+	}
+
+	async function select(value: ComposerValue, from: number, to: number) {
+		const result = await setup(value);
+		const { composer } = result;
+		composer.view!.dispatch(
+			composer.state.tr.setSelection(TextSelection.create(composer.state.doc, from, to))
+		);
+		return result;
+	}
+
+	const links = (composer: ComposerContext) => {
+		const found: [string, string][] = [];
+		composer.state.doc.descendants((node) => {
+			const link = node.marks.find((mark) => mark.type.name === 'link');
+			if (link) found.push([node.text ?? '', link.attrs.href]);
+		});
+		return found;
+	};
+
+	it.each([
+		['a URL', url, url],
+		['a URL with space around it', ` ${url}\n`, url],
+		['a domain', 'www.example.com', 'https://www.example.com'],
+		['a mail address', 'mailto:ada@example.com', 'mailto:ada@example.com']
+	])('links the selected text with %s', async (_name, text, href) => {
+		const { composer, content } = await select(textDoc('see here now'), 5, 9);
+		paste(content, text);
+		expect(composer.text).toBe('see here now');
+		expect(links(composer)).toEqual([['here', href]]);
+		await undo();
+		expect(composer.value).toEqual(textDoc('see here now'));
+		expect([composer.state.selection.from, composer.state.selection.to]).toEqual([5, 9]);
+	});
+
+	it.each([
+		['text with a URL in it', `${url} and more`],
+		['two URLs', `${url} ${url}`],
+		['a word', 'there'],
+		['a file name', 'readme.md'],
+		['a script URL', 'javascript:alert(1)']
+	])('replaces the selection with %s', async (_name, text) => {
+		const { composer, content } = await select(textDoc('see here now'), 5, 9);
+		paste(content, text);
+		expect(composer.text).toBe(`see ${text} now`);
+		expect(links(composer)).toEqual([]);
+	});
+
+	it('replaces a selected URL, and replaces text in code', async () => {
+		const other = 'https://other.dev';
+		const first = await select(textDoc(url), 1, url.length + 1);
+		paste(first.content, other);
+		expect(first.composer.text).toBe(other);
+		first.screen.unmount();
+
+		const second = await select(doc(codeBlock('see here')), 5, 9);
+		paste(second.content, url);
+		expect(second.composer.text).toBe(`see ${url}`);
+		expect(links(second.composer)).toEqual([]);
+	});
+
+	it('replaces a selection over two blocks', async () => {
+		const { composer, content } = await setup(two);
+		await selectAll();
+		paste(content, url);
+		expect(composer.text).toBe(url);
+		expect(links(composer)).toEqual([]);
 	});
 });

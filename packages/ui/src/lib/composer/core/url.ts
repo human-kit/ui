@@ -38,6 +38,11 @@ export function withLinkProtocol(url: string): string {
 	return BARE_DOMAIN.test(trimmed) ? `https://${trimmed}` : trimmed;
 }
 
+/** Whether the text is one web or mail address, or a domain, and nothing else. */
+export function isUrl(text: string): boolean {
+	return !/\s/.test(text) && (/^(https?:\/\/|mailto:)./i.test(text) || BARE_DOMAIN.test(text));
+}
+
 /**
  * Returns the URL when an image may load it, or `null`: http, https, blob, a raster `data:`
  * image, or a relative URL. An SVG `data:` URL is dropped, because it can carry script.

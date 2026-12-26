@@ -15,7 +15,7 @@ import {
 	type Selection
 } from '../../internal/editor/state/index.js';
 import { liftTarget } from '../../internal/editor/transform/index.js';
-import { sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from './url.js';
+import { isUrl, sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from './url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */
 export type ComposerMarkToggle = 'bold' | 'italic' | 'strike' | 'code';
@@ -309,6 +309,21 @@ export function setLink(href: string, options: SetLinkOptions = {}): Command {
 		}
 		dispatch(tr.scrollIntoView());
 		return true;
+	};
+}
+
+/**
+ * A paste of one URL over selected text of a block links the text. It does nothing for any other
+ * paste or selection, and over a selected URL: the new one then replaces it.
+ */
+export function linkSelection(pasted: string): Command {
+	return (state, dispatch) => {
+		const url = pasted.trim();
+		const { $from, $to, from, to, empty } = state.selection;
+		if (empty || !$from.parent.inlineContent || !$from.sameParent($to) || !isUrl(url)) return false;
+		const selected = state.doc.textBetween(from, to).trim();
+		if (!selected || isUrl(selected)) return false;
+		return setLink(url)(state, dispatch && ((tr) => dispatch(ownHistoryEvent(tr))));
 	};
 }
 

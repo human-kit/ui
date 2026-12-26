@@ -14,6 +14,7 @@ import {
 	createCommands,
 	getLinkState,
 	insertImage as insertImageCommand,
+	linkSelection,
 	removeLink as removeLinkCommand,
 	setLink as setLinkCommand,
 	type ComposerCommand,
@@ -636,19 +637,19 @@ export class ComposerContext {
 				dispatchTransaction: this.dispatch,
 				transformPastedHTML: cleanPastedHTML,
 				transformPastedDOM: (dom, view) => readTableRows(dom, view.state.schema),
-				handlePaste: (_view, event, slice) => {
+				handlePaste: (view, event, slice) => {
 					const files = [...(event.clipboardData?.files ?? [])];
-					if (!files.length || !this.#options().upload || !this.editable) return false;
 					// A spreadsheet or a word processor adds a picture of the text: the text wins. The
 					// HTML of a copied image has no text.
 					const { content } = slice;
-					if (
-						event.clipboardData?.getData('text/html') &&
-						content.textBetween(0, content.size, ' ').trim()
-					) {
-						return false;
+					const isText =
+						!!event.clipboardData?.getData('text/html') &&
+						!!content.textBetween(0, content.size, ' ').trim();
+					if (files.length && !isText && this.#options().upload && this.editable) {
+						return this.uploadFiles(files).length > 0;
 					}
-					return this.uploadFiles(files).length > 0;
+					const text = event.clipboardData?.getData('text/plain') ?? '';
+					return linkSelection(text)(view.state, view.dispatch);
 				},
 				handleDrop: (view, event, _slice, moved) => {
 					const files = [...((event as DragEvent).dataTransfer?.files ?? [])];
