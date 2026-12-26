@@ -615,6 +615,28 @@ describe('Command', () => {
 			expect(pane.scrollTop).toBe(3000);
 		});
 
+		// The panel takes its height from this value: it must follow the keyboard, not a zoom.
+		it('gives the height that the keyboard leaves free, also with a pinch zoom', async () => {
+			const viewport = Object.assign(new EventTarget(), { height: 800, scale: 1 });
+			vi.spyOn(window, 'visualViewport', 'get').mockReturnValue(viewport as VisualViewport);
+			render(CommandTest, { inDialog: true, open: true });
+			await frame();
+			const height = () => dialog()!.style.getPropertyValue('--command-viewport-height');
+			const resize = (next: number, scale: number) => {
+				Object.assign(viewport, { height: next, scale });
+				viewport.dispatchEvent(new Event('resize'));
+				flushSync();
+				return height();
+			};
+			expect(height()).toBe('800px');
+			// A zoom, then the keyboard, then the two of them.
+			expect(resize(400, 2)).toBe('800px');
+			expect(resize(500, 1)).toBe('500px');
+			expect(resize(250, 2)).toBe('500px');
+			// A page with no size for phones can be smaller than its layout.
+			expect(resize(2000, 0.4)).toBe('2000px');
+		});
+
 		it('closes with one Escape, and starts again when it opens', async () => {
 			render(CommandTest, { inDialog: true, open: true });
 			await frame();
