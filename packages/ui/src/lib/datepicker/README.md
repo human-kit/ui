@@ -85,6 +85,12 @@
 - `DatePicker.Calendar` forwards `Calendar.Root` props except those controlled by `DatePicker.Root`.
 - The following are controlled internally by `DatePicker` and are not accepted on `DatePicker.Calendar`: `selectionMode`, `value`, `defaultValue`, `onChange`, `disabled`, `readonly`, `isDateUnavailable`.
 
+## Right to left
+
+In a right-to-left page, the segments are in the order of the text of the locale. In Hebrew the day is at the left, `14.12.2026`. In Arabic the day is at the right. The left and right arrow keys go to the segment at that side.
+
+This order needs `display: flex` or `inline-flex` on `DatePicker.Input`. Separators of your own keep their place between the segments. A `dir` of your own on `DatePicker.Input` wins over the one of the page.
+
 ## Notes
 
 - Locale is read from `LocaleProvider` when available.

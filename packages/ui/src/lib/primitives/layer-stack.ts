@@ -1,3 +1,5 @@
+import { createSubscriber } from 'svelte/reactivity';
+
 /**
  * Unified global stack of dismissable layers (dialogs, popovers, menus).
  *
@@ -143,6 +145,17 @@ export function getContentZIndex(level: number): number {
  */
 export function getFloatingLayerZIndex(): number {
 	return BASE_Z_INDEX + getLayerCount('dialog') * Z_INDEX_INCREMENT + 9;
+}
+
+const trackLayerStack = /* @__PURE__ */ createSubscriber(subscribeLayerStack);
+
+/**
+ * `getFloatingLayerZIndex` for a layer that outlives the ones around it, such as a toast: a
+ * derived that reads it follows each modal that opens or closes later.
+ */
+export function followFloatingLayerZIndex(): number {
+	trackLayerStack();
+	return getFloatingLayerZIndex();
 }
 
 /**

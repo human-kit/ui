@@ -76,6 +76,12 @@
 - A disabled date in the calendar keeps the focus. Thus a screen reader can find it and announce it as disabled.
 - In the range calendar, the first selection starts the range, arrow keys extend the preview, and `Enter` or `Space` confirms it.
 
+## Right to left
+
+In a right-to-left page, the segments are in the order of the text of the locale. In Hebrew the day is at the left, `14.12.2026`. In Arabic the day is at the right. The left and right arrow keys go to the segment at that side.
+
+This order needs `display: flex` or `inline-flex` on `DateRangePicker.Input`. Separators of your own keep their place between the segments. A `dir` of your own on `DateRangePicker.Input` wins over the one of the page.
+
 ## Notes
 
 - Locale is read from `LocaleProvider` when available.

@@ -28,7 +28,11 @@
 	import { floating, type ExtendedPlacement } from '../../primitives/floating.js';
 	import type { FocusTrapOptions } from '../../primitives/focus-trap.js';
 	import { allowScrollWithin } from '../../primitives/scroll-lock.js';
-	import { clickOutside, TOP_LAYER_SELECTOR } from '../../primitives/click-outside.js';
+	import {
+		clickOutside,
+		isInExemptElement,
+		TOP_LAYER_SELECTOR
+	} from '../../primitives/click-outside.js';
 	// The modal behaviors come with `Popover.Content` (see `./modal.ts`).
 	import { modalActions } from './modal.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
@@ -310,7 +314,7 @@
 		const focusInPopover = popoverRef?.contains(target) || target === popoverRef;
 		const focusInTrigger = triggerRef?.contains(target) || target === triggerRef;
 
-		if (!focusInPopover && !focusInTrigger) {
+		if (!focusInPopover && !focusInTrigger && !isInExemptElement(target)) {
 			close('focus-out', event);
 		}
 	}

@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { onDestroy, untrack } from 'svelte';
-	import { clickOutside } from '../../primitives/click-outside.js';
+	import { clickOutside, isInExemptElement } from '../../primitives/click-outside.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import {
 		getNavigationMenuContext,
@@ -109,7 +109,8 @@
 			if (!isInside(event)) menu.handleEscape(event);
 		};
 		const handleFocusIn = (event: FocusEvent) => {
-			if (!isInside(event)) menu.handleFocusIn(event.target as Node, event);
+			if (isInside(event) || isInExemptElement(event.target)) return;
+			menu.handleFocusIn(event.target as Node, event);
 		};
 		document.addEventListener('keydown', handleKeydown);
 		document.addEventListener('focusin', handleFocusIn);

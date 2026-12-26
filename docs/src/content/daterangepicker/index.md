@@ -117,6 +117,12 @@ Give each `DateRangePicker.Input` a `name`. The form then sends the two dates as
 
 With `required` on the root, the browser refuses to send the form while the picker has no range. It shows its message at the input, and the focus goes to the first empty segment. If only one of the two dates is there, the message is at the other input. A picker that is disabled or read-only never stops the form.
 
+## Right to left
+
+In a right-to-left page, the segments are in the order of the text of the locale. In Hebrew the day is at the left, `14.12.2026`. In Arabic the day is at the right. The left and right arrow keys go to the segment at that side.
+
+This order needs `display: flex` or `inline-flex` on `DateRangePicker.Input`. Separators of your own keep their place between the segments. A `dir` of your own on `DateRangePicker.Input` wins over the one of the page.
+
 ## Usage guidelines
 
 - When your own code controls the state, use `value` with `onChange`. When the component controls the state, use `defaultValue`. The value is a `{ start, end }` pair, and the empty state is `null`.

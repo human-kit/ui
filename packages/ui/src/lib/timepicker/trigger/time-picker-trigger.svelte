@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { isRtl } from '../../internal/rtl.js';
+	import { focusSegmentAtSide } from '../../internal/segment-direction.svelte.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import {
@@ -100,10 +102,12 @@
 			timePicker.setFocusVisible(true);
 			return;
 		}
-		if (event.key !== 'ArrowLeft') return;
+		const rtl = isRtl(buttonRef);
+		if (event.key !== (rtl ? 'ArrowRight' : 'ArrowLeft')) return;
 		timePicker.setFocusVisible(true);
 		event.preventDefault();
-		timePicker.focusLastSegment();
+		if (rtl) focusSegmentAtSide(event, timePicker.id);
+		else timePicker.focusLastSegment();
 	}
 
 	// The hover, press and focus state of a `Button.Root`, without its component: the trigger is
