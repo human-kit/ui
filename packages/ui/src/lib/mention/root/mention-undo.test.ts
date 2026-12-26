@@ -9,11 +9,9 @@ const LUCIA = '@[Lucía Fernández](u1)';
 const HELLO = `hola ${LUCIA} chau`;
 const TYPE = 'application/x-human-kit-mention';
 const FIREFOX = navigator.userAgent.includes('Firefox');
+const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
 // The WebKit of Playwright on Windows empties the clipboard when a page writes to a `copy` event.
-const NO_CLIPBOARD =
-	/AppleWebKit/.test(navigator.userAgent) &&
-	!/Chrome/.test(navigator.userAgent) &&
-	/Win/.test(navigator.platform);
+const NO_CLIPBOARD = WEBKIT && /Win/.test(navigator.platform);
 
 // The clipboard of a headless Firefox keeps `text/plain` and drops our type: give it back.
 let carried = '';
@@ -332,7 +330,8 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		await expect.poll(() => valueOf('second')).toBe(`${LUCIA} @A`);
 	});
 
-	it.each([
+	// WebKit drops the types that a page adds to a drag of a field: the text arrives alone.
+	it.skipIf(WEBKIT).each([
 		['in the field', 'First', ` chau${LUCIA}`],
 		['to another field', 'Second', LUCIA]
 	] as const)('keeps a mention that the user drags %s', async (_, name, value) => {

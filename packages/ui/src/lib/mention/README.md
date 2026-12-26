@@ -56,7 +56,7 @@ In a native field, a token is plain text: `@Ana Gómez`. The component keeps the
 - Use `bind:value` on the field to read the value with the markup. Use `serialize` and `parse` together for a different markup.
 - Put `Mention.Highlight` behind a field with a transparent background to show the tokens.
 - While a function of `items` loads, the options of the query before stay on screen but are not active. `Enter`, `Tab` and the arrow keys do not use them, and a press still picks one. `Enter` does not reach the field, thus it sends no message. `Escape` closes the list, and then `Enter` works as usual. After a failed request, `Enter` works as usual.
-- In a native field, the undo and redo of the browser bring back the tokens with their text. A copy or cut and a paste, and a drag, keep them between mention fields. Other apps get the plain text.
+- In a native field, the undo and redo of the browser bring back the tokens with their text. A copy or cut and a paste keep them between mention fields, and so does a drag, but not in WebKit. Other apps get the plain text.
 - On a server, give `Mention.Root` a stable `id`. Thus the ARIA ids stay the same.
 
 ## Trigger rules
