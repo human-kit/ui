@@ -602,7 +602,12 @@ export class StepperContext {
 		return typeof result === 'boolean' ? result && then() : result.then((ok) => ok && then());
 	}
 
-	#go(target: StepperStep, reason: StepperChangeReason, completed?: StepperStep): boolean {
+	#go(
+		target: StepperStep,
+		reason: StepperChangeReason,
+		completed?: StepperStep,
+		report = false
+	): boolean {
 		const { root } = this;
 		const active = root?.ownerDocument.activeElement;
 		if (!this.#set(target, reason, completed)) return false;
@@ -613,7 +618,9 @@ export class StepperContext {
 		const hasFocus = !!active && !!root && (root.contains(active) || active.contains(root));
 		// In a vertical list, the panel that closes above a trigger moves its step.
 		const isMoved = reason !== 'trigger' || this.options.orientation === 'vertical';
-		if (hasFocus && isMoved) void this.#show(target, { focus: reason !== 'trigger' });
+		if (report || (hasFocus && isMoved)) {
+			void this.#show(target, { focus: hasFocus && reason !== 'trigger', report });
+		}
 		return true;
 	}
 
@@ -658,14 +665,21 @@ export class StepperContext {
 		this.#lastCompleted = this.options.completed;
 	}
 
-	/** After a move: puts the focus in the new step and brings its start into view. */
-	async #show(target: StepperStep, { focus = true } = {}) {
+	/**
+	 * After a move: puts the focus in the new step and brings its start into view. With `report`, the
+	 * focus goes to the first field that is not correct, and the browser shows its message.
+	 */
+	async #show(target: StepperStep, { focus = true, report = false } = {}) {
 		await tick();
 		const panel = this.#panels.get(target.value);
 		if (!panel) return;
+		// Only here: the fields of a step that the user did not open are not in the page before.
+		const invalid = report ? this.#invalidField(target) : null;
+		if (invalid) target.error = invalid.validationMessage;
+
 		const { focusTarget } = this.options;
-		let to: HTMLElement | null = null;
-		if (focus && focusTarget !== 'none') {
+		let to: HTMLElement | null = invalid;
+		if (!to && focus && focusTarget !== 'none') {
 			to = (focusTarget === 'field' && getFocusableElements(panel)[0]) || panel;
 		}
 		if (to) focusWithModality(to, getInteractionModality(), { preventScroll: true });
@@ -677,6 +691,7 @@ export class StepperContext {
 		const here = { block: 'nearest', inline: 'nearest', behavior: 'instant' } as const;
 		if (!isStartInView(start)) start.scrollIntoView({ ...here, block: 'start' });
 		if (to && to !== panel) to.scrollIntoView(here);
+		invalid?.reportValidity();
 	}
 
 	/**
@@ -766,13 +781,11 @@ export class StepperContext {
 	 */
 	#complete(step: StepperStep): boolean {
 		this.#updateCompleted(undefined, step);
-		let target = this.#missing();
-		if (!target) {
-			target = this.steps.find((other) => !other.isDisabled && this.#invalidField(other));
-			if (target) target.error = this.#invalidField(target)!.validationMessage;
-		}
+		const target =
+			this.#missing() ?? this.steps.find((other) => !other.isDisabled && this.#invalidField(other));
 		if (target) {
-			if (!target.isCurrent) this.#go(target, 'next');
+			if (target.isCurrent) void this.#show(target, { report: true });
+			else this.#go(target, 'next', undefined, true);
 			return false;
 		}
 		this.#announce(this.text('all-completed', step));

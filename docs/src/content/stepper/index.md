@@ -103,7 +103,7 @@ Put the stepper in one `<form>`. Each panel that the user opened stays in the pa
 - `Stepper.Next` in the last step submits the form.
 - A form reset goes back to the first step.
 
-When a field in a different step is not correct, the stepper opens that step.
+When a field in a different step is not correct, `Finish` opens that step, gives the focus to the field and shows its message.
 
 ## Control from outside
 

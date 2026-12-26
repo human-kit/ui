@@ -553,6 +553,47 @@ describe('Stepper.Root', () => {
 		});
 	});
 
+	describe('a field that is missing at the end', () => {
+		async function expectReport(container: Element) {
+			await expect.poll(() => document.activeElement).toBe(container.querySelector('input'));
+			const field = container.querySelector('input')!;
+			await expect.poll(() => textOf(container, 'error')).toBe(field.validationMessage);
+		}
+
+		it('gets the focus and its message, in a step to complete', async () => {
+			const onInvalid = vi.fn((event: Event) => event.preventDefault());
+			const steps = withFirst({ field: true });
+			const { container } = render(Fixture, { props: { steps, root: { linear: false } } });
+			container.querySelector('input')!.addEventListener('invalid', onInvalid);
+			await userEvent.click(triggersOf(container)[2]);
+			await next().click();
+			await expectReport(container);
+			expect(onInvalid).toHaveBeenCalled();
+		});
+
+		it('gets them in a step that the user did not open', async () => {
+			const steps = [STEPS[0], { ...STEPS[1], field: true }, STEPS[2]];
+			const props = { steps, value: 'review', completed: ['account'], root: { linear: false } };
+			const { container } = render(Fixture, { props });
+			await next().click();
+			await expectReport(container);
+		});
+
+		it('gets them in a step that was complete', async () => {
+			const steps = withFirst({ field: true });
+			const props = {
+				steps,
+				value: 'review',
+				completed: ['account', 'plan'],
+				forceMount: true,
+				root: { linear: false, focusTarget: 'none' as const }
+			};
+			const { container } = render(Fixture, { props });
+			await next().click();
+			await expectReport(container);
+		});
+	});
+
 	it('runs the checks of the fields again after an async check', async () => {
 		let answer!: (value: boolean) => void;
 		const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
