@@ -341,8 +341,11 @@ export class TagsInputContext {
 			}
 		}
 
+		// Also an edit that gives the same text back, for example after `normalize`, changes nothing.
+		const isSame =
+			removed > 0 && (rejections.length > 0 || (added.length === 1 && added[0] === edited.value));
 		const messages: string[] = [];
-		if (added.length > 0 && !(removed > 0 && rejections.length > 0)) {
+		if (added.length > 0 && !isSame) {
 			this.#write(items, removed > 0 ? 'edit' : 'add');
 			messages.push(
 				added.length > 1

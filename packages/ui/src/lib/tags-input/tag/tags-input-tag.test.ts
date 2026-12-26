@@ -186,6 +186,21 @@ describe('TagsInput.Tag: edit', () => {
 		expect(fixture.getValue()).toEqual(['a', 'b', 'c']);
 	});
 
+	it('does not report a change when `normalize` gives the old text back', async () => {
+		const onChange = vi.fn();
+		const { container, field } = setup(['a'], {
+			normalize: (tag: string) => tag.trim().toLowerCase(),
+			onChange
+		});
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowLeft}{Enter}');
+		await expect.poll(() => editField(container)).toBeTruthy();
+		await userEvent.keyboard('A {Enter}');
+		expect(editField(container)).toBeNull();
+		expect(tagsOf(container)).toEqual(['a']);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
 	it('accepts the same text, and keeps the order of a list at its limit', async () => {
 		const { container, field, fixture } = setup(['a', 'b'], { max: 2 });
 		await userEvent.click(field);
