@@ -1950,3 +1950,34 @@ describe('Gantt, the end of a drag', () => {
 		}
 	);
 });
+
+describe('Gantt, a zoom out and in', () => {
+	const long = [task(1, '2026-01-05'), task(2, '2026-03-05'), task(3, '2026-12-20')];
+	const zoom = async (read: () => Read, id: string, times: number) => {
+		for (let at = 0; at < times; at++) {
+			const before = read().scale;
+			get(id).click();
+			await expect.poll(() => read().scale).not.toBe(before);
+			await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+		}
+	};
+
+	it.each([
+		['the start of the chart', 0],
+		['a place in the middle', 2345],
+		['the end of the chart', 1e6]
+	])('comes back to the same middle date at %s', async (_, at) => {
+		const { read } = show({ tasks: long });
+		await ready();
+		const chart = get('chart');
+		chart.scrollLeft = at;
+		await tick();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		const before = chart.scrollLeft;
+		for (let times = 0; times < 2; times++) {
+			await zoom(read, 'zoom-out', 4);
+			await zoom(read, 'zoom-in', 4);
+		}
+		expect(Math.abs(chart.scrollLeft - before)).toBeLessThanOrEqual(1);
+	});
+});

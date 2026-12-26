@@ -228,8 +228,13 @@
 
 	// --- The scroll ---------------------------------------------------------------------------
 
-	/** The instant in the middle of the screen. It stays there when the zoom or the dates change. */
+	/**
+	 * The instant in the middle of the screen. It stays there when the zoom or the dates change, also
+	 * when they cannot put it there: only a scroll of the user takes a different one.
+	 */
 	let middle: number | undefined;
+	/** The scroll that the chart gave to `middle`. */
+	let placed: number | undefined;
 	/** The scroll before the last one. */
 	let topBefore = 0;
 
@@ -239,7 +244,15 @@
 		scrollLeft = Math.abs(scroller.scrollLeft);
 		if (scroller.scrollTop !== scrollTop) topBefore = scrollTop;
 		scrollTop = scroller.scrollTop;
-		if (middle !== undefined) middle = gantt.instantAt(scrollLeft + gantt.viewportWidth / 2);
+		if (middle === undefined || scrollLeft === placed) return;
+		placed = undefined;
+		middle = gantt.instantAt(scrollLeft + gantt.viewportWidth / 2);
+	}
+
+	function keepMiddle(instant: number) {
+		scrollToX(gantt.x(instant) - gantt.viewportWidth / 2);
+		middle = instant;
+		placed = scrollLeft;
 	}
 
 	// A move of the scroll that the user asks for: the same curve as the other moves of the library.
@@ -353,7 +366,7 @@
 		const hasDates = gantt.layout.bars.size > 0 || gantt.defaultInstant !== undefined;
 		untrack(() => {
 			if (!ready) return;
-			if (middle !== undefined) return scrollToX(gantt.x(middle) - gantt.viewportWidth / 2);
+			if (middle !== undefined) return keepMiddle(middle);
 			scrollToX(startX());
 			if (hasDates) middle = gantt.instantAt(scrollLeft + gantt.viewportWidth / 2);
 		});
