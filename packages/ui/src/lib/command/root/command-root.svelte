@@ -113,9 +113,12 @@
 	menu.connectLoad();
 
 	function onKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || event.repeat || event.isComposing || !event.key) return;
+		if (event.defaultPrevented || event.isComposing || !event.key) return;
+		// A held key acts one time. The browser has its own use for some of these keys, thus the
+		// repeats of a shortcut do not go to it.
 		if (hotkey && matchesKeys(event, hotkey)) {
 			event.preventDefault();
+			if (event.repeat) return;
 			if (menu.isOpen) menu.close();
 			else menu.open();
 			return;
@@ -129,6 +132,7 @@
 		);
 		if (!item || item.disabled) return;
 		event.preventDefault();
+		if (event.repeat) return;
 		// A page needs the menu to show it.
 		if (item.items || item.load) menu.open();
 		menu.press(item);

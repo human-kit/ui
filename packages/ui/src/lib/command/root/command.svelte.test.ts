@@ -137,6 +137,24 @@ describe('Command', () => {
 		expect(onAction).toHaveBeenCalledOnce();
 	});
 
+	it('leaves the arrows with a modifier to the text field', () => {
+		render(CommandTest);
+		for (const modifier of ['shiftKey', 'ctrlKey', 'metaKey', 'altKey']) {
+			for (const key of ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']) {
+				const event = new KeyboardEvent('keydown', {
+					key,
+					[modifier]: true,
+					bubbles: true,
+					cancelable: true
+				});
+				input().dispatchEvent(event);
+				expect(event.defaultPrevented, `${modifier} ${key}`).toBe(false);
+			}
+		}
+		flushSync();
+		expect(activeLabel()).toBe('New file');
+	});
+
 	it('does nothing with the keys of an input method', () => {
 		const onAction = vi.fn();
 		render(CommandTest, { onAction });
@@ -202,6 +220,18 @@ describe('Command', () => {
 			await userEvent.keyboard('{Backspace}');
 			expect(input().value).toBe('settings');
 			expect(activeLabel()).toBe('Change theme');
+		});
+
+		it('does not leave the page with a Backspace that the user holds', async () => {
+			render(CommandTest);
+			await userEvent.click(rows()[2]);
+			await type('da');
+			input().focus();
+			await userEvent.keyboard('{Backspace>4/}');
+			expect(input().value).toBe('');
+			expect(labels()).toEqual(['Light', 'Dark']);
+			await userEvent.keyboard('{Backspace}');
+			expect(labels()).toHaveLength(5);
 		});
 
 		it('goes back by touch, and keeps the focus in the search field', async () => {
@@ -691,6 +721,18 @@ describe('Command', () => {
 			expect(onAction.mock.calls[0][0].id).toBe('new');
 			expect(hotkey('y', { ctrlKey: true }).defaultPrevented).toBe(false);
 			expect(onAction).toHaveBeenCalledOnce();
+		});
+
+		it('keeps a held shortcut from the browser, and acts one time', () => {
+			const onAction = vi.fn();
+			render(CommandTest, { inDialog: true, hotkey: 'Mod+K', registerShortcuts: true, onAction });
+			hotkey('Y', { ctrlKey: true, shiftKey: true });
+			const action = hotkey('Y', { ctrlKey: true, shiftKey: true, repeat: true });
+			expect(action.defaultPrevented).toBe(true);
+			expect(onAction).toHaveBeenCalledOnce();
+			hotkey();
+			expect(hotkey('k', { ctrlKey: true, repeat: true }).defaultPrevented).toBe(true);
+			expect(dialog()?.getAttribute('data-state')).toBe('open');
 		});
 
 		it('leaves the keys of a text field alone', () => {

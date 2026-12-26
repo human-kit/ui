@@ -7,6 +7,9 @@ export type CommandSection = { group: string | undefined; items: CommandItem[]; 
 
 type Page = { item: CommandItem; query: string; active: CommandItem['id'] | null };
 
+/** The rows that each key moves over. */
+const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 };
+
 /** The props of the root, as the state reads and writes them. */
 export type CommandSource = {
 	readonly items: CommandItem[];
@@ -296,19 +299,22 @@ export class CommandState implements CommandContext {
 	onKeydown = (event: KeyboardEvent) => {
 		if (event.isComposing || event.keyCode === 229) return;
 		const { key } = event;
-		if (key === 'ArrowDown') this.move(1);
-		else if (key === 'ArrowUp') this.move(-1);
-		else if (key === 'PageDown') this.move(10);
-		else if (key === 'PageUp') this.move(-10);
-		else if (key === 'Enter') {
+		const step = STEPS[key];
+		if (step) {
+			// With a modifier, these keys select text, move the caret or change the tab.
+			if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+			this.move(step);
+		} else if (key === 'Enter') {
 			// A held key must not run a row that came after the press, nor submit a form.
 			if (!event.repeat) {
 				if (this.active) this.press(this.active, event);
 				// While the rows are on their way, a form around the field must not take the key.
 				else if (!this.isLoading) return;
 			}
-		} else if (key === 'Backspace' && !this.query && this.page) this.back();
-		else if (key === 'Escape' && this.#source.escape === 'clear' && (this.query || this.page)) {
+		} else if (key === 'Backspace' && !this.query && this.page) {
+			// A held key that emptied the field stops there.
+			if (!event.repeat) this.back();
+		} else if (key === 'Escape' && this.#source.escape === 'clear' && (this.query || this.page)) {
 			// The dialog around it must not take the same key.
 			event.stopPropagation();
 			if (this.query) this.setQuery('');
