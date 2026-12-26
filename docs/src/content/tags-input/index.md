@@ -69,6 +69,15 @@ The component does not use the keys of an input method editor (IME), such as the
 
 A tag that is already in the list is not accepted, unless you set `allowDuplicates`. `max` is the largest number of tags. `validate` is a regular expression, or a function that returns `true`, `false` or a message.
 
+The check for a duplicate compares the exact text: `Design` and `design` are two tags, and so are `ano` and `año`. To keep only one of two tags that are almost the same, change each text with `normalize`, or refuse it with `validate`. This function ignores the case, but not the accents:
+
+```js
+function validate(tag, tags) {
+	const same = tags.some((other) => !other.localeCompare(tag, undefined, { sensitivity: 'accent' }));
+	return !same || `${tag} is already in the list`;
+}
+```
+
 When the field does not accept a typed text, the text stays there and the user can correct it. The snippet of `TagsInput.Root` gets the `rejection`, with a `message` in the language of `LocaleProvider`, or in English without it.
 
 After a paste, only the correct tags stay. The `message` of the `rejection` names the texts that did not go in, and `onReject` gives you each of them.
