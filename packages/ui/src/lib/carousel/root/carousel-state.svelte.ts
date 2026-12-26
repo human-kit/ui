@@ -168,6 +168,8 @@ export class CarouselState implements CarouselContext {
 	#motion: Motion | null = null;
 	/** The user scrolls, or a movement stopped between two stops. */
 	#moving = false;
+	/** `onInteract` heard about this scroll of the user. */
+	#taken = false;
 	#touching = $state(false);
 	#pressed = $state(false);
 	#dragOrigin = 0;
@@ -1259,11 +1261,12 @@ export class CarouselState implements CarouselContext {
 		cancelAnimationFrame(this.#motion.frame);
 		this.#motion = null;
 		this.#moving = true;
+		this.#taken = false;
 	}
 
 	/** The slides are at rest: snap comes back, and the parent hears about the new slide. */
 	#rest() {
-		this.#moving = false;
+		this.#moving = this.#taken = false;
 		// The scroll range follows the slides now, while a write does not stop a movement.
 		if (this.#nearRangeEnd()) {
 			this.#rebase();
@@ -1360,10 +1363,10 @@ export class CarouselState implements CarouselContext {
 		// after a press stopped the slides. A lost offset (NaN) counts only during a scroll.
 		const away = Math.abs(offset - this.#offset);
 		if (away <= EPSILON || (!this.#moving && Number.isNaN(away))) return;
-		if (!this.#moving) {
-			this.#moving = true;
-			this.onInteract?.();
-		}
+		this.#moving = true;
+		// Also when a finger took the slides from a movement, which leaves them "moving".
+		if (!this.#taken) {
+			this.#taken = true;
 			this.onInteract?.();
 		}
 		this.#offset = offset;

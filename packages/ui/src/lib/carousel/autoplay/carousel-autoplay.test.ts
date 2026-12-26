@@ -170,6 +170,22 @@ describe('Carousel.Autoplay', () => {
 		expect(times).toContain(40_000);
 	});
 
+	it('stops when a finger takes the slides from a movement of the autoplay', async () => {
+		render(CarouselTest, { autoplay: { interval: 200 } });
+		const touches = (type: string, count: number) =>
+			viewport().dispatchEvent(
+				Object.defineProperty(new Event(type, { bubbles: true }), 'touches', {
+					value: { length: count }
+				})
+			);
+		await expect.poll(() => viewport().scrollLeft, { interval: 5 }).toBeGreaterThan(10);
+		touches('touchstart', 1);
+		// The scroll of the finger.
+		viewport().scrollLeft += 40;
+		await expect.poll(() => byTestId('autoplay').hasAttribute('data-playing')).toBe(false);
+		touches('touchend', 0);
+	});
+
 	it('waits in a hidden tab', async () => {
 		render(CarouselTest, { autoplay: { interval: 60_000 } });
 		await atRest();
