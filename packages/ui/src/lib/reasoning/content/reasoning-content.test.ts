@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { createFinger, wait } from '../../test-utils/real-input.js';
-import ReasoningTest from '../root/reasoning-test.svelte';
+import ReasoningTest, { type TestStep } from '../root/reasoning-test.svelte';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 	return document.querySelector<T>(`[data-testid="${id}"]`);
@@ -30,7 +30,9 @@ function token() {
 }
 
 /** A content that streams, shows its end, and has 100 px of height. */
-async function streamingContent(props: { threshold?: number; contentStyle?: string } = {}) {
+async function streamingContent(
+	props: { threshold?: number; contentStyle?: string; steps?: TestStep[] } = {}
+) {
 	const screen = render(ReasoningTest, {
 		defaultOpen: true,
 		streaming: true,
@@ -412,5 +414,98 @@ describe('Reasoning.Content', () => {
 		} finally {
 			disconnect.mockRestore();
 		}
+	});
+});
+
+describe('Reasoning.Content, a press on a disclosure while the run streams', () => {
+	const steps = [
+		{ id: 'a', label: 'Search', detail: 'detail '.repeat(100) },
+		{ id: 'b', label: 'Read', detail: 'detail '.repeat(100) }
+	];
+
+	// Without the scroll anchoring of the browser, as in Safari before it had it.
+	const contentStyle = 'height: 200px; overflow-y: auto; overflow-anchor: none';
+
+	async function atTheEnd() {
+		const screen = await streamingContent({ contentStyle, steps });
+		const content = screen.content;
+		const trigger = byTestId('step-trigger-b')!;
+		const top = () => trigger.getBoundingClientRect().top - content.getBoundingClientRect().top;
+		return { ...screen, trigger, top };
+	}
+
+	it('keeps the pressed row in its place while new text comes', async () => {
+		const { content, trigger, top } = await atTheEnd();
+		const before = top();
+
+		trigger.click();
+		await frames();
+		token();
+		byTestId('text')!.append('\nOne more line');
+		await frames();
+
+		expect(Math.abs(top() - before)).toBeLessThan(1);
+
+		// The panel did its change: the follow stopped, and the row stays.
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		expect(content.hasAttribute('data-at-bottom')).toBe(false);
+		byTestId('text')!.append('\nAnd one more');
+		await frames();
+		expect(Math.abs(top() - before)).toBeLessThan(1);
+	});
+
+	it('keeps the row of a press of the keyboard', async () => {
+		const { trigger, top } = await atTheEnd();
+		trigger.focus({ preventScroll: true });
+		const before = top();
+
+		await userEvent.keyboard('{Enter}');
+		await frames();
+		token();
+		await frames();
+
+		expect(Math.abs(top() - before)).toBeLessThan(1);
+	});
+
+	it('follows again with the jump button after a step opened', async () => {
+		const { content, trigger } = await atTheEnd();
+		trigger.click();
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+
+		byTestId('jump')!.click();
+
+		await expectFollowing(content);
+	});
+
+	it('follows again after a press that leaves nothing below', async () => {
+		const { content, trigger } = await atTheEnd();
+		trigger.click();
+		await frames();
+		trigger.click();
+		await wait(600);
+
+		await expectFollowing(content);
+	});
+
+	it('follows again when the user closes the step after the follow stopped', async () => {
+		const { content, trigger } = await atTheEnd();
+		trigger.click();
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		trigger.click();
+		await wait(600);
+
+		await expectFollowing(content);
+	});
+
+	it('does not jump to the end when a finger starts to scroll the open step', async () => {
+		const { content, trigger, top } = await atTheEnd();
+		const before = top();
+		trigger.click();
+		await frames();
+		content.dispatchEvent(new TouchEvent('touchstart'));
+		token();
+		await frames();
+
+		expect(Math.abs(top() - before)).toBeLessThan(1);
 	});
 });
