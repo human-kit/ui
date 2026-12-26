@@ -71,6 +71,8 @@ By default, the user must complete each step before the next one. The triggers g
 
 After a move, the stepper scrolls to the start of the new step if it is not in view. For a header that stays on the screen, set `scroll-margin-top` on `Stepper.Content` (on `Stepper.Item` in a vertical list), or `scroll-padding-top` on the page.
 
+With many steps on a phone, let the list scroll sideways (`overflow-x: auto`). The stepper keeps the current step in view in it.
+
 A step can come, go or move at any time. If the current step goes away, the step that takes its place opens.
 
 ### Going back
