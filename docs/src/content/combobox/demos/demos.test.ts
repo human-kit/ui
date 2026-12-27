@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { userEvent } from 'vitest/browser';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import Hero from './hero.svelte';
 import Modes from './modes.svelte';
 import Tags from './tags.svelte';
@@ -132,6 +132,57 @@ describe('ComboBox demos', () => {
 		]) {
 			const hit = document.elementFromPoint(left + width / 2 + x, top + height / 2 + y);
 			expect(hit?.closest('button')).toBe(remove());
+		}
+	});
+});
+
+// Only Chromium can emulate a touch screen here.
+describe.runIf(server.browser === 'chromium')('ComboBox demos on a phone', () => {
+	/** The types of the docs app do not have `send`: only the config of the library loads them. */
+	const emulateTouch = (enabled: boolean) =>
+		(cdp() as unknown as { send: (method: string, params: object) => Promise<void> }).send(
+			'Emulation.setTouchEmulationEnabled',
+			{ enabled }
+		);
+
+	beforeAll(async () => {
+		await page.viewport(390, 800);
+		await emulateTouch(true);
+	});
+	afterAll(() => emulateTouch(false));
+
+	it('tags: a tap on the middle of a short tag does not remove it', async () => {
+		render(Tags);
+		expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+		await userEvent.click(toggle());
+		await userEvent.click(option('Apple'));
+		await userEvent.click(option('Mango'));
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(listbox).toBeNull();
+		for (const tag of document.querySelectorAll<HTMLElement>('[data-tag-id]')) {
+			tag.scrollIntoView({ block: 'center' });
+			const box = tag.getBoundingClientRect();
+			// The room between the middle of the tag and the target, for a finger that is not exact.
+			for (const offset of [0, 6]) {
+				const x = box.left + box.width / 2 + offset;
+				const target = document.elementFromPoint(x, box.top + box.height / 2);
+				expect(target?.closest('button'), tag.textContent!).toBeNull();
+			}
+			// The target of the button stays 40px wide and high for a finger.
+			const button = tag.querySelector('button')!;
+			const remove = button.getBoundingClientRect();
+			for (const [x, y] of [
+				[-19, 0],
+				[19, 0],
+				[0, -19],
+				[0, 19]
+			]) {
+				const target = document.elementFromPoint(
+					remove.left + remove.width / 2 + x,
+					remove.top + remove.height / 2 + y
+				);
+				expect(target?.closest('button'), tag.textContent!).toBe(button);
+			}
 		}
 	});
 });
