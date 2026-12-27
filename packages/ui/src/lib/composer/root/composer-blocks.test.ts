@@ -224,6 +224,30 @@ describe('Composer: a list button next to a list that starts at 5', () => {
 	});
 });
 
+describe('Composer: the code button with a paragraph that must stay one', () => {
+	it.each([
+		[
+			'paragraphs around a list',
+			doc(paragraph('a'), bullets(item(paragraph('b'))), paragraph('c')),
+			'codeBlock bulletList(listItem(paragraph)) codeBlock'
+		],
+		[
+			'two paragraphs of one item',
+			doc(bullets(item(paragraph('a'), paragraph('b')))),
+			'bulletList(listItem(paragraph,codeBlock))'
+		]
+	])('turns %s on and off', async (_name, value, applied) => {
+		const { composer } = await setup(value);
+		await selectAll();
+		composer.run('codeBlock');
+		expect(shape(composer)).toBe(applied);
+		expect(composer.isActive('codeBlock')).toBe(true);
+		composer.run('codeBlock');
+		expect(composer.value).toEqual(value);
+		expect(composer.isActive('codeBlock')).toBe(false);
+	});
+});
+
 describe('Composer: the way out of a code block', () => {
 	const code = doc(codeBlock('a'));
 

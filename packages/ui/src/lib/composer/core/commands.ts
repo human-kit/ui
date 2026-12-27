@@ -68,6 +68,23 @@ function ancestorDepth(state: EditorState, types: NodeType[]): number {
 	return -1;
 }
 
+/**
+ * Whether the block type is on: a text block of the selection has it, and no other one can take
+ * it. The first paragraph of a list item stays a paragraph.
+ */
+function isBlockOn(state: EditorState, type: NodeType): boolean {
+	const { from, to } = textRange(state);
+	let has = false;
+	let other = false;
+	state.doc.nodesBetween(from, to, (node, _pos, parent, index) => {
+		if (!node.isTextblock) return !other;
+		if (node.type === type) has = true;
+		else if (parent!.canReplaceWith(index, index + 1, type)) other = true;
+		return false;
+	});
+	return has && !other;
+}
+
 /** Whether each text block of the selection has the type. */
 function isAllOfType(state: EditorState, type: NodeType): boolean {
 	const { from, to } = textRange(state);
@@ -219,7 +236,7 @@ function toggleWrap(type: NodeType): Command {
 
 function toggleBlock(type: NodeType): Command {
 	return (state, dispatch) => {
-		const next = isAllOfType(state, type) ? state.schema.nodes.paragraph : type;
+		const next = isBlockOn(state, type) ? state.schema.nodes.paragraph : type;
 		return setBlockType(next)(state, dispatch);
 	};
 }
@@ -494,7 +511,7 @@ export function createCommands(
 	if (codeBlock) {
 		commands.codeBlock = {
 			run: ownStep(toggleBlock(codeBlock)),
-			isActive: (state) => isAllOfType(state, codeBlock)
+			isActive: (state) => isBlockOn(state, codeBlock)
 		};
 	}
 	commands.paragraph = {
