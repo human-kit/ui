@@ -107,7 +107,8 @@
 			items.push({ key: `${typeof id}:${id}`, item: gantt.itemOf(bar, row.lanes[at]) });
 		}
 		if (draft && gantt.draftRow === index) {
-			items.push({ key: 'preview', item: gantt.itemOf(draftBar(), draftLane(row), true) });
+			const lane = laneOf(row, draft.source.entry.event!.id);
+			items.push({ key: 'preview', item: gantt.itemOf(draftBar(), lane, true) });
 		}
 		return items;
 	}
@@ -117,8 +118,8 @@
 		return { ...source, entry, ...sidesOf(entry, gantt.timeZone) };
 	}
 
-	function draftLane(row: Row) {
-		const id = gantt.draft!.source.entry.event!.id;
+	/** The line of a task in a row. The copy of a drag in a different row takes the first one. */
+	function laneOf(row: Row, id: GanttKey) {
 		return row.lanes[row.bars.findIndex((bar) => bar.entry.event!.id === id)] ?? 0;
 	}
 
@@ -184,7 +185,7 @@
 	function endOf(id: GanttKey, index: number) {
 		if (gantt.draft?.source.entry.event!.id === id && gantt.draftRow >= 0) {
 			const target = gantt.rows[gantt.draftRow];
-			return endAt(target, draftBar(), draftLane(target), id);
+			return endAt(target, draftBar(), laneOf(target, id), id);
 		}
 		const row = gantt.rows[index];
 		const at = row.bars.findIndex((bar) => bar.entry.event!.id === id);
@@ -393,12 +394,30 @@
 	const shared = (from: number, to: number, viewFrom: number, viewTo: number) =>
 		Math.min(to, viewTo) - Math.max(from, viewFrom);
 
-	function reveal(index: number, sides?: { start: number; end: number }, center = false) {
+	/** The pixels from the first row to a row, or to the line of one task in it. */
+	function spanOf(row: Row, task?: GanttKey) {
+		const top = (row.top + (task === undefined ? 0 : laneOf(row, task))) * rowHeight;
+		return { top, bottom: top + (task === undefined ? row.lines : 1) * rowHeight };
+	}
+
+	function isSeen(row: Row, task?: GanttKey) {
+		const { top, bottom } = spanOf(row, task);
+		const from = scroller!.scrollTop;
+		const seen = shared(top, bottom, from, from + viewportHeight);
+		return seen >= Math.min(USABLE_PX, bottom - top);
+	}
+
+	/** `stay` leaves a wide bar where it is when a good part of it is on the screen. */
+	function reveal(
+		index: number,
+		sides?: { start: number; end: number },
+		{ task, center, stay }: { task?: GanttKey; center?: boolean; stay?: boolean } = {}
+	) {
 		if (!scroller) return;
 		const row = gantt.rows[index];
 		if (row) {
-			const above = row.top * rowHeight;
-			const below = above + row.lines * rowHeight;
+			// A row of many lines can be taller than the chart: what counts is the line of the bar.
+			const { top: above, bottom: below } = spanOf(row, task);
 			if (above < scroller.scrollTop) scroller.scrollTop = above;
 			else if (below > scroller.scrollTop + viewportHeight) {
 				scroller.scrollTop = Math.min(above, below - viewportHeight);
@@ -409,8 +428,12 @@
 		const end = gantt.x(sides.end);
 		const { viewportWidth } = gantt;
 		const now = Math.abs(scroller.scrollLeft);
+		const wide = end - start > viewportWidth;
 		if (center) scrollToX((start + end - viewportWidth) / 2);
-		else if (start < now || end - start > viewportWidth) scrollToX(start - 16);
+		// A wide bar cannot be all on the screen.
+		else if (stay && wide && shared(start, end, now, now + viewportWidth) >= viewportWidth / 4) {
+			readScroll();
+		} else if (start < now || wide) scrollToX(start - 16);
 		else if (end > now + viewportWidth) scrollToX(end - viewportWidth + 16);
 		else readScroll();
 	}
@@ -607,7 +630,7 @@
 
 	function go(active: Active, sides?: { start: number; end: number }) {
 		gantt.active = active;
-		reveal(gantt.rowIndex(active.row), sides);
+		reveal(gantt.rowIndex(active.row), sides, { task: active.task ?? undefined, stay: true });
 		void tick().then(focusStop);
 	}
 
@@ -688,8 +711,12 @@
 				rows[index ?? -1] ??
 				rows[gantt.rowIndex(active.row)] ??
 				rows[Math.min(at, rows.length - 1)];
-			if (row) go({ row: row.id, task: index === undefined ? null : task });
-			else scroller.focus({ preventScroll: true });
+			if (!row) return scroller.focus({ preventScroll: true });
+			const next = { row: row.id, task: index === undefined ? null : task };
+			// The user did not ask to go anywhere: what is on the screen already does not move.
+			if (!isSeen(row, next.task ?? undefined)) return go(next);
+			gantt.active = next;
+			void tick().then(focusStop);
 		});
 	}
 
@@ -714,7 +741,12 @@
 		const visible = shouldShowFocusVisible(target);
 		show(visible);
 		// The browser leaves a bar that is partly under the names where it is.
-		if (visible && found) reveal(gantt.rowIndex(found.row.id), found.bar);
+		if (visible && found) {
+			const { row, bar } = found;
+			const id = bar?.entry.event!.id;
+			// A name spans its row: with a part of it on the screen, there is nothing to bring.
+			if (bar || !isSeen(row)) reveal(gantt.rowIndex(row.id), bar, { task: id, stay: true });
+		}
 		stopFollow = followFocusVisible(target, show);
 	}
 

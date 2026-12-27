@@ -2197,6 +2197,94 @@ describe('Gantt, the focus when the chart changes', () => {
 			.poll(() => bar(1).getBoundingClientRect().left - name(1).getBoundingClientRect().right)
 			.toBeGreaterThanOrEqual(0);
 	});
+
+	it.each([
+		['covers the screen', 900],
+		['ends at half of the screen', 3400]
+	])('does not move for a wide bar that %s', async (_, scroll) => {
+		show({ tasks: [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')] });
+		await ready();
+		const chart = get('chart');
+		bar(1).focus();
+		get('after').focus();
+		chart.scrollLeft = scroll;
+		await tick();
+		const before = chart.scrollLeft;
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(focused()).toBe(bar(1));
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		expect(chart.scrollLeft).toBe(before);
+	});
+
+	it('brings a wide bar that shows only a small part', async () => {
+		show({ tasks: [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')] });
+		await ready();
+		const chart = get('chart');
+		bar(1).focus();
+		get('after').focus();
+		chart.scrollLeft = 40 + 92 * 40 - 30;
+		await tick();
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		await expect
+			.poll(() =>
+				Math.round(bar(1).getBoundingClientRect().left - name(1).getBoundingClientRect().right)
+			)
+			.toBe(16);
+	});
+
+	const tall = [
+		task('b', '2026-03-31', '2026-04-01', { rowId: 'B' }),
+		...Array.from({ length: 30 }, (_, at) =>
+			task(at, `2026-03-${String(at + 1).padStart(2, '0')}`, '2026-07-01', { rowId: 'C' })
+		)
+	];
+	const tallChart = {
+		tasks: tall,
+		rows: ['B', 'C'].map((id) => ({ id, title: id })),
+		defaultDate: '2026-03-31',
+		chart: { style: 'height:160px;--gantt-label-width:200px' }
+	};
+
+	const onScreen = (node: Element) => {
+		const chart = get('chart');
+		const header = document.querySelector('[data-gantt-header]')!.getBoundingClientRect();
+		const place = node.getBoundingClientRect();
+		return (
+			place.top >= header.bottom &&
+			place.bottom <= chart.getBoundingClientRect().top + chart.clientHeight
+		);
+	};
+
+	it('goes with the arrow keys to the line of a bar in a tall row, not to its top', async () => {
+		show(tallChart);
+		await ready();
+		bar('b').focus();
+		const chart = get('chart');
+		const left = chart.scrollLeft;
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => focused().dataset.taskId).toBe('29');
+		await expect.poll(() => onScreen(focused())).toBe(true);
+		// The bar covers the screen from there: no move along the dates.
+		expect(chart.scrollLeft).toBe(left);
+	});
+
+	it('does not move for a Tab back to a bar of a tall row', async () => {
+		show(tallChart);
+		await ready();
+		const chart = get('chart');
+		bar('b').focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => focused().dataset.taskId).toBe('29');
+		get('after').focus();
+		chart.scrollTop = chart.scrollHeight;
+		await tick();
+		const top = chart.scrollTop;
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(focused().dataset.taskId).toBe('29');
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		expect(chart.scrollTop).toBe(top);
+		expect(onScreen(focused())).toBe(true);
+	});
 });
 
 describe('Gantt, the focus of a row that the scroll takes off the screen', () => {

@@ -117,8 +117,8 @@ export type Surface = {
 	insets: () => { top: number; left: number; right: number };
 	/** The `scrollLeft` that shows the first and the last instant of a range, with no room left. */
 	limitsOf: (range: Range) => { min: number; max: number };
-	/** Brings a row, and a part of the time, into view. */
-	reveal: (row: number, sides?: { start: number; end: number }, center?: boolean) => void;
+	/** Brings a row, or the line of a task in it, and a part of the time into view. */
+	reveal: (row: number, sides?: Range, options?: { task?: GanttKey; center?: boolean }) => void;
 	/** Brings what you dropped into view, only when you cannot see it. */
 	show: (bar: Pick<Bar, 'start' | 'end' | 'milestone'>, side?: 'start' | 'end') => void;
 	/** Gives the focus to the element with the tab stop. */
@@ -215,7 +215,7 @@ export class GanttState {
 			start: Math.min(this.range.start, now - room),
 			end: Math.max(this.range.end, now + room)
 		};
-		void tick().then(() => this.surface?.reveal(-1, { start: now, end: now }, true));
+		void tick().then(() => this.surface?.reveal(-1, { start: now, end: now }, { center: true }));
 	}
 
 	#instantOf(date: string | undefined): number | undefined {
@@ -726,7 +726,8 @@ export class GanttState {
 		this.#aim({ kind, reason: 'keyboard', source, entry: next });
 		const time = this.#placeText(next, source.milestone);
 		this.announce(this.draft?.valid === false ? this.text(NOT_AVAILABLE, { time }) : time);
-		void tick().then(() => this.surface?.reveal(this.draftRow, sidesOf(next, this.timeZone)));
+		const look = { task: source.entry.event!.id };
+		void tick().then(() => this.surface?.reveal(this.draftRow, sidesOf(next, this.timeZone), look));
 	}
 
 	/** The row of the copy that shows where the bar goes. */
