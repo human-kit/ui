@@ -4,6 +4,7 @@
 		Composer,
 		type ComposerAttachment,
 		type ComposerContext,
+		type ComposerFileRejection,
 		type ComposerSubmitDetail,
 		type ComposerUploadOptions
 	} from '@human-kit/ui/composer';
@@ -84,6 +85,22 @@
 			}
 		];
 		composer?.clear();
+		refused = [];
+	}
+
+	// Why the composer did not take a file, on screen until the next file or change of the text.
+	let refused = $state<string[]>([]);
+	let fileCount = 0;
+
+	// The files that the composer takes from the same paste or drop come right after this call.
+	// The notice shows later, thus they do not take it away.
+	function onReject(rejections: ComposerFileRejection[]) {
+		queueMicrotask(() => (refused = rejections.map((rejection) => rejection.message)));
+	}
+
+	function onAttachmentsChange(attachments: ComposerAttachment[]) {
+		if (attachments.length > fileCount) refused = [];
+		fileCount = attachments.length;
 	}
 
 	let linkOpen = $state(false);
@@ -132,7 +149,7 @@
 	const line = 'mx-1 h-5 w-px shrink-0 bg-neutral-200 dark:bg-neutral-800';
 </script>
 
-<div class="flex w-full max-w-2xl flex-col gap-3">
+<div class="relative flex w-full max-w-2xl flex-col gap-3 pb-9 sm:pb-5">
 	{#if sent.length}
 		<ul class="m-0 flex list-none flex-col items-end gap-2 p-0" aria-label="Sent messages">
 			{#each sent as message (message.id)}
@@ -160,6 +177,9 @@
 		maxLength={500}
 		{upload}
 		{onSubmit}
+		{onReject}
+		{onAttachmentsChange}
+		onValueChange={() => (refused = [])}
 		class="flex flex-col border border-neutral-300 bg-white transition-colors data-focused:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-950 dark:data-focused:border-neutral-400"
 	>
 		{#snippet children(editor)}
@@ -356,6 +376,15 @@
 			</div>
 		{/snippet}
 	</Composer.Root>
+	<!-- In room that is always there (two lines on a phone), thus it moves and covers nothing.
+	     No role: the composer already announces the text. -->
+	{#if refused.length}
+		<p
+			class="absolute inset-x-0 bottom-0 m-0 h-8 text-xs sm:h-4 wrap-anywhere text-red-700 dark:text-red-400"
+		>
+			{refused[0]}{refused.length > 1 ? ` (and ${refused.length - 1} more)` : ''}
+		</p>
+	{/if}
 	<span class="sr-only" role="status">{status}</span>
 </div>
 
