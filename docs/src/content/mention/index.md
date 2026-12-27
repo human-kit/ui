@@ -89,7 +89,10 @@ A backslash escapes `[` and `]` in a label, and `(` and `)` in an id. In plain t
 
 For a different markup, give `serialize` and `parse` together to the field. `getTokenText` changes the text of a token in the field.
 
-In a native field, the undo and redo of the browser bring back the tokens with their text. A copy or cut and a paste keep them between mention fields. The clipboard can hold data from a different page, and the component cannot check an id there. Check the ids on your server.
+In a native field, the undo and redo of the browser bring back the tokens with their text. A copy or cut and a paste keep them between mention fields. These limits apply:
+
+- The history of the component has a limit. After very many edits, an undo gives back the text of an old token, but not its id.
+- The clipboard can hold data from a different page, and the component cannot check an id there. Check the ids on your server.
 
 ## Textarea and highlight
 
