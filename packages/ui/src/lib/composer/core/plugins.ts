@@ -171,8 +171,10 @@ export function leaveCodePlugin(): Plugin {
 					let last = state.doc.lastChild;
 					while (last && !last.isTextblock) last = last.lastChild;
 					if (!last?.type.spec.code) return false;
-					// A drag that ends below the block selects text, and it also gives a click.
-					if (!dom.ownerDocument.getSelection()?.isCollapsed) return false;
+					// A drag that ends below the block selects text, and it also gives a click. The
+					// selection of the document says nothing in a shadow root: read the one of the editor.
+					view.domObserver.forceFlush();
+					if (!view.state.selection.empty) return false;
 					if (event.clientY <= dom.lastElementChild!.getBoundingClientRect().bottom) return false;
 					const end = state.doc.content.size;
 					const tr = state.tr.insert(end, state.schema.nodes.paragraph.create());

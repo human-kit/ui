@@ -267,6 +267,30 @@ describe.runIf(/iPhone/.test(navigator.userAgent))('Composer: Enter that sends, 
 	});
 });
 
+it('keeps a selection when a press below the code comes, in a shadow root', async () => {
+	const host = document.body.appendChild(document.createElement('div'));
+	const target = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+	let composer: ComposerContext | undefined;
+	const app = mount(ComposerTest, {
+		target,
+		props: {
+			defaultValue: doc(codeBlock('abc')),
+			onContext: (context: ComposerContext) => (composer = context)
+		}
+	});
+	await expect.poll(() => composer?.view).toBeTruthy();
+	const view = composer!.view!;
+	view.focus();
+	view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 3)));
+	view.dom.style.minHeight = '200px';
+	const { bottom } = view.dom.getBoundingClientRect();
+	view.dom.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: bottom - 4 }));
+	expect(composer!.value.content).toHaveLength(1);
+	expect([view.state.selection.from, view.state.selection.to]).toEqual([1, 3]);
+	await unmount(app);
+	host.remove();
+});
+
 describe('Composer: paste of a URL over a selection', () => {
 	const url = 'https://example.com/docs';
 
