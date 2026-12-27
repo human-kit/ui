@@ -173,6 +173,19 @@ describe('Composer.Mention', () => {
 			expect(onSubmit.mock.calls[0][0].text).toBe('Hi @Ana Gómez ');
 		});
 
+		it('adds a new line with Shift+Enter, and picks and sends nothing', async () => {
+			const onSubmit = vi.fn();
+			const { composer, content } = await setup({ onSubmit });
+			await userEvent.click(content);
+			await userEvent.keyboard('@an');
+			await expect.poll(popupOpen).toBe(true);
+			await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+			await expect.poll(popupOpen).toBe(false);
+			expect(composer.text).toBe('@an\n');
+			expect(chips(composer)).toEqual([]);
+			expect(onSubmit).not.toHaveBeenCalled();
+		});
+
 		it('moves the active option with the arrows and picks it with Tab', async () => {
 			const { composer, content } = await setup();
 			await userEvent.click(content);

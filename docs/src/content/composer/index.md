@@ -229,7 +229,7 @@ Add the mention node to the schema. Then put `Composer.Mention` in both roots, a
 
 ### Keys and input
 
-- While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list first. `Enter` picks an option and does not send the message.
+- While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list first. `Enter` picks an option and does not send the message. `Shift+Enter` starts a new line, as without the list.
 - The component reads each editor transaction, not `keydown`. Thus a virtual keyboard on a phone also opens the suggestions.
 - During an IME composition, the component reads no trigger and uses no key. It reads the text again when the composition ends.
 

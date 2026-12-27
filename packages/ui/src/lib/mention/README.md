@@ -83,6 +83,7 @@ The host calls `controller.connect(adapter)`. It calls `controller.update()` aft
 - `ArrowDown` and `ArrowUp` move the active option. At the end of the list, they go to the other end.
 - `PageDown` and `PageUp` move to the last option and to the first option.
 - `Enter` and `Tab` insert the token of the active option.
+- `Shift+Enter` adds a new line in a textarea and in `Composer`, and inserts no token. An input has no new line, thus `Shift+Enter` does the same as `Enter` there.
 - `Escape` closes the suggestions and keeps the text.
 - `Home` and `End` move the caret in the field, as in an editable combobox.
 

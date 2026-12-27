@@ -437,6 +437,10 @@ export class MentionController<T = unknown> {
 	 */
 	handleKeydown(event: KeyboardEvent): boolean {
 		if (event.isComposing || event.keyCode === 229 || this.composing) return false;
+		// Shift+Enter is a new line wherever the field can hold one. An input cannot: there the
+		// browser submits the form, as for Enter.
+		if (event.key === 'Enter' && event.shiftKey && !(event.target instanceof HTMLInputElement))
+			return false;
 		// A held Enter must not pick a suggestion that came after the press, nor reach the host.
 		if (event.key === 'Enter') {
 			if (!event.repeat) this.#enterWaited = this.open && this.status === 'loading';
@@ -462,7 +466,7 @@ export class MentionController<T = unknown> {
 				if (key !== null) return this.select(key);
 				// The list is on its way: an Enter now would reach the host (a send, a new line)
 				// before the user sees the options.
-				return event.key === 'Enter' && !event.shiftKey && this.status === 'loading';
+				return event.key === 'Enter' && this.status === 'loading';
 			}
 			case 'Escape':
 				this.dismiss();

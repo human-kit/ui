@@ -113,10 +113,11 @@ describe.each(['textarea', 'input'] as const)('Mention while the next rows load,
 		expect(field().value).toBe('@al');
 	});
 
-	it('leaves Shift+Enter to the field', async () => {
+	// An input has no new line: the browser submits its form, as for Enter.
+	it('gives Shift+Enter to a textarea only', async () => {
 		const { stale } = await setup(kind);
 		await stale();
-		expect(press('Enter', { shiftKey: true })).toBe(false);
+		expect(press('Enter', { shiftKey: true })).toBe(kind === 'input');
 		expect(field().value).toBe('@al');
 	});
 });
