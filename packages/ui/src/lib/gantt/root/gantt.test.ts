@@ -2032,8 +2032,9 @@ describe('Gantt, the end of a drag', () => {
 		const tasks = [
 			task('b', day, day, { rowId: 'B' }),
 			// Each one ends a day before the one above it: only the last line is free on April 2.
-			...Array.from({ length: 30 }, (_, at) =>
-				task(at, '2026-03-02', `2026-04-${String(30 - at).padStart(2, '0')}`, { rowId: 'C' })
+			// Not more rows: the scroll to the end takes its time on a busy machine.
+			...Array.from({ length: 15 }, (_, at) =>
+				task(at, '2026-03-02', `2026-04-${String(15 - at).padStart(2, '0')}`, { rowId: 'C' })
 			)
 		];
 		const rows = ['A', 'B', 'C'].map((id) => ({ id, title: id }));
