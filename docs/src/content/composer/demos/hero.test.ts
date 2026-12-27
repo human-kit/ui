@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import Hero from './hero.svelte';
+import InlineImages from './inline-images.svelte';
 // The styles of the site: the one line of tools and its scroll live in the Tailwind classes.
 import '../../../app.css';
 
@@ -116,6 +117,40 @@ describe('Composer demo', () => {
 		await expect.element(notice()).toBeVisible();
 		drop(image);
 		await expect.poll(() => notice().query()).toBeNull();
+	});
+
+	it.each([
+		['the hero demo', Hero, 'Message'],
+		['the inline images demo', InlineImages, 'Comment']
+	])('keeps the notice of a very long file name in its room, in %s', async (_name, Demo, label) => {
+		const name = `WhatsApp-Image-2025-11-21-at-14.32.55_${'2f9c1b7e4a6d8c0f'.repeat(4)}.pdf`;
+		const pdf = new File(['%PDF'], name, { type: 'application/pdf' });
+		try {
+			for (const width of [320, 390, 1280]) {
+				await page.viewport(width, 800);
+				const screen = render(Demo);
+				const editor = screen.getByRole('textbox', { name: label }).element() as HTMLElement;
+				const root = screen.container.firstElementChild!;
+				const height = root.getBoundingClientRect().height;
+				const data = new DataTransfer();
+				data.items.add(pdf);
+				data.items.add(new File(['%PDF'], 'second.pdf', { type: 'application/pdf' }));
+				const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+				Object.defineProperty(paste, 'clipboardData', { value: data });
+				editor.dispatchEvent(paste);
+
+				await expect.poll(() => root.querySelector('p[title]')).not.toBeNull();
+				const notice = root.querySelector<HTMLElement>('p[title]')!;
+				expect(notice.scrollHeight).toBeLessThanOrEqual(notice.clientHeight);
+				expect(notice.scrollWidth).toBeLessThanOrEqual(notice.clientWidth);
+				expect(notice.textContent).toContain('is not a permitted type of file (and 1 more)');
+				expect(notice.title).toContain(name);
+				expect(root.getBoundingClientRect().height).toBe(height);
+				screen.unmount();
+			}
+		} finally {
+			await page.viewport(414, 896);
+		}
 	});
 
 	it('keeps the tools on one line, and the keyboard reaches the tools out of view', async () => {

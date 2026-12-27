@@ -89,13 +89,21 @@
 	}
 
 	// Why the composer did not take a file, on screen until the next file or change of the text.
-	let refused = $state<string[]>([]);
+	let refused = $state<ComposerFileRejection[]>([]);
 	let fileCount = 0;
 
 	// The files that the composer takes from the same paste or drop come right after this call.
 	// The notice shows later, thus they do not take it away.
 	function onReject(rejections: ComposerFileRejection[]) {
-		queueMicrotask(() => (refused = rejections.map((rejection) => rejection.message)));
+		queueMicrotask(() => (refused = rejections));
+	}
+
+	// The middle of a long name goes, thus the notice stays in its room. Its title and the
+	// announcement of the composer have the full name.
+	function shorten(name: string) {
+		const letters = [...name];
+		if (letters.length <= 28) return name;
+		return `${letters.slice(0, 16).join('')}…${letters.slice(-10).join('')}`;
 	}
 
 	function onAttachmentsChange(attachments: ComposerAttachment[]) {
@@ -379,10 +387,14 @@
 	<!-- In room that is always there (two lines on a phone), thus it moves and covers nothing.
 	     No role: the composer already announces the text. -->
 	{#if refused.length}
+		{@const [{ file, message }] = refused}
 		<p
-			class="absolute inset-x-0 bottom-0 m-0 h-8 text-xs sm:h-4 wrap-anywhere text-red-700 dark:text-red-400"
+			title={message}
+			class="absolute inset-x-0 bottom-0 m-0 line-clamp-2 h-8 text-xs wrap-anywhere text-red-700 sm:line-clamp-1 sm:h-4 dark:text-red-400"
 		>
-			{refused[0]}{refused.length > 1 ? ` (and ${refused.length - 1} more)` : ''}
+			{message.replace(file.name, () => shorten(file.name))}{refused.length > 1
+				? ` (and ${refused.length - 1} more)`
+				: ''}
 		</p>
 	{/if}
 	<span class="sr-only" role="status">{status}</span>
