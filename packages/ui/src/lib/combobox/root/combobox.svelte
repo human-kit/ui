@@ -199,11 +199,14 @@
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing renders from it
 	const actionIds = new Set<string | number>();
 
+	const rowElement = (id: string | number) =>
+		document.getElementById(`combobox-item-${instanceId}-${id}`);
+
 	const older = useOlderRows(
 		() => pending,
 		() => [navigation.itemIds, isListVirtualized ? filteredItemIds : []],
 		navigation.itemLabels,
-		(id) => document.getElementById(`combobox-item-${instanceId}-${id}`),
+		rowElement,
 		actionIds
 	);
 
@@ -722,6 +725,8 @@
 	function selectFocusedItem() {
 		const id = activeId;
 		if (id === null || listboxCtxRef?.isDisabled(id)) return;
+		// A virtualized list keeps the highlight on a row that becomes disabled: ask the row.
+		if (rowElement(id)?.getAttribute('aria-disabled') === 'true') return;
 		if (activateItemAction(id, 'keyboard')) return;
 		selectItem(id, navigation.itemLabels.get(id) ?? String(id));
 	}

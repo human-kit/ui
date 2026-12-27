@@ -180,11 +180,14 @@
 		skips: (id) => older.isOld(id)
 	});
 
+	const rowElement = (id: string | number) =>
+		document.getElementById(`autocomplete-item-${instanceId}-${id}`);
+
 	const older = useOlderRows(
 		() => pending,
 		() => [nav.itemIds, virtualized ? navigableIds : []],
 		nav.itemLabels,
-		(id) => document.getElementById(`autocomplete-item-${instanceId}-${id}`)
+		rowElement
 	);
 
 	// The highlighted row, which a row of an older query is not. The keys and what renders read
@@ -252,7 +255,11 @@
 					break;
 				}
 				if (readonly) break;
-				const focusedId = activeId;
+				// A virtualized list keeps the highlight on a row that becomes disabled: ask the row.
+				const focusedId =
+					activeId !== null && rowElement(activeId)?.getAttribute('aria-disabled') !== 'true'
+						? activeId
+						: null;
 				// While the results are on their way, a form around the field must not take the key.
 				if (older.waiting && focusedId === null) event.preventDefault();
 				else if (focusedId !== null && listboxCtxRef && !listboxCtxRef.isDisabled(focusedId)) {
