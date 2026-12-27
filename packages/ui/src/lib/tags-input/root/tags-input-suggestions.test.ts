@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
+import type { ComponentProps } from 'svelte';
+import { axeViolations } from '../../test-utils/axe.js';
+import { activeTag, tagsOf } from '../../test-utils/tags-input.js';
+import Fixture from './tags-input-suggestions-test.svelte';
+
+function setup(props: ComponentProps<typeof Fixture> = {}) {
+	const screen = render(Fixture, { props });
+	const field = screen.container.querySelector<HTMLInputElement>('[data-tags-input-input]')!;
+	return { ...screen, field };
+}
+
+const option = (name: string) =>
+	[...document.querySelectorAll<HTMLElement>('[role=option]')].find(
+		(node) => node.textContent?.trim() === name
+	);
+
+describe('TagsInput with a ComboBox', () => {
+	it('keeps the role and the name of both components', async () => {
+		const { container, getByRole } = setup();
+		await expect.element(getByRole('combobox', { name: 'Fruits' })).toBeInTheDocument();
+		expect(await axeViolations(container)).toBe('');
+	});
+
+	it('adds a text that is not in the list with Enter', async () => {
+		const { container, field } = setup();
+		await userEvent.click(field);
+		await userEvent.keyboard('papaya{Enter}');
+		expect(tagsOf(container)).toEqual(['kiwi', 'papaya']);
+		await expect.poll(() => field.value).toBe('');
+		await userEvent.keyboard('fig,li');
+		expect(tagsOf(container)).toEqual(['kiwi', 'papaya', 'fig']);
+		await expect.poll(() => field.value).toBe('li');
+	});
+
+	it('adds the option under the arrow keys with Enter', async () => {
+		const { container, field } = setup();
+		await userEvent.click(field);
+		await userEvent.keyboard('an');
+		await expect.poll(() => option('banana')).toBeTruthy();
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		expect(tagsOf(container)).toEqual(['kiwi', 'banana']);
+		await expect.poll(() => field.value).toBe('');
+		expect(document.activeElement).toBe(field);
+		// The next option, in the same way: the combobox has no selection of its own.
+		await userEvent.keyboard('ch');
+		await expect.poll(() => option('cherry')).toBeTruthy();
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		expect(tagsOf(container)).toEqual(['kiwi', 'banana', 'cherry']);
+		await expect.poll(() => field.value).toBe('');
+	});
+
+	it.each([false, true])('adds the option that the user presses (addOnBlur: %s)', async (on) => {
+		const { container, field } = setup({ addOnBlur: on });
+		await userEvent.click(field);
+		await userEvent.keyboard('man');
+		await expect.poll(() => option('mango')).toBeTruthy();
+		await userEvent.click(option('mango')!);
+		expect(tagsOf(container)).toEqual(['kiwi', 'mango']);
+		await expect.poll(() => field.value).toBe('');
+	});
+
+	it('adds the text on blur before the combobox empties the field', async () => {
+		const { container, field } = setup({ addOnBlur: true });
+		await userEvent.click(field);
+		await userEvent.keyboard('lime{Tab}');
+		expect(tagsOf(container)).toEqual(['kiwi', 'lime']);
+		await expect.poll(() => field.value).toBe('');
+	});
+
+	it('moves through the tags, and then gives the keys back to the list', async () => {
+		const { container, field } = setup();
+		await userEvent.click(field);
+		await userEvent.keyboard('{Escape}{ArrowLeft}');
+		expect(activeTag(container)).toBe('kiwi');
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => option('apple')).toBeTruthy();
+		expect(container.querySelector('[data-tags-input-tag][data-focused]')).toBeNull();
+		await expect
+			.poll(() => document.getElementById(field.getAttribute('aria-activedescendant') ?? ''))
+			.toBeTruthy();
+		await userEvent.keyboard('{Escape}{Backspace}');
+		await expect.poll(() => tagsOf(container)).toEqual([]);
+	});
+
+	it('gives the states of the field to the input', async () => {
+		const required = setup({ required: true });
+		expect(required.field.required).toBe(false);
+		await userEvent.click(required.field);
+		await userEvent.keyboard('{Escape}{Backspace}');
+		await expect.poll(() => required.field.required).toBe(true);
+		required.unmount();
+		expect(setup({ disabled: true }).field.disabled).toBe(true);
+	});
+});
+
+describe('TagsInput with an Autocomplete', () => {
+	it('adds typed texts and items of the list', async () => {
+		const { container, field } = setup({ kind: 'autocomplete' });
+		expect(await axeViolations(container)).toBe('');
+		await userEvent.click(field);
+		await userEvent.keyboard('papaya{Enter}');
+		expect(tagsOf(container)).toEqual(['kiwi', 'papaya']);
+		await userEvent.keyboard('ban{ArrowDown}{Enter}');
+		await expect.poll(() => tagsOf(container)).toEqual(['kiwi', 'papaya', 'banana']);
+		await expect.poll(() => field.value).toBe('');
+		await userEvent.click(option('mango')!);
+		await expect.poll(() => tagsOf(container)).toEqual(['kiwi', 'papaya', 'banana', 'mango']);
+	});
+});

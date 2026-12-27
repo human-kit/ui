@@ -22,6 +22,7 @@
 		'PreviewCard',
 		'Separator',
 		'Tabs',
+		'TagsInput',
 		'Toggle',
 		'ToggleGroup',
 		'Tree'
@@ -47,6 +48,7 @@
 	import { PreviewCard } from '../preview-card/index.js';
 	import Separator from '../separator/index.js';
 	import { Tabs } from '../tabs/index.js';
+	import { TagsInput } from '../tags-input/index.js';
 	import { Toggle } from '../toggle/index.js';
 	import { ToggleGroup } from '../toggle-group/index.js';
 	import { Tree } from '../tree/index.js';
@@ -188,6 +190,18 @@
 		</Tabs.List>
 		{#each names as name (name)}<Tabs.Panel value={name}>Panel {name}</Tabs.Panel>{/each}
 	</Tabs.Root>
+{:else if state === 'TagsInput'}
+	<TagsInput.Root {...more}>
+		<TagsInput.Label>Names</TagsInput.Label>
+		<TagsInput.Control>
+			<TagsInput.Tags>
+				{#snippet children({ item })}
+					<TagsInput.Tag>{item.label}<TagsInput.TagRemove>x</TagsInput.TagRemove></TagsInput.Tag>
+				{/snippet}
+			</TagsInput.Tags>
+			<TagsInput.Input />
+		</TagsInput.Control>
+	</TagsInput.Root>
 {:else if state === 'Toggle'}
 	<Toggle.Root {...more}>one</Toggle.Root>
 {:else if state === 'ToggleGroup'}
