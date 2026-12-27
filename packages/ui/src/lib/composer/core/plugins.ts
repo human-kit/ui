@@ -276,7 +276,15 @@ export function submitPlugin(options: SubmitPluginOptions): Plugin {
 				},
 				keyup: (_view, event) => {
 					keyboard.see(event);
-				}
+				},
+				// iOS adds the line of an Enter itself, and only then does the editor give the key to
+				// the handlers. An Enter that sends adds no line: the plugins after this one must not
+				// read it as one. Android adds a line in code and sends nothing from there.
+				beforeinput: (view, event) =>
+					(event as InputEvent).inputType === 'insertParagraph' &&
+					!!view.input.lastIOSEnter &&
+					options.submitOn() === 'enter' &&
+					(keyboard.isOnScreen() ? !!options.sendsOnScreen?.() : !keyboard.isShift())
 			},
 			handleKeyDown(view: EditorView, event: KeyboardEvent) {
 				if (event.key !== 'Enter' && event.keyCode !== 13) return false;

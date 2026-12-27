@@ -255,6 +255,18 @@ describe('Composer: the way out of a code block', () => {
 	});
 });
 
+// iOS adds the line of an Enter itself. The test runs with `TEST_DEVICE=iphone`.
+describe.runIf(/iPhone/.test(navigator.userAgent))('Composer: Enter that sends, in code', () => {
+	it('sends a code block that ends in two empty lines, and adds no line', async () => {
+		const value = doc(codeBlock('a\n\n'));
+		const onSubmit = vi.fn();
+		const { composer } = await setup(value, { submitOn: 'enter', hasSendButton: false, onSubmit });
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => onSubmit.mock.calls.length).toBe(1);
+		expect(composer.value).toEqual(value);
+	});
+});
+
 describe('Composer: paste of a URL over a selection', () => {
 	const url = 'https://example.com/docs';
 
