@@ -37,6 +37,14 @@ const CASES: Record<StateName, Case> = {
 		other: 'months',
 		change: () => userEvent.click(page.getByText('one'))
 	},
+	Carousel: { prop: 'index', given: 0, other: 2, change: () => press('Next slide') },
+	CarouselAutoplay: {
+		prop: 'playing',
+		given: false,
+		other: true,
+		// The name of the button is its state.
+		change: () => userEvent.click(page.getByRole('button', { name: /automatic slides/ }))
+	},
 	Clock: {
 		prop: 'value',
 		given: '09:30',
@@ -104,7 +112,7 @@ const CASES: Record<StateName, Case> = {
 	}
 };
 
-const ATTRIBUTES = ['expanded', 'selected', 'checked', 'pressed', 'valuenow', 'valuetext'];
+const ATTRIBUTES = ['label', 'expanded', 'selected', 'checked', 'pressed', 'valuenow', 'valuetext'];
 
 /** What a screen reader gets, the text of a field, and the layers that are open. */
 const read = () => ({

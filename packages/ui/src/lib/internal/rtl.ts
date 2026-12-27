@@ -25,6 +25,9 @@ export const trackDirection = /* @__PURE__ */ createSubscriber((update) => {
 /**
  * `isRtl` for what is painted: it follows a `dir` that changes later. The element must be in the
  * page at the first read. One that is not there yet has no direction, and nothing reads it again.
+ *
+ * Read it in a `$derived`, not directly in an effect. An effect that changes text inside an element
+ * with `dir` makes Svelte write that `dir` again, and the effect then runs again without end.
  */
 export function followRtl(element: Element | null | undefined): boolean {
 	trackDirection();
