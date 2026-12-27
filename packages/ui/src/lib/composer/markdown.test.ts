@@ -252,3 +252,36 @@ describe('mentions in Markdown', () => {
 		);
 	});
 });
+
+describe('fromMarkdown with text that opens and does not close', () => {
+	it.each([
+		'*',
+		'***',
+		'**a ',
+		'_a ',
+		'~~a ',
+		'[',
+		'![',
+		'`a ',
+		'[a](',
+		'[a](b "',
+		'<http:',
+		'@[a](',
+		'~~~'
+	])('reads many %s in a time that grows with the length', (part) => {
+		const start = performance.now();
+		fromMarkdown(part.repeat(100_000 / part.length));
+		// The old time was from 10 seconds to some minutes.
+		expect(performance.now() - start).toBeLessThan(2500);
+	});
+
+	it.each(['> ', '- ', '['])('reads a deep nest of %s with no error', (part) => {
+		const value = valid(fromMarkdown(`${part.repeat(20_000)}end`));
+		expect(JSON.stringify(value)).toContain('end');
+	});
+
+	it('keeps the text of marks that are too deep', () => {
+		const value = fromMarkdown(`${'*_'.repeat(40)}end${'_*'.repeat(40)}`);
+		expect(JSON.stringify(value)).toContain('end');
+	});
+});

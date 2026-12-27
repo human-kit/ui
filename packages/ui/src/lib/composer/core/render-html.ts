@@ -36,7 +36,12 @@ const VOID_ELEMENTS = new Set([
 	'wbr'
 ]);
 
-const HOLE = '\u0000hole\u0000';
+/**
+ * The HTML of an output spec, in two parts: before and after the hole (`0`) that the content goes
+ * in. The parts stay apart from the start. A mark in the text for the place of the hole would not
+ * be safe: the content of a document can hold any text, the mark too.
+ */
+type SpecHTML = { open: string; close: string; hole: boolean };
 
 export function escapeHTML(text: string): string {
 	return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -58,17 +63,21 @@ function attributesOf(attrs: Record<string, unknown>): string {
 }
 
 /**
- * Writes one output spec. `hole` is the HTML of the content, for a spec with a hole (`0`).
- * `extra` adds attributes to the outermost element (they do not replace the spec's own).
+ * Writes one output spec. `extra` adds attributes to the outermost element (they do not replace
+ * the spec's own).
  */
-function renderSpec(spec: DOMOutputSpec, hole: string, extra?: Record<string, unknown>): string {
-	if (typeof spec === 'string') return escapeHTML(spec);
+function renderSpec(spec: DOMOutputSpec, extra?: Record<string, unknown>): SpecHTML {
+	if (typeof spec === 'string') return { open: escapeHTML(spec), close: '', hole: false };
 	if (!Array.isArray(spec)) {
 		throw new Error('The HTML renderer needs a toDOM that returns an array spec.');
 	}
 	const [rawTag, ...rest] = spec as readonly unknown[];
 	// A namespaced tag is written as `namespace tag`.
 	const tag = String(rawTag).split(' ').pop() as string;
+	// The DOM refuses such a name too. A spec can make its tag from an attribute of the document.
+	if (!/^[a-zA-Z][-a-zA-Z0-9_:.]*$/.test(tag)) {
+		throw new Error(`The HTML renderer cannot write an element with the name "${tag}".`);
+	}
 	let attrs: Record<string, unknown> = {};
 	let start = 0;
 	const second = rest[0];
@@ -81,21 +90,20 @@ function renderSpec(spec: DOMOutputSpec, hole: string, extra?: Record<string, un
 			if (attrs[name] === undefined || attrs[name] === null) attrs = { ...attrs, [name]: value };
 		}
 	}
-	let children = '';
-	for (let i = start; i < rest.length; i++) {
-		const child = rest[i];
-		children += child === 0 ? hole : renderSpec(child as DOMOutputSpec, hole);
+	const html: SpecHTML = { open: `<${tag}${attributesOf(attrs)}>`, close: '', hole: false };
+	if (VOID_ELEMENTS.has(tag.toLowerCase())) return html;
+	for (const child of rest.slice(start)) {
+		if (child === 0) {
+			html.hole = true;
+			continue;
+		}
+		const inner = renderSpec(child as DOMOutputSpec);
+		html[html.hole ? 'close' : 'open'] += inner.open;
+		html.close += inner.close;
+		html.hole ||= inner.hole;
 	}
-	if (VOID_ELEMENTS.has(tag.toLowerCase())) return `<${tag}${attributesOf(attrs)}>`;
-	return `<${tag}${attributesOf(attrs)}>${children}</${tag}>`;
-}
-
-function markTags(mark: Mark, inline: boolean): [string, string] | null {
-	const toDOM = mark.type.spec.toDOM;
-	if (!toDOM) return null;
-	const html = renderSpec(toDOM(mark, inline), HOLE);
-	const at = html.indexOf(HOLE);
-	return at === -1 ? [html, ''] : [html.slice(0, at), html.slice(at + HOLE.length)];
+	html[html.hole ? 'close' : 'open'] += `</${tag}>`;
+	return html;
 }
 
 function needsTrailingBreak(node: ProseMirrorNode): boolean {
@@ -135,7 +143,8 @@ function renderNode(
 		extra = { contenteditable: 'false' };
 		if (node.type.spec.draggable) extra.draggable = 'true';
 	}
-	return renderSpec(toDOM(node), content, extra);
+	const { open, close, hole } = renderSpec(toDOM(node), extra);
+	return hole ? open + content + close : open;
 }
 
 /**
@@ -162,10 +171,11 @@ export function renderFragment(
 			while (keep < active.length) out += (active.pop() as { close: string }).close;
 			while (rendered < node.marks.length) {
 				const mark = node.marks[rendered++];
-				const tags = markTags(mark, node.isInline);
-				if (!tags) continue;
-				out += tags[0];
-				active.push({ mark, close: tags[1] });
+				const toDOM = mark.type.spec.toDOM;
+				if (!toDOM) continue;
+				const { open, close } = renderSpec(toDOM(mark, node.isInline));
+				out += open;
+				active.push({ mark, close });
 			}
 		}
 		out += renderNode(node, options);

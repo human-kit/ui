@@ -5,22 +5,28 @@ on:
     types: [opened, synchronize, reopened, labeled]
     branches: [main]
 
+# The job that installs the dependencies has a token that only reads. The job that pushes installs
+# nothing, and takes only the changesets.
+permissions: {}
+
 jobs:
-  autogen:
+  generate:
     if: contains(github.event.pull_request.labels.*.name, 'changeset:auto')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+    outputs:
+      changed: ${{ steps.changesets.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
@@ -34,14 +40,44 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: pnpm run changeset:auto:apply
 
-      - name: Commit generated changeset
+      - name: Collect the changesets
+        id: changesets
         run: |
-          if git diff --quiet; then
+          git add .changeset
+          if git diff --cached --quiet -- .changeset; then
             echo "No generated changeset changes to commit."
             exit 0
           fi
+          git diff --cached --binary -- .changeset > "$RUNNER_TEMP/changesets.patch"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.changesets.outputs.changed == 'true'
+        with:
+          name: changesets
+          path: ${{ runner.temp }}/changesets.patch
+          retention-days: 1
+
+  commit:
+    needs: generate
+    if: needs.generate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.head_ref }}
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: changesets
+          path: ${{ runner.temp }}
+
+      - name: Commit generated changeset
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .changeset/*.md
+          git apply --index --include='.changeset/*' "$RUNNER_TEMP/changesets.patch"
           git commit -m "chore: auto-generate changeset"
           git push

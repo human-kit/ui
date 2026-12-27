@@ -255,15 +255,35 @@ export function toMarkdown(value: MarkdownNode, options: ToMarkdownOptions = {})
 
 const BULLET = /^( {0,3})([-*+])( +|$)(.*)$/;
 const ORDERED = /^( {0,3})(\d{1,9})([.)])( +|$)(.*)$/;
-const FENCE = /^( {0,3})(`{3,}|~{3,})\s*([\w+-]*)[^`]*$/;
+const FENCE = /^( {0,3})(`{3,}|~{3,})/;
 const QUOTE = /^ {0,3}> ?(.*)$/;
+
+/**
+ * The deepest nesting that is read. What is deeper stays as text. Without a limit, a line of `>` or
+ * of `[` could use all of the call stack. The text in marks is read one time for each level.
+ */
+const MAX_BLOCK_DEPTH = 100;
+const MAX_MARK_DEPTH = 20;
+
+/** The padding, the marker and the language of a line that opens a code block, or null. */
+function fenceAt(line: string): { pad: number; marker: string; language: string } | null {
+	const match = FENCE.exec(line);
+	if (!match) return null;
+	const info = line.slice(match[0].length);
+	if (info.includes('`')) return null;
+	return {
+		pad: match[1].length,
+		marker: match[2],
+		language: (/^\s*([\w+-]*)/.exec(info) as RegExpExecArray)[1]
+	};
+}
 
 function isBlank(line: string): boolean {
 	return line.trim() === '';
 }
 
 function startsBlock(line: string): boolean {
-	return BULLET.test(line) || ORDERED.test(line) || FENCE.test(line) || QUOTE.test(line);
+	return BULLET.test(line) || ORDERED.test(line) || fenceAt(line) !== null || QUOTE.test(line);
 }
 
 function paragraph(lines: string[], options: FromMarkdownOptions): MarkdownNode {
@@ -283,7 +303,11 @@ function dedent(line: string, width: number): string {
 	return line.slice(i);
 }
 
-function parseBlocks(lines: string[], options: FromMarkdownOptions): MarkdownNode[] {
+function parseBlocks(lines: string[], options: FromMarkdownOptions, depth = 0): MarkdownNode[] {
+	if (depth > MAX_BLOCK_DEPTH) {
+		const text = lines.filter((line) => !isBlank(line));
+		return text.length ? [paragraph(text, options)] : [];
+	}
 	const blocks: MarkdownNode[] = [];
 	let i = 0;
 	while (i < lines.length) {
@@ -293,18 +317,18 @@ function parseBlocks(lines: string[], options: FromMarkdownOptions): MarkdownNod
 			continue;
 		}
 
-		const fence = FENCE.exec(line);
+		const fence = fenceAt(line);
 		if (fence) {
-			const [, pad, marker, language] = fence;
+			const { pad, marker, language } = fence;
 			const body: string[] = [];
 			i++;
 			while (i < lines.length) {
 				const close = lines[i].trim();
-				if (close.startsWith(marker[0].repeat(marker.length)) && /^(`+|~+)$/.test(close)) {
+				if (close.startsWith(marker) && /^(`+|~+)$/.test(close)) {
 					i++;
 					break;
 				}
-				body.push(dedent(lines[i], pad.length));
+				body.push(dedent(lines[i], pad));
 				i++;
 			}
 			const text = body.join('\n');
@@ -322,7 +346,7 @@ function parseBlocks(lines: string[], options: FromMarkdownOptions): MarkdownNod
 				inner.push((QUOTE.exec(lines[i]) as RegExpExecArray)[1]);
 				i++;
 			}
-			const content = parseBlocks(inner, options);
+			const content = parseBlocks(inner, options, depth + 1);
 			blocks.push({
 				type: 'blockquote',
 				content: content.length ? content : [{ type: 'paragraph' }]
@@ -371,7 +395,7 @@ function parseBlocks(lines: string[], options: FromMarkdownOptions): MarkdownNod
 					}
 					break;
 				}
-				const content = parseBlocks(itemLines, options);
+				const content = parseBlocks(itemLines, options, depth + 1);
 				if (content[0]?.type !== 'paragraph') content.unshift({ type: 'paragraph' });
 				items.push({ type: 'listItem', content });
 				while (i < lines.length && isBlank(lines[i])) {
@@ -409,6 +433,7 @@ type InlineState = {
 	marks: MarkJSON[];
 	options: FromMarkdownOptions;
 	triggers: readonly string[];
+	depth: number;
 };
 
 /** The mention token that starts at `index`, or null. */
@@ -428,146 +453,198 @@ function textNode(text: string, marks: MarkJSON[]): MarkdownNode {
 	return marks.length ? { type: 'text', text, marks } : { type: 'text', text };
 }
 
-/** The end of the code span that starts at `from` (a run of backticks), or -1. */
-function codeSpanEnd(text: string, from: number): { end: number; close: number; length: number } {
-	let length = 0;
-	while (text[from + length] === '`') length++;
-	let i = from + length;
-	while (i < text.length) {
-		if (text[i] === '`') {
-			let run = 0;
-			while (text[i + run] === '`') run++;
-			if (run === length) return { end: i + run, close: i, length };
-			i += run;
-		} else {
-			i++;
-		}
-	}
-	return { end: -1, close: -1, length };
+/**
+ * A table with one value for each index of a text, and `end` for the index after it. `step` gives
+ * the value of an index from the values of the indexes after it, so the table is filled from the end.
+ */
+function tableOf(
+	text: string,
+	end: number,
+	step: (index: number, at: (index: number) => number) => number
+): (index: number) => number {
+	const values = new Int32Array(text.length);
+	const at = (index: number) => (index < text.length ? values[index] : end);
+	for (let i = text.length - 1; i >= 0; i--) values[i] = step(i, at);
+	return at;
+}
+
+/** Makes a value the first time that something asks for it. */
+function once<T>(make: () => T): () => T {
+	let made: { value: T } | undefined;
+	return () => (made ??= { value: make() }).value;
 }
 
 /**
- * The start of the closing delimiter for an opening `delimiter` whose content starts at `from`,
- * or -1. It skips escapes, code spans and mentions, and it takes the last part of a longer run
- * (`***` closes `**` and then `*`).
+ * Finds what closes what in one inline text. An opener with no closer is common in plain text, and a
+ * search from each opener to the end of the text made the time grow with the square of its length.
+ * Here each answer comes from a table that is filled one time, and only if the text needs it.
  */
-function findCloser(
-	text: string,
-	from: number,
-	delimiter: string,
-	triggers: readonly string[]
-): number {
-	const char = delimiter[0];
-	let i = from;
-	while (i < text.length) {
-		const current = text[i];
-		const mention = mentionAt(text, i, triggers);
-		if (mention) {
-			i = mention.end;
-			continue;
-		}
-		if (current === '\\') {
-			i += 2;
-			continue;
-		}
-		if (current === '`') {
-			const span = codeSpanEnd(text, i);
-			i = span.end === -1 ? i + span.length : span.end;
-			continue;
-		}
-		if (current === char) {
-			let run = 0;
-			while (text[i + run] === char) run++;
-			const before = text[i - 1];
-			const after = text[i + run];
-			const closes =
-				run >= delimiter.length &&
-				i > from &&
-				before !== undefined &&
-				!/\s/.test(before) &&
-				(char !== '_' || after === undefined || !/[\p{L}\p{N}]/u.test(after));
-			if (closes) return i + run - delimiter.length;
-			i += run;
-			continue;
-		}
-		i++;
-	}
-	return -1;
-}
+class InlineScanner {
+	readonly #text: string;
+	readonly #triggers: readonly string[];
+	readonly #closers = new Map<string, (index: number) => number>();
 
-/** The end of a bracketed label that starts at `from` (`[`), or -1. */
-function bracketEnd(text: string, from: number): number {
-	let depth = 0;
-	for (let i = from; i < text.length; i++) {
-		const char = text[i];
-		if (char === '\\') {
-			i++;
-		} else if (char === '`') {
-			const span = codeSpanEnd(text, i);
-			if (span.end !== -1) i = span.end - 1;
-		} else if (char === '[') {
-			depth++;
-		} else if (char === ']') {
-			depth--;
-			if (depth === 0) return i;
-		}
+	constructor(text: string, triggers: readonly string[]) {
+		this.#text = text;
+		this.#triggers = triggers;
 	}
-	return -1;
-}
 
-/** Reads `(url "title")` at `from`. */
-function readDestination(
-	text: string,
-	from: number
-): { url: string; title: string | null; end: number } | null {
-	if (text[from] !== '(') return null;
-	let i = from + 1;
-	while (text[i] === ' ') i++;
-	let url = '';
-	if (text[i] === '<') {
-		const close = text.indexOf('>', i);
-		if (close === -1) return null;
-		url = text.slice(i + 1, close);
-		i = close + 1;
-	} else {
-		let depth = 0;
-		while (i < text.length && !/\s/.test(text[i])) {
-			if (text[i] === '\\' && i + 1 < text.length) {
-				url += text[i + 1];
-				i += 2;
-				continue;
-			}
-			if (text[i] === '(') depth++;
-			if (text[i] === ')') {
-				if (depth === 0) break;
-				depth--;
-			}
-			url += text[i];
-			i++;
+	/** The starts of the runs of backticks, by the length of the run. */
+	readonly #runs = once(() => {
+		const runs = new Map<number, number[]>();
+		for (const { 0: run, index } of this.#text.matchAll(/`+/g)) {
+			const starts = runs.get(run.length);
+			if (starts) starts.push(index);
+			else runs.set(run.length, [index]);
 		}
+		return runs;
+	});
+
+	/** From each index, the number of times that its character comes in a row. */
+	readonly #lengths = once(() =>
+		tableOf(this.#text, 0, (i, at) => (this.#text[i] === this.#text[i + 1] ? at(i + 1) + 1 : 1))
+	);
+
+	#runAt(index: number): number {
+		return this.#lengths()(index);
 	}
-	while (text[i] === ' ') i++;
-	let title: string | null = null;
-	if (text[i] === '"' || text[i] === "'") {
+
+	/** The end of the code span that starts at `from` (a run of backticks), or -1. */
+	codeSpan(from: number): { end: number; close: number; length: number } {
+		const length = this.#runAt(from);
+		const starts = this.#runs().get(length) ?? [];
+		// The first run of the same length after this one.
+		let low = 0;
+		let high = starts.length;
+		while (low < high) {
+			const middle = (low + high) >> 1;
+			if (starts[middle] < from + length) low = middle + 1;
+			else high = middle;
+		}
+		const close = starts[low] ?? -1;
+		return { end: close === -1 ? -1 : close + length, close, length };
+	}
+
+	/**
+	 * The start of the closing delimiter for an opening `delimiter` whose content starts at `from`,
+	 * or -1. It skips escapes, code spans and mentions, and it takes the last part of a longer run
+	 * (`***` closes `**` and then `*`).
+	 */
+	closer(from: number, delimiter: string): number {
+		const char = delimiter[0];
+		let closers = this.#closers.get(delimiter);
+		if (!closers) {
+			closers = tableOf(this.#text, -1, (i, at) => {
+				const current = this.#text[i];
+				const mention = mentionAt(this.#text, i, this.#triggers);
+				if (mention) return at(mention.end);
+				if (current === '\\') return at(i + 2);
+				if (current === '`') {
+					const span = this.codeSpan(i);
+					return at(span.end === -1 ? i + span.length : span.end);
+				}
+				if (current !== char) return at(i + 1);
+				const run = this.#runAt(i);
+				const before = this.#text[i - 1];
+				const after = this.#text[i + run];
+				const closes =
+					run >= delimiter.length &&
+					before !== undefined &&
+					!/\s/.test(before) &&
+					(char !== '_' || after === undefined || !/[\p{L}\p{N}]/u.test(after));
+				return closes ? i + run - delimiter.length : at(i + run);
+			});
+			this.#closers.set(delimiter, closers);
+		}
+		// Nothing closes where the content starts: it would have no content.
+		const starts = this.#text[from] === char && !mentionAt(this.#text, from, this.#triggers);
+		return closers(starts ? from + this.#runAt(from) : from);
+	}
+
+	/** From each index, the first `]` that closes a bracket opened before it, or -1. */
+	readonly #brackets = once(() =>
+		tableOf(this.#text, -1, (i, at) => {
+			const char = this.#text[i];
+			if (char === '\\') return at(i + 2);
+			if (char === '`') {
+				const span = this.codeSpan(i);
+				return at(span.end === -1 ? i + 1 : span.end);
+			}
+			if (char === ']') return i;
+			if (char !== '[') return at(i + 1);
+			const inner = at(i + 1);
+			return inner === -1 ? -1 : at(inner + 1);
+		})
+	);
+
+	/** The end of a bracketed label that starts at `from` (`[`), or -1. */
+	bracket(from: number): number {
+		return this.#brackets()(from + 1);
+	}
+
+	/** From each index, the first index that is not a space. */
+	readonly #words = once(() =>
+		tableOf(this.#text, this.#text.length, (i, at) => (this.#text[i] === ' ' ? at(i + 1) : i))
+	);
+
+	/** From each index of a URL, where it ends: at a space, or at a `)` with no `(`. */
+	readonly #urls = once(() =>
+		tableOf(this.#text, this.#text.length, (i, at) => {
+			const char = this.#text[i];
+			if (char === '\\' && i + 1 < this.#text.length) return at(i + 2);
+			if (char === ')' || /\s/.test(char)) return i;
+			if (char !== '(') return at(i + 1);
+			const inner = at(i + 1);
+			return this.#text[inner] === ')' ? at(inner + 1) : inner;
+		})
+	);
+
+	/** From each index, the next `>`, or -1. */
+	readonly #angles = once(() =>
+		tableOf(this.#text, -1, (i, at) => (this.#text[i] === '>' ? i : at(i + 1)))
+	);
+
+	readonly #quotes = { '"': this.#quoteTable('"'), "'": this.#quoteTable("'") };
+
+	/** From each index, the next `quote` with no backslash before it, or -1. */
+	#quoteTable(quote: string) {
+		return once(() =>
+			tableOf(this.#text, -1, (i, at) => {
+				const char = this.#text[i];
+				if (char === quote) return i;
+				return at(char === '\\' && i + 1 < this.#text.length ? i + 2 : i + 1);
+			})
+		);
+	}
+
+	/** Reads `(url "title")` at `from`. */
+	destination(from: number): { url: string; title: string | null; end: number } | null {
+		const text = this.#text;
+		if (text[from] !== '(') return null;
+		const words = this.#words();
+		const start = words(from + 1);
+		const angled = text[start] === '<';
+		const end = angled ? this.#angles()(start) : this.#urls()(start);
+		if (end === -1) return null;
+		let i = words(angled ? end + 1 : end);
 		const quote = text[i];
-		let j = i + 1;
-		let value = '';
-		while (j < text.length && text[j] !== quote) {
-			if (text[j] === '\\' && j + 1 < text.length) {
-				value += text[j + 1];
-				j += 2;
-				continue;
-			}
-			value += text[j];
-			j++;
+		let title: [number, number] | null = null;
+		if (quote === '"' || quote === "'") {
+			const close = this.#quotes[quote]()(i + 1);
+			if (close === -1) return null;
+			title = [i + 1, close];
+			i = words(close + 1);
 		}
-		if (j >= text.length) return null;
-		title = value;
-		i = j + 1;
-		while (text[i] === ' ') i++;
+		if (text[i] !== ')') return null;
+		// The text is copied only now, for a destination that is complete.
+		const plain = (range: string) => range.replace(/\\([\s\S])/g, '$1');
+		const url = angled ? text.slice(start + 1, end) : plain(text.slice(start, end));
+		return {
+			url: url.replace(/%3C/gi, '<').replace(/%3E/gi, '>'),
+			title: title && plain(text.slice(...title)),
+			end: i + 1
+		};
 	}
-	if (text[i] !== ')') return null;
-	return { url: url.replace(/%3C/gi, '<').replace(/%3E/gi, '>'), title, end: i + 1 };
 }
 
 function unescape(text: string): string {
@@ -583,8 +660,27 @@ const DELIMITERS: [string, string][] = [
 ];
 
 function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[]) {
+	if (state.depth > MAX_MARK_DEPTH) {
+		if (text) out.push(textNode(unescape(text), state.marks));
+		return;
+	}
+	const inner = { ...state, depth: state.depth + 1 };
+	const scanner = new InlineScanner(text, state.triggers);
+	// The spaces at the end of the text wait apart: a line break reads them, and can drop them.
 	let buffer = '';
+	let spaces = 0;
+	const write = (part: string) => {
+		let end = part.length;
+		while (end > 0 && part[end - 1] === ' ') end--;
+		if (end > 0) {
+			buffer += ' '.repeat(spaces) + part.slice(0, end);
+			spaces = 0;
+		}
+		spaces += part.length - end;
+	};
 	const flush = () => {
+		buffer += ' '.repeat(spaces);
+		spaces = 0;
 		if (buffer) out.push(textNode(buffer, state.marks));
 		buffer = '';
 	};
@@ -601,7 +697,7 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 				continue;
 			}
 			if (next !== undefined && ESCAPABLE.test(next)) {
-				buffer += next;
+				write(next);
 				i += 2;
 				continue;
 			}
@@ -609,30 +705,32 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 
 		if (char === '\n') {
 			// Two spaces before a line break make a hard break; otherwise it is a soft break.
-			const hard = / {2,}$/.test(buffer) || state.options.breaks;
-			buffer = buffer.replace(/ +$/, '');
+			const hard = spaces >= 2 || state.options.breaks;
+			spaces = 0;
 			if (hard) {
 				flush();
 				out.push({ type: 'hardBreak' });
 			} else {
-				buffer += ' ';
+				write(' ');
 			}
 			i++;
 			continue;
 		}
 
 		if (char === '`') {
-			const span = codeSpanEnd(text, i);
+			const span = scanner.codeSpan(i);
 			if (span.end !== -1) {
 				let code = text.slice(i + span.length, span.close).replace(/\n/g, ' ');
-				if (/^ .*[^ ].* $/.test(code)) code = code.slice(1, -1);
+				if (code.startsWith(' ') && code.endsWith(' ') && /[^ ]/.test(code)) {
+					code = code.slice(1, -1);
+				}
 				flush();
 				// Code is literal: it keeps no other mark.
 				out.push(textNode(code, [{ type: 'code' }]));
 				i = span.end;
 				continue;
 			}
-			buffer += text.slice(i, i + span.length);
+			write(text.slice(i, i + span.length));
 			i += span.length;
 			continue;
 		}
@@ -650,13 +748,13 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 		}
 
 		if (char === '!' && text[i + 1] === '[') {
-			const close = bracketEnd(text, i + 1);
-			const target = close === -1 ? null : readDestination(text, close + 1);
+			const close = scanner.bracket(i + 1);
+			const target = close === -1 ? null : scanner.destination(close + 1);
 			if (target) {
 				const src = sanitizeImageUrl(target.url);
 				if (!src) {
 					// An unsafe image keeps its text only.
-					buffer += unescape(text.slice(i + 2, close));
+					write(unescape(text.slice(i + 2, close)));
 					i = target.end;
 					continue;
 				}
@@ -677,15 +775,15 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 		}
 
 		if (char === '[') {
-			const close = bracketEnd(text, i);
-			const target = close === -1 ? null : readDestination(text, close + 1);
+			const close = scanner.bracket(i);
+			const target = close === -1 ? null : scanner.destination(close + 1);
 			if (target && close > i + 1) {
 				flush();
 				const href = sanitizeLinkUrl(target.url);
 				const marks = href
 					? addMark(state.marks, { type: 'link', attrs: { href, title: target.title } })
 					: state.marks;
-				parseInlineRange(text.slice(i + 1, close), { ...state, marks }, out);
+				parseInlineRange(text.slice(i + 1, close), { ...inner, marks }, out);
 				i = target.end;
 				continue;
 			}
@@ -712,12 +810,12 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 				if (after === undefined || /\s/.test(after)) continue;
 				if (char === '_' && i > 0 && /[\p{L}\p{N}]/u.test(text[i - 1])) continue;
 				const start = i + delimiter.length;
-				const closer = findCloser(text, start, delimiter, state.triggers);
+				const closer = scanner.closer(start, delimiter);
 				if (closer === -1) continue;
 				flush();
 				parseInlineRange(
 					text.slice(start, closer),
-					{ ...state, marks: addMark(state.marks, { type }) },
+					{ ...inner, marks: addMark(state.marks, { type }) },
 					out
 				);
 				i = closer + delimiter.length;
@@ -728,12 +826,12 @@ function parseInlineRange(text: string, state: InlineState, out: MarkdownNode[])
 			// A run that opens nothing is text.
 			let run = 0;
 			while (text[i + run] === char) run++;
-			buffer += text.slice(i, i + run);
+			write(text.slice(i, i + run));
 			i += run;
 			continue;
 		}
 
-		buffer += char;
+		write(char);
 		i++;
 	}
 	flush();
@@ -748,7 +846,7 @@ function sameMarks(a: MarkJSON[] | undefined, b: MarkJSON[] | undefined): boolea
 function parseInline(text: string, options: FromMarkdownOptions): MarkdownNode[] {
 	const nodes: MarkdownNode[] = [];
 	const triggers = options.mentionTriggers ?? DEFAULT_MENTION_TRIGGERS;
-	parseInlineRange(text, { marks: [], options, triggers }, nodes);
+	parseInlineRange(text, { marks: [], options, triggers, depth: 0 }, nodes);
 	// Join neighbours with the same marks, and drop a trailing hard break.
 	const merged: MarkdownNode[] = [];
 	for (const node of nodes) {
