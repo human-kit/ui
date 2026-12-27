@@ -604,12 +604,13 @@ export class GanttState {
 	}
 
 	/** A drop can leave what you changed out of view: the chart brings it back then. */
-	#show({ kind, source, entry }: Draft) {
+	#show({ kind, reason, source, entry }: Draft) {
 		const after = sidesOf(entry, this.timeZone);
 		const { id } = source.entry.event!;
 		let side: 'start' | 'end' | undefined;
 		if (kind === 'resize') side = after.start === source.start ? 'end' : 'start';
-		const sides = { ...after, milestone: source.milestone };
+		// The keys showed the dates, and the user looks there: only the line of the bar can be out.
+		const sides = reason === 'pointer' ? { ...after, milestone: source.milestone } : undefined;
 		const options = { task: id, side, usable: true };
 		void tick().then(() =>
 			this.surface?.reveal(this.layout.rowOfTask.get(id) ?? -1, sides, options)

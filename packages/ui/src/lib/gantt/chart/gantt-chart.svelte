@@ -421,7 +421,7 @@
 
 	/**
 	 * Brings a row, or the line of a task in it, and a part of the time into view. With `usable`,
-	 * what you can see and take already stays where it is.
+	 * what you can see and take already stays where it is. With `back`, any part of it stays.
 	 */
 	function reveal(
 		index: number,
@@ -430,18 +430,27 @@
 			task,
 			side,
 			center,
-			usable
-		}: { task?: GanttKey; side?: 'start' | 'end'; center?: boolean; usable?: boolean } = {}
+			usable,
+			back
+		}: {
+			task?: GanttKey;
+			side?: 'start' | 'end';
+			center?: boolean;
+			usable?: boolean;
+			back?: boolean;
+		} = {}
 	) {
 		if (!scroller) return;
 		const row = gantt.rows[index];
+		/** The pixels that are enough to stay. Not set: all that fits. */
+		const need = back ? 1 : usable ? USABLE_PX : undefined;
 		if (row) {
 			// A row of many lines can be taller than the chart: what counts is the line of the bar.
 			const lane = task === undefined ? 0 : (laneOf(row, task) ?? copyLane(row));
 			const top = (row.top + lane) * rowHeight;
 			const height = (task === undefined ? row.lines : 1) * rowHeight;
 			const view = scroller.scrollTop;
-			if (!usable || scrollFor(top, top + height, view, viewportHeight, USABLE_PX) !== undefined) {
+			if (!need || scrollFor(top, top + height, view, viewportHeight, need) !== undefined) {
 				// A name that is taller than the chart shows from its top.
 				const end = top + Math.min(height, viewportHeight);
 				scroller.scrollTop = scrollFor(top, end, view, viewportHeight) ?? view;
@@ -455,7 +464,7 @@
 		if (side === 'start') right = left + 1;
 		if (side === 'end') left = right - 1;
 		// A wide bar cannot be all on the screen: a good part of it is enough.
-		const enough = usable ? USABLE_PX : right - left > width ? width / 4 : undefined;
+		const enough = need ?? (right - left > width ? width / 4 : undefined);
 		const next = scrollFor(left, right, Math.abs(scroller.scrollLeft), width, enough, 16);
 		if (next === undefined) readScroll();
 		else scrollToX(next);
@@ -742,8 +751,11 @@
 		// The browser leaves a bar that is partly under the names where it is.
 		if (visible && found) {
 			const { row, bar } = found;
-			// A name spans its row: with a part of it on the screen, there is nothing to bring.
-			reveal(gantt.rowIndex(row.id), bar, { task: bar?.entry.event!.id, usable: !bar });
+			// A name spans its row: with a part of it on the screen, there is nothing to bring. A focus
+			// from nowhere is one that the chart puts back after a change, or that comes with the
+			// window: the user did not ask to go anywhere.
+			const options = { task: bar?.entry.event!.id, usable: !bar, back: !event.relatedTarget };
+			reveal(gantt.rowIndex(row.id), bar, options);
 		}
 		stopFollow = followFocusVisible(target, show);
 	}

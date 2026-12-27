@@ -2416,6 +2416,53 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 			.toBe(4);
 	});
 
+	const later = '{Shift>}{PageDown}{PageDown}{PageDown}{/Shift}';
+	it.each([
+		['ltr', 'a move, then a resize', ['{ArrowRight}', later]],
+		['ltr', 'a resize, then a move', [later, '{ArrowRight}']],
+		['rtl', 'a move, then a resize', ['{ArrowLeft}', later]],
+		['rtl', 'a resize, then a move', [later, '{ArrowLeft}']]
+	])('stays where the keys went after a key drop (%s, %s)', async (dir, _, keys) => {
+		const tasks = [task(1, '2026-03-16', '2026-03-20'), task(2, '2026-07-01')];
+		const { read } = show({ tasks, dir });
+		await ready();
+		const chart = get('chart');
+		bar(1).focus();
+		const start = chart.scrollLeft;
+		await userEvent.keyboard(' ');
+		for (const key of keys) await userEvent.keyboard(key);
+		await wait();
+		const before = chart.scrollLeft;
+		expect(before).not.toBe(start);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => read().tasks[0].start).toBe('2026-03-17');
+		await wait(50);
+		expect(chart.scrollLeft).toBe(before);
+	});
+
+	it('stays where the keys went after a key drop to a different row', async () => {
+		const tasks = [
+			task(1, '2026-03-02', '2026-06-01', { rowId: 'A' }),
+			task(2, '2026-07-01', '2026-07-01', { rowId: 'B' })
+		];
+		const rows = ['A', 'B'].map((id) => ({ id, title: id }));
+		const { read } = show({ tasks, rows, defaultDate: '2026-05-20' });
+		await ready();
+		const chart = get('chart');
+		bar(1).focus();
+		await userEvent.keyboard(' {ArrowDown}');
+		// The end comes to the left until the bar is narrower than the screen: its start is off.
+		await userEvent.keyboard(`{Shift>}${'{PageUp}'.repeat(12)}{/Shift}`);
+		await wait();
+		const before = chart.scrollLeft;
+		expect(before).toBeGreaterThan(100);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => read().tasks[0].rowId).toBe('B');
+		await expect.poll(() => document.activeElement).toBe(bar(1));
+		await wait(50);
+		expect(chart.scrollLeft).toBe(before);
+	});
+
 	// A row of 30 lines, in a chart that shows two and a half.
 	const lines = (row: string, first: Partial<GanttTask> = {}) =>
 		Array.from({ length: 30 }, (_, at) =>
