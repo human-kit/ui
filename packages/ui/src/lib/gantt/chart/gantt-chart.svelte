@@ -386,6 +386,13 @@
 		return 0;
 	}
 
+	/** The pixels that a bar needs on the screen so that you can see it and take it. */
+	const USABLE_PX = 24;
+
+	/** The part of the length from `from` to `to` that is in a view. */
+	const shared = (from: number, to: number, viewFrom: number, viewTo: number) =>
+		Math.min(to, viewTo) - Math.max(from, viewFrom);
+
 	function reveal(index: number, sides?: { start: number; end: number }, center = false) {
 		if (!scroller) return;
 		const row = gantt.rows[index];
@@ -406,6 +413,26 @@
 		else if (start < now || end - start > viewportWidth) scrollToX(start - 16);
 		else if (end > now + viewportWidth) scrollToX(end - viewportWidth + 16);
 		else readScroll();
+	}
+
+	/** After a drop, the chart moves only when you cannot see what you dropped. */
+	function show(bar: Pick<Bar, 'start' | 'end' | 'milestone'>, side?: 'start' | 'end') {
+		if (!scroller) return;
+		const { left, right } = gantt.boxOf(bar);
+		const { viewportWidth } = gantt;
+		const now = Math.abs(scroller.scrollLeft);
+		const to = now + viewportWidth;
+		if (side) {
+			// The side that you changed, by the least scroll.
+			const at = side === 'start' ? left : right - 1;
+			if (at < now) scrollToX(at - 16);
+			else if (at > to) scrollToX(at - viewportWidth + 16);
+		} else if (shared(left, right, now, to) < Math.min(USABLE_PX, right - left)) {
+			// All of a bar that fits. Of a wider one, the end that is the nearest.
+			const fits = right - left <= viewportWidth - 32;
+			const before = left < now;
+			scrollToX(before === fits ? left - 16 : right - viewportWidth + 16);
+		}
 	}
 
 	const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -446,6 +473,7 @@
 				right: rtl ? labelWidth : 0
 			}),
 			reveal,
+			show,
 			focus: focusStop,
 			look: () => ({ instant: gantt.instantAt(scrollLeft), top: scrollTop }),
 			lookAt: ({ instant, top }) => {

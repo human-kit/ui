@@ -119,6 +119,8 @@ export type Surface = {
 	limitsOf: (range: Range) => { min: number; max: number };
 	/** Brings a row, and a part of the time, into view. */
 	reveal: (row: number, sides?: { start: number; end: number }, center?: boolean) => void;
+	/** Brings what you dropped into view, only when you cannot see it. */
+	show: (bar: Pick<Bar, 'start' | 'end' | 'milestone'>, side?: 'start' | 'end') => void;
 	/** Gives the focus to the element with the tab stop. */
 	focus: () => void;
 	/** Where the chart is: the first instant on the screen, and the scroll of the rows. */
@@ -580,7 +582,7 @@ export class GanttState {
 				// The bar is at its new place also while a save waits: the tab stop goes with it.
 				this.#follow(id, entry.resourceId);
 				void this.dropped.mark(id, this.rootElement);
-				if (draft.reason === 'pointer') this.#show(source.entry, entry);
+				if (draft.reason === 'pointer') this.#show(draft);
 			}
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
@@ -598,15 +600,12 @@ export class GanttState {
 		if (this.active?.task === task && row !== undefined) this.active = { row, task };
 	}
 
-	/** A drag can leave the new date under the names: the chart brings it into view. */
-	#show(from: Entry<unknown>, to: Entry<unknown>) {
-		const before = sidesOf(from, this.timeZone);
-		const after = sidesOf(to, this.timeZone);
-		let at: number;
-		if (after.start !== before.start) at = after.start;
-		else if (after.end !== before.end) at = after.end - this.msPerPixel;
-		else return;
-		void tick().then(() => this.surface?.reveal(-1, { start: at, end: at }));
+	/** A drag can leave the new dates under the names: the chart can bring them into view. */
+	#show({ kind, source, entry }: Draft) {
+		const after = sidesOf(entry, this.timeZone);
+		let side: 'start' | 'end' | undefined;
+		if (kind === 'resize') side = after.start === source.start ? 'end' : 'start';
+		void tick().then(() => this.surface?.show({ ...after, milestone: source.milestone }, side));
 	}
 
 	#write(id: GanttKey, { start, end, rowId }: GanttTaskChange) {

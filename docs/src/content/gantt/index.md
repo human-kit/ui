@@ -108,7 +108,7 @@ With `bind:tasks`, the component writes each change for you. Use these props to 
 
 A task moves by full days, and by 15 minutes with the `hour` scale. `snapMinutes` changes the step of a task with a time.
 
-A release far outside the chart changes nothing. The preview shows `data-invalid` there. A release near the chart takes the date and the row at that side of it. When a drop leaves the new date out of view, the chart scrolls to it.
+A release far outside the chart changes nothing. The preview shows `data-invalid` there. A release near the chart takes the date and the row at that side of it. After a drop, the chart scrolls only when you cannot see what you dropped. That is the bar after a move, or the side that you changed after a resize.
 
 Give `readonly` to stop all of the changes, or `disabled` to one task. The user can still press a task.
 

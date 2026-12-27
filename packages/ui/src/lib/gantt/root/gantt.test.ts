@@ -1927,9 +1927,13 @@ describe('Gantt, the end of a drag', () => {
 	);
 
 	it.each(['ltr', 'rtl'])(
-		'brings into view a date that a drop leaves under the names (%s)',
+		'brings into view a bar that a drop leaves under the names (%s)',
 		async (dir) => {
-			const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-06-30')];
+			const tasks = [
+				task(1, '2026-03-02', '2026-03-04'),
+				task(2, '2026-03-10', '2026-03-11'),
+				task(3, '2026-06-30')
+			];
 			const { read } = show({ tasks, dir });
 			await ready();
 			const sign = dir === 'rtl' ? -1 : 1;
@@ -1939,10 +1943,10 @@ describe('Gantt, the end of a drag', () => {
 			const edge = () => (dir === 'rtl' ? names().left : names().right);
 			// The pointer stops over the names, short of the zone that scrolls.
 			const to = edge() - DAY * sign;
-			const { y } = centerOf(bar(2));
-			carry(bar(2), to, y, { x: edge() + 5 * DAY * sign, y });
+			const { x, y } = centerOf(bar(2));
+			carry(bar(2), to, y, { x, y });
 			release(to);
-			await expect.poll(() => read().tasks[1].start).not.toBe('2026-03-05');
+			await expect.poll(() => read().tasks[1].start).not.toBe('2026-03-10');
 			await expect
 				.poll(() => {
 					const box = bar(2).getBoundingClientRect();
@@ -1951,6 +1955,115 @@ describe('Gantt, the end of a drag', () => {
 				.toBeGreaterThanOrEqual(0);
 		}
 	);
+
+	it.each([
+		['ltr', 'mouse'],
+		['ltr', 'touch'],
+		['rtl', 'mouse']
+	])(
+		'stays where it is for a move of a long bar that stays on the screen (%s, %s)',
+		async (dir, pointerType) => {
+			const { read } = show({ tasks: [task(1, '2026-03-02', '2026-06-01')], dir });
+			await ready();
+			const chart = get('chart');
+			const sign = dir === 'rtl' ? -1 : 1;
+			chart.scrollLeft = 900 * sign;
+			await tick();
+			// A scaled screen rounds a scroll: the value that the chart took.
+			const before = chart.scrollLeft;
+			const box = chart.getBoundingClientRect();
+			const at = { x: box.left + box.width / 2, y: centerOf(bar(1)).y };
+			const init = { ...own, pointerType };
+			bar(1).dispatchEvent(pointer('pointerdown', at.x, at.y, init));
+			if (pointerType === 'touch') await expect.poll(() => bar(1).dataset.dragging).toBe('true');
+			window.dispatchEvent(pointer('pointermove', at.x + 56 * sign, at.y, init));
+			window.dispatchEvent(pointer('pointerup', at.x + 56 * sign, at.y, init));
+			flushSync();
+			await expect.poll(() => read().tasks[0].start).toBe('2026-03-03');
+			await new Promise((resolve) => setTimeout(resolve, 30));
+			expect(chart.scrollLeft).toBe(before);
+		}
+	);
+
+	it.each([
+		['start', '2026-03-02', '2026-06-01', 0],
+		['end', '2026-03-02', '2026-06-01', 3200]
+	] as const)(
+		'stays where it is for a resize of the %s that stays on the screen',
+		async (side, start, end, scroll) => {
+			const { read } = show({ tasks: [task(1, start, end), task(2, '2026-07-01')] });
+			await ready();
+			const chart = get('chart');
+			chart.scrollLeft = scroll;
+			await tick();
+			const before = chart.scrollLeft;
+			await hover(bar(1));
+			const edge = bar(1).querySelector<HTMLElement>(`[data-gantt-resize="${side}"]`)!;
+			const { x, y } = centerOf(edge);
+			carry(edge, x + (side === 'start' ? 2 : -2) * DAY, y);
+			release();
+			await expect.poll(() => read().tasks[0][side]).not.toBe(side === 'start' ? start : end);
+			await new Promise((resolve) => setTimeout(resolve, 30));
+			expect(chart.scrollLeft).toBe(before);
+		}
+	);
+
+	it('brings the side of a resize that goes under the names into view, and no more', async () => {
+		const { read } = show({ tasks: [task(1, '2026-03-10', '2026-06-01')] });
+		await ready();
+		const chart = get('chart');
+		chart.scrollLeft = 200;
+		await tick();
+		await hover(bar(1));
+		const edge = bar(1).querySelector<HTMLElement>('[data-gantt-resize="start"]')!;
+		const names = name(1).getBoundingClientRect().right;
+		const { x, y } = centerOf(edge);
+		// The pointer stops over the names, short of the zone that scrolls.
+		carry(edge, names - 2 * DAY, y, { x, y });
+		release();
+		await expect.poll(() => read().tasks[0].start).not.toBe('2026-03-10');
+		await expect.poll(() => Math.round(bar(1).getBoundingClientRect().left - names)).toBe(16);
+	});
+
+	it.each([
+		['a new line', '2026-03-30', 40],
+		['a line that is on the screen', '2026-04-01', 0]
+	])('does not go to the top of a tall row after a drop on %s', async (_, day, most) => {
+		const tasks = [
+			task('b', day, day, { rowId: 'B' }),
+			// Each one ends a day before the one above it: only the last line is free on April 2.
+			...Array.from({ length: 30 }, (_, at) =>
+				task(at, '2026-03-02', `2026-04-${String(30 - at).padStart(2, '0')}`, { rowId: 'C' })
+			)
+		];
+		const rows = ['A', 'B', 'C'].map((id) => ({ id, title: id }));
+		const chartProps = { style: 'height:160px;--gantt-label-width:200px' };
+		const { read } = show({ tasks, rows, chart: chartProps, defaultDate: '2026-03-30' });
+		await ready();
+		const chart = get('chart');
+		const box = chart.getBoundingClientRect();
+		const { x, y } = centerOf(bar('b'));
+		const low = box.top + chart.clientHeight - 2;
+		bar('b').dispatchEvent(pointer('pointerdown', x, y, own));
+		// As a press of a mouse does.
+		bar('b').focus();
+		window.dispatchEvent(pointer('pointermove', x, y + 8, own));
+		window.dispatchEvent(pointer('pointermove', x, low, own));
+		const deepest = () => chart.scrollHeight - chart.clientHeight;
+		await expect.poll(() => deepest() - chart.scrollTop, { timeout: 8000 }).toBeLessThan(1);
+		window.dispatchEvent(pointer('pointermove', x + 48, low, own));
+		flushSync();
+		const before = chart.scrollTop;
+		release(x + 48, low);
+		await expect.poll(() => read().tasks[0].rowId).toBe('C');
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(Math.abs(chart.scrollTop - before)).toBeLessThanOrEqual(most);
+		const place = bar('b').getBoundingClientRect();
+		const header = document.querySelector('[data-gantt-header]')!.getBoundingClientRect();
+		expect(place.top).toBeGreaterThanOrEqual(header.bottom);
+		expect(place.bottom).toBeLessThanOrEqual(box.top + chart.clientHeight);
+		expect(document.activeElement).toBe(bar('b'));
+	});
 });
 
 describe('Gantt, a zoom out and in', () => {
