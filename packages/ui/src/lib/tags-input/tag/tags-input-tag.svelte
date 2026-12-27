@@ -3,6 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { TAG_CONTEXT_KEY, type TagContext } from '../../combobox/tag/combobox-tag.svelte';
 	import { TAGS_INPUT_EDIT, localize } from '../../internal/localized-strings.js';
+	import { tagBesidePress } from '../../internal/press-beside-button.js';
 	import { trackPhase } from '../../primitives/presence.svelte.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { keepsFocus, useTagsInputContext } from '../root/context.svelte.js';
@@ -74,8 +75,11 @@
 		editRef?.select();
 	});
 
+	/** A control in the tag has its own events. A tap on the tag that went to its remove button does not. */
 	function isControl(event: Event): boolean {
-		return (event.target as Element).closest('input, button, a') !== null;
+		const control = (event.target as Element).closest('input, button, a');
+		if (!control?.matches('[data-tags-input-tag-remove]')) return control !== null;
+		return tagBesidePress(control) !== element;
 	}
 
 	function handleMouseDown(event: MouseEvent) {

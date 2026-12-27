@@ -21,4 +21,5 @@ Data attributes:
 
 ## Usage guidelines
 
+- A phone browser can move a tap on the tag to the button. The button does not remove the tag then, because the finger was not on it.
 - On a phone, a large touch area of the button can get to the middle of a short tag, and a tap there removes it. Give the text of the tag a minimum width.

@@ -4,6 +4,7 @@
 	import { getContext } from 'svelte';
 	import { ButtonRoot } from '../../button/index.js';
 	import { TAG_CONTEXT_KEY, type TagContext } from '../tag/combobox-tag.svelte';
+	import { tagBesidePress, watchPresses } from '../../internal/press-beside-button.js';
 
 	/**
 	 * ComboBox.TagRemove - Remove button for a tag.
@@ -37,10 +38,16 @@
 	// Re-assign after the guard so the narrowed type reaches the template.
 	const tagCtx = maybeTagCtx;
 
-	function handleClick(e: MouseEvent) {
+	$effect(watchPresses);
+
+	function handleClick(e: MouseEvent & { currentTarget: Element }) {
 		e.preventDefault();
+		// A count of 0 is a click from a key, a script or a screen reader: it has no finger.
+		const beside = e.detail > 0 ? tagBesidePress(e.currentTarget) : null;
+		// A tap on its own tag goes on to the tag. One on another tag is for no part.
+		if (beside?.contains(e.currentTarget)) return;
 		e.stopPropagation();
-		tagCtx.remove();
+		if (!beside) tagCtx.remove();
 	}
 </script>
 
