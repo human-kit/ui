@@ -89,6 +89,69 @@ describe('Composer: a block toggle after Select all', () => {
 		expect(shape(composer)).toBe('bulletList(listItem(paragraph))');
 	});
 
+	it('takes a list off from an item of a nested list to an item of the list around it', async () => {
+		const item = (...content: Block[]): Block => ({ type: 'listItem', content });
+		const { composer } = await setup(
+			doc({
+				type: 'orderedList',
+				attrs: { order: 1 },
+				content: [
+					item(paragraph('one'), {
+						type: 'bulletList',
+						content: [item(paragraph('two')), item(paragraph('more'))]
+					}),
+					item(paragraph('three'))
+				]
+			})
+		);
+		let from = 0;
+		let to = 0;
+		composer.state.doc.descendants((node, pos) => {
+			if (node.text === 'two') from = pos + 1;
+			if (node.text === 'three') to = pos + 1;
+		});
+		composer.view!.dispatch(
+			composer.state.tr.setSelection(TextSelection.create(composer.state.doc, from, to))
+		);
+		composer.run('bulletList');
+		expect(shape(composer)).toBe(
+			'paragraph bulletList(listItem(paragraph),listItem(paragraph)) paragraph'
+		);
+	});
+
+	it.each(['bulletList', 'orderedList'] as const)('makes a %s in a quote', async (name) => {
+		const { composer } = await setup(
+			doc({ type: 'blockquote', content: [paragraph('one'), paragraph('two')] })
+		);
+		await selectAll();
+		composer.run(name);
+		expect(shape(composer)).toBe(`blockquote(${name}(listItem(paragraph),listItem(paragraph)))`);
+	});
+
+	const item = (text: string): Block => ({ type: 'listItem', content: [paragraph(text)] });
+	const bullets = (...texts: string[]): Block => ({
+		type: 'bulletList',
+		content: texts.map(item)
+	});
+	const numbers: Block = { type: 'orderedList', attrs: { order: 1 }, content: [item('two')] };
+
+	it.each([
+		['a list and a paragraph', [bullets('one'), paragraph('two')]],
+		['two lists', [bullets('one'), numbers]],
+		['two lists of one kind', [bullets('one'), bullets('two')]]
+	])('makes one list of %s', async (_name, blocks) => {
+		const value = doc(...blocks);
+		const { composer } = await setup(value);
+		await selectAll();
+		composer.run('bulletList');
+		expect(composer.value).toEqual(doc(bullets('one', 'two')));
+		await undo();
+		expect(composer.value).toEqual(value);
+		composer.run('bulletList');
+		composer.run('bulletList');
+		expect(composer.value).toEqual(doc(paragraph('one'), paragraph('two')));
+	});
+
 	it('is not on when only a part of the selection has the block', async () => {
 		const { composer } = await setup(
 			doc({ type: 'blockquote', content: [paragraph('one')] }, paragraph('two'))

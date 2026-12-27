@@ -101,22 +101,64 @@ function toggleList(type: NodeType): Command {
 	return (state, dispatch) => {
 		const itemType = state.schema.nodes.listItem;
 		if (!itemType) return false;
-		if (selectedList(state)?.type === type) {
-			// The command reads the selection of the state, thus it gets one with ends in the items.
-			const inItems = state.apply(state.tr.setSelection(textRange(state)));
-			return liftListItem(itemType)(inItems, dispatch);
-		}
+		if (joinAsList(type)(state, dispatch)) return true;
+		// The list commands read the selection of the state, thus they get one with its ends in text.
+		// The selection of the user stays.
+		const inText = (command: Command) =>
+			command(
+				state.apply(state.tr.setSelection(textRange(state))),
+				dispatch && ((tr) => dispatch(tr.setSelection(state.selection.map(tr.doc, tr.mapping))))
+			);
 		const { $from } = textRange(state);
 		let depth = $from.depth;
 		while (depth > 0 && !listTypes(state).includes($from.node(depth).type)) depth--;
 		const list = depth > 0 ? $from.node(depth) : null;
-		if (list && list.type !== type) {
+		// Also a list that starts in an item of the other kind: the lift then takes both.
+		if (selectedList(state)?.type === type || list?.type === type) {
+			return inText(liftListItem(itemType));
+		}
+		if (list) {
 			// The other kind of list: change the type of the list and keep its items.
 			if (!type.validContent(list.content)) return false;
 			if (dispatch) dispatch(state.tr.setNodeMarkup($from.before(depth), type).scrollIntoView());
 			return true;
 		}
-		return wrapInList(type)(state, dispatch);
+		return inText(wrapInList(type));
+	};
+}
+
+/** Lists and paragraphs next to each other in the selection become one list of the type. */
+function joinAsList(type: NodeType): Command {
+	return (state, dispatch) => {
+		const { paragraph, listItem } = state.schema.nodes;
+		const lists = listTypes(state);
+		const { $from, $to } = textRange(state);
+		const range = $from.blockRange($to);
+		if (!range || range.parent.type === listItem) return false;
+		const count = range.endIndex - range.startIndex;
+		const blocks = Array.from({ length: count }, (_, i) =>
+			range.parent.child(range.startIndex + i)
+		);
+		if (count < 2 || !blocks.some((block) => lists.includes(block.type))) return false;
+		if (!blocks.every((block) => lists.includes(block.type) || block.type === paragraph)) {
+			return false;
+		}
+		if (!dispatch) return true;
+		const tr = state.tr;
+		// From the last block: the positions of the blocks before it then stay.
+		let pos = range.end;
+		for (const block of blocks.reverse()) {
+			pos -= block.nodeSize;
+			if (block.type === paragraph) {
+				const inner = tr.doc.resolve(pos + 1).blockRange(tr.doc.resolve(pos + block.nodeSize - 1))!;
+				tr.wrap(inner, [{ type }, { type: listItem }]);
+			} else if (block.type !== type) {
+				tr.setNodeMarkup(pos, type);
+			}
+		}
+		for (let i = 1; i < count; i++) tr.join(range.start + tr.doc.nodeAt(range.start)!.nodeSize);
+		dispatch(tr.scrollIntoView());
+		return true;
 	};
 }
 
