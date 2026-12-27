@@ -63,8 +63,9 @@ describe.each(['textarea', 'input'] as const)('Mention while the next rows load,
 		await userEvent.hover(rows()[0]);
 		expect(activeText()).toBeNull();
 		expect(field().value).toBe('@al');
-		// Tab leaves the field as always, and it picks nothing.
-		expect(press('Tab')).toBe(false);
+		// A Tab now would leave the field with `@al` as text. Shift+Tab goes back as always.
+		expect(press('Tab')).toBe(true);
+		expect(press('Tab', { shiftKey: true })).toBe(false);
 		expect(field().value).toBe('@al');
 
 		// The first new row is active, not the one that had the name of the old active row.
@@ -90,6 +91,30 @@ describe.each(['textarea', 'input'] as const)('Mention while the next rows load,
 		expect(field().value).toBe('@al');
 		expect(popupOpen()).toBe(true);
 		press('Enter');
+		await expect.poll(() => field().value).toBe('@Alba ');
+	});
+
+	it('keeps the focus on Tab during the load, and gives Tab back after Escape', async () => {
+		const { stale } = await setup(kind);
+		await stale();
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(field());
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(popupOpen).toBe(false);
+		expect(press('Tab')).toBe(false);
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).not.toBe(field());
+		expect(field().value).toBe('@al');
+	});
+
+	it('does nothing with the repeat of a Tab that was pressed during the load', async () => {
+		const { answer, stale } = await setup(kind);
+		await stale();
+		press('Tab');
+		await answer('al', ['Alba']);
+		expect(press('Tab', { repeat: true })).toBe(true);
+		expect(field().value).toBe('@al');
+		press('Tab');
 		await expect.poll(() => field().value).toBe('@Alba ');
 	});
 

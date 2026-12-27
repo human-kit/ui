@@ -151,7 +151,7 @@ export class MentionController<T = unknown> {
 	#searchedKey: string | null = null;
 	#wasOpen = false;
 	/** The `Enter` that is down was pressed while the suggestions were on their way. */
-	#enterWaited = false;
+	#keyWaited = false;
 	#notifiedKey: string | null = null;
 
 	constructor(options: () => MentionControllerOptions<T>) {
@@ -441,10 +441,11 @@ export class MentionController<T = unknown> {
 		// browser submits the form, as for Enter.
 		if (event.key === 'Enter' && event.shiftKey && !(event.target instanceof HTMLInputElement))
 			return false;
-		// A held Enter must not pick a suggestion that came after the press, nor reach the host.
-		if (event.key === 'Enter') {
-			if (!event.repeat) this.#enterWaited = this.open && this.status === 'loading';
-			else if (this.#enterWaited) return true;
+		// A held Enter or Tab must not pick a suggestion that came after the press. A held Enter must
+		// not reach the host either; a Tab does once the list is closed.
+		if (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) {
+			if (!event.repeat) this.#keyWaited = this.open && this.status === 'loading';
+			else if (this.#keyWaited && (event.key === 'Enter' || this.open)) return true;
 		}
 		if (!this.open || event.altKey || event.ctrlKey || event.metaKey) return false;
 		// The arrows go to no old row, and the caret stays where the list is.
@@ -464,9 +465,9 @@ export class MentionController<T = unknown> {
 				if (event.shiftKey && event.key === 'Tab') return false;
 				const key = this.activeKey;
 				if (key !== null) return this.select(key);
-				// The list is on its way: an Enter now would reach the host (a send, a new line)
-				// before the user sees the options.
-				return event.key === 'Enter' && this.status === 'loading';
+				// The list is on its way: an Enter now would reach the host (a send, a new line), and a
+				// Tab would leave the field with the query in it, before the user sees the options.
+				return this.status === 'loading';
 			}
 			case 'Escape':
 				this.dismiss();

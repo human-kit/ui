@@ -401,6 +401,11 @@ describe('Composer.Mention', () => {
 			expect(composer.state.doc.childCount).toBe(1);
 			expect(composer.text).toBe('hi @a');
 
+			// Tab stays too: it would leave the composer with `@a` as text.
+			await userEvent.keyboard('{Tab}');
+			expect(document.activeElement).toBe(content);
+			expect(composer.text).toBe('hi @a');
+
 			// With the results in, Enter picks one; after that Enter sends.
 			resolve([{ id: 'user:9', label: 'ada' }]);
 			await expect.poll(options).toEqual(['ada']);
