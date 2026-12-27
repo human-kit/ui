@@ -58,6 +58,7 @@ Back follows the rules of the `Escape` key:
 - With `controlledOpen`, the dialog stays open if you do not send the new value down.
 - A browser lets a page keep Back only one time for each user action. Thus, if the dialog stays open, a second Back with no tap before it leaves the page.
 - A popover, a menu or a list in the dialog reports the reason `escape-key`.
+- Some parts use `Escape` for a step of their own. For example, a search field clears its text, and a calendar goes back to the days. Back does not do that step: it closes the layer.
 
 On Android, the component uses [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher). In a browser without it, Back leaves the page. On other systems, the component does not use it. A browser that asks for the desktop version of a site does not say that the system is Android. Some tablets do this by default. There, Back leaves the page.
 
