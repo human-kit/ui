@@ -355,11 +355,56 @@ describe('Composer: paste of a URL over a selection', () => {
 		target.dispatchEvent(clipboardEvent('paste', data));
 	}
 
-	it('links with the URL of HTML that is one link only', async () => {
+	it('replaces the selection with a copied hyperlink', async () => {
 		const { composer, content } = await select(textDoc('see here now'), 5, 9);
 		pasteWith(content, `<meta charset="utf-8"><a href="${url}">The docs</a>`, 'The docs');
-		expect(composer.text).toBe('see here now');
-		expect(links(composer)).toEqual([['here', url]]);
+		expect(composer.text).toBe('see The docs now');
+		expect(links(composer)).toEqual([['The docs', url]]);
+	});
+
+	// "see oldword now": the link is on "oldword", from 5 to 12.
+	const old = 'https://old.com';
+	const oldLink = (text: string) => ({
+		type: 'text',
+		text,
+		marks: [{ type: 'link', attrs: { href: old, title: null } }]
+	});
+	const plain = (text: string) => ({ type: 'text', text });
+	const linked: ComposerValue = doc({
+		type: 'paragraph',
+		content: [plain('see '), oldLink('oldword'), plain(' now')]
+	});
+
+	it.each([
+		['a part of a link', 6, 9, 'hello', 'see ohelloord now', [['ohelloord', old]]],
+		['a part and past a link', 8, 14, 'hello', 'see oldhelloow', [['oldhello', old]]],
+		[
+			'a part of a link with two lines',
+			6,
+			9,
+			'one\ntwo',
+			'see oone\ntwoord now',
+			[
+				['oone', old],
+				['twoord', old]
+			]
+		]
+	])('replaces %s with plain text', async (_name, from, to, text, result, marked) => {
+		const { composer, content } = await select(linked, from, to);
+		paste(content, text);
+		expect(composer.text).toBe(result);
+		expect(links(composer)).toEqual(marked);
+	});
+
+	it('links a part of a link with a new URL', async () => {
+		const { composer, content } = await select(linked, 6, 9);
+		paste(content, url);
+		expect(composer.text).toBe('see oldword now');
+		expect(links(composer)).toEqual([
+			['o', old],
+			['ldw', url],
+			['ord', old]
+		]);
 	});
 
 	it('pastes HTML with more than a link as it is', async () => {

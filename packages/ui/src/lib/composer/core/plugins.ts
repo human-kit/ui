@@ -188,20 +188,6 @@ export function leaveCodePlugin(): Plugin {
 	});
 }
 
-/** The URL of a slice that holds one link and nothing else, or `null`. */
-function onlyLink(slice: Slice): string | null {
-	let href: string | null = null;
-	let other = false;
-	slice.content.descendants((node) => {
-		if (!node.isInline) return;
-		const link = node.marks.find((mark) => mark.type.name === 'link');
-		if (node.isText && !node.text!.trim() && !link) return;
-		if (!node.isText || !link || (href !== null && link.attrs.href !== href)) other = true;
-		else href = link.attrs.href;
-	});
-	return other ? null : href;
-}
-
 /** Whether the slice holds an image. */
 export function hasImage(slice: Slice): boolean {
 	let found = false;
@@ -221,7 +207,9 @@ export function linkPastePlugin(): Plugin {
 		props: {
 			handlePaste(view, event, slice) {
 				if (event.clipboardData?.files.length || hasImage(slice)) return false;
-				const text = onlyLink(slice) ?? event.clipboardData?.getData('text/plain') ?? '';
+				// Only the text decides. The slice is not the clipboard: plain text over a link has
+				// that link, and a copied hyperlink with words replaces the selection.
+				const text = event.clipboardData?.getData('text/plain') ?? '';
 				return linkSelection(text)(view.state, view.dispatch);
 			}
 		}

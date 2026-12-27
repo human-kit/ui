@@ -285,7 +285,7 @@ While the suggestions show, the content keeps `role="textbox"`. It gets `aria-ha
 
 A paste keeps only the nodes and marks of the schema. Styles, scripts, classes, unknown elements and unsafe URLs go. The bold, italic and strikethrough styles of a word processor become marks.
 
-A paste of one address over selected text of a block links that text, without the spaces at its ends. The address must have a protocol, such as `https://` or `mailto:`, or start with `www.`. Other text, such as `socket.io`, replaces the selection. HTML that is one link gives its address. A plugin of your application gets the paste before this rule.
+A paste of one address over selected text of a block links that text, without the spaces at its ends. The address must have a protocol, such as `https://` or `mailto:`, or start with `www.`. Other text, such as `socket.io`, replaces the selection. A copied link with other words replaces the selection. A plugin of your application gets the paste before this rule.
 
 HTML that keeps its newlines, with `white-space: pre-wrap`, gives line breaks. The newlines at the start and at the end of a block, and the indentation between tags, are not line breaks.
 
