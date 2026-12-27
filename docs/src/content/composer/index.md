@@ -239,7 +239,7 @@ A pick puts a `mention` node in place of the trigger and the query, and a space 
 
 - A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move the caret over it in one step.
 - Copy and paste keep the chip and its data.
-- A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text.
+- A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text. The text can come from a different page, thus check the ids on your server.
 
 A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label, thus a screen reader reads `@Ana Gómez`. Style it with the data attributes:
 

@@ -62,6 +62,8 @@ export class MentionTextField implements MentionHostAdapter {
 	#emitted: string | undefined;
 	readonly #initial: string;
 	#pending: Pending | null = null;
+	/** Where the delete of a late cut was: the caret is where the app put it, and says nothing. */
+	#cutAt: number | null = null;
 	#history = new MentionHistory();
 	#caretCache: {
 		value: string;
@@ -237,7 +239,9 @@ export class MentionTextField implements MentionHostAdapter {
 		const dropped = inputType === 'insertFromDrop';
 		const collapsed = element.selectionStart === element.selectionEnd;
 		// A browser selects the text of a drop: the edit ends where the selection ends.
-		const caret = collapsed || dropped ? (element.selectionEnd ?? undefined) : undefined;
+		const caret =
+			this.#cutAt ?? (collapsed || dropped ? (element.selectionEnd ?? undefined) : undefined);
+		this.#cutAt = null;
 		let ranges = this.ranges;
 		const edit = diffText(this.text, next, caret);
 		if (edit) ranges = applyTextEdit(ranges, edit);
@@ -326,21 +330,62 @@ export class MentionTextField implements MentionHostAdapter {
 			this.#pending = copied && { ...copied, start, inputType };
 		} else if (writeMentionClipboard(data, this, start, end) && event.type !== 'dragstart') {
 			event.preventDefault();
-			if (event.type === 'cut' && this.#editable()) {
-				// The browser does not cut after a `preventDefault`: this delete keeps the native undo.
+			const element = this.#editable();
+			// The browser does not cut after a `preventDefault`: this delete keeps the native undo.
+			if (event.type === 'cut' && element && !this.#deleteSelection(element)) {
 				// Inside an `execCommand('cut')` of the app, it can run only after that command.
-				const remove = () => {
-					const element = this.element!;
-					if (!element.ownerDocument.execCommand('delete')) return false;
-					// The next edit would join the delete in one undo step, and a native cut is a step
-					// of its own. A new direction of the caret closes the step.
-					element.setSelectionRange(element.selectionStart, element.selectionStart, 'backward');
-					return true;
-				};
-				if (!remove()) queueMicrotask(remove);
+				const { value } = element;
+				queueMicrotask(() => this.#deleteLate(element, value, start, end));
 			}
 		}
 	};
+
+	/** Deletes the selection of the focused field, as a step of its undo. */
+	#deleteSelection(element: TextField): boolean {
+		if (!element.ownerDocument.execCommand('delete')) return false;
+		// The next edit would join the delete in one undo step, and a native cut is a step
+		// of its own. A new direction of the caret closes the step.
+		element.setSelectionRange(element.selectionStart, element.selectionStart, 'backward');
+		return true;
+	}
+
+	/**
+	 * The delete of a cut that the app ran itself. It comes after that command, and the app can
+	 * have moved by then: it takes only the text of the cut, and leaves the focus and the
+	 * selection where the app put them.
+	 */
+	#deleteLate(element: TextField, value: string, start: number, end: number) {
+		// The app changed the text up to the end of the cut: the range says nothing now.
+		if (element !== this.element || element.value.slice(0, end) !== value.slice(0, end)) return;
+		const root = element.getRootNode() as Document | ShadowRoot;
+		const focused = root.activeElement === element;
+		const { selectionStart, selectionEnd, selectionDirection } = element;
+		const { length } = element.value;
+		if (focused) {
+			element.setSelectionRange(start, end);
+			this.#deleteSelection(element);
+		}
+		if (element.value.length === length) {
+			// No focus, thus no `execCommand`: the text goes, with no step of the undo.
+			// Only in a field with the focus: WebKit can give the focus to the field of a selection.
+			if (focused) {
+				element.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? 'none');
+			}
+			element.setRangeText('', start, end, 'preserve');
+			this.#cutAt = start;
+			element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteByCut' }));
+			// When no handler heard the event, the edit is read here.
+			if (this.#cutAt !== null) this.handleInput(new Event('input'));
+			if (!focused) this.#controller.close();
+		} else if (selectionStart !== start || selectionEnd !== end) {
+			const move = (at: number) => at - Math.max(0, Math.min(at, end) - start);
+			element.setSelectionRange(
+				move(selectionStart!),
+				move(selectionEnd!),
+				selectionDirection ?? 'none'
+			);
+		}
+	}
 
 	handleKeydown = (event: KeyboardEvent) => {
 		if (this.#controller.handleKeydown(event)) {

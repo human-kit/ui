@@ -99,7 +99,7 @@ The default schema has paragraphs, hard breaks, quotes, code blocks, bullet list
 - While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list before the keys of the composer. `Enter` picks an option and does not send.
 - A pick puts a `mention` node (`trigger`, `id`, `label`, `data`) and a space in place of the trigger and the query.
 - A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move over it in one step. Copy and paste keep the chip and its data.
-- A paste of plain text with the markup, such as `@[Ana](user:42)`, makes chips for the triggers of the root. Set `pasteMarkup={false}` to keep the text.
+- A paste of plain text with the markup, such as `@[Ana](user:42)`, makes chips for the triggers of the root. Set `pasteMarkup={false}` to keep the text. The text can come from a different page, thus check the ids on your server.
 - A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label. The `chip` snippet replaces that text on the client.
 - `toMarkdown` writes a chip in the markup of `Mention`, and `fromMarkdown` reads it for the `@` and `#` triggers. Use `mentionTriggers` for other triggers. `toHTML` writes the `span`, and `fromHTML` reads it.
 - While the suggestions show, the content keeps `role="textbox"` and gets `aria-haspopup="listbox"`, `aria-controls` and `aria-activedescendant`. It has `aria-autocomplete="list"` while `Composer.Mention` is in it.

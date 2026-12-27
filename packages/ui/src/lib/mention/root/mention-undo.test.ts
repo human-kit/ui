@@ -404,6 +404,88 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		await expect.poll(() => valueOf('first')).toBe(HELLO);
 	});
 
+	/** A button of the app that cuts the mention of the first field, and then does `then`. */
+	async function cutByTheApp(then: (first: HTMLTextAreaElement) => void) {
+		const button = document.body.appendChild(document.createElement('button'));
+		button.textContent = 'Cut the mention';
+		button.onmousedown = (event) => event.preventDefault();
+		button.onclick = () => {
+			field('First').focus();
+			field('First').setSelectionRange(5, 21);
+			document.execCommand('cut');
+			then(field('First'));
+		};
+		await userEvent.click(button);
+		button.remove();
+	}
+
+	const selection = (target: HTMLTextAreaElement) => [target.selectionStart, target.selectionEnd];
+
+	it.skipIf(NO_CLIPBOARD).each([
+		['moves the caret', (first: HTMLTextAreaElement) => first.setSelectionRange(0, 0), [0, 0]],
+		['selects all the text', (first: HTMLTextAreaElement) => first.select(), [0, 10]]
+	])('removes only the cut text when the app then %s', async (_, then, after) => {
+		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await userEvent.click(field('First'));
+		await cutByTheApp(then);
+		await expect.poll(() => valueOf('first')).toBe('hola  chau');
+		expect(document.activeElement).toBe(field('First'));
+		expect(selection(field('First'))).toEqual(after);
+		await undo();
+		await expect.poll(() => valueOf('first')).toBe(HELLO);
+	});
+
+	it.skipIf(NO_CLIPBOARD)(
+		'removes only the cut text when the app then goes to another field',
+		async () => {
+			render(MentionUndoTest, { field: kind, initial: HELLO });
+			await userEvent.click(field('First'));
+			await cutByTheApp(() => {
+				const other = field('Plain');
+				other.value = 'keep me';
+				other.focus();
+				other.setSelectionRange(0, 4);
+			});
+			await expect.poll(() => valueOf('first')).toBe('hola  chau');
+			expect(field('Plain').value).toBe('keep me');
+			expect(document.activeElement).toBe(field('Plain'));
+			expect(selection(field('Plain'))).toEqual([0, 4]);
+		}
+	);
+
+	it.skipIf(NO_CLIPBOARD)('removes the cut text when the app then leaves the field', async () => {
+		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await userEvent.click(field('First'));
+		await cutByTheApp((first) => first.blur());
+		await expect.poll(() => valueOf('first')).toBe('hola  chau');
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it.skipIf(NO_CLIPBOARD)('keeps the other mention of two that are equal', async () => {
+		render(MentionUndoTest, { field: kind, initial: '@[Ana](u2) @[Ana](u3)' });
+		await userEvent.click(field('First'));
+		const button = document.body.appendChild(document.createElement('button'));
+		button.textContent = 'Cut the first';
+		button.onclick = () => {
+			field('First').focus();
+			field('First').setSelectionRange(0, 5);
+			document.execCommand('cut');
+			field('First').setSelectionRange(9, 9);
+			field('First').blur();
+		};
+		await userEvent.click(button);
+		button.remove();
+		await expect.poll(() => valueOf('first')).toBe('@[Ana](u3)');
+	});
+
+	it.skipIf(NO_CLIPBOARD)('keeps a new text that the app writes after its cut', async () => {
+		render(MentionUndoTest, { field: kind, initial: HELLO });
+		await userEvent.click(field('First'));
+		await cutByTheApp((first) => (first.value = 'something else, and longer than before'));
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(field('First').value).toBe('something else, and longer than before');
+	});
+
 	it('leaves a copy without a whole mention to the browser', async () => {
 		render(MentionUndoTest, { field: kind, initial: HELLO });
 		field('First').setSelectionRange(0, 10);
