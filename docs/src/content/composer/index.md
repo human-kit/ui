@@ -287,7 +287,7 @@ A paste keeps only the nodes and marks of the schema. Styles, scripts, classes, 
 
 A paste of one address over selected text of a block links that text, without the spaces at its ends. The address must have a protocol, such as `https://` or `mailto:`, or start with `www.`. Other text, such as `socket.io`, replaces the selection. A copied link with other words replaces the selection. A plugin of your application gets the paste before this rule.
 
-HTML that keeps its newlines, with `white-space: pre-wrap`, gives line breaks. The newlines at the start and at the end of a block, and the indentation between tags, are not line breaks.
+HTML that keeps its newlines, with `white-space: pre-wrap`, gives line breaks. One newline at the start and at the end of a block, and the indentation between tags, are not line breaks.
 
 The default schema has no tables. Each row of a pasted table or of pasted spreadsheet cells becomes a paragraph, with the cells apart: `A1 | B1`. A row with a list or another block in a cell gives one block for each cell. When the clipboard has text and a picture of that text, the text goes in and the picture does not. `fromHTML` reads a table in the same way.
 

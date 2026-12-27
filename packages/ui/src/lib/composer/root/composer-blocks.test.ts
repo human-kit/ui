@@ -489,18 +489,29 @@ describe('Composer: paste of HTML that keeps its newlines', () => {
 
 	it.each([
 		['a newline at the end', `<span ${pre}>one\ntwo\n</span>`, [lines('one', 'two')]],
-		['newlines at both ends of a block', `<p ${pre}>\n  one\n</p>`, [lines('one')]],
+		['newlines at both ends of a block', `<p ${pre}>\n  one\n</p>`, [lines('  one')]],
+		['a blank line at the start', `<div ${pre}>\n\na</div>`, [lines('', 'a')]],
+		['a blank line at the end', `<div ${pre}>a\n\n</div>`, [lines('a', '')]],
+		[
+			'a blank line before the next block',
+			`<div ${pre}>a\n\n</div><div>b</div>`,
+			[lines('a', ''), lines('b')]
+		],
+		['two blank lines at the end', `<div ${pre}>a\n\n\n</div>`, [lines('a', '', '')]],
+		['a blank line in its own tag', `<div ${pre}><b>a</b><i>\n\n</i></div>`, null],
+		['indented lines', `<div ${pre}>\n  a\n  b\n</div>`, [lines('  a', '  b')]],
+		['indentation around a tag', `<div ${pre}>\n  <span>a</span>\n</div>`, [lines('a')]],
 		[
 			'indented table cells',
 			`<table ${pre}>\n <tbody>\n  <tr>\n   <td>a\nb</td>\n   <td>\n   c\n   </td>\n  </tr>\n </tbody>\n</table>`,
-			[lines('a', 'b | c')]
+			[lines('a', 'b |    c')]
 		],
 		['a newline between two words in tags', `<p ${pre}><b>a</b>\n<b>b</b></p>`, null]
 	])('takes %s', async (_name, html, content) => {
 		const { composer, content: target } = await setup(textDoc(''));
 		pasteHTML(target, html);
 		if (content) expect(composer.value).toEqual(doc(...content));
-		else expect(composer.text).toBe('a\nb');
+		else expect(composer.text).toBe(html.includes('<i>') ? 'a\n' : 'a\nb');
 	});
 });
 

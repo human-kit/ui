@@ -86,19 +86,31 @@ function keepsNewlines(node: Node) {
 }
 
 /**
- * HTML with `white-space: pre-wrap` keeps its newlines, which become line breaks. The ones at the
- * start and at the end of a block, and the indentation between its tags, are not lines of the text.
+ * HTML with `white-space: pre-wrap` keeps its newlines, which become line breaks. At each edge of
+ * a block, one newline is not a line of the text, and neither is the indentation between tags.
+ * The other blank lines, and the indentation of a line of text, are the author's.
  */
 export function trimBlockNewlines(root: Element): void {
 	const texts = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 	for (let node = texts.nextNode(); node; node = texts.nextNode()) {
-		let value = node.nodeValue!;
-		if (!/[\r\n]/.test(value) || !keepsNewlines(node)) continue;
-		if (atBlockEdge(node, root, 'previousSibling')) {
-			value = value.replace(/^[ \t\f]*[\r\n][ \t\r\n\f]*/, '');
+		let value = node.nodeValue!.replace(/\r\n?/g, '\n');
+		if (!value.includes('\n') || !keepsNewlines(node)) continue;
+		const atStart = atBlockEdge(node, root, 'previousSibling');
+		const atEnd = atBlockEdge(node, root, 'nextSibling');
+		if (!atStart && !atEnd) continue;
+		if (!/[^ \t\n\f]/.test(value)) {
+			// Between two blocks, or with one newline, it is indentation.
+			const newlines = value.split('\n').length - 1;
+			value = (atStart && atEnd) || newlines === 1 ? '' : '\n'.repeat(newlines);
 		}
-		if (atBlockEdge(node, root, 'nextSibling')) {
-			value = value.replace(/[ \t\f]*[\r\n][ \t\r\n\f]*$/, '');
+		if (atStart) value = value.replace(/^[ \t\f]*\n/, '');
+		if (atEnd) {
+			value = value.replace(/\n[ \t\f]*$/, '');
+			// The parser takes one newline more from the end of a block. A node after the text
+			// keeps the newlines that stay.
+			if (value.endsWith('\n')) {
+				node.parentNode!.insertBefore(root.ownerDocument.createComment(''), node.nextSibling);
+			}
 		}
 		node.nodeValue = value;
 	}
