@@ -183,12 +183,6 @@
 	const older = useOlderRows(
 		() => pending,
 		() => [nav.itemIds, virtualized ? navigableIds : []],
-		() => {
-			// A list that is not on the page, such as one in a closed popover, loses no row.
-			if (!listboxRef?.isConnected) return null;
-			const rows = virtualized ? new Set(filteredItemIds) : visibleItemIds;
-			return (id) => rows.has(id) || !!listboxCtxRef?.isSelected(id);
-		},
 		nav.itemLabels,
 		(id) => document.getElementById(`autocomplete-item-${instanceId}-${id}`)
 	);

@@ -217,26 +217,44 @@ describe('Autocomplete with results from a server', () => {
 		});
 	});
 
-	it('takes the rows of the cache for the new query', async () => {
-		const { input, onSelect, type } = await setup({ cache: { lo: ['London', 'Lobito'] } });
+	it('keeps the rows that were there, also among the rows of a cache', async () => {
+		const { input, onSelect, type, answer } = await setup({
+			cache: { lo: ['London', 'Lobito'] }
+		});
 		await type('lo');
 
-		expect(active(input)).toBe('London');
-		await type('{Enter}');
+		expect(active(input)).toBeNull();
+		await type('{ArrowDown}');
+		expect(active(input)).toBe('Lobito');
+
+		await answer(['London', 'Lobito']);
+		await type('{Home}{ArrowUp}{Enter}');
 		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['london']);
 	});
 
-	it('takes the answer when the next page starts in the same task', async () => {
+	it('waits for the next page that starts in the same task as the answer', async () => {
 		const { input, screen, requests, onSelect, type } = await setup();
 		await type('l');
 
 		requests.at(-1)!.answer(['Lisbon', 'Lima']);
 		screen.component.setPending(true);
 		await frames();
+		await type('{ArrowDown}{Enter}');
+		expect(onSelect).not.toHaveBeenCalled();
 
+		screen.component.setPending(false);
+		await frames();
 		expect(active(input)).toBe('Lisbon');
-		await type('{Enter}');
-		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['lisbon']);
+	});
+
+	it('keeps the old rows when a conditional item leaves', async () => {
+		const { input, onSelect, type } = await setup({ hint: true });
+		await type('lon');
+		expect(option('Type more')).toBeUndefined();
+
+		await type('{ArrowDown}{Enter}');
+		expect(active(input)).toBeNull();
+		expect(onSelect).not.toHaveBeenCalled();
 	});
 
 	it('sets the text one time when a part of the consumer does it from an effect', async () => {

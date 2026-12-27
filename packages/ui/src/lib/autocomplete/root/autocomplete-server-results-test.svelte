@@ -15,8 +15,15 @@
 		readonly?: boolean;
 		/** The results that the consumer has for a query before the server answers. */
 		cache?: Record<string, string[]>;
-		/** A "Create …" item with a text that follows the query. */
-		create?: boolean;
+		/**
+		 * A "Create …" item with a text that follows the query, only drawn or also given as
+		 * `textValue`.
+		 */
+		create?: boolean | 'textValue';
+		/** The rows at the start. */
+		start?: string[];
+		/** A "Type more" item, there while the query has less than three letters. */
+		hint?: boolean;
 		onText?: (query: string) => void;
 		onRequest?: (query: string, answer: (names: string[] | null) => void) => void;
 		onSelect?: (value: (string | number)[]) => void;
@@ -32,6 +39,8 @@
 		readonly = false,
 		cache,
 		create = false,
+		start = ['London', 'Lisbon', 'Lima'],
+		hint = false,
 		onText,
 		onRequest,
 		onSelect,
@@ -40,7 +49,7 @@
 
 	const toCities = (names: string[]) => names.map((name) => ({ id: name.toLowerCase(), name }));
 
-	let cities = $state.raw<City[]>(toCities(['London', 'Lisbon', 'Lima']));
+	let cities = $state.raw<City[]>((() => toCities(start))());
 	let query = $state('');
 	let pending = $state(false);
 	let request = 0;
@@ -58,6 +67,7 @@
 
 	let typed = $state('');
 	let fromEffect = $state('');
+	let off = $state.raw<string[]>([]);
 
 	function handleInput(next: string) {
 		typed = next;
@@ -79,10 +89,18 @@
 	export function typeFromEffect(text: string) {
 		fromEffect = text;
 	}
+	export function disable(ids: string[]) {
+		off = ids;
+	}
 </script>
 
 {#snippet row(city: City)}
-	<Autocomplete.Item id={city.id} textValue={city.name} style="height: 24px">
+	<Autocomplete.Item
+		id={city.id}
+		textValue={city.name}
+		disabled={off.includes(city.id)}
+		style="height: 24px"
+	>
 		{city.name}
 	</Autocomplete.Item>
 {/snippet}
@@ -119,8 +137,16 @@
 				{#each cities as city (city.id)}
 					{@render row(city)}
 				{/each}
+				{#if hint && typed.length < 3}
+					<Autocomplete.Item id="hint" textValue="Type more">Type more</Autocomplete.Item>
+				{/if}
 				{#if create && typed}
-					<Autocomplete.Item id="create">Create {typed}</Autocomplete.Item>
+					<Autocomplete.Item
+						id="create"
+						textValue={create === 'textValue' ? `Create ${typed}` : undefined}
+					>
+						Create {typed}
+					</Autocomplete.Item>
 				{/if}
 			</Autocomplete.List>
 		{/if}

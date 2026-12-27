@@ -21,15 +21,13 @@ export function useDrawnText(id: Id) {
  * The rows of an older query. With results from a server, they stay on screen until the new ones
  * come, and `Enter` must not select one of them.
  *
- * A row is old from the change of the text that found it on screen until the answer: `pending`
- * ends, or one of those rows leaves the list. Without `pending` right after the change, no row is.
+ * A row is old from the change of the text that found it on screen until `pending` ends. Without
+ * `pending` right after the change, no row is.
  */
 export function useOlderRows(
 	pending: () => boolean,
 	/** The ids of the enabled rows: the mounted ones, and all the ones of a virtualized list. */
 	rows: () => (readonly Id[])[],
-	/** Tells whether a row is still in the list. Nothing while the list is closed. */
-	listed: () => ((id: Id) => boolean) | null,
 	/** The texts of the mounted rows. */
 	labels: ReadonlyMap<Id, string>,
 	element: (id: Id) => Element | null,
@@ -82,17 +80,6 @@ export function useOlderRows(
 	}
 	$effect(release);
 
-	/** A row that left the list says that the answer came, also while `pending` stays on. */
-	function answered() {
-		const has = held && listed();
-		if (has && Array.from(old).some((id) => !has(id))) drop();
-	}
-	$effect(() => {
-		rows();
-		// After the flush: a row that only moved is back.
-		if (held) void tick().then(answered);
-	});
-
 	const textOf = (id: Id) => element(id)?.textContent?.trim();
 
 	function isOld(id: Id) {
@@ -107,7 +94,7 @@ export function useOlderRows(
 		get waiting() {
 			return waiting;
 		},
-		/** Whether rows of an older text are on screen while the results are on their way. */
+		/** Whether the text changed with rows on screen, and its results are not there. */
 		get blocked() {
 			return waiting && old.size > 0;
 		},

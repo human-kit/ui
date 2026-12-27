@@ -202,12 +202,6 @@
 	const older = useOlderRows(
 		() => pending,
 		() => [navigation.itemIds, isListVirtualized ? filteredItemIds : []],
-		() => {
-			if (!currentIsOpen) return null;
-			const rows = isListVirtualized && items ? new Set(filteredItemIds) : visibleItemIds;
-			// A selected row that the consumer takes out of the options is not an answer.
-			return (id) => rows.has(id) || currentSelection.has(id);
-		},
 		navigation.itemLabels,
 		(id) => document.getElementById(`combobox-item-${instanceId}-${id}`),
 		actionIds

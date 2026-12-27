@@ -452,20 +452,25 @@ describe('ComboBox with results from a server', () => {
 		});
 	});
 
-	describe('the answer before pending ends', () => {
-		it('takes the rows of the cache for the new query', async () => {
-			const { input, onSelect, open, type } = await setup({
+	describe('only the end of pending ends the wait', () => {
+		it('keeps the rows that were there, also among the rows of a cache', async () => {
+			const { input, onSelect, open, type, answer } = await setup({
 				cache: { lo: ['London', 'Lobito'] }
 			});
 			await open();
 			await type('lo');
 
-			expect(active(input)).toBe('London');
-			await type('{Enter}');
+			// No first match while you wait, and the keys go past the row that was there.
+			expect(active(input)).toBeNull();
+			await type('{ArrowDown}');
+			expect(active(input)).toBe('Lobito');
+
+			await answer(['London', 'Lobito']);
+			await type('{Home}{Enter}');
 			expect(onSelect).toHaveBeenCalledExactlyOnceWith('london');
 		});
 
-		it('takes the answer when the next page starts in the same task', async () => {
+		it('waits for the next page that starts in the same task as the answer', async () => {
 			const { input, screen, requests, onSelect, open, type } = await setup();
 			await open();
 			await type('l');
@@ -473,10 +478,23 @@ describe('ComboBox with results from a server', () => {
 			requests.at(-1)!.answer(['Lisbon', 'Lima']);
 			screen.component.setPending(true);
 			await frames();
+			await type('{ArrowDown}{Enter}');
+			expect(onSelect).not.toHaveBeenCalled();
 
+			screen.component.setPending(false);
+			await frames();
 			expect(active(input)).toBe('Lisbon');
-			await type('{Enter}');
-			expect(onSelect).toHaveBeenCalledExactlyOnceWith('lisbon');
+		});
+
+		it('keeps the old rows when a conditional item leaves', async () => {
+			const { input, onSelect, open, type } = await setup({ hint: true });
+			await open();
+			await type('lon');
+			expect(options()).toEqual(['London', 'Lisbon', 'Lima']);
+
+			await type('{ArrowDown}{Enter}');
+			expect(active(input)).toBeNull();
+			expect(onSelect).not.toHaveBeenCalled();
 		});
 
 		it('does not take a selected row that leaves the options for an answer', async () => {

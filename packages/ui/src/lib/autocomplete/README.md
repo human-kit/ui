@@ -24,8 +24,9 @@ The inner list holds the selection. Put `selectionMode`, `value`, `defaultValue`
 - With results from a server, set `pending` in `onInputChange`, before a pause of your own. While
   it is `true`, the rows of an older text are not active: `Enter` and the arrow keys do not use
   them. A click still selects a row. If a request fails, remove the old rows.
-- The wait ends when `pending` is `false`, or when one of the old rows leaves the list. While old
-  rows are on the screen, `autoHighlight` highlights no row.
+- Only `pending` set to `false` ends the wait. A row that was there at the change of the text stays
+  inactive until then. If there were rows at the change, `autoHighlight` highlights no row until
+  the wait ends.
 - While `pending` stays `true`, the component cannot know that rows are for an older text. Drop the
   answer of an old request.
 - Provide an accessible label on `Autocomplete.Input` (`aria-label` or

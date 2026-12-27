@@ -28,6 +28,10 @@
 		cache?: Record<string, string[]>;
 		/** The consumer takes the selected values out of the options. */
 		hideSelected?: boolean;
+		/** The consumer marks the selected rows: in the `textValue`, or only in what they draw. */
+		markSelected?: 'textValue' | 'drawn';
+		/** A "Type more" item, there while the query has less than three letters. */
+		hint?: boolean;
 		onText?: (query: string) => void;
 		filterActionItems?: boolean;
 		/** Each result is an action. */
@@ -49,6 +53,8 @@
 		create,
 		cache,
 		hideSelected = false,
+		markSelected,
+		hint = false,
 		onText,
 		filterActionItems = true,
 		asActions = false,
@@ -70,6 +76,7 @@
 	let selected = $state.raw<unknown[]>([]);
 	let fromEffect = $state('');
 	let clear = $state(false);
+	let off = $state.raw<string[]>([]);
 
 	const shown = $derived(
 		hideSelected ? cities.filter((city) => !selected.includes(city.id)) : cities
@@ -114,17 +121,26 @@
 	export function clearFromEffect() {
 		clear = true;
 	}
+	export function disable(ids: string[]) {
+		off = ids;
+	}
 </script>
 
 {#snippet row(city: City)}
-	<ComboBox.Item
-		id={city.id}
-		textValue={city.name}
-		onAction={asActions ? () => onRun?.(city.id) : undefined}
-		style="height: 24px"
-	>
-		{city.name}
-	</ComboBox.Item>
+	{@const mark = selected.includes(city.id) ? ' *' : ''}
+	{#if markSelected === 'drawn'}
+		<ComboBox.Item id={city.id} style="height: 24px">{city.name}{mark}</ComboBox.Item>
+	{:else}
+		<ComboBox.Item
+			id={city.id}
+			textValue={markSelected ? city.name + mark : city.name}
+			disabled={off.includes(city.id)}
+			onAction={asActions ? () => onRun?.(city.id) : undefined}
+			style="height: 24px"
+		>
+			{city.name}{markSelected ? mark : ''}
+		</ComboBox.Item>
+	{/if}
 {/snippet}
 
 <form
@@ -163,6 +179,9 @@
 					{#each shown as city (city.id)}
 						{@render row(city)}
 					{/each}
+					{#if hint && typed.length < 3}
+						<ComboBox.Item id="hint" textValue="Type more">Type more</ComboBox.Item>
+					{/if}
 					{#if create === 'query' || create === 'static' || (create === 'one-letter' && typed.length === 1)}
 						<ComboBox.Item
 							id="create"
