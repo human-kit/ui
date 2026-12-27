@@ -68,9 +68,11 @@
 		}
 	});
 	setStepperStep(step);
+	// Derived: new props with the same value must not register the step again.
+	const key = $derived(value);
 	registerAtSetup(
-		(key) => ctx.register(step, key),
-		() => value
+		(next) => ctx.register(step, next),
+		() => key
 	);
 </script>
 

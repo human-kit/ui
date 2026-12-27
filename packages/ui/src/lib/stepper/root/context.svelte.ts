@@ -483,14 +483,9 @@ export class StepperContext {
 			queueMicrotask(() => {
 				if (this.options.value === value) this.#replaceRemoved(index);
 				const focused = this.#focused;
-				// A step that only registered again, as with new props, did not go away. And Svelte takes
-				// out the top node of a block: an element that left with its step is still in its place,
-				// and one that left alone before is not.
-				if (
-					focused?.value === value &&
-					this.stepOf(value) !== step &&
-					focused.place.contains(focused.element)
-				) {
+				// Svelte takes out the top node of a block: an element that left with its step is still
+				// in its place, and one that left alone before is not.
+				if (focused?.value === value && focused.place.contains(focused.element)) {
 					void this.#keepFocus(focused.element);
 				}
 			});

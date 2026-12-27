@@ -307,6 +307,18 @@ describe('Stepper.Root', () => {
 			expect(textOf(container, 'state')).not.toContain('pending');
 		});
 
+		it('goes on with its check when the steps get new props', async () => {
+			let answer!: (value: boolean) => void;
+			const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
+			const steps = withFirst({ validate });
+			const screen = render(Fixture, { props: { steps } });
+			await next().click();
+			await screen.rerender({ steps: steps.map((step) => ({ ...step, invalid: false })) });
+			expect(textOf(screen.container, 'state')).toContain('pending');
+			answer(true);
+			await expect.poll(() => panelOf(screen.container)).toBe('Plan');
+		});
+
 		it('stops the check when the user goes back', async () => {
 			let signal!: AbortSignal;
 			let answer!: (value: boolean) => void;
@@ -661,6 +673,26 @@ describe('Stepper.Root', () => {
 		expect(field.dispatchEvent(new KeyboardEvent('keydown', init))).toBe(false);
 		await tick();
 		expect(panelOf(container)).toBe('Account');
+	});
+
+	describe('the order of the steps', () => {
+		/** The number and the texts of each trigger, with no spaces. */
+		const namesOf = (container: Element) =>
+			triggersOf(container).map((trigger) => trigger.textContent!.replace(/\s/g, ''));
+
+		it.each([0, 1, 2])('stays after a new object for the step at %i', async (at) => {
+			const steps = [
+				{ value: 'account', title: 'Account' },
+				{ value: 'plan', title: 'Plan' },
+				{ value: 'review', title: 'Review' }
+			];
+			const screen = render(Fixture, { props: { steps } });
+			await screen.rerender({
+				steps: steps.map((step, index) => (index === at ? { ...step } : step))
+			});
+			await new Promise(requestAnimationFrame);
+			expect(namesOf(screen.container)).toEqual(['1Account', '2Plan', '3Review']);
+		});
 	});
 
 	describe('the focus in a step that goes away', () => {
