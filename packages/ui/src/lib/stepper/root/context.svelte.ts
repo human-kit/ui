@@ -471,7 +471,11 @@ export class StepperContext {
 		}
 		this.#steps.push(step);
 		this.#count++;
-		if (this.#isMounted) this.#version++;
+		if (this.#isMounted) {
+			this.#version++;
+			// At the end of the list until now. It goes to its place in the page before a paint.
+			queueMicrotask(() => this.sort());
+		}
 		// The default is the first step that is not disabled.
 		else if (this.options.value === undefined && !step.isDisabled) this.options.setValue(value);
 		return () => {
@@ -481,6 +485,8 @@ export class StepperContext {
 			if (step === this.pending) this.#abort();
 			// Later: while an effect ends, Svelte gives the values from before the change.
 			queueMicrotask(() => {
+				// A step can have a new value in its place: `index` needs the order of the page.
+				this.sort();
 				if (this.options.value === value) this.#replaceRemoved(index);
 				const focused = this.#focused;
 				// Svelte takes out the top node of a block: an element that left with its step is still

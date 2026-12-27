@@ -693,6 +693,27 @@ describe('Stepper.Root', () => {
 			await new Promise(requestAnimationFrame);
 			expect(namesOf(screen.container)).toEqual(['1Account', '2Plan', '3Review']);
 		});
+
+		it('follows the page when a step comes in a wrapper that the list had', async () => {
+			const props = { steps: ['account', 'plan'], leave: { duration: 0 }, first: null };
+			const screen = render(LeaveFixture, { props });
+			await screen.rerender({ ...props, first: 'intro' });
+			await expect.poll(() => namesOf(screen.container)).toEqual(['1intro', '2account', '3plan']);
+		});
+
+		it.each([0, 1, 2])('follows the page with a new value in its place at %i', async (at) => {
+			const steps = ['account', 'plan', 'review'];
+			const props = { steps, leave: { duration: 0 }, byIndex: true };
+			const screen = render(LeaveFixture, { props });
+			const next = steps.map((step, index) => (index === at ? 'profile' : step));
+			await screen.rerender({ ...props, steps: next });
+			await expect
+				.poll(() => namesOf(screen.container))
+				.toEqual(next.map((value, index) => `${index + 1}${value}`));
+			// The first step is the current one, also when its value is the one that changed.
+			const items = screen.container.querySelectorAll('[data-stepper-item]');
+			expect(items[0].getAttribute('data-state')).toBe('current');
+		});
 	});
 
 	describe('the focus in a step that goes away', () => {
