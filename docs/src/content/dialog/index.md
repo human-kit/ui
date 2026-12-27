@@ -59,7 +59,41 @@ Back follows the rules of the `Escape` key:
 - A browser lets a page keep Back only one time for each user action. Thus, if the dialog stays open, a second Back with no tap before it leaves the page.
 - A popover, a menu or a list in the dialog reports the reason `escape-key`.
 
-The component uses [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher). In a browser without it, Back leaves the page.
+On Android, the component uses [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher). In a browser without it, Back leaves the page. On other systems, the component does not use it.
+
+### Changes that are not saved
+
+Back sends no key. Thus, to stop a close, do the check in `onOpenChange`, not in a `keydown` listener. For a dialog or a drawer, use `controlledOpen` and do not send the new value down. For a popover or a menu, call `details.cancel()`.
+
+### A history entry for an overlay
+
+Some applications add a history entry when an overlay opens, and close the overlay only on `popstate`. There, the first Back closes the layer and the entry stays. The user must then use Back one more time. The `Escape` key and a close button keep the entry too.
+
+Thus, call `history.back()` in `onOpenChange` when the layer closes for a reason other than `popstate`. This example uses the [shallow routing](https://svelte.dev/docs/kit/shallow-routing) of SvelteKit. A `popstate` changes `page.state` and does not call `onOpenChange`:
+
+```svelte
+<script lang="ts">
+	import { pushState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { Dialog } from '@human-kit/ui';
+
+	// Declare `filters?: boolean` in `App.PageState`.
+	function handleOpenChange(open: boolean) {
+		if (open) pushState('', { filters: true });
+		else if (page.state.filters) history.back();
+	}
+</script>
+
+<Dialog.Root open={!!page.state.filters} onOpenChange={handleOpenChange}>
+	<Dialog.Trigger>Filters</Dialog.Trigger>
+	<Dialog.Portal>
+		<Dialog.Overlay />
+		<Dialog.Content aria-label="Filters">
+			<Dialog.Close>Close</Dialog.Close>
+		</Dialog.Content>
+	</Dialog.Portal>
+</Dialog.Root>
+```
 
 ## Usage guidelines
 
