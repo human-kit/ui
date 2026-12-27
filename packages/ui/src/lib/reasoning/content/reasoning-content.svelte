@@ -290,11 +290,17 @@
 	}
 </script>
 
+<!-- `overflow-anchor`: while the end stays in view, the follow moves the position. The scroll
+anchoring of the browser would move it up when a block above gets shorter, which looks like a scroll
+of the user. -->
 <CollapsiblePanel
 	{...restProps}
 	bind:element={() => element, (node) => (elementProp = element = node ?? null)}
 	{forceMount}
 	{children}
+	style={reasoning.streaming && reasoning.atBottom
+		? `overflow-anchor: none;${restProps.style ?? ''}`
+		: restProps.style}
 	role="region"
 	aria-labelledby={collapsible.triggerId}
 	tabindex={0}

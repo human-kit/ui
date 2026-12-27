@@ -280,6 +280,35 @@ describe('Reasoning.Content follow', () => {
 		await expectFollowing(content);
 	});
 
+	// The read of the position in the scroll event makes the layout: the browser anchors there, and
+	// that comes before the observer of the size.
+	it('keeps the follow when a block above closes and new text comes before a scroll event', async () => {
+		const { content } = await streamingContent();
+		const text = byTestId('text')!;
+		const above = document.createElement('div');
+		above.style.height = '300px';
+		const below = document.createElement('div');
+		text.before(above);
+		text.after(below);
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		await frames(5);
+
+		// The scroll event of the follow. A capture listener runs before the one of the content.
+		content.parentElement!.addEventListener(
+			'scroll',
+			() => {
+				above.style.height = '200px';
+				below.style.height = '300px';
+			},
+			{ capture: true, once: true }
+		);
+		text.append('\nOne more line');
+		await expect.poll(() => above.style.height).toBe('200px');
+		await frames(5);
+
+		await expectFollowing(content);
+	});
+
 	it('keeps the follow when the content gets taller, such as when a phone turns', async () => {
 		// The height comes from a variable: the panel writes the `style` attribute itself.
 		const { content } = await streamingContent({
