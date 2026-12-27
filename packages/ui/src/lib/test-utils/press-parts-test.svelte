@@ -9,6 +9,7 @@
 		Collapsible,
 		ColorPicker,
 		ComboBox,
+		Command,
 		Dialog,
 		Drawer,
 		Dropzone,
@@ -57,6 +58,11 @@
 		<Button.Root data-testid="button" {disabled}>Save the file</Button.Root>
 		<Toggle.Root data-testid="toggle" {disabled}>Bold text</Toggle.Root>
 		<Dialog.Root><Dialog.Trigger data-testid="dialog">Open dialog</Dialog.Trigger></Dialog.Root>
+		<Command.Root>
+			<Command.Dialog>
+				<Command.Trigger data-testid="command-trigger">Open commands</Command.Trigger>
+			</Command.Dialog>
+		</Command.Root>
 		<Drawer.Root><Drawer.Trigger data-testid="drawer">Open drawer</Drawer.Trigger></Drawer.Root>
 		<Popover.Root
 			><Popover.Trigger data-testid="popover">Open popover</Popover.Trigger></Popover.Root
@@ -203,6 +209,19 @@
 			<Composer.Content aria-label="Message" />
 		</Composer.Root>
 	{:else if group === 'collections'}
+		<Command.Root
+			items={[
+				{ id: 'new', label: 'New file' },
+				{ id: 'home', label: 'Start page', href: '#home' }
+			]}
+		>
+			<Command.Input aria-label="Search commands" />
+			<Command.List>
+				{#snippet children(item)}
+					<Command.Item {item} data-testid={`command-${item.id}`} />
+				{/snippet}
+			</Command.List>
+		</Command.Root>
 		<ListBox.Root aria-label="Fruits" selectionMode="multiple">
 			<ListBox.Item id="a" data-testid="option">Green apple</ListBox.Item>
 			<ListBox.Item id="b" data-testid="option-b">Banana split</ListBox.Item>

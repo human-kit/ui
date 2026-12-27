@@ -73,4 +73,69 @@ describe('Dialog focus return', () => {
 		await expect.poll(dialog).toBeNull();
 		await expect.poll(() => document.activeElement).toBe(trigger);
 	});
+
+	// An app can scroll a pane of its layout and not the page. The scroll lock does not hold that one.
+	describe.each(['page', 'pane'])(
+		'in a %s that the user scrolled away from the element',
+		(kind) => {
+			const PLACE = 2000;
+
+			function setup(props: { trigger?: boolean } = {}) {
+				const screen = render(DialogFocusReturnTest, { tall: true, ...props });
+				const pane = screen.container;
+				if (kind === 'pane') pane.style.cssText = 'height: 300px; overflow: auto';
+				const scroller = kind === 'pane' ? pane : document.documentElement;
+				return { screen, scroller };
+			}
+
+			async function openFromCode({ screen, scroller }: ReturnType<typeof setup>) {
+				scroller.scrollTop = PLACE;
+				flushSync(() => screen.component.openFromCode());
+				await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
+			}
+
+			async function expectSamePlace({ scroller }: ReturnType<typeof setup>, element: Element) {
+				await expect.poll(dialog).toBeNull();
+				await expect.poll(() => document.activeElement).toBe(element);
+				// The page gets its place back with the unlock, and a pane never loses its own.
+				expect(scroller.scrollTop).toBeCloseTo(PLACE, 0);
+			}
+
+			afterEach(() => window.scrollTo(0, 0));
+
+			it.each([
+				['Escape', () => userEvent.keyboard('{Escape}')],
+				['Dialog.Close', () => userEvent.click(document.querySelector('[data-dialog-close]')!)]
+			])('does not scroll to the trigger at a close with %s', async (_, close) => {
+				const view = setup();
+				const trigger = view.screen.getByRole('button', { name: 'Open Dialog' }).element();
+				await openFromCode(view);
+
+				await close();
+
+				await expectSamePlace(view, trigger);
+			});
+
+			it('does not scroll to the trigger when the parent closes the dialog', async () => {
+				const view = setup();
+				const trigger = view.screen.getByRole('button', { name: 'Open Dialog' }).element();
+				await openFromCode(view);
+
+				flushSync(() => view.screen.component.closeFromOutside());
+
+				await expectSamePlace(view, trigger);
+			});
+
+			it('does not scroll to the element that had the focus, with no trigger', async () => {
+				const view = setup({ trigger: false });
+				const before = view.screen.getByRole('button', { name: 'Elsewhere' }).element();
+				(before as HTMLElement).focus();
+				await openFromCode(view);
+
+				await userEvent.keyboard('{Escape}');
+
+				await expectSamePlace(view, before);
+			});
+		}
+	);
 });

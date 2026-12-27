@@ -9,6 +9,7 @@ export const CONTROLS = [
 	'ComboBox',
 	'ComboBoxMultiple',
 	'Autocomplete',
+	'Command',
 	'Checkbox',
 	'CheckboxGroup',
 	'RadioGroup',

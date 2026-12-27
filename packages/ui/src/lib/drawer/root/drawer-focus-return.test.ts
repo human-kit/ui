@@ -72,4 +72,34 @@ describe('Drawer focus return', () => {
 		await expect.poll(panel).toBeNull();
 		await expect.poll(() => document.activeElement).toBe(trigger);
 	});
+
+	// The scroll lock does not hold a pane of the app, and the close must not move it.
+	it.each(['page', 'pane'])(
+		'does not scroll the %s to a trigger that is off the screen',
+		async (kind) => {
+			const screen = render(DrawerFocusReturnTest, { tall: true });
+			if (kind === 'pane') screen.container.style.cssText = 'height: 300px; overflow: auto';
+			const scroller = kind === 'pane' ? screen.container : document.documentElement;
+			const trigger = screen.getByRole('button', { name: 'Open Drawer' }).element();
+			try {
+				for (const close of [
+					() => userEvent.keyboard('{Escape}'),
+					async () => flushSync(() => screen.component.closeFromOutside())
+				]) {
+					scroller.scrollTop = 2000;
+					flushSync(() => screen.component.openFromCode());
+					await expect.poll(() => panel()?.contains(document.activeElement)).toBe(true);
+
+					await close();
+
+					await expect.poll(panel).toBeNull();
+					await expect.poll(() => document.activeElement).toBe(trigger);
+					expect(scroller.scrollTop).toBeCloseTo(2000, 0);
+					(trigger as HTMLElement).blur();
+				}
+			} finally {
+				window.scrollTo(0, 0);
+			}
+		}
+	);
 });

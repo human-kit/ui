@@ -13,6 +13,7 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 		'button',
 		'toggle',
 		'dialog',
+		'command-trigger',
 		'drawer',
 		'popover',
 		'menu',
@@ -46,6 +47,8 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 	],
 	collections: [
 		'option',
+		'command-new',
+		'command-home',
 		'[data-tree-item]',
 		'calendar-next',
 		'[data-cell="2026-03-11"] > div',
@@ -59,9 +62,23 @@ const PARTS: Record<Exclude<Group, 'content'>, string[]> = {
 
 // A long press opens the menu of a link and selects the content of a row. The user drops files on
 // a Dropzone, and presses it one time. Sortable stops the selection in its item itself.
-const KEEPS_LONG_PRESS = ['link', 'nav-link', 'section', 'dropzone', 'sortable-item'];
+const KEEPS_LONG_PRESS = [
+	'link',
+	'nav-link',
+	'section',
+	'dropzone',
+	'sortable-item',
+	'command-home'
+];
 // A key does not reach these: the input has the focus, or the row takes no focus from the test.
-const NO_KEYS = ['increment', 'section', 'submenu', '[data-cell="2026-03-11"] > div'];
+const NO_KEYS = [
+	'increment',
+	'section',
+	'submenu',
+	'[data-cell="2026-03-11"] > div',
+	'command-new',
+	'command-home'
+];
 
 const query = (name: string) =>
 	document.querySelector<HTMLElement>(name.startsWith('[') ? name : `[data-testid="${name}"]`);
