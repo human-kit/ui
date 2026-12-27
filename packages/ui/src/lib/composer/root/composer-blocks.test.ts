@@ -324,6 +324,23 @@ describe.runIf(/iPhone/.test(navigator.userAgent))('Composer: Enter that sends, 
 
 // Chrome on Android writes the line of a Shift+Enter itself. The test runs with `TEST_DEVICE=android`.
 describe.runIf(/Android/.test(navigator.userAgent))('Composer: Shift+Enter on Android', () => {
+	const br: Block = { type: 'hardBreak' };
+	const text = (value: string): Block => ({ type: 'text', text: value });
+
+	it.each([
+		['at the start of a paragraph', [text('ab')], 1, '\nab', '\nxab'],
+		['at the start of a line', [text('ab'), br, text('cd')], 4, 'ab\n\ncd', 'ab\n\nxcd']
+	])('puts the caret after a line break %s', async (_name, content, at, broken, typed) => {
+		const { composer } = await setup(doc({ type: 'paragraph', content }));
+		composer.view!.dispatch(
+			composer.state.tr.setSelection(TextSelection.create(composer.state.doc, at))
+		);
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(() => composer.text).toBe(broken);
+		await userEvent.keyboard('x');
+		await expect.poll(() => composer.text).toBe(typed);
+	});
+
 	it('adds one line break at the end of a paragraph', async () => {
 		const { composer } = await setup(textDoc('a'));
 		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');

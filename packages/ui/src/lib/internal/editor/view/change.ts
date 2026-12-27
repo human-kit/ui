@@ -380,6 +380,25 @@ export function readDOMChange(
 	} else {
 		view.dispatch(mkTr());
 	}
+
+	// Chrome on Android types a new line as a "\n", which is read as a line break node. It then
+	// keeps its caret before that node, and only a selection written again takes it after.
+	const lineBreak = view.state.schema.linebreakReplacement;
+	const { empty, $from: $caret } = view.state.selection;
+	if (
+		browser.android &&
+		browser.chrome &&
+		!view.composing &&
+		empty &&
+		lineBreak &&
+		$caret.pos == change.endB &&
+		$caret.nodeBefore?.type == lineBreak
+	) {
+		const native = view.domSelection();
+		if (native?.anchorNode && native.isCollapsed) {
+			native.collapse(native.anchorNode, native.anchorOffset);
+		}
+	}
 }
 
 /**
