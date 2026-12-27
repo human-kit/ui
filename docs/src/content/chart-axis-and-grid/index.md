@@ -37,7 +37,7 @@ Both parts go in `Chart.Plot`. Put the grid before the marks, so that the marks 
 
 The root makes about one tick for each 80 pixels of a horizontal axis, and one tick for each 40 pixels of a vertical axis. A band scale has a tick for each category. When there is not sufficient space, it shows one category in two, or one in three.
 
-The axis also measures the names of the categories. When two names would touch, the axis shows one of every few names. The tooltip, the data table and the names of the points for a screen reader keep each category. When your CSS turns the names with `rotate` or `transform`, the axis shows each one.
+The axis also measures the names of the categories. When two names would touch, or be less than approximately 4 pixels apart side by side, the axis shows one of every few names. The tooltip, the data table and the names of the points for a screen reader keep each category. When your CSS turns the names with `rotate` or `transform`, the axis shows each one.
 
 ## Margins
 
