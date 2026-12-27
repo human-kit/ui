@@ -19,13 +19,15 @@ afterEach(async () => {
 /** Opens the list with typed text, runs `between`, closes it, and gives what the user then has. */
 async function typeAndClose(
 	props: Record<string, unknown>,
-	close: () => Promise<void>
+	close: () => Promise<void>,
+	between?: () => void
 ) {
 	const calls: string[] = [];
 	render(ComboBoxBackTest, { ...props, onCall: (call: string) => calls.push(call) });
 	await userEvent.click(input());
 	await userEvent.keyboard('{End}zz');
 	await expect.poll(list).toBeTruthy();
+	between?.();
 	calls.length = 0;
 
 	await close();
@@ -40,6 +42,18 @@ async function typeAndClose(
 	cleanup();
 	await nextTask();
 	return result;
+}
+
+/**
+ * The order of a tap on Android: the mouse events come after the release of the pointer. A desktop
+ * browser gives them the other way, thus the test sends them.
+ */
+function tapTextOfList() {
+	const text = list()!.querySelector('p')!;
+	for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+		const Event = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+		text.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+	}
 }
 
 describe.runIf(isSupported)('ComboBox closed by Back', () => {
@@ -61,6 +75,15 @@ describe.runIf(isSupported)('ComboBox closed by Back', () => {
 		expect(back.hasFocus).toBe(true);
 		expect(back.calls.filter((call) => call.startsWith('open'))).toEqual(['open false']);
 		expect(back.calls.filter((call) => call.startsWith('value'))).toEqual([]);
+	});
+
+	it.each([
+		['Back', pressBack],
+		['Escape', () => userEvent.keyboard('{Escape}')]
+	])('drops the typed text on %s after a tap in the list', async (_, close) => {
+		const result = await typeAndClose({}, close, tapTextOfList);
+
+		expect(result.text).toBe('Colombia');
 	});
 
 	it('keeps the typed text with shouldCloseOnBlur false, as Escape does', async () => {

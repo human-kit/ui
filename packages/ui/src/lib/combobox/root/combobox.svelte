@@ -1152,11 +1152,12 @@
 		markPopoverPointerDown: () => {
 			popoverPointerDownPending = true;
 			// The marker only needs to survive the mousedown -> blur window.
-			// Clear it on the next pointerup so item clicks that prevent the blur
+			// Clear it on the next mouseup so item clicks that prevent the blur
 			// (preventDefault) don't leave a stale flag that would swallow a
-			// later, unrelated blur (e.g. Tab-out after the click).
+			// later, unrelated blur (e.g. Tab-out after the click). Not on
+			// pointerup: on a touch screen it comes before the mousedown.
 			window.addEventListener(
-				'pointerup',
+				'mouseup',
 				() => {
 					popoverPointerDownPending = false;
 				},
