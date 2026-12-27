@@ -651,6 +651,53 @@ describe('ComboBox with results from a server', () => {
 		expect(onSelect).toHaveBeenCalledExactlyOnceWith('lima');
 	});
 
+	it('gives no highlight to a row that the answer disabled, when the pointer comes back', async () => {
+		const { input, screen, onSelect, open, type, answer } = await setup();
+		await open();
+		await type('l');
+
+		await userEvent.hover(option('Lisbon'), { position: { x: 5, y: 5 } });
+		await userEvent.hover(shield);
+		screen.component.disable(['lisbon']);
+		await answer(['London', 'Lisbon', 'Lima']);
+
+		await userEvent.hover(option('Lisbon'), { position: { x: 5, y: 5 } });
+		await userEvent.hover(option('Lisbon'), { position: { x: 30, y: 12 } });
+		await frames();
+
+		expect(active(input)).toBe('London');
+		await type('{Enter}');
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('london');
+	});
+
+	it('listens to the pointer on one old row at most', async () => {
+		const { open, type } = await setup();
+		await open();
+		await type('lon');
+		const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
+		const remove = vi.spyOn(EventTarget.prototype, 'removeEventListener');
+
+		for (let pass = 0; pass < 3; pass += 1) {
+			for (const name of ['London', 'Lisbon', 'Lima']) {
+				await userEvent.hover(option(name), { position: { x: 5 + pass, y: 5 } });
+			}
+		}
+
+		const onRows = (spy: typeof add | typeof remove) =>
+			spy.mock.calls.filter(
+				(call, index) =>
+					call[0] === 'pointermove' &&
+					(spy.mock.contexts[index] as Element).matches?.('[role="option"]')
+			);
+		const added = onRows(add).map((call) => call[1]);
+		const removed = new Set(onRows(remove).map((call) => call[1]));
+		add.mockRestore();
+		remove.mockRestore();
+
+		expect(added.length).toBeGreaterThan(1);
+		expect(added.filter((listener) => !removed.has(listener)).length).toBe(1);
+	});
+
 	it('reads no text of the rows for a key while pending is off', async () => {
 		const start = Array.from({ length: 200 }, (_, index) => `City ${index}`);
 		const { open, type } = await setup({ mark: 'never', start });

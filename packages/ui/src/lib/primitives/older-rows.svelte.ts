@@ -89,6 +89,9 @@ export function useOlderRows(
 		return !now || now === (drawnBefore.get(id) ?? labels.get(id)?.trim());
 	}
 
+	// The row that waits for the pointer to move. One at most.
+	let unwatch: (() => void) | undefined;
+
 	return {
 		/** Whether the results of the current text are on their way. */
 		get waiting() {
@@ -123,10 +126,15 @@ export function useOlderRows(
 		},
 		/** The pointer on an old row must not choose it, until it moves there after the answer. */
 		point(id: Id | null, focus: (id: Id | null) => void) {
-			if (id === null || !untrack(() => isOld(id))) focus(id);
-			else {
-				element(id)?.addEventListener('pointermove', () => this.point(id, focus), { once: true });
-			}
+			unwatch?.();
+			if (id === null || !untrack(() => isOld(id))) return focus(id);
+			const row = element(id);
+			const move = () => {
+				// A disabled row takes no hover.
+				if (row!.getAttribute('aria-disabled') !== 'true') this.point(id, focus);
+			};
+			row?.addEventListener('pointermove', move, { once: true });
+			unwatch = () => row?.removeEventListener('pointermove', move);
 		}
 	};
 }

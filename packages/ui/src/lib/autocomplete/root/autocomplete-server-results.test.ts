@@ -257,6 +257,24 @@ describe('Autocomplete with results from a server', () => {
 		expect(onSelect).not.toHaveBeenCalled();
 	});
 
+	it('gives no highlight to a row that the answer disabled, when the pointer comes back', async () => {
+		const { input, screen, onSelect, type, answer } = await setup();
+		await type('l');
+
+		await userEvent.hover(option('Lisbon'), { position: { x: 5, y: 5 } });
+		await userEvent.hover(shield);
+		screen.component.disable(['lisbon']);
+		await answer(['London', 'Lisbon', 'Lima']);
+
+		await userEvent.hover(option('Lisbon'), { position: { x: 5, y: 5 } });
+		await userEvent.hover(option('Lisbon'), { position: { x: 30, y: 12 } });
+		await frames();
+
+		expect(active(input)).toBe('London');
+		await type('{Enter}');
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['london']);
+	});
+
 	it('sets the text one time when a part of the consumer does it from an effect', async () => {
 		const onText = vi.fn();
 		const { input, screen } = await setup({ mark: 'never', onText });
