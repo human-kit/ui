@@ -27,6 +27,7 @@
  * ```
  */
 
+import { untrack } from 'svelte';
 import { VersionedMap } from '../primitives/versioned-collections.svelte.js';
 
 export type VirtualFocusOptions = {
@@ -45,6 +46,8 @@ export type VirtualFocusOptions = {
 	 * that window. Return `undefined` to fall back to the DOM order.
 	 */
 	orderedIds?: () => (string | number)[] | undefined;
+	/** The items that the keys and a pending direction go past. */
+	skips?: (id: string | number) => boolean;
 };
 
 export type VirtualFocusReturn = {
@@ -79,7 +82,8 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		instanceId,
 		itemPrefix = 'combobox-item',
 		containerRef,
-		orderedIds: getOrderedIds
+		orderedIds: getOrderedIds,
+		skips
 	} = options;
 
 	// Internal state
@@ -88,8 +92,8 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 	const itemLabels = new VersionedMap<string | number, string>();
 	let pendingFocusDirection: 'first' | 'last' | null = $state(null);
 	let cachedItemOrder: (string | number)[] | null = $state.raw(null);
-	// Tracks the scheduled consumption of a pending 'last' direction (see register).
-	let pendingLastConsumptionScheduled = false;
+	// Tracks the scheduled consumption of a pending direction (see register).
+	let consumptionScheduled = false;
 
 	/**
 	 * Smart page size calculation based on number of registered items.
@@ -99,11 +103,17 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		itemIds.length === 0 ? 10 : Math.max(5, Math.min(10, Math.ceil(itemIds.length / 3)))
 	);
 
+	/** The ids that the keys can go to, in order. */
+	function getItemIdsInOrder(): (string | number)[] {
+		const ids = getAllItemIdsInOrder();
+		return skips ? ids.filter((id) => !skips(id)) : ids;
+	}
+
 	/**
 	 * Get item IDs in DOM order.
 	 * Uses cache when available, queries DOM otherwise.
 	 */
-	function getItemIdsInOrder(): (string | number)[] {
+	function getAllItemIdsInOrder(): (string | number)[] {
 		// Given order wins over the DOM, and is never cached: it is derived from the caller's
 		// own list, which already changes exactly when the order does.
 		const given = getOrderedIds?.();
@@ -226,26 +236,31 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 
 		// Apply pending focus if this is the target item
 		if (pendingFocusDirection !== null && itemIds.length > 0) {
-			if (pendingFocusDirection === 'first' && itemIds[0] === id) {
+			// A direction that meets a skipped item is dropped with this batch: it must not
+			// move the focus when other items come later.
+			const skipped = untrack(() => skips?.(id));
+			if (!skipped && pendingFocusDirection === 'first' && itemIds[0] === id) {
 				focusedId = id;
 				pendingFocusDirection = null;
-			} else if (pendingFocusDirection === 'last') {
+			} else if (!skipped && pendingFocusDirection === 'last') {
 				focusedId = id;
-				// 'last' can't be consumed synchronously (later registrations in
-				// this batch may still arrive), so consume it once the current
-				// registration batch has flushed. Otherwise it would keep stealing
-				// focus on every future registration (e.g. while filtering).
-				if (!pendingLastConsumptionScheduled) {
-					pendingLastConsumptionScheduled = true;
-					queueMicrotask(() => {
-						pendingLastConsumptionScheduled = false;
-						if (pendingFocusDirection === 'last') {
-							pendingFocusDirection = null;
-						}
-					});
-				}
+				consumeAfterBatch();
+			} else if (skipped) {
+				consumeAfterBatch();
 			}
 		}
+	}
+
+	// 'last' can't be consumed synchronously (later registrations in this batch may still
+	// arrive), so consume it once the current registration batch has flushed. Otherwise it
+	// would keep stealing focus on every future registration (e.g. while filtering).
+	function consumeAfterBatch() {
+		if (consumptionScheduled) return;
+		consumptionScheduled = true;
+		queueMicrotask(() => {
+			consumptionScheduled = false;
+			pendingFocusDirection = null;
+		});
 	}
 
 	function unregister(id: string | number) {

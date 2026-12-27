@@ -121,6 +121,26 @@ describe('ComboBox.List (virtualized)', () => {
 			.toEqual(['Opción 0400']);
 	});
 
+	it('does not take with Enter a highlighted row that became disabled', async () => {
+		const { screen, input } = await open();
+		const active = () => input.element().getAttribute('aria-activedescendant');
+		const value = () => document.querySelector('[data-testid="value"]')!.textContent;
+
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(active).toMatch(/-1$/);
+		await screen.rerender({ disabledIds: [1] });
+		await expect.poll(() => renderedOptions()[1]).toHaveAttribute('aria-disabled', 'true');
+
+		await userEvent.keyboard('{Enter}');
+		expect(value()).toBe('');
+		await expect.element(screen.getByRole('listbox')).toBeInTheDocument();
+
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(active).toMatch(/-2$/);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(value).toBe('2');
+	});
+
 	// The blank list: rendering the right *rows* is not enough if they are placed somewhere
 	// the viewport isn't looking. The offset used to drift by about a pixel per row —
 	// invisible at the top of the list, a screenful of nothing a thousand rows down.

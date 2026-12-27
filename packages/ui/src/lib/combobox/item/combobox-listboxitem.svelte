@@ -11,6 +11,7 @@
 	import { untrack, onDestroy, setContext } from 'svelte';
 	import ListBoxItem from '../../listbox/item/listbox-item.svelte';
 	import { useComboBoxContext, type ComboBoxItemActionHandler } from '../root/context.js';
+	import { useDrawnText } from '../../primitives/older-rows.svelte.js';
 
 	/**
 	 * ComboBox.ListBoxItem wraps ListBox.Item and provides ComboBox-specific behavior:
@@ -55,6 +56,8 @@
 	// svelte-ignore state_referenced_locally
 	let resolvedTextValue = $state<string | null>(props.textValue ?? null);
 	const effectiveTextValue = $derived(resolvedTextValue ?? '');
+
+	const forgetDrawnText = untrack(() => (props.textValue ? undefined : useDrawnText(id)));
 
 	$effect(() => {
 		if (props.textValue !== undefined) {
@@ -150,6 +153,7 @@
 
 	// Cleanup on component destroy - use onDestroy for clearer semantics
 	onDestroy(() => {
+		forgetDrawnText?.();
 		if (isRegistered) {
 			ctx.unregisterItem(id);
 		}

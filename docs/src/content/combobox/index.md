@@ -56,25 +56,39 @@ Do not filter the items with `inputValue`. After a selection, that text is the n
 
 Filter the items yourself only when a server does the search. Set `filter={null}` to stop the local filter. Send the request from `onInputChange`. The component calls it for the text that the user types, and not for the name of a selected item. After a selection, clear the search. Thus the next open shows all of the items.
 
+Set `pending` while the results are on their way. The rows of the older text stay on the screen, but they are not active: `Enter` and the arrow keys do not use them. A click still selects a row. When the results come, `autoHighlight` highlights the first one. Set `pending` in `onInputChange`, or in an effect that follows it, and not after a pause of your own. The component cannot know of a request that did not start.
+
+Only `pending` set to `false` ends the wait. Rows that come before then are usable with the keys, but a row that was there at the change of the text is not. If you start a next page in the same task as the answer, the component does not see the answer. An item with `onAction`, such as "Create …", is never old, also when it is a result. The keys use it. But `autoHighlight` does not highlight it while you wait. If there were rows at the change, `autoHighlight` highlights no row until the wait ends. While `pending` stays `true`, the component cannot know that rows are for an older text: drop the answer of an old request.
+
+If a request fails, remove the old rows. When `pending` is `false`, the rows on the screen are the results of the text.
+
 ```svelte
 <script>
 	import { ComboBox } from '@human-kit/ui';
 
 	let query = $state('');
+	// The query that the cities answer.
+	let answered = $state(null);
 	let cities = $state([]);
 
 	$effect(() => {
+		const text = query;
 		const request = new AbortController();
-		fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal: request.signal })
+		const answer = (results) => {
+			if (request.signal.aborted) return;
+			cities = results;
+			answered = text;
+		};
+		fetch(`/api/cities?q=${encodeURIComponent(text)}`, { signal: request.signal })
 			.then((response) => response.json())
-			.then((results) => (cities = results))
-			.catch(() => {});
+			.then(answer, () => answer([]));
 		return () => request.abort();
 	});
 </script>
 
 <ComboBox.Root
 	filter={null}
+	pending={answered !== query}
 	onInputChange={(text) => (query = text)}
 	onChange={() => (query = '')}
 >
@@ -104,7 +118,7 @@ The `trigger` prop controls when the popover opens. With `"focus"`, the popover 
 
 ## Pending state
 
-Set `pending` on `ComboBox.Root` to show the state of an asynchronous request. The root gets `data-pending`, and the trigger button and the clear button stop their operation. The input stays editable, thus the user can change the query.
+Set `pending` on `ComboBox.Root` to show the state of an asynchronous request. The root gets `data-pending`, and the trigger button and the clear button stop their operation. The input stays editable, thus the user can change the query. With `filter={null}`, the rows of an older text are not active. See [Remote data](#remote-data).
 
 ## Usage guidelines
 

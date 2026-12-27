@@ -19,6 +19,17 @@ describe('foldForSearch', () => {
 		expect(foldForSearch('España')).toBe('espana');
 	});
 
+	// These are diacritics for Unicode, and not marks on a letter: a search for one of them must
+	// not be an empty search, which matches each row.
+	it('keeps the symbols that are not combining marks', () => {
+		for (const symbol of ['^', '`', '¨', '´', '·']) expect(foldForSearch(symbol)).toBe(symbol);
+	});
+
+	it('keeps the vowel signs of a Hindi word', () => {
+		expect(foldForSearch('पानी')).toBe('पानी');
+		expect(foldForSearch('किताब')).toBe('किताब');
+	});
+
 	it('leaves plain text alone', () => {
 		expect(foldForSearch('cali')).toBe('cali');
 		expect(foldForSearch('')).toBe('');
