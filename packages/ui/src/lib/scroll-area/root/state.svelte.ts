@@ -123,7 +123,7 @@ export class ScrollAreaState implements ScrollAreaContext {
 	/** The scroller is a `column-reverse` one, such as a chat: `scrollTop` is 0 at its end. */
 	#fromEnd = false;
 	#stop: (() => void) | null = null;
-	#stopPress: (() => void) | null = null;
+	#press: { pointerId: number; bar: Element; stop: () => void } | null = null;
 	readonly #timers: Record<number, ReturnType<typeof setTimeout>> = {};
 
 	constructor(props: RootProps) {
@@ -257,7 +257,7 @@ export class ScrollAreaState implements ScrollAreaContext {
 			viewport.removeEventListener('scroll', this.#onScroll);
 			if (!content) viewport.removeAttribute('data-scroll-area-viewport');
 			this.#setTabStop(viewport, false);
-			this.#stopPress?.();
+			this.#press?.stop();
 			for (const axis of AXES) this.#cancel(axis);
 			for (const flag in this.#timers) clearTimeout(this.#timers[flag]);
 			this.#measured = false;
@@ -477,7 +477,10 @@ export class ScrollAreaState implements ScrollAreaContext {
 		if (event.button !== 0 || !bar || !viewport || !this.#range[axis]) return;
 		// No text selection, and the focus stays where it is.
 		event.preventDefault();
-		this.#stopPress?.();
+		const { pointerId } = event;
+		// A second pointer does not take a press over. A bar that left the page gets no release.
+		if (this.#press && this.#press.pointerId !== pointerId && this.#press.bar.isConnected) return;
+		this.#press?.stop();
 
 		const { client, border, edge, pointer, padStart, padEnd } = GEOMETRY[axis];
 		const style = getComputedStyle(bar);
@@ -537,24 +540,27 @@ export class ScrollAreaState implements ScrollAreaContext {
 		}
 
 		const move = (event: PointerEvent) => {
+			if (event.pointerId !== pointerId) return;
 			at = pointerAt(event);
 			if (dragging) drag();
 		};
 		const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
-		const stop = () => {
+		// Without an event, the area ends the press.
+		const stop = (event?: Event) => {
+			if (event && (event as PointerEvent).pointerId !== pointerId) return;
 			clearTimeout(hold);
 			endPaging?.();
 			bar.removeEventListener('pointermove', move);
 			for (const type of ends) bar.removeEventListener(type, stop);
-			this.#stopPress = null;
+			this.#press = null;
 			this.set(DRAGGING << axis, false);
 			this.linger(axis);
 		};
-		this.#stopPress = stop;
+		this.#press = { pointerId, bar, stop };
 		bar.addEventListener('pointermove', move);
 		for (const type of ends) bar.addEventListener(type, stop);
 		try {
-			bar.setPointerCapture(event.pointerId);
+			bar.setPointerCapture(pointerId);
 		} catch {
 			// The pointer went up already, or a script made the event.
 		}

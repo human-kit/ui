@@ -106,6 +106,71 @@ describe('ScrollArea.Scrollbar', () => {
 		expect(viewport.scrollTop).toBe(end);
 	});
 
+	it('ignores the moves and the release of another pointer', async () => {
+		render(ScrollAreaTest);
+		await measured();
+		const viewport = byTestId('viewport');
+		const pen = { pointerId: 2, pointerType: 'pen' };
+		pointer('pointerdown', { x: 5, y: 10 });
+		pointer('pointermove', { x: 5, y: 48 }, pen);
+		expect(viewport.scrollTop).toBe(0);
+		for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+			pointer(type, { x: 5, y: 48 }, pen);
+		}
+		pointer('pointermove', { x: 5, y: 48 });
+		expect(viewport.scrollTop).toBeCloseTo(200, 0);
+		pointer('pointerup', { x: 5, y: 48 });
+	});
+
+	it('keeps the press of the first pointer at a press of a second one', async () => {
+		render(ScrollAreaTest);
+		await measured();
+		const viewport = byTestId('viewport');
+		const finger = { pointerId: 2, pointerType: 'touch' };
+		pointer('pointerdown', { x: 5, y: 10 });
+		// On the track: a press there would move the content by a page.
+		expect(pointer('pointerdown', { x: 5, y: 90 }, finger).defaultPrevented).toBe(true);
+		pointer('pointermove', { x: 5, y: 90 }, finger);
+		pointer('pointerup', { x: 5, y: 90 }, finger);
+		await wait(300);
+		expect(viewport.scrollTop).toBe(0);
+		pointer('pointermove', { x: 5, y: 48 });
+		expect(viewport.scrollTop).toBeCloseTo(200, 0);
+		pointer('pointerup', { x: 5, y: 48 });
+	});
+
+	// Such a bar gets no release, and each finger is a new pointer.
+	it('takes a new press after the bar of a held one left the page', async () => {
+		const screen = render(ScrollAreaTest);
+		await measured();
+		pointer('pointerdown', { x: 5, y: 10 }, { pointerId: 2, pointerType: 'touch' });
+		await screen.rerender({ bars: false });
+		await screen.rerender({ bars: true });
+		await frames();
+		pointer('pointerdown', { x: 5, y: 10 }, { pointerId: 3, pointerType: 'touch' });
+		pointer('pointermove', { x: 5, y: 48 }, { pointerId: 3, pointerType: 'touch' });
+		expect(byTestId('viewport').scrollTop).toBeCloseTo(200, 0);
+		pointer('pointerup', { x: 5, y: 48 }, { pointerId: 3, pointerType: 'touch' });
+	});
+
+	// A release fires `pointerup`, and then `lostpointercapture`.
+	it.each([
+		['pointerup', 'lostpointercapture'],
+		['lostpointercapture', 'pointerup']
+	])('ends the paging once, at %s and then %s', async (first, second) => {
+		render(ScrollAreaTest, { height: 100_000 });
+		await measured();
+		// The content does not move, thus the repeats are ahead of it at the release.
+		const scrollTo = vi.spyOn(byTestId('viewport'), 'scrollTo').mockImplementation(() => undefined);
+		pointer('pointerdown', { x: 5, y: 95 });
+		await wait(600);
+		const calls = scrollTo.mock.calls.length;
+		expect(calls).toBeGreaterThan(1);
+		pointer(first, { x: 5, y: 95 });
+		pointer(second, { x: 5, y: 95 });
+		expect(scrollTo.mock.calls.length).toBe(calls + 1);
+	});
+
 	it('goes to the pointer with Shift, and the thumb then follows it', async () => {
 		render(ScrollAreaTest);
 		await measured();
