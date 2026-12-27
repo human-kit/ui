@@ -1,0 +1,52 @@
+name: Editor on Android
+
+# The composer with the on-screen keyboard of an Android emulator. It is slow, so it runs only for
+# a change of the editor, and one time each week for a change of Chrome or of the emulator.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - packages/ui/src/lib/composer/**
+      - packages/ui/src/lib/mention/**
+      - packages/ui/src/lib/internal/editor/**
+      - packages/ui/src/device/**
+      - .github/workflows/editor-android.yml
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editor-android-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Editor (Android emulator)
+    timeout-minutes: 25
+    # Pinned: the emulator needs the Android tools of this image.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Type in the composer
+        run: bash packages/ui/src/device/android.sh
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: editor-android
+          path: packages/ui/src/device/out
+          retention-days: 14

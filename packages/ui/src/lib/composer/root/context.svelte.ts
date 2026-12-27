@@ -1,10 +1,19 @@
 import { getContext, setContext, tick } from 'svelte';
-import { DOMParser as ProseMirrorDOMParser } from 'prosemirror-model';
-import type { Node as ProseMirrorNode, Schema } from 'prosemirror-model';
-import { history } from 'prosemirror-history';
-import { EditorState, TextSelection, type Plugin, type Transaction } from 'prosemirror-state';
-import { EditorView } from 'prosemirror-view';
+import {
+	DOMParser as ProseMirrorDOMParser,
+	type Slice
+} from '../../internal/editor/model/index.js';
+import type { Node as ProseMirrorNode, Schema } from '../../internal/editor/model/index.js';
+import { history } from '../../internal/editor/history.js';
+import {
+	EditorState,
+	TextSelection,
+	type Plugin,
+	type Transaction
+} from '../../internal/editor/state/index.js';
+import { EditorView } from '../../internal/editor/view/index.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
+import { FILE_UPLOAD_MORE, FILE_UPLOAD_TYPE, localize } from '../../internal/localized-strings.js';
 import {
 	createCommands,
 	getLinkState,
@@ -24,19 +33,36 @@ import {
 	countCharacters,
 	findUploadPlaceholder,
 	isDocEmpty,
+	leaveCodePlugin,
 	maxLengthPlugin,
 	placeholderPlugin,
 	submitPlugin,
 	uploadPlaceholderKey,
 	uploadPlaceholderPlugin,
-	type ComposerSubmitOn
+	type ComposerSubmitOn,
+	hasImage,
+	linkPastePlugin
 } from '../core/plugins.js';
 import { isDocBlank } from '../core/blank.js';
-import { cleanPastedHTML } from '../core/clean-html.js';
+import { cleanPastedHTML, trimBlockNewlines } from '../core/clean-html.js';
 import { watchEnd } from '../core/reveal.js';
-import { getDefaultComposerSchema } from '../core/schema.js';
+import { readTableRows } from '../core/table-rows.js';
+import { getDefaultComposerSchema, ownSchema } from '../core/schema.js';
 
-/** A ProseMirror document as JSON (`node.toJSON()`): the value of the composer. */
+/** One end of the selection of the browser, and its position in the document. */
+type EarlyEnd = { node: Node; offset: number; pos?: number };
+type EarlyInput = { doc: ProseMirrorNode | null; ends: EarlyEnd[] };
+
+/** The node of `copy` at the place that `node` has in `root`. */
+function sameNode(node: Node, root: Node, copy: Node): Node {
+	if (node === root) return copy;
+	const parent = node.parentNode as Node;
+	return sameNode(parent, root, copy).childNodes[
+		Array.from(parent.childNodes).indexOf(node as ChildNode)
+	];
+}
+
+/** A document as JSON, in the format of ProseMirror: the value of the composer. */
 export type ComposerValue = {
 	type: string;
 	content?: ComposerValue[];
@@ -95,6 +121,25 @@ export type ComposerSubmitDetail = {
 	uploading: boolean;
 };
 
+/**
+ * An editor plugin. The type is open, thus it also accepts a plugin that an application makes with
+ * its own copy of `prosemirror-state`.
+ */
+export type ComposerPlugin = {
+	readonly spec: object;
+	readonly props: object;
+	getState(state: never): unknown;
+};
+
+/** A file that the composer did not take. */
+export type ComposerFileRejection = {
+	readonly file: File;
+	/** `'type'`: the file does not match `accept`. */
+	readonly reason: 'type';
+	/** The reason as text, in the locale of the page. It has the name of the file. */
+	readonly message: string;
+};
+
 /** The names that a format announcement can have. */
 export type ComposerFormatName = ComposerCommandName;
 
@@ -113,8 +158,10 @@ export type ComposerOptions = {
 	upload?: ComposerUpload;
 	attachmentMode?: ComposerAttachmentMode;
 	accept?: string;
+	onReject?: (rejections: ComposerFileRejection[]) => void;
+	locale?: string;
 	onAttachmentsChange?: (attachments: ComposerAttachment[]) => void;
-	plugins?: Plugin[];
+	plugins?: readonly ComposerPlugin[];
 	formatAnnouncement?: (name: ComposerFormatName, active: boolean) => string | null;
 };
 
@@ -152,6 +199,40 @@ function fileMatches(file: File, tokens: string[]): boolean {
 	});
 }
 
+/** The files of a paste or a drop whose content also brings an image: those images go in. */
+function broughtBy(slice: Slice | undefined) {
+	return slice && hasImage(slice) ? (file: File) => file.type.startsWith('image/') : undefined;
+}
+
+/** The attributes of a node, without proxies: the value can be a `$state` proxy. */
+function plainAttrs(attrs: Record<string, unknown> | undefined) {
+	if (!attrs) return attrs;
+	const copy: Record<string, unknown> = {};
+	for (const name in attrs) {
+		const value = attrs[name];
+		copy[name] = typeof value === 'object' && value !== null ? $state.snapshot(value) : value;
+	}
+	return copy;
+}
+
+/**
+ * Makes the node of a value. `schema.nodeFromJSON` keeps the objects that it reads in the
+ * attributes, and a copy of the whole value before it takes longer than the rest of the mount.
+ */
+function nodeFromValue(schema: Schema, value: ComposerValue): ProseMirrorNode {
+	const marks = value.marks?.map((mark) => {
+		const type = schema.marks[mark.type];
+		if (!type) throw new RangeError(`There is no mark type ${mark.type} in this schema`);
+		return type.create(plainAttrs(mark.attrs));
+	});
+	if (value.type === 'text') {
+		if (typeof value.text !== 'string') throw new RangeError('Invalid text node in JSON');
+		return schema.text(value.text, marks);
+	}
+	const content = value.content?.map((child) => nodeFromValue(schema, child));
+	return schema.nodeType(value.type).create(plainAttrs(value.attrs), content, marks);
+}
+
 let attachmentCount = 0;
 
 /**
@@ -169,6 +250,8 @@ export class ComposerContext {
 	#end: ReturnType<typeof watchEnd> | null = null;
 	#attachments: ComposerAttachment[] = $state.raw([]);
 	#focused = $state(false);
+	/** The last document that the parent gave. The value itself can change in place later. */
+	#given: ProseMirrorNode | null;
 	// Not state: nothing renders the abort controllers of the running uploads.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #controllers = new Map<string, AbortController>();
@@ -177,9 +260,10 @@ export class ComposerContext {
 	constructor(options: () => ComposerOptions) {
 		this.#options = options;
 		const initial = options();
-		this.schema = initial.schema ?? getDefaultComposerSchema();
+		this.schema = initial.schema ? ownSchema(initial.schema) : getDefaultComposerSchema();
 		this.commands = createCommands(this.schema);
 		const doc = this.#parse(initial.value ?? initial.defaultValue);
+		this.#given = initial.value ? doc : null;
 		this.#state = EditorState.create({
 			schema: this.schema,
 			doc: doc ?? undefined,
@@ -187,11 +271,11 @@ export class ComposerContext {
 		});
 	}
 
-	#plugins(extra: Plugin[]): Plugin[] {
+	#plugins(extra: readonly ComposerPlugin[]): Plugin[] {
 		const options = this.#options;
 		return [
 			// The plugins of the consumer go first: a mention list must see Enter before submit.
-			...extra,
+			...(extra as readonly Plugin[]),
 			submitPlugin({
 				submitOn: () => options().submitOn ?? 'none',
 				sendsOnScreen: () => options().hasSendButton === false,
@@ -208,16 +292,16 @@ export class ComposerContext {
 			history(),
 			maxLengthPlugin({ maxLength: () => options().maxLength }),
 			placeholderPlugin({ placeholder: () => options().placeholder }),
-			uploadPlaceholderPlugin()
+			uploadPlaceholderPlugin(),
+			leaveCodePlugin(),
+			linkPastePlugin()
 		];
 	}
 
 	#parse(value: ComposerValue | undefined): ProseMirrorNode | null {
 		if (!value) return null;
 		try {
-			// A plain copy: the value can be a `$state` proxy, and the document must not keep
-			// proxies in its attributes.
-			const doc = this.schema.nodeFromJSON($state.snapshot(value));
+			const doc = nodeFromValue(this.schema, value);
 			doc.check();
 			return doc;
 		} catch (error) {
@@ -237,6 +321,18 @@ export class ComposerContext {
 	/** The editor view, once `Composer.Content` has mounted on the client. */
 	get view(): EditorView | null {
 		return this.#view;
+	}
+
+	/**
+	 * Whether the parent gives the same document as the last time, in another object. An object in
+	 * the markup and the data of a server are new ones each time, and must not replace the text.
+	 * @internal
+	 */
+	isGiven(value: ComposerValue | undefined): boolean {
+		const doc = this.#parse(value);
+		const same = !!doc && !!this.#given && doc.eq(this.#given);
+		this.#given = doc;
+		return same;
 	}
 
 	/** The value as JSON. */
@@ -475,12 +571,13 @@ export class ComposerContext {
 	}
 
 	/**
-	 * Reads the text that the user typed into the server element before the editor mounted.
-	 * Returns the document of the element, or `null` when its text is the text of the state.
+	 * Reads what the user did in the server element before the editor mounted: the document with the
+	 * text that the user typed, and the two ends of the selection with their positions in the
+	 * document. The position is missing for an end that is outside of the element.
 	 */
-	#readEarlyInput(element: HTMLElement): ProseMirrorNode | null {
+	#readEarlyInput(element: HTMLElement): EarlyInput {
 		// A client render makes an empty element: only a server element has content here.
-		if (!element.firstChild || !this.editable) return null;
+		if (!element.firstChild) return { doc: null, ends: [] };
 		const { doc } = this.#state;
 		// Spaces do not count: a hard break is a line break in the text and nothing in the DOM.
 		const strip = (text: string) => text.replace(/\s+/g, '');
@@ -490,8 +587,23 @@ export class ComposerContext {
 			'',
 			(leaf) => leaf.type.spec.leafText?.(leaf) ?? ''
 		);
-		if (strip(element.textContent ?? '') === strip(text)) return null;
+		const typed = this.editable && strip(element.textContent ?? '') !== strip(text);
+		const selection = element.ownerDocument.getSelection();
+		const ends: EarlyInput['ends'] = [];
+		if (selection?.anchorNode && selection.focusNode) {
+			ends.push(
+				{ node: selection.anchorNode, offset: selection.anchorOffset },
+				{ node: selection.focusNode, offset: selection.focusOffset }
+			);
+		}
+		const selected = ends.some(({ node }) => element.contains(node));
+		if (!typed && !selected) return { doc: null, ends: [] };
+
 		const copy = element.cloneNode(true) as HTMLElement;
+		const points = ends.map(({ node, offset }) => ({
+			node: element.contains(node) ? sameNode(node, element, copy) : node,
+			offset
+		}));
 		// The caret helpers of the editor, and the `<br>` that a browser puts at the end of a
 		// block to keep it open, are not content.
 		for (const node of copy.querySelectorAll('.ProseMirror-separator, br')) {
@@ -499,29 +611,41 @@ export class ComposerContext {
 				node.remove();
 			}
 		}
-		return ProseMirrorDOMParser.fromSchema(this.schema).parse(copy, { preserveWhitespace: 'full' });
+		for (const point of points) {
+			const { node } = point;
+			if (node.nodeType === 1) point.offset = Math.min(point.offset, node.childNodes.length);
+		}
+		const early = ProseMirrorDOMParser.fromSchema(this.schema).parse(copy, {
+			preserveWhitespace: 'full',
+			findPositions: points
+		});
+		// Without typed text, a position is good only when the two documents are the same.
+		if (typed || early.eq(doc)) {
+			points.forEach((point, index) => (ends[index].pos = (point as EarlyEnd).pos));
+		}
+		return { doc: typed ? early : null, ends };
 	}
 
 	/**
 	 * Mounts the editor view on the element. Returns the function that destroys it.
 	 *
-	 * On the server element, the user can type before the editor mounts. The editor takes that
-	 * text as a user change, puts the caret at its end and keeps the focus.
+	 * On the server element, the user can type and select before the editor mounts. The editor takes
+	 * that text as a user change, and it keeps the selection and the focus.
 	 */
 	mount(element: HTMLElement): () => void {
 		const active = element.ownerDocument.activeElement;
 		const focused = !!active && element.contains(active);
-		let early = this.#readEarlyInput(element);
+		let { doc: early, ends } = this.#readEarlyInput(element);
 		if (focused) {
 			if (early) {
 				// The editor renders the text again, and an input method composition that runs
 				// would then write its text a second time. A blur ends the composition and keeps
 				// its text; the focus comes back below.
 				element.blur();
-				early = this.#readEarlyInput(element);
+				({ doc: early, ends } = this.#readEarlyInput(element));
 			}
 			// A browser selection in the nodes that the editor replaces makes Chrome drop the
-			// next composition. The editor puts its own selection when it takes the focus.
+			// next composition. The editor puts the selection back when it takes the focus.
 			const selection = element.ownerDocument.getSelection();
 			if (selection?.anchorNode && element.contains(selection.anchorNode)) {
 				selection.removeAllRanges();
@@ -534,12 +658,29 @@ export class ComposerContext {
 				editable: () => this.editable,
 				dispatchTransaction: this.dispatch,
 				transformPastedHTML: cleanPastedHTML,
-				handlePaste: (view, event) => {
-					const files = [...(event.clipboardData?.files ?? [])];
-					if (!files.length || !this.#options().upload || !this.editable) return false;
-					return this.uploadFiles(files).length > 0;
+				transformPastedDOM: (dom, view) => {
+					trimBlockNewlines(dom);
+					readTableRows(dom, view.state.schema);
 				},
-				handleDrop: (view, event, _slice, moved) => {
+				handlePaste: (view, event, slice) => {
+					const files = [...(event.clipboardData?.files ?? [])];
+					// A spreadsheet or a word processor adds a picture of the text: the text wins. The
+					// HTML of a copied image has no text.
+					const { content } = slice;
+					const isText =
+						!!event.clipboardData?.getData('text/html') &&
+						!!content.textBetween(0, content.size, ' ').trim();
+					if (files.length && !isText && this.#options().upload && this.editable) {
+						// `true` also for files that are all left out, with nothing else to paste:
+						// the editor would else ask a second time, and they would be told twice.
+						return (
+							this.#upload(files, undefined, broughtBy(slice)).length > 0 ||
+							!event.clipboardData?.types.some((type) => type.startsWith('text/'))
+						);
+					}
+					return false;
+				},
+				handleDrop: (view, event, slice, moved) => {
 					const files = [...((event as DragEvent).dataTransfer?.files ?? [])];
 					if (moved || !files.length || !this.#options().upload || !this.editable) return false;
 					const at = view.posAtCoords({
@@ -547,7 +688,7 @@ export class ComposerContext {
 						top: (event as DragEvent).clientY
 					});
 					event.preventDefault();
-					return this.uploadFiles(files, at?.pos).length > 0;
+					return this.#upload(files, at?.pos, broughtBy(slice)).length > 0;
 				},
 				handleDOMEvents: {
 					focus: () => {
@@ -563,7 +704,8 @@ export class ComposerContext {
 		);
 		this.#view = view;
 		const end = (this.#end = watchEnd(view));
-		if (early || focused) {
+		const selected = ends.some(({ pos }) => pos !== undefined);
+		if (early || focused || selected) {
 			const tr = this.#state.tr;
 			const before = this.#state.doc.content;
 			const start = early ? before.findDiffStart(early.content) : null;
@@ -573,11 +715,32 @@ export class ComposerContext {
 				const overlap = Math.max(0, start - Math.min(end.a, end.b));
 				tr.replace(start, end.a + overlap, early.slice(start, end.b + overlap));
 			}
-			this.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)));
+			const [anchor, head] = ends.map(({ pos }) =>
+				pos === undefined ? null : tr.doc.resolve(Math.min(pos, tr.doc.content.size))
+			);
+			this.dispatch(
+				tr.setSelection(
+					anchor && head ? TextSelection.between(anchor, head) : TextSelection.atEnd(tr.doc)
+				)
+			);
 			if (focused) {
 				// The element had the focus already: no focus event comes.
 				this.#focused = true;
 				view.focus();
+			}
+		}
+		if (selected && !this.editable) {
+			// Text that the user selects to copy it. In an editable element, a selection would also
+			// take the focus.
+			const [from, to] = ends.map((point) =>
+				point.pos === undefined
+					? point
+					: view.domAtPos(Math.min(point.pos, view.state.doc.content.size))
+			);
+			if (from.node.isConnected && to.node.isConnected) {
+				element.ownerDocument
+					.getSelection()
+					?.setBaseAndExtent(from.node, from.offset, to.node, to.offset);
 			}
 		}
 		return () => {
@@ -589,11 +752,11 @@ export class ComposerContext {
 	}
 
 	/**
-	 * Adds ProseMirror plugins after the start, before all other plugins, as the `plugins` prop
+	 * Adds editor plugins after the start, before all other plugins, as the `plugins` prop
 	 * does. A part such as `Composer.Mention` uses it. Returns the function that removes them.
 	 */
-	addPlugins(plugins: Plugin[]): () => void {
-		this.#reconfigure([...plugins, ...this.#state.plugins]);
+	addPlugins(plugins: readonly ComposerPlugin[]): () => void {
+		this.#reconfigure([...(plugins as Plugin[]), ...this.#state.plugins]);
 		return () => {
 			if (this.#destroyed) return;
 			this.#reconfigure(this.#state.plugins.filter((plugin) => !plugins.includes(plugin)));
@@ -647,16 +810,33 @@ export class ComposerContext {
 
 	/**
 	 * Uploads files with `upload`, as from a paste, a drop or a file picker. The files that do
-	 * not match `accept` are left out. Returns the new attachments.
+	 * not match `accept` are left out, announced and given to `onReject`. Returns the new
+	 * attachments.
 	 */
 	uploadFiles(files: Iterable<File>, at?: number): ComposerAttachment[] {
+		return this.#upload(files, at);
+	}
+
+	/**
+	 * `uploadFiles`, for a paste or a drop. When it takes no file, the content of the paste goes in,
+	 * and `goesIn` tells the files that are in that content: they are not refused.
+	 */
+	#upload(
+		files: Iterable<File>,
+		at?: number,
+		goesIn?: (file: File) => boolean
+	): ComposerAttachment[] {
 		const options = this.#options();
 		if (!options.upload || !this.editable) return [];
 		const tokens = parseAccept(options.accept ?? 'image/*');
 		const inlineMode = (options.attachmentMode ?? 'attachments') === 'inline';
 		const added: ComposerAttachment[] = [];
+		const rejected: File[] = [];
 		for (const file of files) {
-			if (!fileMatches(file, tokens)) continue;
+			if (!fileMatches(file, tokens)) {
+				rejected.push(file);
+				continue;
+			}
 			const image = file.type.startsWith('image/');
 			const attachment: ComposerAttachment = {
 				id: `composer-attachment-${++attachmentCount}`,
@@ -673,6 +853,8 @@ export class ComposerContext {
 			};
 			added.push(attachment);
 		}
+		const refused = goesIn && !added.length ? rejected.filter((file) => !goesIn(file)) : rejected;
+		if (refused.length) this.#reject(refused);
 		if (!added.length) return [];
 		this.#setAttachments([...this.#attachments, ...added]);
 		for (const attachment of added) {
@@ -681,6 +863,22 @@ export class ComposerContext {
 		}
 		tick().then(() => this.#end?.reveal());
 		return added;
+	}
+
+	/** Tells which files the composer did not take: aloud, and to `onReject`. */
+	#reject(files: File[]) {
+		const { locale, onReject } = this.#options();
+		const rejections = files.map((file): ComposerFileRejection => ({
+			file,
+			reason: 'type',
+			message: localize(locale, FILE_UPLOAD_TYPE, { name: file.name })
+		}));
+		// A long list of names says less than a short one and a count.
+		const spoken = rejections.slice(0, 3).map(({ message }) => message);
+		const more = rejections.length - spoken.length;
+		if (more) spoken.push(localize(locale, FILE_UPLOAD_MORE, { count: more }));
+		announcePolite(spoken.join('. '), this.#view?.dom.ownerDocument);
+		onReject?.(rejections);
 	}
 
 	#placeWidget(attachment: ComposerAttachment, at?: number) {

@@ -1,4 +1,4 @@
-import type { EditorView } from 'prosemirror-view';
+import type { EditorView } from '../../internal/editor/view/index.js';
 
 /** The height that an on-screen keyboard takes at least. The bars of a browser take less. */
 const KEYBOARD_HEIGHT = 120;
