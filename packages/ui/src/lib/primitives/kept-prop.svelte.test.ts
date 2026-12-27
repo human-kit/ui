@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import KeptPropObjectsTest from './kept-prop-objects-test.svelte';
 import KeptPropParentTest from './kept-prop-parent-test.svelte';
+import { tabTo } from '../test-utils/preview-card.js';
 import KeptPropTest, { STATES, type StateName } from './kept-prop-test.svelte';
 
 const press = (name: string, role: Parameters<typeof page.getByRole>[0] = 'button') =>
@@ -68,6 +69,14 @@ const CASES: Record<StateName, Case> = {
 	MenuRadio: { prop: 'value', given: 'one', change: () => press('two', 'menuitemradio') },
 	NavigationMenu: { prop: 'value', given: null, other: 'one', change: () => press('one') },
 	Popover: { prop: 'open', given: false, change: () => press('one') },
+	PreviewCard: {
+		prop: 'open',
+		given: false,
+		async change() {
+			await tabTo(page.getByRole('link').element() as HTMLElement);
+			await expect.element(page.getByRole('group')).toBeVisible();
+		}
+	},
 	Separator: {
 		prop: 'value',
 		given: 50,
