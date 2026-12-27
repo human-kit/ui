@@ -4,6 +4,7 @@
 	import { Dialog } from '../dialog/index.js';
 	import { Drawer } from '../drawer/index.js';
 	import type { DrawerModal } from '../drawer/root/types.js';
+	import { Mention } from '../mention/index.js';
 	import { Menu } from '../menu/index.js';
 	import { Popover } from '../popover/index.js';
 	import type { PopoverOpenChangeDetails } from '../popover/root/context.js';
@@ -99,6 +100,17 @@
 						</ComboBox.List>
 					</ComboBox.Popover>
 				</ComboBox.Root>
+
+				<Mention.Root triggers={[{ char: '@', items: [{ id: 'ana', label: 'Ana' }] }]}>
+					<Mention.Textarea aria-label="Comment" />
+					<Mention.Popup data-testid="suggestions">
+						<Mention.List>
+							{#snippet children(item: { id: string; label: string })}
+								<Mention.Item {item}>{item.label}</Mention.Item>
+							{/snippet}
+						</Mention.List>
+					</Mention.Popup>
+				</Mention.Root>
 
 				<div popover data-testid="native">A native popover</div>
 				<button

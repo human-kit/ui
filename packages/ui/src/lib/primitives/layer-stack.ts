@@ -70,10 +70,26 @@ function getTopLayer(): LayerEntry | undefined {
 	return layerStack.filter((entry) => !entry.isExiting?.()).at(-1);
 }
 
+/** What answers Back and is not a layer of the stack, such as the suggestions at a caret. */
+const closeRequests: CloseRequest[] = [];
+
 const updateWatcher = /* @__PURE__ */ createCloseRequestWatcher(() =>
 	// Some callers are in an effect, which must not depend on the state of the other layers.
-	untrack(() => getTopLayer()?.closeRequest?.())
+	untrack(() => (closeRequests.at(-1) ?? getTopLayer()?.closeRequest)?.())
 );
+
+/**
+ * Gives Back to a surface above the layers, which keeps its own rules for the keys and for a press
+ * outside. Returns the function that takes it away.
+ */
+export function pushCloseRequest(closeRequest: CloseRequest): () => void {
+	closeRequests.push(closeRequest);
+	updateWatcher(true);
+	return () => {
+		closeRequests.splice(closeRequests.indexOf(closeRequest), 1);
+		updateWatcher();
+	};
+}
 
 /** Call it when a layer that stays in the stack starts or stops its exit. */
 export function updateCloseRequest(): void {

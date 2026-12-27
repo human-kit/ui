@@ -263,6 +263,26 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 		expect(watchers.size).toBe(1);
 	});
 
+	it('closes the suggestions of a mention before the dialog around them', async () => {
+		const screen = render(CloseRequestTest);
+		await press(screen, 'Open dialog', 'First');
+		const field = screen.getByRole('textbox', { name: 'Comment' });
+		await field.click();
+		await userEvent.keyboard('Hi @');
+		const suggestions = () => document.querySelector('[data-testid="suggestions"]');
+		await expect.poll(suggestions).toBeTruthy();
+
+		await pressBack();
+
+		await expect.poll(suggestions).toBeNull();
+		expect(isOpen('First')).toBe(true);
+		await expect.element(field).toHaveValue('Hi @');
+		await expect.element(field).toHaveFocus();
+		await pressBack();
+		await expectClosed('First');
+		await expect.poll(() => watchers.size).toBe(0);
+	});
+
 	it('closes a native popover in the dialog first', async () => {
 		const screen = render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
