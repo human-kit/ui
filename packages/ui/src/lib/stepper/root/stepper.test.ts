@@ -558,6 +558,9 @@ describe('Stepper.Root', () => {
 			await expect.poll(() => document.activeElement).toBe(container.querySelector('input'));
 			const field = container.querySelector('input')!;
 			await expect.poll(() => textOf(container, 'error')).toBe(field.validationMessage);
+			// The browser shows its message one frame after the focus.
+			await new Promise(requestAnimationFrame);
+			await new Promise(requestAnimationFrame);
 			// Firefox keeps the message of the browser over the next test, where it takes a click.
 			field.blur();
 		}
