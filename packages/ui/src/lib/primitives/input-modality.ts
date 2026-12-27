@@ -42,9 +42,9 @@ let programmaticFocusTarget: HTMLElement | null = null;
 let returnedFocusTarget: HTMLElement | null = null;
 
 /** A plain `focus()` that `isFocusFromLibrary` can tell from one of the page. */
-export function returnFocusTo(target: HTMLElement): void {
+export function returnFocusTo(target: HTMLElement, options?: FocusOptions): void {
 	returnedFocusTarget = target;
-	target.focus();
+	target.focus(options);
 	returnedFocusTarget = null;
 }
 
