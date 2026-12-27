@@ -27,6 +27,9 @@ export function useMentionTextField(
 		host.element = element;
 		if (!element) return;
 		onFormReset(element, () => host.reset());
+		const clipboard = ['copy', 'cut', 'paste', 'dragstart', 'drop'] as const;
+		for (const type of clipboard)
+			element.addEventListener(type, host.handleClipboard as EventListener);
 		const disconnect = ctx.controller.connect(host);
 		untrack(() => ctx.setTextField(host));
 		let observer: ResizeObserver | undefined;
@@ -36,6 +39,8 @@ export function useMentionTextField(
 		}
 		return () => {
 			observer?.disconnect();
+			for (const type of clipboard)
+				element.removeEventListener(type, host.handleClipboard as EventListener);
 			disconnect();
 			untrack(() => {
 				if (ctx.textField === host) ctx.setTextField(null);

@@ -173,6 +173,19 @@ describe('Composer.Mention', () => {
 			expect(onSubmit.mock.calls[0][0].text).toBe('Hi @Ana Gómez ');
 		});
 
+		it('adds a new line with Shift+Enter, and picks and sends nothing', async () => {
+			const onSubmit = vi.fn();
+			const { composer, content } = await setup({ onSubmit });
+			await userEvent.click(content);
+			await userEvent.keyboard('@an');
+			await expect.poll(popupOpen).toBe(true);
+			await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+			await expect.poll(popupOpen).toBe(false);
+			expect(composer.text).toBe('@an\n');
+			expect(chips(composer)).toEqual([]);
+			expect(onSubmit).not.toHaveBeenCalled();
+		});
+
 		it('moves the active option with the arrows and picks it with Tab', async () => {
 			const { composer, content } = await setup();
 			await userEvent.click(content);
@@ -388,6 +401,11 @@ describe('Composer.Mention', () => {
 			expect(composer.state.doc.childCount).toBe(1);
 			expect(composer.text).toBe('hi @a');
 
+			// Tab stays too: it would leave the composer with `@a` as text.
+			await userEvent.keyboard('{Tab}');
+			expect(document.activeElement).toBe(content);
+			expect(composer.text).toBe('hi @a');
+
 			// With the results in, Enter picks one; after that Enter sends.
 			resolve([{ id: 'user:9', label: 'ada' }]);
 			await expect.poll(options).toEqual(['ada']);
@@ -395,6 +413,33 @@ describe('Composer.Mention', () => {
 			expect(onSubmit).not.toHaveBeenCalled();
 			await userEvent.keyboard('{Enter}');
 			expect(onSubmit).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('A failed request, or one with no answer', () => {
+		it.each([
+			['Enter after a failure', true, '{Enter}'],
+			['Escape and Enter when no answer comes', false, '{Escape}{Enter}']
+		])('sends with %s', async (_name, fails, keys) => {
+			let reject: (error: unknown) => void = () => {};
+			const items = vi.fn(() => new Promise<object[]>((_, no) => (reject = no)));
+			const onSubmit = vi.fn();
+			const { content } = await setup({
+				triggers: [{ char: '@', items, debounce: 0 }],
+				onSubmit
+			});
+			await userEvent.click(content);
+			await userEvent.keyboard('hi @a');
+			await expect.poll(() => items.mock.calls.length).toBeGreaterThan(0);
+			if (fails) {
+				reject(new Error('offline'));
+				await expect
+					.poll(() => document.querySelector('[data-mention-popup]')?.hasAttribute('data-error'))
+					.toBe(true);
+			}
+			await userEvent.keyboard(keys);
+			expect(onSubmit).toHaveBeenCalledTimes(1);
+			expect(onSubmit.mock.calls[0][0].text).toBe('hi @a');
 		});
 	});
 

@@ -229,7 +229,7 @@ Add the mention node to the schema. Then put `Composer.Mention` in both roots, a
 
 ### Keys and input
 
-- While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list first. `Enter` picks an option and does not send the message.
+- While the suggestions show, the arrow keys, `Enter`, `Tab` and `Escape` go to the list first. `Enter` picks an option and does not send the message. `Shift+Enter` starts a new line, as without the list.
 - The component reads each editor transaction, not `keydown`. Thus a virtual keyboard on a phone also opens the suggestions.
 - During an IME composition, the component reads no trigger and uses no key. It reads the text again when the composition ends.
 
@@ -239,7 +239,7 @@ A pick puts a `mention` node in place of the trigger and the query, and a space 
 
 - A chip is atomic. One `Backspace` or `Delete` removes the whole chip, and the arrow keys move the caret over it in one step.
 - Copy and paste keep the chip and its data.
-- A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text.
+- A paste of plain text with the markup of `Mention`, such as `@[Ana](user:42)`, makes chips. Only the triggers of the root count. Set `pasteMarkup={false}` to keep the text. The text can come from a different page, thus check the ids on your server.
 
 A chip is a `span` with `data-mention-token`, `data-trigger`, `data-id`, `data-label` and `contenteditable="false"`. Its text is the trigger and the label, thus a screen reader reads `@Ana Gómez`. Style it with the data attributes:
 

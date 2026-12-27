@@ -53,6 +53,21 @@ describe('Mention.Root', () => {
 			await expect.poll(options).toEqual(['Bruno Díaz']);
 		});
 
+		it.each([
+			['gimenez', 'Sol Giménez'],
+			['GOMEZ', 'Ana Gómez'],
+			['lucia', 'Lucía Núñez'],
+			['nunez', 'Lucía Núñez'],
+			['brúno', 'Bruno']
+		])('finds a name by the query %s, with or without accents', async (query, found) => {
+			const names = ['Sol Giménez', 'Ana Gómez', 'Lucía Núñez', 'Bruno'];
+			const items = names.map((label) => ({ id: label, label }));
+			render(MentionTest, { triggers: [{ char: '@', items }] });
+			await userEvent.click(field());
+			await userEvent.keyboard(`@${query}`);
+			await expect.poll(options).toEqual([found]);
+		});
+
 		it('does not open in the middle of a word, for example in an email address', async () => {
 			render(MentionTest);
 			await userEvent.click(field());

@@ -23,6 +23,7 @@
 		defaultValue?: string;
 		atomicDelete?: boolean;
 		insertSpace?: boolean;
+		autoHighlight?: boolean;
 		highlight?: boolean;
 		disabledId?: string;
 		name?: string;
@@ -42,6 +43,7 @@
 		defaultValue,
 		atomicDelete = false,
 		insertSpace = true,
+		autoHighlight = true,
 		highlight = false,
 		disabledId,
 		name,
@@ -54,7 +56,15 @@
 	let value = $state<string | undefined>(undefined);
 </script>
 
-<Mention.Root {id} {triggers} {insertSpace} {onSelect} {onOpenChange} {onQueryChange}>
+<Mention.Root
+	{id}
+	{triggers}
+	{insertSpace}
+	{autoHighlight}
+	{onSelect}
+	{onOpenChange}
+	{onQueryChange}
+>
 	<div style="position: relative; width: 320px;">
 		{#if field === 'input'}
 			<Mention.Input

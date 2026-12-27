@@ -62,4 +62,21 @@ describe('Mention.Highlight', () => {
 		const charWidth = rect.width / '@Ana Gómez'.length;
 		expect(rect.left - box.left).toBeCloseTo(5 + 18 * charWidth, 0);
 	});
+
+	it('lays the tokens out again when the direction of the page changes', async () => {
+		render(MentionTest, { highlight: true, defaultValue: 'Hi @[Ana Gómez](user:1)' });
+		expect(getComputedStyle(layer()).direction).toBe('ltr');
+		// The observer of the size runs once at the start: it must not be what copies the change.
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		try {
+			document.documentElement.dir = 'rtl';
+			await expect.poll(() => getComputedStyle(layer()).direction).toBe('rtl');
+			const token = layer().querySelector('[data-mention-token]') as HTMLElement;
+			// Right to left, the line starts at the right side of the field.
+			const box = field().getBoundingClientRect();
+			expect(box.right - token.getBoundingClientRect().right).toBeLessThan(40);
+		} finally {
+			document.documentElement.removeAttribute('dir');
+		}
+	});
 });
