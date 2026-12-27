@@ -438,6 +438,18 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		await expect.poll(() => valueOf('first')).toBe(`x ${text}`);
 	});
 
+	it('removes the text of a cut in a field of another document', async () => {
+		render(MentionUndoTest, { field: kind, initial: HELLO });
+		const frame = document.body.appendChild(document.createElement('iframe'));
+		const target = field('First');
+		frame.contentDocument!.body.append(target);
+		target.focus();
+		target.select();
+		clipboardEvent(target, 'cut');
+		await expect.poll(() => target.value).toBe('');
+		frame.remove();
+	});
+
 	it('leaves the copy to a handler of the app that prevents it', async () => {
 		render(MentionUndoTest, {
 			field: kind,

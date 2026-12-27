@@ -201,12 +201,12 @@ export class MentionTextField implements MentionHostAdapter {
 		const insert = text + (spaceAfter ? '' : suffix);
 
 		this.#pending = { start: from, text, ranges: [{ start: 0, end: text.length, token }] };
-		if (document.activeElement !== element) element.focus();
+		if (element.ownerDocument.activeElement !== element) element.focus();
 		element.setSelectionRange(from, caret);
 		// `insertText` keeps the native undo stack, and fires `input` like typing does.
 		let inserted = false;
 		try {
-			inserted = document.execCommand('insertText', false, insert);
+			inserted = element.ownerDocument.execCommand('insertText', false, insert);
 		} catch {
 			inserted = false;
 		}
@@ -329,7 +329,7 @@ export class MentionTextField implements MentionHostAdapter {
 			if (event.type === 'cut' && this.#editable()) {
 				// The browser does not cut after a `preventDefault`: this delete keeps the native undo.
 				// Inside an `execCommand('cut')` of the app, it can run only after that command.
-				const remove = () => document.execCommand('delete');
+				const remove = () => this.element!.ownerDocument.execCommand('delete');
 				if (!remove()) queueMicrotask(remove);
 			}
 		}
