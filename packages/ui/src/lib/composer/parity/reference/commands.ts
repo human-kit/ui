@@ -143,6 +143,10 @@ function joinAsList(type: NodeType): Command {
 		if (!blocks.every((block) => lists.includes(block.type) || block.type === paragraph)) {
 			return false;
 		}
+		// A list of the type with a number of its own gives it to the joined list. Two of them stay
+		// apart: a number would be lost.
+		const own = blocks.filter((block) => block.type === type && !block.hasMarkup(type));
+		if (own.length > 1) return false;
 		if (!dispatch) return true;
 		const tr = state.tr;
 		// From the last block: the positions of the blocks before it then stay.
@@ -157,6 +161,7 @@ function joinAsList(type: NodeType): Command {
 			}
 		}
 		for (let i = 1; i < count; i++) tr.join(range.start + tr.doc.nodeAt(range.start)!.nodeSize);
+		if (own.length) tr.setNodeMarkup(range.start, type, own[0].attrs);
 		dispatch(tr.scrollIntoView());
 		return true;
 	};

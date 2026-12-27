@@ -193,6 +193,37 @@ describe('Composer: a block toggle after Select all', () => {
 	});
 });
 
+const item = (...content: Block[]): Block => ({ type: 'listItem', content });
+const bullets = (...content: Block[]): Block => ({ type: 'bulletList', content });
+const numbers = (order: number, ...texts: string[]): Block => ({
+	type: 'orderedList',
+	attrs: { order },
+	content: texts.map((text) => item(paragraph(text)))
+});
+
+describe('Composer: a list button next to a list that starts at 5', () => {
+	it.each([
+		['a paragraph', paragraph('zero')],
+		['a bulleted list', bullets(item(paragraph('zero')))]
+	])('keeps the number when it joins %s', async (_name, before) => {
+		const value = doc(before, numbers(5, 'one'));
+		const { composer } = await setup(value);
+		await selectAll();
+		composer.run('orderedList');
+		expect(composer.value).toEqual(doc(numbers(5, 'zero', 'one')));
+		await undo();
+		expect(composer.value).toEqual(value);
+	});
+
+	it('does not join two lists that have their own numbers', async () => {
+		const value = doc(numbers(5, 'one'), numbers(9, 'two'));
+		const { composer } = await setup(value);
+		await selectAll();
+		composer.run('orderedList');
+		expect(composer.value).toEqual(value);
+	});
+});
+
 describe('Composer: the way out of a code block', () => {
 	const code = doc(codeBlock('a'));
 
