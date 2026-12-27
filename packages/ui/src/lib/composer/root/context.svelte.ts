@@ -44,7 +44,7 @@ import {
 	linkPastePlugin
 } from '../core/plugins.js';
 import { isDocBlank } from '../core/blank.js';
-import { cleanPastedHTML } from '../core/clean-html.js';
+import { cleanPastedHTML, trimBlockNewlines } from '../core/clean-html.js';
 import { watchEnd } from '../core/reveal.js';
 import { readTableRows } from '../core/table-rows.js';
 import { getDefaultComposerSchema, ownSchema } from '../core/schema.js';
@@ -658,7 +658,10 @@ export class ComposerContext {
 				editable: () => this.editable,
 				dispatchTransaction: this.dispatch,
 				transformPastedHTML: cleanPastedHTML,
-				transformPastedDOM: (dom, view) => readTableRows(dom, view.state.schema),
+				transformPastedDOM: (dom, view) => {
+					trimBlockNewlines(dom);
+					readTableRows(dom, view.state.schema);
+				},
 				handlePaste: (view, event, slice) => {
 					const files = [...(event.clipboardData?.files ?? [])];
 					// A spreadsheet or a word processor adds a picture of the text: the text wins. The

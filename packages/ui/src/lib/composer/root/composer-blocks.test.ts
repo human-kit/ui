@@ -418,6 +418,34 @@ describe('Composer: paste of a URL over a selection', () => {
 	});
 });
 
+describe('Composer: paste of HTML that keeps its newlines', () => {
+	const br: Block = { type: 'hardBreak' };
+	const lines = (...parts: string[]): Block => ({
+		type: 'paragraph',
+		content: parts.flatMap((part, i) => [
+			...(i ? [br] : []),
+			...(part ? [{ type: 'text', text: part }] : [])
+		])
+	});
+	const pre = 'style="white-space: pre-wrap"';
+
+	it.each([
+		['a newline at the end', `<span ${pre}>one\ntwo\n</span>`, [lines('one', 'two')]],
+		['newlines at both ends of a block', `<p ${pre}>\n  one\n</p>`, [lines('one')]],
+		[
+			'indented table cells',
+			`<table ${pre}>\n <tbody>\n  <tr>\n   <td>a\nb</td>\n   <td>\n   c\n   </td>\n  </tr>\n </tbody>\n</table>`,
+			[lines('a', 'b | c')]
+		],
+		['a newline between two words in tags', `<p ${pre}><b>a</b>\n<b>b</b></p>`, null]
+	])('takes %s', async (_name, html, content) => {
+		const { composer, content: target } = await setup(textDoc(''));
+		pasteHTML(target, html);
+		if (content) expect(composer.value).toEqual(doc(...content));
+		else expect(composer.text).toBe('a\nb');
+	});
+});
+
 describe('Composer: the lines of a paragraph in a code block', () => {
 	const lines = doc({
 		type: 'paragraph',
