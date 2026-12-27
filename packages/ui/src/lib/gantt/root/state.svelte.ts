@@ -118,9 +118,11 @@ export type Surface = {
 	/** The `scrollLeft` that shows the first and the last instant of a range, with no room left. */
 	limitsOf: (range: Range) => { min: number; max: number };
 	/** Brings a row, or the line of a task in it, and a part of the time into view. */
-	reveal: (row: number, sides?: Range, options?: { task?: GanttKey; center?: boolean }) => void;
-	/** Brings what you dropped into view, only when you cannot see it. */
-	show: (bar: Pick<Bar, 'start' | 'end' | 'milestone'>, side?: 'start' | 'end') => void;
+	reveal: (
+		row: number,
+		sides?: Pick<Bar, 'start' | 'end' | 'milestone'>,
+		options?: { task?: GanttKey; side?: 'start' | 'end'; center?: boolean; usable?: boolean }
+	) => void;
 	/** Gives the focus to the element with the tab stop. */
 	focus: () => void;
 	/** Where the chart is: the first instant on the screen, and the scroll of the rows. */
@@ -215,7 +217,8 @@ export class GanttState {
 			start: Math.min(this.range.start, now - room),
 			end: Math.max(this.range.end, now + room)
 		};
-		void tick().then(() => this.surface?.reveal(-1, { start: now, end: now }, { center: true }));
+		const sides = { start: now, end: now, milestone: false };
+		void tick().then(() => this.surface?.reveal(-1, sides, { center: true }));
 	}
 
 	#instantOf(date: string | undefined): number | undefined {
@@ -582,7 +585,7 @@ export class GanttState {
 				// The bar is at its new place also while a save waits: the tab stop goes with it.
 				this.#follow(id, entry.resourceId);
 				void this.dropped.mark(id, this.rootElement);
-				if (draft.reason === 'pointer') this.#show(draft);
+				this.#show(draft);
 			}
 			const accepted = typeof answer === 'boolean' ? answer : await answer;
 			if (!accepted) {
@@ -600,12 +603,17 @@ export class GanttState {
 		if (this.active?.task === task && row !== undefined) this.active = { row, task };
 	}
 
-	/** A drag can leave the new dates under the names: the chart can bring them into view. */
+	/** A drop can leave what you changed out of view: the chart brings it back then. */
 	#show({ kind, source, entry }: Draft) {
 		const after = sidesOf(entry, this.timeZone);
+		const { id } = source.entry.event!;
 		let side: 'start' | 'end' | undefined;
 		if (kind === 'resize') side = after.start === source.start ? 'end' : 'start';
-		void tick().then(() => this.surface?.show({ ...after, milestone: source.milestone }, side));
+		const sides = { ...after, milestone: source.milestone };
+		const options = { task: id, side, usable: true };
+		void tick().then(() =>
+			this.surface?.reveal(this.layout.rowOfTask.get(id) ?? -1, sides, options)
+		);
 	}
 
 	#write(id: GanttKey, { start, end, rowId }: GanttTaskChange) {
@@ -726,8 +734,11 @@ export class GanttState {
 		this.#aim({ kind, reason: 'keyboard', source, entry: next });
 		const time = this.#placeText(next, source.milestone);
 		this.announce(this.draft?.valid === false ? this.text(NOT_AVAILABLE, { time }) : time);
-		const look = { task: source.entry.event!.id };
-		void tick().then(() => this.surface?.reveal(this.draftRow, sidesOf(next, this.timeZone), look));
+		const sides = { ...sidesOf(next, this.timeZone), milestone: source.milestone };
+		// Shift changes the end: that side is what the chart follows.
+		const side = resize && !source.milestone ? ('end' as const) : undefined;
+		const options = { task: source.entry.event!.id, side };
+		void tick().then(() => this.surface?.reveal(this.draftRow, sides, options));
 	}
 
 	/** The row of the copy that shows where the bar goes. */

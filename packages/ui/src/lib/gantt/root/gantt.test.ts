@@ -2225,11 +2225,9 @@ describe('Gantt, the focus when the chart changes', () => {
 		chart.scrollLeft = 40 + 92 * 40 - 30;
 		await tick();
 		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
-		await expect
-			.poll(() =>
-				Math.round(bar(1).getBoundingClientRect().left - name(1).getBoundingClientRect().right)
-			)
-			.toBe(16);
+		// The least scroll: the side of the bar that is the nearest.
+		const edge = chart.getBoundingClientRect().left + chart.clientWidth;
+		await expect.poll(() => Math.round(edge - bar(1).getBoundingClientRect().right)).toBe(16);
 	});
 
 	const tall = [
@@ -2352,5 +2350,146 @@ describe('Gantt, the handles of a short bar', () => {
 			// Each edge stays wide enough to take.
 			expect(side('start').width).toBeGreaterThanOrEqual(16);
 		}
+	});
+});
+
+describe('Gantt, what the keys and a drop keep on the screen', () => {
+	const own = { pointerId: 7 };
+	const edge = () => get('chart').getBoundingClientRect().left + get('chart').clientWidth;
+	const shown = () => preview()!.getBoundingClientRect();
+	const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+	const long = [task(1, '2026-03-02', '2026-06-01'), task(2, '2026-07-01')];
+
+	async function pickUp(tasks: GanttTask[], scroll: number) {
+		show({ tasks });
+		await ready();
+		get('chart').scrollLeft = scroll;
+		await expect.poll(() => bar(1)).toBeTruthy();
+		bar(1).focus();
+		get('chart').scrollLeft = scroll;
+		await tick();
+		const before = get('chart').scrollLeft;
+		await userEvent.keyboard(' ');
+		await expect.poll(preview).not.toBeNull();
+		await wait();
+		return before;
+	}
+
+	it('brings the end that Shift and an arrow change, by the least scroll', async () => {
+		await pickUp(long, 900);
+		await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+		await expect.poll(() => Math.round((edge() - shown().right) / 4)).toBe(4);
+	});
+
+	it('does not move for Shift and an arrow when the end is on the screen', async () => {
+		const before = await pickUp(long, 3200);
+		await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+		await wait();
+		expect(get('chart').scrollLeft).toBe(before);
+	});
+
+	it('does not move for a move of a wide bar that stays on the screen', async () => {
+		const before = await pickUp(long, 900);
+		await userEvent.keyboard('{ArrowRight}');
+		await wait();
+		expect(get('chart').scrollLeft).toBe(before);
+	});
+
+	it.each([
+		['{PageUp}', 7200, 'end'],
+		['{PageDown}', 3280, 'start']
+	])('follows a wide bar that %s takes off the screen', async (key, scroll, side) => {
+		const tasks = [
+			task(1, '2026-06-01', '2026-09-01'),
+			task(2, '2026-03-02'),
+			task(3, '2026-12-01')
+		];
+		await pickUp(tasks, scroll);
+		await userEvent.keyboard(key);
+		// The nearest side comes in, at 16 pixels from its edge of the screen.
+		const names = () => name(1).getBoundingClientRect().right;
+		await expect
+			.poll(() =>
+				Math.round((side === 'end' ? edge() - shown().right : shown().left - names()) / 4)
+			)
+			.toBe(4);
+	});
+
+	// A row of 30 lines, in a chart that shows two and a half.
+	const lines = (row: string, first: Partial<GanttTask> = {}) =>
+		Array.from({ length: 30 }, (_, at) =>
+			task(at, '2026-03-02', '2026-04-20', { rowId: row, ...(at === 0 ? first : null) })
+		);
+	const two = (tasks: GanttTask[], order: string[]) => ({
+		tasks,
+		rows: order.map((id) => ({ id, title: id })),
+		chart: { style: 'height:160px;--gantt-label-width:200px' },
+		defaultDate: '2026-03-02'
+	});
+
+	const header = () => document.querySelector('[data-gantt-header]')!.getBoundingClientRect();
+	const onScreen = (node: Element) => {
+		const chart = get('chart');
+		const place = node.getBoundingClientRect();
+		return (
+			place.top >= header().bottom - 1 &&
+			place.bottom <= chart.getBoundingClientRect().top + chart.clientHeight + 1
+		);
+	};
+
+	/** The pointer goes to a height in small steps, as a hand does. */
+	function glide(x: number, from: number, to: number) {
+		const step = Math.sign(to - from) * 4;
+		for (let y = from + step; (to - y) * step > 0; y += step) {
+			window.dispatchEvent(pointer('pointermove', x, y, own));
+		}
+		window.dispatchEvent(pointer('pointermove', x, to, own));
+		flushSync();
+	}
+
+	it.each([
+		['a new line', '2026-03-03', true],
+		['a line that is on the screen', '2026-03-14', false]
+	])('shows the line of a finger drop on %s of a tall row', async (_, day, moves) => {
+		const tasks = [
+			task('b', day, day, { rowId: 'B' }),
+			// The first line is free after March 5.
+			...lines('C', { start: '2026-03-01', end: '2026-03-05' })
+		];
+		const { read } = show(two(tasks, ['B', 'C']));
+		await ready();
+		const chart = get('chart');
+		const box = bar('b').getBoundingClientRect();
+		const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+		const finger = { ...own, pointerType: 'touch' };
+		bar('b').dispatchEvent(pointer('pointerdown', x, y, finger));
+		await expect.poll(() => bar('b').dataset.dragging).toBe('true');
+		window.dispatchEvent(pointer('pointermove', x, y + 40, finger));
+		window.dispatchEvent(pointer('pointerup', x, y + 40, finger));
+		await expect.poll(() => read().tasks[0].rowId).toBe('C');
+		await expect.poll(() => onScreen(bar('b'))).toBe(true);
+		await wait(50);
+		expect(chart.scrollTop > 0).toBe(moves);
+		// The least scroll: the line of the bar is the last one on the screen.
+		if (moves) {
+			const end = chart.getBoundingClientRect().top + chart.clientHeight;
+			expect(Math.round(end - bar('b').getBoundingClientRect().bottom)).toBe(8);
+		}
+	});
+
+	it('follows a key drop that takes the bar to a different line', async () => {
+		const tasks = [
+			task('b', '2026-03-03', '2026-03-03', { rowId: 'C' }),
+			...lines('C', { start: '2026-03-01', end: '2026-03-05' })
+		];
+		const { read } = show(two(tasks, ['C']));
+		await ready();
+		const chart = get('chart');
+		chart.scrollTop = chart.scrollHeight;
+		await expect.poll(() => bar('b')).toBeTruthy();
+		bar('b').focus();
+		await userEvent.keyboard(' {ArrowRight}{ArrowRight}{ArrowRight}{Enter}');
+		await expect.poll(() => read().tasks[0].start).toBe('2026-03-06');
+		await expect.poll(() => onScreen(bar('b'))).toBe(true);
 	});
 });

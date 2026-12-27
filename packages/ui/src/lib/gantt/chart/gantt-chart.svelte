@@ -390,72 +390,64 @@
 	/** The pixels that a bar needs on the screen so that you can see it and take it. */
 	const USABLE_PX = 24;
 
-	/** The part of the length from `from` to `to` that is in a view. */
-	const shared = (from: number, to: number, viewFrom: number, viewTo: number) =>
-		Math.min(to, viewTo) - Math.max(from, viewFrom);
-
-	/** The pixels from the first row to a row, or to the line of one task in it. */
-	function spanOf(row: Row, task?: GanttKey) {
-		const top = (row.top + (task === undefined ? 0 : laneOf(row, task))) * rowHeight;
-		return { top, bottom: top + (task === undefined ? row.lines : 1) * rowHeight };
+	/**
+	 * The scroll that shows `from`–`to` in a view that starts at `view`, by the least move. Nothing,
+	 * when `need` of those pixels are on the screen.
+	 */
+	function scrollFor(
+		from: number,
+		to: number,
+		view: number,
+		size: number,
+		need = to - from,
+		margin = 0
+	) {
+		const seen = Math.min(to, view + size) - Math.max(from, view);
+		if (seen >= Math.min(need, to - from, size)) return undefined;
+		// All of what fits. Of what is longer than the view, the side that is the nearest.
+		return from < view === to - from <= size ? from - margin : to - size + margin;
 	}
 
-	function isSeen(row: Row, task?: GanttKey) {
-		const { top, bottom } = spanOf(row, task);
-		const from = scroller!.scrollTop;
-		const seen = shared(top, bottom, from, from + viewportHeight);
-		return seen >= Math.min(USABLE_PX, bottom - top);
-	}
-
-	/** `stay` leaves a wide bar where it is when a good part of it is on the screen. */
+	/**
+	 * Brings a row, or the line of a task in it, and a part of the time into view. With `usable`,
+	 * what you can see and take already stays where it is.
+	 */
 	function reveal(
 		index: number,
-		sides?: { start: number; end: number },
-		{ task, center, stay }: { task?: GanttKey; center?: boolean; stay?: boolean } = {}
+		sides?: Pick<Bar, 'start' | 'end' | 'milestone'>,
+		{
+			task,
+			side,
+			center,
+			usable
+		}: { task?: GanttKey; side?: 'start' | 'end'; center?: boolean; usable?: boolean } = {}
 	) {
 		if (!scroller) return;
 		const row = gantt.rows[index];
 		if (row) {
 			// A row of many lines can be taller than the chart: what counts is the line of the bar.
-			const { top: above, bottom: below } = spanOf(row, task);
-			if (above < scroller.scrollTop) scroller.scrollTop = above;
-			else if (below > scroller.scrollTop + viewportHeight) {
-				scroller.scrollTop = Math.min(above, below - viewportHeight);
+			const lane = task === undefined ? 0 : laneOf(row, task);
+			const top = (row.top + lane) * rowHeight;
+			const height = (task === undefined ? row.lines : 1) * rowHeight;
+			const view = scroller.scrollTop;
+			if (!usable || scrollFor(top, top + height, view, viewportHeight, USABLE_PX) !== undefined) {
+				// A name that is taller than the chart shows from its top.
+				const end = top + Math.min(height, viewportHeight);
+				scroller.scrollTop = scrollFor(top, end, view, viewportHeight) ?? view;
 			}
 		}
 		if (!sides) return readScroll();
-		const start = gantt.x(sides.start);
-		const end = gantt.x(sides.end);
-		const { viewportWidth } = gantt;
-		const now = Math.abs(scroller.scrollLeft);
-		const wide = end - start > viewportWidth;
-		if (center) scrollToX((start + end - viewportWidth) / 2);
-		// A wide bar cannot be all on the screen.
-		else if (stay && wide && shared(start, end, now, now + viewportWidth) >= viewportWidth / 4) {
-			readScroll();
-		} else if (start < now || wide) scrollToX(start - 16);
-		else if (end > now + viewportWidth) scrollToX(end - viewportWidth + 16);
-		else readScroll();
-	}
-
-	/** After a drop, the chart moves only when you cannot see what you dropped. */
-	function show(bar: Pick<Bar, 'start' | 'end' | 'milestone'>, side?: 'start' | 'end') {
-		if (!scroller) return;
-		const { left, right } = gantt.boxOf(bar);
-		const { viewportWidth } = gantt;
-		const now = Math.abs(scroller.scrollLeft);
-		const to = now + viewportWidth;
-		if (side) {
-			// The side that you changed, by the least scroll.
-			const at = side === 'start' ? left : right - 1;
-			if (at < now) scrollToX(at - 16);
-			else if (at > to) scrollToX(at - viewportWidth + 16);
-		} else if (shared(left, right, now, to) < Math.min(USABLE_PX, right - left)) {
-			// All of a bar that fits. Of a wider one, the end that is the nearest.
-			const fits = right - left <= viewportWidth - 32;
-			const before = left < now;
-			scrollToX(before === fits ? left - 16 : right - viewportWidth + 16);
-		}
+		const width = gantt.viewportWidth;
+		if (center) return scrollToX((gantt.x(sides.start) + gantt.x(sides.end) - width) / 2);
+		let { left, right } = gantt.boxOf(sides);
+		// Of a resize, only the side that you changed counts: one pixel of the bar there.
+		if (side === 'start') right = left + 1;
+		if (side === 'end') left = right - 1;
+		// A wide bar cannot be all on the screen: a good part of it is enough.
+		const enough = usable ? USABLE_PX : right - left > width ? width / 4 : undefined;
+		const next = scrollFor(left, right, Math.abs(scroller.scrollLeft), width, enough, 16);
+		if (next === undefined) readScroll();
+		else scrollToX(next);
 	}
 
 	const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -496,7 +488,6 @@
 				right: rtl ? labelWidth : 0
 			}),
 			reveal,
-			show,
 			focus: focusStop,
 			look: () => ({ instant: gantt.instantAt(scrollLeft), top: scrollTop }),
 			lookAt: ({ instant, top }) => {
@@ -628,9 +619,9 @@
 		press(target, event, 'pointer');
 	}
 
-	function go(active: Active, sides?: { start: number; end: number }) {
+	function go(active: Active, bar?: Bar, usable?: boolean) {
 		gantt.active = active;
-		reveal(gantt.rowIndex(active.row), sides, { task: active.task ?? undefined, stay: true });
+		reveal(gantt.rowIndex(active.row), bar, { task: active.task ?? undefined, usable });
 		void tick().then(focusStop);
 	}
 
@@ -711,12 +702,9 @@
 				rows[index ?? -1] ??
 				rows[gantt.rowIndex(active.row)] ??
 				rows[Math.min(at, rows.length - 1)];
-			if (!row) return scroller.focus({ preventScroll: true });
-			const next = { row: row.id, task: index === undefined ? null : task };
 			// The user did not ask to go anywhere: what is on the screen already does not move.
-			if (!isSeen(row, next.task ?? undefined)) return go(next);
-			gantt.active = next;
-			void tick().then(focusStop);
+			if (row) go({ row: row.id, task: index === undefined ? null : task }, undefined, true);
+			else scroller.focus({ preventScroll: true });
 		});
 	}
 
@@ -743,9 +731,8 @@
 		// The browser leaves a bar that is partly under the names where it is.
 		if (visible && found) {
 			const { row, bar } = found;
-			const id = bar?.entry.event!.id;
 			// A name spans its row: with a part of it on the screen, there is nothing to bring.
-			if (bar || !isSeen(row)) reveal(gantt.rowIndex(row.id), bar, { task: id, stay: true });
+			reveal(gantt.rowIndex(row.id), bar, { task: bar?.entry.event!.id, usable: !bar });
 		}
 		stopFollow = followFocusVisible(target, show);
 	}
