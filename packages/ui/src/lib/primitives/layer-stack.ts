@@ -70,12 +70,16 @@ function getTopLayer(): LayerEntry | undefined {
 	return layerStack.filter((entry) => !entry.isExiting?.()).at(-1);
 }
 
-/** What answers Back and is not a layer of the stack, such as the suggestions at a caret. */
-const closeRequests: CloseRequest[] = [];
+/**
+ * What answers Back above the layers and is not one of them: the suggestions at a caret. One field
+ * has the focus, thus there is one at most. A variable, not a list, which the bundle of a component
+ * without it drops.
+ */
+let aboveLayers: CloseRequest | undefined;
 
 const updateWatcher = /* @__PURE__ */ createCloseRequestWatcher(() =>
 	// Some callers are in an effect, which must not depend on the state of the other layers.
-	untrack(() => (closeRequests.at(-1) ?? getTopLayer()?.closeRequest)?.())
+	untrack(() => (aboveLayers ?? getTopLayer()?.closeRequest)?.())
 );
 
 /**
@@ -83,10 +87,11 @@ const updateWatcher = /* @__PURE__ */ createCloseRequestWatcher(() =>
  * outside. Returns the function that takes it away.
  */
 export function pushCloseRequest(closeRequest: CloseRequest): () => void {
-	closeRequests.push(closeRequest);
+	aboveLayers = closeRequest;
 	updateWatcher(true);
 	return () => {
-		closeRequests.splice(closeRequests.indexOf(closeRequest), 1);
+		if (aboveLayers !== closeRequest) return;
+		aboveLayers = undefined;
 		updateWatcher();
 	};
 }
