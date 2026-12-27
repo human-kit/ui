@@ -281,6 +281,19 @@ describe('Autocomplete with results from a server', () => {
 		expect(active(input)).toBeNull();
 	});
 
+	it('takes no held Enter to the form when it is read-only', async () => {
+		const { input, onSubmit } = await setup({ readonly: true });
+
+		const repeat = new KeyboardEvent('keydown', {
+			key: 'Enter',
+			repeat: true,
+			bubbles: true,
+			cancelable: true
+		});
+		expect(input.dispatchEvent(repeat)).toBe(false);
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
 	it('reads no text of the rows for a key while pending is off', async () => {
 		const { type } = await setup({ mark: 'never' });
 		const get = vi.spyOn(VersionedMap.prototype, 'get');

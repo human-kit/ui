@@ -254,12 +254,12 @@
 				nav.pageUp();
 				break;
 			case 'Enter': {
-				if (readonly) break;
 				// One press does one thing: a held key must not select again, or submit a form.
 				if (event.repeat) {
 					event.preventDefault();
 					break;
 				}
+				if (readonly) break;
 				const focusedId = activeItemId();
 				// While the results are on their way, a form around the field must not take the key.
 				if (older.waiting && focusedId === null) event.preventDefault();
