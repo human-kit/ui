@@ -307,6 +307,18 @@ describe('Stepper.Root', () => {
 			expect(textOf(container, 'state')).not.toContain('pending');
 		});
 
+		it('goes on with its check when the steps get new props', async () => {
+			let answer!: (value: boolean) => void;
+			const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
+			const steps = withFirst({ validate });
+			const screen = render(Fixture, { props: { steps } });
+			await next().click();
+			await screen.rerender({ steps: steps.map((step) => ({ ...step, invalid: false })) });
+			expect(textOf(screen.container, 'state')).toContain('pending');
+			answer(true);
+			await expect.poll(() => panelOf(screen.container)).toBe('Plan');
+		});
+
 		it('stops the check when the user goes back', async () => {
 			let signal!: AbortSignal;
 			let answer!: (value: boolean) => void;
@@ -661,6 +673,47 @@ describe('Stepper.Root', () => {
 		expect(field.dispatchEvent(new KeyboardEvent('keydown', init))).toBe(false);
 		await tick();
 		expect(panelOf(container)).toBe('Account');
+	});
+
+	describe('the order of the steps', () => {
+		/** The number and the texts of each trigger, with no spaces. */
+		const namesOf = (container: Element) =>
+			triggersOf(container).map((trigger) => trigger.textContent!.replace(/\s/g, ''));
+
+		it.each([0, 1, 2])('stays after a new object for the step at %i', async (at) => {
+			const steps = [
+				{ value: 'account', title: 'Account' },
+				{ value: 'plan', title: 'Plan' },
+				{ value: 'review', title: 'Review' }
+			];
+			const screen = render(Fixture, { props: { steps } });
+			await screen.rerender({
+				steps: steps.map((step, index) => (index === at ? { ...step } : step))
+			});
+			await new Promise(requestAnimationFrame);
+			expect(namesOf(screen.container)).toEqual(['1Account', '2Plan', '3Review']);
+		});
+
+		it('follows the page when a step comes in a wrapper that the list had', async () => {
+			const props = { steps: ['account', 'plan'], leave: { duration: 0 }, first: null };
+			const screen = render(LeaveFixture, { props });
+			await screen.rerender({ ...props, first: 'intro' });
+			await expect.poll(() => namesOf(screen.container)).toEqual(['1intro', '2account', '3plan']);
+		});
+
+		it.each([0, 1, 2])('follows the page with a new value in its place at %i', async (at) => {
+			const steps = ['account', 'plan', 'review'];
+			const props = { steps, leave: { duration: 0 }, byIndex: true };
+			const screen = render(LeaveFixture, { props });
+			const next = steps.map((step, index) => (index === at ? 'profile' : step));
+			await screen.rerender({ ...props, steps: next });
+			await expect
+				.poll(() => namesOf(screen.container))
+				.toEqual(next.map((value, index) => `${index + 1}${value}`));
+			// The first step is the current one, also when its value is the one that changed.
+			const items = screen.container.querySelectorAll('[data-stepper-item]');
+			expect(items[0].getAttribute('data-state')).toBe('current');
+		});
 	});
 
 	describe('the focus in a step that goes away', () => {

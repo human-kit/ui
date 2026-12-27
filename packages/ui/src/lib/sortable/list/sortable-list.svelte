@@ -164,9 +164,11 @@
 		setActiveItem
 	};
 
+	// Derived: new props with the same id must not register the list again, which cancels a drag.
+	const key = $derived(id);
 	registerAtSetup(
 		() => root.registerList(registration),
-		() => id
+		() => key
 	);
 
 	// The bound items changed: the item that waits for the focus can be in the document now.
