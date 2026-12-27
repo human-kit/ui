@@ -10,7 +10,8 @@ import {
 	isTopmostLayer,
 	getLayerCount,
 	getLayerKindIndex,
-	subscribeLayerStack
+	subscribeLayerStack,
+	type CloseRequest
 } from '../../primitives/layer-stack.js';
 
 /**
@@ -23,7 +24,8 @@ export {
 	getContentZIndex,
 	getFloatingLayerZIndex,
 	getFloatingLayerOverlayZIndex,
-	ownsKeys
+	ownsKeys,
+	updateCloseRequest
 } from '../../primitives/layer-stack.js';
 
 /**
@@ -33,8 +35,11 @@ export {
  * siblings open/close, since a level frozen at push time can end up duplicated once
  * an earlier sibling closes and reopens. `isExiting` is true during the exit animation.
  */
-export function pushDialog(isExiting?: () => unknown): { id: symbol; level: number } {
-	const id = pushLayer('dialog', isExiting);
+export function pushDialog(
+	isExiting?: () => unknown,
+	closeRequest?: CloseRequest
+): { id: symbol; level: number } {
+	const id = pushLayer('dialog', isExiting, closeRequest);
 	return { id, level: getDialogLevel(id) };
 }
 

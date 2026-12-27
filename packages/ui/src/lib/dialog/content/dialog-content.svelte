@@ -34,7 +34,8 @@
 		ownsKeys,
 		getContentZIndex,
 		getDialogLevel,
-		subscribeDialogStack
+		subscribeDialogStack,
+		updateCloseRequest
 	} from '../root/dialog-stack.js';
 
 	/**
@@ -113,12 +114,26 @@
 		}
 	}
 
+	// Back on Android is the `Escape` of a phone, thus it follows the same rule and reason.
+	function closeOnRequest(event: Event) {
+		if (shouldCloseOnEscape) dialogCtx.close('escape-key', event);
+	}
+
+	// The layer stays in the stack through the exit, and Back is no longer for it.
+	$effect(() => {
+		void isOpen;
+		updateCloseRequest();
+	});
+
 	let unsubscribeStack: (() => void) | null = null;
 
 	onMount(() => {
 		if (!browser) return;
 		// Register this dialog in the stack
-		const id = (dialogId = pushDialog(() => !isOpen).id);
+		const id = (dialogId = pushDialog(
+			() => !isOpen,
+			() => closeOnRequest
+		).id);
 		// The level is the dialog's CURRENT index in the stack, not a value frozen at push
 		// time: with two sibling dialogs, closing and reopening the first used to mint it the
 		// same level as the still-open second one (duplicate z-index). Re-derive on every

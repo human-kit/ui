@@ -84,6 +84,9 @@
 
 			queueMicrotask(() => {
 				ctx.onOpenChange(false);
+				// Back on Android, and `Escape` from inside the list, drop the text that was not
+				// committed, as `Escape` in the input does.
+				if (details?.reason === 'escape-key') ctx.handleInputBlur();
 			});
 			return;
 		}

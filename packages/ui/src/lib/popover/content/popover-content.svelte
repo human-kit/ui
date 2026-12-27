@@ -306,6 +306,11 @@
 		}
 	}
 
+	// Back on Android is the `Escape` of a phone, thus it follows the same rule and reason.
+	function closeOnRequest(event: Event) {
+		if (shouldCloseOnEscape ?? true) close('escape-key', event);
+	}
+
 	function handleDocumentFocusIn(event: FocusEvent) {
 		if (!shouldCloseOnBlurResolved || !isOpen || !isTopmost()) return;
 
@@ -489,7 +494,7 @@
 		{
 			onOpen: () => {
 				if (layerId === null) {
-					layerId = pushPopoverLayer();
+					layerId = pushPopoverLayer(() => closeOnRequest);
 					// Capture the dialog depth at open time so the panel clears the topmost dialog.
 					zIndex = getFloatingLayerZIndex();
 				}
