@@ -184,9 +184,11 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		options.onStart?.(start);
 	}
 
-	// For each axis: where the pointer came into the zone of an edge, and if it then went toward it.
+	// For each axis: the place that the pointer in the zone of an edge counts from, and if it then
+	// went toward that edge. `outside` is its last place out of the zones, or the press.
 	type Aim = { from: number; sure: boolean };
 	const inside: { x: Aim | null; y: Aim | null } = { x: null, y: null };
+	const outside = { ...start };
 
 	/**
 	 * The scroll of one frame for each axis. It starts only after the pointer went toward the edge in
@@ -196,9 +198,12 @@ export function startPointerDrag(options: PointerDragOptions): () => void {
 		const rect = box.getBoundingClientRect();
 		const { top = 0, left = 0, right = 0 } = options.insets?.() ?? {};
 		const aim = (axis: 'x' | 'y', speed: number) => {
-			if (speed === 0) return ((inside[axis] = null), 0);
 			const place = last[axis];
-			const state = (inside[axis] ??= { from: place, sure: false });
+			if (speed === 0) return ((outside[axis] = place), (inside[axis] = null), 0);
+			// The way into the zone counts too: the pointer can jump over the edge and rest there. A way
+			// in from the header goes away from the edge, thus it counts from the place in the zone.
+			const from = (speed > 0 ? Math.min : Math.max)(outside[axis], place);
+			const state = (inside[axis] ??= { from, sure: false });
 			state.sure ||= (place - state.from) * Math.sign(speed) >= AIM_PX;
 			return state.sure ? speed : 0;
 		};

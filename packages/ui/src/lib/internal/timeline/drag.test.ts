@@ -193,12 +193,13 @@ describe('startPointerDrag at an edge', () => {
 		go(30);
 		go(20);
 		await wait(50);
-		go(200);
+		// Back to the last pixel before the zone, and slowly in again.
+		go(41);
 		const at = box.scrollLeft;
-		go(30);
+		go(39);
 		await wait(100);
 		expect(box.scrollLeft).toBe(at);
-		go(20);
+		go(30);
 		await wait(100);
 		expect(box.scrollLeft).toBeLessThan(at);
 	});
@@ -306,6 +307,53 @@ describe('startPointerDrag: the scroll along the axes of a drag', () => {
 		expect(box.scrollLeft > 501).toBe(axes.x);
 		expect(box.scrollTop > 501).toBe(axes.y);
 		expect(Math.min(box.scrollLeft, box.scrollTop)).toBeCloseTo(500, 0);
+	});
+
+	// One step over the edge: the pointer then rests, and nothing else says where it goes.
+	it.each([
+		['below', 100, 230, 0, 1],
+		['above', 100, -30, 0, -1],
+		['to the right of', 230, 100, 1, 0],
+		['to the left of', -30, 100, -1, 0]
+	])('scrolls when the pointer jumps %s the box and rests there', async (_, x, y, toX, toY) => {
+		const { box, go } = inBox();
+		go(x, y);
+		await wait(100);
+		expect(Math.sign(Math.round(box.scrollLeft) - 500)).toBe(toX);
+		expect(Math.sign(Math.round(box.scrollTop) - 500)).toBe(toY);
+	});
+
+	it.each([
+		['x', () => [window.innerWidth - 1, 100]],
+		['y', () => [100, window.innerHeight - 1]]
+	])('scrolls when the pointer jumps to the last pixel of the window (%s)', async (axis, end) => {
+		const { box, source, go } = inBox();
+		box.style.width = '100vw';
+		box.style.height = '100vh';
+		source.style.cssText = 'width:4000px;height:4000px';
+		const [x, y] = end();
+		go(x, y);
+		await wait(100);
+		expect((axis === 'x' ? box.scrollLeft : box.scrollTop) > 501).toBe(true);
+	});
+
+	it('does not scroll an axis that is off for a pointer that jumps over its edge', async () => {
+		const { box, go } = inBox({ axes: () => ({ x: false, y: true }) });
+		go(230, 230);
+		await wait(100);
+		expect(box.scrollTop).toBeGreaterThan(501);
+		expect(box.scrollLeft).toBeCloseTo(500, 0);
+	});
+
+	it('scrolls for a pointer that comes from a header and then goes back toward it', async () => {
+		const { box, go } = inBox({ insets: () => ({ top: 50, left: 0, right: 0 }) });
+		go(100, 20);
+		go(100, 60);
+		await wait(100);
+		expect(box.scrollTop).toBeCloseTo(500, 0);
+		go(100, 54);
+		await wait(100);
+		expect(box.scrollTop).toBeLessThan(499);
 	});
 
 	it('cancels the move of the pressed element from the start of the drag, and not before', async () => {
