@@ -187,14 +187,12 @@
 		(id) => document.getElementById(`autocomplete-item-${instanceId}-${id}`)
 	);
 
-	/** The highlighted row. A row of an older query is not one. */
-	function activeItemId() {
+	// The highlighted row, which a row of an older query is not. The keys and what renders read
+	// this one value, thus `Enter` takes the row that `aria-activedescendant` names.
+	const activeId = $derived.by(() => {
 		const id = nav.focusedId;
 		return id === null || older.isOld(id) ? null : id;
-	}
-
-	// For what renders: each item reads it, and one signal for each costs less than the check.
-	const activeId = $derived(activeItemId());
+	});
 
 	// Visible items (including disabled-but-visible ones). Kept separately from
 	// the navigation registration, which only tracks enabled items, so Empty and
@@ -213,7 +211,7 @@
 		untrack(() => {
 			if (ids.length === 0) {
 				if (nav.focusedId !== null) nav.setFocused(null);
-			} else if (activeItemId() === null || !ids.includes(nav.focusedId!)) {
+			} else if (activeId === null || !ids.includes(nav.focusedId!)) {
 				nav.setFocused(null);
 				// With old rows on screen there is no first match: a new row there is more a
 				// "Create …" than a result.
@@ -254,7 +252,7 @@
 					break;
 				}
 				if (readonly) break;
-				const focusedId = activeItemId();
+				const focusedId = activeId;
 				// While the results are on their way, a form around the field must not take the key.
 				if (older.waiting && focusedId === null) event.preventDefault();
 				else if (focusedId !== null && listboxCtxRef && !listboxCtxRef.isDisabled(focusedId)) {

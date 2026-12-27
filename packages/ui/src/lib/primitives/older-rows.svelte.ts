@@ -3,7 +3,7 @@ import { getContext, setContext, tick, untrack } from 'svelte';
 type Id = string | number;
 
 /* eslint-disable svelte/prefer-svelte-reactivity -- nothing renders from these: they are read
-   when an event asks for a row, and `changes` is the state that says when */
+   when an event asks for a row, and `changes` and `follows` are the state that says when */
 
 /** The rows without a `textValue`, whose text is only the one that they draw. */
 const DRAWN_TEXT = Symbol('older-rows');
@@ -62,31 +62,53 @@ export function useOlderRows(
 
 	// Rows whose text followed the query, such as `Create "…"`: they are not old ones.
 	const followed = new Set<Id>();
+	// Says that `followed` grew, one time for all the rows of a flush.
+	let follows = $state(0);
+	let telling = false;
+
+	function follow(id: Id) {
+		followed.add(id);
+		if (telling) return;
+		telling = true;
+		queueMicrotask(() => {
+			telling = false;
+			follows += 1;
+		});
+	}
+
 	const drawn = new Set<Id>();
 	// The drawn texts of those rows at the change.
 	const drawnBefore = new Map<Id, string | undefined>();
 	setContext(DRAWN_TEXT, drawn);
 
-	function drop() {
-		keep(null);
-		followed.clear();
-		drawnBefore.clear();
+	const textOf = (id: Id) => element(id)?.textContent?.trim();
+
+	/** After the flush of a change: a drawn text that is another one now followed the query. */
+	function compareDrawnTexts() {
+		for (const id of drawn) {
+			if (followed.has(id)) continue;
+			const now = textOf(id);
+			if (now && now !== (drawnBefore.get(id) ?? labels.get(id)?.trim())) follow(id);
+		}
 	}
 
 	/** Without `pending`, no row is old: the answer came, the request failed, or there is none. */
 	function release() {
-		if (pending()) used = true;
-		else drop();
+		if (pending()) {
+			used = true;
+			if (held) untrack(compareDrawnTexts);
+		} else {
+			keep(null);
+			followed.clear();
+			drawnBefore.clear();
+		}
 	}
 	$effect(release);
 
-	const textOf = (id: Id) => element(id)?.textContent?.trim();
-
 	function isOld(id: Id) {
-		if (!waiting || !old.has(id) || followed.has(id)) return false;
-		if (!drawn.has(id)) return true;
-		const now = textOf(id);
-		return !now || now === (drawnBefore.get(id) ?? labels.get(id)?.trim());
+		if (!waiting || !old.has(id)) return false;
+		void follows;
+		return !followed.has(id);
 	}
 
 	// The row that waits for the pointer to move. One at most.
@@ -121,7 +143,7 @@ export function useOlderRows(
 		/** Call it before a row takes a text. */
 		relabel(id: Id, label: string) {
 			untrack(() => {
-				if (held && !drawn.has(id) && (labels.get(id) ?? label) !== label) followed.add(id);
+				if (held && !drawn.has(id) && (labels.get(id) ?? label) !== label) follow(id);
 			});
 		},
 		/** The pointer on an old row must not choose it, until it moves there after the answer. */

@@ -698,6 +698,28 @@ describe('ComboBox with results from a server', () => {
 		expect(added.filter((listener) => !removed.has(listener)).length).toBe(1);
 	});
 
+	describe('a row whose text changes while pending is on', () => {
+		it.each(['textValue', 'drawn'])(
+			'takes with Enter the row that aria-activedescendant names (%s)',
+			async (markSelected) => {
+				const { input, onSelect, open, type, answer } = await setup({
+					selectionMode: 'multiple',
+					markSelected
+				});
+				await open();
+				await type('l');
+				await answer(['London', 'Lisbon', 'Lima']);
+
+				// The selection removes the text, and marks the row.
+				await type('{Enter}');
+				expect(onSelect).toHaveBeenLastCalledWith(['london']);
+				expect(active(input)).toBe('London *');
+				await type('{Enter}');
+				expect(onSelect).toHaveBeenLastCalledWith([]);
+			}
+		);
+	});
+
 	it('reads no text of the rows for a key while pending is off', async () => {
 		const start = Array.from({ length: 200 }, (_, index) => `City ${index}`);
 		const { open, type } = await setup({ mark: 'never', start });

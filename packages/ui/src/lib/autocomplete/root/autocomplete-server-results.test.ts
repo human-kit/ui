@@ -275,6 +275,21 @@ describe('Autocomplete with results from a server', () => {
 		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['london']);
 	});
 
+	it.each([true, 'textValue'])(
+		'takes with Enter the "Create" item that aria-activedescendant names (%s)',
+		async (create) => {
+			const { input, onSelect, type } = await setup({ create, start: [], autoHighlight: false });
+			await type('z');
+			await type('{ArrowDown}');
+			expect(active(input)).toBe('Create z');
+			await type('z');
+
+			expect(active(input)).toBe('Create zz');
+			await type('{Enter}');
+			expect(onSelect).toHaveBeenCalledExactlyOnceWith(['create']);
+		}
+	);
+
 	it('sets the text one time when a part of the consumer does it from an effect', async () => {
 		const onText = vi.fn();
 		const { input, screen } = await setup({ mark: 'never', onText });

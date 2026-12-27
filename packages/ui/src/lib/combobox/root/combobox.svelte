@@ -207,14 +207,12 @@
 		actionIds
 	);
 
-	/** The highlighted row. A row of an older query is not one. */
-	function activeItemId() {
+	// The highlighted row, which a row of an older query is not. The keys and what renders read
+	// this one value, thus `Enter` takes the row that `aria-activedescendant` names.
+	const activeId = $derived.by(() => {
 		const id = navigation.focusedId;
 		return id === null || older.isOld(id) ? null : id;
-	}
-
-	// For what renders: each item reads it, and one signal for each costs less than the check.
-	const activeId = $derived(activeItemId());
+	});
 
 	// Persistent label of the selected item (for restore on blur/escape)
 	let selectedLabel: string = $state('');
@@ -722,7 +720,7 @@
 
 	// Use navigation hook methods for keyboard navigation
 	function selectFocusedItem() {
-		const id = activeItemId();
+		const id = activeId;
 		if (id === null || listboxCtxRef?.isDisabled(id)) return;
 		if (activateItemAction(id, 'keyboard')) return;
 		selectItem(id, navigation.itemLabels.get(id) ?? String(id));
