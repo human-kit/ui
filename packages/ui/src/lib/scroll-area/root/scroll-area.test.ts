@@ -273,4 +273,52 @@ describe('ScrollArea right-to-left', () => {
 		expect(byTestId('root').hasAttribute('data-overflow-x-start')).toBe(true);
 		expect(byTestId('root').hasAttribute('data-overflow-x-end')).toBe(false);
 	});
+
+	it.each(['an ancestor', 'the page'])('follows a `dir` that changes on %s', async (where) => {
+		render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
+		await measured();
+		const viewport = byTestId('viewport');
+		const host = where === 'the page' ? document.documentElement : byTestId('root').parentElement!;
+		const change = (dir: 'ltr' | 'rtl') => void (host.dir = dir);
+		try {
+			await expect.poll(() => thumbOffset('x')).toBe(0);
+			change('rtl');
+			await expect.poll(() => thumbOffset('x')).toBe(100);
+			viewport.scrollLeft = -100;
+			await expect.poll(() => thumbOffset('x')).toBe(50);
+
+			change('ltr');
+			await expect.poll(() => getComputedStyle(viewport).direction).toBe('ltr');
+			viewport.scrollLeft = 50;
+			await expect.poll(() => thumbOffset('x')).toBe(25);
+		} finally {
+			document.documentElement.removeAttribute('dir');
+		}
+	});
+
+	// Firefox moves the content with the direction, and sends no `scroll` event for it.
+	it('tells the edges again after a change of `dir` at the end of the content', async () => {
+		render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
+		await measured();
+		const root = byTestId('root');
+		const viewport = byTestId('viewport');
+		viewport.scrollLeft = 200;
+		await expect.poll(() => root.hasAttribute('data-overflow-x-end')).toBe(false);
+
+		root.parentElement!.dir = 'rtl';
+		await frames(3);
+		const position = Math.abs(viewport.scrollLeft);
+		expect(root.hasAttribute('data-overflow-x-start')).toBe(position >= 1);
+		expect(root.hasAttribute('data-overflow-x-end')).toBe(200 - position >= 1);
+		expect(thumbOffset('x')).toBe(Math.round(100 - position / 2));
+	});
+
+	it('puts the vertical scrollbar on the other side after a change of `dir`', async () => {
+		render(ScrollAreaTest);
+		await measured();
+		byTestId('root').parentElement!.dir = 'rtl';
+		await frames();
+		const root = byTestId('root').getBoundingClientRect();
+		expect(byTestId('bar-y').getBoundingClientRect().left).toBe(root.left);
+	});
 });

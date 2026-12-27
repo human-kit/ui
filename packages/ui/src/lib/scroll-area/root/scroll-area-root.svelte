@@ -47,6 +47,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { trackDirection } from '../../internal/rtl.js';
 	import { writeBindable } from '../../primitives/bindable.js';
 	import type { ScrollAreaRootProps } from '../types.js';
 	import { setScrollAreaContext } from './context.js';
@@ -73,8 +74,10 @@
 
 	if (browser) {
 		$effect(() => {
-			// A new direction changes which axes can scroll.
+			// A new orientation changes which axes can scroll, and a new `dir` moves the start edge.
+			// No size changes with them.
 			void area.orientation;
+			trackDirection();
 			untrack(() => area.remeasure());
 		});
 		if ('viewport' in own) {

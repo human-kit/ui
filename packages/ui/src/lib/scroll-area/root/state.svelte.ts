@@ -492,11 +492,10 @@ export class ScrollAreaState implements ScrollAreaContext {
 
 		const { client, border, edge, pointer, padStart, padEnd } = GEOMETRY[axis];
 		const style = getComputedStyle(bar);
-		const reverse = axis === 0 && this.#rtl;
-		// The distance of the pointer from the start of the track.
+		// The distance of the pointer from the start of the track. The `dir` can change in the press.
 		const pointerAt = (event: PointerEvent) => {
 			const start = bar.getBoundingClientRect()[edge] + bar[border];
-			return reverse
+			return axis === 0 && this.#rtl
 				? start + bar[client] - parseFloat(style[padEnd]) - event[pointer]
 				: event[pointer] - start - parseFloat(style[padStart]);
 		};

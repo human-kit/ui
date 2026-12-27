@@ -140,6 +140,18 @@ describe('ScrollArea.Scrollbar', () => {
 		pointer('pointerup', { x: 5, y: 48 });
 	});
 
+	it('keeps the thumb under the pointer after a change of `dir` in a held press', async () => {
+		render(ScrollAreaTest, { orientation: 'horizontal', width: 400 });
+		await measured();
+		pointer('pointerdown', { x: 10, y: 5 }, {}, 'x');
+		byTestId('root').parentElement!.dir = 'rtl';
+		await expect.poll(() => thumbOffset('x')).toBe(100);
+		// The same distance from the start edge, which is the right one now, plus 30px.
+		pointer('pointermove', { x: 160, y: 5 }, {}, 'x');
+		expect(byTestId('viewport').scrollLeft).toBeCloseTo(-60, 0);
+		pointer('pointerup', { x: 160, y: 5 }, {}, 'x');
+	});
+
 	// Such a bar gets no release, and each finger is a new pointer.
 	it('takes a new press after the bar of a held one left the page', async () => {
 		const screen = render(ScrollAreaTest);
