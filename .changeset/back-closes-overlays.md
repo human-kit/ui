@@ -6,7 +6,7 @@ On Android, the Back button or gesture now closes the open Dialog, Drawer, Popov
 
 Back follows the rules of `Escape`: `shouldCloseOnEscape`, a refused or canceled close, and the reason `escape-key` where `onOpenChange` gives a reason. A ComboBox closed by Back drops the text that was not committed, as with `Escape`. When a layer refuses to close, the browser lets the page keep Back only one time for each user action.
 
-It works on Android, in a browser with `CloseWatcher`. Other systems do not change.
+It works on Android, in a browser with `CloseWatcher`. Other systems do not change. A browser that asks for the desktop version of a site, as some tablets do by default, does not say that the system is Android: there, Back leaves the page.
 
 Two things to check in your application:
 
