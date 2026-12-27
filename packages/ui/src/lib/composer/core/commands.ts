@@ -168,12 +168,43 @@ function joinAsList(type: NodeType): Command {
 	};
 }
 
+/** Wraps the blocks of the selection. The wrappers of the type among them join the new one. */
+function wrapAsOne(type: NodeType): Command {
+	return (state, dispatch) => {
+		const { $from, $to } = textRange(state);
+		const range = $from.blockRange($to);
+		let nested = false;
+		for (let i = range?.startIndex ?? 0; i < (range?.endIndex ?? 0); i++) {
+			if (range!.parent.child(i).type === type) nested = true;
+		}
+		if (!range || !nested || !range.parent.canReplaceWith(range.startIndex, range.endIndex, type)) {
+			return wrapIn(type)(state, dispatch);
+		}
+		if (!dispatch) return true;
+		const tr = state.tr;
+		// From the last block: the positions of the blocks before it then stay.
+		let pos = range.end;
+		for (let i = range.endIndex - 1; i >= range.startIndex; i--) {
+			const child = range.parent.child(i);
+			pos -= child.nodeSize;
+			if (child.type !== type) continue;
+			const inner = tr.doc.resolve(pos + 1).blockRange(tr.doc.resolve(pos + child.nodeSize - 1))!;
+			tr.lift(inner, inner.depth - 1);
+		}
+		const blocks = tr.doc
+			.resolve(range.start)
+			.blockRange(tr.doc.resolve(tr.mapping.map(range.end)))!;
+		dispatch(tr.wrap(blocks, [{ type }]).scrollIntoView());
+		return true;
+	};
+}
+
 function toggleWrap(type: NodeType): Command {
 	return (state, dispatch) => {
 		const { $from, $to } = textRange(state);
 		// The blocks of the wrapper itself, not of a list in it: the toggle takes the wrapper off.
 		const range = $from.blockRange($to, (node) => node.type === type);
-		if (!range) return wrapIn(type)(state, dispatch);
+		if (!range) return wrapAsOne(type)(state, dispatch);
 		const target = liftTarget(range);
 		if (target == null) return false;
 		if (dispatch) dispatch(state.tr.lift(range, target).scrollIntoView());

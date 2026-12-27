@@ -152,6 +152,20 @@ describe('Composer: a block toggle after Select all', () => {
 		expect(composer.value).toEqual(doc(paragraph('one'), paragraph('two')));
 	});
 
+	it('makes one quote of a quote and the paragraph after it, in one undo step', async () => {
+		const value = doc({ type: 'blockquote', content: [paragraph('one')] }, paragraph('two'));
+		const { composer } = await setup(value);
+		composer.view!.dispatch(
+			composer.state.tr.setSelection(TextSelection.create(composer.state.doc, 3, 9))
+		);
+		composer.run('blockquote');
+		expect(shape(composer)).toBe('blockquote(paragraph,paragraph)');
+		expect(composer.text).toBe('one\ntwo');
+		expect(composer.state.selection.empty).toBe(false);
+		await undo();
+		expect(composer.value).toEqual(value);
+	});
+
 	it('is not on when only a part of the selection has the block', async () => {
 		const { composer } = await setup(
 			doc({ type: 'blockquote', content: [paragraph('one')] }, paragraph('two'))
@@ -160,9 +174,10 @@ describe('Composer: a block toggle after Select all', () => {
 		expect(composer.isActive('blockquote')).toBe(false);
 		expect(composer.isActive('paragraph')).toBe(true);
 		composer.run('blockquote');
+		expect(shape(composer)).toBe('blockquote(paragraph,paragraph)');
 		expect(composer.isActive('blockquote')).toBe(true);
 		composer.run('blockquote');
-		expect(shape(composer)).toBe('blockquote(paragraph) paragraph');
+		expect(shape(composer)).toBe('paragraph paragraph');
 	});
 
 	it('changes the kind of a list, and back', async () => {
