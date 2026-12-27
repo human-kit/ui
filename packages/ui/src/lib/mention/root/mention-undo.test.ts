@@ -415,6 +415,29 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		await expect.poll(() => valueOf('first')).toBe('@Lucía Fernández');
 	});
 
+	// Any page can write our type. Such ranges would give a broken value, thus all is plain text.
+	const ana = (start: number) => ({
+		start,
+		end: start + 4,
+		token: { trigger: '@', id: 'u2', label: 'Ana' }
+	});
+	it.each([
+		['one range two times', '@Ana', [ana(0), ana(0)]],
+		['ranges out of order', '@Ana @Ana', [ana(5), ana(0)]],
+		['a range that starts before the text', '@Ana', [{ ...ana(0), start: -4 }]],
+		['a range that ends after the text', '@Ana', [{ ...ana(0), end: 9 }]],
+		['a token with no id', '@Ana', [{ ...ana(0), token: { trigger: '@', label: 'Ana' } }]]
+	])('pastes plain text for a clipboard with %s', async (_, text, ranges) => {
+		render(MentionUndoTest, { field: kind, initial: 'x ' });
+		await userEvent.click(field('First'));
+		field('First').setSelectionRange(2, 2);
+		const data = new DataTransfer();
+		data.setData('text/plain', text);
+		data.setData(TYPE, JSON.stringify({ text, ranges }));
+		insertPasted(field('First'), data);
+		await expect.poll(() => valueOf('first')).toBe(`x ${text}`);
+	});
+
 	it('leaves the copy to a handler of the app that prevents it', async () => {
 		render(MentionUndoTest, {
 			field: kind,

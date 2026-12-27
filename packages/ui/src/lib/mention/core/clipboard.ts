@@ -27,8 +27,10 @@ export function writeMentionClipboard(
 }
 
 /**
- * Reads what `writeMentionClipboard` wrote, or null. Any page can write to the clipboard, thus
- * a token stays only where the field would show it as that same text.
+ * Reads what `writeMentionClipboard` wrote, or null. Any page can write to the clipboard. Ranges
+ * that no field has (out of the text, out of order, one over another) would break the value,
+ * thus all of the paste is then plain text. A token stays only where the field would show it as
+ * that same text.
  */
 export function readMentionClipboard(
 	data: DataTransfer,
@@ -36,9 +38,20 @@ export function readMentionClipboard(
 ): MentionFieldState | null {
 	try {
 		const { text, ranges } = JSON.parse(data.getData(TYPE)) as MentionFieldState;
+		let from = 0;
+		for (const { start, end } of ranges) {
+			if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
+			if (start < from || end <= start || end > text.length) return null;
+			from = end;
+		}
 		return {
 			text,
-			ranges: ranges.filter(({ start, end, token }) => text.slice(start, end) === tokenText(token))
+			ranges: ranges.filter(
+				({ start, end, token }) =>
+					// Without an id, the value would get the text "undefined" for one.
+					(typeof token?.id === 'string' || typeof token?.id === 'number') &&
+					text.slice(start, end) === tokenText(token)
+			)
 		};
 	} catch {
 		return null;

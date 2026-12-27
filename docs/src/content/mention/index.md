@@ -89,6 +89,8 @@ A backslash escapes `[` and `]` in a label, and `(` and `)` in an id. In plain t
 
 For a different markup, give `serialize` and `parse` together to the field. `getTokenText` changes the text of a token in the field.
 
+In a native field, the undo and redo of the browser bring back the tokens with their text. A copy or cut and a paste keep them between mention fields. The clipboard can hold data from a different page, and the component cannot check an id there. Check the ids on your server.
+
 ## Textarea and highlight
 
 A textarea cannot style a part of its text. `Mention.Highlight` makes a copy of the text with a `span` around each token, and it follows the scroll of the field. Put it behind a transparent field, in the same place. It copies the font, the padding and the wrap of the field.
