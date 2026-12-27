@@ -1,13 +1,19 @@
+import { isAndroid } from '../internal/environment.js';
+
 /**
- * The close requests of the platform, such as the Back button or gesture of Android, through
- * `CloseWatcher`. A browser without it has none of this.
+ * The close requests of Android, its Back button or gesture, through `CloseWatcher`. A browser
+ * without it has none of this.
+ *
+ * No other platform: a desktop has one close request, `Escape`, which the layers answer in
+ * `keydown`. A watcher there takes the key from a listener of the application that stops it.
  *
  * The page holds one watcher, for the layer on top. One watcher for each layer is not possible: the
  * platform puts the watchers that a page makes without a user action in one group, and one Back then
  * closes all of them.
  *
- * `Escape` is a close request too, but the layers answer it in their own `keydown` listeners. The
- * watcher goes away before the platform acts on the key, thus `Escape` works as it did before.
+ * `Escape` of a keyboard on Android is a close request too. The watcher goes away before the
+ * platform acts on the key, thus only the `keydown` listeners answer it, and a native popover
+ * gets it.
  */
 
 export type CloseRequestHandler = (event: Event) => void;
@@ -35,7 +41,7 @@ export function createCloseRequestWatcher(getHandler: () => CloseRequestHandler 
 	}
 
 	function sync() {
-		if (typeof CloseWatcher === 'undefined') return;
+		if (!isAndroid || typeof CloseWatcher === 'undefined') return;
 		const isWanted = getHandler() !== undefined;
 		// In the capture phase of the window, thus before a listener that stops the key. The browser
 		// ignores a listener that is there, thus one call for each change is safe.

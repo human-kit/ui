@@ -35,3 +35,8 @@ export const isApplePlatform =
 			navigator.platform ??
 			''
 	);
+/**
+ * Whether the platform is Android, where Back is a close request for the page. An Android browser
+ * that asks for the desktop version of a site hides the name of the system, and this is `false`.
+ */
+export const isAndroid = browser && /Android/.test(navigator.userAgent);

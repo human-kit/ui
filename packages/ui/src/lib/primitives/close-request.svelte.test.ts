@@ -1,13 +1,9 @@
+import { pressBack } from '../test-utils/android-back.js';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import CloseRequestTest from './close-request-test.svelte';
 
-/**
- * A close request of the platform is what Back sends on Android. A desktop browser has one too,
- * `Escape`, and it goes through the same watchers. The listener below takes the key before the
- * page sees it, thus the browser acts on it with its own watcher stack, as on Back.
- */
 // The DOM types of TypeScript do not have `CloseWatcher` yet.
 interface Watcher extends EventTarget {
 	onclose: ((event: Event) => void) | null;
@@ -18,17 +14,6 @@ const Native = host.CloseWatcher;
 const isSupported = Native !== undefined;
 // The watchers that the library holds, real ones.
 const watchers = new Set<object>();
-
-let isBack = false;
-function hideKeyFromPage(event: KeyboardEvent) {
-	if (isBack) event.stopImmediatePropagation();
-}
-
-async function pressBack() {
-	isBack = true;
-	await userEvent.keyboard('{Escape}');
-	isBack = false;
-}
 
 const pressEscape = () => userEvent.keyboard('{Escape}');
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -67,7 +52,6 @@ async function watchThePage() {
 }
 
 beforeAll(() => {
-	window.addEventListener('keydown', hideKeyFromPage, true);
 	if (!Native) return;
 	host.CloseWatcher = class extends Native {
 		constructor() {
@@ -83,7 +67,6 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-	window.removeEventListener('keydown', hideKeyFromPage, true);
 	if (Native) host.CloseWatcher = Native;
 });
 
