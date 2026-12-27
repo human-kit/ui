@@ -1542,11 +1542,11 @@ describe('Gantt sizes in CSS', () => {
 				void chart.scrollHeight;
 				chart.dispatchEvent(new Event('scroll'));
 			}
-			await frames();
-			expect(topRow()).toBe('3000');
+			// The chart takes the new height after the page has it: the scroll moves then.
+			await expect.poll(topRow).toBe('3000');
 			expect(row(3000).getBoundingClientRect().height).toBeCloseTo(height, 0);
 			// The rows go to the end of the screen.
-			expect(row(3000 + Math.floor(330 / height))).toBeTruthy();
+			await expect.poll(() => row(3000 + Math.floor(330 / height))).toBeTruthy();
 		}
 	});
 
