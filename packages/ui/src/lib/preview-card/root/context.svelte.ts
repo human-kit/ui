@@ -334,8 +334,10 @@ export class PreviewCardContext {
 		// eslint-disable-next-line @typescript-eslint/no-this-alias -- the one card that is open on the page
 		openCard = lastCard = this;
 		document.addEventListener('keydown', this.#handleKeydown, true);
+		document.addEventListener('pointermove', this.#handleMove);
 		return () => {
 			document.removeEventListener('keydown', this.#handleKeydown, true);
+			document.removeEventListener('pointermove', this.#handleMove);
 			if (openCard === this) openCard = this.parent?.isOpen ? this.parent : null;
 			lastCloseAt = Date.now();
 			this.#isPointerOnContent = false;
@@ -348,6 +350,19 @@ export class PreviewCardContext {
 		}
 		return false;
 	}
+
+	/**
+	 * A drag that takes the selected text away ends with no `pointerup`, and the enter and leave
+	 * events of Firefox can end on an enter. A move with no button shows where the pointer is.
+	 */
+	#handleMove = (event: PointerEvent) => {
+		if (event.buttons || !(this.#isPointerOnContent || this.#drag)) return;
+		const target = event.target as Element;
+		if (target.closest('[data-preview-card-content]')) return;
+		this.#clearIntent();
+		this.#isPointerOnContent = false;
+		if (!this.#hasFocus && !this.trigger?.contains(target)) this.#scheduleClose(event);
+	};
 
 	#handleKeydown = (event: KeyboardEvent) => {
 		if (event.defaultPrevented) return;

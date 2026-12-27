@@ -99,10 +99,46 @@ describe('PreviewCard pointer', () => {
 		await userEvent.hover(card()!);
 		const out = { bubbles: false, pointerType: 'mouse', buttons: 1 };
 		card()!.dispatchEvent(new PointerEvent('pointerleave', out));
+		// The button is still down: a move closes nothing.
+		const held = { bubbles: true, pointerType: 'mouse', buttons: 1 };
+		document.body.dispatchEvent(new PointerEvent('pointermove', held));
 		await wait(100);
 		expect(shownName()).toBe('Ada');
 		point(document, 'pointerup', { x: 0, y: 0 });
 		await expect.poll(card).toBeNull();
+	});
+
+	// The events of Firefox for a drag of the selected text: the press is canceled before the pointer
+	// leaves, no `pointerup` comes, and an enter can follow the leave while the button is down.
+	it.each([
+		['', ['pointercancel', 'pointerleave']],
+		[', also after an enter in the middle', ['pointercancel', 'pointerleave', 'pointerenter']]
+	])('closes after a drag that takes its selected text away%s', async (_, events) => {
+		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await userEvent.hover(trigger('ada'));
+		await expect.poll(shownName).toBe('Ada');
+		await userEvent.hover(card()!);
+		for (const type of events) {
+			const bubbles = type === 'pointercancel';
+			const init = { bubbles, pointerType: 'mouse', buttons: 1 };
+			card()!.dispatchEvent(new PointerEvent(type, init));
+		}
+		await wait(100);
+		expect(shownName()).toBe('Ada');
+		// The first move after the release.
+		point(document.body, 'pointermove', { x: 0, y: 0 });
+		await expect.poll(card).toBeNull();
+	});
+
+	it('stays open for a move with no button on itself or on its link', async () => {
+		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await userEvent.hover(trigger('ada'));
+		await expect.poll(shownName).toBe('Ada');
+		await userEvent.hover(card()!);
+		point(card()!.querySelector('strong')!, 'pointermove', { x: 0, y: 0 });
+		point(trigger('ada'), 'pointermove', { x: 0, y: 0 });
+		await wait(100);
+		expect(shownName()).toBe('Ada');
 	});
 
 	it('does nothing for a touch: the tap follows the link', async () => {
