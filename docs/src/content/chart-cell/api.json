@@ -1,0 +1,223 @@
+{
+	"component": "chart-cell",
+	"parts": [
+		{
+			"name": "Cell",
+			"description": "A cell mark for heatmaps. It makes one `<path>` per row, in the band of its x value and its y value.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows of this mark. Give the rows of the root again to use the same data."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "value",
+					"type": "Channel<T, number>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the value of a cell. A row without a finite value has no cell."
+				},
+				{
+					"name": "valueLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the value for a user, for example \"Visits\". The name of a cell puts it before the value."
+				},
+				{
+					"name": "valueFormat",
+					"type": "NumberFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the value: the options of `Intl.NumberFormat`, or a function that writes the text."
+				},
+				{
+					"name": "domain",
+					"type": "[number, number]",
+					"required": false,
+					"default": null,
+					"description": "The values at the two ends of the color scale. Without it, the mark uses the smallest and the\nlargest value. Give `[-10, 10]` for a scale with zero in its middle."
+				},
+				{
+					"name": "steps",
+					"type": "number | readonly number[]",
+					"required": false,
+					"default": "5",
+					"description": "The number of equal steps of the color scale, or the limits between the steps. The default is\n5. Each cell shows its step in `data-step`, and its place in the domain in `--value`."
+				},
+				{
+					"name": "label",
+					"type": "(datum: T) => string",
+					"required": false,
+					"default": null,
+					"description": "The text that names a cell in place of its x and y values, for example the date of a cell in a\ncalendar."
+				},
+				{
+					"name": "labels",
+					"type": "boolean | ((point: ChartPoint<T>, value: number) => string)",
+					"required": false,
+					"default": "false",
+					"description": "Shows the value in each cell. `true` writes the value in its format; a function writes the\ntext. When the longest text does not fit in a cell, no label shows. The labels are hidden from\nassistive technology: the name of each cell already has the value. The default is `false`."
+				},
+				{
+					"name": "radius",
+					"type": "number",
+					"required": false,
+					"default": "0",
+					"description": "The radius of the corners of a cell, in pixels. The default is 0."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `cell`."
+				},
+				{
+					"name": "data-row",
+					"description": "On the group of each row of cells."
+				},
+				{
+					"name": "data-step",
+					"description": "On each cell and each label. The value is the index of the step of the value."
+				},
+				{
+					"name": "data-cell-labels",
+					"description": "On the group of the labels."
+				},
+				{
+					"name": "data-cell-label",
+					"description": "On each label."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		},
+		{
+			"name": "ColorLegend",
+			"description": "A list of the steps of the color scale. It makes a `<ul>` with one item per step.",
+			"element": "ul",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[ChartColorStep]>",
+					"required": false,
+					"default": null,
+					"description": "The content of an item. It receives the step. Without it, an item shows a `data-swatch`\nelement and the values of the step."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the list."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-color-legend",
+					"description": "On the list."
+				},
+				{
+					"name": "data-legend-item",
+					"description": "On each item."
+				},
+				{
+					"name": "data-step",
+					"description": "On each item. The value is the index of the step."
+				},
+				{
+					"name": "data-swatch",
+					"description": "On the element at the start of an item without children."
+				}
+			]
+		},
+		{
+			"name": "ChartColorStep",
+			"description": "A step, as the children snippet of the legend receives it.",
+			"element": null,
+			"props": [
+				{
+					"name": "step",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The index of the step, from 0. The cells of the step have it in `data-step`."
+				},
+				{
+					"name": "from",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The smallest and the largest value of the step."
+				},
+				{
+					"name": "to",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": ""
+				},
+				{
+					"name": "value",
+					"type": "number",
+					"required": true,
+					"default": null,
+					"description": "The place of the middle of the step in the domain, from 0 to 1."
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The two values as text."
+				}
+			],
+			"dataAttributes": []
+		}
+	]
+}

@@ -1,0 +1,123 @@
+{
+	"component": "chart-geo",
+	"parts": [
+		{
+			"name": "Geo",
+			"description": "A mark for the values of the regions of a map. It makes one `<path>` for each GeoJSON feature with a surface.",
+			"element": null,
+			"props": [
+				{
+					"name": "features",
+					"type": "{ type?: string; features: readonly F[] } | readonly F[]",
+					"required": true,
+					"default": null,
+					"description": "The regions: a GeoJSON feature collection, or its features."
+				},
+				{
+					"name": "projection",
+					"type": "Projection",
+					"required": true,
+					"default": null,
+					"description": "The projection of the map, for example `projectionEqualEarth` from its own subpath."
+				},
+				{
+					"name": "value",
+					"type": "(feature: F) => number | null | undefined",
+					"required": true,
+					"default": null,
+					"description": "The function that reads the value of a region. A region without a value has no color."
+				},
+				{
+					"name": "label",
+					"type": "(feature: F) => string",
+					"required": false,
+					"default": null,
+					"description": "The name of a region. Without it, the name is the `name` property or the `id`."
+				},
+				{
+					"name": "key",
+					"type": "(feature: F) => string | number",
+					"required": false,
+					"default": null,
+					"description": "The key of a region across updates. Without it, the key is the `id` or the index."
+				},
+				{
+					"name": "valueLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the value for a user, for example \"People per km²\"."
+				},
+				{
+					"name": "valueFormat",
+					"type": "NumberFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the value: the options of `Intl.NumberFormat`, or a function."
+				},
+				{
+					"name": "emptyLabel",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text of a region without a value. The default is \"No data\", in the language of the chart."
+				},
+				{
+					"name": "domain",
+					"type": "readonly [number, number]",
+					"required": false,
+					"default": null,
+					"description": "The two ends of the color scale. The default is the smallest and the largest value."
+				},
+				{
+					"name": "steps",
+					"type": "number | readonly number[]",
+					"required": false,
+					"default": "5",
+					"description": "The number of steps of the color scale, or the limits between the steps. The default is 5."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `geo`."
+				},
+				{
+					"name": "data-step",
+					"description": "On the region. The region has a value. It is the step of the color scale, from 0."
+				},
+				{
+					"name": "--value",
+					"description": "On the region. The region has a value. A CSS custom property: the place of the value in the domain, from 0 to 1."
+				},
+				{
+					"name": "data-empty",
+					"description": "On the region. The region has no value."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}

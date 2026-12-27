@@ -90,6 +90,8 @@ The default scale is linear. For dates or categories, give a scale function from
 | `scaleTime`   | `@human-kit/ui/chart/scales/time`   | `Date`                |
 | `scaleBand`   | `@human-kit/ui/chart/scales/band`   | `string` (categories) |
 
+[Scales](/docs/chart-scales) shows the other scales: logarithmic, power, point and week.
+
 The root does not choose the scale from the values. Thus a chart without dates does not include the time scale. In a development build, the root writes a warning when the values and the scale do not agree.
 
 ## Styles
@@ -113,4 +115,5 @@ Each part shows its state in `data-*` attributes. The page of each part lists th
 
 - Read [Chart](/docs/chart) for the data, the scales, the formats and the selection.
 - Read [Accessibility](/docs/chart-accessibility) for the keyboard table and the names of the points.
+- Read [Recipes](/docs/chart-recipes) to find the part for a type of chart.
 - Look at the marks in the side bar: [Line](/docs/chart-line), [Area](/docs/chart-area) and [Bar](/docs/chart-bar).

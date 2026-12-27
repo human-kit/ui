@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { move } from '../internal/navigation.js';
+	import { hasModifier, move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
 	import { dev } from '../../internal/environment.js';
@@ -117,7 +117,7 @@
 		const out: ChartEntry[] = [];
 		for (const [mark, m] of marks) {
 			const horizontal = m.horizontal?.() ?? false;
-			const share = !!m.share;
+			const share = m.share;
 			m.read().forEach((s, index) => {
 				if (s.points.length) out.push({ mark, series: index, points: s.points, horizontal, share });
 			});
@@ -448,6 +448,8 @@
 		ArrowLeft: 'ArrowUp'
 	};
 
+	const NAVIGATION = /^(Arrow(Left|Right|Up|Down)|Home|End|Page(Up|Down))$/;
+
 	let lifted: MouseEvent | null = null;
 	const plotHandlers: ChartContext['plotHandlers'] = {
 		onkeydown(event) {
@@ -458,9 +460,12 @@
 				select(id);
 				return;
 			}
+			const key = event.key;
+			// A navigation key is for the chart also when the point cannot move: the page must not scroll.
+			if (hasModifier(event) || !NAVIGATION.test(key)) return;
+			event.preventDefault();
 			const position = positions.get(id)!;
 			const { horizontal, share } = entries[position.series];
-			const key = event.key;
 			const vertical = key === 'ArrowDown' || key === 'ArrowUp';
 			const next = move(
 				places,
@@ -468,7 +473,6 @@
 				(share ? vertical : horizontal) ? (TURN[key] ?? key) : key
 			);
 			if (!next) return;
-			event.preventDefault();
 			const entry = entries[next.series];
 			const nextId = pointId(entry.mark, entry.series, next.index);
 			activeId = nextId;

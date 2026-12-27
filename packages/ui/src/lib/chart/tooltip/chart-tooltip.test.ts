@@ -2,7 +2,9 @@ import { tick } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { names, texts } from '../../test-utils/chart.js';
 import PartsTest from '../area/parts-test.svelte';
+import MarkTest from '../composition/mark-test.svelte';
 
 const points = () => [...document.querySelectorAll<SVGCircleElement>('[data-point]')];
 const tooltip = () => document.querySelector<HTMLElement>('[data-tooltip]');
@@ -144,5 +146,82 @@ describe('Chart.Tooltip', () => {
 		} finally {
 			style.remove();
 		}
+	});
+});
+
+/** The lines of the tooltip of the first point, which the keyboard opens. */
+async function linesOfFirst() {
+	await userEvent.tab();
+	await expect.poll(tooltip).not.toBeNull();
+	return texts('[data-tooltip-value]');
+}
+
+describe('Chart.Tooltip values', () => {
+	const rows = [
+		{ k: 'a', v: 40 },
+		{ k: 'b', v: 10 }
+	];
+
+	it.each([
+		['Arc', '80%'],
+		['Waffle', '80%'],
+		// A funnel gives the share of the first stage.
+		['Funnel', '100%']
+	] as const)('has the share of a point of %s, as its name has', async (mark, share) => {
+		render(MarkTest, { mark, scales: { x: 'band' }, root: { data: rows, x: 'k', y: 'v' } });
+		expect(await linesOfFirst()).toEqual(['40', share]);
+	});
+
+	const parts = [
+		{ k: 'a', s: 'one', v: 15 },
+		{ k: 'a', s: 'two', v: 45 }
+	];
+	const mosaic = (valueLabel?: string) => ({
+		mark: 'Mosaic' as const,
+		scales: { x: 'band' as const },
+		markProps: { data: parts, x: 'k', y: 'v', series: 's', valueLabel },
+		root: { data: [] }
+	});
+
+	it('names the series of a mark that gives its own texts', async () => {
+		render(MarkTest, mosaic());
+		expect(await linesOfFirst()).toEqual(['one 15', '25%']);
+		expect(texts('[data-tooltip-series]')).toEqual(['one']);
+	});
+
+	it('gives the series a line of its own when the first value has a label', async () => {
+		render(MarkTest, mosaic('People'));
+		expect(await linesOfFirst()).toEqual(['one', 'People 15', '25%']);
+	});
+});
+
+describe('a small part of a mark', () => {
+	const data = [
+		{ k: 'a', v: 99_999 },
+		{ k: 'b', v: 1 }
+	];
+	const root = { data, x: 'k', y: 'v' };
+
+	it.each(['Waffle', 'Funnel'] as const)('does not read 0%% on %s', (mark) => {
+		render(MarkTest, { mark, scales: { x: 'band' }, root });
+		expect(names()[1]).toBe('b, 1, 0.001%');
+	});
+
+	it('does not read 0% on Mosaic', () => {
+		const markProps = { data, x: () => 'all', y: 'v', series: 'k' };
+		render(MarkTest, { mark: 'Mosaic', scales: { x: 'band' }, root: { data: [] }, markProps });
+		expect(names()[1]).toContain('0.001%');
+	});
+
+	it('does not read 0% on Treemap', () => {
+		const markProps = { data, key: 'k', value: 'v' };
+		render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
+		expect(names()[1]).toBe('b, 1, 0.001%');
+	});
+
+	it('does not read 0 for a small value that has no scale', () => {
+		const markProps = { data: [{ k: 'a', v: 0.0004 }], key: 'k', value: 'v' };
+		render(MarkTest, { mark: 'Treemap', root: { data: [] }, markProps });
+		expect(names()[0]).toBe('a, 0.0004, 100%');
 	});
 });

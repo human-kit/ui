@@ -44,6 +44,9 @@
 	// The size of the tick labels across the axis. The axis label goes after it.
 	let depth = $state(untrack(() => (horizontal ? 16 : 32)));
 
+	// Two names of categories must not touch: then the axis shows only one of `every` ticks.
+	let every = $state(1);
+
 	// A web font that loads after the first measure changes the size of the labels.
 	let measures = $state(0);
 	$effect(() => {
@@ -67,6 +70,27 @@
 			measures++;
 			return;
 		}
+		let step = 1;
+		const texts = ticksGroup.querySelectorAll('text');
+		if ((horizontal ? ctx.xScale : ctx.yScale).kind === 'band' && texts[0]) {
+			const { transform, rotate, fontSize } = getComputedStyle(texts[0]);
+			// Names that the CSS of the consumer turns can have room that their boxes do not show.
+			if (transform === 'none' && (rotate || 'none') === 'none') {
+				// Side by side, two names need the space of a letter between them. One above the
+				// other, they need the size of the font: the box of a line is higher than its letters.
+				const sizes = Array.from(texts, (text) =>
+					horizontal ? text.getBBox().width + 4 : parseFloat(fontSize)
+				);
+				// The smallest step with which no two names that show are too near.
+				const near = (size: number, i: number) =>
+					i >= step &&
+					i % step === 0 &&
+					(size + sizes[i - step]) / 2 >
+						Math.abs(ticks[i].position - ticks[i - step].position) + 0.5;
+				while (sizes.some(near)) step++;
+			}
+		}
+		every = step;
 		const tickBox = ticksGroup.getBBox();
 		depth = horizontal ? tickBox.height : tickBox.width;
 		const box = group.getBBox();
@@ -113,9 +137,10 @@
 		y2={horizontal ? 0 : range[1]}
 	/>
 	<g bind:this={ticksGroup}>
-		{#each ticks as tick (tick.value)}
+		{#each ticks as tick, i (tick.value)}
 			<g
 				data-tick=""
+				visibility={i % every ? 'hidden' : undefined}
 				transform={horizontal ? `translate(${tick.position},0)` : `translate(0,${tick.position})`}
 			>
 				<line

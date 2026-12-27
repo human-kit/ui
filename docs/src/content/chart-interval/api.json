@@ -1,0 +1,107 @@
+{
+	"component": "chart-interval",
+	"parts": [
+		{
+			"name": "Interval",
+			"description": "A mark for error bars and confidence bands. It makes one `<path>` per series, for the points of a different mark.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows of this mark. Give the rows of the root again to use the same data."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "low",
+					"type": "Channel<T, number | Date>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the start of the interval. A row without its two ends has no interval."
+				},
+				{
+					"name": "high",
+					"type": "Channel<T, number | Date>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the end of the interval."
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"required": true,
+					"default": null,
+					"description": "The name of the interval for a user, for example \"95% CI\". The names of the points, the tooltip\nand the data table give it with the two values."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series whose points get the interval, when there is no series channel. Without\nit, the interval belongs to the points of all of the series."
+				},
+				{
+					"name": "shape",
+					"type": "'bar' | 'area'",
+					"required": false,
+					"default": "'bar'",
+					"description": "The shape: `bar` draws an error bar at each point, and `area` fills the space between the two\nends, for example a confidence band. The default is `bar`."
+				},
+				{
+					"name": "cap",
+					"type": "number",
+					"required": false,
+					"default": "8",
+					"description": "The width of the lines at the two ends of an error bar, in pixels. The default is 8."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `interval`."
+				},
+				{
+					"name": "data-shape",
+					"description": "On the group of the mark: `bar` or `area`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of each series. The value is the name of the series."
+				},
+				{
+					"name": "data-interval",
+					"description": "On the path of each series."
+				}
+			]
+		}
+	]
+}

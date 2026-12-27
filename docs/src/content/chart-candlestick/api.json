@@ -1,0 +1,137 @@
+{
+	"component": "chart-candlestick",
+	"parts": [
+		{
+			"name": "Candlestick",
+			"description": "A mark for the first, the highest, the lowest and the last value of a period. It makes one `<path>` per row.",
+			"element": null,
+			"props": [
+				{
+					"name": "data",
+					"type": "readonly T[]",
+					"required": true,
+					"default": null,
+					"description": "The rows of this mark. Give the rows of the root again to use the same data."
+				},
+				{
+					"name": "x",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The x channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "y",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The y channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "key",
+					"type": "Channel<T, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The key channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "series",
+					"type": "Channel<T, string>",
+					"required": false,
+					"default": null,
+					"description": "The series channel of this mark. Without it, the mark uses the channel of the root."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series of this mark, when it has no series channel."
+				},
+				{
+					"name": "open",
+					"type": "Channel<T, number>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the first value of the period. The y channel gives the last value."
+				},
+				{
+					"name": "high",
+					"type": "Channel<T, number>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the highest value of the period."
+				},
+				{
+					"name": "low",
+					"type": "Channel<T, number>",
+					"required": true,
+					"default": null,
+					"description": "The channel of the lowest value of the period."
+				},
+				{
+					"name": "shape",
+					"type": "'candle' | 'ohlc'",
+					"required": false,
+					"default": "'candle'",
+					"description": "The shape: `candle` draws a body between the first and the last value, and `ohlc` draws one\nline with a tick for each of the two. The default is `candle`."
+				},
+				{
+					"name": "size",
+					"type": "number",
+					"required": false,
+					"default": "0.7",
+					"description": "The width of a candle, as a fraction of the space of one period. The default is 0.7."
+				},
+				{
+					"name": "valueLabels",
+					"type": "ChartCandlestickLabels",
+					"required": false,
+					"default": null,
+					"description": "The names of the four values, for a different language."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the group of the mark."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-mark",
+					"description": "On the group of the mark. The value is `candlestick`."
+				},
+				{
+					"name": "data-shape",
+					"description": "On the group of the mark: `candle` or `ohlc`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the group of each series. The value is the name of the series."
+				},
+				{
+					"name": "data-direction",
+					"description": "On each candle: `up`, `down` or `same`."
+				},
+				{
+					"name": "data-point",
+					"description": "On each point: a circle, a rect for a bar, or a path for a dot or a slice."
+				},
+				{
+					"name": "data-focused",
+					"description": "On the point that has the focus."
+				},
+				{
+					"name": "data-focus-visible",
+					"description": "On the focused point, when the focus came from the keyboard."
+				},
+				{
+					"name": "data-selected",
+					"description": "On the selected point. The point also has `aria-current=\"true\"`."
+				}
+			]
+		}
+	]
+}
