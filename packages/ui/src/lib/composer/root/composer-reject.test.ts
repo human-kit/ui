@@ -110,9 +110,8 @@ describe('Composer: an image that goes in with the HTML of the paste', () => {
 		await settle();
 		expect(content.querySelector('img[src="https://example.com/a.png"]')).toBeTruthy();
 		// The file that did not go in is still told.
-		expect(
-			onReject.mock.calls.flatMap(([refused]) => refused.map((r: any) => r.file.name))
-		).toEqual(['notes.txt']);
+		const refused: { file: File }[] = onReject.mock.calls.flat(2);
+		expect(refused.map((rejection) => rejection.file.name)).toEqual(['notes.txt']);
 	});
 });
 
