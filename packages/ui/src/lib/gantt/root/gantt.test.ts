@@ -1222,9 +1222,11 @@ describe('Gantt, a row with no bar on the screen', () => {
 
 		name(2).click();
 		await expect.poll(() => side(2), { timeout: 3000 }).toBeNull();
+		// The bar is on the screen from its first pixel: the slide goes on after that.
 		const box = chart.getBoundingClientRect();
-		const place = bar(2).getBoundingClientRect();
-		expect(place.right).toBeLessThanOrEqual(box.right);
+		await expect
+			.poll(() => bar(2).getBoundingClientRect().right, { timeout: 3000 })
+			.toBeLessThanOrEqual(box.right);
 		await expect.poll(() => side(1), { timeout: 3000 }).toBe('before');
 		expect(read().tasks).toHaveLength(2);
 
