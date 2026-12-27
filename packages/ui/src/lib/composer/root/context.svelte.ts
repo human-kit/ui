@@ -1,5 +1,8 @@
 import { getContext, setContext, tick } from 'svelte';
-import { DOMParser as ProseMirrorDOMParser } from '../../internal/editor/model/index.js';
+import {
+	DOMParser as ProseMirrorDOMParser,
+	type Slice
+} from '../../internal/editor/model/index.js';
 import type { Node as ProseMirrorNode, Schema } from '../../internal/editor/model/index.js';
 import { history } from '../../internal/editor/history.js';
 import {
@@ -37,6 +40,7 @@ import {
 	uploadPlaceholderKey,
 	uploadPlaceholderPlugin,
 	type ComposerSubmitOn,
+	hasImage,
 	linkPastePlugin
 } from '../core/plugins.js';
 import { isDocBlank } from '../core/blank.js';
@@ -193,6 +197,11 @@ function fileMatches(file: File, tokens: string[]): boolean {
 		if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1));
 		return type === token;
 	});
+}
+
+/** The files of a paste or a drop whose content also brings an image: those images go in. */
+function broughtBy(slice: Slice | undefined) {
+	return slice && hasImage(slice) ? (file: File) => file.type.startsWith('image/') : undefined;
 }
 
 /** The attributes of a node, without proxies: the value can be a `$state` proxy. */
@@ -662,13 +671,13 @@ export class ComposerContext {
 						// `true` also for files that are all left out, with nothing else to paste:
 						// the editor would else ask a second time, and they would be told twice.
 						return (
-							this.uploadFiles(files).length > 0 ||
+							this.#upload(files, undefined, broughtBy(slice)).length > 0 ||
 							!event.clipboardData?.types.some((type) => type.startsWith('text/'))
 						);
 					}
 					return false;
 				},
-				handleDrop: (view, event, _slice, moved) => {
+				handleDrop: (view, event, slice, moved) => {
 					const files = [...((event as DragEvent).dataTransfer?.files ?? [])];
 					if (moved || !files.length || !this.#options().upload || !this.editable) return false;
 					const at = view.posAtCoords({
@@ -676,7 +685,7 @@ export class ComposerContext {
 						top: (event as DragEvent).clientY
 					});
 					event.preventDefault();
-					return this.uploadFiles(files, at?.pos).length > 0;
+					return this.#upload(files, at?.pos, broughtBy(slice)).length > 0;
 				},
 				handleDOMEvents: {
 					focus: () => {
@@ -802,6 +811,18 @@ export class ComposerContext {
 	 * attachments.
 	 */
 	uploadFiles(files: Iterable<File>, at?: number): ComposerAttachment[] {
+		return this.#upload(files, at);
+	}
+
+	/**
+	 * `uploadFiles`, for a paste or a drop. When it takes no file, the content of the paste goes in,
+	 * and `goesIn` tells the files that are in that content: they are not refused.
+	 */
+	#upload(
+		files: Iterable<File>,
+		at?: number,
+		goesIn?: (file: File) => boolean
+	): ComposerAttachment[] {
 		const options = this.#options();
 		if (!options.upload || !this.editable) return [];
 		const tokens = parseAccept(options.accept ?? 'image/*');
@@ -829,7 +850,8 @@ export class ComposerContext {
 			};
 			added.push(attachment);
 		}
-		if (rejected.length) this.#reject(rejected);
+		const refused = goesIn && !added.length ? rejected.filter((file) => !goesIn(file)) : rejected;
+		if (refused.length) this.#reject(refused);
 		if (!added.length) return [];
 		this.#setAttachments([...this.#attachments, ...added]);
 		for (const attachment of added) {

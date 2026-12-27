@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {
 	byTestId,
+	clipboardEvent,
 	imageFile,
 	pasteFiles,
 	setupComposer,
@@ -93,6 +94,25 @@ describe.each(Object.entries(actions))('Composer: a file that it does not take, 
 		const { content } = await setup();
 		await give(content, [pdf()]);
 		await expect.poll(announced).toBe('report.pdf is not a permitted type of file');
+	});
+});
+
+describe('Composer: an image that goes in with the HTML of the paste', () => {
+	// A copy of an image of a page: the file, and HTML that names it.
+	it('is not refused', async () => {
+		const onReject = vi.fn();
+		const { content } = await setup({ onReject, accept: 'application/pdf' });
+		const data = new DataTransfer();
+		data.items.add(imageFile());
+		data.items.add(new File(['x'], 'notes.txt', { type: 'text/plain' }));
+		data.setData('text/html', '<img src="https://example.com/a.png">');
+		content.dispatchEvent(clipboardEvent('paste', data));
+		await settle();
+		expect(content.querySelector('img[src="https://example.com/a.png"]')).toBeTruthy();
+		// The file that did not go in is still told.
+		expect(
+			onReject.mock.calls.flatMap(([refused]) => refused.map((r: any) => r.file.name))
+		).toEqual(['notes.txt']);
 	});
 });
 
