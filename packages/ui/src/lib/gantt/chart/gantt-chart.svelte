@@ -107,7 +107,7 @@
 			items.push({ key: `${typeof id}:${id}`, item: gantt.itemOf(bar, row.lanes[at]) });
 		}
 		if (draft && gantt.draftRow === index) {
-			const lane = laneOf(row, draft.source.entry.event!.id);
+			const lane = copyLane(row, laneOf(row, draft.source.entry.event!.id));
 			items.push({ key: 'preview', item: gantt.itemOf(draftBar(), lane, true) });
 		}
 		return items;
@@ -118,9 +118,20 @@
 		return { ...source, entry, ...sidesOf(entry, gantt.timeZone) };
 	}
 
-	/** The line of a task in a row. The copy of a drag in a different row takes the first one. */
-	function laneOf(row: Row, id: GanttKey) {
-		return row.lanes[row.bars.findIndex((bar) => bar.entry.event!.id === id)] ?? 0;
+	/** The line of a task in a row, when the task is in it. */
+	function laneOf(row: Row, id: GanttKey): number | undefined {
+		return row.lanes[row.bars.findIndex((bar) => bar.entry.event!.id === id)];
+	}
+
+	/**
+	 * The line for the copy of a drag. In a row that is taller than the chart it stays on the screen,
+	 * also while the chart scrolls.
+	 */
+	function copyLane(row: Row, lane = 0) {
+		if (row.lines * rowHeight <= viewportHeight) return lane;
+		const top = scrollTop / rowHeight - row.top;
+		const kept = clamp(lane, top, top + viewportHeight / rowHeight - 1);
+		return clamp(kept, 0, row.lines - 1);
 	}
 
 	// --- The time scale -----------------------------------------------------------------------
@@ -185,7 +196,7 @@
 	function endOf(id: GanttKey, index: number) {
 		if (gantt.draft?.source.entry.event!.id === id && gantt.draftRow >= 0) {
 			const target = gantt.rows[gantt.draftRow];
-			return endAt(target, draftBar(), laneOf(target, id), id);
+			return endAt(target, draftBar(), copyLane(target, laneOf(target, id)), id);
 		}
 		const row = gantt.rows[index];
 		const at = row.bars.findIndex((bar) => bar.entry.event!.id === id);
@@ -426,7 +437,7 @@
 		const row = gantt.rows[index];
 		if (row) {
 			// A row of many lines can be taller than the chart: what counts is the line of the bar.
-			const lane = task === undefined ? 0 : laneOf(row, task);
+			const lane = task === undefined ? 0 : (laneOf(row, task) ?? copyLane(row));
 			const top = (row.top + lane) * rowHeight;
 			const height = (task === undefined ? row.lines : 1) * rowHeight;
 			const view = scroller.scrollTop;

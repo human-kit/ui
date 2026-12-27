@@ -2477,6 +2477,54 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 		}
 	});
 
+	const under = [task('b', '2026-03-03', '2026-03-04', { rowId: 'B' }), ...lines('T')];
+	const atBottom = async () => {
+		show({ ...two(under, ['T', 'B']), dependencies: [{ from: 'b', to: 29 }] });
+		await ready();
+		const chart = get('chart');
+		chart.scrollTop = chart.scrollHeight;
+		await expect.poll(() => bar('b')).toBeTruthy();
+		await wait();
+		return chart;
+	};
+
+	it('draws the copy of a drag on a line of a tall row that is on the screen', async () => {
+		await atBottom();
+		const box = bar('b').getBoundingClientRect();
+		const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+		bar('b').dispatchEvent(pointer('pointerdown', x, y, own));
+		glide(x, y, y - 40);
+		await expect.poll(() => onScreen(preview()!)).toBe(true);
+		// The line of the dependency starts at the copy.
+		const path = document.querySelector<SVGPathElement>('[data-gantt-link]')!;
+		const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM()!);
+		expect(Math.abs(start.y - (shown().top + shown().height / 2))).toBeLessThan(2);
+		// The scroll of the edge: the copy stays in its place on the screen in each frame.
+		glide(x, y - 40, header().bottom + 4);
+		const places: number[] = [];
+		const scroll = get('chart').scrollTop;
+		for (let frame = 0; frame < 20; frame++) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			places.push(shown().top - header().bottom);
+		}
+		expect(get('chart').scrollTop).toBeLessThan(scroll - 20);
+		expect(Math.max(...places) - Math.min(...places)).toBeLessThan(2);
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+		window.dispatchEvent(pointer('pointerup', x, y, own));
+	});
+
+	it('goes with the keys into a tall row by the least scroll', async () => {
+		const chart = await atBottom();
+		bar('b').focus();
+		const top = chart.scrollTop;
+		await userEvent.keyboard(' {ArrowUp}');
+		await expect.poll(() => preview()?.closest('[data-gantt-row]')).toBe(row('T'));
+		await wait();
+		expect(onScreen(preview()!)).toBe(true);
+		expect(Math.abs(chart.scrollTop - top)).toBeLessThanOrEqual(40);
+		await userEvent.keyboard('{Escape}');
+	});
+
 	it('follows a key drop that takes the bar to a different line', async () => {
 		const tasks = [
 			task('b', '2026-03-03', '2026-03-03', { rowId: 'C' }),
