@@ -52,6 +52,8 @@ Set `filter={null}` on `Autocomplete.Root` to stop the local filter. Then calcul
 
 With a server, set `pending` while the results are on their way. The rows of the older text stay on the screen, but they are not active: `Enter` and the arrow keys do not use them, and `Enter` does not submit a form around the field. A click still selects a row. When the results come, `autoHighlight` highlights the first one. Set `pending` in `onInputChange`, or in an effect that follows it, and not after a pause of your own. The root gets `data-pending`.
 
+The results are there when `pending` is `false`, or when one of the old rows leaves the list. Thus you can show saved results first and keep `pending` on. While old rows are on the screen, `autoHighlight` highlights no row. While `pending` stays `true`, the component cannot know that rows are for an older text: drop the answer of an old request.
+
 If a request fails, remove the old rows. When `pending` is `false`, the rows on the screen are the results of the text.
 
 ## Usage guidelines

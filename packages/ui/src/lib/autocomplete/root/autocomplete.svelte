@@ -102,7 +102,8 @@
 	const currentValue = $derived(keptInputValue.value ?? internalValue);
 
 	function setInputValue(value: string) {
-		if (filter === null) older.hold();
+		// The rows on screen are the ones of the text before.
+		if (filter === null && value !== untrack(() => currentValue)) older.hold();
 		internalValue = value;
 		if (keptInputValue.value !== undefined) keptInputValue.value = value;
 		onInputChange?.(value);
@@ -181,8 +182,15 @@
 
 	const older = useOlderRows(
 		() => pending,
-		() => nav.itemIds.concat(virtualized ? navigableIds : []),
-		nav.itemLabels
+		() => [nav.itemIds, virtualized ? navigableIds : []],
+		() => {
+			// A list that is not on the page, such as one in a closed popover, loses no row.
+			if (!listboxRef?.isConnected) return null;
+			const rows = virtualized ? new Set(filteredItemIds) : visibleItemIds;
+			return (id) => rows.has(id) || !!listboxCtxRef?.isSelected(id);
+		},
+		nav.itemLabels,
+		(id) => document.getElementById(`autocomplete-item-${instanceId}-${id}`)
 	);
 
 	/** The highlighted row. A row of an older query is not one. */
@@ -190,6 +198,9 @@
 		const id = nav.focusedId;
 		return id === null || older.isOld(id) ? null : id;
 	}
+
+	// For what renders: each item reads it, and one signal for each costs less than the check.
+	const activeId = $derived(activeItemId());
 
 	// Visible items (including disabled-but-visible ones). Kept separately from
 	// the navigation registration, which only tracks enabled items, so Empty and
@@ -209,9 +220,10 @@
 			if (ids.length === 0) {
 				if (nav.focusedId !== null) nav.setFocused(null);
 			} else if (activeItemId() === null || !ids.includes(nav.focusedId!)) {
-				// With no row of the new query yet, `first` finds none.
 				nav.setFocused(null);
-				nav.first();
+				// With old rows on screen there is no first match: a new row there is more a
+				// "Create …" than a result.
+				if (!older.blocked) nav.first();
 			}
 		});
 	});
@@ -290,7 +302,7 @@
 		get focusedItemId() {
 			// The effect that marks the first item does not run on the server.
 			if (!browser && autoHighlight) return this.itemIds[0] ?? null;
-			return activeItemId();
+			return activeId;
 		},
 		get itemIds() {
 			return virtualized ? navigableIds : nav.itemIds;
@@ -327,12 +339,9 @@
 		setFocusVisible: (visible: boolean) => {
 			focusVisible = visible;
 		},
-		setFocusedItemId: (id: string | number | null) => {
-			// The pointer on an old row must not choose it for the answer that comes.
-			if (id !== null && older.isOld(id)) return;
-			nav.setFocused(id);
-		},
+		setFocusedItemId: (id: string | number | null) => older.point(id, nav.setFocused),
 		registerItem: (id: string | number, label: string) => {
+			older.relabel(id, label);
 			nav.register(id, label);
 		},
 		unregisterItem: (id: string | number) => {

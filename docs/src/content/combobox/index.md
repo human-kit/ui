@@ -58,6 +58,8 @@ Filter the items yourself only when a server does the search. Set `filter={null}
 
 Set `pending` while the results are on their way. The rows of the older text stay on the screen, but they are not active: `Enter` and the arrow keys do not use them. A click still selects a row. When the results come, `autoHighlight` highlights the first one. Set `pending` in `onInputChange`, or in an effect that follows it, and not after a pause of your own. The component cannot know of a request that did not start.
 
+The results are there when `pending` is `false`, or when one of the old rows leaves the list. Thus you can show saved results first and keep `pending` on. An item with `onAction`, such as "Create …", is never old, also when it is a result. The keys use it. But `autoHighlight` does not highlight it while you wait. While old rows are on the screen, `autoHighlight` highlights no row. While `pending` stays `true`, the component cannot know that rows are for an older text: drop the answer of an old request.
+
 If a request fails, remove the old rows. When `pending` is `false`, the rows on the screen are the results of the text.
 
 ```svelte

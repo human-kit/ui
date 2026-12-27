@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Autocomplete from '../index.js';
+	import Probe from '../../primitives/older-rows-probe-test.svelte';
 
 	type City = { id: string; name: string };
 
@@ -11,6 +12,12 @@
 		selectionMode?: 'single' | 'multiple';
 		/** A local filter in the place of the server. */
 		local?: boolean;
+		readonly?: boolean;
+		/** The results that the consumer has for a query before the server answers. */
+		cache?: Record<string, string[]>;
+		/** A "Create …" item with a text that follows the query. */
+		create?: boolean;
+		onText?: (query: string) => void;
 		onRequest?: (query: string, answer: (names: string[] | null) => void) => void;
 		onSelect?: (value: (string | number)[]) => void;
 		onSubmit?: () => void;
@@ -22,6 +29,10 @@
 		virtualized = false,
 		selectionMode = 'single',
 		local = false,
+		readonly = false,
+		cache,
+		create = false,
+		onText,
 		onRequest,
 		onSelect,
 		onSubmit
@@ -45,7 +56,13 @@
 		});
 	}
 
+	let typed = $state('');
+	let fromEffect = $state('');
+
 	function handleInput(next: string) {
+		typed = next;
+		onText?.(next);
+		if (cache?.[next]) cities = toCities(cache[next]);
 		if (mark === 'event') send(next);
 		else query = next;
 	}
@@ -58,6 +75,9 @@
 
 	export function setPending(next: boolean) {
 		pending = next;
+	}
+	export function typeFromEffect(text: string) {
+		fromEffect = text;
 	}
 </script>
 
@@ -76,11 +96,13 @@
 	<Autocomplete.Root
 		{autoHighlight}
 		{pending}
+		{readonly}
 		items={cities}
 		filter={local ? undefined : null}
 		onInputChange={handleInput}
 	>
 		<Autocomplete.Input aria-label="City" />
+		<Probe auto text={fromEffect} />
 		{#if virtualized}
 			<Autocomplete.List
 				{selectionMode}
@@ -97,6 +119,9 @@
 				{#each cities as city (city.id)}
 					{@render row(city)}
 				{/each}
+				{#if create && typed}
+					<Autocomplete.Item id="create">Create {typed}</Autocomplete.Item>
+				{/if}
 			</Autocomplete.List>
 		{/if}
 	</Autocomplete.Root>

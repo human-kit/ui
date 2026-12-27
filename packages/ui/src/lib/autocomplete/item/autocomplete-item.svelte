@@ -11,6 +11,7 @@
 	import { onDestroy, setContext, untrack } from 'svelte';
 	import ListBoxItem from '../../listbox/item/listbox-item.svelte';
 	import { useAutocompleteContext } from '../root/context.js';
+	import { useDrawnText } from '../../primitives/older-rows.svelte.js';
 
 	/**
 	 * Autocomplete.Item wraps ListBox.Item and adds Autocomplete behavior:
@@ -61,6 +62,8 @@
 	let resolvedTextValue = $state<string | null>(untrack(() => textValue ?? null));
 	const effectiveTextValue = () => textValue || resolvedTextValue || '';
 
+	const forgetDrawnText = untrack(() => (textValue ? undefined : useDrawnText(id)));
+
 	// Plain functions rather than deriveds: each is cheap, and a derived per value per item is
 	// memory and mount time for a list that mounts every item at once.
 	// `disabledKeys` of the list disables an item that has no `disabled` of its own.
@@ -78,6 +81,10 @@
 			ctx.filter(effectiveTextValue(), ctx.inputValue)
 	);
 
+	// A derived, for all that it costs a signal per item: without it each change of the highlighted
+	// row runs the effects of every item.
+	const isFocused = $derived(ctx.focusedItemId === id);
+
 	// The props of the inner item, read through getters: Svelte keeps a derived for each prop of a
 	// component that is an expression, which is three signals per item.
 	const view = {
@@ -85,10 +92,10 @@
 			return `autocomplete-item-${ctx.instanceId}-${id}`;
 		},
 		get focused() {
-			return ctx.focusedItemId === id;
+			return isFocused;
 		},
 		get focusVisible() {
-			return ctx.focusedItemId === id && ctx.isFocusVisible;
+			return isFocused && ctx.isFocusVisible;
 		}
 	};
 
@@ -144,6 +151,7 @@
 	}
 
 	onDestroy(() => {
+		forgetDrawnText?.();
 		if (isRegistered) ctx.unregisterItem(id);
 		if (isVisibleRegistered) ctx.unregisterVisibleItem(id);
 	});

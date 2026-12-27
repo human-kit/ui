@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import AutocompleteServerResultsTest from './autocomplete-server-results-test.svelte';
+import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
 
 type Answer = (names: string[] | null) => void;
 
@@ -42,7 +43,7 @@ async function setup(props: Record<string, unknown> = {}) {
 		await userEvent.keyboard(text);
 		await frames();
 	};
-	return { screen, input, onSelect, onSubmit, answer, type };
+	return { screen, input, requests, onSelect, onSubmit, answer, type };
 }
 
 /** The text of the option that `aria-activedescendant` points at, which must be in the DOM. */
@@ -214,5 +215,79 @@ describe('Autocomplete with results from a server', () => {
 			await type('{Enter}');
 			expect(onSubmit).toHaveBeenCalledOnce();
 		});
+	});
+
+	it('takes the rows of the cache for the new query', async () => {
+		const { input, onSelect, type } = await setup({ cache: { lo: ['London', 'Lobito'] } });
+		await type('lo');
+
+		expect(active(input)).toBe('London');
+		await type('{Enter}');
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['london']);
+	});
+
+	it('takes the answer when the next page starts in the same task', async () => {
+		const { input, screen, requests, onSelect, type } = await setup();
+		await type('l');
+
+		requests.at(-1)!.answer(['Lisbon', 'Lima']);
+		screen.component.setPending(true);
+		await frames();
+
+		expect(active(input)).toBe('Lisbon');
+		await type('{Enter}');
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['lisbon']);
+	});
+
+	it('sets the text one time when a part of the consumer does it from an effect', async () => {
+		const onText = vi.fn();
+		const { input, screen } = await setup({ mark: 'never', onText });
+
+		screen.component.typeFromEffect('li');
+		await frames();
+
+		expect(input.value).toBe('li');
+		expect(onText).toHaveBeenCalledExactlyOnceWith('li');
+	});
+
+	it('highlights the old row that the pointer moves on after the answer', async () => {
+		const { input, onSelect, type, answer } = await setup();
+		await type('lon');
+
+		await userEvent.hover(option('Lima'), { position: { x: 5, y: 5 } });
+		// The same rows in the same places: the pointer is still on that one.
+		await answer(['London', 'Lisbon', 'Lima']);
+		expect(active(input)).toBe('London');
+
+		await userEvent.hover(option('Lima'), { position: { x: 30, y: 12 } });
+		await frames();
+		expect(active(input)).toBe('Lima');
+		await type('{Enter}');
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['lima']);
+	});
+
+	it('highlights no new "Create" item while rows of the older query are there', async () => {
+		const { input, onSelect, type, answer } = await setup({ create: true });
+		await type('l');
+
+		expect(active(input)).toBeNull();
+		await type('{Enter}');
+		expect(onSelect).not.toHaveBeenCalled();
+		await type('{ArrowDown}');
+		expect(active(input)).toBe('Create l');
+
+		await answer(['London']);
+		await type('o');
+		expect(active(input)).toBeNull();
+	});
+
+	it('reads no text of the rows for a key while pending is off', async () => {
+		const { type } = await setup({ mark: 'never' });
+		const get = vi.spyOn(VersionedMap.prototype, 'get');
+		await type('l');
+		const reads = get.mock.calls.length;
+		get.mockRestore();
+
+		expect(reads).toBe(0);
 	});
 });

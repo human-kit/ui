@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ComboBoxServerResultsTest from './combobox-server-results-test.svelte';
+import { VersionedMap } from '../../primitives/versioned-collections.svelte.js';
 
 type Answer = (names: string[] | null) => void;
 
@@ -272,7 +273,7 @@ describe('ComboBox with results from a server', () => {
 		expect(onSelect).not.toHaveBeenCalled();
 	});
 
-	it('selects no old row in the multiple mode, and keeps the highlight after a selection', async () => {
+	it('selects no old row in the multiple mode, and keeps the highlight of a selected row', async () => {
 		const { input, onSelect, open, type, answer } = await setup({ selectionMode: 'multiple' });
 		await open();
 		await type('lon');
@@ -282,7 +283,9 @@ describe('ComboBox with results from a server', () => {
 		await answer(['London', 'Londrina']);
 		await type('{Enter}');
 		expect(onSelect).toHaveBeenCalledExactlyOnceWith(['london']);
-		// The selection removes the text, which is not a text of the user.
+		// The selection removes the text, and the results of the empty one are on their way.
+		expect(active(input)).toBeNull();
+		await answer(['London', 'Londrina']);
 		expect(active(input)).toBe('London');
 		expect(highlighted()).toEqual(['London']);
 	});
@@ -361,11 +364,12 @@ describe('ComboBox with results from a server', () => {
 	});
 
 	describe('actions', () => {
-		it('runs no old result that is an action', async () => {
-			const { onRun, open, type, answer } = await setup({ asActions: true });
+		it('highlights no result that is an action while the results are on their way', async () => {
+			const { input, onRun, open, type, answer } = await setup({ asActions: true });
 			await open();
 			await type('lon');
-			await type('{ArrowDown}{Enter}');
+			expect(active(input)).toBeNull();
+			await type('{Enter}');
 			expect(onRun).not.toHaveBeenCalled();
 
 			await answer(['London']);
@@ -448,6 +452,158 @@ describe('ComboBox with results from a server', () => {
 		});
 	});
 
+	describe('the answer before pending ends', () => {
+		it('takes the rows of the cache for the new query', async () => {
+			const { input, onSelect, open, type } = await setup({
+				cache: { lo: ['London', 'Lobito'] }
+			});
+			await open();
+			await type('lo');
+
+			expect(active(input)).toBe('London');
+			await type('{Enter}');
+			expect(onSelect).toHaveBeenCalledExactlyOnceWith('london');
+		});
+
+		it('takes the answer when the next page starts in the same task', async () => {
+			const { input, screen, requests, onSelect, open, type } = await setup();
+			await open();
+			await type('l');
+
+			requests.at(-1)!.answer(['Lisbon', 'Lima']);
+			screen.component.setPending(true);
+			await frames();
+
+			expect(active(input)).toBe('Lisbon');
+			await type('{Enter}');
+			expect(onSelect).toHaveBeenCalledExactlyOnceWith('lisbon');
+		});
+
+		it('does not take a selected row that leaves the options for an answer', async () => {
+			const { onSelect, open, type, answer } = await setup({
+				selectionMode: 'multiple',
+				hideSelected: true
+			});
+			await open();
+			await type('l');
+			await answer(['London', 'Lisbon', 'Lima']);
+
+			await type('{Enter}');
+			expect(onSelect).toHaveBeenCalledExactlyOnceWith(['london']);
+			// The text is empty now, and its results are not there.
+			await type('{ArrowDown}{Enter}');
+			expect(onSelect).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('rows that follow the query', () => {
+		it('runs the "Create" action of a list that the typing opens', async () => {
+			const { input, onRun, type } = await setup({ create: 'query' });
+
+			await type('z');
+			expect(active(input)).toBeNull();
+			await type('{End}{Enter}');
+			expect(onRun).toHaveBeenCalledExactlyOnceWith('create');
+		});
+
+		it('runs a fixed action that the local filter has', async () => {
+			const { input, onRun, open, type } = await setup({ create: 'static' });
+			await open();
+			await type('lon');
+
+			expect(active(input)).toBeNull();
+			await type('{Enter}');
+			expect(onRun).not.toHaveBeenCalled();
+			await type('{End}{Enter}');
+			expect(onRun).toHaveBeenCalledExactlyOnceWith('create');
+		});
+
+		it('keeps the old rows when an action leaves the list', async () => {
+			const { input, onSelect, open, type } = await setup({ create: 'one-letter' });
+			await open();
+			await type('lo');
+
+			expect(active(input)).toBeNull();
+			await type('{ArrowDown}{Enter}');
+			expect(onSelect).not.toHaveBeenCalled();
+		});
+
+		it.each(['item', 'drawn'])(
+			'selects a "Create" item that is not an action (%s text), but highlights it not',
+			async (create) => {
+				const { input, onSelect, open, type, answer } = await setup({ create });
+				await open();
+				await type('l');
+				await answer(['London', 'Lisbon']);
+				await type('o');
+
+				// The old rows are on screen: Enter must not create something by accident.
+				expect(active(input)).toBeNull();
+				await type('{Enter}');
+				expect(onSelect).not.toHaveBeenCalled();
+				await type('{ArrowDown}');
+				expect(active(input)).toBe('Create lo');
+				await type('{Enter}');
+				expect(onSelect).toHaveBeenCalledExactlyOnceWith('create');
+			}
+		);
+	});
+
+	describe('a consumer part that calls the context from an effect', () => {
+		it('clears the selection one time, and the user types after it', async () => {
+			const { input, screen, onSelect, open, type } = await setup({ mark: 'never' });
+			await open();
+
+			screen.component.clearFromEffect();
+			await frames();
+			await type('par');
+
+			expect(input.value).toBe('par');
+			expect(onSelect).toHaveBeenCalledTimes(1);
+		});
+
+		it('sets the text one time', async () => {
+			const onText = vi.fn();
+			const { input, screen, open } = await setup({ mark: 'never', onText });
+			await open();
+
+			screen.component.typeFromEffect('li');
+			await frames();
+
+			expect(input.value).toBe('li');
+			expect(onText).toHaveBeenCalledExactlyOnceWith('li');
+		});
+	});
+
+	describe('a text that the component changes', () => {
+		it('selects no old row after a selection removes the text', async () => {
+			const { requests, onSelect, open, type, answer } = await setup({
+				selectionMode: 'multiple'
+			});
+			await open();
+			await type('lo');
+			await answer(['London', 'Lobito']);
+
+			await type('{Enter}');
+			expect(requests.at(-1)!.query).toBe('');
+			await type('{Enter}');
+			expect(onSelect).toHaveBeenCalledExactlyOnceWith(['london']);
+		});
+
+		it('selects no old row after Escape removes a text with its answer', async () => {
+			const { input, onSelect, open, type, answer } = await setup({ autoHighlight: false });
+			await open();
+			await type('lon');
+			await answer(['London']);
+
+			await type('{Escape}{ArrowDown}{ArrowDown}');
+			expect(options()).toEqual(['London']);
+			expect(active(input)).toBeNull();
+			await type('{Enter}');
+			expect(onSelect).not.toHaveBeenCalled();
+		});
+	});
+
 	it('drops the direction of a key that found only old rows', async () => {
 		const { input, onSelect, open, type, answer } = await setup({ autoHighlight: false });
 		await open();
@@ -458,5 +614,35 @@ describe('ComboBox with results from a server', () => {
 		expect(active(input)).toBeNull();
 		await type('{Enter}');
 		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it('highlights the old row that the pointer moves on after the answer', async () => {
+		const { input, onSelect, open, type, answer } = await setup();
+		await open();
+		await type('lon');
+
+		await userEvent.hover(option('Lima'), { position: { x: 5, y: 5 } });
+		// The same rows in the same places: the pointer is still on that one.
+		await answer(['London', 'Lisbon', 'Lima']);
+		expect(active(input)).toBe('London');
+
+		await userEvent.hover(option('Lima'), { position: { x: 30, y: 12 } });
+		await frames();
+		expect(active(input)).toBe('Lima');
+		await type('{Enter}');
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith('lima');
+	});
+
+	it('reads no text of the rows for a key while pending is off', async () => {
+		const start = Array.from({ length: 200 }, (_, index) => `City ${index}`);
+		const { open, type } = await setup({ mark: 'never', start });
+		await open();
+
+		const get = vi.spyOn(VersionedMap.prototype, 'get');
+		await type('c');
+		const reads = get.mock.calls.length;
+		get.mockRestore();
+
+		expect(reads).toBeLessThan(50);
 	});
 });

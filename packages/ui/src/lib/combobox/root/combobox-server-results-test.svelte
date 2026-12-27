@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ComboBox from '../index.js';
+	import Probe from '../../primitives/older-rows-probe-test.svelte';
 
 	type City = { id: string; name: string };
 
@@ -17,8 +18,17 @@
 		controlledInput?: boolean;
 		/** A local filter in the place of the server. */
 		local?: boolean;
-		/** A "Create …" action whose text follows the query, or stays the same. */
-		create?: 'query' | 'static';
+		/**
+		 * A "Create …" row. An action whose text follows the query, stays the same, or that is
+		 * there for one letter only; or a normal item with a text that follows the query, given as
+		 * `textValue` or only drawn.
+		 */
+		create?: 'query' | 'static' | 'one-letter' | 'item' | 'drawn';
+		/** The results that the consumer has for a query before the server answers. */
+		cache?: Record<string, string[]>;
+		/** The consumer takes the selected values out of the options. */
+		hideSelected?: boolean;
+		onText?: (query: string) => void;
 		filterActionItems?: boolean;
 		/** Each result is an action. */
 		asActions?: boolean;
@@ -37,6 +47,9 @@
 		controlledInput = false,
 		local = false,
 		create,
+		cache,
+		hideSelected = false,
+		onText,
 		filterActionItems = true,
 		asActions = false,
 		onRequest,
@@ -54,6 +67,13 @@
 	let pending = $state(false);
 	let request = 0;
 	let answered = $state('');
+	let selected = $state.raw<unknown[]>([]);
+	let fromEffect = $state('');
+	let clear = $state(false);
+
+	const shown = $derived(
+		hideSelected ? cities.filter((city) => !selected.includes(city.id)) : cities
+	);
 
 	function send(next: string) {
 		pending = true;
@@ -69,6 +89,8 @@
 
 	function handleInput(next: string) {
 		typed = next;
+		onText?.(next);
+		if (cache?.[next]) cities = toCities(cache[next]);
 		if (controlledInput) text = next;
 		if (mark === 'derived') {
 			query = next;
@@ -85,6 +107,12 @@
 
 	export function setPending(next: boolean) {
 		pending = next;
+	}
+	export function typeFromEffect(text: string) {
+		fromEffect = text;
+	}
+	export function clearFromEffect() {
+		clear = true;
 	}
 </script>
 
@@ -110,13 +138,17 @@
 		{selectionMode}
 		pending={mark === 'derived' ? query !== answered : pending}
 		{filterActionItems}
-		items={cities}
+		items={shown}
 		filter={local ? undefined : null}
 		inputValue={controlledInput ? text : undefined}
 		controlledInputValue={controlledInput}
 		onInputChange={handleInput}
-		onChange={onSelect}
+		onChange={(value) => {
+			if (Array.isArray(value)) selected = value;
+			onSelect?.(value);
+		}}
 	>
+		<Probe text={fromEffect} {clear} />
 		<ComboBox.Input aria-label="City" />
 		<ComboBox.Clear />
 		<ComboBox.Popover>
@@ -128,10 +160,10 @@
 				</ComboBox.List>
 			{:else}
 				<ComboBox.List>
-					{#each cities as city (city.id)}
+					{#each shown as city (city.id)}
 						{@render row(city)}
 					{/each}
-					{#if create}
+					{#if create === 'query' || create === 'static' || (create === 'one-letter' && typed.length === 1)}
 						<ComboBox.Item
 							id="create"
 							textValue={create === 'query' ? `Create ${typed}` : 'Create'}
@@ -139,6 +171,10 @@
 						>
 							Create
 						</ComboBox.Item>
+					{:else if create === 'item' && typed}
+						<ComboBox.Item id="create" textValue={`Create ${typed}`}>Create {typed}</ComboBox.Item>
+					{:else if create === 'drawn' && typed}
+						<ComboBox.Item id="create">Create {typed}</ComboBox.Item>
 					{/if}
 				</ComboBox.List>
 			{/if}
