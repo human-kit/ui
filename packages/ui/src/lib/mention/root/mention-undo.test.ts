@@ -151,6 +151,20 @@ describe.each(['textarea', 'input'] as const)('Mention undo and clipboard, %s', 
 		}
 	);
 
+	it('makes a cut of a mention its own undo step', async () => {
+		render(MentionUndoTest, { field: kind });
+		await typeHello();
+		await expect.poll(() => valueOf('first')).toBe(HELLO);
+		field('First').setSelectionRange(5, 21);
+		clipboardEvent(field('First'), 'cut');
+		await expect.poll(() => valueOf('first')).toBe('hola  chau');
+		await userEvent.keyboard('qq');
+		await undo();
+		await expect.poll(() => valueOf('first')).toBe('hola  chau');
+		await undo();
+		await expect.poll(() => valueOf('first')).toBe(HELLO);
+	});
+
 	it.skipIf(NO_CLIPBOARD)(
 		'keeps the mention in a copy to another field, at the place of the paste',
 		async () => {

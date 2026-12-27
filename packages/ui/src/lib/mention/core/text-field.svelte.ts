@@ -329,7 +329,14 @@ export class MentionTextField implements MentionHostAdapter {
 			if (event.type === 'cut' && this.#editable()) {
 				// The browser does not cut after a `preventDefault`: this delete keeps the native undo.
 				// Inside an `execCommand('cut')` of the app, it can run only after that command.
-				const remove = () => this.element!.ownerDocument.execCommand('delete');
+				const remove = () => {
+					const element = this.element!;
+					if (!element.ownerDocument.execCommand('delete')) return false;
+					// The next edit would join the delete in one undo step, and a native cut is a step
+					// of its own. A new direction of the caret closes the step.
+					element.setSelectionRange(element.selectionStart, element.selectionStart, 'backward');
+					return true;
+				};
 				if (!remove()) queueMicrotask(remove);
 			}
 		}
