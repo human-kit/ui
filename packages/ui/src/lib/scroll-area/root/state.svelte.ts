@@ -276,6 +276,14 @@ export class ScrollAreaState implements ScrollAreaContext {
 
 	connectBar(axis: Axis, bar: Bar | null) {
 		this.#bars[axis] = bar;
+		const press = this.#press;
+		// A bar that goes gets no release. Checked later: a new snippet connects the same element again.
+		if (press) {
+			queueMicrotask(() => {
+				if (this.#press === press && !this.#bars.some((b) => b?.element === press.bar))
+					press.stop();
+			});
+		}
 		this.remeasure();
 	}
 
@@ -478,8 +486,8 @@ export class ScrollAreaState implements ScrollAreaContext {
 		// No text selection, and the focus stays where it is.
 		event.preventDefault();
 		const { pointerId } = event;
-		// A second pointer does not take a press over. A bar that left the page gets no release.
-		if (this.#press && this.#press.pointerId !== pointerId && this.#press.bar.isConnected) return;
+		// A second pointer does not take a press over.
+		if (this.#press && this.#press.pointerId !== pointerId) return;
 		this.#press?.stop();
 
 		const { client, border, edge, pointer, padStart, padEnd } = GEOMETRY[axis];

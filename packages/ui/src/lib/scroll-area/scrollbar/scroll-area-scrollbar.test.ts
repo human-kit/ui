@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import { createRawSnippet } from 'svelte';
 import { byTestId, frames, measured, thumbOffset } from '../../test-utils/scroll-area.js';
 import ScrollAreaTest from '../root/scroll-area-test.svelte';
 
@@ -151,6 +152,47 @@ describe('ScrollArea.Scrollbar', () => {
 		pointer('pointermove', { x: 5, y: 48 }, { pointerId: 3, pointerType: 'touch' });
 		expect(byTestId('viewport').scrollTop).toBeCloseTo(200, 0);
 		pointer('pointerup', { x: 5, y: 48 }, { pointerId: 3, pointerType: 'touch' });
+	});
+
+	// Such a bar gets no release.
+	it('stops the repeats of a held press when its bar leaves the page', async () => {
+		const screen = render(ScrollAreaTest, { height: 100_000 });
+		await measured();
+		const scrollTo = vi.spyOn(byTestId('viewport'), 'scrollTo');
+		pointer('pointerdown', { x: 5, y: 90 });
+		await wait(500);
+		await screen.rerender({ bars: false });
+		const calls = scrollTo.mock.calls.length;
+		await wait(300);
+		expect(scrollTo.mock.calls.length).toBe(calls);
+	});
+
+	it('ends a drag when its bar leaves the page', async () => {
+		const screen = render(ScrollAreaTest, { visibility: 'always' });
+		await measured();
+		pointer('pointerdown', { x: 5, y: 10 });
+		await expect.poll(() => byTestId('bar-y').getAttribute('data-dragging')).toBe('true');
+		await screen.rerender({ bars: false });
+		await screen.rerender({ bars: true });
+		await frames();
+		expect(byTestId('bar-y').hasAttribute('data-dragging')).toBe(false);
+		expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
+	});
+
+	it('keeps a held press when its bar renders other content', async () => {
+		const screen = render(ScrollAreaTest, { height: 100_000 });
+		await measured();
+		const scrollTo = vi.spyOn(byTestId('viewport'), 'scrollTo');
+		pointer('pointerdown', { x: 5, y: 90 });
+		await screen.rerender({
+			barContent: createRawSnippet(() => ({ render: () => '<span></span>' }))
+		});
+		expect(byTestId('bar-y').querySelector('span')).not.toBeNull();
+		const calls = scrollTo.mock.calls.length;
+		// Longer than the delay before the first repeat.
+		await wait(600);
+		expect(scrollTo.mock.calls.length).toBeGreaterThan(calls);
+		pointer('pointerup', { x: 5, y: 90 });
 	});
 
 	// A release fires `pointerup`, and then `lostpointercapture`.

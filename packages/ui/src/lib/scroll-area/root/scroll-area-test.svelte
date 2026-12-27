@@ -10,6 +10,8 @@
 		viewportProps?: Omit<ComponentProps<typeof ScrollArea.Viewport>, 'children'>;
 		barStyle?: string;
 		barProps?: Omit<ComponentProps<typeof ScrollArea.Scrollbar>, 'children' | 'style'>;
+		/** Other content for the vertical scrollbar, in the place of its thumb. */
+		barContent?: Snippet;
 		dir?: 'ltr' | 'rtl';
 		corner?: boolean;
 		bars?: boolean;
@@ -25,6 +27,7 @@
 		viewportProps = { 'aria-label': 'Content' },
 		barStyle = '',
 		barProps = {},
+		barContent,
 		dir,
 		corner = true,
 		bars = true,
@@ -38,6 +41,10 @@
 	const vertical = $derived(orientation !== 'horizontal');
 	const horizontal = $derived(orientation === 'horizontal' || orientation === 'both');
 </script>
+
+{#snippet thumbY()}
+	<ScrollArea.Thumb data-testid="thumb-y" />
+{/snippet}
 
 {#if mounted}
 	<div {dir} style="width: 200px">
@@ -60,9 +67,8 @@
 					data-testid="bar-y"
 					style="width: 10px; {barStyle}"
 					{...barProps}
-				>
-					<ScrollArea.Thumb data-testid="thumb-y" />
-				</ScrollArea.Scrollbar>
+					children={barContent ?? thumbY}
+				/>
 			{/if}
 			{#if bars && horizontal}
 				<ScrollArea.Scrollbar
