@@ -129,6 +129,6 @@ The server element is editable. The text that the user types before the editor m
 
 - Paste keeps only the nodes and marks of the schema. Styles, scripts, classes and unsafe URLs go.
 - Each row of a pasted table becomes a paragraph, with the cells apart: `A1 | B1`. A clipboard with text and a picture of that text gives the text.
-- A paste of one web or mail address over selected text of a block links that text.
+- A paste of one web or mail address over selected text of a block links that text. The address must have a protocol or start with `www.`.
 - `maxLength` counts the text, with one character for each break between blocks. A paste that is too long is cut to fit.
 - The composer revokes each `blob:` preview URL when its upload ends, on remove and on destroy.

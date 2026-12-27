@@ -15,7 +15,7 @@ import {
 	type Selection
 } from '../../internal/editor/state/index.js';
 import { liftTarget } from '../../internal/editor/transform/index.js';
-import { isUrl, sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from './url.js';
+import { isPastedLink, isUrl, sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from './url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */
 export type ComposerMarkToggle = 'bold' | 'italic' | 'strike' | 'code';
@@ -313,17 +313,32 @@ export function setLink(href: string, options: SetLinkOptions = {}): Command {
 }
 
 /**
- * A paste of one URL over selected text of a block links the text. It does nothing for any other
- * paste or selection, and over a selected URL: the new one then replaces it.
+ * A paste of one URL over selected text of a block links the text, less the spaces at its ends.
+ * It does nothing for any other paste or selection, and over a selected URL: the new one then
+ * replaces it.
  */
 export function linkSelection(pasted: string): Command {
 	return (state, dispatch) => {
 		const url = pasted.trim();
-		const { $from, $to, from, to, empty } = state.selection;
-		if (empty || !$from.parent.inlineContent || !$from.sameParent($to) || !isUrl(url)) return false;
+		const { $from, $to, anchor, head, empty } = state.selection;
+		let { from, to } = state.selection;
+		if (empty || !$from.parent.inlineContent || !$from.sameParent($to) || !isPastedLink(url)) {
+			return false;
+		}
+		// One character for each leaf, thus the offsets in this text are positions.
+		const text = state.doc.textBetween(from, to, undefined, '\ufffc');
+		from += text.length - text.trimStart().length;
+		to -= text.length - text.trimEnd().length;
 		const selected = state.doc.textBetween(from, to).trim();
 		if (!selected || isUrl(selected)) return false;
-		return setLink(url)(state, dispatch && ((tr) => dispatch(ownHistoryEvent(tr))));
+		const words = state.apply(state.tr.setSelection(TextSelection.create(state.doc, from, to)));
+		return setLink(url)(
+			words,
+			// The selection of the user stays.
+			dispatch &&
+				((tr) =>
+					dispatch(ownHistoryEvent(tr.setSelection(TextSelection.create(tr.doc, anchor, head)))))
+		);
 	};
 }
 

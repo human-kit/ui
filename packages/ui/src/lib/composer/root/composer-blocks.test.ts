@@ -1,7 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { byTestId, clipboardEvent, setupComposer, textDoc } from '../../test-utils/composer.js';
-import { TextSelection } from '../../internal/editor/state/index.js';
+import { mount, unmount } from 'svelte';
+import {
+	byTestId,
+	clipboardEvent,
+	pasteHTML,
+	setupComposer,
+	textDoc
+} from '../../test-utils/composer.js';
+import { Plugin, TextSelection } from '../../internal/editor/state/index.js';
 import type { ComposerRootProps } from '../types.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerContext, ComposerValue } from './context.svelte.js';
@@ -212,11 +219,61 @@ describe('Composer: paste of a URL over a selection', () => {
 		expect([composer.state.selection.from, composer.state.selection.to]).toEqual([5, 9]);
 	});
 
+	/** A paste of HTML, with the text and the files that a browser puts next to it. */
+	function pasteWith(target: HTMLElement, html: string, text: string, files: File[] = []) {
+		const data = new DataTransfer();
+		for (const file of files) data.items.add(file);
+		if (html) data.setData('text/html', html);
+		data.setData('text/plain', text);
+		target.dispatchEvent(clipboardEvent('paste', data));
+	}
+
+	it('links with the URL of HTML that is one link only', async () => {
+		const { composer, content } = await select(textDoc('see here now'), 5, 9);
+		pasteWith(content, `<meta charset="utf-8"><a href="${url}">The docs</a>`, 'The docs');
+		expect(composer.text).toBe('see here now');
+		expect(links(composer)).toEqual([['here', url]]);
+	});
+
+	it('pastes HTML with more than a link as it is', async () => {
+		const { composer, content } = await select(textDoc('see here now'), 5, 9);
+		pasteWith(content, `<p><a href="${url}">The docs</a> and more</p>`, 'The docs and more');
+		expect(composer.text).toBe('see The docs and more now');
+	});
+
+	it('links no space at the ends of the selection, and keeps the selection', async () => {
+		const { composer, content } = await select(textDoc('see here now'), 4, 10);
+		paste(content, url);
+		expect(links(composer)).toEqual([['here', url]]);
+		expect([composer.state.selection.from, composer.state.selection.to]).toEqual([4, 10]);
+	});
+
+	it('pastes as usual when the clipboard has a file too', async () => {
+		const { composer, content } = await select(textDoc('see here now'), 5, 9);
+		pasteWith(content, '', url, [new File(['x'], 'a.png', { type: 'image/png' })]);
+		expect(composer.text).toBe(`see ${url} now`);
+		expect(links(composer)).toEqual([]);
+	});
+
+	it('gives the paste to a plugin of the application first', async () => {
+		const handlePaste = vi.fn(() => true);
+		const plugin = new Plugin({ props: { handlePaste } });
+		const { composer, content } = await setup(textDoc('see here now'), { plugins: [plugin] });
+		composer.view!.dispatch(
+			composer.state.tr.setSelection(TextSelection.create(composer.state.doc, 5, 9))
+		);
+		paste(content, url);
+		expect(handlePaste).toHaveBeenCalledTimes(1);
+		expect(links(composer)).toEqual([]);
+	});
+
 	it.each([
 		['text with a URL in it', `${url} and more`],
 		['two URLs', `${url} ${url}`],
 		['a word', 'there'],
 		['a file name', 'readme.md'],
+		['a name that is also a domain', 'socket.io'],
+		['a product name', 'ASP.NET'],
 		['a script URL', 'javascript:alert(1)']
 	])('replaces the selection with %s', async (_name, text) => {
 		const { composer, content } = await select(textDoc('see here now'), 5, 9);

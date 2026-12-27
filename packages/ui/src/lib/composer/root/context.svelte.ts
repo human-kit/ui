@@ -15,7 +15,6 @@ import {
 	createCommands,
 	getLinkState,
 	insertImage as insertImageCommand,
-	linkSelection,
 	removeLink as removeLinkCommand,
 	setLink as setLinkCommand,
 	type ComposerCommand,
@@ -37,7 +36,8 @@ import {
 	submitPlugin,
 	uploadPlaceholderKey,
 	uploadPlaceholderPlugin,
-	type ComposerSubmitOn
+	type ComposerSubmitOn,
+	linkPastePlugin
 } from '../core/plugins.js';
 import { isDocBlank } from '../core/blank.js';
 import { cleanPastedHTML } from '../core/clean-html.js';
@@ -284,7 +284,8 @@ export class ComposerContext {
 			maxLengthPlugin({ maxLength: () => options().maxLength }),
 			placeholderPlugin({ placeholder: () => options().placeholder }),
 			uploadPlaceholderPlugin(),
-			leaveCodePlugin()
+			leaveCodePlugin(),
+			linkPastePlugin()
 		];
 	}
 
@@ -665,8 +666,7 @@ export class ComposerContext {
 							!event.clipboardData?.types.some((type) => type.startsWith('text/'))
 						);
 					}
-					const text = event.clipboardData?.getData('text/plain') ?? '';
-					return linkSelection(text)(view.state, view.dispatch);
+					return false;
 				},
 				handleDrop: (view, event, _slice, moved) => {
 					const files = [...((event as DragEvent).dataTransfer?.files ?? [])];

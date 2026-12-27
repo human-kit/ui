@@ -38,6 +38,17 @@ export function withLinkProtocol(url: string): string {
 	return BARE_DOMAIN.test(trimmed) ? `https://${trimmed}` : trimmed;
 }
 
+/**
+ * Whether a paste of this text over a selection links it: an address that says that it is one,
+ * with a protocol or `www.`. A domain alone does not: `socket.io` or `main.app` are also names.
+ */
+export function isPastedLink(text: string): boolean {
+	if (/\s/.test(text)) return false;
+	return (
+		/^(https?:\/\/|mailto:|tel:)./i.test(text) || (/^www\./i.test(text) && BARE_DOMAIN.test(text))
+	);
+}
+
 /** Whether the text is one web or mail address, or a domain, and nothing else. */
 export function isUrl(text: string): boolean {
 	return !/\s/.test(text) && (/^(https?:\/\/|mailto:)./i.test(text) || BARE_DOMAIN.test(text));
