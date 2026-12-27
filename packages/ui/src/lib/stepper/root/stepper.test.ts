@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
 import { panelOf, statesOf, textOf, triggersOf } from '../../test-utils/stepper.js';
 import type { StepperChangeDetails, StepperTextDetails, StepperValue } from './context.svelte.js';
+import LeaveFixture from './stepper-leave-test.svelte';
 import Orphan from './stepper-orphan-test.svelte';
 import Fixture, { type TestStep } from './stepper-test.svelte';
 
@@ -761,6 +762,59 @@ describe('Stepper.Root', () => {
 			await screen.rerender({ steps: withFields.slice(1) });
 			await settle();
 			expect(document.activeElement).toBe(document.body);
+		});
+
+		// The note of a lost focus lives only for the change that took it: some frames are more.
+		const frames = async () => {
+			for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+		};
+		const withoutAccountField = [{ ...withFields[0], field: false }, ...withFields.slice(1)];
+
+		it.each([
+			['a control that went away while its step stayed', { steps: withoutAccountField }],
+			['a field that a new value removed', { steps: withFields, value: 'review' }],
+			['a field that a new value hid', { steps: withFields, value: 'review', forceMount: true }]
+		])('takes no focus later for %s', async (_, change) => {
+			const props = { steps: withFields, forceMount: 'forceMount' in change };
+			const screen = render(Fixture, { props });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender(change);
+			await frames();
+			expect(document.activeElement).toBe(document.body);
+			await screen.rerender({ ...change, steps: change.steps.slice(1) });
+			await settle();
+			expect(document.activeElement).toBe(document.body);
+		});
+
+		it('goes on when the step goes away one change after its new value', async () => {
+			const screen = render(Fixture, { props: { steps: withFields } });
+			screen.container.querySelector('input')!.focus();
+			// No frame between the two changes.
+			const first = screen.rerender({ value: 'review' });
+			await tick();
+			await Promise.all([first, screen.rerender({ steps: withFields.slice(1) })]);
+			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
+			expect(panelOf(screen.container)).toBe('Review');
+		});
+
+		it.each([
+			['its item', { duration: 100 }, false],
+			['its item and its panel, after a delay', { delay: 80, duration: 80 }, true]
+		])('goes on after a step that leaves with a transition of %s', async (_, leave, panels) => {
+			const steps = ['account', 'plan', 'review'];
+			const screen = render(LeaveFixture, { props: { steps, leave, panels } });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender({ steps: steps.slice(1), leave, panels });
+			const held = () => document.activeElement?.closest('[data-stepper-content]');
+			await expect.poll(() => held()?.querySelector('input')?.ariaLabel).toBe('Field plan');
+		});
+
+		it('goes on when an item that is keyed by its place takes the next step', async () => {
+			const props = { steps: ['account', 'plan', 'review'], leave: { duration: 0 }, byIndex: true };
+			const screen = render(LeaveFixture, { props });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender({ ...props, steps: ['plan', 'review'] });
+			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
 		});
 
 		it('takes no focus when the stepper itself goes away', async () => {
