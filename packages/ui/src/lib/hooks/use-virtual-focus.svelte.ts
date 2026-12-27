@@ -27,6 +27,7 @@
  * ```
  */
 
+import { untrack } from 'svelte';
 import { VersionedMap } from '../primitives/versioned-collections.svelte.js';
 
 export type VirtualFocusOptions = {
@@ -91,8 +92,8 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 	const itemLabels = new VersionedMap<string | number, string>();
 	let pendingFocusDirection: 'first' | 'last' | null = $state(null);
 	let cachedItemOrder: (string | number)[] | null = $state.raw(null);
-	// Tracks the scheduled consumption of a pending 'last' direction (see register).
-	let pendingLastConsumptionScheduled = false;
+	// Tracks the scheduled consumption of a pending direction (see register).
+	let consumptionScheduled = false;
 
 	/**
 	 * Smart page size calculation based on number of registered items.
@@ -234,27 +235,32 @@ export function useVirtualFocus(options: VirtualFocusOptions): VirtualFocusRetur
 		itemLabels.set(id, label);
 
 		// Apply pending focus if this is the target item
-		if (pendingFocusDirection !== null && itemIds.length > 0 && !skips?.(id)) {
-			if (pendingFocusDirection === 'first' && itemIds[0] === id) {
+		if (pendingFocusDirection !== null && itemIds.length > 0) {
+			// A direction that meets a skipped item is dropped with this batch: it must not
+			// move the focus when other items come later.
+			const skipped = untrack(() => skips?.(id));
+			if (!skipped && pendingFocusDirection === 'first' && itemIds[0] === id) {
 				focusedId = id;
 				pendingFocusDirection = null;
-			} else if (pendingFocusDirection === 'last') {
+			} else if (!skipped && pendingFocusDirection === 'last') {
 				focusedId = id;
-				// 'last' can't be consumed synchronously (later registrations in
-				// this batch may still arrive), so consume it once the current
-				// registration batch has flushed. Otherwise it would keep stealing
-				// focus on every future registration (e.g. while filtering).
-				if (!pendingLastConsumptionScheduled) {
-					pendingLastConsumptionScheduled = true;
-					queueMicrotask(() => {
-						pendingLastConsumptionScheduled = false;
-						if (pendingFocusDirection === 'last') {
-							pendingFocusDirection = null;
-						}
-					});
-				}
+				consumeAfterBatch();
+			} else if (skipped) {
+				consumeAfterBatch();
 			}
 		}
+	}
+
+	// 'last' can't be consumed synchronously (later registrations in this batch may still
+	// arrive), so consume it once the current registration batch has flushed. Otherwise it
+	// would keep stealing focus on every future registration (e.g. while filtering).
+	function consumeAfterBatch() {
+		if (consumptionScheduled) return;
+		consumptionScheduled = true;
+		queueMicrotask(() => {
+			consumptionScheduled = false;
+			pendingFocusDirection = null;
+		});
 	}
 
 	function unregister(id: string | number) {

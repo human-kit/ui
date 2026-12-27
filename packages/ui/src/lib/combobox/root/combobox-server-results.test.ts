@@ -447,4 +447,16 @@ describe('ComboBox with results from a server', () => {
 			await expect.poll(() => onSelect.mock.calls.length).toBe(1);
 		});
 	});
+
+	it('drops the direction of a key that found only old rows', async () => {
+		const { input, onSelect, open, type, answer } = await setup({ autoHighlight: false });
+		await open();
+		await type('l');
+		await type('{Escape}{ArrowUp}');
+		await answer(['Cairo', 'Lima', 'Delhi']);
+
+		expect(active(input)).toBeNull();
+		await type('{Enter}');
+		expect(onSelect).not.toHaveBeenCalled();
+	});
 });
