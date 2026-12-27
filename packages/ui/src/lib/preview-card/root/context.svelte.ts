@@ -357,11 +357,17 @@ export class PreviewCardContext {
 	 */
 	#handleMove = (event: PointerEvent) => {
 		if (event.buttons || !(this.#isPointerOnContent || this.#drag)) return;
-		const target = event.target as Element;
-		if (target.closest('[data-preview-card-content]')) return;
+		// A part that draws itself again can take the target out of the page before this runs: only
+		// the path still says where the pointer is. Firefox can send such a move to the document,
+		// which says nothing. The next move will.
+		if (!(event.target instanceof Element)) return;
+		const path = event.composedPath();
+		const isCard = (node: EventTarget) =>
+			node instanceof Element && node.hasAttribute('data-preview-card-content');
+		if (path.some(isCard)) return;
 		this.#clearIntent();
 		this.#isPointerOnContent = false;
-		if (!this.#hasFocus && !this.trigger?.contains(target)) this.#scheduleClose(event);
+		if (!this.#hasFocus && !path.includes(this.trigger!)) this.#scheduleClose(event);
 	};
 
 	#handleKeydown = (event: KeyboardEvent) => {

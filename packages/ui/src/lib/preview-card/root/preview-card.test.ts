@@ -141,6 +141,37 @@ describe('PreviewCard pointer', () => {
 		expect(shownName()).toBe('Ada');
 	});
 
+	// A part that is keyed by the place of the pointer is out of the page before the card reads the
+	// move: the browser runs the changes of the page between two listeners.
+	it.each(['card', 'link'])(
+		'stays open when a part of its %s draws itself again under the pointer',
+		async (where) => {
+			render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+			await userEvent.hover(trigger('ada'));
+			await expect.poll(shownName).toBe('Ada');
+			await userEvent.hover(card()!);
+			const part = document.createElement('span');
+			(where === 'card' ? card()! : trigger('ada')).append(part);
+			part.addEventListener('pointermove', () => part.remove());
+			point(part, 'pointermove', { x: 0, y: 0 });
+			await wait(100);
+			expect(shownName()).toBe('Ada');
+		}
+	);
+
+	// Firefox sends such a move to the document for a part of an SVG.
+	it('leaves a move to the document to the next one', async () => {
+		render(PreviewCardTest, { delay: 0, closeDelay: 0 });
+		await userEvent.hover(trigger('ada'));
+		await expect.poll(shownName).toBe('Ada');
+		await userEvent.hover(card()!);
+		point(document, 'pointermove', { x: 0, y: 0 });
+		await wait(100);
+		expect(shownName()).toBe('Ada');
+		point(document.body, 'pointermove', { x: 0, y: 0 });
+		await expect.poll(card).toBeNull();
+	});
+
 	it('does nothing for a touch: the tap follows the link', async () => {
 		const onLink = vi.fn();
 		render(PreviewCardTest, { delay: 0, onLink });
