@@ -1,5 +1,6 @@
 import type { FieldControl } from '../../primitives/field-context.js';
 import { setContext, getContext } from 'svelte';
+import { foldForSearch } from '../../primitives/text.js';
 import type { ListBoxContext } from '../../listbox/root/context.js';
 
 /**
@@ -9,10 +10,10 @@ import type { ListBoxContext } from '../../listbox/root/context.js';
 export type AutocompleteFilter = (textValue: string, inputValue: string) => boolean;
 
 /**
- * Default local filter: case-insensitive "contains" match.
+ * Default local filter: a "contains" match that ignores the letter case and the accents.
  */
 export function defaultAutocompleteFilter(textValue: string, inputValue: string): boolean {
-	return textValue.toLowerCase().includes(inputValue.trim().toLowerCase());
+	return foldForSearch(textValue).includes(foldForSearch(inputValue.trim()));
 }
 
 /**

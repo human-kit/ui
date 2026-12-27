@@ -31,7 +31,7 @@
 		/** The search text at the start, for when the component controls the state. */
 		defaultInputValue?: string;
 		/**
-		 * The local filter function. The default compares the text and ignores the letter case. Set it
+		 * The local filter function. The default ignores the letter case and the accents. Set it
 		 * to `null` to stop the local filter, for example when a server sends the filtered results.
 		 */
 		filter?: AutocompleteFilter | null;
