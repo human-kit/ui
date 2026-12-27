@@ -516,6 +516,31 @@ describe('Reasoning.Content, a press on a disclosure while the run streams', () 
 		await expectFollowing(content);
 	});
 
+	it.each(['a pointer', 'the keyboard'])(
+		'follows again after a step that closed before it settled, with new text, by %s',
+		async (input) => {
+			const { content, trigger } = await atTheEnd();
+			const below = document.createElement('div');
+			below.style.whiteSpace = 'pre-line';
+			byTestId('steps')!.after(below);
+			await frames();
+			trigger.focus({ preventScroll: true });
+			const press = () =>
+				input === 'the keyboard' ? userEvent.keyboard('{Enter}') : userEvent.click(trigger);
+
+			await press();
+			await frames();
+			// New lines under the steps: the follow waits, thus they stay out of view.
+			below.textContent = 'One more line\nAnd one more';
+			await frames();
+			await press();
+			expect(trigger.getAttribute('aria-expanded')).toBe('false');
+			await wait(700);
+
+			await expectFollowing(content);
+		}
+	);
+
 	it('follows again when the user closes the step after the follow stopped', async () => {
 		const { content, trigger } = await atTheEnd();
 		trigger.click();

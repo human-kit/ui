@@ -85,8 +85,14 @@
 		// The user pressed a control, or moved up, in this run: see `reading`.
 		let touched = false;
 		// The last press on a disclosure. `place` is where its control was, until the user moves on.
-		// `wait` runs while the panel opens or closes, and the follow waits with it.
-		type Press = { control: Element; place: number | null; wait?: ReturnType<typeof setTimeout> };
+		// `wait` runs while the panel opens or closes, and the follow waits with it. `undo` is a press
+		// that takes back the one before while the follow is on.
+		type Press = {
+			control: Element;
+			place: number | null;
+			undo: boolean;
+			wait?: ReturnType<typeof setTimeout>;
+		};
 		let press: Press | null = null;
 		let observed: Element | null = null;
 
@@ -163,21 +169,28 @@
 			if (press?.wait === undefined) return;
 			clearTimeout(press.wait);
 			press.wait = undefined;
-			const { control } = press;
+			const { control, undo } = press;
 			const opened =
 				control.getAttribute('aria-expanded') === 'true' ||
 				control.matches('details[open] > summary');
 			if (opened) stop = 'press';
-			// A step that closed keeps the follow while the end is in view.
+			// A step that closed keeps the follow while the end is in view, or when it closed again
+			// before it was open: the text that is out of view came while the follow waited.
 			else if (stop !== 'scroll') {
-				if (hiddenBelow() <= threshold) follow();
+				if (undo || hiddenBelow() <= threshold) follow();
 				else stop = 'press';
 			}
 			schedule();
 		}
 
-		// A press, a wheel or a key: the user moves on.
-		function onInput() {
+		// A press, a wheel or a key: the user moves on. Not a second press on the same control,
+		// which `onClick` reads against the first one.
+		function onInput(event: Event) {
+			const { key } = event as KeyboardEvent;
+			const presses = event.type === 'pointerdown' || key === 'Enter' || key === ' ';
+			if (presses && press?.wait !== undefined && press.control.contains(event.target as Node)) {
+				return;
+			}
 			settle();
 			press = null;
 		}
@@ -188,8 +201,9 @@
 			touched = true;
 			const control = target.closest('[aria-expanded], summary');
 			if (!control || !reasoning.streaming) return;
+			const undo = press?.wait !== undefined && press.control === control && stop === null;
 			letGo();
-			press = { control, place: placeOf(control), wait: setTimeout(settle, TOGGLE_TIME) };
+			press = { control, place: placeOf(control), undo, wait: setTimeout(settle, TOGGLE_TIME) };
 		}
 
 		function update() {
