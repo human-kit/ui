@@ -222,6 +222,11 @@ export class StepperStep {
 
 type ExitPlace = { panel: HTMLElement; left: number; top: number; width: string };
 
+/** Whether `element` can no longer have the focus: it is not in the page, hidden or inert. */
+function isGone(element: HTMLElement): boolean {
+	return !element.getClientRects().length || element.closest('[inert]') !== null;
+}
+
 /** How much of the start of a step must be in view. */
 const START_SIZE = 48;
 
@@ -286,6 +291,8 @@ export class StepperContext {
 	#isMounted = false;
 	#isSubmitting = false;
 	#controller: AbortController | null = null;
+	/** The element in a step that has the focus, or that had it when it went away. */
+	#focused: { element: HTMLElement; value: StepperValue } | null = null;
 	/** The step in which the last series of quick clicks on `Stepper.Next` started. */
 	#clickedStep: StepperStep | undefined;
 
@@ -471,6 +478,8 @@ export class StepperContext {
 			// Later: while an effect ends, Svelte gives the values from before the change.
 			queueMicrotask(() => {
 				if (this.options.value === value) this.#replaceRemoved(index);
+				const focused = this.#focused;
+				if (focused?.value === value) void this.#keepFocus(focused.element);
 			});
 		};
 	}
@@ -514,12 +523,39 @@ export class StepperContext {
 		form?.addEventListener('submit', this.#handleSubmit, true);
 		// The fields in the panels are not the ones of the stepper: the browser resets them.
 		onFormReset(root, this.reset, false);
+		root.addEventListener('focusin', this.#handleFocusin);
+		root.addEventListener('focusout', this.#handleFocusout);
 		return () => {
 			this.#isMounted = false;
 			this.#abort();
+			root.removeEventListener('focusin', this.#handleFocusin);
+			root.removeEventListener('focusout', this.#handleFocusout);
 			form?.removeEventListener('submit', this.#handleSubmit, true);
 		};
 	}
+
+	// The step is found now: after a removal, nothing says where the element was.
+	#handleFocusin = (event: FocusEvent) => {
+		const element = event.target as HTMLElement;
+		const value =
+			[...this.#panels].find(([, panel]) => panel.contains(element))?.[0] ??
+			this.#steps.find((step) => step.element?.contains(element))?.value;
+		this.#focused = value === undefined ? null : { element, value };
+	};
+
+	#handleFocusout = (event: FocusEvent) => {
+		const target = event.target as HTMLElement;
+		const next = event.relatedTarget as Node | null;
+		if (next) {
+			if (!this.root?.contains(next)) this.#focused = null;
+			return;
+		}
+		// The focus went to the page. It stays noted only when that is because the element went away.
+		queueMicrotask(() => {
+			const left = target.ownerDocument.activeElement !== target && !isGone(target);
+			if (left && this.#focused?.element === target) this.#focused = null;
+		});
+	};
 
 	next = () => Promise.resolve(this.#next());
 
@@ -574,17 +610,27 @@ export class StepperContext {
 			(this.#start !== undefined && this.stepOf(this.#start)) ||
 			this.#steps.find((step) => !step.isDisabled);
 		if (start && !start.isCurrent) this.#set(start, 'reset');
-		if (start && from) void this.#keepFocus(from, start);
+		if (from) void this.#keepFocus(from);
 	};
 
-	/** A button for a reset can be one that goes away with it, as at the end of the steps. */
-	async #keepFocus(from: HTMLElement, step: StepperStep) {
+	/**
+	 * Puts the focus in the current step when the element that had it goes away: a button for a
+	 * reset at the end of the steps, or a step that the application removes.
+	 */
+	async #keepFocus(from: HTMLElement) {
 		await tick();
-		if (from.getClientRects().length && !from.closest('[inert]')) return;
+		if (!this.#isMounted || !isGone(from)) return;
+		if (this.#focused?.element === from) this.#focused = null;
 		const { activeElement, body } = from.ownerDocument;
 		// The application already put the focus in a different place.
 		if (activeElement !== from && activeElement !== body) return;
-		void this.#show(step);
+		const step = this.currentStep;
+		if (!step) return;
+		// From a trigger to a trigger. It is also the target when no panel takes the focus.
+		const toTrigger =
+			from.hasAttribute('data-stepper-trigger') || this.options.focusTarget === 'none';
+		if (toTrigger && step.trigger) focusWithModality(step.trigger, getInteractionModality());
+		else void this.#show(step);
 	}
 
 	#next(): boolean | Promise<boolean> {

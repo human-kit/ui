@@ -659,6 +659,133 @@ describe('Stepper.Root', () => {
 		expect(panelOf(container)).toBe('Account');
 	});
 
+	describe('the focus in a step that goes away', () => {
+		const withFields = STEPS.map((step) => ({ ...step, field: true }));
+		const panelIn = (container: Element) =>
+			container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
+		const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+		it('goes to the panel of the step that takes its place', async () => {
+			const screen = render(Fixture, { props: { steps: withFields } });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender({ steps: withFields.slice(1) });
+			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
+			expect(panelOf(screen.container)).toBe('Plan');
+		});
+
+		it('goes to its first field with `focusTarget="field"`', async () => {
+			const props = { steps: withFields, root: { focusTarget: 'field' as const } };
+			const screen = render(Fixture, { props });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender({ steps: withFields.slice(1) });
+			await expect
+				.poll(() => document.activeElement)
+				.toBe(screen.container.querySelector('input[name="plan"]'));
+		});
+
+		it.each(['panel', 'none'] as const)(
+			'goes from a trigger to the trigger of the current step, with `focusTarget="%s"`',
+			async (focusTarget) => {
+				const screen = render(Fixture, { props: { root: { focusTarget } } });
+				triggersOf(screen.container)[0].focus();
+				await screen.rerender({ steps: STEPS.slice(1) });
+				await expect.poll(() => document.activeElement).toBe(triggersOf(screen.container)[0]);
+				expect(panelOf(screen.container)).toBe('Plan');
+			}
+		);
+
+		it('goes from a panel to the trigger with `focusTarget="none"`', async () => {
+			const props = { steps: withFields, root: { focusTarget: 'none' as const } };
+			const screen = render(Fixture, { props });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender({ steps: withFields.slice(1) });
+			await expect.poll(() => document.activeElement).toBe(triggersOf(screen.container)[0]);
+		});
+
+		it('goes to the current step when the trigger of a different one goes away', async () => {
+			const props = { root: { linear: false } };
+			const screen = render(Fixture, { props });
+			triggersOf(screen.container)[2].focus();
+			await screen.rerender({ steps: STEPS.slice(0, 2) });
+			await expect.poll(() => document.activeElement).toBe(triggersOf(screen.container)[0]);
+		});
+
+		it('follows a consumer that sets the new value in the same change', async () => {
+			const screen = render(Fixture, { props: { steps: withFields, value: 'account' } });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender({ steps: withFields.slice(1), value: 'review' });
+			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
+			expect(panelOf(screen.container)).toBe('Review');
+		});
+
+		it('goes on after a removal in the middle of an async check', async () => {
+			let answer!: (value: boolean) => void;
+			const validate = () => new Promise<boolean>((resolve) => (answer = resolve));
+			const steps = [{ ...withFields[0], validate }, ...withFields.slice(1)];
+			const screen = render(Fixture, { props: { steps, inForm: true } });
+			const field = screen.container.querySelector('input')!;
+			await userEvent.fill(field, 'a');
+			await userEvent.keyboard('{Enter}');
+			expect(textOf(screen.container, 'state')).toContain('pending');
+			await screen.rerender({ steps: steps.slice(1) });
+			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
+			answer(true);
+			await settle();
+			expect(panelOf(screen.container)).toBe('Plan');
+			expect(textOf(screen.container, 'state')).not.toContain('pending');
+			expect(document.activeElement).toBe(panelIn(screen.container));
+		});
+
+		it('leaves a focus that is in a different part of the page', async () => {
+			const outside = document.createElement('input');
+			document.body.append(outside);
+			const screen = render(Fixture, { props: { steps: withFields } });
+			screen.container.querySelector('input')!.focus();
+			outside.focus();
+			await screen.rerender({ steps: withFields.slice(1) });
+			await settle();
+			expect(document.activeElement).toBe(outside);
+			outside.remove();
+		});
+
+		it('takes no focus after the user left the stepper', async () => {
+			const screen = render(Fixture, { props: { steps: withFields } });
+			const field = screen.container.querySelector('input')!;
+			field.focus();
+			// As a press on the page does.
+			field.blur();
+			await settle();
+			await screen.rerender({ steps: withFields.slice(1) });
+			await settle();
+			expect(document.activeElement).toBe(document.body);
+		});
+
+		it('takes no focus when the stepper itself goes away', async () => {
+			const screen = render(Fixture, { props: { steps: withFields } });
+			const field = screen.container.querySelector('input')!;
+			field.focus();
+			const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+			screen.unmount();
+			await settle();
+			expect(focus).not.toHaveBeenCalled();
+			expect(document.activeElement).toBe(document.body);
+			focus.mockRestore();
+		});
+
+		// With no step there is nothing to focus, and a later change must not move the focus.
+		it('does nothing when the last step that is left goes away', async () => {
+			const screen = render(Fixture, { props: { steps: [withFields[0]] } });
+			screen.container.querySelector('input')!.focus();
+			await screen.rerender({ steps: [] });
+			await settle();
+			expect(document.activeElement).toBe(document.body);
+			await screen.rerender({ steps: STEPS });
+			await screen.rerender({ steps: STEPS.slice(1) });
+			await settle();
+			expect(document.activeElement).toBe(document.body);
+		});
+	});
+
 	it('announces the new step', async () => {
 		render(Fixture, { props: {} });
 		await next().click();
