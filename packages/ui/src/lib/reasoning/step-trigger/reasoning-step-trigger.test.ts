@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import ReasoningTest from '../root/reasoning-test.svelte';
 import StepTriggerAloneTest from './reasoning-step-trigger-alone-test.svelte';
+import { pressFocusesButtons } from '../../test-utils/press-focus.js';
 
 function byTestId<T extends HTMLElement = HTMLElement>(id: string): T | null {
 	return document.querySelector<T>(`[data-testid="${id}"]`);
@@ -25,6 +26,12 @@ describe('Reasoning.StepTrigger', () => {
 		expect(trigger.getAttribute('aria-expanded')).toBe('true');
 		expect(byTestId('step-a')?.getAttribute('data-open')).toBe('true');
 		await expect.poll(() => content.textContent).toContain('Three results');
+
+		// Safari gives no focus to a button that is pressed, thus the keys need the focus. The
+		// trigger does what a plain button does in the same browser.
+		const focusedByPress = document.activeElement === trigger;
+		expect(focusedByPress).toBe(await pressFocusesButtons());
+		trigger.focus();
 
 		await userEvent.keyboard('{Enter}');
 		expect(trigger.getAttribute('aria-expanded')).toBe('false');

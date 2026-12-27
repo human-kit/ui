@@ -13,6 +13,8 @@ export type ReasoningRunningStep = { readonly label: string };
 export type ReasoningScroller = {
 	readonly element: HTMLElement | null;
 	jumpToLatest: () => void;
+	/** The user reads the content: `autoCollapse` does not close it. */
+	readonly reading?: boolean;
 };
 
 export type ReasoningContext = {
