@@ -764,7 +764,7 @@ describe('Stepper.Root', () => {
 			expect(document.activeElement).toBe(document.body);
 		});
 
-		// The note of a lost focus lives only for the change that took it: some frames are more.
+		// A new value drops the note of a hidden element after one frame: some frames are more.
 		const frames = async () => {
 			for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
 		};
@@ -773,7 +773,11 @@ describe('Stepper.Root', () => {
 		it.each([
 			['a control that went away while its step stayed', { steps: withoutAccountField }],
 			['a field that a new value removed', { steps: withFields, value: 'review' }],
-			['a field that a new value hid', { steps: withFields, value: 'review', forceMount: true }]
+			['a field that a new value hid', { steps: withFields, value: 'review', forceMount: true }],
+			[
+				'a field that a new value hid, with new props for the steps',
+				{ steps: withFields.map((step) => ({ ...step })), value: 'review' }
+			]
 		])('takes no focus later for %s', async (_, change) => {
 			const props = { steps: withFields, forceMount: 'forceMount' in change };
 			const screen = render(Fixture, { props });
@@ -784,6 +788,30 @@ describe('Stepper.Root', () => {
 			await screen.rerender({ ...change, steps: change.steps.slice(1) });
 			await settle();
 			expect(document.activeElement).toBe(document.body);
+		});
+
+		it('takes no focus later for a control that removed itself', async () => {
+			const screen = render(Fixture, { props: { steps: withFields } });
+			const button = document.createElement('button');
+			panelIn(screen.container)!.append(button);
+			button.focus();
+			button.remove();
+			await settle();
+			await screen.rerender({ steps: withFields.slice(1) });
+			await settle();
+			expect(document.activeElement).toBe(document.body);
+		});
+
+		it('goes on after new props for the steps and then a removal', async () => {
+			const screen = render(Fixture, { props: { steps: withFields } });
+			const field = screen.container.querySelector('input')!;
+			field.focus();
+			const steps = withFields.map((step) => ({ ...step }));
+			await screen.rerender({ steps });
+			await settle();
+			expect(document.activeElement).toBe(field);
+			await screen.rerender({ steps: steps.slice(1) });
+			await expect.poll(() => document.activeElement).toBe(panelIn(screen.container));
 		});
 
 		it('goes on when the step goes away one change after its new value', async () => {
@@ -798,16 +826,23 @@ describe('Stepper.Root', () => {
 		});
 
 		it.each([
-			['its item', { duration: 100 }, false],
-			['its item and its panel, after a delay', { delay: 80, duration: 80 }, true]
-		])('goes on after a step that leaves with a transition of %s', async (_, leave, panels) => {
-			const steps = ['account', 'plan', 'review'];
-			const screen = render(LeaveFixture, { props: { steps, leave, panels } });
-			screen.container.querySelector('input')!.focus();
-			await screen.rerender({ steps: steps.slice(1), leave, panels });
-			const held = () => document.activeElement?.closest('[data-stepper-content]');
-			await expect.poll(() => held()?.querySelector('input')?.ariaLabel).toBe('Field plan');
-		});
+			['its item', { duration: 100 }, false, undefined],
+			['its item and its panel, after a delay', { delay: 80, duration: 80 }, true, undefined],
+			['its item, with a new value in the same change', { duration: 100 }, false, 'review']
+		])(
+			'goes on after a step that leaves with a transition of %s',
+			async (_, leave, panels, next) => {
+				const steps = ['account', 'plan', 'review'];
+				const props = { steps, leave, panels, value: next && 'account' };
+				const screen = render(LeaveFixture, { props });
+				screen.container.querySelector('input')!.focus();
+				await screen.rerender({ ...props, steps: steps.slice(1), value: next });
+				const held = () => document.activeElement?.closest('[data-stepper-content]');
+				await expect
+					.poll(() => held()?.querySelector('input')?.ariaLabel)
+					.toBe(`Field ${next ?? 'plan'}`);
+			}
+		);
 
 		it('goes on when an item that is keyed by its place takes the next step', async () => {
 			const props = { steps: ['account', 'plan', 'review'], leave: { duration: 0 }, byIndex: true };

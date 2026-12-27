@@ -227,23 +227,6 @@ function isGone(element: HTMLElement): boolean {
 	return !element.getClientRects().length || element.closest('[inert]') !== null;
 }
 
-/** Whether `element` has the focus and can keep it. */
-function isHeld(element: HTMLElement): boolean {
-	return element.ownerDocument.activeElement === element && !isGone(element);
-}
-
-/** The motions with an end of these elements and of the ones around them. */
-function motionsAround(...elements: (Element | null | undefined)[]): Animation[] {
-	const motions: Animation[] = [];
-	for (let element of elements) {
-		for (; element; element = element.parentElement) motions.push(...element.getAnimations());
-	}
-	return motions.filter(
-		({ playState, effect }) =>
-			playState === 'running' && effect?.getTiming().iterations !== Infinity
-	);
-}
-
 /** How much of the start of a step must be in view. */
 const START_SIZE = 48;
 
@@ -308,8 +291,11 @@ export class StepperContext {
 	#isMounted = false;
 	#isSubmitting = false;
 	#controller: AbortController | null = null;
-	/** The element in a step that has the focus, or that just lost it with a change of the page. */
-	#focused: { element: HTMLElement; value: StepperValue; isLost?: boolean } | null = null;
+	/**
+	 * The element in a step that has the focus, or that had it when it went away. `place` is the
+	 * panel or the item that held it.
+	 */
+	#focused: { element: HTMLElement; value: StepperValue; place: HTMLElement } | null = null;
 	/** The step in which the last series of quick clicks on `Stepper.Next` started. */
 	#clickedStep: StepperStep | undefined;
 
@@ -451,6 +437,7 @@ export class StepperContext {
 		this.#lastValue = value;
 		this.#lastCompleted = completed;
 		if (last === null || value === null || last === value) return;
+		this.#forgetHidden();
 		this.#showInList();
 		// Again: a step that came with the move was not in the list before.
 		this.#direct(last, value);
@@ -496,8 +483,14 @@ export class StepperContext {
 			queueMicrotask(() => {
 				if (this.options.value === value) this.#replaceRemoved(index);
 				const focused = this.#focused;
-				// A step that only registered again, as with new props, did not go away.
-				if (focused?.value === value && this.stepOf(value) !== step) {
+				// A step that only registered again, as with new props, did not go away. And Svelte takes
+				// out the top node of a block: an element that left with its step is still in its place,
+				// and one that left alone before is not.
+				if (
+					focused?.value === value &&
+					this.stepOf(value) !== step &&
+					focused.place.contains(focused.element)
+				) {
 					void this.#keepFocus(focused.element);
 				}
 			});
@@ -543,17 +536,13 @@ export class StepperContext {
 		form?.addEventListener('submit', this.#handleSubmit, true);
 		// The fields in the panels are not the ones of the stepper: the browser resets them.
 		onFormReset(root, this.reset, false);
-		// Firefox and WebKit send no `focusout` when the focused element goes away.
-		const changes = new MutationObserver(this.#checkFocused);
-		changes.observe(root, { subtree: true, childList: true, attributes: true });
 		root.addEventListener('focusin', this.#handleFocusin);
-		root.addEventListener('focusout', this.#checkFocused);
+		root.addEventListener('focusout', this.#handleFocusout);
 		return () => {
 			this.#isMounted = false;
 			this.#abort();
-			changes.disconnect();
 			root.removeEventListener('focusin', this.#handleFocusin);
-			root.removeEventListener('focusout', this.#checkFocused);
+			root.removeEventListener('focusout', this.#handleFocusout);
 			form?.removeEventListener('submit', this.#handleSubmit, true);
 		};
 	}
@@ -561,30 +550,41 @@ export class StepperContext {
 	// The step is found now: after a removal, nothing says where the element was.
 	#handleFocusin = (event: FocusEvent) => {
 		const element = event.target as HTMLElement;
-		const value =
-			[...this.#panels].find(([, panel]) => panel.contains(element))?.[0] ??
-			this.#steps.find((step) => step.element?.contains(element))?.value;
-		this.#focused = value === undefined ? null : { element, value };
+		const places = [
+			...this.#panels,
+			...this.#steps.map((step) => [step.value, step.element] as const)
+		];
+		const [value, place] = places.find(([, place]) => place?.contains(element)) ?? [];
+		this.#focused = place ? { element, value: value!, place } : null;
+	};
+
+	#handleFocusout = (event: FocusEvent) => {
+		const target = event.target as HTMLElement;
+		const next = event.relatedTarget as Node | null;
+		if (next) {
+			if (!this.root?.contains(next)) this.#focused = null;
+			return;
+		}
+		// The focus went to the page. It stays noted only when that is because the element went away.
+		queueMicrotask(() => {
+			const left = target.ownerDocument.activeElement !== target && !isGone(target);
+			if (left && this.#focused?.element === target) this.#focused = null;
+		});
 	};
 
 	/**
-	 * A lost focus is noted only for the change that took it: the change can remove the step too, a
-	 * flush later or at the end of a transition. A step that stays after it gets no focus later.
+	 * A new value can hide the element with the focus while its step stays: a later removal of the
+	 * step must not take the focus. One frame lets the application remove the step in a second
+	 * change. A step that leaves with a transition is inert, and keeps the note until its end.
 	 */
-	#checkFocused = async () => {
+	#forgetHidden() {
 		const note = this.#focused;
-		if (!note || note.isLost || isHeld(note.element)) return;
-		note.isLost = true;
-		let motions: Animation[];
-		do {
-			await new Promise(requestAnimationFrame);
-			const step = this.#steps.find(({ value }) => value === note.value);
-			motions = motionsAround(note.element, step?.element);
-			await Promise.allSettled(motions.map((motion) => motion.finished));
-		} while (motions.length && this.#focused === note);
-		note.isLost = false;
-		if (this.#focused === note && !isHeld(note.element)) this.#focused = null;
-	};
+		if (!note) return;
+		requestAnimationFrame(() => {
+			if (this.#focused !== note || !isGone(note.element)) return;
+			if (!this.stepOf(note.value)?.element?.closest('[inert]')) this.#focused = null;
+		});
+	}
 
 	next = () => Promise.resolve(this.#next());
 

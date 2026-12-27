@@ -6,7 +6,8 @@
 		steps,
 		leave,
 		panels = false,
-		byIndex = false
+		byIndex = false,
+		value
 	}: {
 		steps: string[];
 		/** How an item leaves, and with `panels` also its panel. */
@@ -14,10 +15,11 @@
 		panels?: boolean;
 		/** Keys the items by their place: an item then takes the value of the next step. */
 		byIndex?: boolean;
+		value?: string;
 	} = $props();
 </script>
 
-<Stepper.Root linear={false}>
+<Stepper.Root linear={false} {value}>
 	<Stepper.List>
 		{#each steps as value, index (byIndex ? index : value)}
 			<div out:fade={leave}>
