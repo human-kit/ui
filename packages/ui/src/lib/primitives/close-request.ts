@@ -42,6 +42,10 @@ export function createCloseRequestWatcher(getHandler: () => CloseRequestHandler 
 		const method = isWanted ? 'addEventListener' : 'removeEventListener';
 		window[method]('keydown', handleUserInput, true);
 		window[method]('pointerup', handleUserInput, true);
+		// Chrome on Android, after a page that is left with a watcher, does not send Back to the
+		// watchers of the next page.
+		window[method]('pagehide', disarm);
+		window[method]('pageshow', sync);
 		if (!isWanted || isSpent || isEscapeInFlight) return disarm();
 		if (watcher) return;
 		watcher = new CloseWatcher();

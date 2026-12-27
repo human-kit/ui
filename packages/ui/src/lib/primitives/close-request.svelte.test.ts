@@ -268,6 +268,18 @@ describe.runIf(isSupported)('Back (the close request of the platform)', () => {
 		expect(watchers.size).toBe(0);
 	});
 
+	// Chrome on Android loses Back on the next page when a page is left with a watcher.
+	it('holds no watcher while the page is away, and takes it back on the return', async () => {
+		const screen = render(CloseRequestTest);
+		await press(screen, 'Open dialog', 'First');
+
+		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+		expect(watchers.size).toBe(0);
+		window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+		expect(watchers.size).toBe(1);
+	});
+
 	it('closes a native popover in the dialog first', async () => {
 		const screen = render(CloseRequestTest);
 		await press(screen, 'Open dialog', 'First');
