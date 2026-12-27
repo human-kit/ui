@@ -201,7 +201,17 @@ const blockTags = tagSet(
 		'h1 h2 h3 h4 h5 h6 header hgroup hr li noscript ol output p pre section table tfoot ul'
 );
 const ignoreTags = tagSet('head noscript object script style title');
+
 const listTags = tagSet('ol ul');
+
+/** Whether no node comes after this one in its block. */
+function endsBlock(dom: DOMNode) {
+	for (let at: DOMNode | null = dom; at; at = at.parentNode) {
+		if (blockTags.has(at.nodeName.toLowerCase())) return true;
+		if (at.nextSibling) return false;
+	}
+	return true;
+}
 
 // Using a bitfield for node context options
 const OPT_PRESERVE_WS = 1;
@@ -321,6 +331,7 @@ class ParseContext {
 
 	addTextNode(dom: Text, marks: readonly Mark[]) {
 		let value = dom.nodeValue!;
+		let dropped = 0;
 		const top = this.top;
 		const preserveWS =
 			top.options & OPT_PRESERVE_WS_FULL
@@ -351,6 +362,12 @@ class ParseContext {
 				this.top.findWrapping(schema.linebreakReplacement.create())
 			) {
 				const lines = value.split(/\r?\n|\r/);
+				// A newline at the end of a block shows no line. Chrome on Android writes one after a
+				// new line, as it writes a `br` in other places.
+				if (lines.length > 1 && !lines[lines.length - 1] && endsBlock(dom)) {
+					lines.pop();
+					dropped = 1;
+				}
 				for (let i = 0; i < lines.length; i++) {
 					if (i) this.insertNode(schema.linebreakReplacement.create(), marks, true);
 					if (lines[i]) this.insertNode(schema.text(lines[i]), marks, !/\S/.test(lines[i]));
@@ -360,7 +377,7 @@ class ParseContext {
 				value = value.replace(/\r?\n|\r/g, ' ');
 			}
 			if (value) this.insertNode(schema.text(value), marks, !/\S/.test(value));
-			this.findInText(dom);
+			this.findInText(dom, dropped);
 		} else {
 			this.findInside(dom);
 		}
@@ -669,10 +686,13 @@ class ParseContext {
 		if (parent != content) this.findInside(parent, content, side);
 	}
 
-	findInText(textNode: Text) {
+	/** `dropped` characters at the end of the text are not in the content. */
+	findInText(textNode: Text, dropped = 0) {
 		for (const find of this.find)
-			if (find.node == textNode)
-				find.pos = this.currentPos - (textNode.nodeValue!.length - find.offset);
+			if (find.node == textNode) {
+				const after = textNode.nodeValue!.length - find.offset;
+				find.pos = this.currentPos - Math.max(0, after - dropped);
+			}
 	}
 
 	// Determines whether the given context string matches this context.

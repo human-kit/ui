@@ -267,6 +267,19 @@ describe.runIf(/iPhone/.test(navigator.userAgent))('Composer: Enter that sends, 
 	});
 });
 
+// Chrome on Android writes the line of a Shift+Enter itself. The test runs with `TEST_DEVICE=android`.
+describe.runIf(/Android/.test(navigator.userAgent))('Composer: Shift+Enter on Android', () => {
+	it('adds one line break at the end of a paragraph', async () => {
+		const { composer } = await setup(textDoc('a'));
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(() => composer.text).toBe('a\n');
+		await userEvent.keyboard('b');
+		await expect.poll(() => composer.text).toBe('a\nb');
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(composer.text).toBe('a\nb');
+	});
+});
+
 it('keeps a selection when a press below the code comes, in a shadow root', async () => {
 	const host = document.body.appendChild(document.createElement('div'));
 	const target = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
