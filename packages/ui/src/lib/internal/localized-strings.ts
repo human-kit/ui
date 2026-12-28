@@ -1383,7 +1383,8 @@ export function localize(
 
 	if (params) {
 		for (const [name, value] of Object.entries(params)) {
-			text = text.replaceAll(`{${name}}`, String(value));
+			// A function: a `$` in a title of yours is not a pattern of the replacement.
+			text = text.replaceAll(`{${name}}`, () => String(value));
 		}
 	}
 
