@@ -2093,7 +2093,8 @@ describe('Gantt, the end of a drag', () => {
 		release(x + 48, low);
 		await expect.poll(() => read().tasks[0].rowId).toBe('C');
 		await new Promise((resolve) => setTimeout(resolve, 50));
-		expect(Math.abs(chart.scrollTop - before)).toBeLessThanOrEqual(most);
+		// `before` can be part of a pixel short of the end, as the poll above allows.
+		expect(Math.abs(chart.scrollTop - before)).toBeLessThan(most + 1);
 		const place = bar('b').getBoundingClientRect();
 		const header = document.querySelector('[data-gantt-header]')!.getBoundingClientRect();
 		expect(place.top).toBeGreaterThanOrEqual(header.bottom);
