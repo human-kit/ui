@@ -289,6 +289,8 @@ export class StepperContext {
 	/* eslint-enable svelte/prefer-svelte-reactivity */
 	readonly #start: StepperValue | undefined;
 	#isMounted = false;
+	/** A step came after the first render, and is still at the end of the list. */
+	#isUnsorted = false;
 	#isSubmitting = false;
 	#controller: AbortController | null = null;
 	/**
@@ -438,9 +440,11 @@ export class StepperContext {
 		this.#lastCompleted = completed;
 		if (last === null || value === null || last === value) return;
 		this.#forgetHidden();
-		this.#showInList();
+		// A step that came with the move is not at its place yet, and the move needs the order.
+		if (this.#isUnsorted) this.sort();
 		// Again: a step that came with the move was not in the list before.
 		this.#direct(last, value);
+		this.#showInList();
 		// The application moved the user. When it also gave the completed steps, they stay as they are.
 		const { currentStep } = this;
 		if (isSameCompleted && currentStep && this.direction === 'previous') {
@@ -473,8 +477,10 @@ export class StepperContext {
 		this.#count++;
 		if (this.#isMounted) {
 			this.#version++;
-			// At the end of the list until now. It goes to its place in the page before a paint.
-			queueMicrotask(() => this.sort());
+			// At the end of the list until now. It goes to its place in the page before a paint, in
+			// one sort for all of the steps that came.
+			if (!this.#isUnsorted) queueMicrotask(() => this.#isUnsorted && this.sort());
+			this.#isUnsorted = true;
 		}
 		// The default is the first step that is not disabled.
 		else if (this.options.value === undefined && !step.isDisabled) this.options.setValue(value);
@@ -485,6 +491,9 @@ export class StepperContext {
 			if (step === this.pending) this.#abort();
 			// Later: while an effect ends, Svelte gives the values from before the change.
 			queueMicrotask(() => {
+				// With the whole stepper gone, there is nothing to repair, and a read of its props
+				// makes Svelte warn.
+				if (!this.#isMounted) return;
 				// A step can have a new value in its place: `index` needs the order of the page.
 				this.sort();
 				if (this.options.value === value) this.#replaceRemoved(index);
@@ -509,6 +518,7 @@ export class StepperContext {
 
 	/** Puts the steps in the order of the page, after one came or moved. */
 	sort() {
+		this.#isUnsorted = false;
 		const before = [...this.#steps];
 		this.#steps.sort((a, b) =>
 			a.element && b.element

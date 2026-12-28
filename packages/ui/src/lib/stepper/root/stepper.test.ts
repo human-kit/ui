@@ -716,11 +716,78 @@ describe('Stepper.Root', () => {
 		});
 	});
 
+	// The steps that come with a new value are not in their place yet when the move is read.
+	describe('a move to a step that comes with it', () => {
+		const stepsOf = (values: string) => [...values].map((value) => ({ value }));
+
+		it.each([
+			['before the current one', 2, 'axbc', 'x', 'previous', 'completed current upcoming upcoming'],
+			[
+				'with a second one, before the current one',
+				2,
+				'axybc',
+				'y',
+				'previous',
+				'completed completed current upcoming upcoming'
+			],
+			[
+				'first of two, before the current one',
+				2,
+				'axybc',
+				'x',
+				'previous',
+				'completed current upcoming upcoming upcoming'
+			],
+			[
+				'after the current one',
+				0,
+				'abxyc',
+				'y',
+				'next',
+				'completed completed completed current upcoming'
+			]
+		])('takes the order of the page: %s', async (_, presses, values, value, direction, states) => {
+			const screen = render(Fixture, { props: { steps: stepsOf('abc') } });
+			for (let press = 0; press < presses; press++) await next().click();
+			await screen.rerender({ steps: stepsOf(values), value });
+			await expect.poll(() => panelOf(screen.container)).toBe(value);
+			await new Promise(requestAnimationFrame);
+			expect(statesOf(screen.container)).toEqual(states.split(' '));
+			const panel = screen.container.querySelector('[data-stepper-content][data-state="current"]');
+			expect(panel!.getAttribute('data-direction')).toBe(direction);
+		});
+	});
+
 	describe('the focus in a step that goes away', () => {
 		const withFields = STEPS.map((step) => ({ ...step, field: true }));
 		const panelIn = (container: Element) =>
 			container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
 		const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+		// Svelte warns when code reads a prop of a part that is gone.
+		it('gives no warning when the trigger with the focus goes away', async () => {
+			const screen = render(Fixture, { props: { steps: STEPS } });
+			triggersOf(screen.container)[0].focus();
+			const warn = vi.spyOn(console, 'warn');
+			await screen.rerender({ steps: STEPS.slice(1) });
+			await settle();
+			expect(warn.mock.calls.join()).not.toContain('derived_inert');
+			warn.mockRestore();
+		});
+
+		it('gives no warning when the whole stepper goes away', async () => {
+			const props = { steps: ['account', 'plan', 'review'], leave: { duration: 0 } };
+			const screen = render(LeaveFixture, { props });
+			triggersOf(screen.container)[0].focus();
+			// The props change before, thus a read of them after the unmount finds them stale.
+			await screen.rerender({ ...props, steps: ['plan', 'review'] });
+			await settle();
+			const warn = vi.spyOn(console, 'warn');
+			screen.unmount();
+			await settle();
+			expect(warn.mock.calls.join()).not.toContain('derived_inert');
+			warn.mockRestore();
+		});
 
 		it('goes to the panel of the step that takes its place', async () => {
 			const screen = render(Fixture, { props: { steps: withFields } });

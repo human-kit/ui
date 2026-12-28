@@ -41,11 +41,14 @@ export abstract class ButtonInteractionBase {
 	#stopFocusVisible: (() => void) | null = null;
 
 	/**
-	 * Updates the flags for an event of the button. A `blocked` button (pending or disabled) shows no
+	 * Updates the flags for an event of the button. A blocked button (pending or disabled) shows no
 	 * hover or press, and its activation events are prevented: the caller then reads
 	 * `defaultPrevented` and does not call the handler of the consumer.
+	 *
+	 * `isBlocked` runs only for the events that need the answer. Svelte warns for a read of a prop
+	 * while it takes the button out, and the button gets `focusout` then.
 	 */
-	update(event: Event, blocked: boolean) {
+	update(event: Event, isBlocked: () => boolean) {
 		const button = event.currentTarget as HTMLButtonElement;
 		let next = this.flags;
 		switch (event.type) {
@@ -53,7 +56,7 @@ export abstract class ButtonInteractionBase {
 				if ((event as MouseEvent).detail > 0) trackInteractionModality(event, button);
 				// `disabled` matters here only in the focusable case: a natively disabled button
 				// never dispatches a click at all.
-				if (blocked) {
+				if (isBlocked()) {
 					event.preventDefault();
 					next &= ~(HOVERED | PRESSED);
 					this.#pressedKey = null;
@@ -69,7 +72,7 @@ export abstract class ButtonInteractionBase {
 					next & FOCUSED || shouldShowFocusVisible(button)
 						? next | FOCUS_VISIBLE
 						: next & ~FOCUS_VISIBLE;
-				if (blocked) {
+				if (isBlocked()) {
 					event.preventDefault();
 					next &= ~(HOVERED | PRESSED);
 					this.#pressedKey = null;
@@ -88,7 +91,7 @@ export abstract class ButtonInteractionBase {
 			case 'mousedown':
 				trackInteractionModality(event, button);
 				next &= ~FOCUS_VISIBLE;
-				if (blocked) {
+				if (isBlocked()) {
 					event.preventDefault();
 					next &= ~(HOVERED | PRESSED);
 					this.#pressedKey = null;
@@ -110,7 +113,7 @@ export abstract class ButtonInteractionBase {
 				const pointer = event as PointerEvent;
 				if (!crossesBoundary(pointer)) break;
 				// The pointer enters the button.
-				if (blocked) {
+				if (isBlocked()) {
 					next &= ~HOVERED;
 				} else {
 					next |= HOVERED;
