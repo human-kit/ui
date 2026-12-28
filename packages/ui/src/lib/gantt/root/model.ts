@@ -268,8 +268,8 @@ export function buildRows(input: RowsInput): RowsOutput {
 		rowOfNode.set(node.id, index);
 
 		if (row && given) {
-			row.bars = (barsOfRow.get(node.id) ?? []).sort((a, b) => a.start - b.start || b.end - a.end);
-			row.lanes = lanesOf(row.bars, input.milestoneLength);
+			row.bars = barsOfRow.get(node.id) ?? [];
+			row.lanes = packRow(row.bars, input.milestoneLength);
 			row.lines = row.lanes.reduce((lines, lane) => Math.max(lines, lane + 1), 1);
 		}
 		if (row) {
@@ -303,6 +303,15 @@ export function buildRows(input: RowsInput): RowsOutput {
 		if (index !== undefined) rowOfTask.set(task.id, index);
 	}
 	return { rows, rowOfTask, bars, lines: top };
+}
+
+/**
+ * The line of each bar of a row. It sorts `bars`, which come in the order of your tasks, by their
+ * start: a tie keeps that order.
+ */
+export function packRow(bars: Bar[], milestoneLength: number): number[] {
+	bars.sort((a, b) => a.start - b.start || b.end - a.end);
+	return lanesOf(bars, milestoneLength);
 }
 
 /** Puts the bars that overlap on different lines. The bars come in the order of their start. */

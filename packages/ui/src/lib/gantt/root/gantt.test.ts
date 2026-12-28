@@ -2650,3 +2650,108 @@ describe('Gantt, a time that ends with a period', () => {
 		expect(said()).not.toContain('..');
 	});
 });
+
+describe('Gantt, the line of the copy of a drag', () => {
+	const own = { pointerId: 7 };
+	const rows = [
+		{ id: 'a', title: 'a' },
+		{ id: 'b', title: 'b' }
+	];
+	const of = (rowId: string, id: string, start: string, end: string) =>
+		task(id, `2026-03-${start}`, `2026-03-${end}`, { rowId });
+	// Two bars at the same time, far from the others: the row has two lines.
+	const two = [of('a', 'p', '14', '14'), of('a', 'q', '14', '14')];
+	const overlapping = [of('a', 'x', '02', '04'), of('a', 'm', '03', '05')];
+	const lineOf = (node: HTMLElement) => {
+		const top = node.closest('[data-gantt-row]')!.getBoundingClientRect().top;
+		return Math.floor((node.getBoundingClientRect().top - top) / 40);
+	};
+
+	/** Drags the bar `m`, or one of its edges, by some days and rows. It does not release. */
+	async function drag(days: number, lines = 0, edge?: 'start' | 'end') {
+		let source = bar('m');
+		if (edge) {
+			source.dispatchEvent(pointer('pointerover', 0, 0, { buttons: 0 }));
+			flushSync();
+			source = source.querySelector<HTMLElement>(`[data-gantt-resize="${edge}"]`)!;
+		}
+		const box = source.getBoundingClientRect();
+		const x = edge === 'end' ? box.right - 2 : edge === 'start' ? box.left + 2 : box.left + 10;
+		const y = box.top + box.height / 2;
+		const to = [x + days * 40, y + lines * 40] as const;
+		source.dispatchEvent(pointer('pointerdown', x, y, own));
+		window.dispatchEvent(pointer('pointermove', ...to, own));
+		flushSync();
+		return () => window.dispatchEvent(pointer('pointerup', ...to, own));
+	}
+
+	async function keys(...pressed: string[]) {
+		bar('m').focus();
+		await userEvent.keyboard(' ');
+		for (const key of pressed) await userEvent.keyboard(key);
+		return () => userEvent.keyboard('{Enter}');
+	}
+
+	const up = [of('a', 'w', '02', '08'), ...two, of('b', 'm', '03', '04')];
+
+	it.each([
+		['a move away from an overlap', overlapping, () => drag(3), 0],
+		[
+			'a key move away from an overlap',
+			overlapping,
+			() => keys('{ArrowRight}', '{ArrowRight}', '{ArrowRight}'),
+			0
+		],
+		[
+			'a resize of the start onto a bar',
+			[of('a', 'x', '02', '06'), of('a', 'm', '07', '08'), ...two],
+			() => drag(-2, 0, 'start'),
+			1
+		],
+		[
+			'a resize of the end past a bar with the same start',
+			[of('a', 'x', '02', '05'), of('a', 'm', '02', '03')],
+			() => drag(5, 0, 'end'),
+			0
+		],
+		['a move to a different row', up, () => drag(0, -1), 1],
+		['a key move to a different row', up, () => keys('{ArrowUp}'), 1]
+	])('draws the copy where %s drops the bar', async (_, tasks, start, line) => {
+		const { read } = show({ tasks, rows, defaultDate: '2026-03-02' });
+		await ready();
+		const before = JSON.stringify(read().tasks);
+		const drop = await start();
+		await expect.poll(() => preview() && lineOf(preview()!)).toBe(line);
+		const { top } = preview()!.getBoundingClientRect();
+		await drop();
+		await expect.poll(() => JSON.stringify(read().tasks)).not.toBe(before);
+		await expect.poll(() => preview()).toBeNull();
+		expect(bar('m').getBoundingClientRect().top).toBeCloseTo(top, 0);
+	});
+
+	// A row does not change its height during a drag.
+	it('keeps the copy on the first line when the line of the drop is not in the row yet', async () => {
+		show({ tasks: [of('a', 'w', '02', '08'), of('b', 'm', '03', '04')], rows });
+		await ready();
+		const height = row('a').offsetHeight;
+		const drop = await keys('{ArrowUp}');
+		await expect.poll(() => preview()?.closest('[data-gantt-row]')).toBe(row('a'));
+		expect(lineOf(preview()!)).toBe(0);
+		expect(row('a').offsetHeight).toBe(height);
+		await drop();
+		await expect.poll(() => lineOf(bar('m'))).toBe(1);
+	});
+
+	it.each(['Escape', 'pointercancel'])('leaves the line of the bar after %s', async (end) => {
+		show({ tasks: overlapping, rows, defaultDate: '2026-03-02' });
+		await ready();
+		const { top } = bar('m').getBoundingClientRect();
+		await drag(3);
+		await expect.poll(() => preview() && lineOf(preview()!)).toBe(0);
+		if (end === 'Escape') await userEvent.keyboard('{Escape}');
+		else window.dispatchEvent(pointer('pointercancel', 0, 0, own));
+		flushSync();
+		await expect.poll(() => preview()).toBeNull();
+		expect(bar('m').getBoundingClientRect().top).toBeCloseTo(top, 0);
+	});
+});

@@ -107,7 +107,7 @@
 			items.push({ key: `${typeof id}:${id}`, item: gantt.itemOf(bar, row.lanes[at]) });
 		}
 		if (draft && gantt.draftRow === index) {
-			const lane = copyLane(row, laneOf(row, draft.source.entry.event!.id));
+			const lane = copyLane(row, draftLane(row));
 			items.push({ key: 'preview', item: gantt.itemOf(draftBar(), lane, true) });
 		}
 		return items;
@@ -121,6 +121,13 @@
 	/** The line of a task in a row, when the task is in it. */
 	function laneOf(row: Row, id: GanttKey): number | undefined {
 		return row.lanes[row.bars.findIndex((bar) => bar.entry.event!.id === id)];
+	}
+
+	/** The line of the drop when the row has it already, else the line that the bar has in the row. */
+	function draftLane(row: Row): number | undefined {
+		const { dropLane } = gantt;
+		if (dropLane !== undefined && dropLane < row.lines) return dropLane;
+		return laneOf(row, gantt.draft!.source.entry.event!.id);
 	}
 
 	/**
@@ -196,7 +203,7 @@
 	function endOf(id: GanttKey, index: number) {
 		if (gantt.draft?.source.entry.event!.id === id && gantt.draftRow >= 0) {
 			const target = gantt.rows[gantt.draftRow];
-			return endAt(target, draftBar(), copyLane(target, laneOf(target, id)), id);
+			return endAt(target, draftBar(), copyLane(target, draftLane(target)), id);
 		}
 		const row = gantt.rows[index];
 		const at = row.bars.findIndex((bar) => bar.entry.event!.id === id);
@@ -449,7 +456,9 @@
 		const need = back ? 1 : usable ? USABLE_PX : undefined;
 		if (row) {
 			// A row of many lines can be taller than the chart: what counts is the line of the bar.
-			const lane = task === undefined ? 0 : (laneOf(row, task) ?? copyLane(row));
+			const dragged = task !== undefined && task === gantt.draft?.source.entry.event!.id;
+			const own = dragged ? draftLane(row) : task !== undefined ? laneOf(row, task) : 0;
+			const lane = own ?? copyLane(row);
 			const top = (row.top + lane) * rowHeight;
 			const height = (task === undefined ? row.lines : 1) * rowHeight;
 			const view = scroller.scrollTop;
