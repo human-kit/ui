@@ -496,7 +496,8 @@ export class MessageListState implements MessageListContext {
 	#jump(distance: number) {
 		if (!this.viewport) return;
 		distance = Math.max(0, distance);
-		this.viewport.scrollTop = -distance;
+		// At once, also on a viewport with `scroll-behavior: smooth`.
+		this.viewport.scrollTo({ top: -distance, behavior: 'instant' });
 		this.#distance = this.#read(distance);
 		this.#locate();
 	}
