@@ -775,6 +775,20 @@ describe('Stepper.Root', () => {
 			warn.mockRestore();
 		});
 
+		it('gives no warning when the whole stepper goes away', async () => {
+			const props = { steps: ['account', 'plan', 'review'], leave: { duration: 0 } };
+			const screen = render(LeaveFixture, { props });
+			triggersOf(screen.container)[0].focus();
+			// The props change before, thus a read of them after the unmount finds them stale.
+			await screen.rerender({ ...props, steps: ['plan', 'review'] });
+			await settle();
+			const warn = vi.spyOn(console, 'warn');
+			screen.unmount();
+			await settle();
+			expect(warn.mock.calls.join()).not.toContain('derived_inert');
+			warn.mockRestore();
+		});
+
 		it('goes to the panel of the step that takes its place', async () => {
 			const screen = render(Fixture, { props: { steps: withFields } });
 			screen.container.querySelector('input')!.focus();

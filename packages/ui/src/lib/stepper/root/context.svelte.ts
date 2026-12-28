@@ -491,6 +491,9 @@ export class StepperContext {
 			if (step === this.pending) this.#abort();
 			// Later: while an effect ends, Svelte gives the values from before the change.
 			queueMicrotask(() => {
+				// With the whole stepper gone, there is nothing to repair, and a read of its props
+				// makes Svelte warn.
+				if (!this.#isMounted) return;
 				// A step can have a new value in its place: `index` needs the order of the page.
 				this.sort();
 				if (this.options.value === value) this.#replaceRemoved(index);
