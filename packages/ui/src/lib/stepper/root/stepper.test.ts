@@ -716,6 +716,48 @@ describe('Stepper.Root', () => {
 		});
 	});
 
+	// The steps that come with a new value are not in their place yet when the move is read.
+	describe('a move to a step that comes with it', () => {
+		const stepsOf = (values: string) => [...values].map((value) => ({ value }));
+
+		it.each([
+			['before the current one', 2, 'axbc', 'x', 'previous', 'completed current upcoming upcoming'],
+			[
+				'with a second one, before the current one',
+				2,
+				'axybc',
+				'y',
+				'previous',
+				'completed completed current upcoming upcoming'
+			],
+			[
+				'first of two, before the current one',
+				2,
+				'axybc',
+				'x',
+				'previous',
+				'completed current upcoming upcoming upcoming'
+			],
+			[
+				'after the current one',
+				0,
+				'abxyc',
+				'y',
+				'next',
+				'completed completed completed current upcoming'
+			]
+		])('takes the order of the page: %s', async (_, presses, values, value, direction, states) => {
+			const screen = render(Fixture, { props: { steps: stepsOf('abc') } });
+			for (let press = 0; press < presses; press++) await next().click();
+			await screen.rerender({ steps: stepsOf(values), value });
+			await expect.poll(() => panelOf(screen.container)).toBe(value);
+			await new Promise(requestAnimationFrame);
+			expect(statesOf(screen.container)).toEqual(states.split(' '));
+			const panel = screen.container.querySelector('[data-stepper-content][data-state="current"]');
+			expect(panel!.getAttribute('data-direction')).toBe(direction);
+		});
+	});
+
 	describe('the focus in a step that goes away', () => {
 		const withFields = STEPS.map((step) => ({ ...step, field: true }));
 		const panelIn = (container: Element) =>
