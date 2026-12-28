@@ -599,6 +599,137 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 	});
 });
 
+describe('Carousel.Viewport, dragged with a mouse past an end', () => {
+	/** How far the slides give way at the most: an eighth of the viewport of 300 px. */
+	const LIMIT = 38;
+	/** Nothing of the way past the end stays on a slide. */
+	function expectNoTrace(id: string) {
+		expect(slide(id).style.translate).toBe('');
+		expect(slide(id).style.willChange).toBe('');
+		expect(slide(id).getAnimations()).toEqual([]);
+	}
+
+	it('gives way by less and less, and goes back after the release', async () => {
+		const log = newLog();
+		render(CarouselTest, { log });
+		await atRest();
+		const at = await dragBy(100);
+		const near = startOf('s0');
+		expect(near).toBeGreaterThan(5);
+		expect(near).toBeLessThan(LIMIT);
+		pointer('pointermove', { ...at, x: at.x + 600 });
+		const far = startOf('s0');
+		expect(far).toBeGreaterThan(near);
+		expect(far).toBeLessThanOrEqual(LIMIT);
+		expect(viewport().scrollLeft).toBe(0);
+		// Back to where the drag started, and no further into the slides.
+		pointer('pointermove', { ...at, x: at.x - 300 });
+		expect(startOf('s0')).toBe(0);
+		expect(viewport().scrollLeft).toBe(0);
+		pointer('pointermove', at);
+
+		await release(at);
+
+		// On the way back, not there at once.
+		expect(startOf('s0')).toBeGreaterThan(0);
+		await expect.poll(() => slide('s0').getAnimations().length).toBe(0);
+		await atRest();
+		expect(startOf('s0')).toBe(0);
+		expect(viewport().scrollLeft).toBe(0);
+		expect(viewport().style.scrollSnapType).toBe('x mandatory');
+		expectNoTrace('s0');
+		expect(log.changes).toEqual([]);
+		expect(current()).toBe('s0');
+	});
+
+	it('gives way past the last slide in a drag that started between the slides', async () => {
+		const log = newLog();
+		render(CarouselTest, { log, slides: 3 });
+		await atRest();
+		byTestId('next').click();
+		await expectAt('s1');
+		const at = await dragBy(-700);
+		expect(viewport().scrollLeft).toBe(600);
+		expect(startOf('s2')).toBeLessThan(-5);
+		expect(startOf('s2')).toBeGreaterThanOrEqual(-LIMIT);
+
+		await release(at);
+
+		await expect.poll(() => slide('s2').getAnimations().length).toBe(0);
+		await expectAt('s2');
+		expect(viewport().scrollLeft).toBe(600);
+		expectNoTrace('s2');
+		expect(log.changes.map(([index]) => index)).toEqual([1, 2]);
+	});
+
+	it.each([
+		['a vertical carousel', { orientation: 'vertical' as const }, 0, 200],
+		['a right-to-left page', { dir: 'rtl' as const }, -200, 0]
+	])('gives way the way that the pointer goes in %s', async (_, props, x, y) => {
+		render(CarouselTest, props);
+		await atRest();
+
+		const at = await dragBy(x, { y });
+
+		// From the start edge of the axis: down, or to the left in a right-to-left page.
+		expect(startOf('s0')).toBeGreaterThan(5);
+		expect(startOf('s0')).toBeLessThan(LIMIT);
+		await release(at);
+		await expect.poll(() => startOf('s0')).toBe(0);
+		await expect.poll(() => slide('s0').getAnimations().length).toBe(0);
+		expectNoTrace('s0');
+	});
+
+	it('goes back at once for a user who asks for less motion', async () => {
+		vi.spyOn(window, 'matchMedia').mockImplementation(
+			(query) => ({ matches: query.includes('reduce') }) as MediaQueryList
+		);
+		render(CarouselTest, {});
+		await atRest();
+		const at = await dragBy(200);
+		expect(startOf('s0')).toBeGreaterThan(5);
+
+		await release(at);
+
+		expect(startOf('s0')).toBe(0);
+		expectNoTrace('s0');
+		vi.restoreAllMocks();
+	});
+
+	it('takes the slides again while they are on their way back', async () => {
+		render(CarouselTest, {});
+		await atRest();
+		await release(await dragBy(200));
+
+		const at = await dragBy(100);
+
+		expect(startOf('s0')).toBeGreaterThan(5);
+		expect(startOf('s0')).toBeLessThan(LIMIT);
+		await release(at);
+		await expect.poll(() => startOf('s0')).toBe(0);
+		await expect.poll(() => viewport().style.scrollSnapType).toBe('x mandatory');
+		expectNoTrace('s0');
+	});
+
+	it('leaves the drag past the end of an inner carousel to the outer one', async () => {
+		render(CarouselNestedTest, {});
+		const inner = byTestId('inner');
+		const outer = byTestId('outer');
+		await atRest(outer);
+		await atRest(inner);
+		const [inside] = inner.querySelectorAll<HTMLElement>('[data-carousel-item]');
+		const [around] = outer.querySelectorAll<HTMLElement>(':scope > [data-carousel-item]');
+
+		const at = await dragBy(150, { target: inner, port: inner });
+
+		expect(inside.style.translate).toBe('');
+		expect(around.style.translate).not.toBe('');
+		await release(at);
+		await expect.poll(() => around.getAnimations().length).toBe(0);
+		expect(around.style.translate).toBe('');
+	});
+});
+
 describe('Carousel.Viewport in a slide of another carousel', () => {
 	const inner = () => byTestId('inner');
 	const outer = () => byTestId('outer');

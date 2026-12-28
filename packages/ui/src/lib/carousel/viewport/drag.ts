@@ -29,6 +29,8 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 	// The drag goes past an end of the slides. The rest of the app can use its moves, such as an outer
 	// carousel, but it is still a drag: no click, and no drag of the browser, comes of it.
 	let past = false;
+	/** The side of that end, when the slides give way to the drag. */
+	let side = 0;
 	let samples: SwipeSample[] = [];
 	let clickTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -82,7 +84,6 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 		if (event.pointerId !== pointerId) return;
 		// The button is up already: the browser does not tell about a release out of its window.
 		if (!(event.buttons & 1)) return up(event);
-		if (past) return;
 		const x = event.clientX - startX;
 		const y = event.clientY - startY;
 		const { vertical } = carousel;
@@ -90,6 +91,7 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 		const cross = vertical ? x : y;
 		// The slides go with the pointer: the scroll offset goes the other way.
 		const distance = (carousel.rtl ? main : -main) / scale;
+		if (past) return carousel.pull(Math.max(0, distance * side) * side);
 		if (!claimed) {
 			// A carousel in a slide took it: its listener runs first, because it got the press first.
 			if (event.defaultPrevented) return end();
@@ -101,6 +103,14 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 				past = true;
 				// The press holds nothing: a movement that it stopped goes on.
 				carousel.release();
+				// An outer carousel on the same axis takes this drag, thus these slides stay.
+				const outer = viewport.parentElement?.closest<HTMLElement>(
+					'[data-carousel-viewport][data-hk-swipe-ignore]'
+				);
+				const taken = outer?.dataset.orientation === viewport.dataset.orientation;
+				side = taken ? 0 : Math.sign(distance);
+				startX = event.clientX;
+				startY = event.clientY;
 				return;
 			}
 			claimed = true;
