@@ -22,6 +22,7 @@ import { ownHistoryEvent } from '../../internal/editor/history.js';
 import type { EditorView, NodeViewConstructor } from '../../internal/editor/view/index.js';
 import type { MentionHostAdapter } from '../../mention/core/controller.svelte.js';
 import { parseMentions, type MentionToken } from '../../mention/core/markup.js';
+import { watchKeyboard } from '../core/keyboard.js';
 
 /** The part of a mention controller that the plugin uses. */
 export type MentionPluginController = {
@@ -216,10 +217,13 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 		};
 	}
 
+	const keyboard = watchKeyboard();
+
 	return new Plugin({
 		key: mentionPluginKey,
 		view(view) {
 			const disconnect = controller.connect(createAdapter(view, typeOf(view.state)));
+			const unlisten = keyboard.listen();
 			return {
 				update(view, previous) {
 					if (view.composing || controller.composing) return;
@@ -230,16 +234,30 @@ export function createMentionPlugin(options: MentionPluginOptions): Plugin {
 					if (view.hasFocus()) controller.update();
 					else controller.close();
 				},
-				destroy: disconnect
+				destroy: () => {
+					unlisten();
+					disconnect();
+				}
 			};
 		},
 		props: {
 			// The list takes its keys before the composer: Enter picks an option, not a send.
 			handleKeyDown(view, event) {
-				if (controller.handleKeydown(event)) return true;
+				// iOS gives the Enter to the editor after the press, with no Shift: ask the keyboard.
+				// The Shift of an on-screen keyboard is on by itself, thus it does not count.
+				const newLine = event.key === 'Enter' && keyboard.isShift() && !keyboard.isOnScreen();
+				if (!newLine && controller.handleKeydown(event)) return true;
 				return handleChipKey(view, event, typeOf(view.state));
 			},
 			handleDOMEvents: {
+				keydown: (_view, event) => {
+					keyboard.see(event);
+					return false;
+				},
+				keyup: (_view, event) => {
+					keyboard.see(event);
+					return false;
+				},
 				compositionstart: () => {
 					controller.compositionStart();
 					return false;
