@@ -187,11 +187,16 @@ For your own content, give the title `position: sticky`, `inset-inline-start: va
 
 ### A row with no bar on the screen
 
-A row has `data-offscreen="before"` or `data-offscreen="after"` when none of its bars is on the screen. The name of the row has the same attribute, and `item.offscreen` in the `label` snippet has its value. Use it to show an arrow:
+A row has `data-offscreen="before"` or `data-offscreen="after"` when none of its bars is on the screen. The name of the row has the same attribute, and `item.offscreen` in the `label` snippet has its value. Use it to show an arrow. `before` and `after` are sides in time, not sides of the screen. In a right-to-left page, `after` is at the left, thus mirror the arrow:
 
 ```css
 [data-gantt-label][data-offscreen='after']::after {
   content: '→';
+}
+
+[data-gantt-label]:dir(rtl)::after {
+  display: inline-block;
+  scale: -1 1;
 }
 ```
 

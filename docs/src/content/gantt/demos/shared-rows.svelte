@@ -69,7 +69,7 @@
 			columnGroup: `border-s px-2 pt-1.5 font-medium ${line}`,
 			columnHeader: `border-s px-1.5 pt-1 ${line}`,
 			row: `border-t data-[index="0"]:border-t-0 ${line}`,
-			label: `border-e px-1.5 pe-4 text-xs outline-none @xl:pe-6 @xl:text-sm after:absolute after:end-1 after:top-1/2 after:-translate-y-1/2 after:text-neutral-400 data-[offscreen=before]:after:content-['←'] data-[offscreen=after]:after:content-['→']  data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
+			label: `border-e px-1.5 pe-4 text-xs outline-none @xl:pe-6 @xl:text-sm after:absolute after:end-1 after:top-1/2 after:-translate-y-1/2 after:text-neutral-400 data-[offscreen=before]:after:content-['←'] data-[offscreen=after]:after:content-['→'] rtl:after:-scale-x-100  data-focus-visible:ring-2 data-focus-visible:ring-blue-600 data-focus-visible:ring-inset ${surface} ${line}`,
 			column: 'border-s border-neutral-100 dark:border-neutral-900',
 			now: 'w-px bg-red-600'
 		}}
