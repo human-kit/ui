@@ -341,7 +341,7 @@
 				<Slider.Track class="bg-border relative mx-2 h-1.5 min-w-0 flex-1 cursor-pointer">
 					<Slider.Fill class="bg-foreground h-full" />
 					<Slider.Thumb
-						class="border-foreground bg-background z-1 size-4 rounded-full border-2 outline-none data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2"
+						class="border-foreground bg-background z-1 size-4 rounded-full border-2 outline-none data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2"
 					/>
 				</Slider.Track>
 				<span class="w-8 text-end tabular-nums">{value}%</span>
@@ -413,7 +413,7 @@
 								{#snippet children(date: string)}
 									<DatePicker.BodyCell
 										{date}
-										class="hover:bg-accent data-focus-visible:outline-foreground data-[selected=true]:bg-foreground data-[selected=true]:text-background flex h-8 w-full items-center justify-center text-sm outline-none data-focus-visible:outline-2 data-today:underline data-[disabled=true]:opacity-40 data-[unavailable=true]:opacity-40 pointer-coarse:h-11"
+										class="hover:bg-accent data-focus-visible:outline-foreground data-[selected=true]:bg-foreground data-[selected=true]:text-background flex h-8 w-full items-center justify-center text-sm outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-today:underline data-[disabled=true]:opacity-40 data-[unavailable=true]:opacity-40 pointer-coarse:h-11"
 									/>
 								{/snippet}
 							</DatePicker.GridBody>

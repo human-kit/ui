@@ -83,7 +83,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'avatar', title: 'Avatar' },
 			{ slug: 'breadcrumbs', title: 'Breadcrumbs' },
 			{ slug: 'collapsible', title: 'Collapsible' },
-			{ slug: 'datagrid', title: 'DataGrid' },
+			{ slug: 'datagrid-parts', title: 'DataGrid (parts)' },
 			{ slug: 'kanban', title: 'Kanban' },
 			{ slug: 'link', title: 'Link' },
 			{ slug: 'meter', title: 'Meter' },
@@ -101,9 +101,9 @@ export const nav: NavGroup[] = [
 		]
 	},
 	{
-		label: 'Grid',
+		label: 'DataGrid',
 		items: [
-			{ slug: 'grid', title: 'Grid' },
+			{ slug: 'datagrid', title: 'DataGrid' },
 			{ slug: 'grid-editing', title: 'Editing', guide: true },
 			{ slug: 'grid-data', title: 'Data', guide: true },
 			{ slug: 'grid-analysis', title: 'Analysis', guide: true }

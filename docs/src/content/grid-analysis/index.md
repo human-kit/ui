@@ -20,7 +20,7 @@ description: Row groups with totals, pivot tables, charts from cells, a side bar
 
 # Grid analysis
 
-This page tells you how to group, total, pivot and chart the rows of a [Grid](/docs/grid).
+This page tells you how to group, total, pivot and chart the rows of a [DataGrid](/docs/datagrid).
 
 ## Row groups and totals
 

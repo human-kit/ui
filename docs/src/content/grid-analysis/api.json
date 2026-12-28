@@ -74,7 +74,7 @@
 					"type": "'column' | 'columns' | 'rows' | 'inline'",
 					"required": false,
 					"default": null,
-					"description": "One column for the groups, one for each level, full rows, or the column of the names of your rows."
+					"description": "One column for the groups, one for each level, or full rows."
 				},
 				{
 					"name": "groupTotals",
@@ -110,13 +110,6 @@
 					"required": false,
 					"default": null,
 					"description": "The order of the groups."
-				},
-				{
-					"name": "groupValues",
-					"type": "{ [column]?: readonly Value[] }",
-					"required": false,
-					"default": null,
-					"description": "The values that always have a group in the first level, also with no rows."
 				},
 				{
 					"name": "group",

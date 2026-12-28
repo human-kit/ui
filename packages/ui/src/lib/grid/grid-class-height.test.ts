@@ -28,6 +28,12 @@ describe('Grid height from a class', () => {
 		expect(rows()).toBeLessThan(20);
 	});
 
+	it('takes the width of a flex row with only a height in the style', async () => {
+		render(Test, { style: 'height:200px', box: 'display:flex;width:400px' });
+		await settle();
+		expect(document.querySelector<HTMLElement>('.hkg')!.offsetWidth).toBe(400);
+	});
+
 	it.each([
 		['no class', {}],
 		['a minimum height', { class: 'least' }]
@@ -67,5 +73,19 @@ describe('Grid height from a class', () => {
 		document.querySelector<HTMLElement>('[data-testid="box"]')!.style.display = 'block';
 		await settle();
 		expect(height()).toBeGreaterThan(300 * 32);
+	});
+
+	it('adds no style sheet for one more grid, so that a page with many of them starts fast', async () => {
+		render(Test, { class: 'tall' });
+		await settle();
+		const before = document.adoptedStyleSheets.length;
+		const rules = () =>
+			document.adoptedStyleSheets.reduce((sum, sheet) => sum + sheet.cssRules.length, 0);
+		const first = rules();
+		const { container } = render(Test, { class: 'tall' });
+		await settle();
+		expect(document.adoptedStyleSheets).toHaveLength(before);
+		expect(rules()).toBe(first);
+		expect(container.querySelector('style')).toBeNull();
 	});
 });

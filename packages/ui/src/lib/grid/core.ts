@@ -995,6 +995,7 @@ const look = (...rules: string[]) => rules.map((rule) => `@layer base{${rule}}`)
 // are in a layer, and a rule with no layer wins over them, whatever its weight.
 /** How far the rows go from their base, in px. The drawing of the body is that big, and it is not kept whole. */
 const FAR = 20000;
+const VIEW = '.hkg>.hkg-space>.hkg-view>';
 const CSS_BASE = [
 	':where(.hkg){position:relative;overflow:auto;overflow-anchor:none;contain:strict;height:100%;width:100%}',
 	// The view does not scroll with the browser. It moves only in the frame that paints it, so no empty area can show.
@@ -1051,7 +1052,8 @@ const CSS_BASE = [
 	// Shift and a click add a column to the sort: the browser must not select the text of the headers then.
 	// A drag or a double press on a header must not mark its text.
 	':where(.hkg-head){-webkit-user-select:none;user-select:none}',
-	':where(.hkg-st){all:unset;cursor:pointer;display:block;width:100%;height:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}',
+	// `all` would also take the outline of the focus away, which is in the layer.
+	':where(.hkg-st){all:unset;outline:revert-layer;outline-offset:revert-layer;cursor:pointer;display:block;width:100%;height:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}',
 	...look(
 		':where(.hkg-st:focus-visible){outline:2px solid var(--hkg-accent,Highlight);outline-offset:-2px}'
 	),
@@ -1102,7 +1104,23 @@ const CSS_BASE = [
 	// In forced colors the accent is the one of the system, also where a part turns off the adjust of the
 	// browser: an accent of the application must not paint there.
 	'@media (forced-colors:active){[class*=hkg],[data-grid-drop-line]{--hkg-accent:Highlight;--hkg-accent-fg:HighlightText;--hkg-range-color:Highlight}}',
-	'@media (forced-colors:active){.hkg-r[aria-selected=true] .hkg-c{forced-color-adjust:none;background:Highlight;color:HighlightText}}'
+	'@media (forced-colors:active){.hkg-r[aria-selected=true] .hkg-c{forced-color-adjust:none;background:Highlight;color:HighlightText}}',
+	// The sizes of each grid are in variables on its root: see `setSize`.
+	...['head', 'body', 'foot'].map(
+		(part, k) =>
+			`${VIEW}.hkg-${part}>.hkg-r{height:var(--hkg-h${k});line-height:var(--hkg-l${k},inherit)}`
+	),
+	// Also the rows that a module keeps at the top, and the drawing of a range over a pinned column.
+	`${VIEW}:is(.hkg-head,.hkg-body,.hkg-foot,.hkg-stick)>.hkg-r>:is([data-pinned],.hkg-sec),${VIEW}.hkg-body>[data-pinned]{will-change:var(--hkg-wc)}`,
+	// A section row stays in view. These two let a part of it move with the columns, and a part of that stay.
+	`${VIEW}.hkg-body>.hkg-r>.hkg-sec [data-grid-scroll]{transform:translateX(var(--hkg-x,0px))}`,
+	`${VIEW}.hkg-body>.hkg-r>.hkg-sec [data-grid-scroll] [data-grid-stay]{transform:translateX(calc(-1*var(--hkg-x,0px)))}`,
+	// Without specificity, so that one class of the application changes it. The stuck rows of a module are copies
+	// of rows of the body.
+	...['.hkg-head', ':is(.hkg-body,.hkg-stick)', '.hkg-foot'].map(
+		(part, k) =>
+			`:where(.hkg[data-grid-lines~='${k}']>.hkg-space>.hkg-view>${part}>.hkg-r>.hkg-c:not(.hkg-x,.hkg-sec,[data-grid-editing])){line-height:var(--hkg-c${k},inherit)}`
+	)
 ];
 /** With this number of cells or fewer, the grid keeps all of its rows once it is at rest. */
 const FEW_CELLS = 800;
@@ -1188,13 +1206,56 @@ function complete<T>(options: GridOptions<T>): Complete<T> {
 	return all as Complete<T>;
 }
 
+/** The styles of the first content that wait to go, and the timer that takes all of them. */
+let leaving: Element[] = [];
+/**
+ * Empties the host. The content of the server has a `<style>`, and to remove one makes the browser style all the
+ * page again. Thus the styles of all the grids that start together go at the same time, after the start.
+ */
+function leave(host: HTMLElement) {
+	for (const node of [...host.childNodes]) {
+		const style = node instanceof Element && node.querySelector(':scope>style');
+		if (!style) {
+			node.remove();
+			continue;
+		}
+		for (const other of [...node.childNodes]) if (other !== style) other.remove();
+		for (const name of node.getAttributeNames()) node.removeAttribute(name);
+		node.toggleAttribute('hidden', true);
+		if (!leaving.length)
+			setTimeout(() => {
+				for (const old of leaving) old.remove();
+				leaving = [];
+			});
+		leaving.push(node);
+	}
+}
+
+const baseSheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
+/** The rules of all the grids, one time for each document or shadow root. */
+function baseSheet(tree: Document | ShadowRoot, view: Window & typeof globalThis) {
+	let sheet = baseSheets.get(tree);
+	if (!sheet) {
+		sheet = new view.CSSStyleSheet();
+		for (const rule of CSS_BASE)
+			try {
+				sheet.insertRule(rule, sheet.cssRules.length);
+			} catch {
+				/* the browser does not know the alt text syntax */
+			}
+		baseSheets.set(tree, sheet);
+	}
+	return sheet;
+}
+
 export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<T>) {
-	host.replaceChildren();
+	leave(host);
 	let o = complete(options);
 	const id = 'hkg' + ++uid,
 		doc = host.ownerDocument,
 		ac = new AbortController(),
 		on = { signal: ac.signal };
+	const written: Record<string, string> = {};
 	const root = el('hkg', 'grid'),
 		head = el('hkg-head', 'rowgroup'),
 		body = el('hkg-body', 'rowgroup'),
@@ -1207,14 +1268,6 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 	live.setAttribute('aria-live', 'polite');
 	nosel.id = id + '-ns';
 	nosel.hidden = true;
-	const sheet = new (doc.defaultView as any).CSSStyleSheet() as CSSStyleSheet;
-	for (const r of CSS_BASE)
-		try {
-			sheet.insertRule(r, sheet.cssRules.length);
-		} catch {
-			/* the browser does not know the alt text syntax */
-		}
-	const nBase = sheet.cssRules.length;
 	function mk(tag = 'gridcell') {
 		const d = el('hkg-c', tag) as unknown as CellEl;
 		if (tag === 'columnheader' || o.keyboardNavigation === 'grid') d.tabIndex = -1;
@@ -1890,27 +1943,8 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 				if (ready) compute();
 			}
 		}
-		const y0 = `.${id}>.hkg-space>.hkg-view>`,
-			hs = [headRow(), rh(), line()];
-		if (sheet.cssRules.length === nBase)
-			for (const e of [
-				'.hkg-head>.hkg-r',
-				'.hkg-body>.hkg-r',
-				'.hkg-foot>.hkg-r',
-				// Also the rows that a module keeps at the top, and the drawing of a range over a pinned column.
-				`:is(.hkg-head,.hkg-body,.hkg-foot${more ? ',.hkg-stick' : ''})>.hkg-r>:is([data-pinned],.hkg-sec)` +
-					(range ? `,${y0}.hkg-body>[data-pinned]` : ''),
-				// A section row stays in view. These two let a part of it move with the columns, and a part of that stay.
-				'.hkg-body>.hkg-r>.hkg-sec [data-grid-scroll]{transform:translateX(var(--hkg-x,0px))}',
-				'.hkg-body>.hkg-r>.hkg-sec [data-grid-scroll] [data-grid-stay]{transform:translateX(calc(-1*var(--hkg-x,0px)))}'
-			])
-				sheet.insertRule(y0 + (e.endsWith('}') ? e : e + '{}'), sheet.cssRules.length);
-		hs.forEach((h, k) =>
-			(sheet.cssRules[nBase + k] as CSSStyleRule).style.setProperty(
-				'height',
-				k === 1 && auto() ? 'auto' : h + 'px'
-			)
-		);
+		const hs = [headRow(), rh(), line()];
+		hs.forEach((h, k) => setSize(`--hkg-h${k}`, k === 1 && auto() ? 'auto' : h + 'px'));
 		lead();
 		const full = Math.max(W, bw);
 		for (const e of [head, body, foot]) e.style.width = px(full);
@@ -1928,7 +1962,7 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		attr(root, 'aria-colcount', cols.length);
 		// A pinned cell goes back in each frame of a horizontal scroll. In the drawing of the body, that made the
 		// browser draw it all again; with one of its own, it only moves. Without that scroll it needs none.
-		(sheet.cssRules[nBase + 3] as CSSStyleRule).style.willChange = bw > W + 1 ? 'transform' : '';
+		setSize('--hkg-wc', bw > W + 1 ? 'transform' : 'auto');
 		if (addons.length) tell('laid');
 	}
 
@@ -1962,28 +1996,19 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 	 * take it and the cells get it from them: then a cell that moves or changes has no rule of its own to apply.
 	 * A cell with other content keeps the line height of the host, so then the rule is on the cells.
 	 */
-	const cellLines: CSSStyleRule[] = [];
 	function lead() {
 		const inner = [headRow(), rh(), line()];
+		let cells = '';
 		for (let k = 0; k < 3; k++) {
 			// A line height for all the rows cannot put a text in the middle of rows with different heights.
 			const value = k === 1 && (auto() || vary()) ? '' : Math.max(0, inner[k] - insets[k]) + 'px',
 				onRows = !edit && !more && plain(k);
-			setLine(sheet.cssRules[nBase + k] as CSSStyleRule, onRows ? value : '');
-			if (!onRows && !cellLines[k]) {
-				const y0 = `.${id}>.hkg-space>.hkg-view>`,
-					part = k === 0 ? '.hkg-head' : k === 1 ? '.hkg-body' : '.hkg-foot',
-					// The stuck rows of a module are copies of rows of the body.
-					parts = more && k === 1 ? `:is(${part},.hkg-stick)` : part;
-				// Without specificity, so that one class of the application changes it.
-				const at = sheet.insertRule(
-					`:where(${y0}${parts}>.hkg-r>.hkg-c:not(.hkg-x,.hkg-sec,[data-grid-editing])){}`,
-					sheet.cssRules.length
-				);
-				cellLines[k] = sheet.cssRules[at] as CSSStyleRule;
-			}
-			if (cellLines[k]) setLine(cellLines[k], onRows ? '' : value);
+			// `initial`, and not nothing: a grid in a cell does not take the value of the grid around it.
+			setSize(`--hkg-l${k}`, (onRows && value) || 'initial');
+			setSize(`--hkg-c${k}`, (!onRows && value) || 'initial');
+			if (!onRows) cells += ` ${k}`;
 		}
+		attr(root, 'data-grid-lines', cells.trim() || null);
 	}
 	/** `true` when the head, the body or the foot has no cell with other content. */
 	function plain(k: number) {
@@ -1994,8 +2019,12 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 				: !o.footer?.some((f) => Object.values(f).some((v) => typeof v === 'function'));
 	}
 
-	function setLine(rule: CSSStyleRule, value: string) {
-		if (rule.style.lineHeight !== value) rule.style.lineHeight = value;
+	/**
+	 * A size of this grid, in a variable that the shared rules read. Not in a rule of its own: a change of a style
+	 * sheet makes the browser style all the page again, when the page has a web font.
+	 */
+	function setSize(name: string, value: string) {
+		if (written[name] !== value) root.style.setProperty(name, (written[name] = value));
 	}
 
 	// A clip on each cell has a cost in the browser. The grid removes it only when the text has room to spare.
@@ -4429,7 +4458,7 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 	space.append(port);
 	root.append(space);
 	for (const e of [live, nosel]) e.style.cssText = 'position:fixed;top:0px;left:0px';
-	host.replaceChildren(root, live, nosel);
+	host.append(root, live, nosel);
 	/** The document, or the shadow root that holds the grid. It has the styles and knows the focused element. */
 	function tree() {
 		return root.getRootNode() as Document | ShadowRoot;
@@ -4444,7 +4473,9 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		const next = tree();
 		if (styled || !next.adoptedStyleSheets) return;
 		styled = next;
-		next.adoptedStyleSheets = [...next.adoptedStyleSheets, sheet];
+		const base = baseSheet(next, doc.defaultView as Window & typeof globalThis);
+		if (!next.adoptedStyleSheets.includes(base))
+			next.adoptedStyleSheets = [...next.adoptedStyleSheets, base];
 	}
 	adoptStyles();
 	function measure() {
@@ -4836,7 +4867,6 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 			clearRow(hr);
 			// Last: what goes away above can ask for it.
 			clearTimeout(restT);
-			if (styled) styled.adoptedStyleSheets = styled.adoptedStyleSheets.filter((s) => s !== sheet);
 			host.replaceChildren();
 		}
 	};

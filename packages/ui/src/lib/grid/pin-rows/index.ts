@@ -12,6 +12,7 @@ import type {
 	PluginHooks,
 	PluginHost
 } from '../core.js';
+import { adoptRules } from '../filter/styles.js';
 
 type Options = { pinnedTopRows?: readonly unknown[]; pinnedBottomRows?: readonly unknown[] };
 type Laid = GridGeometry['columns'][number];
@@ -22,17 +23,17 @@ type Cell = HTMLElement & {
 };
 type Part = 'top' | 'bottom';
 
-const STYLES =
-	':where([data-grid-pinned-row]){font-weight:600}' +
-	':where([data-grid-pinned-row=top]:last-of-type>.hkg-c){border-block-end:2px solid color-mix(in srgb,CanvasText 22%,transparent)}' +
-	':where([data-grid-pinned-row=bottom]:first-of-type>.hkg-c){border-block-start:2px solid color-mix(in srgb,CanvasText 22%,transparent)}';
+const STYLES = [
+	':where([data-grid-pinned-row]){font-weight:600}',
+	':where([data-grid-pinned-row=top]:last-of-type>.hkg-c){border-block-end:2px solid color-mix(in srgb,CanvasText 22%,transparent)}',
+	':where([data-grid-pinned-row=bottom]:first-of-type>.hkg-c){border-block-start:2px solid color-mix(in srgb,CanvasText 22%,transparent)}'
+];
 
 export function rowPinning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 	const o = () => host.options() as GridOptions<T> & Options;
 	let top = (o().pinnedTopRows ?? []) as readonly T[];
 	let bottom = (o().pinnedBottomRows ?? []) as readonly T[];
 	const made: Record<Part, HTMLElement[]> = { top: [], bottom: [] };
-	let style: HTMLStyleElement | undefined;
 	let mounted: number[] = [];
 	const list = (part: Part) => (part === 'top' ? top : bottom);
 	const geometry = () => host.geometry;
@@ -192,11 +193,7 @@ export function rowPinning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 	function draw() {
 		const head = host.root.querySelector<HTMLElement>('[data-grid-header]');
 		if (!head) return;
-		if (!style) {
-			style = head.ownerDocument.createElement('style');
-			style.textContent = STYLES;
-			host.root.parentElement!.append(style);
-		}
+		adoptRules(STYLES, host.root);
 		mounted = inHeader();
 		header = head.querySelector(':scope>.hkg-r:not(.hkg-gr,[data-grid-pinned-row])');
 		drawn = shape();
@@ -279,7 +276,6 @@ export function rowPinning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 		},
 		api: {},
 		destroy() {
-			style?.remove();
 			for (const rows of [made.top, made.bottom])
 				for (const row of rows) for (const cell of [...row.children]) drop(cell as Cell);
 		}

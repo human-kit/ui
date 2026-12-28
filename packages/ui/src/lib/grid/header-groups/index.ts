@@ -4,6 +4,7 @@
  */
 import type { GridGeometry, GridOptions, PluginHooks, PluginHost, Width } from '../core.js';
 import { arrangementOf } from '../columns/arrange.js';
+import { adoptRules } from '../filter/styles.js';
 import type { ColumnGroupDef } from '../types.js';
 import { en, es, type HeaderGroupMessages } from './messages.js';
 
@@ -28,30 +29,31 @@ type Segment = {
 };
 type Condition = [group: string, show: 'open' | 'closed'];
 
-const STYLES =
-	':where(.hkg-gr){inset-inline-start:0;width:100%;pointer-events:none}' +
+const STYLES = [
+	':where(.hkg-gr){inset-inline-start:0;width:100%;pointer-events:none}',
 	// The row of the headers is after these rows in the page, and only its cells take the pointer.
-	':where(.hkg-gr~.hkg-r:not(.hkg-gr)){pointer-events:none}' +
-	':where(.hkg-gr~.hkg-r:not(.hkg-gr)>.hkg-c){pointer-events:auto}' +
+	':where(.hkg-gr~.hkg-r:not(.hkg-gr)){pointer-events:none}',
+	':where(.hkg-gr~.hkg-r:not(.hkg-gr)>.hkg-c){pointer-events:auto}',
 	// The header of the columns is above the groups, so that a pinned header covers the groups that scroll
 	// below it. A row is a layer of its own, so the order is of the rows.
 	// It must stay clear, also when the application gives a background to its rows.
-	'.hkg-gr~.hkg-r:not(.hkg-gr,[data-grid-pinned-row]){z-index:2;background:none!important}' +
-	':where(.hkg-gr>.hkg-c){background:var(--hkg-bg,Canvas);pointer-events:auto;font-weight:600}' +
+	'.hkg-gr~.hkg-r:not(.hkg-gr,[data-grid-pinned-row]){z-index:2;background:none!important}',
+	':where(.hkg-gr>.hkg-c){background:var(--hkg-bg,Canvas);pointer-events:auto;font-weight:600}',
 	// A line under each group, as wide as its texts. A line between two groups would stop at the titles.
-	':where(.hkg-gr>.hkg-c:not(:empty)){background:linear-gradient(color-mix(in srgb,CanvasText 22%,transparent),color-mix(in srgb,CanvasText 22%,transparent)) bottom/calc(100% - 16px) 1px no-repeat,var(--hkg-bg,Canvas)}' +
-	'@media (forced-colors:active){:where(.hkg-gr>.hkg-c:not(:empty)){border-block-end:1px solid}}' +
-	':where(.hkg-gl){position:relative;display:inline-flex;align-items:center;gap:4px;max-width:100%;vertical-align:top}' +
-	':where(.hkg-gln){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-	':where(.hkg-gt){flex:none;display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:var(--hkg-radius,4px);background:none;color:inherit;font:inherit;cursor:pointer}' +
-	':where(.hkg-gt:hover){background:color-mix(in srgb,CanvasText 10%,transparent)}' +
-	':where(.hkg-gt)::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:-45deg}' +
-	':where([aria-expanded=true] .hkg-gt)::before{rotate:135deg}' +
-	':where([dir=rtl] [aria-expanded=false] .hkg-gt)::before{rotate:135deg}' +
-	':where([dir=rtl] [aria-expanded=true] .hkg-gt)::before{rotate:-45deg}' +
-	':where(.hkg-gr-rs){position:absolute;inset-block:0;inset-inline-end:0;width:8px;cursor:col-resize;touch-action:none}' +
-	':where(.hkg-gr-rs:hover){background:color-mix(in srgb,var(--hkg-accent,Highlight) 60%,transparent)}' +
-	'@media (pointer:coarse){:where(.hkg-gt){width:32px;height:32px}:where(.hkg-gr-rs){width:20px}}';
+	':where(.hkg-gr>.hkg-c:not(:empty)){background:linear-gradient(color-mix(in srgb,CanvasText 22%,transparent),color-mix(in srgb,CanvasText 22%,transparent)) bottom/calc(100% - 16px) 1px no-repeat,var(--hkg-bg,Canvas)}',
+	'@media (forced-colors:active){:where(.hkg-gr>.hkg-c:not(:empty)){border-block-end:1px solid}}',
+	':where(.hkg-gl){position:relative;display:inline-flex;align-items:center;gap:4px;max-width:100%;vertical-align:top}',
+	':where(.hkg-gln){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+	':where(.hkg-gt){flex:none;display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:var(--hkg-radius,4px);background:none;color:inherit;font:inherit;cursor:pointer}',
+	':where(.hkg-gt:hover){background:color-mix(in srgb,CanvasText 10%,transparent)}',
+	':where(.hkg-gt)::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:-45deg}',
+	':where([aria-expanded=true] .hkg-gt)::before{rotate:135deg}',
+	':where([dir=rtl] [aria-expanded=false] .hkg-gt)::before{rotate:135deg}',
+	':where([dir=rtl] [aria-expanded=true] .hkg-gt)::before{rotate:-45deg}',
+	':where(.hkg-gr-rs){position:absolute;inset-block:0;inset-inline-end:0;width:8px;cursor:col-resize;touch-action:none}',
+	':where(.hkg-gr-rs:hover){background:color-mix(in srgb,var(--hkg-accent,Highlight) 60%,transparent)}',
+	'@media (pointer:coarse){:where(.hkg-gt){width:32px;height:32px}:where(.hkg-gr-rs){width:20px}}'
+];
 
 /** Makes the module with its own texts. */
 export function headerGroupsWith(own: { messages?: Partial<HeaderGroupMessages> }) {
@@ -93,7 +95,6 @@ function make<T>(
 	let listening = false;
 	/** The horizontal scroll. */
 	let scroll = 0;
-	let style: HTMLStyleElement | undefined;
 
 	/** Reads the definitions. `false` when they did not change. */
 	function read(defs: readonly Def[]): boolean {
@@ -279,11 +280,7 @@ function make<T>(
 		const doc = head.ownerDocument,
 			line = lineHeight(),
 			focused = doc.activeElement as HTMLElement | null;
-		if (!style && depth) {
-			style = doc.createElement('style');
-			style.textContent = STYLES;
-			host.root.parentElement!.append(style);
-		}
+		if (depth) adoptRules(STYLES, host.root);
 		while (rows.length > depth) rows.pop()!.remove();
 		while (rows.length < depth) {
 			const row = doc.createElement('div');
@@ -510,7 +507,6 @@ function make<T>(
 		api: {},
 		destroy() {
 			ac.abort();
-			style?.remove();
 			rows.forEach((row) => row.remove());
 		}
 	};

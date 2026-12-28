@@ -128,6 +128,11 @@
 			>{cell?.error ?? ''}</span
 		>
 	</div>
+{:else if !apiOf(grid)}
+	<!-- The place of the bar until the grid starts, so that the page below it does not move. -->
+	<div {...rest} class={['hkg-fbar', className]} aria-hidden="true">
+		<div class="hkg-fbar-wait"></div>
+	</div>
 {/if}
 
 <style>
@@ -145,6 +150,9 @@
 		padding: 4px 8px;
 		border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
 		font-size: 14px;
+	}
+	.hkg-fbar-wait {
+		height: 64px;
 	}
 	:global(.hkg-fbar-name) {
 		flex: 0 1 14em;
@@ -265,6 +273,9 @@
 		display: none;
 	}
 	@media (pointer: coarse) {
+		.hkg-fbar-wait {
+			height: 92px;
+		}
 		:global(.hkg-fbar-field) {
 			height: 44px;
 		}

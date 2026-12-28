@@ -51,7 +51,8 @@ export function pageMeta(slug: string): { title: string; description: string | n
 /** `./demos/hero.svelte?highlight` from page `button` -> `/src/content/button/demos/hero.svelte`. */
 function resolveImport(slug: string, specifier: string): string {
 	const clean = specifier.split('?')[0];
-	return `/src/content/${slug}/${clean.replace(/^\.\//, '')}`;
+	// A page can show the demo of another page, with `../grid-data/demos/tree.svelte`.
+	return new URL(clean, `file:///src/content/${slug}/`).pathname;
 }
 
 /**

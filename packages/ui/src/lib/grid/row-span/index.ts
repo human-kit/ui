@@ -3,6 +3,12 @@
  * ones that your function joins. A grid without this module does not load this file.
  */
 import type { ColumnDef, GridGeometry, GridRow, PluginHooks, PluginHost } from '../core.js';
+import { adoptRules } from '../filter/styles.js';
+
+// The background of the row, so that the lines of the rows below do not cross the cell.
+const STYLES = [
+	':where([data-grid-rowspan]){background:inherit;border-block-end:1px solid color-mix(in srgb,CanvasText 10%,transparent)}'
+];
 
 type Spanning = GridGeometry['columns'][number] & {
 	rowSpan?: true | ((row: never, previous: never) => boolean);
@@ -206,15 +212,10 @@ export function rowSpanning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 		if (lead.length) host.grid.focus(lead[lead.length - 1].position, column.id);
 	}
 
-	let style: HTMLStyleElement | undefined;
 	function listen() {
 		if (listening) return;
 		listening = true;
-		// The background of the row, so that the lines of the rows below do not cross the cell.
-		style = host.root.ownerDocument.createElement('style');
-		style.textContent =
-			':where([data-grid-rowspan]){background:inherit;border-block-end:1px solid color-mix(in srgb,CanvasText 10%,transparent)}';
-		host.root.parentElement!.append(style);
+		adoptRules(STYLES, host.root);
 		let frame = 0;
 		host.root.addEventListener(
 			'scroll',
@@ -258,7 +259,6 @@ export function rowSpanning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 		api: {},
 		destroy() {
 			ac.abort();
-			style?.remove();
 		}
 	};
 }

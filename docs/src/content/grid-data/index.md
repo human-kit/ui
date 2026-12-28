@@ -22,7 +22,7 @@ description: Filters, multi-column sort, column menus, server rows with groups, 
 
 # Grid data
 
-This page tells you how to find, load, move and save the data of a [Grid](/docs/grid). Each feature is a module that you import.
+This page tells you how to find, load, move and save the data of a [DataGrid](/docs/datagrid). Each feature is a module that you import.
 
 ## Filter, sort and menus
 

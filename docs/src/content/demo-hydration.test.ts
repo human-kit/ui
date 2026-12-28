@@ -52,9 +52,9 @@ const ACCEPTED: { demo: RegExp; element: string; reason: string }[] = [
 		reason: 'The demo plays a reply that comes in, from the moment it mounts.'
 	},
 	{
-		demo: /^\.\/(grid(-[a-z]+)?|chart-sparkline)\//,
+		demo: /^\.\/(datagrid|grid-[a-z]+|chart-sparkline)\//,
 		element:
-			'[data-grid-root] > *, [data-grid-side-bar], [data-grid-group-panel], [data-grid-chart], [data-grid-status-bar]',
+			'[data-grid-root] > *, [data-grid-side-bar], [data-grid-group-panel], [data-grid-chart], [data-grid-status-bar], [data-grid-pagination], .hkg-fbar',
 		reason:
 			'The server has no state of the grid: it renders only the text of the first rows. The controls, the snippets and the panels come with the mount, in places that have their size.'
 	}

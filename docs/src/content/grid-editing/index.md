@@ -12,7 +12,7 @@ description: Cell edits with validation, undo and async save, your own editors, 
 
 # Grid editing
 
-A [Grid](/docs/grid) is read-only at first. Give it `editing`, give `edit` to each column that the user can change, and save the changes in `onEdit`. The grid never changes `items`.
+A [DataGrid](/docs/datagrid) is read-only at first. Give it `editing`, give `edit` to each column that the user can change, and save the changes in `onEdit`. The grid never changes `items`.
 
 This demo has checks on the price and the stock, and cell ranges. The status and the rating have their own editors. The supplier has a list with search. The **Server fails** switch makes the next save fail, and the old value comes back.
 

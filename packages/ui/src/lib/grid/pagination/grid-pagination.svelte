@@ -112,6 +112,11 @@
 			{/if}
 		</div>
 	</Pagination.Root>
+{:else if !apiOf(grid)}
+	<!-- The place of the controls until the grid starts, so that the page below them does not move. -->
+	<div {...rest} class="hkg-pages {className}" data-grid-pagination aria-hidden="true">
+		<div class="hkg-page-wait"></div>
+	</div>
 {/if}
 
 <style>
@@ -120,7 +125,7 @@
 		container: hkg-pages / inline-size;
 		box-sizing: border-box;
 		width: 100%;
-		min-width: min(18rem, 100vw);
+		min-width: min(18rem, 100%);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -128,6 +133,9 @@
 		gap: 8px 24px;
 		padding-block: 8px;
 		font-variant-numeric: tabular-nums;
+	}
+	.hkg-page-wait {
+		height: 32px;
 	}
 	:where(.hkg-page-size, .hkg-page-buttons) {
 		display: flex;
@@ -247,6 +255,33 @@
 			border-color: Highlight;
 			background: Highlight;
 			color: HighlightText;
+		}
+	}
+	/* In a narrow place, the controls take two lines. */
+	@container hkg-pages (max-width: 599px) {
+		.hkg-page-wait {
+			height: 72px;
+		}
+	}
+	@media (pointer: coarse) {
+		.hkg-page-wait {
+			height: 44px;
+		}
+		@container hkg-pages (max-width: 599px) {
+			.hkg-page-wait {
+				height: 96px;
+			}
+		}
+	}
+	/* A phone: the four buttons and the page stay in one line. */
+	@container hkg-pages (max-width: 319px) {
+		:global(:where(.hkg-page-buttons .hkg-page-button)) {
+			min-width: 36px;
+			padding-inline: 4px;
+		}
+		:where(.hkg-page-number) {
+			min-width: 0;
+			white-space: nowrap;
 		}
 	}
 </style>

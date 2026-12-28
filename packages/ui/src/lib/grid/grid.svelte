@@ -853,7 +853,7 @@
 
 <div
 	bind:this={host}
-	style={style || 'display:contents;max-height:inherit'}
+	style={style ? `width:100%;${style}` : 'display:contents;max-height:inherit'}
 	data-grid-root
 	{...attributes}
 >

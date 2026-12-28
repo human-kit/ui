@@ -37,7 +37,7 @@ The types are `line`, `area`, `column`, `bar` and `win-loss`. `baseline` draws a
 
 ## Cells of a grid
 
-A `cell` renderer draws with no component. Use it in a [Grid](/docs/grid) with thousands of cells. `sparklineCell` draws a value that is an array of numbers. `sparklineCellFor` draws a field of the row.
+A `cell` renderer draws with no component. Use it in a [DataGrid](/docs/datagrid) with thousands of cells. `sparklineCell` draws a value that is an array of numbers. `sparklineCellFor` draws a field of the row.
 
 `sparklineDomain` gets one scale for all the cells of a column. Without it, each sparkline has its own scale: you can compare shapes, but not heights. The domain has the smallest value at its bottom. For columns, add a series with one zero, as this demo does.
 

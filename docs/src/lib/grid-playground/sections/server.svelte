@@ -114,7 +114,7 @@
 			>
 				<Slider.Fill class="bg-foreground h-full" />
 				<Slider.Thumb
-					class="border-foreground bg-background z-1 size-4 rounded-full border-2 outline-none data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2"
+					class="border-foreground bg-background z-1 size-4 rounded-full border-2 outline-none data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2"
 				/>
 			</Slider.Track>
 			<span class="k-note min-w-14"><bdi>{whole(latency)} ms</bdi></span>

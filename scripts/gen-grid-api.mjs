@@ -10,7 +10,7 @@
  * written below, and the types, the JSDoc and the defaults come from the code.
  * A name that the code does not have stops the script.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Node, Project } from 'ts-morph';
@@ -161,7 +161,7 @@ const component = (name, names) => {
 };
 
 const PAGES = {
-	grid: [
+	datagrid: [
 		{
 			name: 'Grid',
 			description:
@@ -800,6 +800,12 @@ const PAGES = {
 		}
 	]
 };
+
+// The generic extractor runs first and writes the API of the component `DataGrid`, made of parts, in
+// the folder with its name. That folder is the page of the new grid, so the file goes to its own page.
+const old = resolve(content, 'datagrid/api.json');
+if (JSON.parse(readFileSync(old, 'utf8')).parts.some((part) => part.name === 'Root'))
+	copyFileSync(old, resolve(content, 'datagrid-parts/api.json'));
 
 for (const [slug, parts] of Object.entries(PAGES)) {
 	const out = resolve(content, slug, 'api.json');

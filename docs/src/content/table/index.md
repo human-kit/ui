@@ -18,7 +18,7 @@ This is a headless table that the user can operate. The keyboard moves through i
 
 <Demo source={heroSource}><Hero /></Demo>
 
-For large data, use [Grid](/docs/grid). It makes only the rows and the columns in view, and it takes `items` and `columns`.
+For large data, use [DataGrid](/docs/datagrid). It makes only the rows and the columns in view, and it takes `items` and `columns`.
 
 ## Anatomy
 
