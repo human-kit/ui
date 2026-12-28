@@ -31,7 +31,13 @@ function token() {
 
 /** A content that streams, shows its end, and has 100 px of height. */
 async function streamingContent(
-	props: { threshold?: number; contentStyle?: string; steps?: TestStep[]; text?: string } = {}
+	props: {
+		threshold?: number;
+		contentStyle?: string;
+		steps?: TestStep[];
+		text?: string;
+		popover?: boolean;
+	} = {}
 ) {
 	const screen = render(ReasoningTest, {
 		defaultOpen: true,
@@ -154,6 +160,56 @@ describe('Reasoning.Content follow', () => {
 		await expectStopped(content);
 	});
 
+	// Words at the end of a line, and words that start a line: the text below the view grows or not.
+	const tokens = [
+		['a word', ' word'],
+		['a line', '\nword']
+	];
+
+	/**
+	 * Waits for a new frame, and leaves it: the scroll of a user comes between two frames, and its
+	 * event comes before the next layout.
+	 */
+	async function betweenFrames() {
+		await frames(1);
+		await wait(0);
+	}
+
+	// The follow moves the position between the steps: they count together.
+	it.each(tokens)(
+		'stops on a scroll up of 1 px at each frame, with %s at each frame',
+		async (_, words) => {
+			const { content } = await streamingContent();
+
+			for (let step = 0; step < 6; step++) {
+				await betweenFrames();
+				content.scrollTop -= 1;
+				byTestId('text')!.append(words);
+			}
+			await frames();
+
+			await expectStopped(content);
+		}
+	);
+
+	it.each(tokens)(
+		'keeps the follow through a jitter of 1 px up and down, with %s at each step',
+		async (_, words) => {
+			const { content } = await streamingContent();
+
+			for (let step = 0; step < 6; step++) {
+				await betweenFrames();
+				content.scrollTop -= 1;
+				byTestId('text')!.append(words);
+				await betweenFrames();
+				content.scrollTop += 1;
+				byTestId('text')!.append(words);
+			}
+
+			await expectFollowing(content);
+		}
+	);
+
 	it('stops on a jump up that stays near the end, such as of the scrollbar', async () => {
 		const { content } = await streamingContent({ threshold: 100 });
 
@@ -200,6 +256,45 @@ describe('Reasoning.Content follow', () => {
 		try {
 			byTestId('jump')!.click();
 			await wait(600);
+		} finally {
+			clearInterval(timer);
+		}
+
+		await expectFollowing(content);
+	});
+
+	// A smooth scroll that starts again at each token stays far behind the end.
+	it('follows the new lines at once on a content with smooth scrolling', async () => {
+		const { content } = await streamingContent({
+			contentStyle: `${SCROLLER}; scroll-behavior: smooth`
+		});
+		let most = 0;
+
+		for (let line = 0; line < 30; line++) {
+			byTestId('text')!.append('\nOne more line');
+			await frames(2);
+			most = Math.max(most, distance(content));
+		}
+
+		expect(most).toBeLessThanOrEqual(1);
+	});
+
+	it('keeps the smooth scroll of the jump button, also while new text comes', async () => {
+		const { content } = await streamingContent({
+			text: lines(200),
+			contentStyle: `${SCROLLER}; scroll-behavior: smooth`
+		});
+		content.scrollTo({ top: 0, behavior: 'instant' });
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		const timer = setInterval(() => byTestId('text')!.append('\nOne more line'), 30);
+
+		try {
+			byTestId('jump')!.click();
+			await frames(4);
+			// On the way, not at the end yet.
+			expect(content.scrollTop).toBeGreaterThan(0);
+			expect(distance(content)).toBeGreaterThan(100);
+			await expect.poll(() => distance(content), { timeout: 4000 }).toBeLessThanOrEqual(40);
 		} finally {
 			clearInterval(timer);
 		}
@@ -627,6 +722,86 @@ describe('Reasoning.Content, a press on a disclosure while the run streams', () 
 		await wait(600);
 
 		await screen.rerender({ steps: [...short, ...later] });
+
+		await expectFollowing(content);
+	});
+
+	// A popup has no room in the flow of the content: the height of the text does not change.
+	it('keeps the follow through a popover that opens and closes', async () => {
+		const { content } = await streamingContent({ contentStyle, popover: true });
+		const below = document.createElement('div');
+		below.style.whiteSpace = 'pre-line';
+		byTestId('steps')!.before(below);
+		await frames();
+
+		await userEvent.click(byTestId('popover-trigger')!);
+		await expect.poll(() => byTestId('popover')).not.toBeNull();
+		below.textContent = lines(20);
+		await frames();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => byTestId('popover')).toBeNull();
+		await wait(600);
+
+		await expectFollowing(content);
+	});
+
+	/** An element after the steps, and a box under it that new lines go into. */
+	async function pressable(content: HTMLElement, element: HTMLElement) {
+		const below = document.createElement('div');
+		below.style.whiteSpace = 'pre-line';
+		byTestId('steps')!.after(element, below);
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		await frames();
+		return async () => {
+			await userEvent.click(element);
+			below.textContent = lines(20);
+			await wait(600);
+		};
+	}
+
+	it('keeps the follow on a press on text inside a part that is open around the content', async () => {
+		const { screen, content } = await atTheEnd();
+		screen.container.setAttribute('aria-expanded', 'true');
+		const text = document.createElement('p');
+		text.textContent = 'Plain text';
+
+		await (
+			await pressable(content, text)
+		)();
+
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow on a press on text inside an open part of the content', async () => {
+		const { content } = await atTheEnd();
+		const part = document.createElement('div');
+		part.setAttribute('aria-expanded', 'true');
+		part.textContent = 'Plain text';
+
+		await (
+			await pressable(content, part)
+		)();
+
+		await expectFollowing(content);
+	});
+
+	// A custom popup with no `aria-haspopup`: what it opens is not in the content.
+	it('keeps the follow on a press that opens a part outside the content', async () => {
+		const { screen, content } = await atTheEnd();
+		const panel = document.createElement('div');
+		panel.id = 'outside';
+		screen.container.append(panel);
+		const button = document.createElement('button');
+		button.textContent = 'More';
+		button.setAttribute('aria-expanded', 'false');
+		button.addEventListener('click', () => {
+			button.setAttribute('aria-expanded', 'true');
+			button.setAttribute('aria-controls', panel.id);
+		});
+
+		await (
+			await pressable(content, button)
+		)();
 
 		await expectFollowing(content);
 	});

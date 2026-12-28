@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+	import { Popover } from '../../popover/index.js';
 	import { Shimmer } from '../../shimmer/index.js';
 	import { Reasoning } from '../index.js';
 
@@ -35,6 +36,7 @@
 		onAtBottomChange = undefined,
 		threshold = undefined,
 		contentStyle = undefined,
+		popover = false,
 		mounted = true
 	}: {
 		open?: boolean;
@@ -53,6 +55,8 @@
 		onAtBottomChange?: (atBottom: boolean) => void;
 		threshold?: number;
 		contentStyle?: string;
+		/** A popover under the text. */
+		popover?: boolean;
 		mounted?: boolean;
 	} = $props();
 </script>
@@ -79,6 +83,13 @@
 		</Reasoning.Trigger>
 		<Reasoning.Content data-testid="content" style={contentStyle} {threshold} {onAtBottomChange}>
 			<p data-testid="text" style="white-space: pre-line; margin: 0">{text}</p>
+			{#if popover}
+				<Popover.Root>
+					<Popover.Trigger data-testid="popover-trigger">About</Popover.Trigger>
+					<Popover.Content data-testid="popover" aria-label="About">About this text</Popover.Content
+					>
+				</Popover.Root>
+			{/if}
 			<Reasoning.Steps data-testid="steps" aria-label="Steps">
 				{#each steps as step (step.id)}
 					<Reasoning.Step

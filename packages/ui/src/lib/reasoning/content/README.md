@@ -24,7 +24,7 @@ Data attributes:
 - `data-at-bottom`: present while the content shows the end of the text.
 - `data-open`, `data-closed`, `data-starting-style` and `data-ending-style`: the state of the panel, as on `Collapsible.Panel`.
 
-Give the content a height and `overflow-y: auto`. While the run streams, the content keeps the end of the text in view. A scroll up of the user stops it, also inside the `threshold`. A scroll back down to the end starts it again. A button that opens a part of the content, such as a step, stays in its place, and the follow stops. It starts again at the end, or when the step closes with the end in view or before it is fully open.
+Give the content a height and `overflow-y: auto`. While the run streams, the content keeps the end of the text in view. A scroll up of the user stops it, also inside the `threshold`. A scroll back down to the end starts it again. A button that opens a part of the content, such as a step, stays in its place, and the follow stops. It starts again at the end, or when the step closes with the end in view or before it is fully open. A popup takes no room in the content, thus its button does not stop the follow. The follow moves at once, also with `scroll-behavior: smooth`. The jump of `Reasoning.JumpToLatest` is then smooth.
 
 ```svelte
 <Reasoning.Content class="max-h-64 overflow-y-auto">

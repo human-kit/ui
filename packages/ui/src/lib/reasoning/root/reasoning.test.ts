@@ -394,6 +394,14 @@ describe('Reasoning.Root, auto open and collapse', () => {
 			expect(isOpen()).toBe(true);
 		});
 
+		it('closes after a press on text, also in an open part around the content', async () => {
+			const screen = await inARun();
+			screen.container.setAttribute('aria-expanded', 'true');
+			byTestId('text')!.click();
+			await endTheRun(screen);
+			expect(isOpen()).toBe(false);
+		});
+
 		it('gives the auto close back with the next run', async () => {
 			const screen = await inARun();
 			byTestId('step-trigger-s1')!.click();
