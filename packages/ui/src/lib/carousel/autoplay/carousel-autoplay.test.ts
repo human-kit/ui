@@ -245,3 +245,67 @@ describe('Carousel.Autoplay', () => {
 		matches.mockRestore();
 	});
 });
+
+describe('Carousel.Autoplay, with a focused element that leaves the page', () => {
+	const errors: string[] = [];
+	const onError = (event: ErrorEvent) => {
+		errors.push(event.message);
+		event.preventDefault();
+	};
+	const slides = [{ id: 's0' }, { id: 's1' }, { id: 's2' }];
+	const stays = { interval: 60_000, stopOnInteraction: false };
+
+	beforeEach(() => {
+		errors.length = 0;
+		window.addEventListener('error', onError);
+		return () => window.removeEventListener('error', onError);
+	});
+
+	/** Gives the keyboard focus to the viewport, which is after the button. */
+	async function focusViewport() {
+		await atRest();
+		byTestId('autoplay').focus();
+		await userEvent.keyboard('{Tab}');
+		expect(document.activeElement).toBe(viewport());
+		await expect.poll(rotates).toBe(false);
+	}
+
+	it('throws nothing when the whole carousel goes with the focus', async () => {
+		const onPlayingChange = vi.fn();
+		const screen = render(CarouselTest, { autoplay: { ...stays, onPlayingChange } });
+		await focusViewport();
+
+		await screen.rerender({ shown: false });
+		await wait(50);
+
+		expect(document.querySelector('[data-carousel-root]')).toBeNull();
+		expect(errors).toEqual([]);
+		expect(onPlayingChange).not.toHaveBeenCalled();
+	});
+
+	it.each([true, false])(
+		'turns again when the focused slide goes (stopOnInteraction: %s)',
+		async (stopOnInteraction) => {
+			const onPlayingChange = vi.fn();
+			const screen = render(CarouselTest, {
+				slides,
+				controls: true,
+				autoplay: { ...stays, stopOnInteraction, onPlayingChange }
+			});
+			await focusViewport();
+			// Safari goes to the inputs with Tab, and not to the links.
+			await userEvent.keyboard('{Tab}');
+			const focused = document.activeElement!.closest<HTMLElement>('[data-slide]')!.dataset.slide;
+			const calls = onPlayingChange.mock.calls.length;
+
+			await screen.rerender({ slides: slides.filter((slide) => slide.id !== focused) });
+			await wait(50);
+
+			expect(errors).toEqual([]);
+			// The focus that left is not a new reason to stop.
+			expect(onPlayingChange.mock.calls.length).toBe(calls);
+			// A carousel that the focus stopped stays stopped.
+			await expect.poll(rotates).toBe(!stopOnInteraction);
+		}
+	);
+});

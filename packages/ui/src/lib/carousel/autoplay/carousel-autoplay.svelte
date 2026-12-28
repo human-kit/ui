@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import { Button } from '../../button/index.js';
 	import { browser, dev } from '../../internal/environment.js';
 	import { CAROUSEL_PAUSE, CAROUSEL_PLAY, localize } from '../../internal/localized-strings.js';
@@ -139,15 +140,21 @@
 		visibility();
 		root?.addEventListener('pointerenter', enter);
 		root?.addEventListener('pointerleave', leave);
-		root?.addEventListener('focusin', focus);
-		root?.addEventListener('focusout', focus);
+		// `on`: Chromium sends `focusout` while Svelte removes the focused element, and a native
+		// listener would write state inside that update.
+		const offFocus = root ? [on(root, 'focusin', focus), on(root, 'focusout', focus)] : [];
+		// Firefox and WebKit send no `focusout` for a focused element that leaves the page.
+		const removals = new MutationObserver(() => {
+			if (focusHeld && !root?.matches(':focus-within')) focusHeld = false;
+		});
+		if (root) removals.observe(root, { childList: true, subtree: true });
 		document.addEventListener('visibilitychange', visibility);
 		return () => {
 			carousel.onInteract = null;
 			root?.removeEventListener('pointerenter', enter);
 			root?.removeEventListener('pointerleave', leave);
-			root?.removeEventListener('focusin', focus);
-			root?.removeEventListener('focusout', focus);
+			offFocus.forEach((off) => off());
+			removals.disconnect();
 			document.removeEventListener('visibilitychange', visibility);
 		};
 	});
