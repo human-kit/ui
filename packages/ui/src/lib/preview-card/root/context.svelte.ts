@@ -87,6 +87,9 @@ export class PreviewCardContext {
 	#hasFocus = false;
 	/** After a press, the card stays closed until the pointer leaves the trigger. */
 	#isPressed = false;
+	/** The close for a `blur` that still waits. */
+	#pendingBlur: (() => void) | null = null;
+	#isDestroyed = false;
 
 	constructor(id: string, options: PreviewCardOptions, parent: PreviewCardContext | null) {
 		this.contentId = id;
@@ -123,9 +126,13 @@ export class PreviewCardContext {
 	register(trigger: HTMLElement, item: PreviewCardTriggerItem) {
 		this.#triggers.set(trigger, item);
 		return () => {
-			const wasShown = this.isOpen && this.trigger === trigger;
+			// The whole card goes: there is no one to tell.
+			const wasShown = !this.#isDestroyed && this.isOpen && this.trigger === trigger;
 			this.#triggers.delete(trigger);
-			if (wasShown) this.close('hover-out');
+			if (!wasShown) return;
+			// This is the close. A `blur` that Chromium sent for the trigger on its way out adds none.
+			this.#pendingBlur = null;
+			this.close('hover-out');
 		};
 	}
 
@@ -148,7 +155,8 @@ export class PreviewCardContext {
 
 	open(trigger: HTMLElement, reason: PreviewCardOpenReason, event: Event, isInstant = false) {
 		this.#clearIntent();
-		if (this.#options.getDisabled()) return;
+		// A trigger can leave while the delay runs.
+		if (this.#options.getDisabled() || !this.#triggers.has(trigger)) return;
 		const lines = Array.from(trigger.getClientRects());
 		const { clientX: x, clientY: y } = event as PointerEvent;
 		const line = lines.findIndex(
@@ -293,6 +301,7 @@ export class PreviewCardContext {
 	// --- Focus --------------------------------------------------------------------------------
 
 	focusTrigger(trigger: HTMLElement, event: FocusEvent) {
+		this.#pendingBlur?.();
 		// A focus that comes after a press opens nothing, and also the one that a layer gives back when
 		// it closes. A focus from a script of the page looks the same as the one from a screen reader,
 		// thus the two open the card.
@@ -314,11 +323,23 @@ export class PreviewCardContext {
 			return;
 		}
 		if (!this.isOpen) this.#clearIntent();
-		else if (this.#hasFocus) this.close('focus-out', event);
+		else if (this.#hasFocus) this.#closeSoon(event);
 		this.#hasFocus = false;
 	}
 
+	// Chromium also sends `blur` for an element that leaves the page, in the middle of the update.
+	// The close waits, thus a trigger or a card that goes can drop it. A focus that comes first, in
+	// the same task, runs it at once.
+	#closeSoon(event: FocusEvent) {
+		this.#pendingBlur = () => {
+			this.#pendingBlur = null;
+			if (!this.#isDestroyed) this.close('focus-out', event);
+		};
+		queueMicrotask(() => this.#pendingBlur?.());
+	}
+
 	focusContent() {
+		this.#pendingBlur?.();
 		this.#clearIntent();
 		this.#hasFocus = true;
 	}
@@ -397,6 +418,7 @@ export class PreviewCardContext {
 	};
 
 	destroy() {
+		this.#isDestroyed = true;
 		this.#clearIntent();
 		if (lastCard === this) lastCard = null;
 	}

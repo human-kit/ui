@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { axeViolations } from '../../test-utils/axe.js';
@@ -413,4 +413,107 @@ describe('PreviewCard state', () => {
 		point(document, 'pointermove', { x: 1, y: 1 });
 		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 	});
+});
+
+describe('PreviewCard that leaves the page', () => {
+	const errors: string[] = [];
+	const onError = (event: ErrorEvent) => {
+		errors.push(event.message);
+		event.preventDefault();
+	};
+
+	beforeEach(() => {
+		errors.length = 0;
+		window.addEventListener('error', onError);
+		vi.spyOn(console, 'warn');
+	});
+	afterEach(() => {
+		window.removeEventListener('error', onError);
+		expect(console.warn).not.toHaveBeenCalledWith(
+			expect.stringContaining('derived_inert'),
+			expect.anything(),
+			expect.anything()
+		);
+		vi.restoreAllMocks();
+	});
+
+	// What `Tab` does, also where WebKit goes over the links.
+	const focusByKeyboard = (element: HTMLElement) => {
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+		element.focus();
+	};
+
+	const open = async (from: 'link' | 'card' | 'pointer', props: Record<string, unknown> = {}) => {
+		const onOpenChange = vi.fn();
+		const screen = render(PreviewCardTest, { delay: 0, onOpenChange, ...props });
+		if (from === 'pointer') await userEvent.hover(trigger('grace'));
+		else focusByKeyboard(trigger('grace'));
+		await expect.poll(shownName).toBe('Grace');
+		if (from === 'card') card()!.querySelector('a')!.focus();
+		onOpenChange.mockClear();
+		return { screen, onOpenChange };
+	};
+
+	it.each(['link', 'card', 'pointer'] as const)(
+		'closes one time when its link goes away, opened by the %s',
+		async (from) => {
+			const { screen, onOpenChange } = await open(from);
+			await screen.rerender({ showGrace: false });
+			await expect.poll(card).toBeNull();
+			await wait(50);
+			expect(reasons(onOpenChange)).toEqual(['hover-out']);
+			expect(errors).toEqual([]);
+		}
+	);
+
+	it('only asks, one time, when the card is controlled', async () => {
+		const { screen, onOpenChange } = await open('link', {
+			open: true,
+			onOpenChange: undefined
+		});
+		const asked = vi.fn((_open: boolean, details: PreviewCardOpenChangeDetails) =>
+			details.cancel()
+		);
+		await screen.rerender({ onOpenChange: asked });
+		await screen.rerender({ showGrace: false });
+		await wait(50);
+		expect(reasons(asked)).toEqual(['hover-out']);
+		expect(onOpenChange).not.toHaveBeenCalled();
+		expect(errors).toEqual([]);
+	});
+
+	it.each(['link', 'card', 'pointer'] as const)(
+		'sends nothing when the whole card goes, opened by the %s',
+		async (from) => {
+			const { screen, onOpenChange } = await open(from);
+			screen.unmount();
+			await wait(50);
+			expect(onOpenChange).not.toHaveBeenCalled();
+			expect(errors).toEqual([]);
+		}
+	);
+
+	it('closes and opens again when a script takes the focus away and gives it back at once', async () => {
+		const { onOpenChange } = await open('link');
+		trigger('grace').blur();
+		focusByKeyboard(trigger('grace'));
+		await wait(50);
+		expect(reasons(onOpenChange)).toEqual(['focus-out', 'focus']);
+		expect(shownName()).toBe('Grace');
+	});
+
+	it.each(['focus', 'pointer'])(
+		'does not open for a link that left while the delay of the %s ran',
+		async (from) => {
+			const onOpenChange = vi.fn();
+			const screen = render(PreviewCardTest, { delay: 150, onOpenChange });
+			if (from === 'pointer') await userEvent.hover(trigger('grace'));
+			else focusByKeyboard(trigger('grace'));
+			await screen.rerender({ showGrace: false });
+			await wait(250);
+			expect(onOpenChange).not.toHaveBeenCalled();
+			expect(card()).toBeNull();
+			expect(errors).toEqual([]);
+		}
+	);
 });
