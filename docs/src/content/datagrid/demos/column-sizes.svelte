@@ -7,7 +7,7 @@
 	const clients = ['Aurora', 'Borealis', 'Cumulus', 'Delta', 'Equinox', 'Fathom', 'Granite'];
 	const countries = ['Argentina', 'Brazil', 'Chile', 'Peru'];
 	const states = ['Paid', 'Open', 'Late'];
-	const orders = Array.from({ length: 100 }, (_, i) => ({
+	const orders = Array.from({ length: 8 }, (_, i) => ({
 		id: i + 1,
 		client: `${clients[(i * 3) % 7]} ${1 + (i % 40)}`,
 		country: countries[(i * 7) % 4],
@@ -33,7 +33,6 @@
 		{grid}
 		aria-label="Orders"
 		class="demo-grid"
-		style="height: 320px"
 		columns={[
 			{
 				accessorKey: 'client',

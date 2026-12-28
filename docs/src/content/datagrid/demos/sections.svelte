@@ -24,7 +24,7 @@
 
 	const columns = defineColumns(people, [
 		{ accessorKey: 'name', header: 'Name', rowHeader: true, width: '1fr', minWidth: 120 },
-		{ accessorKey: 'team', header: 'Team', width: 130 },
+		{ accessorKey: 'team', header: 'Team', width: 116 },
 		{ accessorKey: 'tasks', header: 'Tasks', align: 'right', width: 90 }
 	]);
 </script>

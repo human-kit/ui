@@ -44,6 +44,7 @@ export type {
 	RangeChange,
 	RangeCopyOptions
 } from '../core.js';
+import { gridStyles } from '../style-sheets.js';
 export type { RangeSummary } from '../data/range.js';
 
 type Row = HTMLElement & { _p?: number; _sec?: boolean };
@@ -88,13 +89,15 @@ const CSS =
 	COLOR +
 	';border:1px solid Canvas;cursor:crosshair;touch-action:none}' +
 	':where(.hkg-fh)::after{content:"";position:absolute;inset:-5px}' +
+	// One cell alone has no rectangle. A click or a tap shows where it is, also with no keyboard.
+	':where(.hkg[data-grid-ranges]) :where(.hkg-body>.hkg-r>.hkg-c:focus){outline:2px solid var(--hkg-accent,Highlight);outline-offset:-2px}' +
 	// The handle that a finger uses to change the size of a range.
 	':where(.hkg-fh[data-extend]){border-radius:50%;background:Canvas;border:2px solid ' +
 	COLOR +
 	';cursor:move}' +
 	// The target of a finger is wide and not tall: it must not cover the middle of a cell, where a
 	// second tap opens the editor.
-	'@media (pointer:coarse){:where(.hkg-fh){width:16px;height:16px}:where(.hkg-fh)::after{inset:-4px -14px}}' +
+	'@media (pointer:coarse){:where(.hkg-fh){width:12px;height:12px}:where(.hkg-fh)::after{inset:-6px -16px}}' +
 	'@media (forced-colors:active){:where(.hkg-rg,.hkg-fh){forced-color-adjust:none}.hkg[data-grid-ranges="many"] .hkg-c[aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}}';
 
 const CONTROLS =
@@ -117,7 +120,7 @@ let copied:
 			from: ((line: number, place: number) => Cell0 | undefined) | undefined;
 	  }
 	| undefined;
-const sheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
+const adoptStyles = gridStyles(CSS);
 
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 const samePosition = (a: CellPosition, b: CellPosition) => a.row === b.row && a.column === b.column;
@@ -404,7 +407,7 @@ export function ranges<T>(host: PluginHost<T>): PluginHooks<T, { ranges: GridRan
 	/** Puts a handle on a point of the border of a range, inside the content. */
 	function put(node: HTMLElement, column: number, x: number, row: number) {
 		const g = host.geometry;
-		const size = coarse ? 16 : 9;
+		const size = coarse ? 12 : 9;
 		const last = g.columns[g.columns.length - 1];
 		const side = column < g.start ? 'left' : column >= g.columns.length - g.end ? 'right' : '';
 		const y = g.top(row) + g.size(row) - g.base;
@@ -470,9 +473,8 @@ export function ranges<T>(host: PluginHost<T>): PluginHooks<T, { ranges: GridRan
 			handle ??= makeHandle(false);
 			if (handle.parentNode !== body()) body().prepend(handle);
 			const end = place(area.right) + host.geometry.columns[area.right].w;
-			// With a finger, the corner changes the size, and the fill is at the middle of the line.
-			const x = touch ? place(area.left) + (end - place(area.left)) / 2 : end;
-			put(handle, area.right, x, area.bottom);
+			// With a finger, this corner changes the size, and the fill is at the other one: no handle covers a text.
+			put(handle, touch ? area.left : area.right, touch ? place(area.left) : end, area.bottom);
 		} else handle?.remove();
 		if (area && touch && area.bottom < count()) {
 			extender ??= makeHandle(true);
@@ -1311,16 +1313,7 @@ export function ranges<T>(host: PluginHost<T>): PluginHooks<T, { ranges: GridRan
 	}
 	function adopt() {
 		if (!host.root.isConnected) return void requestAnimationFrame(() => !dead && adopt());
-		const root = host.root.getRootNode() as Document | ShadowRoot;
-		const view = doc().defaultView as unknown as { CSSStyleSheet: typeof CSSStyleSheet };
-		let sheet = sheets.get(root);
-		if (!sheet) {
-			sheet = new view.CSSStyleSheet();
-			sheet.replaceSync(CSS);
-			sheets.set(root, sheet);
-		}
-		if (!root.adoptedStyleSheets.includes(sheet))
-			root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+		adoptStyles(host.root);
 	}
 
 	const api: GridRangeApi<T> = {

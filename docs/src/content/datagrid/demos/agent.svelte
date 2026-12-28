@@ -58,8 +58,8 @@
 		style="height: 260px"
 		columns={[
 			{ accessorKey: 'client', header: 'Client', sortable: true, width: '1fr', minWidth: 120 },
-			{ accessorKey: 'country', header: 'Country', sortable: true, width: 120 },
-			{ accessorKey: 'units', header: 'Units', sortable: true, align: 'right', width: 100 }
+			{ accessorKey: 'country', header: 'Country', sortable: true, width: 110 },
+			{ accessorKey: 'units', header: 'Units', sortable: true, align: 'right', width: 90 }
 		]}
 	/>
 	<p role="status" class="font-mono text-xs break-all text-neutral-600 dark:text-neutral-400">

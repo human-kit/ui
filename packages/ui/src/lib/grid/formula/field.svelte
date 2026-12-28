@@ -208,7 +208,7 @@
 	}
 	@media (pointer: coarse) {
 		:global(.hkg-fx-item) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 			align-items: center;
 		}
 	}

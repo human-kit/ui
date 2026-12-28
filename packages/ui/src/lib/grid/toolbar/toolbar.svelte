@@ -478,6 +478,10 @@
 		border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
 		border-radius: var(--hkg-radius, 6px);
 	}
+	:global(:where(.hkg-toolbar .hkg-btn[aria-disabled='true'])) {
+		opacity: 0.45;
+		cursor: default;
+	}
 	:global(:where(.hkg-toolbar .hkg-find)) {
 		position: relative;
 		display: flex;
@@ -575,10 +579,10 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-toolbar .hkg-in, .hkg-toolbar .hkg-btn)) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 		:global(:where(.hkg-toolbar .hkg-arrow)) {
-			min-width: 44px;
+			min-width: var(--hkg-touch, 44px);
 		}
 	}
 </style>

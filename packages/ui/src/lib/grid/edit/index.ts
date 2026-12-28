@@ -19,6 +19,7 @@ import { createEditorUi, FOCUSABLE, type EditorUi } from './editor.js';
 import { en, es } from './messages.js';
 import { editTool } from './tool.js';
 import { spansOf } from '../data/col-span.js';
+import { gridStyles } from '../style-sheets.js';
 
 export { applyEdits } from '../data/apply.js';
 export type { Edit } from '../data/edit.js';
@@ -99,24 +100,8 @@ const isThenable = (v: unknown): v is PromiseLike<unknown> =>
 const same = (a: unknown, b: unknown) =>
 	Object.is(a, b) || (a instanceof Date && b instanceof Date && a.getTime() === b.getTime());
 
-/** One sheet for each document or shadow root. */
-const sheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
-
 /** The styles of the editors, for this module and for the one that edits group totals. */
-export function adoptEditorStyles(element: HTMLElement) {
-	const root = element.getRootNode() as Document | ShadowRoot;
-	const view = element.ownerDocument.defaultView as unknown as {
-		CSSStyleSheet: typeof CSSStyleSheet;
-	};
-	let sheet = sheets.get(root);
-	if (!sheet) {
-		sheet = new view.CSSStyleSheet();
-		sheet.replaceSync(CSS);
-		sheets.set(root, sheet);
-	}
-	if (!root.adoptedStyleSheets.includes(sheet))
-		root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-}
+export const adoptEditorStyles = gridStyles(CSS);
 let spans = 0;
 
 /** Pass it as the `editing` option of the grid. */
@@ -154,7 +139,7 @@ export function editing<T>(host: PluginHost<T>): PluginHooks<T, { edit: GridEdit
 	let down = false;
 	let listening = false;
 	let afterPointer: (() => void)[] = [];
-	let tap: { key: Key; column: string; time: number } | undefined;
+	let tap: { key: Key; column: string } | undefined;
 	let offKeys: unknown;
 	let off = new Set<Key>();
 	const warned = new Set<string>();
@@ -1458,9 +1443,11 @@ export function editing<T>(host: PluginHost<T>): PluginHooks<T, { edit: GridEdit
 			if (double) return box ? true : start(p, column);
 			const rowKey = base.key(host.at(p));
 			if (!box && (e as PointerEvent).pointerType === 'touch') {
+				// The first tap selects the cell, and the next one on the same cell opens the editor.
 				const last = tap;
-				tap = { key: rowKey, column, time: e.timeStamp };
-				if (last && last.key === rowKey && last.column === column && e.timeStamp - last.time < 500)
+				tap = { key: rowKey, column };
+				const focused = cell.contains(cell.ownerDocument.activeElement);
+				if (last && last.key === rowKey && last.column === column && focused)
 					return start(p, column);
 			}
 			// In the row mode, one click goes to a different cell of the row that the user edits.

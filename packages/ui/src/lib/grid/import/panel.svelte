@@ -990,12 +990,12 @@
 	@media (pointer: coarse) {
 		.hkg-imp-body :global(.hkg-imp-select),
 		.hkg-imp-foot :global(.hkg-imp-button) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 		.hkg-imp-head :global(.hkg-imp-close),
 		.hkg-imp-body :global(.hkg-imp-remove) {
-			width: 44px;
-			height: 44px;
+			width: var(--hkg-touch, 44px);
+			height: var(--hkg-touch, 44px);
 		}
 		:global(:where(.hkg-imp-item)) {
 			padding-block: 10px;

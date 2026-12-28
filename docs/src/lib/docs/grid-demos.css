@@ -65,7 +65,7 @@
 }
 
 /* One line, not two: a total at the bottom has the frame below it and its own line above. */
-.demo-grid .hkg-foot .hkg-r > * {
+.demo-grid :is(.hkg-foot .hkg-r, .hkg-first-foot .hkg-first-r) > * {
 	border-bottom-width: 0;
 	border-top: 1px solid var(--border-subtle);
 }
@@ -107,5 +107,82 @@
 	.demo-grid ::selection {
 		background: Highlight;
 		color: HighlightText;
+	}
+}
+
+/* The parts around the grid have the size of the text of the grid, and the height of the other controls. */
+[data-demo-stage] :is(.hkg-pages, .hkg-gp, .hkg-toolbar, .hkg-fbar, .hkg-sb, .hkg-gc) {
+	--hkg-touch: 40px;
+	font-size: 0.8125rem;
+}
+
+/* A fade at an edge that has more columns past it, as the other demos have. */
+.demo-grid > .hkg-space > .hkg-view::after {
+	content: '';
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	z-index: 3;
+	width: 1.5rem;
+	background: linear-gradient(to left, var(--hkg-bg), transparent);
+	opacity: 0;
+	transition: opacity 150ms ease;
+	pointer-events: none;
+}
+
+[dir='rtl'] .demo-grid > .hkg-space > .hkg-view::after,
+.demo-grid[dir='rtl'] > .hkg-space > .hkg-view::after {
+	background: linear-gradient(to right, var(--hkg-bg), transparent);
+}
+
+.demo-grid[data-overflow~='end'] > .hkg-space > .hkg-view::after {
+	opacity: 1;
+}
+
+/*
+ * On a phone, the grid goes from one side of the demo to the other: a frame in a frame takes the
+ * room of one column. The controls around it keep their space at the sides.
+ */
+@media (max-width: 40rem) {
+	[data-demo-stage]:has(.demo-grid) {
+		padding: 0.75rem 0;
+	}
+
+	[data-demo-stage]:has(.demo-grid) .demo-grid,
+	[data-demo-stage]:has(.demo-grid) :is(.hkg-gp, .hkg-fbar):not(.hkg-sb *) {
+		border-inline-width: 0;
+	}
+
+	[data-demo-stage] > div > .hkg-gp {
+		border-bottom-width: 0;
+		margin-bottom: -0.5rem;
+	}
+
+	/* The first and the last one of the demo also lie on its lines. */
+	[data-demo-stage]:has(
+		> [data-grid-root],
+		> div > :is([data-grid-root], .hkg-gp, .hkg-fbar):first-child
+	) {
+		padding-top: 0;
+	}
+
+	[data-demo-stage] > [data-grid-root] > .demo-grid,
+	[data-demo-stage] > div > [data-grid-root]:first-child > .demo-grid,
+	[data-demo-stage] > div > :is(.hkg-gp, .hkg-fbar):first-child {
+		border-top-width: 0;
+	}
+
+	[data-demo-stage]:has(> [data-grid-root], > div > [data-grid-root]:last-child) {
+		padding-bottom: 0;
+	}
+
+	[data-demo-stage] > [data-grid-root] > .demo-grid,
+	[data-demo-stage] > div > [data-grid-root]:last-child > .demo-grid {
+		border-bottom-width: 0;
+	}
+
+	[data-demo-stage]:has(.demo-grid) > div > :not(.demo-grid, :has(.demo-grid), .hkg-gp, .hkg-fbar),
+	[data-demo-stage]:has(.demo-grid) :is(.hkg-status, .hkg-pages) {
+		padding-inline: 0.75rem;
 	}
 }

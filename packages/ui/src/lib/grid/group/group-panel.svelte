@@ -267,8 +267,9 @@
 		text-overflow: ellipsis;
 		opacity: 0.7;
 	}
-	/* On a phone, with levels, the button keeps only its sign. A screen reader still has its name. */
+	/* On a phone, with levels, the panel has only its levels, and the button only its sign. A screen reader still has the names. */
 	@media (max-width: 520px) {
+		:global(.hkg-gp:not([data-empty], [data-orientation='vertical']) > .hkg-gp-title),
 		:global(.hkg-gp:not([data-empty]) .hkg-gp-add-name) {
 			position: absolute;
 			width: 1px;
@@ -339,14 +340,14 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-gp:not([data-orientation='vertical']))) {
-			height: 58px;
+			height: calc(var(--hkg-touch, 44px) + 14px);
 		}
 		:global(:where(.hkg-gp-handle, .hkg-gp-add, .hkg-gp-item)) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 		:global(:where(.hkg-gp-remove)) {
-			width: 44px;
-			height: 44px;
+			width: var(--hkg-touch, 44px);
+			height: var(--hkg-touch, 44px);
 		}
 	}
 	:global(:where(.hkg-gp :focus-visible)) {

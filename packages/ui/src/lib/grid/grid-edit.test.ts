@@ -746,6 +746,15 @@ describe('Grid edits: touch and accessibility', () => {
 		await tap(cell(1, 'client'));
 		await settle();
 		expect(focused()).toBe(control());
+		await userEvent.keyboard('{Escape}');
+		// The second tap can be slow. A tap on a different cell only selects it.
+		await tap(cell(2, 'client'));
+		await settle();
+		expect(editor()).toBeNull();
+		await new Promise((done) => setTimeout(done, 700));
+		await tap(cell(2, 'client'));
+		await settle();
+		expect(focused()).toBe(control());
 	});
 
 	it('marks the read-only cells of a grid with edits', async () => {

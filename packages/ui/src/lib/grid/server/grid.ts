@@ -30,6 +30,7 @@ import { HIERARCHY_CSS } from '../hierarchy/styles.js';
 import { adoptBar } from '../overlays/bar.js';
 import { Bits, type Key, type Source } from '../source.js';
 import { en, es, type GridServerMessages } from './messages.js';
+import { gridStyles } from '../style-sheets.js';
 
 /** The source of `createServerSource`, with what this file also reads. */
 type Inner = Source<unknown> & {
@@ -108,26 +109,7 @@ const CSS = [
 	'@media (forced-colors:active){:where(.hkg-body>.hkg-r[aria-busy=true]>.hkg-c)::after{forced-color-adjust:none;background:GrayText}}',
 	'.hkg-c.hkg-sec.hkg-full[data-grid-error]{font-weight:normal}'
 ];
-const sheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
-
-function adopt(root: HTMLElement) {
-	const own = root.getRootNode() as Document | ShadowRoot;
-	if (!own.adoptedStyleSheets) return;
-	let sheet = sheets.get(own);
-	if (!sheet) {
-		const view = root.ownerDocument.defaultView as unknown as typeof globalThis;
-		sheet = new view.CSSStyleSheet();
-		for (const rule of CSS)
-			try {
-				sheet.insertRule(rule, sheet.cssRules.length);
-			} catch {
-				/* the browser does not know the rule */
-			}
-		sheets.set(own, sheet);
-	}
-	if (!own.adoptedStyleSheets.includes(sheet))
-		own.adoptedStyleSheets = [...own.adoptedStyleSheets, sheet];
-}
+const adopt = gridStyles(...CSS);
 
 const set = (e: Element, name: string, value: string | number | boolean | null | undefined) => {
 	if (value === null || value === undefined) {

@@ -449,7 +449,7 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-pv-close)) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 	}
 </style>

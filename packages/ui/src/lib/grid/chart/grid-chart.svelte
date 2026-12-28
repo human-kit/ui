@@ -28,12 +28,14 @@
 
 {#if api}
 	<ChartPanel {...rest} class={className} controller={api.controller} {height} {settings} />
-{:else if grid.chart}
-	<!-- On the server and until the mount: the same box, so nothing moves when the chart arrives. -->
+{:else if !apiOf(grid)}
+	<!-- On the server and until the mount: the same box, so nothing moves when the chart arrives. The height is in
+		the element, because the styles of the panel can come later. It is the one of `.hkg-gc`. -->
 	<div
 		{...rest}
 		class={['hkg-gc', className]}
-		style:--hkg-gc-plot="{height}px"
+		style:min-height="{height + (settings ? 100 : 28)}px"
+		style:box-sizing="border-box"
 		data-settings={settings ? '' : undefined}
 		data-pending
 		aria-hidden="true"

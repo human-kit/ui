@@ -35,7 +35,7 @@
 	notes={cellNotes}
 	bind:cellNotes={notes}
 	columns={[
-		{ accessorKey: 'name', header: 'Name', rowHeader: true, width: 140 },
+		{ accessorKey: 'name', header: 'Name', rowHeader: true, width: 130 },
 		{ accessorKey: 'about', header: 'About', width: '1fr', minWidth: 140 }
 	]}
 />

@@ -24,6 +24,7 @@ import type { GridCalculatedApi } from './calculated/index.js';
 import type { GridShowValuesApi } from './show-as/index.js';
 import type { GridGroupEditApi } from './group-edit/index.js';
 import type { GridFindApi } from './find/index.js';
+import { gridStyles } from './style-sheets.js';
 export type { Expansion, Key, Source };
 export type Width = number | `${number}` | `${number}px` | `${number}%` | `${number}fr`;
 export type Direction = 'ascending' | 'descending';
@@ -425,6 +426,21 @@ export type RowModel<T = unknown> = {
 	/** A row with one cell as wide as the grid. */
 	full(index: number): boolean;
 	/** `true` when a copy of cells takes this row of the module. */
+	/** For the HTML of the server: the space before the text of a cell, and the parts beside the text. */
+	first?(
+		index: number,
+		column: ColumnDef<T>
+	):
+		| {
+				space: number;
+				toggle?: number;
+				detail?: number;
+				open: boolean;
+				/** The text is the name of the row. */
+				named?: boolean;
+				count?: string;
+		  }
+		| undefined;
 	copies(index: number): boolean;
 	/** The module gives the selection, and can give the value, of this row. */
 	owns(index: number): boolean;
@@ -543,7 +559,11 @@ export type PluginHooks<T, A = unknown> = {
 };
 export type GridPlugin<T = unknown, A = unknown> = (host: PluginHost<T>) => PluginHooks<T, A>;
 /** Content of the application in a recycled cell. It mounts one time, and after that it gets `update`. */
-export type Renderer<C> = (el: HTMLElement, ctx: C) => { update(ctx: C): void; destroy?(): void };
+export type Renderer<C> = {
+	(el: HTMLElement, ctx: C): { update(ctx: C): void; destroy?(): void };
+	/** The HTML of the content on the server, before the script of the page draws it. Escape the values. */
+	first?(ctx: C): string;
+};
 export type ColumnDef<T = unknown> = {
 	id: string;
 	header?: string;
@@ -1078,7 +1098,7 @@ const CSS_BASE = [
 	':where(.hkg-rs){position:absolute;inset-inline-end:-1px;top:0;width:9px;height:100%;cursor:col-resize;touch-action:none}',
 	':where(.hkg-rs[data-resizable-direction=left]){inset-inline-end:auto;inset-inline-start:-1px}',
 	...look(
-		':where(.hkg-rs:not([data-custom]):focus-visible),:where(.hkg-rs[data-resizing]:not([data-custom])){background:var(--hkg-accent,Highlight)}'
+		':where(.hkg-rs:not([data-custom]):focus-visible),:where(.hkg-rs[data-resizing]:not([data-custom])){outline:2px solid transparent;background:linear-gradient(var(--hkg-accent,Highlight),var(--hkg-accent,Highlight)) center/3px 100% no-repeat}'
 	),
 	// With the content of the application, the handle has no look. It is centered on the line between the columns.
 	':where(.hkg-rs[data-custom]){display:flex;align-items:center;justify-content:center;width:12px;inset-inline-end:-6px}',
@@ -1206,50 +1226,11 @@ function complete<T>(options: GridOptions<T>): Complete<T> {
 	return all as Complete<T>;
 }
 
-/** The styles of the first content that wait to go, and the timer that takes all of them. */
-let leaving: Element[] = [];
-/**
- * Empties the host. The content of the server has a `<style>`, and to remove one makes the browser style all the
- * page again. Thus the styles of all the grids that start together go at the same time, after the start.
- */
-function leave(host: HTMLElement) {
-	for (const node of [...host.childNodes]) {
-		const style = node instanceof Element && node.querySelector(':scope>style');
-		if (!style) {
-			node.remove();
-			continue;
-		}
-		for (const other of [...node.childNodes]) if (other !== style) other.remove();
-		for (const name of node.getAttributeNames()) node.removeAttribute(name);
-		node.toggleAttribute('hidden', true);
-		if (!leaving.length)
-			setTimeout(() => {
-				for (const old of leaving) old.remove();
-				leaving = [];
-			});
-		leaving.push(node);
-	}
-}
-
-const baseSheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
-/** The rules of all the grids, one time for each document or shadow root. */
-function baseSheet(tree: Document | ShadowRoot, view: Window & typeof globalThis) {
-	let sheet = baseSheets.get(tree);
-	if (!sheet) {
-		sheet = new view.CSSStyleSheet();
-		for (const rule of CSS_BASE)
-			try {
-				sheet.insertRule(rule, sheet.cssRules.length);
-			} catch {
-				/* the browser does not know the alt text syntax */
-			}
-		baseSheets.set(tree, sheet);
-	}
-	return sheet;
-}
+/** The rules of all the grids. */
+const adoptBase = gridStyles(...CSS_BASE);
 
 export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<T>) {
-	leave(host);
+	host.replaceChildren();
 	let o = complete(options);
 	const id = 'hkg' + ++uid,
 		doc = host.ownerDocument,
@@ -2928,6 +2909,8 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		settle();
 	}
 	let again = false;
+	/** The edges with more columns past them: `start`, `end` or the two. */
+	let beyond = '';
 	/** The column of the field that has the focus. */
 	function field() {
 		const f = focusedNode();
@@ -2957,6 +2940,10 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 			tx = x;
 			ty = y - base;
 		}
+		// The edges with more columns past them, as data: the application can draw a sign there.
+		const end = cols[cols.length - nr - 1],
+			past = `${x > 1 ? 'start' : ''}${end && end.x + end.w > x + W - rx + 1 ? ' end' : ''}`.trim();
+		if (past !== beyond) attr(root, 'data-overflow', (beyond = past) || null);
 		const vh = viewH(),
 			a = count ? posAt(y) : 0,
 			b = count ? Math.min(count, posAt(y + vh) + 1) : 0,
@@ -4473,9 +4460,7 @@ export function createGrid<T = unknown>(host: HTMLElement, options: GridOptions<
 		const next = tree();
 		if (styled || !next.adoptedStyleSheets) return;
 		styled = next;
-		const base = baseSheet(next, doc.defaultView as Window & typeof globalThis);
-		if (!next.adoptedStyleSheets.includes(base))
-			next.adoptedStyleSheets = [...next.adoptedStyleSheets, base];
+		adoptBase(root);
 	}
 	adoptStyles();
 	function measure() {

@@ -5,7 +5,7 @@
 	const clients = ['Aurora', 'Borealis', 'Cumulus', 'Delta', 'Equinox', 'Fathom', 'Granite'];
 	const countries = ['Argentina', 'Brazil', 'Chile', 'Peru'];
 	const states = ['Paid', 'Open', 'Late'];
-	const orders = Array.from({ length: 100 }, (_, i) => ({
+	const orders = Array.from({ length: 8 }, (_, i) => ({
 		id: i + 1,
 		client: `${clients[(i * 3) % 7]} ${1 + (i % 40)}`,
 		country: countries[(i * 7) % 4],
@@ -64,16 +64,15 @@
 		items={orders}
 		aria-label="Orders"
 		class="demo-grid"
-		style="height: 320px"
 		selectionMode={mode}
 		selectionBehavior={behavior}
 		bind:selectedKeys={selected}
 		isRowDisabled={(order) => order.status === 'Late'}
 		columns={[
 			{ id: 'select', kind: 'selection', width: 44 },
-			{ accessorKey: 'client', header: 'Client', rowHeader: true, width: '1fr', minWidth: 120 },
-			{ accessorKey: 'country', header: 'Country', width: 120 },
-			{ accessorKey: 'status', header: 'Status', width: 90 }
+			{ accessorKey: 'client', header: 'Client', rowHeader: true, width: '1fr', minWidth: 110 },
+			{ accessorKey: 'country', header: 'Country', width: 100 },
+			{ accessorKey: 'status', header: 'Status', width: 74 }
 		]}
 	/>
 </div>

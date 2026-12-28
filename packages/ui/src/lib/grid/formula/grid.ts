@@ -24,6 +24,7 @@ import { formulaTools } from './tool.js';
 import { downloadXlsx } from './xlsx.js';
 import type { FieldProps } from './field.js';
 import type { CellFormulaText, FormulaCell, GridFormulaApi } from './index.js';
+import { gridStyles } from '../style-sheets.js';
 
 type Sheet = FormulaSheet<any, any, Key, string>;
 
@@ -88,7 +89,7 @@ const CSS =
 	':where(.hkg-c[data-formula-error]){color:#b3261e;color:light-dark(#b3261e,#ff8a80)}' +
 	'@media (forced-colors:active){:where(.hkg-c[data-formula-error]){text-decoration:underline wavy}}';
 
-const sheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
+const adoptStyles = gridStyles(CSS);
 
 type Api = { formulas: GridFormulaApi<any, any> };
 
@@ -574,16 +575,7 @@ export function formulaPlugin(link: Link): GridPlugin<any, Api> {
 
 		function adopt() {
 			if (!host.root.isConnected) return void requestAnimationFrame(() => !dead && adopt());
-			const root = host.root.getRootNode() as Document | ShadowRoot;
-			const view = doc().defaultView as unknown as { CSSStyleSheet: typeof CSSStyleSheet };
-			let style = sheets.get(root);
-			if (!style) {
-				style = new view.CSSStyleSheet();
-				style.replaceSync(CSS);
-				sheets.set(root, style);
-			}
-			if (!root.adoptedStyleSheets.includes(style))
-				root.adoptedStyleSheets = [...root.adoptedStyleSheets, style];
+			adoptStyles(host.root);
 		}
 
 		const cellAt = (p: number, column: string) => {

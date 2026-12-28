@@ -27,7 +27,7 @@
 			Download image
 		</Button.Root>
 		<span class="text-sm text-neutral-600 dark:text-neutral-400">
-			Drag over some cells to chart them.
+			Drag over some cells to chart them. With a finger, tap a cell and drag its circle.
 		</span>
 	</div>
 
@@ -38,10 +38,10 @@
 		class="demo-grid"
 		style="height: 260px"
 		columns={[
-			{ accessorKey: 'month', header: 'Month', rowHeader: true, width: 90 },
-			{ accessorKey: 'north', header: 'North', align: 'right', width: '1fr', minWidth: 90 },
-			{ accessorKey: 'south', header: 'South', align: 'right', width: '1fr', minWidth: 90 },
-			{ accessorKey: 'west', header: 'West', align: 'right', width: '1fr', minWidth: 90 }
+			{ accessorKey: 'month', header: 'Month', rowHeader: true, width: 80 },
+			{ accessorKey: 'north', header: 'North', align: 'right', width: '1fr', minWidth: 80 },
+			{ accessorKey: 'south', header: 'South', align: 'right', width: '1fr', minWidth: 80 },
+			{ accessorKey: 'west', header: 'West', align: 'right', width: '1fr', minWidth: 80 }
 		]}
 	/>
 	<GridChart {grid} height={240} />

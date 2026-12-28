@@ -179,7 +179,7 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-sb-trigger)) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 	}
 </style>

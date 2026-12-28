@@ -1,3 +1,5 @@
+import { gridStyles } from '../style-sheets.js';
+
 /** The default look of the menu button, the menus and the column chooser. Each rule has no weight. */
 const RULES = [
 	':where(.hkg-mb){all:unset;box-sizing:border-box;position:absolute;inset-inline-end:10px;top:4px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:var(--hkg-radius,4px);cursor:pointer;opacity:0;line-height:1;font-weight:700;background:var(--hkg-bg,Canvas)}',
@@ -50,31 +52,8 @@ const RULES = [
 	':where(.hkg-drop){height:2px;background:var(--hkg-accent,Highlight)}',
 	':where(.hkg-gone){display:none}',
 	':where(.hkg-check){display:flex;gap:8px;align-items:center;min-height:32px;padding-inline:8px;cursor:pointer}',
-	'@media (pointer:coarse){:where(.hkg-item,.hkg-column){min-height:44px}:where(.hkg-handle){width:44px;height:44px}}'
+	'@media (pointer:coarse){:where(.hkg-item,.hkg-column){min-height:var(--hkg-touch,44px)}:where(.hkg-handle){width:var(--hkg-touch,44px);height:var(--hkg-touch,44px)}}'
 ];
 
-const sheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
-function add(to: Document | ShadowRoot, view: Window) {
-	if (!to.adoptedStyleSheets) return;
-	let sheet = sheets.get(to);
-	if (!sheet) {
-		sheet = new (view as unknown as typeof globalThis).CSSStyleSheet();
-		for (const rule of RULES)
-			try {
-				sheet.insertRule(rule, sheet.cssRules.length);
-			} catch {
-				/* the browser does not know the rule */
-			}
-		sheets.set(to, sheet);
-	}
-	if (!to.adoptedStyleSheets.includes(sheet))
-		to.adoptedStyleSheets = [...to.adoptedStyleSheets, sheet];
-}
 /** The menus go to the body of the document, and the buttons stay with the grid. */
-export function adoptMenu(root: HTMLElement) {
-	const doc = root.ownerDocument,
-		view = doc.defaultView!;
-	add(doc, view);
-	const own = root.getRootNode();
-	if (own !== doc && root.isConnected) add(own as ShadowRoot, view);
-}
+export const adoptMenu = gridStyles(...RULES);

@@ -51,6 +51,9 @@
 /* The same corners for the parts of the Grid. A radio and a switch stay round. */
 :root {
 	--hkg-radius: 0px;
+	/* The color of the focus of the other components. */
+	--hkg-accent: var(--foreground);
+	--hkg-accent-fg: var(--background);
 }
 
 /*

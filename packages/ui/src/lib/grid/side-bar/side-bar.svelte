@@ -487,35 +487,38 @@
 		background: color-mix(in srgb, var(--hkg-accent, Highlight) 60%, transparent);
 		outline: none;
 	}
-	/* In a narrow place the panel covers the grid, which keeps its width. */
+	/* In a narrow place the tabs are a row above the grid, which gets all the width. A panel covers the grid. */
 	@container hkg-sb (max-width: 560px) {
-		/* The tabs show only their icon: their names stay for screen readers. */
 		:global(:where(.hkg-sb > .hkg-sb-strip)) {
-			width: 45px;
-			padding-inline: 0;
-		}
-		:global(:where(.hkg-sb-label)) {
 			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
+			inset: 0 0 auto;
+			flex-direction: row;
+			width: auto;
+			height: var(--hkg-touch, 44px);
+			margin: 0;
+			padding: 0;
+			border: 0;
+			overflow-x: auto;
+			scrollbar-width: none;
 		}
 		:global(:where(.hkg-sb-tab)) {
-			justify-content: center;
-			min-width: 44px;
+			flex: none;
+			flex-direction: row;
+			gap: 6px;
+			min-height: 0;
+			padding: 0 10px;
+			font-size: 0.8125rem;
+			white-space: nowrap;
 		}
-		:global(:where(.hkg-sb-panel)) {
+		:global(:where(.hkg-sb-main)) {
+			margin-top: var(--hkg-touch, 44px);
+		}
+		:global(:where(.hkg-sb > .hkg-sb-panel)) {
 			position: absolute;
-			inset-block: 0;
-			inset-inline-end: 45px;
+			inset: var(--hkg-touch, 44px) 0 0;
 			z-index: 5;
-			width: min(320px, calc(100% - 45px));
-			box-shadow: 0 8px 28px rgb(0 0 0 / 0.28);
-		}
-		:global(:where(.hkg-sb[data-side='left'] > .hkg-sb-panel)) {
-			inset-inline: 45px auto;
+			width: 100%;
+			border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
 		}
 		:global(:where(.hkg-sb-resize)) {
 			display: none;
@@ -523,11 +526,11 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-sb-close)) {
-			width: 44px;
-			height: 44px;
+			width: var(--hkg-touch, 44px);
+			height: var(--hkg-touch, 44px);
 		}
 		:global(:where(.hkg-sb-button)) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 			line-height: 42px;
 		}
 		:global(:where(.hkg-sb-resize)) {

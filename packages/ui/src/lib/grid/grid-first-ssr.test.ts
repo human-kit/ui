@@ -17,9 +17,9 @@ describe('Grid first HTML', () => {
 	});
 
 	it('has the classes and the attributes of the rows, the sections and the columns', () => {
-		expect(body).toMatch(/title="Fig"[^>]*class="hkg-r many full"[^>]*--tone: red/);
+		expect(body).toMatch(/title="Fig"[^>]*class="hkg-first-r many full"[^>]*--tone: red/);
 		expect(body).toContain('data-selected="true"');
-		expect(body).toMatch(/aria-expanded="true"[^>]*class="hkg-r is-group"/);
+		expect(body).toMatch(/aria-expanded="true"[^>]*class="hkg-first-r is-group"/);
 		expect(body).toMatch(/class="hkg-f wide-pad"[^>]*data-pinned="left" data-pin-edge="true"/);
 		expect(body).toContain('aria-sort="none"');
 		expect(body).toContain('position:sticky;inset-inline-start:40px');

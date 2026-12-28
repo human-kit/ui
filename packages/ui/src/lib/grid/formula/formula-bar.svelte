@@ -274,17 +274,17 @@
 	}
 	@media (pointer: coarse) {
 		.hkg-fbar-wait {
-			height: 92px;
+			height: calc(2 * var(--hkg-touch, 44px) + 4px);
 		}
 		:global(.hkg-fbar-field) {
-			height: 44px;
+			height: var(--hkg-touch, 44px);
 		}
 		:global(.hkg-fbar-button) {
-			width: 44px;
-			height: 44px;
+			width: var(--hkg-touch, 44px);
+			height: var(--hkg-touch, 44px);
 		}
 		:global(.hkg-fbar-whole) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 	}
 </style>

@@ -245,8 +245,8 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-page-button, .hkg-page-trigger)) {
-			min-width: 44px;
-			height: 44px;
+			min-width: var(--hkg-touch, 44px);
+			height: var(--hkg-touch, 44px);
 		}
 	}
 	@media (forced-colors: active) {
@@ -265,15 +265,25 @@
 	}
 	@media (pointer: coarse) {
 		.hkg-page-wait {
-			height: 44px;
+			height: var(--hkg-touch, 44px);
 		}
 		@container hkg-pages (max-width: 599px) {
 			.hkg-page-wait {
-				height: 96px;
+				height: calc(2 * var(--hkg-touch, 44px) + 8px);
 			}
 		}
 	}
-	/* A phone: the four buttons and the page stay in one line. */
+	/* A phone: a line for the rows, and one for the pages. Each one uses the full width. */
+	@container hkg-pages (max-width: 439px) {
+		:where(.hkg-page-range) {
+			margin-inline-start: auto;
+		}
+		:where(.hkg-page-buttons) {
+			flex: 1 1 100%;
+			justify-content: space-between;
+		}
+	}
+	/* The four buttons and the page stay in one line. */
 	@container hkg-pages (max-width: 319px) {
 		:global(:where(.hkg-page-buttons .hkg-page-button)) {
 			min-width: 36px;

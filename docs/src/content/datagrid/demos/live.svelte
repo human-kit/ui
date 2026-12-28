@@ -51,8 +51,8 @@
 		style="height: 320px"
 		columns={[
 			{ accessorKey: 'product', header: 'Product', rowHeader: true, width: '1fr', minWidth: 110 },
-			{ accessorKey: 'price', header: 'Price', align: 'right', width: 120, flash: 'arrow' },
-			{ accessorKey: 'stock', header: 'Stock', align: 'right', width: 110 }
+			{ accessorKey: 'price', header: 'Price', align: 'right', width: 110, flash: 'arrow' },
+			{ accessorKey: 'stock', header: 'Stock', align: 'right', width: 100 }
 		]}
 	/>
 </div>

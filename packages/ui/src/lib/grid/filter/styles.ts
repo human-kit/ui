@@ -1,3 +1,5 @@
+import { gridStyles } from '../style-sheets.js';
+
 /**
  * The default look of the header parts. Each selector has no weight, or little weight, so one class of the
  * application changes it. The look of the panels is in `panel-styles.ts`, which loads with the panels.
@@ -30,31 +32,4 @@ const HEAD = [
 	'@media (pointer:coarse){:where(.hkg-fr){height:32px}}'
 ];
 
-const made = new WeakMap<readonly string[], WeakMap<Document | ShadowRoot, CSSStyleSheet>>();
-function add(rules: readonly string[], to: Document | ShadowRoot, view: Window) {
-	if (!to.adoptedStyleSheets) return;
-	let sheets = made.get(rules);
-	if (!sheets) made.set(rules, (sheets = new WeakMap()));
-	let sheet = sheets.get(to);
-	if (!sheet) {
-		sheet = new (view as unknown as typeof globalThis).CSSStyleSheet();
-		for (const rule of rules)
-			try {
-				sheet.insertRule(rule, sheet.cssRules.length);
-			} catch {
-				/* the browser does not know the rule */
-			}
-		sheets.set(to, sheet);
-	}
-	if (!to.adoptedStyleSheets.includes(sheet))
-		to.adoptedStyleSheets = [...to.adoptedStyleSheets, sheet];
-}
-/** Adds `rules` for the element. The panels go to the body of the document, and the header parts stay with the grid. */
-export function adoptRules(rules: readonly string[], root: HTMLElement) {
-	const doc = root.ownerDocument,
-		view = doc.defaultView!;
-	add(rules, doc, view);
-	const own = root.getRootNode();
-	if (own !== doc && root.isConnected) add(rules, own as ShadowRoot, view);
-}
-export const adopt = (root: HTMLElement) => adoptRules(HEAD, root);
+export const adopt = gridStyles(...HEAD);

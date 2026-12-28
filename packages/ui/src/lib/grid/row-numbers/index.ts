@@ -31,6 +31,7 @@ export function rowNumbers(options: RowNumbersOptions = {}) {
 		write();
 		return { update: write, destroy: () => (el.textContent = '') };
 	};
+	cell.first = ({ index }) => (index < 0 ? '' : (index + 1).toLocaleString(locale));
 	const column = {
 		id: '#' as const,
 		header,

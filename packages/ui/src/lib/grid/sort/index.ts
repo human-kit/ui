@@ -7,6 +7,7 @@
  */
 import type { ColumnDef, PluginHooks, PluginHost, SortDescriptor } from '../core.js';
 import { sortIndex } from '../source.js';
+import { gridStyles } from '../style-sheets.js';
 
 export type GridSortMessages = {
 	/** For a screen reader, on the header of a column in a sort of more than one. */
@@ -282,25 +283,16 @@ export function multiSort<T>(host: PluginHost<T>): PluginHooks<T, { sorting: Gri
 	};
 }
 
-const sheets = new WeakSet<Document | ShadowRoot>();
 /** The look of the order numbers. It has no weight, so a rule of the application wins. */
-function adopt(root: HTMLElement) {
-	const own = root.getRootNode() as Document | ShadowRoot;
-	if (sheets.has(own) || !own.adoptedStyleSheets) return;
-	sheets.add(own);
-	const view = root.ownerDocument.defaultView as unknown as typeof globalThis;
-	const sheet = new view.CSSStyleSheet();
-	sheet.replaceSync(
-		// One class more than the arrow of the grid, so it takes its place.
-		'.hkg-c>:where(.hkg-st[data-sort-badge])::after{content:none}:where(.hkg-so){font-variant-numeric:tabular-nums}' +
-			':where(.hkg-sn){position:absolute;inset-inline-end:11px;top:0;font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;line-height:14px;opacity:.75;pointer-events:none}' +
-			':where([style*=": end"]>.hkg-sn){inset-inline:11px auto}' +
-			// The arrow of each key, and its place in the order.
-			':where(.hkg-so,.hkg-sn[data-dir]:not(:empty))::before{content:"";display:inline-block;width:.95em;height:.95em;vertical-align:-.125em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 19V5M6 11l6-6 6 6%27/%3E%3C/svg%3E") center/contain no-repeat}' +
-			':where(.hkg-so[data-dir=down],.hkg-sn[data-dir=down])::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 5v14M6 13l6 6 6-6%27/%3E%3C/svg%3E")}' +
-			':where(.hkg-so){font-size:.85em;margin-inline:.4em 0}:where([style*=": end"] .hkg-so){margin-inline:0 .4em}' +
-			// The order that is before a title takes the place of its arrow.
-			'.hkg-c>:where(.hkg-st[data-sort-badge])::before{content:none}'
-	);
-	own.adoptedStyleSheets = [...own.adoptedStyleSheets, sheet];
-}
+const adopt = gridStyles(
+	// One class more than the arrow of the grid, so it takes its place.
+	'.hkg-c>:where(.hkg-st[data-sort-badge])::after{content:none}:where(.hkg-so){font-variant-numeric:tabular-nums}' +
+		':where(.hkg-sn){position:absolute;inset-inline-end:11px;top:0;font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;line-height:14px;opacity:.75;pointer-events:none}' +
+		':where([style*=": end"]>.hkg-sn){inset-inline:11px auto}' +
+		// The arrow of each key, and its place in the order.
+		':where(.hkg-so,.hkg-sn[data-dir]:not(:empty))::before{content:"";display:inline-block;width:.95em;height:.95em;vertical-align:-.125em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 19V5M6 11l6-6 6 6%27/%3E%3C/svg%3E") center/contain no-repeat}' +
+		':where(.hkg-so[data-dir=down],.hkg-sn[data-dir=down])::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 5v14M6 13l6 6 6-6%27/%3E%3C/svg%3E")}' +
+		':where(.hkg-so){font-size:.85em;margin-inline:.4em 0}:where([style*=": end"] .hkg-so){margin-inline:0 .4em}' +
+		// The order that is before a title takes the place of its arrow.
+		'.hkg-c>:where(.hkg-st[data-sort-badge])::before{content:none}'
+);

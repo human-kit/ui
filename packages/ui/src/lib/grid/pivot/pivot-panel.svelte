@@ -1032,11 +1032,11 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-pp-handle, .hkg-pp-item, .hkg-pp-text, .hkg-pp-primary, .hkg-pp-filter)) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 		:global(:where(.hkg-pp-button)) {
-			width: 44px;
-			height: 44px;
+			width: var(--hkg-touch, 44px);
+			height: var(--hkg-touch, 44px);
 		}
 		:global(:where(.hkg-pp-check)) {
 			position: relative;

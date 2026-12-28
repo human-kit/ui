@@ -12,7 +12,7 @@ import type {
 	PluginHooks,
 	PluginHost
 } from '../core.js';
-import { adoptRules } from '../filter/styles.js';
+import { gridStyles } from '../style-sheets.js';
 
 type Options = { pinnedTopRows?: readonly unknown[]; pinnedBottomRows?: readonly unknown[] };
 type Laid = GridGeometry['columns'][number];
@@ -28,6 +28,7 @@ const STYLES = [
 	':where([data-grid-pinned-row=top]:last-of-type>.hkg-c){border-block-end:2px solid color-mix(in srgb,CanvasText 22%,transparent)}',
 	':where([data-grid-pinned-row=bottom]:first-of-type>.hkg-c){border-block-start:2px solid color-mix(in srgb,CanvasText 22%,transparent)}'
 ];
+const adoptStyles = gridStyles(...STYLES);
 
 export function rowPinning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 	const o = () => host.options() as GridOptions<T> & Options;
@@ -193,7 +194,7 @@ export function rowPinning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 	function draw() {
 		const head = host.root.querySelector<HTMLElement>('[data-grid-header]');
 		if (!head) return;
-		adoptRules(STYLES, host.root);
+		adoptStyles(host.root);
 		mounted = inHeader();
 		header = head.querySelector(':scope>.hkg-r:not(.hkg-gr,[data-grid-pinned-row])');
 		drawn = shape();

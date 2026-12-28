@@ -79,8 +79,8 @@
 	}
 	@media (pointer: coarse) {
 		:global(:where(.hkg-gc-close)) {
-			width: 44px;
-			height: 44px;
+			width: var(--hkg-touch, 44px);
+			height: var(--hkg-touch, 44px);
 		}
 	}
 </style>

@@ -372,7 +372,7 @@
 	}
 	/* And the row of controls, with its labels. */
 	:global(:where(.hkg-gc[data-settings])) {
-		min-height: calc(var(--hkg-gc-plot, 320px) + 88px);
+		min-height: calc(var(--hkg-gc-plot, 320px) + 100px);
 	}
 	:global(:where(.hkg-gc > *)) {
 		flex: none;
@@ -586,11 +586,8 @@
 		}
 	}
 	@media (pointer: coarse) {
-		:global(:where(.hkg-gc[data-settings])) {
-			min-height: calc(var(--hkg-gc-plot, 320px) + 100px);
-		}
 		:global(:where(.hkg-gc-select, .hkg-gc-button, .hkg-gc-input, .hkg-gc-item, .hkg-gc-toggle)) {
-			min-height: 44px;
+			min-height: var(--hkg-touch, 44px);
 		}
 		:global(:where(.hkg-gc-input, .hkg-gc-select)) {
 			font-size: 1rem;

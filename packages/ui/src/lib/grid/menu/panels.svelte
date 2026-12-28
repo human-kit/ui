@@ -49,6 +49,7 @@
 					<Popover.Content
 						placement="bottom-start"
 						class="hkg-panel"
+						data-sheet
 						aria-label={kit.words().columns.replace('…', '')}
 					>
 						<Chooser {kit} version={panels.version} />

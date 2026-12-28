@@ -76,8 +76,8 @@
 				minWidth: 120,
 				edit: { required: true }
 			},
-			{ accessorKey: 'price', header: 'Price', align: 'right', width: 110, edit: { min: 1 } },
-			{ accessorKey: 'stock', header: 'Stock', align: 'right', width: 110, edit: { min: 0 } }
+			{ accessorKey: 'price', header: 'Price', align: 'right', width: 100, edit: { min: 1 } },
+			{ accessorKey: 'stock', header: 'Stock', align: 'right', width: 100, edit: { min: 0 } }
 		]}
 	/>
 </div>

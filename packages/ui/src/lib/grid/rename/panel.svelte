@@ -31,7 +31,12 @@
 					if (!next) close(open);
 				}}
 			>
-				<Popover.Content placement="bottom-start" class="hkg-panel" aria-label={open.title}>
+				<Popover.Content
+					placement="bottom-start"
+					class="hkg-panel"
+					data-sheet
+					aria-label={open.title}
+				>
 					<form
 						class="hkg-form"
 						onsubmit={(event) => {

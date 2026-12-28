@@ -19,6 +19,8 @@ export type HandleLink<T = unknown> = {
 	/** Takes the handle for one grid. It throws when a different grid has it. The result gives it back. */
 	claim(): () => void;
 	attach(api: GridApi<T>): void;
+	/** Starts a grid that waits for the view to come near it. The grid sets it, and takes it away at the start. */
+	begin?: () => void;
 	/** The module that tells the handle what changed. */
 	readonly watch: GridPlugin<T, object>;
 };

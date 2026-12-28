@@ -18,7 +18,7 @@ import {
 	type Expression
 } from '../data/expression.js';
 import { formulaError } from '../data/formula-functions.js';
-import { adoptRules } from '../filter/styles.js';
+import { gridStyles } from '../style-sheets.js';
 import type { CalculatedColumn, CalculatedId } from '../user-columns.js';
 import { formatCalculated } from './format.js';
 import { en, es, type GridCalculatedMessages } from './messages.js';
@@ -142,6 +142,7 @@ type Entry = {
 const RULES = [
 	':where([data-grid-calculated])>span:first-of-type::before{content:"ƒ " / "";font-style:italic;opacity:.6}'
 ];
+const adoptStyles = gridStyles(...RULES);
 
 function createCalculating<T>(host: PluginHost<T>) {
 	const o = () => host.options() as GridOptions<T> & Options;
@@ -527,7 +528,7 @@ function createCalculating<T>(host: PluginHost<T>) {
 			else cell.removeAttribute('aria-description');
 		},
 		chrome() {
-			adoptRules(RULES, host.root);
+			adoptStyles(host.root);
 		},
 		update(next) {
 			const given = next as Options;

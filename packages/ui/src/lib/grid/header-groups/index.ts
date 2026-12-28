@@ -4,7 +4,7 @@
  */
 import type { GridGeometry, GridOptions, PluginHooks, PluginHost, Width } from '../core.js';
 import { arrangementOf } from '../columns/arrange.js';
-import { adoptRules } from '../filter/styles.js';
+import { gridStyles } from '../style-sheets.js';
 import type { ColumnGroupDef } from '../types.js';
 import { en, es, type HeaderGroupMessages } from './messages.js';
 
@@ -54,15 +54,16 @@ const STYLES = [
 	':where(.hkg-gr-rs:hover){background:color-mix(in srgb,var(--hkg-accent,Highlight) 60%,transparent)}',
 	'@media (pointer:coarse){:where(.hkg-gt){width:32px;height:32px}:where(.hkg-gr-rs){width:20px}}'
 ];
+const adoptStyles = gridStyles(...STYLES);
 
 /** Makes the module with its own texts. */
 export function headerGroupsWith(own: { messages?: Partial<HeaderGroupMessages> }) {
-	return Object.assign(<T>(host: PluginHost<T>) => make(host, own.messages), { reserve });
+	return Object.assign(<T>(host: PluginHost<T>) => make(host, own.messages), { reserve, titles });
 }
 
 export const headerGroups = Object.assign(
 	<T>(host: PluginHost<T>): PluginHooks<T, object> => make(host, undefined),
-	{ reserve }
+	{ reserve, titles }
 );
 
 /** For the HTML of the server: the height of the titles of the groups, above the titles of the columns. */
@@ -74,6 +75,31 @@ function reserve(o: Pick<GridOptions<never>, 'headerHeight' | 'rowHeight'> & Opt
 		);
 	const line = o.headerHeight ?? (typeof o.rowHeight === 'number' ? o.rowHeight : 32);
 	return [depth(o.columnGroups) * line, 0] as const;
+}
+
+/** For the HTML of the server: the titles of each level, for runs of the columns that show. */
+function titles(o: Options, ids: string[]) {
+	const levels: Map<string, { id: string; title: string }>[] = [];
+	const walk = (group: Def, level: number): string[] => {
+		const own = group.columns.flatMap((child) => {
+			if (typeof child === 'string') return [child];
+			return 'columns' in child ? walk(child, level + 1) : [child.column];
+		});
+		levels[level] ??= new Map();
+		for (const id of own) levels[level].set(id, { id: group.id, title: group.header ?? group.id });
+		return own;
+	};
+	for (const group of o.columnGroups ?? []) walk(group, 0);
+	return levels.map((level) => {
+		const runs: { id: string | undefined; title: string | undefined; size: number }[] = [];
+		for (const id of ids) {
+			const group = level.get(id),
+				last = runs.at(-1);
+			if (last && group && last.id === group.id) last.size++;
+			else runs.push({ id: group?.id, title: group?.title, size: 1 });
+		}
+		return runs.map((run) => [run.title, run.size] as const);
+	});
 }
 
 function make<T>(
@@ -280,7 +306,7 @@ function make<T>(
 		const doc = head.ownerDocument,
 			line = lineHeight(),
 			focused = doc.activeElement as HTMLElement | null;
-		if (depth) adoptRules(STYLES, host.root);
+		if (depth) adoptStyles(host.root);
 		while (rows.length > depth) rows.pop()!.remove();
 		while (rows.length < depth) {
 			const row = doc.createElement('div');

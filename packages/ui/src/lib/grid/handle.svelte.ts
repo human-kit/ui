@@ -328,6 +328,8 @@ function create(input: unknown, modules: Record<string, unknown>, columns: unkno
 		) =>
 		(...args: unknown[]) =>
 			untrack(() => {
+				// A grid far from the view did not start yet: a call starts it.
+				if (!api) link.begin?.();
 				const live = api;
 				if (!live) fail(name);
 				return (get(live) as (...args: unknown[]) => unknown).apply(self(live), args);

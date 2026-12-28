@@ -3,6 +3,7 @@
  * module does not load this file.
  */
 import type { ColumnDef, GridRow, Key, PluginHooks, PluginHost } from '../core.js';
+import { gridStyles } from '../style-sheets.js';
 
 export type CellFlashOptions = {
 	/** How long a mark stays, in ms. Default 1200. */
@@ -20,21 +21,12 @@ export function cellFlash<T>(host: PluginHost<T>): PluginHooks<T, object> {
 
 type Cell = HTMLElement & { _flash?: { key: Key; animation: Animation } };
 
-const sheets = new WeakSet<Document | ShadowRoot>();
-function adopt(root: HTMLElement) {
-	const own = root.getRootNode() as Document | ShadowRoot;
-	if (sheets.has(own) || !own.adoptedStyleSheets) return;
-	sheets.add(own);
-	const view = root.ownerDocument.defaultView as unknown as typeof globalThis;
-	const sheet = new view.CSSStyleSheet();
-	// The arrow is before the text, so a number at the end of its cell does not move.
-	sheet.replaceSync(
-		'.hkg-c[data-grid-flash=up]::before{content:"▲"/"";color:light-dark(#15803d,#4ade80)}' +
-			'.hkg-c[data-grid-flash=down]::before{content:"▼"/"";color:light-dark(#b91c1c,#f87171)}' +
-			'.hkg-c[data-grid-flash=up]::before,.hkg-c[data-grid-flash=down]::before{font-size:9px;margin-inline-end:5px;vertical-align:1px}'
-	);
-	own.adoptedStyleSheets = [...own.adoptedStyleSheets, sheet];
-}
+// The arrow is before the text, so a number at the end of its cell does not move.
+const adopt = gridStyles(
+	'.hkg-c[data-grid-flash=up]::before{content:"▲"/"";color:light-dark(#15803d,#4ade80)}' +
+		'.hkg-c[data-grid-flash=down]::before{content:"▼"/"";color:light-dark(#b91c1c,#f87171)}' +
+		'.hkg-c[data-grid-flash=up]::before,.hkg-c[data-grid-flash=down]::before{font-size:9px;margin-inline-end:5px;vertical-align:1px}'
+);
 
 const same = (a: unknown, b: unknown) =>
 	Object.is(a, b) || (a instanceof Date && b instanceof Date && a.getTime() === b.getTime());

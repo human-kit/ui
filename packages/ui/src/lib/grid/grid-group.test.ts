@@ -703,7 +703,7 @@ describe('Grid groups: the first HTML', () => {
 		return {
 			role: host.firstElementChild!.getAttribute('role'),
 			count: host.firstElementChild!.getAttribute('aria-rowcount'),
-			rows: [...host.querySelectorAll('.hkg-body > [role="row"]')].map((r) => [
+			rows: [...host.querySelectorAll('.hkg-first-body > [role="row"]')].map((r) => [
 				r.getAttribute('aria-level'),
 				...[...r.children].map((c) => c.textContent)
 			])
@@ -715,14 +715,14 @@ describe('Grid groups: the first HTML', () => {
 			role: 'treegrid',
 			count: '4',
 			rows: [
-				['1', 'Chile', '5'],
+				['1', 'Chile(2)', '5'],
 				['2', '', '2'],
 				['2', '', '3']
 			]
 		});
 		expect(html({ grouping, groupBy: ['country'], groupDisplay: 'rows' }).rows[0]).toEqual([
 			'1',
-			'Chile'
+			'Chile(2)'
 		]);
 	});
 

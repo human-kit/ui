@@ -1,5 +1,5 @@
 /** The default look of the panels. It loads with the panels. */
-import { adoptRules } from './styles.js';
+import { gridStyles } from '../style-sheets.js';
 
 const RULES = [
 	':where(.hkg-panel){box-sizing:border-box;display:flex;flex-direction:column;gap:8px;width:272px;max-width:calc(100vw - 16px);max-height:min(520px,calc(100vh - 16px),var(--available-height,100vh));overflow:auto;padding:12px;background:Canvas;color:CanvasText;border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:var(--hkg-radius,10px);box-shadow:0 10px 30px rgb(0 0 0/.22);font-size:14px;line-height:1.4;text-align:start}',
@@ -77,12 +77,12 @@ const RULES = [
 	':where(.hkg-rule){display:flex;gap:6px;align-items:flex-start}',
 	':where(.hkg-rule>.hkg-row){flex:1;min-width:0}',
 	':where(.hkg-node){display:flex;flex-direction:column;gap:6px;margin:0;padding:8px;border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:var(--hkg-radius,8px);min-width:0}',
-	'@media (pointer:coarse){:where(.hkg-in,.hkg-select,.hkg-btn,.hkg-option){min-height:44px}}',
-	// On a phone, the panel of a filter and the builder are a sheet at the bottom, as wide as the screen.
+	'@media (pointer:coarse){:where(.hkg-in,.hkg-select,.hkg-btn,.hkg-option){min-height:var(--hkg-touch,44px)}}',
+	// On a phone, the panels of a column and the builder are a sheet at the bottom, as wide as the screen.
 	// Above the position that the popover writes in the element.
-	'@media (max-width:600px){.hkg-panel[data-grid-filter]{position:fixed!important;inset:auto 0 0 0!important;transform:none!important;translate:none!important;width:100%!important;max-width:100%!important;max-height:85dvh!important;padding-bottom:max(12px,env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:var(--hkg-radius,14px) var(--hkg-radius,14px) 0 0;box-shadow:0 0 0 100vmax rgb(0 0 0/.4)}}',
+	'@media (max-width:600px){.hkg-panel:is([data-grid-filter],[data-sheet]){position:fixed!important;inset:auto 0 0 0!important;transform:none!important;translate:none!important;width:100%!important;max-width:100%!important;max-height:85dvh!important;padding-bottom:max(12px,env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:var(--hkg-radius,14px) var(--hkg-radius,14px) 0 0;box-shadow:0 0 0 100vmax rgb(0 0 0/.4)}}',
 	'@media (forced-colors:active){:where(.hkg-btn[data-primary]){background:ButtonFace;color:ButtonText;border-width:2px}}',
 	'@media (forced-colors:active){:where(.hkg-btn[aria-pressed=true],.hkg-value:focus-visible,.hkg-value[data-focus-visible]){outline:2px solid Highlight}}'
 ];
 
-export const adoptPanels = (root: HTMLElement) => adoptRules(RULES, root);
+export const adoptPanels = gridStyles(...RULES);

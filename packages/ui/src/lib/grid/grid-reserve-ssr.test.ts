@@ -18,10 +18,11 @@ const html = (options: object) =>
 describe('the room that the HTML of the server keeps', () => {
 	it('is as high as the groups of titles and the filter row', () => {
 		const columnGroups = [{ id: 'a', columns: [{ id: 'b', columns: ['id'] }] }];
-		expect(html({ headerGroups, columnGroups, filtering, filterDisplay: 'row' })).toContain(
-			'class="hkg-head" style="padding:64px 0 36px"'
-		);
-		expect(html({ filtering })).toContain('class="hkg-head">');
+		const body = html({ headerGroups, columnGroups, filtering, filterDisplay: 'row' });
+		const head = body.slice(body.indexOf('hkg-first-head'), body.indexOf('hkg-first-body'));
+		const heights = [...head.matchAll(/style="display:flex;height:(\d+)px/g)].map((m) => +m[1]);
+		expect(heights).toEqual([32, 32, 32, 36]);
+		expect(html({ filtering })).toContain('class="hkg-first-head">');
 	});
 
 	it('is as wide as the number of the last row', () => {

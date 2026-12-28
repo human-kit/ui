@@ -37,7 +37,7 @@
 		}))
 	);
 	let fail = $state(false);
-	let saved = $state('Select a cell and press Enter.');
+	let saved = $state('Double-click a cell, or tap it two times.');
 
 	const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 	const grid = gridFor(() => products, { editing, ranges });

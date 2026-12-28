@@ -108,6 +108,7 @@
 		type HeaderCtx
 	} from './core.js';
 	import { renderToString } from './ssr.js';
+	import { startNear } from './start.js';
 	import { firstContent } from './first-content.js';
 	import { Box, toRenderer } from './box.svelte.js';
 	import Content from './grid-content.svelte';
@@ -480,6 +481,13 @@
 	});
 	// The options of the core from the props. The types of the props are stricter than the ones of the core.
 	const options = (props: Record<string, unknown>) => props as unknown as GridOptions<A>;
+	/** How many rows the first content needs: the ones of the height of the grid, or 30. */
+	function firstRows(css: string | undefined, { rowHeight = 32 }: Partial<GridOptions<A>>) {
+		const height = Number(/(?:^|[;\s])height:\s*([\d.]+)px/.exec(css ?? '')?.[1]);
+		return height && typeof rowHeight === 'number'
+			? Math.min(80, Math.ceil(height / rowHeight))
+			: undefined;
+	}
 	// The server and the client make the same markup, thus the hydration agrees. The grid replaces it when it mounts.
 	const html = untrack(() =>
 		renderToString(
@@ -488,10 +496,13 @@
 				...start(),
 				data,
 				columns: source,
+				footer,
+				rowDetail: rowDetail && (() => ({ update() {} })),
+				locale: lang,
 				label,
 				messages: words
 			}),
-			undefined,
+			firstRows(style, settings),
 			// Only on the server: in a browser the grid mounts the snippets.
 			{
 				cell: (c, ctx) =>
@@ -514,8 +525,10 @@
 				empty: () =>
 					typeof empty === 'function'
 						? firstContent(context, undefined, empty as Snippet<[never]>)
-						: undefined
-			}
+						: undefined,
+				footer: (part, ctx) => firstContent(context, ctx, part as Snippet<[never]>)
+			},
+			!style
 		)
 	);
 
@@ -526,6 +539,24 @@
 			);
 		// A handle is for one grid: a second one gets an error here, before it makes anything.
 		const release = link?.claim();
+		let made: GridApi<A> | undefined;
+		const later = startNear(host, () => {
+			made = untrack(begin);
+			if (link) link.begin = undefined;
+		});
+		if (link && later) link.begin = later.begin;
+		return () => {
+			later?.forget();
+			if (link) link.begin = undefined;
+			g = element = undefined;
+			release?.();
+			made?.destroy();
+			if (blank) void unmount(blank);
+		};
+	});
+
+	/** Makes the grid in the place of the first content. */
+	function begin() {
 		sentSel = selectedKeys;
 		sentSort = sortDescriptor;
 		sentW = columnWidths;
@@ -692,13 +723,8 @@
 		sentR = selectedRanges;
 		const first = selectedRanges ?? defaultSelectedRanges;
 		if (first) made.ranges?.select(first);
-		return () => {
-			g = element = undefined;
-			release?.();
-			made.destroy();
-			if (blank) void unmount(blank);
-		};
-	});
+		return made;
+	}
 
 	let shown: unknown, applied: Record<string, unknown> | undefined;
 	$effect(() => {
@@ -865,3 +891,185 @@
 	<!-- eslint-enable svelte/no-at-html-tags, svelte/no-unused-svelte-ignore -->
 </div>
 {#if rangeStatus && totals}{@render rangeStatus(totals)}{/if}
+
+<!-- The look of the first content. It is in the styles of the page, not in the content: the browser styles the full
+	page again when a style element goes away. The layer lets a class of the application win. -->
+<style>
+	@layer base {
+		:global(:where(.hkg-first .hkg-first-r, .hkg-first .hkg-first-head)) {
+			background: var(--hkg-bg, Canvas);
+		}
+		:global(:where(.hkg-first .hkg-f)) {
+			padding-inline: 8px;
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			align-content: center;
+		}
+		:global(:where(.hkg-first .hkg-f[data-pinned])) {
+			background: var(--hkg-pin-bg, var(--hkg-bg, Canvas));
+		}
+		:global(:where(.hkg-first .hkg-first-cb[data-custom])) {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 100%;
+			height: 100%;
+		}
+		:global(:where(.hkg-first .hkg-first-cb:not([data-custom]))) {
+			display: inline-block;
+			width: 16px;
+			height: 16px;
+			box-sizing: border-box;
+			border: 1.5px solid currentColor;
+			border-radius: var(--hkg-radius, 3px);
+			vertical-align: middle;
+		}
+		:global(:where(.hkg-first .hkg-f)) {
+			position: relative;
+		}
+		:global(:where(.hkg-first > *)) {
+			flex: none;
+		}
+		:global(:where(.hkg-first > .hkg-first-body)) {
+			flex: 1 0 auto;
+		}
+		:global(:where(.hkg-first > .hkg-first-head)) {
+			position: sticky;
+			top: 0;
+			z-index: 2;
+			width: fit-content;
+			min-width: 100%;
+		}
+		:global(:where(.hkg-first > .hkg-first-foot)) {
+			position: sticky;
+			bottom: 0;
+			z-index: 2;
+			width: fit-content;
+			min-width: 100%;
+			background: var(--hkg-bg, Canvas);
+		}
+		:global(:where(.hkg-first .hkg-first-r[data-group])) {
+			background: var(--hkg-group-bg, color-mix(in srgb, CanvasText 4%, var(--hkg-bg, Canvas)));
+		}
+		:global(:where(.hkg-first .hkg-first-r:is([data-group], [data-total], [data-grid-pinned-row]))),
+		:global(:where(.hkg-first .hkg-g)) {
+			font-weight: 600;
+		}
+		:global(:where(.hkg-first .hkg-g)) {
+			background: linear-gradient(
+					color-mix(in srgb, CanvasText 22%, transparent),
+					color-mix(in srgb, CanvasText 22%, transparent)
+				)
+				bottom / calc(100% - 16px) 1px no-repeat;
+		}
+		:global(:where(.hkg-first .hkg-f[data-pin-edge][data-pinned='left'])) {
+			border-inline-end: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+		}
+		:global(:where(.hkg-first .hkg-f[data-pin-edge][data-pinned='right'])) {
+			border-inline-start: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+		}
+		/* The sign of an expander, open or closed. */
+		:global(:where(.hkg-first .hkg-m)) {
+			position: absolute;
+			top: calc(50% - 12px);
+			display: grid;
+			place-items: center;
+			width: 24px;
+			height: 24px;
+		}
+		:global(:where(.hkg-first .hkg-m))::before {
+			content: '';
+			width: 6px;
+			height: 6px;
+			box-sizing: border-box;
+			border: solid currentColor;
+			border-width: 1.5px 1.5px 0 0;
+			rotate: 45deg;
+		}
+		:global(:where(.hkg-first .hkg-m[data-open]))::before {
+			rotate: 135deg;
+		}
+		:global(:where(.hkg-first .hkg-n)) {
+			margin-inline-start: 0.4em;
+			opacity: 0.65;
+			font-weight: normal;
+		}
+		/* A value that comes later. */
+		:global(:where(.hkg-first .hkg-w)) {
+			display: block;
+			width: min(60%, 120px);
+			height: 10px;
+			border-radius: var(--hkg-radius, 5px);
+			background: color-mix(in srgb, currentColor 11%, transparent);
+		}
+		/* The arrow of the sort. */
+		:global(:where(.hkg-first .hkg-a)) {
+			margin-inline: 0.35em;
+			font-size: 0.85em;
+		}
+		:global(:where(.hkg-first .hkg-a))::before,
+		:global(:where(.hkg-first .hkg-b))::before {
+			content: '';
+			display: inline-block;
+			width: 0.95em;
+			height: 0.95em;
+			vertical-align: -0.125em;
+			background: currentColor;
+			mask: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 19V5M6 11l6-6 6 6%27/%3E%3C/svg%3E')
+				center / contain no-repeat;
+		}
+		:global(:where(.hkg-first .hkg-a[data-down]))::before {
+			rotate: 180deg;
+		}
+		:global(:where(.hkg-first .hkg-b)) {
+			display: none;
+		}
+		/* The fields of the filter row. */
+		:global(:where(.hkg-first .hkg-i)) {
+			box-sizing: border-box;
+			height: 28px;
+			margin-inline: 5px;
+			border: 1px solid color-mix(in srgb, CanvasText 28%, transparent);
+			border-radius: var(--hkg-radius, 6px);
+		}
+		@media (pointer: coarse) {
+			:global(:where(.hkg-first .hkg-f:has(> .hkg-b))) {
+				padding-inline-end: 44px;
+			}
+			:global(:where(.hkg-first .hkg-f:not(:first-child):has(> .hkg-b[data-menu])))::before {
+				content: '';
+				position: absolute;
+				inset-inline-start: 0;
+				top: 4px;
+				height: 24px;
+				border-inline-start: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+			}
+			:global(:where(.hkg-first .hkg-i)) {
+				height: 32px;
+			}
+			:global(:where(.hkg-first .hkg-b)) {
+				position: absolute;
+				inset-block: 0;
+				inset-inline-end: 10px;
+				display: grid;
+				place-items: center;
+				width: 32px;
+			}
+			:global(:where(.hkg-first .hkg-f[data-end]:has(> .hkg-b))) {
+				padding-inline: 44px 8px;
+			}
+			:global(:where(.hkg-first .hkg-f[data-end] > .hkg-b)) {
+				inset-inline: 4px auto;
+			}
+			:global(:where(.hkg-first .hkg-b))::before {
+				width: 14px;
+				height: 14px;
+				mask-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M2 3h12l-4.5 5.5V13l-3-1.5v-3z%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E');
+			}
+			:global(:where(.hkg-first .hkg-b[data-menu]))::before {
+				mask-image: url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%273%27 r=%271.3%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%271.3%27/%3E%3Ccircle cx=%278%27 cy=%2713%27 r=%271.3%27/%3E%3C/svg%3E');
+			}
+		}
+	}
+</style>

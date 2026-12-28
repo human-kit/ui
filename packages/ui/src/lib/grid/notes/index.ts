@@ -9,6 +9,7 @@ import type { ColumnDef, GridRow, Key, PluginHooks, PluginHost } from '../core.j
 import { watchCells } from '../tooltip/float.js';
 import Editor from './editor.svelte';
 import { en, es, type NoteMessages } from './messages.js';
+import { gridStyles } from '../style-sheets.js';
 
 export type { NoteMessages };
 export { en as noteEn, es as noteEs };
@@ -24,20 +25,11 @@ export type CellNotesApi<I extends string = string> = {
 /** The size of the corner that opens the editor, in px. */
 const CORNER = 24;
 
-const sheets = new WeakSet<Document | ShadowRoot>();
-function adopt(root: HTMLElement) {
-	const own = root.getRootNode() as Document | ShadowRoot;
-	if (sheets.has(own) || !own.adoptedStyleSheets) return;
-	sheets.add(own);
-	const view = root.ownerDocument.defaultView as unknown as typeof globalThis;
-	const sheet = new view.CSSStyleSheet();
-	sheet.replaceSync(
-		'.hkg-c[data-grid-note]{background-image:linear-gradient(225deg,#d97706 7px,transparent 0)}' +
-			'[dir=rtl] .hkg-c[data-grid-note]{background-image:linear-gradient(135deg,#d97706 7px,transparent 0)}' +
-			'@media (forced-colors:active){.hkg-c[data-grid-note]{forced-color-adjust:none;background-image:linear-gradient(225deg,CanvasText 8px,transparent 0)}}'
-	);
-	own.adoptedStyleSheets = [...own.adoptedStyleSheets, sheet];
-}
+const adopt = gridStyles(
+	'.hkg-c[data-grid-note]{background-image:linear-gradient(225deg,#d97706 7px,transparent 0)}' +
+		'[dir=rtl] .hkg-c[data-grid-note]{background-image:linear-gradient(135deg,#d97706 7px,transparent 0)}' +
+		'@media (forced-colors:active){.hkg-c[data-grid-note]{forced-color-adjust:none;background-image:linear-gradient(225deg,CanvasText 8px,transparent 0)}}'
+);
 
 type Options = {
 	cellNotes?: readonly CellNote[];

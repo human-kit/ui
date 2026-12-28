@@ -3,7 +3,7 @@
  * one to the next. It does not remove rows: for that, use the quick filter.
  */
 import type { ColumnDef, GridOptions, PluginHooks, PluginHost } from '../core.js';
-import { adoptRules } from '../filter/styles.js';
+import { gridStyles } from '../style-sheets.js';
 import { en, es, type GridFindMessages } from './messages.js';
 import { FindState } from './state.svelte.js';
 import { spansOf } from '../data/col-span.js';
@@ -34,6 +34,7 @@ const RULES = [
 	':where(.hkg-c[data-found=current]){box-shadow:inset 0 0 0 2px #e07b00}',
 	'@media (forced-colors:active){::highlight(hkg-find){background-color:Mark;color:MarkText}::highlight(hkg-find-current){background-color:Highlight;color:HighlightText}:where(.hkg-c[data-found=current]){outline:2px solid Highlight;outline-offset:-2px}}'
 ];
+const adoptStyles = gridStyles(...RULES);
 
 /** The time that one part of a search can take before the page gets the thread again. */
 const SLICE = 12;
@@ -62,7 +63,7 @@ export function finding<T>(host: PluginHost<T>): PluginHooks<T, { finder: GridFi
 		CSS?: { highlights?: Map<string, Marks> };
 		Highlight?: new () => Marks;
 	};
-	adoptRules(RULES, host.root);
+	adoptStyles(host.root);
 
 	let needle = '';
 	/** The rows of the view, from before the rows of one page. `null` for all the items in order. */

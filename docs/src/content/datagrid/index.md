@@ -579,6 +579,8 @@ With the focus on a resize handle, `Enter` starts the resize. The left and right
 - One style rule for each column holds its width. A resize changes one rule, not every cell.
 - A snippet in a cell costs more than a text. For thousands of small charts or other marks, give a column a `cell` renderer, which has no component.
 - A sort and a filter of many rows run in slices, so the page stays usable.
+- The server sends the rows that the height of the grid shows. A `cell` renderer can have `first`, a function that gives the HTML of the cell for the server.
+- A grid far from the view shows the rows of the server. It starts when the view comes near it, when the browser is free, or when you call a method of its handle.
 
 ## Styles
 
@@ -606,6 +608,11 @@ The grid sets the layout and no look. Its small defaults, such as the space at t
 | `--hkg-pin-bg`      | The pinned cells, when they differ from the rows.             |
 | `--hkg-group-bg`    | The group rows and the total rows.                            |
 | `--hkg-range-color` | The selected cell ranges.                                     |
+| `--hkg-accent`      | The focus, the drop lines and the marks.                      |
+
+On a touch screen, the controls of the parts, such as `GroupPanel` and `GridPagination`, are 44 pixels high. `--hkg-touch` changes this size.
+
+`data-overflow` on the grid is `start`, `end` or the two while more columns are past that edge. The demos draw a fade from it.
 
 Use `data-focused` and `data-focus-visible` on a cell or a row, and `aria-selected` on a row. The full list is in the API reference.
 

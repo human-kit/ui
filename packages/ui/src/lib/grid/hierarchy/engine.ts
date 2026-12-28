@@ -26,6 +26,7 @@ import { KeySet, type Key, type Source } from '../source.js';
 import { en, es } from './messages.js';
 import { ownControl } from './control.js';
 import { HIERARCHY_CSS } from './styles.js';
+import { gridStyles } from '../style-sheets.js';
 
 /** The tree of the rows of a grid with groups or a tree, by the index of each row. */
 export type Relations = {
@@ -144,7 +145,7 @@ const CSS = [
 	':where(.hkg-auto>.hkg-space>.hkg-view>.hkg-body>.hkg-r>.hkg-c.hkg-detail){padding:0}',
 	':where(.hkg-detail-content){display:flow-root}'
 ];
-const sheets = new WeakMap<Document | ShadowRoot, CSSStyleSheet>();
+const adoptStyles = gridStyles(...CSS);
 const engines = new WeakMap<object, Engine<any>>();
 
 const set = (e: Element, name: string, value: string | number | boolean | null | undefined) => {
@@ -718,19 +719,58 @@ function createEngine<T>(grid: PluginHost<T>) {
 			column
 		};
 	};
-	/** The indent and the expander of the column of the hierarchy. */
-	function indent(cell: Cell, column: ColumnDef<T>, deep: number, toggles: boolean, more = 0) {
+	/** The places of the expanders and of the text, in the column of the hierarchy. */
+	function places(column: ColumnDef<T>, deep: number, toggles: boolean, more = 0) {
 		const width = (column as { w?: number }).w ?? 200;
 		const levels = Math.max(1, depth);
 		const step = Math.max(0, Math.min(16, (width - 96) / levels));
 		const start = 4 + deep * step;
 		const slots = (toggles ? 24 : 0) + more;
-		cell.style.paddingInlineStart = `${start + slots + (slots ? 2 : 4)}px`;
+		return { start, detail: start + slots - more, space: start + slots + (slots ? 2 : 4) };
+	}
+	/** The indent and the expander of the column of the hierarchy. */
+	function indent(cell: Cell, column: ColumnDef<T>, deep: number, toggles: boolean, more = 0) {
+		const { start, detail: at, space } = places(column, deep, toggles, more);
+		cell.style.paddingInlineStart = `${space}px`;
 		if (cell.style.overflow) cell.style.overflow = '';
 		parts(cell).padded = true;
 		const { toggle, detail } = cell._hx!;
 		if (toggle) toggle.style.insetInlineStart = `${start}px`;
-		if (detail) detail.style.insetInlineStart = `${start + slots - more}px`;
+		if (detail) detail.style.insetInlineStart = `${at}px`;
+	}
+
+	/** The same places as `itemCell` and `extraCell`, for the HTML of the server. */
+	function firstPlaces(i: number, column: ColumnDef<T>) {
+		if (i >= n) {
+			const kind = kindOf(i);
+			if (kind > TOTAL) return undefined;
+			const node = kind === GROUP && (display() === 'rows' || provider!.holds(i, column)),
+				name = named(i, column);
+			if (!node && !(name && (kind !== TOTAL || depth))) return undefined;
+			const deep = column.id === 'hkg:group' || display() !== 'columns' ? levelOf(i) : 0;
+			const { start, space } = places(column, deep, true);
+			const counted = name && kind === GROUP && provider!.kind === 'group';
+			return {
+				space,
+				open: isOpen(i),
+				toggle: node ? start : undefined,
+				named: name,
+				count: counted ? `(${info(i).count.toLocaleString(o().locale)})` : undefined
+			};
+		}
+		if (!column.tree) return undefined;
+		const hasDetail = !!details?.has(i);
+		if (display() === 'inline' && provider?.kind === 'group' && !hasDetail) return undefined;
+		const node = provider?.kind === 'tree' && isNode(i);
+		const room = !!provider && (provider.kind === 'tree' || column.id.startsWith('hkg:'));
+		const deep = provider?.kind === 'tree' || column.id === 'hkg:group' ? level[i] : 0;
+		const { start, detail, space } = places(column, deep, room || node, hasDetail ? 24 : 0);
+		return {
+			space,
+			open: node ? isOpen(i) : hasDetail && details!.isOpen(i),
+			toggle: node ? start : undefined,
+			detail: hasDetail ? detail : undefined
+		};
 	}
 
 	/** A cell of an item in the column of the hierarchy, or with an aggregate. */
@@ -1076,6 +1116,7 @@ function createEngine<T>(grid: PluginHost<T>) {
 			return kind > TOTAL || (kind >= 0 && display() === 'rows' && provider?.kind === 'group');
 		},
 		copies: (i) => kindOf(i) <= TOTAL,
+		first: firstPlaces,
 		owns,
 		gives: (i, column) =>
 			i >= n || (!!column.aggregate && provider !== undefined && provider.gives(i, column)),
@@ -1237,19 +1278,7 @@ function createEngine<T>(grid: PluginHost<T>) {
 	function adopt() {
 		const root = host.root.getRootNode() as Document | ShadowRoot;
 		if (!root.adoptedStyleSheets || !host.root.isConnected) return;
-		let sheet = sheets.get(root);
-		if (!sheet) {
-			sheet = new (host.root.ownerDocument.defaultView as any).CSSStyleSheet() as CSSStyleSheet;
-			for (const rule of CSS)
-				try {
-					sheet.insertRule(rule, sheet.cssRules.length);
-				} catch {
-					/* the browser does not know the rule */
-				}
-			sheets.set(root, sheet);
-		}
-		if (!root.adoptedStyleSheets.includes(sheet))
-			root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+		adoptStyles(host.root);
 		styled = true;
 	}
 	/** The listeners, on the first rows of a grid on a page. */

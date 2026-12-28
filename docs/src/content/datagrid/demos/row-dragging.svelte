@@ -18,24 +18,28 @@
 
 <div class="grid w-full min-w-0 gap-4 sm:grid-cols-2">
 	<div class="min-w-0">
-		<p class="mb-1 text-sm font-medium text-neutral-900 dark:text-white">To do: {todo.length}</p>
+		<p class="max-sm:px-3 mb-1 text-sm font-medium text-neutral-900 dark:text-white">
+			To do: {todo.length}
+		</p>
 		<Grid
 			bind:items={todo}
 			{columns}
 			aria-label="To do"
 			class="demo-grid"
-			style="height: 240px"
+			style="height: 178px"
 			rowDragging={rowDraggingWith({ group: board })}
 		/>
 	</div>
 	<div class="min-w-0">
-		<p class="mb-1 text-sm font-medium text-neutral-900 dark:text-white">Done: {done.length}</p>
+		<p class="max-sm:px-3 mb-1 text-sm font-medium text-neutral-900 dark:text-white">
+			Done: {done.length}
+		</p>
 		<Grid
 			bind:items={done}
 			{columns}
 			aria-label="Done"
 			class="demo-grid"
-			style="height: 240px"
+			style="height: 178px"
 			rowDragging={rowDraggingWith({ group: board })}
 		/>
 	</div>

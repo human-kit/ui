@@ -3,12 +3,13 @@
  * ones that your function joins. A grid without this module does not load this file.
  */
 import type { ColumnDef, GridGeometry, GridRow, PluginHooks, PluginHost } from '../core.js';
-import { adoptRules } from '../filter/styles.js';
+import { gridStyles } from '../style-sheets.js';
 
 // The background of the row, so that the lines of the rows below do not cross the cell.
 const STYLES = [
 	':where([data-grid-rowspan]){background:inherit;border-block-end:1px solid color-mix(in srgb,CanvasText 10%,transparent)}'
 ];
+const adoptStyles = gridStyles(...STYLES);
 
 type Spanning = GridGeometry['columns'][number] & {
 	rowSpan?: true | ((row: never, previous: never) => boolean);
@@ -215,7 +216,7 @@ export function rowSpanning<T>(host: PluginHost<T>): PluginHooks<T, object> {
 	function listen() {
 		if (listening) return;
 		listening = true;
-		adoptRules(STYLES, host.root);
+		adoptStyles(host.root);
 		let frame = 0;
 		host.root.addEventListener(
 			'scroll',

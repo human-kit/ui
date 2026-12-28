@@ -4,7 +4,7 @@
  */
 import { read, type Channel, type FieldOf } from '../internal/channel.js';
 import type { ChartValue } from '../root/context.js';
-import { baseValue, numbers, parts, paths, stats, type Numbers } from './model.js';
+import { baseValue, numbers, parts, paths, stats, type Numbers, type Stats } from './model.js';
 import { refresh, watch, type TooltipInfo } from './tooltip.js';
 import type { SparklineOptions, SparklinePoints, SparklineValue } from './types.js';
 import { describe, messagesFor, paint, rootAttributes, valueFormat, xText } from './view.js';
@@ -13,10 +13,11 @@ import { describe, messagesFor, paint, rootAttributes, valueFormat, xText } from
  * A function that draws in an element, and gives how to change and remove the drawing. The grid
  * takes it as the `cell` of a column.
  */
-export type SparklineRenderer<C> = (
-	element: HTMLElement,
-	context: C
-) => { update: (context: C) => void; destroy: () => void };
+export type SparklineRenderer<C> = {
+	(element: HTMLElement, context: C): { update: (context: C) => void; destroy: () => void };
+	/** The same drawing as HTML, for the page of the server. */
+	first: (context: C) => string;
+};
 
 /** The options of `sparklineCell`. */
 export type SparklineCellOptions = SparklineOptions & {
@@ -59,6 +60,11 @@ function set(element: Element, attributes: Attributes): void {
 	for (const [name, value] of attributes) element.setAttribute(name, value);
 }
 
+const escaped = (value: string) =>
+	value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const tag = (name: string, attributes: Attributes, inner = '') =>
+	`<${name}${attributes.map(([key, value]) => ` ${key}="${escaped(value)}"`).join('')}>${inner}</${name}>`;
+
 function renderer<C>(
 	options: Loose,
 	seriesOf: (context: C) => unknown,
@@ -79,7 +85,20 @@ function renderer<C>(
 	});
 	const looks = layers.map((part) => listed(paint(options, part)));
 
-	return (element, first) => {
+	const pointsOf = (context: C) => {
+		const series = seriesOf(context);
+		return series != null && typeof series === 'object' && 'length' in series
+			? (series as readonly unknown[])
+			: [];
+	};
+	const nameOf = (context: C) =>
+		typeof options.name === 'function' ? options.name(rowOf(context) as never) : options.name;
+	const textOf = (name: string | undefined, values: Numbers, s: Stats) => {
+		const summary = describe(values, s, options, format, messages);
+		return name ? `${name}: ${summary}` : summary;
+	};
+
+	const draw = (element: HTMLElement, first: C) => {
 		const doc = element.ownerDocument;
 		const svg = doc.createElementNS(SVG, 'svg');
 		set(svg, root);
@@ -109,11 +128,7 @@ function renderer<C>(
 		});
 
 		const update = (context: C) => {
-			const series = seriesOf(context);
-			points =
-				series != null && typeof series === 'object' && 'length' in series
-					? (series as readonly unknown[])
-					: [];
+			points = pointsOf(context);
 			values = numbers(points, y);
 			const s = stats(values, baseValue(options));
 			const d = paths(values, s, options);
@@ -121,15 +136,13 @@ function renderer<C>(
 				const next = d[layers[k]!] ?? '';
 				if (next !== drawn[k]) nodes[k]!.setAttribute('d', (drawn[k] = next));
 			}
-			const named =
-				typeof options.name === 'function' ? options.name(rowOf(context) as never) : options.name;
+			const named = nameOf(context);
 			if (named !== name) {
 				name = named;
 				if (name) svg.setAttribute('data-series', name);
 				else svg.removeAttribute('data-series');
 			}
-			const summary = describe(values, s, options, format, messages);
-			const next = name ? `${name}: ${summary}` : summary;
+			const next = textOf(name, values, s);
 			if (next !== text) svg.setAttribute('aria-label', (text = next));
 			refresh(svg);
 		};
@@ -145,6 +158,20 @@ function renderer<C>(
 			}
 		};
 	};
+	return Object.assign(draw, {
+		first: (context: C) => {
+			const values = numbers(pointsOf(context), y);
+			const s = stats(values, baseValue(options));
+			const d = paths(values, s, options);
+			const name = nameOf(context);
+			const own = listed({
+				'data-series': name || undefined,
+				'aria-label': textOf(name, values, s)
+			});
+			const drawing = layers.map((layer, k) => tag('path', [...looks[k]!, ['d', d[layer] ?? '']]));
+			return tag('svg', [...root, ...own], drawing.join(''));
+		}
+	});
 }
 
 /**
