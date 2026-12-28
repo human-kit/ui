@@ -226,8 +226,9 @@ describe('Carousel.Viewport, dragged with a mouse', () => {
 		await release(at);
 		link.click();
 		expect(log.clicks).toBe(0);
-		// The next press is a new one.
-		await new Promise((resolve) => setTimeout(resolve, 10));
+		// The next press is a new one. It waits for the way back: a click of the test on a slide that
+		// moves can scroll the viewport.
+		await expect.poll(() => slide('s0').getAnimations().length).toBe(0);
 		await userEvent.click(link);
 		expect(log.clicks).toBe(1);
 		// A finger keeps the drag of the browser, such as after a long press.
