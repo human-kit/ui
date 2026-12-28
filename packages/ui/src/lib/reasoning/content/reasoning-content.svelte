@@ -85,8 +85,11 @@
 		// How far the user moved the view up from where the follow had it. New text below does not
 		// count. The follow keeps a move that is too small to stop it, thus the next one adds to it.
 		let lifted = 0;
-		// Runs while the smooth scroll of a jump is on its way: the follow waits for its end.
+		// Runs while the smooth scroll of a jump is on its way: `land` ends the jump.
 		let glide: ReturnType<typeof setTimeout> | undefined;
+		// A wheel listener that is not passive, only during a jump: the browser then runs `onInput`
+		// before it scrolls for the wheel.
+		const holdWheel = () => {};
 		// The user pressed a control, or moved up, in this run: see `reading`.
 		let touched = false;
 		// The last press on a disclosure. `place` is where its control was, until the user moves on.
@@ -144,10 +147,13 @@
 			glide = setTimeout(land, 100);
 		}
 
+		// The jump ends at the end of the text, also when the run ended on its way.
 		function land() {
 			if (glide === undefined) return;
 			clearTimeout(glide);
 			glide = undefined;
+			node.removeEventListener('wheel', holdWheel);
+			if (!stop && press?.wait === undefined) pin();
 			schedule();
 		}
 
@@ -217,7 +223,12 @@
 		// A press, a wheel or a key: the user moves on. Not a second press on the same control,
 		// which `onClick` reads against the first one.
 		function onInput(event: Event) {
-			land();
+			// The user takes over a smooth jump. Firefox loses a key or a wheel while the smooth scroll
+			// runs, thus a move ends it first. Then the follow waits to see what the input does.
+			if (glide !== undefined) {
+				scrollNow(node.scrollTop - 1);
+				waitForGlide();
+			}
 			const { key } = event as KeyboardEvent;
 			const presses = event.type === 'pointerdown' || key === 'Enter' || key === ' ';
 			if (presses && press?.wait !== undefined && press.control.contains(event.target as Node)) {
@@ -256,7 +267,8 @@
 			if (press?.wait !== undefined) return;
 			// After a press, the position alone does not start the follow again.
 			if (stop === 'press') return setAtBottom(hiddenBelow() <= threshold);
-			if (reasoning.streaming && reasoning.atBottom) return glide === undefined ? pin() : undefined;
+			if (glide !== undefined) return;
+			if (reasoning.streaming && reasoning.atBottom) return pin();
 			const distance = distanceToBottom(node);
 			// After a scroll up, with nothing below there is nothing to read up there.
 			if (stop && distance > 1) return;
@@ -312,7 +324,10 @@
 				lifted = 0;
 				// With the scroll behavior of the content: the user asked for this move.
 				node.scrollTop = node.scrollHeight;
-				if (distanceToBottom(node) > 1) waitForGlide();
+				if (distanceToBottom(node) > 1) {
+					node.addEventListener('wheel', holdWheel, { passive: false });
+					waitForGlide();
+				}
 				readPosition();
 				follow();
 			},
@@ -340,6 +355,7 @@
 			refollow = null;
 			letGo();
 			clearTimeout(glide);
+			node.removeEventListener('wheel', holdWheel);
 			if (frame) cancelAnimationFrame(frame);
 			resize.disconnect();
 			mutation.disconnect();

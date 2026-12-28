@@ -287,19 +287,68 @@ describe('Reasoning.Content follow', () => {
 		content.scrollTo({ top: 0, behavior: 'instant' });
 		await expect.poll(() => byTestId('jump')).not.toBeNull();
 		const timer = setInterval(() => byTestId('text')!.append('\nOne more line'), 30);
+		// Where each step of the scroll is: a jump with no smooth scroll has one, at the end.
+		const steps: number[] = [];
+		content.addEventListener('scroll', () => steps.push(distance(content)));
 
 		try {
 			byTestId('jump')!.click();
-			await frames(4);
-			// On the way, not at the end yet.
-			expect(content.scrollTop).toBeGreaterThan(0);
-			expect(distance(content)).toBeGreaterThan(100);
 			await expect.poll(() => distance(content), { timeout: 4000 }).toBeLessThanOrEqual(40);
+			expect(steps.some((left) => left > 100)).toBe(true);
 		} finally {
 			clearInterval(timer);
 		}
 
 		await expectFollowing(content);
+	});
+
+	/** A long text with smooth scrolling, and a press on the jump from its start: now on the way. */
+	async function jumping() {
+		const { screen, content } = await streamingContent({
+			text: lines(200),
+			contentStyle: `${SCROLLER}; scroll-behavior: smooth`
+		});
+		content.scrollTo({ top: 0, behavior: 'instant' });
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		await frames();
+		content.focus({ preventScroll: true });
+		byTestId('jump')!.click();
+		await expect.poll(() => content.scrollTop, { interval: 5 }).toBeGreaterThan(150);
+		return { screen, content };
+	}
+
+	it('ends a smooth jump at the end of the text when the run ends on its way', async () => {
+		const { screen, content } = await jumping();
+		byTestId('text')!.append(`\n${lines(10)}`);
+
+		await screen.rerender({ streaming: false });
+
+		await expect.poll(() => distance(content), { timeout: 4000 }).toBeLessThanOrEqual(1);
+		await wait(300);
+		expect(content.getAttribute('data-at-bottom')).toBe('true');
+		expect(byTestId('jump')).toBeNull();
+	});
+
+	it.each(['{PageUp}', '{ArrowUp}'])(
+		'lets the key %s win over a smooth jump on its way',
+		async (key) => {
+			const { content } = await jumping();
+
+			await userEvent.keyboard(key);
+			// The browser can scroll in steps.
+			await wait(600);
+
+			await expectStopped(content);
+		}
+	);
+
+	it('lets the wheel win over a smooth jump on its way', async () => {
+		const { content } = await jumping();
+
+		await userEvent.wheel(content, { delta: { y: -300 } });
+		await wait(600);
+
+		await expectStopped(content);
 	});
 
 	it('keeps the follow when the text gets shorter', async () => {
