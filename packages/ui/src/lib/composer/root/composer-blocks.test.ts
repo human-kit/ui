@@ -224,6 +224,89 @@ describe('Composer: a list button next to a list that starts at 5', () => {
 	});
 });
 
+// A list item starts with a paragraph: a quote or a code block cannot be its first block.
+describe('Composer: a list button after Select all on a quote or a code block', () => {
+	const quote = (...content: Block[]): Block => ({ type: 'blockquote', content });
+	const item = (text: string): Block => ({ type: 'listItem', content: [paragraph(text)] });
+	const list = (type: 'bulletList' | 'orderedList', ...texts: string[]): Block => ({
+		type,
+		content: texts.map(item)
+	});
+	const items = (name: string, count: number) =>
+		`${name}(${Array(count).fill('listItem(paragraph)').join(',')})`;
+
+	const mixes: [string, Block[], number, string][] = [
+		['a quote and a paragraph', [quote(paragraph('one')), paragraph('two')], 2, 'one\ntwo'],
+		['two quotes', [quote(paragraph('one')), quote(paragraph('two'))], 2, 'one\ntwo'],
+		['a quote in a quote', [quote(quote(paragraph('one'))), paragraph('two')], 2, 'one\ntwo'],
+		['a code block', [codeBlock('one\ntwo')], 1, 'one\ntwo'],
+		['a code block and a paragraph', [codeBlock('one'), paragraph('two')], 2, 'one\ntwo'],
+		['a list and a quote', [list('bulletList', 'one'), quote(paragraph('two'))], 2, 'one\ntwo'],
+		['a list and a code block', [list('orderedList', 'one'), codeBlock('two')], 2, 'one\ntwo'],
+		['a quote and a list', [quote(paragraph('one')), list('bulletList', 'two')], 2, 'one\ntwo']
+	];
+
+	it.each(
+		mixes.flatMap(([name, content, count, text]) =>
+			(['bulletList', 'orderedList'] as const).map(
+				(type) => [type, name, content, count, text] as const
+			)
+		)
+	)('makes a %s of %s, and takes it away', async (type, _name, content, count, text) => {
+		const { composer } = await setup(doc(...content));
+		const start = composer.value;
+		const button = byTestId(type);
+		await selectAll();
+		await expect.poll(() => button.hasAttribute('data-disabled')).toBe(false);
+		await userEvent.click(button);
+		expect(shape(composer)).toBe(items(type, count));
+		expect(composer.text).toBe(text);
+		await expect.poll(() => button.hasAttribute('data-active')).toBe(true);
+		await undo();
+		expect(composer.value).toEqual(start);
+		await selectAll();
+		await userEvent.click(button);
+		await userEvent.click(button);
+		expect(shape(composer)).toBe(Array(count).fill('paragraph').join(' '));
+		expect(composer.text).toBe(text);
+		await expect.poll(() => button.hasAttribute('data-active')).toBe(false);
+	});
+
+	it('takes only the selected blocks out of a quote', async () => {
+		const { composer } = await setup(
+			doc(quote(paragraph('one'), paragraph('two')), paragraph('three'))
+		);
+		let from = 0;
+		let to = 0;
+		composer.state.doc.descendants((node, pos) => {
+			if (node.text === 'two') from = pos + 1;
+			if (node.text === 'three') to = pos + 1;
+		});
+		composer.view!.dispatch(
+			composer.state.tr.setSelection(TextSelection.create(composer.state.doc, from, to))
+		);
+		composer.run('bulletList');
+		expect(shape(composer)).toBe(`blockquote(paragraph) ${items('bulletList', 2)}`);
+	});
+
+	// Two numbers of their own: they cannot join, thus they stay in the item of the first block.
+	it('keeps both numbers of two numbered lists after a quote', async () => {
+		const numbers = (order: number): Block => ({
+			type: 'orderedList',
+			attrs: { order },
+			content: [item('one')]
+		});
+		const { composer } = await setup(doc(quote(paragraph('a')), numbers(5), numbers(9)));
+		await selectAll();
+		composer.run('orderedList');
+		const inner = 'orderedList(listItem(paragraph))';
+		expect(shape(composer)).toBe(`orderedList(listItem(paragraph,${inner},${inner}))`);
+		expect(composer.isActive('orderedList')).toBe(true);
+		composer.run('orderedList');
+		expect(composer.value.content!.map((node) => node.attrs?.order)).toEqual([undefined, 5, 9]);
+	});
+});
+
 describe('Composer: the code button with a paragraph that must stay one', () => {
 	it.each([
 		[

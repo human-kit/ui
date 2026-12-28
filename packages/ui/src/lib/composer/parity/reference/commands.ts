@@ -5,9 +5,10 @@ import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list'
 import {
 	AllSelection,
 	TextSelection,
+	EditorState,
 	type Command,
-	type EditorState,
-	type Selection
+	type Selection,
+	type Transaction
 } from 'prosemirror-state';
 import { sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from '../../core/url.js';
 
@@ -119,6 +120,7 @@ function toggleList(type: NodeType): Command {
 		const itemType = state.schema.nodes.listItem;
 		if (!itemType) return false;
 		if (joinAsList(type)(state, dispatch)) return true;
+		if (listWithoutWrappers(type)(state, dispatch)) return true;
 		// The list commands read the selection of the state, thus they get one with its ends in text.
 		// The selection of the user stays.
 		const inText = (command: Command) =>
@@ -180,6 +182,60 @@ function joinAsList(type: NodeType): Command {
 		for (let i = 1; i < count; i++) tr.join(range.start + tr.doc.nodeAt(range.start)!.nodeSize);
 		if (own.length) tr.setNodeMarkup(range.start, type, own[0].attrs);
 		dispatch(tr.scrollIntoView());
+		return true;
+	};
+}
+
+/**
+ * A list item starts with a paragraph, thus a quote or a code block cannot be the first block of
+ * one. When the selected blocks start with one, or with a list that has one after it, they leave
+ * their quotes and code blocks, and one list takes them.
+ */
+function listWithoutWrappers(type: NodeType): Command {
+	return (state, dispatch) => {
+		const { paragraph, listItem, blockquote, codeBlock } = state.schema.nodes;
+		const selection = textRange(state);
+		const range = selection.$from.blockRange(selection.$to);
+		if (!range || range.parent.type === listItem) return false;
+		// One block with a caret or some of its text in it keeps its form: "Select all" says more.
+		if (range.endIndex - range.startIndex < 2 && !(state.selection instanceof AllSelection))
+			return false;
+		const wraps = (node: ProseMirrorNode) => node.type === blockquote || node.type === codeBlock;
+		const blocks = Array.from({ length: range.endIndex - range.startIndex }, (_, i) =>
+			range.parent.child(range.startIndex + i)
+		);
+		if (blocks[0].type === paragraph || !blocks.some(wraps)) return false;
+		const tr = state.tr.setSelection(selection);
+		// A quote in a quote comes out on the next round.
+		for (let again = true; again;) {
+			again = false;
+			const { $from, $to, from, to } = tr.selection;
+			const at = $from.blockRange($to)!;
+			let pos = at.end;
+			// From the last block: the positions of the blocks before it then stay.
+			for (let i = at.endIndex - 1; i >= at.startIndex; i--) {
+				const block = at.parent.child(i);
+				pos -= block.nodeSize;
+				if (block.type === codeBlock) {
+					tr.setBlockType(pos, pos + block.nodeSize, paragraph);
+				} else if (block.type === blockquote) {
+					// Only the selected blocks of the quote leave it.
+					const first = tr.doc.resolve(Math.max(from, pos + 1));
+					const last = tr.doc.resolve(Math.min(to, pos + block.nodeSize - 1));
+					const inner = first.blockRange(last, (node) => node === block)!;
+					tr.lift(inner, inner.depth - 1);
+					again = true;
+				}
+			}
+		}
+		// Without the plugins of the state: nothing adds to the steps.
+		const plain = EditorState.create({ doc: tr.doc, selection: tr.selection });
+		let list: Transaction | undefined;
+		const keep = (made: Transaction) => (list = made);
+		if (!joinAsList(type)(plain, keep)) wrapInList(type)(plain, keep);
+		if (!list || selectedList(plain.apply(list))?.type !== type) return false;
+		for (const step of list.steps) tr.step(step);
+		dispatch?.(tr.setSelection(state.selection.map(tr.doc, tr.mapping)).scrollIntoView());
 		return true;
 	};
 }
