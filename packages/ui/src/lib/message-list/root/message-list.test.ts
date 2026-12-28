@@ -197,6 +197,26 @@ describe('MessageList.Root', () => {
 		expect(Math.abs(topOf(id) - top)).toBeLessThan(1);
 	});
 
+	// The list moves the position to keep the text in place. A smooth scroll would stay behind.
+	it('keeps the text in place with smooth scrolling on the viewport', async () => {
+		const list = makeMessages(50);
+		const { rerender } = await setup({
+			items: list,
+			style: 'height: 400px; font: 16px/20px monospace; scroll-behavior: smooth'
+		});
+		viewport().scrollTo({ top: -300, behavior: 'instant' });
+		await frames();
+		const id = firstVisible();
+		const top = topOf(id);
+		for (let i = 1; i <= 5; i++) {
+			await rerender({
+				items: [...list.slice(0, -1), { ...list[49], text: 'word\n'.repeat(i * 10) }]
+			});
+			await frames(2);
+			expect(Math.abs(topOf(id) - top)).toBeLessThan(1);
+		}
+	});
+
 	it('follows again when the user comes back to the end', async () => {
 		const onAtBottomChange = vi.fn();
 		const { rerender } = await setup({ items: makeMessages(50), onAtBottomChange });
@@ -355,15 +375,17 @@ describe('MessageList context', () => {
 	it('goes at once to a far message, also when each message is in the page', async () => {
 		const { context } = await setup({ items: makeMessages(300), virtualized: false });
 		const scrolls = vi.spyOn(viewport(), 'scrollTo');
+		const smooth = () =>
+			scrolls.mock.calls.filter(([to]) => (to as unknown as ScrollToOptions).behavior === 'smooth');
 		context.scrollToMessage('m5');
 		await frames(2);
 		expect(topOf('m5')).toBeCloseTo(0, 0);
-		expect(scrolls).not.toHaveBeenCalled();
+		expect(smooth()).toHaveLength(0);
 		// A near one, and a far one on request, scroll smoothly.
 		context.scrollToMessage('m10');
-		expect(scrolls).toHaveBeenCalledTimes(1);
+		expect(smooth()).toHaveLength(1);
 		context.scrollToMessage('m200', { behavior: 'smooth' });
-		expect(scrolls).toHaveBeenCalledTimes(2);
+		expect(smooth()).toHaveLength(2);
 	});
 
 	it('scrolls with each alignment, and moves the focus on request', async () => {
