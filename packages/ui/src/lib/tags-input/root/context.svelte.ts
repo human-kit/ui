@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, untrack } from 'svelte';
 import type { HTMLInputAttributes } from 'svelte/elements';
 import {
 	TAGS_INPUT_ADDED,
@@ -107,7 +107,7 @@ export type TagsInputOptions = {
 
 export class TagsInputContext {
 	readonly options: TagsInputOptions;
-	/** The typed text that is not a tag yet. */
+	/** The text of the field, which is not a tag yet. See `followField`. */
 	text = $state('');
 	rejection = $state.raw<TagsInputRejection | null>(null);
 	focusWithin = $state(false);
@@ -201,6 +201,32 @@ export class TagsInputContext {
 	get field(): HTMLInputElement | null {
 		return this.root?.querySelector<HTMLInputElement>('[data-tags-input-input]') ?? null;
 	}
+
+	/**
+	 * Keeps `text` the same as the field, which gets this as an attachment with its props. A script
+	 * that writes an input sends no `input` event: a list that closes with `Escape` does that, and
+	 * the owner of the value of a list.
+	 */
+	followField = (field: HTMLInputElement) => {
+		const own = Object.getOwnPropertyDescriptor(field, 'value');
+		const native = own ?? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!;
+		const get = (): string => native.get!.call(field);
+		// A list can write from an effect of Svelte, which must not get a dependency from this.
+		const follow = () => untrack(() => (this.text = get()));
+		Object.defineProperty(field, 'value', {
+			configurable: true,
+			get,
+			set: (value: string) => {
+				native.set!.call(field, value);
+				follow();
+			}
+		});
+		follow();
+		return () => {
+			if (own) Object.defineProperty(field, 'value', own);
+			else delete (field as Partial<HTMLInputElement>).value;
+		};
+	};
 
 	focusField() {
 		const field = this.field;
@@ -594,8 +620,12 @@ export class TagsInputContext {
 	onBlur = (event: FocusEvent) => {
 		if (!this.#isField(event) || keepsFocus(event.target as Element)) return;
 		this.#active = null;
-		if (!this.options.addOnBlur || !this.canEdit || !this.text.trim()) return;
+		if (!this.options.addOnBlur || !this.canEdit) return;
 		if (this.root?.contains(event.relatedTarget as Node | null)) return;
+		// The field says what there is to add, also when the field did not take the attachment.
+		const { value } = event.target as HTMLInputElement;
+		if (!value.trim()) return;
+		this.text = value;
 		this.#addText();
 	};
 }

@@ -96,6 +96,47 @@ describe('TagsInput with a ComboBox', () => {
 	});
 });
 
+describe.each(['combobox', 'autocomplete'] as const)(
+	'TagsInput with a list that writes its input: %s',
+	(kind) => {
+		it('does not add on blur the text that Escape removed', async () => {
+			const { container, field } = setup({ kind, addOnBlur: true });
+			await userEvent.click(field);
+			await userEvent.keyboard('ban{Escape}');
+			await expect.poll(() => field.value).toBe('');
+			await userEvent.keyboard('{Tab}');
+			expect(document.activeElement).not.toBe(field);
+			expect(tagsOf(container)).toEqual(['kiwi']);
+		});
+
+		it('gives the parts the text that Escape removed', async () => {
+			const { container, field } = setup({ kind, required: true });
+			const root = container.querySelector<HTMLElement>('[data-tags-input-root]')!;
+			await userEvent.click(field);
+			await userEvent.keyboard('{Escape}{Backspace}ban');
+			await expect.poll(() => field.validationMessage).toBe('Press Enter to add the tag');
+			expect(root.dataset.empty).toBeUndefined();
+
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(() => root.dataset.empty).toBe('true');
+			expect(field.validationMessage).not.toBe('Press Enter to add the tag');
+		});
+
+		it('adds a picked option one time, also after a second blur', async () => {
+			const { container, field } = setup({ kind, addOnBlur: true });
+			await userEvent.click(field);
+			await userEvent.keyboard('man');
+			await expect.poll(() => option('mango')).toBeTruthy();
+			await userEvent.click(option('mango')!);
+			await userEvent.keyboard('{Tab}');
+			await userEvent.click(field);
+			await userEvent.keyboard('{Tab}');
+			expect(tagsOf(container)).toEqual(['kiwi', 'mango']);
+			expect(field.getAttribute('aria-invalid')).toBeNull();
+		});
+	}
+);
+
 describe('TagsInput with an Autocomplete', () => {
 	it('adds typed texts and items of the list', async () => {
 		const { container, field } = setup({ kind: 'autocomplete' });

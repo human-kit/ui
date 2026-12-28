@@ -435,6 +435,36 @@ describe('TagsInput: state', () => {
 		expect(field.value).toBe('');
 	});
 
+	// A script sends no `input` event: the lists, a reset or the owner of the field write like this.
+	it.each([
+		['lime', ['lime']],
+		['', []]
+	])('adds on blur what a script left in the field: "%s"', async (written, tags) => {
+		const { container, field } = renderTagsInput({ root: { addOnBlur: true } });
+		await userEvent.click(field);
+		await userEvent.keyboard('ban');
+		field.value = written;
+		await userEvent.keyboard('{Tab}');
+		expect(tagsOf(container)).toEqual(tags);
+	});
+
+	it('gives the parts the text that a script writes in the field', async () => {
+		const { container, field, root } = renderTagsInput({ root: { required: true } });
+		const clear = container.querySelector<HTMLButtonElement>('[data-tags-input-clear]')!;
+		const states = () => [root.dataset.empty, field.dataset.empty, clear.disabled];
+		await userEvent.click(field);
+		await userEvent.keyboard('a');
+		await expect.poll(() => field.validationMessage).toBe('Press Enter to add the tag');
+
+		field.value = '';
+		await expect.poll(states).toEqual(['true', 'true', true]);
+		expect(field.validationMessage).not.toBe('Press Enter to add the tag');
+
+		field.value = 'b';
+		await expect.poll(states).toEqual([undefined, undefined, false]);
+		expect(field.validationMessage).toBe('Press Enter to add the tag');
+	});
+
 	it('asks for a tag in a required field, also when there is only text', async () => {
 		const onsubmit = vi.fn();
 		const { field, getByRole } = renderTagsInput({

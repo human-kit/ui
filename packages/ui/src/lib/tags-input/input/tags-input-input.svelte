@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { createAttachmentKey } from 'svelte/attachments';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { TypedBeforeHydration } from '../../primitives/typed-before-hydration.svelte.js';
 	import { useTagsInputContext, type TagsInputFieldProps } from '../root/context.svelte.js';
@@ -41,6 +42,8 @@
 	const { options } = ctx;
 	let inputRef = $state<HTMLInputElement | null>(null);
 	const typed = new TypedBeforeHydration(() => inputRef);
+	// With the props, thus the input of a different component takes it too.
+	const follow = createAttachmentKey();
 	const isInvalid = $derived(options.invalid || ctx.rejection !== null);
 	const focused = $derived(ctx.fieldFocused && !ctx.active && !options.disabled);
 
@@ -49,6 +52,7 @@
 		autocomplete: 'off',
 		enterkeyhint: 'enter',
 		...restProps,
+		[follow]: ctx.followField,
 		class: className,
 		id: options.inputId,
 		disabled: options.disabled,
