@@ -160,6 +160,56 @@ describe('Reasoning.Content follow', () => {
 		await expectStopped(content);
 	});
 
+	// Words at the end of a line, and words that start a line: the text below the view grows or not.
+	const tokens = [
+		['a word', ' word'],
+		['a line', '\nword']
+	];
+
+	/**
+	 * Waits for a new frame, and leaves it: the scroll of a user comes between two frames, and its
+	 * event comes before the next layout.
+	 */
+	async function betweenFrames() {
+		await frames(1);
+		await wait(0);
+	}
+
+	// The follow moves the position between the steps: they count together.
+	it.each(tokens)(
+		'stops on a scroll up of 1 px at each frame, with %s at each frame',
+		async (_, words) => {
+			const { content } = await streamingContent();
+
+			for (let step = 0; step < 6; step++) {
+				await betweenFrames();
+				content.scrollTop -= 1;
+				byTestId('text')!.append(words);
+			}
+			await frames();
+
+			await expectStopped(content);
+		}
+	);
+
+	it.each(tokens)(
+		'keeps the follow through a jitter of 1 px up and down, with %s at each step',
+		async (_, words) => {
+			const { content } = await streamingContent();
+
+			for (let step = 0; step < 6; step++) {
+				await betweenFrames();
+				content.scrollTop -= 1;
+				byTestId('text')!.append(words);
+				await betweenFrames();
+				content.scrollTop += 1;
+				byTestId('text')!.append(words);
+			}
+
+			await expectFollowing(content);
+		}
+	);
+
 	it('stops on a jump up that stays near the end, such as of the scrollbar', async () => {
 		const { content } = await streamingContent({ threshold: 100 });
 

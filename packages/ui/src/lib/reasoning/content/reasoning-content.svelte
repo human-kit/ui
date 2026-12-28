@@ -82,6 +82,9 @@
 		let lastMax = maxTop();
 		// Why the follow stopped: the user moved up, or opened a step to read it.
 		let stop: 'scroll' | 'press' | null = null;
+		// How far the user moved the view up from where the follow had it. New text below does not
+		// count. The follow keeps a move that is too small to stop it, thus the next one adds to it.
+		let lifted = 0;
 		// The user pressed a control, or moved up, in this run: see `reading`.
 		let touched = false;
 		// The last press on a disclosure. `place` is where its control was, until the user moves on.
@@ -123,7 +126,7 @@
 		}
 
 		function pin() {
-			node.scrollTop = node.scrollHeight;
+			node.scrollTop = lifted ? maxTop() - lifted : node.scrollHeight;
 			readPosition();
 		}
 
@@ -252,14 +255,17 @@
 			const clamped = maxTop() < lastMax;
 			const top = node.scrollTop;
 			const distance = distanceToBottom(node);
+			if (!clamped) lifted = Math.max(0, Math.min(lifted + lastTop - top, distance));
 			// A scroll that moved the pressed control gave it a new place. The scroll anchoring of the
 			// browser does not move it.
 			if (top !== lastTop && drift()) press!.place = null;
 			// While the text streams, a step inside the threshold counts too. A move up that leaves
-			// nothing below is the bounce of a touch screen, and 1 px is the rounding of a zoom.
+			// nothing below is the bounce of a touch screen. A move of 1 px is noise, and a zoom can
+			// round it up, such as to 1.25 px.
 			const near = Math.max(threshold, 1);
-			const margin = reasoning.streaming ? 1 : near;
-			if (!clamped && top < lastTop && distance > margin) {
+			const margin = reasoning.streaming ? 1.5 : near;
+			const up = reasoning.streaming ? lifted : distance;
+			if (!clamped && top < lastTop && distance > margin && up > margin) {
 				stop = 'scroll';
 				touched = true;
 				setAtBottom(false);
@@ -282,6 +288,7 @@
 			},
 			jumpToLatest() {
 				letGo();
+				lifted = 0;
 				pin();
 				follow();
 			},
@@ -298,6 +305,7 @@
 		refollow = (newRun) => {
 			if (newRun) touched = false;
 			letGo();
+			lifted = 0;
 			follow();
 			schedule();
 		};
