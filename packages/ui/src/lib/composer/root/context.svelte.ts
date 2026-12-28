@@ -1,4 +1,4 @@
-import { getContext, setContext, tick } from 'svelte';
+import { getContext, setContext, tick, untrack } from 'svelte';
 import {
 	DOMParser as ProseMirrorDOMParser,
 	type Slice
@@ -695,8 +695,10 @@ export class ComposerContext {
 						this.#focused = true;
 						return false;
 					},
+					// The editor adds this listener itself, and Chromium sends `blur` while Svelte
+					// takes the focused editor out: without `untrack`, the write throws then.
 					blur: () => {
-						this.#focused = false;
+						untrack(() => (this.#focused = false));
 						return false;
 					}
 				}

@@ -75,6 +75,8 @@
 	// Whether `Tooltip.Trigger` set the trigger. It then renders the attributes of the trigger
 	// itself; for an element the consumer gave, the root writes them.
 	let triggerFromPart = false;
+	// The element of the last `Tooltip.Trigger`. Not state: a teardown reads state as it was before.
+	let partElement: Element | null = null;
 
 	// `open` wins whenever it is supplied — that covers both `bind:open` and a plain
 	// `open={...}` — and the internal state only carries the fully uncontrolled case.
@@ -359,14 +361,26 @@
 	function handleTriggerFocus(event: FocusEvent, target: HTMLElement) {
 		// A focus from the keyboard, or a restored one with the keyboard modality, opens at once.
 		// A focus that a script gave for another reason, or a pointer press, does not.
+		pendingBlur = null;
 		if (!shouldShowFocusVisible(target)) return;
 		keyboardFocused = true;
 		openTooltip('focus', event);
 	}
 
+	// Set at the destroy, for the tasks that wait: they must not read the state or call back.
+	let isDestroyed = false;
+
+	// The element of a `blur` that did not close yet. A focus that comes back first cancels it.
+	let pendingBlur: Node | null = null;
+
 	function handleTriggerBlur(event: FocusEvent) {
 		keyboardFocused = false;
-		closeTooltip('focus-out', event);
+		// Chromium also sends `blur` for a trigger that leaves the page. That is no focus-out:
+		// another trigger can take its place. Only a moment later can the two be told apart.
+		pendingBlur = event.composedPath()[0] as Node;
+		queueMicrotask(() => {
+			if (!isDestroyed && pendingBlur?.isConnected) closeTooltip('focus-out', event);
+		});
 	}
 
 	function handleDocumentKeyDown(event: KeyboardEvent) {
@@ -426,6 +440,11 @@
 				openedByTouch = false;
 				clearTimers();
 			});
+			// When no trigger takes its place, there is nothing to describe. Later, because a swap
+			// gives the new one in the same update, and the state must not change during it.
+			queueMicrotask(() => {
+				if (!isDestroyed && !currentTrigger) closeTooltip();
+			});
 		};
 	});
 
@@ -449,6 +468,7 @@
 	}
 
 	onDestroy(() => {
+		isDestroyed = true;
 		if (!browser) return;
 		clearTimers();
 		stopGapTracking();
@@ -473,7 +493,10 @@
 		get arrowRef() {
 			return arrowRef;
 		},
-		setTriggerRef(element) {
+		setTriggerRef(element, from) {
+			// A new part can come before the old one goes, which then must not take it away.
+			if (from && from !== partElement) return;
+			partElement = element;
 			triggerFromPart = element !== null;
 			ownTrigger = triggerRef = element;
 		},
