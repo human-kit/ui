@@ -138,10 +138,10 @@
 			<div class="order-2 flex items-center gap-1 @xl:order-1">
 				<Scheduler.TriggerToday class="{control} border {line}">Today</Scheduler.TriggerToday>
 				<Scheduler.TriggerPrevious class={control}>
-					<ChevronLeft class="size-4" />
+					<ChevronLeft class="size-4 rtl:-scale-x-100" />
 				</Scheduler.TriggerPrevious>
 				<Scheduler.TriggerNext class={control}>
-					<ChevronRight class="size-4" />
+					<ChevronRight class="size-4 rtl:-scale-x-100" />
 				</Scheduler.TriggerNext>
 			</div>
 			<ToggleGroup.Root
