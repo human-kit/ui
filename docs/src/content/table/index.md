@@ -18,6 +18,8 @@ This is a headless table that the user can operate. The keyboard moves through i
 
 <Demo source={heroSource}><Hero /></Demo>
 
+For large data, use [Grid](/docs/grid). It makes only the rows and the columns in view, and it takes `items` and `columns`.
+
 ## Anatomy
 
 `Table.Root` makes an interactive `grid` above native table markup. Put each header cell in a `Table.Column`. That part has no DOM of its own — it only registers the column. To make a column sortable or resizable, put a `Table.SortTrigger` or a `Table.ColumnResizer` in its `Table.ColumnHeaderCell`.

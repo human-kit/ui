@@ -54,6 +54,11 @@
 			"development": "./env/server.js",
 			"production": "./env/server.js",
 			"default": "./env/runtime.js"
+		},
+		"#server-render": {
+			"types": "./env/server-render.d.ts",
+			"browser": "./env/server-render-browser.js",
+			"default": "./env/server-render.js"
 		}
 	},
 	"svelte": "./dist/index.js",
@@ -294,6 +299,206 @@
 			"svelte": "./dist/table/index.js",
 			"default": "./dist/table/index.js"
 		},
+		"./grid": {
+			"types": "./dist/grid/index.d.ts",
+			"svelte": "./dist/grid/index.js",
+			"default": "./dist/grid/index.js"
+		},
+		"./grid/edit": {
+			"types": "./dist/grid/edit/index.d.ts",
+			"svelte": "./dist/grid/edit/index.js",
+			"default": "./dist/grid/edit/index.js"
+		},
+		"./grid/range": {
+			"types": "./dist/grid/range/index.d.ts",
+			"svelte": "./dist/grid/range/index.js",
+			"default": "./dist/grid/range/index.js"
+		},
+		"./grid/group": {
+			"types": "./dist/grid/group/index.d.ts",
+			"svelte": "./dist/grid/group/index.js",
+			"default": "./dist/grid/group/index.js"
+		},
+		"./grid/tree": {
+			"types": "./dist/grid/tree/index.d.ts",
+			"svelte": "./dist/grid/tree/index.js",
+			"default": "./dist/grid/tree/index.js"
+		},
+		"./grid/detail": {
+			"types": "./dist/grid/detail/index.d.ts",
+			"svelte": "./dist/grid/detail/index.js",
+			"default": "./dist/grid/detail/index.js"
+		},
+		"./grid/filter": {
+			"types": "./dist/grid/filter/index.d.ts",
+			"svelte": "./dist/grid/filter/index.js",
+			"default": "./dist/grid/filter/index.js"
+		},
+		"./grid/formula": {
+			"types": "./dist/grid/formula/index.d.ts",
+			"svelte": "./dist/grid/formula/index.js",
+			"default": "./dist/grid/formula/index.js"
+		},
+		"./grid/sort": {
+			"types": "./dist/grid/sort/index.d.ts",
+			"svelte": "./dist/grid/sort/index.js",
+			"default": "./dist/grid/sort/index.js"
+		},
+		"./grid/menu": {
+			"types": "./dist/grid/menu/index.d.ts",
+			"svelte": "./dist/grid/menu/index.js",
+			"default": "./dist/grid/menu/index.js"
+		},
+		"./grid/rename": {
+			"types": "./dist/grid/rename/index.d.ts",
+			"svelte": "./dist/grid/rename/index.js",
+			"default": "./dist/grid/rename/index.js"
+		},
+		"./grid/duplicate": {
+			"types": "./dist/grid/duplicate/index.d.ts",
+			"svelte": "./dist/grid/duplicate/index.js",
+			"default": "./dist/grid/duplicate/index.js"
+		},
+		"./grid/calculated": {
+			"types": "./dist/grid/calculated/index.d.ts",
+			"svelte": "./dist/grid/calculated/index.js",
+			"default": "./dist/grid/calculated/index.js"
+		},
+		"./grid/show-as": {
+			"types": "./dist/grid/show-as/index.d.ts",
+			"svelte": "./dist/grid/show-as/index.js",
+			"default": "./dist/grid/show-as/index.js"
+		},
+		"./grid/find": {
+			"types": "./dist/grid/find/index.d.ts",
+			"svelte": "./dist/grid/find/index.js",
+			"default": "./dist/grid/find/index.js"
+		},
+		"./grid/toolbar": {
+			"types": "./dist/grid/toolbar/index.d.ts",
+			"svelte": "./dist/grid/toolbar/index.js",
+			"default": "./dist/grid/toolbar/index.js"
+		},
+		"./grid/group-edit": {
+			"types": "./dist/grid/group-edit/index.d.ts",
+			"svelte": "./dist/grid/group-edit/index.js",
+			"default": "./dist/grid/group-edit/index.js"
+		},
+		"./grid/column-move": {
+			"types": "./dist/grid/column-move/index.d.ts",
+			"svelte": "./dist/grid/column-move/index.js",
+			"default": "./dist/grid/column-move/index.js"
+		},
+		"./grid/header-groups": {
+			"types": "./dist/grid/header-groups/index.d.ts",
+			"svelte": "./dist/grid/header-groups/index.js",
+			"default": "./dist/grid/header-groups/index.js"
+		},
+		"./grid/pin-rows": {
+			"types": "./dist/grid/pin-rows/index.d.ts",
+			"svelte": "./dist/grid/pin-rows/index.js",
+			"default": "./dist/grid/pin-rows/index.js"
+		},
+		"./grid/row-span": {
+			"types": "./dist/grid/row-span/index.d.ts",
+			"svelte": "./dist/grid/row-span/index.js",
+			"default": "./dist/grid/row-span/index.js"
+		},
+		"./grid/row-numbers": {
+			"types": "./dist/grid/row-numbers/index.d.ts",
+			"svelte": "./dist/grid/row-numbers/index.js",
+			"default": "./dist/grid/row-numbers/index.js"
+		},
+		"./grid/pagination": {
+			"types": "./dist/grid/pagination/index.d.ts",
+			"svelte": "./dist/grid/pagination/index.js",
+			"default": "./dist/grid/pagination/index.js"
+		},
+		"./grid/row-drag": {
+			"types": "./dist/grid/row-drag/index.d.ts",
+			"svelte": "./dist/grid/row-drag/index.js",
+			"default": "./dist/grid/row-drag/index.js"
+		},
+		"./grid/flash": {
+			"types": "./dist/grid/flash/index.d.ts",
+			"svelte": "./dist/grid/flash/index.js",
+			"default": "./dist/grid/flash/index.js"
+		},
+		"./grid/transactions": {
+			"types": "./dist/grid/transactions/index.d.ts",
+			"svelte": "./dist/grid/transactions/index.js",
+			"default": "./dist/grid/transactions/index.js"
+		},
+		"./grid/tooltip": {
+			"types": "./dist/grid/tooltip/index.d.ts",
+			"svelte": "./dist/grid/tooltip/index.js",
+			"default": "./dist/grid/tooltip/index.js"
+		},
+		"./grid/notes": {
+			"types": "./dist/grid/notes/index.d.ts",
+			"svelte": "./dist/grid/notes/index.js",
+			"default": "./dist/grid/notes/index.js"
+		},
+		"./grid/overlays": {
+			"types": "./dist/grid/overlays/index.d.ts",
+			"svelte": "./dist/grid/overlays/index.js",
+			"default": "./dist/grid/overlays/index.js"
+		},
+		"./grid/align": {
+			"types": "./dist/grid/align/index.d.ts",
+			"svelte": "./dist/grid/align/index.js",
+			"default": "./dist/grid/align/index.js"
+		},
+		"./grid/side-bar": {
+			"types": "./dist/grid/side-bar/index.d.ts",
+			"svelte": "./dist/grid/side-bar/index.js",
+			"default": "./dist/grid/side-bar/index.js"
+		},
+		"./grid/status-bar": {
+			"types": "./dist/grid/status-bar/index.d.ts",
+			"svelte": "./dist/grid/status-bar/index.js",
+			"default": "./dist/grid/status-bar/index.js"
+		},
+		"./grid/agent": {
+			"types": "./dist/grid/agent.d.ts",
+			"svelte": "./dist/grid/agent.js",
+			"default": "./dist/grid/agent.js"
+		},
+		"./grid/print": {
+			"types": "./dist/grid/print/index.d.ts",
+			"svelte": "./dist/grid/print/index.js",
+			"default": "./dist/grid/print/index.js"
+		},
+		"./grid/data": {
+			"types": "./dist/grid/data/index.d.ts",
+			"svelte": "./dist/grid/data/index.js",
+			"default": "./dist/grid/data/index.js"
+		},
+		"./grid/server": {
+			"types": "./dist/grid/server/index.d.ts",
+			"svelte": "./dist/grid/server/index.js",
+			"default": "./dist/grid/server/index.js"
+		},
+		"./grid/export": {
+			"types": "./dist/grid/export/index.d.ts",
+			"svelte": "./dist/grid/export/index.js",
+			"default": "./dist/grid/export/index.js"
+		},
+		"./grid/import": {
+			"types": "./dist/grid/import/index.d.ts",
+			"svelte": "./dist/grid/import/index.js",
+			"default": "./dist/grid/import/index.js"
+		},
+		"./grid/pivot": {
+			"types": "./dist/grid/pivot/index.d.ts",
+			"svelte": "./dist/grid/pivot/index.js",
+			"default": "./dist/grid/pivot/index.js"
+		},
+		"./grid/chart": {
+			"types": "./dist/grid/chart/index.d.ts",
+			"svelte": "./dist/grid/chart/index.js",
+			"default": "./dist/grid/chart/index.js"
+		},
 		"./datagrid": {
 			"types": "./dist/datagrid/index.d.ts",
 			"svelte": "./dist/datagrid/index.js",
@@ -400,6 +605,15 @@
 		"./chart/scales/band": {
 			"types": "./dist/chart/scales/band.d.ts",
 			"default": "./dist/chart/scales/band.js"
+		},
+		"./chart/export": {
+			"types": "./dist/chart/export/index.d.ts",
+			"default": "./dist/chart/export/index.js"
+		},
+		"./chart/sparkline": {
+			"types": "./dist/chart/sparkline/index.d.ts",
+			"svelte": "./dist/chart/sparkline/index.js",
+			"default": "./dist/chart/sparkline/index.js"
 		},
 		"./composer": {
 			"types": "./dist/composer/index.d.ts",

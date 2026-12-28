@@ -69,6 +69,13 @@
 					"description": "The id of the pane the splitter sizes. A drag measures this pane to keep the line under\nthe pointer. Without it, a drag spreads the parent over the range."
 				},
 				{
+					"name": "pane",
+					"type": "'before' | 'after'",
+					"required": false,
+					"default": "'before'",
+					"description": "Which side of the line the sized pane is on. With `'after'`, `value` is the size of the pane\nafter the line, such as a panel at the end of a row. The arrows and the pointer still move\nthe line. Thus a move to the start makes the value larger."
+				},
+				{
 					"name": "disabled",
 					"type": "boolean",
 					"required": false,

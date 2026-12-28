@@ -296,4 +296,26 @@ describe('Separator as a window splitter', () => {
 		await userEvent.keyboard('{Tab}');
 		expect(document.activeElement).toBe(splitter());
 	});
+
+	it('sizes the pane after the line, with the keys and the pointer, in both directions', async () => {
+		for (const [dir, larger] of [
+			['ltr', 'ArrowLeft'],
+			['rtl', 'ArrowRight']
+		] as const) {
+			const screen = render(SplitterTest, { pane: 'after', dir });
+			splitter().focus();
+			await userEvent.keyboard(`{${larger}}`);
+			expect(value()).toBe('41');
+
+			const at = splitter().getBoundingClientRect();
+			const toStart = dir === 'ltr' ? -40 : 40;
+			pointer(splitter(), 'pointerdown', at.x, at.y + 10);
+			pointer(splitter(), 'pointermove', at.x + toStart, at.y + 10);
+			pointer(splitter(), 'pointerup', at.x + toStart, at.y + 10);
+			await tick();
+			// The pane follows the pointer one to one: 40px of 400px is 10.
+			expect(Number(value())).toBeCloseTo(51, 0);
+			await screen.unmount();
+		}
+	});
 });

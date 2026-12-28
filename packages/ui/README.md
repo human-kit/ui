@@ -15,6 +15,8 @@ give you the behavior, and you give them the styles.
   and a keyboard.
 - **International.** `LocaleProvider` gives a locale to the dates, the times,
   and the numbers, and the built-in labels are in six languages.
+- **Data grid.** `Grid` shows large data, with cell edits, filters, groups,
+  pivot and export.
 - **Charts.** `Chart` is a set of headless, accessible chart parts.
 - **Small.** Native ESM with one subpath export for each component. The
   overlays need no positioning library: the positioning code is in the package.

@@ -105,6 +105,13 @@
 					"description": "The component calls it when the user activates a point with `Enter`, `Space` or a click."
 				},
 				{
+					"name": "highlight",
+					"type": "readonly ChartValue[]",
+					"required": false,
+					"default": null,
+					"description": "The categories to show as important: x values, or y values on horizontal bars. The points of\nthe other categories have `data-muted` for your style sheet. An empty list mutes nothing."
+				},
+				{
 					"name": "locale",
 					"type": "string",
 					"required": false,
@@ -178,7 +185,7 @@
 					"name": "element",
 					"type": "HTMLElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the root element."
 				},
 				{
@@ -242,7 +249,7 @@
 					"name": "element",
 					"type": "SVGSVGElement | null",
 					"required": false,
-					"default": "null",
+					"default": null,
 					"description": "A bindable reference to the SVG element."
 				}
 			],

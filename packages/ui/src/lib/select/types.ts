@@ -9,7 +9,15 @@ import type { SelectContext, SelectOpenChangeDetails, SelectKey } from './root/c
 
 export type { SelectOpenChangeDetails, SelectKey };
 
-export type SelectRootProps<T extends object = object> = {
+/** What `onChange` gives: one key or `null` in the single mode, and an array in the multiple mode. */
+export type SelectChange<M extends 'single' | 'multiple'> = M extends 'multiple'
+	? SelectKey[]
+	: SelectKey | null;
+
+export type SelectRootProps<
+	T extends object = object,
+	M extends 'single' | 'multiple' = 'single' | 'multiple'
+> = {
 	/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
 	id?: string;
 	/**
@@ -27,7 +35,7 @@ export type SelectRootProps<T extends object = object> = {
 	 */
 	controlledValue?: boolean;
 	/** The component calls it when the selection changes. */
-	onChange?: (value: SelectKey | null | SelectKey[]) => void;
+	onChange?: (value: SelectChange<M>) => void;
 	/** The open state of the popover. You can bind it with `bind:open`. */
 	open?: boolean;
 	/** The open state at the start, for when you give no `open`. */
@@ -37,7 +45,7 @@ export type SelectRootProps<T extends object = object> = {
 	/** The component calls it when the open state changes. `details.cancel()` refuses the change. */
 	onOpenChange?: (open: boolean, details: SelectOpenChangeDetails) => void;
 	/** The selection mode: 'single' permits one key, and 'multiple' permits more than one. */
-	selectionMode?: 'single' | 'multiple';
+	selectionMode?: M;
 	/**
 	 * Closes the popover after a selection. The default is true in the single mode, and false in the
 	 * multiple mode.

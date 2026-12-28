@@ -22,6 +22,7 @@
 		}
 		return [...out, ...[...categories].map((name) => [name, undefined, true] as const)];
 	});
+	const series = $derived(items.filter(([, , category]) => !category).length);
 </script>
 
 <!-- The names of the points also give the series, thus the legend is decoration. -->
@@ -31,6 +32,8 @@
 			<li
 				data-series={category ? undefined : name}
 				data-category={category ? name : undefined}
+				data-series-index={category ? undefined : index}
+				data-category-index={category ? index - series : undefined}
 				data-symbol={shape?.name}
 				data-legend-item=""
 			>

@@ -1,0 +1,665 @@
+{
+	"component": "grid-data",
+	"parts": [
+		{
+			"name": "Columns that the user changes, and find",
+			"description": "Props of `<Grid>` for names, copies and the search of a text. Each module is its own import.",
+			"props": [
+				{
+					"name": "renaming",
+					"type": "typeof renaming",
+					"required": false,
+					"default": null,
+					"description": "The user renames columns. Import it from `@human-kit/ui/grid/rename`."
+				},
+				{
+					"name": "columnNames",
+					"type": "ColumnNames<I>",
+					"required": false,
+					"default": null,
+					"description": "The names that the user gave. Bindable."
+				},
+				{
+					"name": "defaultColumnNames",
+					"type": "ColumnNames",
+					"required": false,
+					"default": null,
+					"description": "The names at the start."
+				},
+				{
+					"name": "onColumnNamesChange",
+					"type": "(names: ColumnNames<I>) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the user changes a name."
+				},
+				{
+					"name": "columnGroupNames",
+					"type": "ColumnNames<G>",
+					"required": false,
+					"default": null,
+					"description": "The names of the groups of columns. Bindable."
+				},
+				{
+					"name": "duplicating",
+					"type": "typeof duplicating",
+					"required": false,
+					"default": null,
+					"description": "Copies of columns. Import it from `@human-kit/ui/grid/duplicate`."
+				},
+				{
+					"name": "columnCopies",
+					"type": "ColumnCopy<I>[]",
+					"required": false,
+					"default": null,
+					"description": "The copies. Bindable."
+				},
+				{
+					"name": "finding",
+					"type": "typeof finding",
+					"required": false,
+					"default": null,
+					"description": "Marks the matches of a text. Import it from `@human-kit/ui/grid/find`."
+				},
+				{
+					"name": "findText",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The text to find. Bindable."
+				},
+				{
+					"name": "onFindTextChange",
+					"type": "(text: string) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the user changes the text."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "GridToolbar",
+			"description": "A bar with the actions of the modules of the handle. Import it from `@human-kit/ui/grid/toolbar`.",
+			"props": [
+				{
+					"name": "grid",
+					"type": "GridHandle<T>",
+					"required": true,
+					"default": null,
+					"description": "The handle of the grid."
+				},
+				{
+					"name": "items",
+					"type": "GridToolbarItem[]",
+					"required": false,
+					"default": null,
+					"description": "The groups of actions and your own snippets, in their order."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Your own controls, after the groups."
+				},
+				{
+					"name": "locale",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The language of the texts."
+				},
+				{
+					"name": "messages",
+					"type": "Partial<GridToolbarMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the toolbar."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Filtering",
+			"description": "Props of `<Grid>` for filters and quick search.",
+			"props": [
+				{
+					"name": "filtering",
+					"type": "typeof filtering",
+					"required": false,
+					"default": null,
+					"description": "Filters. Import it from `@human-kit/ui/grid/filter`."
+				},
+				{
+					"name": "filter",
+					"type": "FilterModel<T>",
+					"required": false,
+					"default": null,
+					"description": "The filter, as data that JSON can hold. Bindable."
+				},
+				{
+					"name": "defaultFilter",
+					"type": "FilterModel<T, X>",
+					"required": false,
+					"default": null,
+					"description": "The filter at the start."
+				},
+				{
+					"name": "onFilterChange",
+					"type": "(model: FilterModel<T> | undefined) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the filter changes."
+				},
+				{
+					"name": "quickFilter",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "A text that each row must have, in some column. Bindable."
+				},
+				{
+					"name": "externalFilter",
+					"type": "(row: T) => boolean",
+					"required": false,
+					"default": null,
+					"description": "A test of your own, on top of the model."
+				},
+				{
+					"name": "manualFilter",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "With `true`, the application filters the data."
+				},
+				{
+					"name": "filterDisplay",
+					"type": "'menu' | 'row' | 'both'",
+					"required": false,
+					"default": "'menu'",
+					"description": "Where the filters of the columns show."
+				},
+				{
+					"name": "filterApply",
+					"type": "'auto' | 'button'",
+					"required": false,
+					"default": "'auto'",
+					"description": "`'button'` filters only after \"Apply\"."
+				},
+				{
+					"name": "filterDebounce",
+					"type": "number",
+					"required": false,
+					"default": "200",
+					"description": "The wait after a typed character, in ms."
+				},
+				{
+					"name": "filterMessages",
+					"type": "Partial<GridFilterMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the filters."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-filtered",
+					"description": "On the header of a filtered column."
+				}
+			],
+			"element": null
+		},
+		{
+			"name": "Sorting and menus",
+			"description": "Props of `<Grid>` for a sort by many columns, and for the columns.",
+			"props": [
+				{
+					"name": "sorting",
+					"type": "typeof sorting",
+					"required": false,
+					"default": null,
+					"description": "A sort by many columns: `multiSort`. Import it from `@human-kit/ui/grid/sort`."
+				},
+				{
+					"name": "sortDescriptors",
+					"type": "SortDescriptor<I>[]",
+					"required": false,
+					"default": null,
+					"description": "The keys of the sort, the first one first. Bindable."
+				},
+				{
+					"name": "menus",
+					"type": "typeof menus",
+					"required": false,
+					"default": null,
+					"description": "Menus and a column chooser. Import it from `@human-kit/ui/grid/menu`."
+				},
+				{
+					"name": "headerMenu",
+					"type": "( items: GridMenuItem[], header: { id: I; column: ColumnDef<T> } ) => GridMenuItem[]",
+					"required": false,
+					"default": null,
+					"description": "Changes the items of the menu of a column."
+				},
+				{
+					"name": "cellMenu",
+					"type": "(items: GridMenuItem[], cell: AnyCell<T, E>) => GridMenuItem[]",
+					"required": false,
+					"default": null,
+					"description": "Changes the items of the menu of a cell."
+				},
+				{
+					"name": "columnMoving",
+					"type": "typeof columnMoving",
+					"required": false,
+					"default": null,
+					"description": "The user moves columns. Import it from `@human-kit/ui/grid/column-move`."
+				},
+				{
+					"name": "columnOrder",
+					"type": "I[]",
+					"required": false,
+					"default": null,
+					"description": "The ids of the columns, in their order. Bindable."
+				},
+				{
+					"name": "columnPins",
+					"type": "GridColumnPins<I>",
+					"required": false,
+					"default": null,
+					"description": "The side of each pinned column. Bindable."
+				},
+				{
+					"name": "headerGroups",
+					"type": "typeof headerGroups",
+					"required": false,
+					"default": null,
+					"description": "Titles for groups of columns. Import it from `@human-kit/ui/grid/header-groups`."
+				},
+				{
+					"name": "columnGroups",
+					"type": "readonly ColumnGroupDef<I, G>[]",
+					"required": false,
+					"default": null,
+					"description": "The groups of columns, with their titles."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Rows and states",
+			"description": "Props of `<Grid>` for pages, pinned rows, notes, tooltips and loading states.",
+			"props": [
+				{
+					"name": "pagination",
+					"type": "typeof pagination",
+					"required": false,
+					"default": null,
+					"description": "Pages of rows. Import it from `@human-kit/ui/grid/pagination`."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The page that shows, from 1. Bindable."
+				},
+				{
+					"name": "pageSize",
+					"type": "number | 'auto'",
+					"required": false,
+					"default": "50",
+					"description": "The rows of each page. `'auto'` fits the height."
+				},
+				{
+					"name": "totalRows",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The rows of all the pages of a server. `items` is one page."
+				},
+				{
+					"name": "rowPinning",
+					"type": "typeof rowPinning",
+					"required": false,
+					"default": null,
+					"description": "Rows that stay at the top or bottom. Import it from `@human-kit/ui/grid/pin-rows`."
+				},
+				{
+					"name": "pinnedTopRows",
+					"type": "readonly T[]",
+					"required": false,
+					"default": null,
+					"description": "The rows at the top."
+				},
+				{
+					"name": "pinnedBottomRows",
+					"type": "readonly T[]",
+					"required": false,
+					"default": null,
+					"description": "The rows at the bottom."
+				},
+				{
+					"name": "overlays",
+					"type": "typeof overlays",
+					"required": false,
+					"default": null,
+					"description": "Skeleton rows and errors. Import it from `@human-kit/ui/grid/overlays`."
+				},
+				{
+					"name": "loading",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The grid waits for data."
+				},
+				{
+					"name": "loadError",
+					"type": "boolean | string",
+					"required": false,
+					"default": null,
+					"description": "The load failed. Give `true` or a text."
+				},
+				{
+					"name": "onRetry",
+					"type": "() => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the user tries again."
+				},
+				{
+					"name": "tooltips",
+					"type": "typeof tooltips",
+					"required": false,
+					"default": null,
+					"description": "Tooltips of cells: `cellTooltips`. Import it from `@human-kit/ui/grid/tooltip`."
+				},
+				{
+					"name": "notes",
+					"type": "typeof notes",
+					"required": false,
+					"default": null,
+					"description": "Notes of cells: `cellNotes`. Import it from `@human-kit/ui/grid/notes`."
+				},
+				{
+					"name": "cellNotes",
+					"type": "CellNote<I>[]",
+					"required": false,
+					"default": null,
+					"description": "The notes. Bindable."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-loading",
+					"description": "On a grid that loads."
+				},
+				{
+					"name": "data-grid-error",
+					"description": "On the error of a load."
+				}
+			],
+			"element": null
+		},
+		{
+			"name": "GridPagination",
+			"description": "The controls of the pages. Import it from `@human-kit/ui/grid/pagination`.",
+			"props": [
+				{
+					"name": "grid",
+					"type": "GridHandle<T>",
+					"required": true,
+					"default": null,
+					"description": "The handle of a grid with `pagination`."
+				},
+				{
+					"name": "pageSizes",
+					"type": "readonly PageSize[]",
+					"required": false,
+					"default": "[25, 50, 100]",
+					"description": "The choices of rows on each page. An empty list removes the choice."
+				},
+				{
+					"name": "messages",
+					"type": "Partial<PaginationMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the controls."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "serverRows",
+			"description": "`serverRows(options)` from `@human-kit/ui/grid/server` makes a source for `items`. The sort, the filters and the groups go to `load`.",
+			"props": [
+				{
+					"name": "load",
+					"type": "(request, signal) => Promise<ServerRows | ServerGroups>",
+					"required": true,
+					"default": null,
+					"description": "Gets one block of rows, or of groups, for a request."
+				},
+				{
+					"name": "row",
+					"type": "((input: unknown) => R) | StandardSchema",
+					"required": false,
+					"default": null,
+					"description": "Makes a row from what `load` gave. It gives the types."
+				},
+				{
+					"name": "getKey",
+					"type": "(row: T) => K",
+					"required": false,
+					"default": null,
+					"description": "The default is the field `id`."
+				},
+				{
+					"name": "blockSize",
+					"type": "number",
+					"required": false,
+					"default": "100",
+					"description": "The rows of one request."
+				},
+				{
+					"name": "maxBlocks",
+					"type": "number",
+					"required": false,
+					"default": "20",
+					"description": "The blocks that stay in memory."
+				},
+				{
+					"name": "total",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The number of rows before the first response."
+				},
+				{
+					"name": "retries",
+					"type": "number",
+					"required": false,
+					"default": "3",
+					"description": "The number of new tries."
+				},
+				{
+					"name": "retryDelay",
+					"type": "(attempt: number) => number",
+					"required": false,
+					"default": null,
+					"description": "The milliseconds before each new try."
+				},
+				{
+					"name": "onError",
+					"type": "(error: unknown, request: ServerRequest<T>) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs after the last try."
+				},
+				{
+					"name": "selection",
+					"type": "ServerSelection<K>",
+					"required": false,
+					"default": null,
+					"description": "The selection at the start."
+				},
+				{
+					"name": "onSelectionChange",
+					"type": "(selection: ServerSelection<K>) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the selection changes."
+				},
+				{
+					"name": "pivot",
+					"type": "readonly Field<T>[]",
+					"required": false,
+					"default": null,
+					"description": "The fields of a pivot. The server calculates it."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Export and print",
+			"description": "Props of `<Grid>` for files and print. Then use `grid.exports` and `grid.print`.",
+			"props": [
+				{
+					"name": "exporting",
+					"type": "typeof exporting",
+					"required": false,
+					"default": null,
+					"description": "Export to CSV, Excel and PDF. Import it from `@human-kit/ui/grid/export`."
+				},
+				{
+					"name": "exportOptions",
+					"type": "GridExportDefaults<T, I>",
+					"required": false,
+					"default": null,
+					"description": "The options of each export, such as the name of the file."
+				},
+				{
+					"name": "printing",
+					"type": "GridPlugin<T, unknown>",
+					"required": false,
+					"default": null,
+					"description": "Printing of all the rows. Give `printing` from `.../grid/print`."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Tree and details",
+			"description": "Props of `<Grid>` for tree data and for content below a row.",
+			"props": [
+				{
+					"name": "tree",
+					"type": "typeof tree",
+					"required": false,
+					"default": null,
+					"description": "Tree data. Import it from `@human-kit/ui/grid/tree`."
+				},
+				{
+					"name": "parentKey",
+					"type": "KeyField<T>",
+					"required": false,
+					"default": null,
+					"description": "The field with the id of the parent row."
+				},
+				{
+					"name": "getChildren",
+					"type": "(row: T) => readonly T[] | null | undefined",
+					"required": false,
+					"default": null,
+					"description": "The rows inside a row."
+				},
+				{
+					"name": "getPath",
+					"type": "(row: T) => readonly string[]",
+					"required": false,
+					"default": null,
+					"description": "The names from the root to a row."
+				},
+				{
+					"name": "hasChildren",
+					"type": "(row: T) => boolean",
+					"required": false,
+					"default": null,
+					"description": "A row with rows that `loadChildren` gives."
+				},
+				{
+					"name": "loadChildren",
+					"type": "(row: T) => PromiseLike<readonly T[]>",
+					"required": false,
+					"default": null,
+					"description": "Loads the rows inside a row."
+				},
+				{
+					"name": "treeColumn",
+					"type": "I",
+					"required": false,
+					"default": null,
+					"description": "The column with the expander."
+				},
+				{
+					"name": "expanded",
+					"type": "Expansion",
+					"required": false,
+					"default": null,
+					"description": "The open rows and groups. Bindable."
+				},
+				{
+					"name": "defaultExpanded",
+					"type": "Expansion",
+					"required": false,
+					"default": null,
+					"description": "`true`, `false` or a number of levels."
+				},
+				{
+					"name": "detail",
+					"type": "typeof detail",
+					"required": false,
+					"default": null,
+					"description": "Content below a row. Import it from `@human-kit/ui/grid/detail`."
+				},
+				{
+					"name": "rowDetail",
+					"type": "Snippet<[DetailCtx<T>]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the detail of a row."
+				},
+				{
+					"name": "hasDetail",
+					"type": "(row: T) => boolean",
+					"required": false,
+					"default": null,
+					"description": "The rows that have a detail."
+				},
+				{
+					"name": "detailKeys",
+					"type": "Iterable<Key>",
+					"required": false,
+					"default": null,
+					"description": "The rows with an open detail. Bindable."
+				},
+				{
+					"name": "detailHeight",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The height of a detail, in pixels."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		}
+	]
+}

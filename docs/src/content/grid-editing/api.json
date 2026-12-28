@@ -1,0 +1,338 @@
+{
+	"component": "grid-editing",
+	"parts": [
+		{
+			"name": "Editing",
+			"description": "Props of `<Grid>` for cell edits.",
+			"props": [
+				{
+					"name": "editing",
+					"type": "typeof editing",
+					"required": false,
+					"default": null,
+					"description": "Cell edits. Import it from `@human-kit/ui/grid/edit`."
+				},
+				{
+					"name": "onEdit",
+					"type": "(edits: Edit<T>[], request: EditRequest<T>) => unknown",
+					"required": false,
+					"default": null,
+					"description": "Gets each change. With a promise, a rejection takes the values back."
+				},
+				{
+					"name": "editMode",
+					"type": "EditMode",
+					"required": false,
+					"default": "'cell'",
+					"description": "When the changes go to `onEdit`."
+				},
+				{
+					"name": "onStage",
+					"type": "(edits: Edit<T>[]) => void",
+					"required": false,
+					"default": null,
+					"description": "In the batch mode, gets the changes that wait."
+				},
+				{
+					"name": "editMessages",
+					"type": "Partial<GridEditMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the edits."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-grid-editor",
+					"description": "On an editor."
+				},
+				{
+					"name": "data-grid-editing",
+					"description": "On the cell that has an editor."
+				},
+				{
+					"name": "data-grid-editing-row",
+					"description": "On the row that is in edit, in the row mode."
+				},
+				{
+					"name": "data-invalid",
+					"description": "On an editor with a value that is not valid."
+				},
+				{
+					"name": "data-error",
+					"description": "On a cell with a save that failed."
+				},
+				{
+					"name": "data-saving",
+					"description": "On a cell that waits for its save."
+				},
+				{
+					"name": "data-changed",
+					"description": "On a cell with a change that waits, in the batch mode."
+				}
+			],
+			"element": null
+		},
+		{
+			"name": "Column.edit",
+			"description": "The `edit` option of a column: `true`, or an object. The type of the editor comes from the value.",
+			"props": [
+				{
+					"name": "required",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The value cannot be empty."
+				},
+				{
+					"name": "validate",
+					"type": "(value, row) => string | boolean | void | Promise",
+					"required": false,
+					"default": null,
+					"description": "Checks a value. A text is the message."
+				},
+				{
+					"name": "when",
+					"type": "(row) => boolean",
+					"required": false,
+					"default": null,
+					"description": "With `false`, the cell of this row is read-only."
+				},
+				{
+					"name": "options",
+					"type": "readonly T[]",
+					"required": false,
+					"default": null,
+					"description": "The choices of a select editor."
+				},
+				{
+					"name": "min",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The smallest number or date."
+				},
+				{
+					"name": "max",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The largest number or date."
+				},
+				{
+					"name": "type",
+					"type": "'custom'",
+					"required": false,
+					"default": null,
+					"description": "The editor is the snippet `edit_<id>`."
+				},
+				{
+					"name": "multiline",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "An editor with many lines, for a text."
+				},
+				{
+					"name": "search",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "The choices are in a list with a field of search."
+				},
+				{
+					"name": "multiple",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "For a field with a list of values: the user can select many."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Cell ranges",
+			"description": "Props of `<Grid>` for the selection of cells, the clipboard and the fill.",
+			"props": [
+				{
+					"name": "ranges",
+					"type": "typeof ranges",
+					"required": false,
+					"default": null,
+					"description": "Cell ranges. Import it from `@human-kit/ui/grid/range`."
+				},
+				{
+					"name": "selectedRanges",
+					"type": "CellRange<I>[]",
+					"required": false,
+					"default": null,
+					"description": "The selected ranges. The last one is active. Bindable."
+				},
+				{
+					"name": "defaultSelectedRanges",
+					"type": "CellRange<I>[]",
+					"required": false,
+					"default": null,
+					"description": "The selected ranges at the start."
+				},
+				{
+					"name": "onCellSelectionChange",
+					"type": "(ranges: CellRange<I>[]) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the ranges change."
+				},
+				{
+					"name": "copyOptions",
+					"type": "RangeCopyOptions",
+					"required": false,
+					"default": null,
+					"description": "How `Ctrl+C` writes the cells."
+				},
+				{
+					"name": "rangeStatus",
+					"type": "Snippet<[RangeSummary]>",
+					"required": false,
+					"default": null,
+					"description": "The numbers of the selected cells, after the grid."
+				},
+				{
+					"name": "rangeMessages",
+					"type": "Partial<GridRangeMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the ranges."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-grid-ranges",
+					"description": "On the grid with `ranges`."
+				}
+			],
+			"element": null
+		},
+		{
+			"name": "Formulas and row dragging",
+			"description": "Props of `<Grid>` for formulas and for moves of rows.",
+			"props": [
+				{
+					"name": "formulas",
+					"type": "GridFormulas<T>",
+					"required": false,
+					"default": null,
+					"description": "Formulas in cells. Give the result of `createFormulas`."
+				},
+				{
+					"name": "rowDragging",
+					"type": "typeof rowDragging",
+					"required": false,
+					"default": null,
+					"description": "The user moves rows. Import it from `@human-kit/ui/grid/row-drag`."
+				},
+				{
+					"name": "onRowMove",
+					"type": "(move: RowMove<T, T>) => void",
+					"required": false,
+					"default": null,
+					"description": "Gets each move. With it, the grid changes nothing."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "GridImport",
+			"description": "A button and a dialog that read CSV and Excel files. Import it from `@human-kit/ui/grid/import`.",
+			"props": [
+				{
+					"name": "items",
+					"type": "readonly T[] | Source<T>",
+					"required": true,
+					"default": null,
+					"description": "The rows of the grid. They give the types of the fields."
+				},
+				{
+					"name": "columns",
+					"type": "readonly E[]",
+					"required": true,
+					"default": null,
+					"description": "The columns of the grid. Each one with `accessorKey` is a field."
+				},
+				{
+					"name": "required",
+					"type": "readonly Field<T>[]",
+					"required": false,
+					"default": null,
+					"description": "The fields that each row must have."
+				},
+				{
+					"name": "onImport",
+					"type": "( result: ImportResult<T, ImportKey<T, E>, T> ) => void | PromiseLike<unknown>",
+					"required": true,
+					"default": null,
+					"description": "Takes the rows. A rejected promise keeps the dialog open."
+				},
+				{
+					"name": "open",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Shows the dialog. Bindable."
+				},
+				{
+					"name": "trigger",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "With `false`, there is no button."
+				},
+				{
+					"name": "importer",
+					"type": "GridImporter",
+					"required": false,
+					"default": null,
+					"description": "The handle of `importerFor()`, to open it from code."
+				},
+				{
+					"name": "limits",
+					"type": "ImportLimits",
+					"required": false,
+					"default": null,
+					"description": "The largest file and the largest number of rows."
+				},
+				{
+					"name": "locale",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The language of the texts, numbers and dates."
+				},
+				{
+					"name": "timeZone",
+					"type": "'local' | 'utc'",
+					"required": false,
+					"default": "'local'",
+					"description": "The time zone of the dates of a file."
+				},
+				{
+					"name": "messages",
+					"type": "Partial<GridImportMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the dialog."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The content of the button."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		}
+	]
+}

@@ -54,7 +54,7 @@ accessibility tree.
 - `value?: SelectKey | null | SelectKey[]`
 - `defaultValue?: SelectKey | null | SelectKey[]`
 - `controlledValue?: boolean`
-- `onChange?: (value) => void`
+- `onChange?: (value) => void`: one key or `null` in the single mode, and an array of keys in the multiple mode. The type follows `selectionMode`.
 - `open?: boolean`, `defaultOpen?: boolean`, `controlledOpen?: boolean`
 - `onOpenChange?: (open, details) => void`
 - `selectionMode?: 'single' | 'multiple'`

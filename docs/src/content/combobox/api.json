@@ -154,7 +154,7 @@
 				},
 				{
 					"name": "onChange",
-					"type": "(value: string | number | null | (string | number)[]) => void",
+					"type": "(value: string | number | null) => void, or (value: (string | number)[]) => void with selectionMode=\"multiple\"",
 					"required": false,
 					"default": null,
 					"description": "The component calls it when the selection changes."

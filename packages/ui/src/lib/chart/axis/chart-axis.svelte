@@ -8,6 +8,7 @@
 		label: labelProp,
 		tickSize = 6,
 		tickPadding = 3,
+		skipOverlap = false,
 		class: className = ''
 	}: ChartAxisProps = $props();
 
@@ -55,6 +56,26 @@
 		return () => set.removeEventListener('loadingdone', remeasure);
 	});
 
+	// With `skipOverlap`, the labels that show are one in each `step`.
+	let step = $state(1);
+	$effect(() => {
+		void [ticks, range, measures];
+		if (!skipOverlap || !ticksGroup || ticks.length < 2) {
+			step = 1;
+			return;
+		}
+		const texts = [...ticksGroup.querySelectorAll<SVGTextElement>('[data-tick] > text')];
+		// Across a vertical axis a label needs one line of text; along a horizontal one, its width.
+		const size = Math.max(
+			0,
+			...texts.map((text) =>
+				horizontal ? text.getComputedTextLength() + 8 : text.getBBox().height
+			)
+		);
+		const gap = Math.abs(ticks[1]!.position - ticks[0]!.position);
+		step = gap > 0 ? Math.max(1, Math.ceil(size / gap)) : 1;
+	});
+
 	$effect(() => {
 		// Measure again after each change of the ticks, the label, the position and the fonts.
 		void [ticks, label, offset, range, measures];
@@ -93,7 +114,9 @@
 	const dates = $derived((horizontal ? ctx.xScale : ctx.yScale).kind === 'time');
 	const lines = (label: string) =>
 		!dates ? [label] : horizontal ? label.split('\n') : [label.replace('\n', ' ')];
-	const secondLines = $derived(ticks.filter(({ label }) => lines(label)[1]));
+	const secondLines = $derived(
+		ticks.map((tick, i) => ({ ...tick, i })).filter(({ label }) => lines(label)[1])
+	);
 </script>
 
 <g
@@ -113,7 +136,7 @@
 		y2={horizontal ? 0 : range[1]}
 	/>
 	<g bind:this={ticksGroup}>
-		{#each ticks as tick (tick.value)}
+		{#each ticks as tick, i (tick.value)}
 			<g
 				data-tick=""
 				transform={horizontal ? `translate(${tick.position},0)` : `translate(0,${tick.position})`}
@@ -128,13 +151,17 @@
 					y={horizontal ? sign * reach : 0}
 					{dy}
 					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}
-					>{lines(tick.label)[0]}</text
+					visibility={i % step ? 'hidden' : undefined}>{lines(tick.label)[0]}</text
 				>
 			</g>
 		{/each}
-		{#each secondLines as { value, position: x, label } (value)}
-			<text {x} y={sign * reach} dy={sign > 0 ? '1.91em' : '-1.2em'} text-anchor="middle"
-				>{lines(label)[1]}</text
+		{#each secondLines as { value, position: x, label, i } (value)}
+			<text
+				{x}
+				y={sign * reach}
+				dy={sign > 0 ? '1.91em' : '-1.2em'}
+				text-anchor="middle"
+				visibility={i % step ? 'hidden' : undefined}>{lines(label)[1]}</text
 			>
 		{/each}
 	</g>

@@ -31,10 +31,10 @@
 			id="composer-inline"
 			checked={inline}
 			onCheckedChange={(next) => (inline = next)}
-			class="touch-target group inline-flex h-4.5 w-7.5 shrink-0 cursor-pointer items-center border border-neutral-500 bg-neutral-500 p-0.5 outline-none transition-colors data-[checked=true]:border-neutral-900 data-[checked=true]:bg-neutral-900 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:data-[checked=true]:border-white dark:data-[checked=true]:bg-white dark:data-[focus-visible=true]:outline-white"
+			class="touch-target group inline-flex h-4.5 w-7.5 shrink-0 cursor-pointer items-center border border-transparent bg-neutral-500 p-px outline-none transition-colors data-[checked=true]:bg-neutral-900 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-neutral-900 dark:data-[checked=true]:bg-white dark:data-[focus-visible=true]:outline-white"
 		>
 			<Switch.Thumb
-				class="block size-3 bg-white transition-transform group-data-[checked=true]:translate-x-3 motion-reduce:transition-none rtl:group-data-[checked=true]:-translate-x-3 dark:bg-neutral-900"
+				class="block size-3.5 bg-white transition-transform group-data-[checked=true]:translate-x-3 motion-reduce:transition-none rtl:group-data-[checked=true]:-translate-x-3 dark:bg-neutral-900"
 			/>
 		</Switch.Root>
 		<label

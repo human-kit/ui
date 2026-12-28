@@ -12,7 +12,7 @@
 	]);
 </script>
 
-<script lang="ts" generics="T extends object = object">
+<script lang="ts" generics="T extends object = object, M extends 'single' | 'multiple' = 'single'">
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { untrack } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
@@ -29,7 +29,7 @@
 		getInteractionModality,
 		type InputModality
 	} from '../../primitives/input-modality.js';
-	import type { SelectRootProps } from '../types.js';
+	import type { SelectChange, SelectRootProps } from '../types.js';
 	import {
 		readSelectItemKey,
 		readSelectItemText,
@@ -57,7 +57,7 @@
 		defaultOpen = false,
 		controlledOpen = false,
 		onOpenChange,
-		selectionMode = 'single',
+		selectionMode: modeProp,
 		closeOnSelect,
 		disabledKeys,
 		loop = false,
@@ -78,7 +78,9 @@
 		element = $bindable(),
 		context = $bindable(),
 		...restProps
-	}: SelectRootProps<T> = $props();
+	}: SelectRootProps<T, M> = $props();
+
+	const selectionMode: 'single' | 'multiple' = $derived(modeProp ?? 'single');
 
 	const keptValue = keptProp(
 		() => [restProps.valueOf(), restProps],
@@ -166,12 +168,10 @@
 		return new Set([val]);
 	}
 
-	function toExternalValue(keys: Set<SelectKey>): SelectKey | null | SelectKey[] {
-		if (selectionMode === 'single') {
-			const [first] = keys;
-			return first ?? null;
-		}
-		return Array.from(keys);
+	function toExternalValue(keys: Set<SelectKey>): SelectChange<M> {
+		const [first] = keys;
+		// The mode decides the shape, and `M` is the mode.
+		return (selectionMode === 'single' ? (first ?? null) : Array.from(keys)) as SelectChange<M>;
 	}
 
 	let selectedInternal = $state<Set<SelectKey>>(parseSelection(untrack(() => defaultValue)));

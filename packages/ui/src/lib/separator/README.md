@@ -19,13 +19,14 @@
 - Use `decorative` for a line that repeats a break the content already makes, such as a border between two sections with headings. A screen reader then skips it.
 - Give the line a size with CSS. `data-orientation` is on the element for your styles.
 - Give `value` with `bind:value` for a window splitter, and size the pane before it from the value. Name it with `aria-label`, and point `aria-controls` at the pane.
+- Use `pane="after"` when the value sizes the pane after the line, such as a panel at the end of a row.
 
 ## API reference
 
 - `Separator`
   - `orientation?: 'horizontal' | 'vertical'` (`'horizontal'`)
   - `decorative?: boolean` (`false`)
-  - `value?: number` (bindable), `min?: number` (`0`), `max?: number` (`100`), `step?: number` (`1`), `largeStep?: number` (`10`), `onValueChange?: (value: number) => void`, `aria-controls?: string`, `disabled?: boolean`
+  - `value?: number` (bindable), `min?: number` (`0`), `max?: number` (`100`), `step?: number` (`1`), `largeStep?: number` (`10`), `onValueChange?: (value: number) => void`, `pane?: 'before' | 'after'` (`'before'`), `aria-controls?: string`, `disabled?: boolean`
   - `element?: HTMLDivElement | null` (bindable)
 
 ## Accessibility

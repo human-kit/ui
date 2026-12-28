@@ -11,7 +11,7 @@
  * a spread. Thus the parts of each page, the part descriptions and the data
  * attributes are written below, and only the props come from the code.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Node, Project } from 'ts-morph';
@@ -21,8 +21,8 @@ const lib = resolve(root, 'packages/ui/src/lib/chart');
 const content = resolve(root, 'docs/src/content');
 
 const project = new Project({ skipAddingFilesFromTsConfig: true });
-const sources = ['types.ts', 'root/context.ts', 'scales/types.ts'].map((file) =>
-	project.addSourceFileAtPath(resolve(lib, file))
+const sources = ['types.ts', 'root/context.ts', 'scales/types.ts', 'sparkline/types.ts'].map(
+	(file) => project.addSourceFileAtPath(resolve(lib, file))
 );
 
 /** The attributes that each point of a mark gets from the root. */
@@ -72,6 +72,31 @@ const PAGES = {
 			type: 'ChartPoint',
 			description: 'A point, as `focused`, `selected` and `onSelect` give it.',
 			dataAttributes: []
+		}
+	],
+	'chart-sparkline': [
+		{
+			name: 'Sparkline',
+			type: 'SparklineProps',
+			file: 'sparkline/chart-sparkline.svelte',
+			element: 'svg',
+			description:
+				'A small chart in a line of text or in a cell. It has no axis and no legend, and it needs no `Chart.Root`.',
+			dataAttributes: [
+				['data-sparkline', 'On the SVG element. The value is the `type`.'],
+				['data-mark', 'On the SVG element: `line`, `area` or `bar`.'],
+				['data-series', 'On the SVG element. The value is the `name`.'],
+				['data-orientation', 'On a sparkline with columns or bars: `vertical` or `horizontal`.'],
+				['data-line', 'On the line.'],
+				['data-area', 'On the filled path of an area.'],
+				['data-bar', 'On the columns or bars.'],
+				['data-negative', 'On the columns or bars below the base.'],
+				['data-tie', 'On the ties of a `win-loss` sparkline.'],
+				['data-point', 'On each marked point.'],
+				['data-marker', 'On each marked point: `first`, `last`, `min` or `max`.'],
+				['data-rule', 'On the base line.'],
+				['data-band', 'On the band.']
+			]
 		}
 	],
 	'chart-line': [
@@ -299,6 +324,13 @@ function members(typeNode, excluded = new Set()) {
 		for (const member of largest) optional.add(member);
 		return largest;
 	}
+	// A conditional prop set, as the point channels of a sparkline: the last branch is the one of
+	// object rows, which has all of the props. The first one does without some of them.
+	if (typeNode.getKindName() === 'ConditionalType') {
+		const set = members(typeNode.getFalseType(), excluded);
+		for (const member of set) optional.add(member);
+		return set;
+	}
 	if (Node.isTypeReference(typeNode)) {
 		const name = typeNode.getTypeName().getText();
 		const args = typeNode.getTypeArguments();
@@ -405,6 +437,10 @@ for (const [slug, parts] of Object.entries(PAGES)) {
 		})
 	};
 	const out = resolve(content, slug, 'api.json');
+	if (!existsSync(dirname(out))) {
+		console.log(`${slug}: no docs page, no api.json`);
+		continue;
+	}
 	writeFileSync(out, JSON.stringify(api, null, '\t') + '\n');
 	console.log(
 		`${slug}: ${api.parts.length} part(s), ${api.parts.reduce((n, p) => n + p.props.length, 0)} props`

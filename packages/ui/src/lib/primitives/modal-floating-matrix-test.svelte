@@ -12,6 +12,9 @@
 	import DateRangePicker from '../daterangepicker/index.js';
 	import TimePicker from '../timepicker/index.js';
 	import { Mention } from '../mention/index.js';
+	import { Grid } from '../grid/index.js';
+	import { filtering } from '../grid/filter/index.js';
+	import { menus } from '../grid/menu/index.js';
 	import LocaleProvider from '../locale-provider/locale-provider.svelte';
 
 	type Props = {
@@ -29,7 +32,9 @@
 			| 'datepicker'
 			| 'daterangepicker'
 			| 'timepicker'
-			| 'mention';
+			| 'mention'
+			| 'grid-menu'
+			| 'grid-filter';
 		container:
 			| 'dialog'
 			| 'alertdialog'
@@ -263,6 +268,27 @@
 					</Mention.List>
 				</Mention.Popup>
 			</Mention.Root>
+		{:else if floating === 'grid-menu'}
+			<Grid
+				items={countries}
+				{menus}
+				aria-label="Countries"
+				style="height: 140px; width: 280px"
+				columns={[{ accessorKey: 'name', header: 'Name' }]}
+				headerMenu={(items) => [
+					{ id: 'pick', label: 'Pick', onAction: () => (picked = 'grid-menu') },
+					...items
+				]}
+			/>
+		{:else if floating === 'grid-filter'}
+			<Grid
+				items={countries}
+				{filtering}
+				aria-label="Countries"
+				style="height: 140px; width: 280px"
+				columns={[{ accessorKey: 'name', header: 'Name', filter: 'set' }]}
+				onFilterChange={() => (picked = 'grid-filter')}
+			/>
 		{/if}
 	</LocaleProvider>
 	<output data-testid="picked">{picked}</output>

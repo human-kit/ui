@@ -359,6 +359,33 @@ with the category.
   reader read the name of the point, and a data update must not interrupt the
   user.
 
+## Sparkline
+
+A sparkline is a small image of one series, and a list or a grid can show thousands of them. A
+`Chart.Root` for each one is too expensive: it has scales for two axes, the focus control, the
+context and an element for each point. Thus `chart/sparkline` is a light renderer in the chart
+family, at its own subpath and out of the `Chart` namespace. It has a component and a renderer with
+no component for recycled cells.
+
+It shares with the chart:
+
+- The channels (`x`, `y`), the line and area paths, the rule of a valid value and the linear scale.
+- `yScale`, `yFormat`, `xFormat`, `locale` and `baseline` values with the meaning they have in the
+  chart. `yScale` has `domain` and `zero` only.
+- The `data-*` attributes of the marks and of `Chart.Tooltip`, and the headless rule: each part
+  draws with `currentColor`.
+
+It is different from the chart in these points, to keep a cell light:
+
+- The SVG has a box of 100 by 100 that stretches to the element. Thus it needs no measure of its
+  size, and it is correct on a server.
+- It has one `<path>` for each part, not one element for each point.
+- It is one image with a summary as its name. It has no keyboard operation on the points and no data
+  table. When each value matters, show a chart, for example in a popover.
+- It has its own tooltip, one for each document, with listeners on the document. The tooltip has a
+  small default look with no specificity, because a cell has no root that can hold the parts of a
+  tooltip.
+
 ## Size and rendering on a server
 
 - The root makes the SVG on the server with the `width` prop, or with a default

@@ -1,0 +1,206 @@
+{
+	"component": "chart-sparkline",
+	"parts": [
+		{
+			"name": "Sparkline",
+			"description": "A small chart in a line of text or in a cell. It has no axis and no legend, and it needs no `Chart.Root`.",
+			"element": "svg",
+			"props": [
+				{
+					"name": "y",
+					"type": "Channel<P, number>",
+					"required": false,
+					"default": null,
+					"description": "The value of a point: the name of a numeric field, or a function of the point."
+				},
+				{
+					"name": "x",
+					"type": "Channel<P, ChartValue>",
+					"required": false,
+					"default": null,
+					"description": "The name of a point in the tooltip: a field name, or a function of the point."
+				},
+				{
+					"name": "type",
+					"type": "SparklineType",
+					"required": false,
+					"default": "'line'",
+					"description": "The shape. The default is `line`."
+				},
+				{
+					"name": "yScale",
+					"type": "Pick<ScaleOptions, 'domain' | 'zero'>",
+					"required": false,
+					"default": null,
+					"description": "The scale of the values, as `yScale` of `Chart.Root`. Give the same `domain` to all the cells\nof a column to compare them: `sparklineDomain` gets it. `zero` extends the scale to include\nzero, when there is no `domain`. The default of `zero` is `true` for `column` and `bar`,\nunless `baseline` is a number."
+				},
+				{
+					"name": "baseline",
+					"type": "boolean | number",
+					"required": false,
+					"default": null,
+					"description": "A line at a value, as `Chart.Rule`. `true` is the value zero. The columns, the bars and the\narea start at this value, and `win-loss` compares each value with it."
+				},
+				{
+					"name": "markers",
+					"type": "readonly SparklineMarker[]",
+					"required": false,
+					"default": null,
+					"description": "The points to mark: the first value, the last value, the smallest and the largest."
+				},
+				{
+					"name": "r",
+					"type": "number",
+					"required": false,
+					"default": "3",
+					"description": "The radius of the dot of a marked point and of a single point, in pixels. The default is 3."
+				},
+				{
+					"name": "band",
+					"type": "readonly [number, number]",
+					"required": false,
+					"default": null,
+					"description": "A shaded range of values, for example the normal range."
+				},
+				{
+					"name": "width",
+					"type": "number",
+					"required": false,
+					"default": null,
+					"description": "The width in pixels. Without it, the sparkline fills its container."
+				},
+				{
+					"name": "height",
+					"type": "number",
+					"required": false,
+					"default": "20",
+					"description": "The height in pixels. The default is 20."
+				},
+				{
+					"name": "yFormat",
+					"type": "ValueFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the values, as in `Chart.Root`."
+				},
+				{
+					"name": "xFormat",
+					"type": "ValueFormat",
+					"required": false,
+					"default": null,
+					"description": "The format of the x values in the tooltip, as in `Chart.Root`."
+				},
+				{
+					"name": "locale",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The locale of the texts and the values. A locale that starts with `es` gives Spanish texts,\nand all the others give English texts. The default for the values is the locale of the browser."
+				},
+				{
+					"name": "messages",
+					"type": "Partial<SparklineMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts that replace the texts of the language."
+				},
+				{
+					"name": "tooltip",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "Shows a tooltip on hover and on keyboard focus. The default is `true`."
+				},
+				{
+					"name": "values",
+					"type": "readonly P[] | null | undefined",
+					"required": true,
+					"default": null,
+					"description": "The points of the series: numbers, or objects with a numeric field."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the series. It goes before the summary, and into `data-series`."
+				},
+				{
+					"name": "focusable",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Lets the sparkline get the keyboard focus. In a grid, the cell has the focus."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the SVG element."
+				},
+				{
+					"name": "element",
+					"type": "SVGSVGElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the SVG element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-sparkline",
+					"description": "On the SVG element. The value is the `type`."
+				},
+				{
+					"name": "data-mark",
+					"description": "On the SVG element: `line`, `area` or `bar`."
+				},
+				{
+					"name": "data-series",
+					"description": "On the SVG element. The value is the `name`."
+				},
+				{
+					"name": "data-orientation",
+					"description": "On a sparkline with columns or bars: `vertical` or `horizontal`."
+				},
+				{
+					"name": "data-line",
+					"description": "On the line."
+				},
+				{
+					"name": "data-area",
+					"description": "On the filled path of an area."
+				},
+				{
+					"name": "data-bar",
+					"description": "On the columns or bars."
+				},
+				{
+					"name": "data-negative",
+					"description": "On the columns or bars below the base."
+				},
+				{
+					"name": "data-tie",
+					"description": "On the ties of a `win-loss` sparkline."
+				},
+				{
+					"name": "data-point",
+					"description": "On each marked point."
+				},
+				{
+					"name": "data-marker",
+					"description": "On each marked point: `first`, `last`, `min` or `max`."
+				},
+				{
+					"name": "data-rule",
+					"description": "On the base line."
+				},
+				{
+					"name": "data-band",
+					"description": "On the band."
+				}
+			]
+		}
+	]
+}

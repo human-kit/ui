@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './lib/docs/theme.css';
 @import './lib/docs/chart-demos.css';
+@import './lib/docs/grid-demos.css';
 
 @plugin "@toolwind/corner-shape";
 @plugin "tailwindcss-animate";
@@ -45,6 +46,11 @@
 	--text-3xl: 1.7578125rem; /* 28.125px */
 	--text-4xl: 2.109375rem; /* 33.75px */
 	--text-5xl: 2.8125rem; /* 45px */
+}
+
+/* The same corners for the parts of the Grid. A radio and a switch stay round. */
+:root {
+	--hkg-radius: 0px;
 }
 
 /*

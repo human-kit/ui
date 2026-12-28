@@ -1,0 +1,111 @@
+/*
+ * The styles of the Grid demos. The grid sets only the layout, thus each demo puts
+ * `class="demo-grid"` on `<Grid>`. These rules give it a look that follows the light and the dark
+ * theme of the site. They read the roles, the `data-*` attributes and the `--hkg-*` properties.
+ */
+.demo-grid {
+	--hkg-bg: var(--color-white);
+	--hkg-fg: var(--foreground);
+	--hkg-group-bg: var(--color-neutral-50);
+	--hkg-range-color: var(--foreground);
+	width: 100%;
+	border: 1px solid var(--border);
+	background: var(--hkg-bg);
+	color: var(--foreground);
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+	text-align: start;
+}
+
+/* A grid as tall as its rows: the line of its last row is the bottom line. */
+.demo-grid.hkg-fit {
+	border-bottom-color: transparent;
+}
+
+.dark .demo-grid {
+	--hkg-bg: var(--color-neutral-900);
+	--hkg-group-bg: var(--color-neutral-800);
+}
+
+.demo-grid :is([role='gridcell'], [role='rowheader'], [role='columnheader']) {
+	border-bottom: 1px solid var(--border-subtle);
+}
+
+/* A header group draws its own line, under its columns only. */
+.demo-grid [role='columnheader'][aria-colspan] {
+	border-bottom-color: transparent;
+}
+
+.demo-grid [role='columnheader'] {
+	font-weight: 500;
+	color: var(--muted-foreground);
+}
+
+.demo-grid [role='rowheader'] {
+	font-weight: 500;
+}
+
+/* The pinned cells take the background of their row, thus the row sets the property. */
+@media (hover: hover) {
+	.demo-grid [role='row'][data-actionable]:hover {
+		--hkg-bg: var(--color-neutral-50);
+	}
+
+	.dark .demo-grid [role='row'][data-actionable]:hover {
+		--hkg-bg: var(--color-neutral-800);
+	}
+}
+
+.demo-grid [role='row'][aria-selected='true'] {
+	--hkg-bg: var(--color-neutral-100);
+}
+
+.dark .demo-grid [role='row'][aria-selected='true'] {
+	--hkg-bg: var(--color-neutral-800);
+}
+
+/* One line, not two: a total at the bottom has the frame below it and its own line above. */
+.demo-grid .hkg-foot .hkg-r > * {
+	border-bottom-width: 0;
+	border-top: 1px solid var(--border-subtle);
+}
+
+/* A selected range: a neutral fill and a line in the color of the text. */
+.demo-grid .hkg-rg {
+	background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.demo-grid .hkg-rg[data-preview] {
+	background: none;
+}
+
+.demo-grid .hkg-rg[data-top] {
+	border-top-width: 1.5px;
+}
+
+.demo-grid .hkg-rg[data-bottom] {
+	border-bottom-width: 1.5px;
+}
+
+.demo-grid .hkg-rg[data-first] {
+	border-inline-start-width: 1.5px;
+}
+
+.demo-grid .hkg-rg[data-last] {
+	border-inline-end-width: 1.5px;
+}
+
+.demo-grid ::selection {
+	background: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+
+@media (forced-colors: active) {
+	.demo-grid {
+		--hkg-range-color: Highlight;
+	}
+
+	.demo-grid ::selection {
+		background: Highlight;
+		color: HighlightText;
+	}
+}

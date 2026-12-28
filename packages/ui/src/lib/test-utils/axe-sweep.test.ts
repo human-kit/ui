@@ -24,6 +24,8 @@ const ALLOWED: Record<string, string> = {
 		'The harness measures widths and has a column with no header text.',
 	'datagrid/section-row/datagrid-section-row-test.svelte':
 		'The harness gives the section row aria-expanded on purpose, as an app does.',
+	'grid/grid-section-row-test.svelte':
+		'The harness gives the section row aria-expanded on purpose, as an app does.',
 	'table/section-row/table-section-row-test.svelte':
 		'The harness gives the section row aria-expanded on purpose, as an app does.',
 	'overflow-row/overflow-row-test.svelte': 'The harness has a list with no list items.',

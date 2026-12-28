@@ -1,0 +1,487 @@
+/* The order of the site: this file can load first, and its classes go over the reset. */
+@layer theme, base, components, utilities;
+
+/* The page to try the grid. The site gives the colors, the fonts and the square corners. */
+html:has(.grid-playground) {
+	--control: 2rem;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	/* The parts of the grid take the corners and the accent of the page, also in a portal. */
+	--hkg-radius: 0px;
+	--hkg-accent: var(--foreground);
+	--hkg-accent-fg: var(--background);
+}
+@media (pointer: coarse) {
+	html:has(.grid-playground) {
+		--control: 2.75rem;
+	}
+	/* A phone zooms in on a field with a smaller text. */
+	html:has(.grid-playground) :is(input, select, textarea, [contenteditable='true']) {
+		font-size: 16px !important;
+	}
+}
+
+@layer components {
+	/* Buttons */
+	.k-btn {
+		display: inline-flex;
+		min-height: var(--control);
+		min-width: var(--control);
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		border: 1px solid var(--border);
+		background: var(--background);
+		color: var(--foreground);
+		padding-inline: 0.75rem;
+		font-size: 0.8125rem;
+		white-space: nowrap;
+		cursor: pointer;
+		user-select: none;
+	}
+	@media (hover: hover) {
+		.k-btn:hover {
+			background: var(--muted);
+		}
+	}
+	.k-btn[data-pressed]:not([data-pressed='false']),
+	.k-btn:active {
+		background: var(--accent);
+	}
+	.k-btn:disabled,
+	.k-btn[aria-disabled='true'] {
+		opacity: 0.4;
+		cursor: default;
+		background: var(--background);
+	}
+	.k-btn-primary {
+		background: var(--primary);
+		color: var(--primary-foreground);
+		border-color: var(--primary);
+	}
+	.k-btn-primary:disabled,
+	.k-btn-primary[aria-disabled='true'] {
+		background: var(--background);
+		color: var(--foreground);
+		border-color: var(--border);
+	}
+	@media (hover: hover) {
+		.k-btn-primary:hover {
+			background: var(--primary);
+			opacity: 0.85;
+		}
+	}
+	.k-btn-icon {
+		padding-inline: 0;
+	}
+	:where(.k-btn, .k-seg-item, .k-item, .k-nav, .k-trigger):focus-visible {
+		outline: 2px solid var(--foreground);
+		outline-offset: 2px;
+	}
+
+	/* A group of controls with its label */
+	.k-field {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: var(--control);
+		font-size: 0.8125rem;
+	}
+	.k-label {
+		color: var(--muted-foreground);
+		font-size: 0.75rem;
+		white-space: nowrap;
+	}
+	.k-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+	}
+	/* A phone: one row that scrolls sideways, so that the grid shows in the first screen. */
+	@media (max-width: 899px) {
+		.k-bar {
+			/* The hidden inputs of the controls stay inside the row. */
+			position: relative;
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			/* Room for the focus ring. */
+			margin: -3px;
+			padding: 3px;
+			/* The end fades: a control that is cut there says that the row scrolls. The space at the end
+			   keeps the last control out of the fade. */
+			padding-inline-end: 1.75rem;
+			margin-inline-end: -0.75rem;
+			mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+		}
+		.k-bar:dir(rtl) {
+			mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+		}
+		.k-bar > * {
+			flex: none;
+		}
+		.k-bar > .k-field.w-full {
+			width: 17rem;
+		}
+	}
+
+	/* A bar with a slider: on a phone its controls go to more lines, and the slider takes a whole one. */
+	@media (max-width: 899px) {
+		.k-bar.k-wrap,
+		.k-bar.k-wrap:dir(rtl) {
+			flex-wrap: wrap;
+			overflow: visible;
+			margin: 0;
+			padding: 0;
+			mask-image: none;
+		}
+		.k-bar.k-wrap > * {
+			flex-shrink: 1;
+			min-width: 0;
+			max-width: 100%;
+		}
+		.k-bar.k-wrap > .k-field.w-full {
+			flex: 1 1 100%;
+			width: 100%;
+			max-width: none;
+		}
+	}
+
+	/* The list of what to try */
+	.k-panel-trigger {
+		display: flex;
+		min-height: var(--control);
+		width: 100%;
+		align-items: center;
+		gap: 0.5rem;
+		background: transparent;
+		padding-inline: 0.75rem;
+		text-align: start;
+		cursor: pointer;
+	}
+	.k-checks {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		columns: 26rem;
+		column-gap: 0;
+		column-rule: 1px solid var(--border);
+	}
+	.k-check-item {
+		break-inside: avoid;
+		padding: 0.35rem 0.5rem 0.35rem 0.75rem;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+	}
+	.k-check-text {
+		padding-block: 0.2rem;
+	}
+	.k-check-item[data-state='ok'] .k-check-text {
+		color: var(--muted-foreground);
+	}
+	.k-answer {
+		display: inline-flex;
+		width: 1.75rem;
+		height: 1.625rem;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--border);
+		background: var(--background);
+		color: var(--muted-foreground);
+		cursor: pointer;
+	}
+	.k-answer + .k-answer {
+		border-inline-start: 0;
+	}
+	@media (pointer: coarse) {
+		.k-answer {
+			width: 2.75rem;
+			height: 2.5rem;
+		}
+	}
+	.k-answer[aria-pressed='true'] {
+		border-color: var(--foreground);
+		background: var(--foreground);
+		color: var(--background);
+	}
+	.k-answer-bad[aria-pressed='true'] {
+		border-color: var(--color-red-600);
+		background: var(--color-red-600);
+		color: white;
+	}
+	.k-answer:focus-visible {
+		z-index: 1;
+		outline: 2px solid var(--foreground);
+		outline-offset: 2px;
+	}
+
+	/* Segmented control */
+	.k-seg {
+		display: inline-flex;
+		max-width: 100%;
+		border: 1px solid var(--border);
+		padding: 2px;
+		gap: 2px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.k-seg-item {
+		display: inline-flex;
+		min-height: calc(var(--control) - 6px);
+		min-width: 2.25rem;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		padding-inline: 0.6rem;
+		font-size: 0.8125rem;
+		color: var(--muted-foreground);
+		cursor: pointer;
+		user-select: none;
+		white-space: nowrap;
+	}
+	.k-seg-item:focus-visible {
+		outline-offset: -2px;
+	}
+	.k-seg-item[data-selected='true'] {
+		background: var(--primary);
+		color: var(--primary-foreground);
+	}
+
+	/* Switch */
+	.k-switch {
+		position: relative;
+		display: inline-flex;
+		height: 1.125rem;
+		width: 1.875rem;
+		flex: none;
+		align-items: center;
+		/* 2px around the knob on all sides. The border shows in forced colors. */
+		border: 1px solid transparent;
+		padding: 1px;
+		border-radius: var(--hkg-radius, 9999px);
+		background: var(--color-neutral-500);
+		cursor: pointer;
+	}
+	.k-switch::after {
+		content: '';
+		position: absolute;
+		inset: -14px -8px;
+	}
+	.k-switch[data-checked='true'] {
+		background: var(--primary);
+	}
+	.k-switch:focus-visible {
+		outline: 2px solid var(--foreground);
+		outline-offset: 2px;
+	}
+	.k-thumb {
+		display: block;
+		height: 0.875rem;
+		width: 0.875rem;
+		border-radius: var(--hkg-radius, 9999px);
+		background: var(--background);
+		transition: translate 150ms;
+	}
+	.k-switch[data-checked='true'] .k-thumb {
+		translate: 0.75rem 0;
+	}
+	[dir='rtl'] .k-switch[data-checked='true'] .k-thumb {
+		translate: -0.75rem 0;
+	}
+
+	/* Fields */
+	.k-input {
+		height: var(--control);
+		min-width: 0;
+		border: 1px solid var(--border);
+		background: var(--background);
+		color: var(--foreground);
+		padding-inline: 0.6rem;
+		font-size: 0.8125rem;
+		outline: none;
+	}
+	textarea.k-input {
+		height: auto;
+		padding-block: 0.4rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+	}
+	.k-input:focus,
+	.k-box:focus-within {
+		border-color: var(--foreground);
+	}
+	.k-box {
+		display: flex;
+		height: var(--control);
+		align-items: center;
+		gap: 0.25rem;
+		border: 1px solid var(--border);
+		background: var(--background);
+		padding-inline: 0.6rem 0.25rem;
+	}
+	.k-bare {
+		min-width: 0;
+		flex: 1;
+		border: 0;
+		background: transparent;
+		color: var(--foreground);
+		outline: none;
+		font-size: 0.8125rem;
+	}
+	.k-bare::-webkit-search-cancel-button {
+		display: none;
+	}
+
+	/* Popups */
+	.k-popup {
+		border: 1px solid var(--border);
+		background: var(--background);
+		color: var(--foreground);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+		padding: 0.25rem;
+		max-height: min(20rem, 60dvh);
+		overflow: auto;
+		z-index: 60;
+	}
+	.k-item {
+		display: flex;
+		min-height: var(--control);
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding-inline: 0.6rem;
+		font-size: 0.8125rem;
+		cursor: default;
+		outline: none;
+		white-space: nowrap;
+	}
+	.k-item[data-focused='true'],
+	.k-item[data-focused=''],
+	.k-item[data-highlighted='true'] {
+		background: var(--accent);
+	}
+	.k-item .k-check {
+		visibility: hidden;
+	}
+	.k-item[data-selected='true'] .k-check {
+		visibility: visible;
+	}
+
+	.k-overlay {
+		position: fixed;
+		inset: 0;
+		background: rgb(0 0 0 / 0.45);
+	}
+	.k-sheet {
+		display: flex;
+		max-height: 85dvh;
+		width: 100%;
+		flex-direction: column;
+		border-top: 1px solid var(--border);
+		background: var(--background);
+		color: var(--foreground);
+		padding-bottom: env(safe-area-inset-bottom);
+		translate: 0 calc(var(--drawer-swipe-movement-y, 0px) + var(--drawer-closed, 0px));
+		transition: translate 280ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	.k-sheet[data-swiping] {
+		transition: none;
+	}
+	.k-sheet[data-state='closed'],
+	.k-sheet[data-starting-style] {
+		--drawer-closed: 100%;
+	}
+	.k-dialog {
+		width: min(28rem, calc(100vw - 2rem));
+		max-height: calc(100dvh - 2rem);
+		overflow: auto;
+		border: 1px solid var(--border);
+		background: var(--background);
+		color: var(--foreground);
+		padding: 1.25rem;
+	}
+	.k-kbd {
+		font-family: var(--font-mono);
+		font-size: 0.75em;
+		border: 1px solid var(--border);
+		padding: 0 0.3em;
+		white-space: nowrap;
+	}
+	.k-sheet-label {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--muted-foreground);
+	}
+	.k-note {
+		color: var(--muted-foreground);
+		font-size: 0.8125rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.k-code {
+		margin: 0;
+		line-height: 1rem;
+		/* Whole lines: 12 of them, the padding and the border. */
+		max-height: calc(12rem + 1.2rem + 2px);
+		scroll-snap-type: y proximity;
+		overflow: auto;
+		border: 1px solid var(--border);
+		background: var(--muted);
+		padding: 0.6rem 0.75rem;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		direction: ltr;
+		text-align: left;
+	}
+}
+
+/* Unlayered, so it wins over the plain rules of the grid: the import button looks as its neighbors. */
+.k-import {
+	min-height: var(--control);
+	padding-inline: 0.75rem;
+	border-color: var(--border);
+	font-size: 0.8125rem;
+}
+
+/* The text that the user selects has the accent of the page, not the blue of the browser. */
+html:has(.grid-playground) ::selection {
+	background: color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+
+/* The settings in the sheet: every label and every control starts at the same place. */
+.k-settings {
+	display: grid;
+	grid-template-columns: max-content max-content;
+	gap: 0.75rem 1rem;
+	align-items: center;
+}
+.k-settings .k-field {
+	display: contents;
+}
+.k-settings .k-seg {
+	justify-self: start;
+}
+
+/* What the frame of Claude does not allow, in words. */
+.k-notice {
+	position: fixed;
+	inset-inline: 16px;
+	bottom: calc(16px + env(safe-area-inset-bottom));
+	z-index: 200;
+	width: fit-content;
+	max-width: min(480px, calc(100vw - 32px));
+	margin-inline: auto;
+	padding: 12px 16px;
+	background: var(--foreground);
+	color: var(--background);
+	font-size: 14px;
+	line-height: 1.4;
+}
+.k-notice[hidden] {
+	display: none;
+}

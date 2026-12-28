@@ -53,6 +53,14 @@ The axes and the grid lines have `aria-hidden="true"`. A screen reader does not 
 
 A screen reader does not read the `label` of an axis. When the unit is important, give `xLabel` and `yLabel` to `Chart.Root`: the names of the points include them, and the axes show them. You can also put the unit in the title, in the format of the values, or in the description of the chart.
 
+## Long labels
+
+A band axis can have labels that are wider than their bands. With `skipOverlap`, the axis shows one label in each two, or in each three, and so on. The names of the points keep their full text.
+
+```svelte
+<Chart.Axis position="bottom" skipOverlap />
+```
+
 ## Styles
 
 The axis draws with `currentColor`: its lines use it as the stroke, and its text uses it as the fill. The grid lines use `currentColor` as their stroke. Give each part a `color`:

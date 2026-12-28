@@ -103,6 +103,20 @@ A point is a `ChartPoint`. It has the row (`datum`), the index of the row in the
 
 The selection follows the key and the series of the point, not the identity of the row. Thus a `selected` value that you hold in a `$state` stays correct, although the state holds a proxy of the row.
 
+## Highlight
+
+`highlight` is a list of categories: x values, or y values on horizontal bars. The points of all the other categories get `data-muted`. The chart changes no color, thus give a rule in your style sheet. An empty list mutes nothing.
+
+```svelte
+<Chart.Root data={sales} x="month" y="total" highlight={['March']}>
+```
+
+```css
+[data-muted] {
+	opacity: 0.3;
+}
+```
+
 ## Keys
 
 The `key` channel identifies a row in its series when the data changes. Give a value that is unique in each series, for example a date or an id. A date is its time.
@@ -149,7 +163,37 @@ The parts set these attributes for your styles:
 | `Chart.Root` | `data-focus-visible` | The focused point shows the focus ring. |
 | `Chart.Plot` | `data-plot`          | Always.                                 |
 
-The attributes of the points are on the page of each mark.
+The attributes of the points are on the page of each mark. All the marks and the legend also set these:
+
+| Element                            | Attribute             | When                                     |
+| ---------------------------------- | --------------------- | ---------------------------------------- |
+| a series group and its legend item | `data-series-index`   | The series has a name. It starts at `0`. |
+| a slice and its legend item        | `data-category-index` | Always. It starts at `0`.                |
+| a point                            | `data-muted`          | `highlight` does not list its category.  |
+
+Use `data-series-index` to give a color to each series when your data gives the names.
+
+## Image of the chart
+
+`chartSvg` and `chartPng` make an image of the chart that the page shows: the title, the plot and the legend, with their colors. Give them the element of `Chart.Root`.
+
+```svelte
+<script lang="ts">
+	import { chartPng } from '@human-kit/ui/chart/export';
+
+	let element = $state<HTMLElement | null>(null);
+
+	const save = async () => {
+		const url = URL.createObjectURL(await chartPng(element!));
+		Object.assign(document.createElement('a'), { href: url, download: 'sales.png' }).click();
+		URL.revokeObjectURL(url);
+	};
+</script>
+
+<Chart.Root bind:element data={sales} x="month" y="total">...</Chart.Root>
+```
+
+`chartSvg` returns the text of an SVG document. The options of the two are `background` and `padding`, and `chartPng` also has `scale`. A PNG image uses the fonts of the system, not the web fonts of the page.
 
 ## API reference
 

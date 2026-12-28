@@ -44,6 +44,8 @@ Give `value` for a separator the user moves: the size of the pane before it, as 
 
 The arrow keys of its axis move it by `step`, and by `largeStep` with `Shift`. `Home` and `End` send it to the ends. `Enter` folds the pane to `min`, and unfolds it to where it was. The pointer drags it along its parent: a move of a fifth of the parent is a fifth of the range. `data-dragging` is on it through the drag, and `data-focus-visible` with the keyboard focus.
 
+When the value sizes the pane after the line, such as a panel at the end of a row, add `pane="after"`. The arrows and the pointer still move the line, so a move to the start makes the value larger.
+
 <Demo source={splitterSource}><Splitter /></Demo>
 
 ## Usage guidelines

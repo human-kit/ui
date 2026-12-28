@@ -98,6 +98,11 @@ export type ChartRootProps<T> = {
 	selected?: ChartPoint<T> | null;
 	/** The component calls it when the user activates a point with `Enter`, `Space` or a click. */
 	onSelect?: (point: ChartPoint<T>) => void;
+	/**
+	 * The categories to show as important: x values, or y values on horizontal bars. The points of
+	 * the other categories have `data-muted` for your style sheet. An empty list mutes nothing.
+	 */
+	highlight?: readonly ChartValue[];
 	/** The locale of the values in the names and the ticks. The default is the locale of the page. */
 	locale?: string;
 	/**
@@ -234,6 +239,11 @@ export type ChartAxisProps = {
 	tickSize?: number;
 	/** The distance between a tick line and its label, in pixels. The default is 3. */
 	tickPadding?: number;
+	/**
+	 * Hides tick labels that would cover each other: the axis shows one label in each two, or in
+	 * each three, and so on. The names of the points keep their full text. The default is `false`.
+	 */
+	skipOverlap?: boolean;
 	/** The CSS class names of the group of the axis. */
 	class?: string;
 };

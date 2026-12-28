@@ -1,11 +1,14 @@
 /**
  * The field names of `T` that hold a value of the type `V`. The value can be missing: a row
- * without a valid value has no point.
+ * without a valid value has no point. A row that is a number or a text has no field: its channels
+ * are functions, and their parameters have a type without an annotation.
  */
-export type FieldOf<T, V> = {
-	[K in keyof T]-?: T[K] extends V | null | undefined ? K : never;
-}[keyof T] &
-	string;
+export type FieldOf<T, V> = [T] extends [object]
+	? {
+			[K in keyof T]-?: T[K] extends V | null | undefined ? K : never;
+		}[keyof T] &
+			string
+	: never;
 
 /**
  * A channel: the name of a field of the row, or a function that reads the value from the row.

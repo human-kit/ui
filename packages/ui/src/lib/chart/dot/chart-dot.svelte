@@ -96,6 +96,7 @@
 			role="group"
 			aria-label={s.name || undefined}
 			data-series={s.name || undefined}
+			data-series-index={s.name ? ctx.seriesIndex(s.name) : undefined}
 			data-symbol={shape}
 		>
 			{#each s.points as p, i (p.key)}
@@ -113,6 +114,7 @@
 					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
 						? 'true'
 						: undefined}
+					data-muted={pointState.muted(p as ChartPoint)}
 					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
 					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
 					data-selected={pointState.selected.key === p.key &&

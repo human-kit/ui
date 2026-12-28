@@ -253,3 +253,16 @@
 		stroke: Highlight;
 	}
 }
+
+/* Sparklines: the parts draw with `currentColor`. */
+.demo-sparkline [data-sparkline] {
+	color: var(--foreground);
+}
+
+.demo-sparkline [data-area] {
+	opacity: 0.25;
+}
+
+.demo-sparkline [data-negative] {
+	color: oklch(0.6 0.19 25);
+}

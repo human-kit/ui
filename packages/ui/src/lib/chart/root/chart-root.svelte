@@ -41,6 +41,7 @@
 		focused: focusedProp = $bindable(null),
 		selected: selectedProp = $bindable(null),
 		onSelect,
+		highlight,
 		locale,
 		xFormat,
 		yFormat,
@@ -650,6 +651,7 @@
 			return { id: focusedId, visible: focusVisible };
 		},
 		isSelected,
+		seriesIndex,
 		get plotElement() {
 			return plotElement;
 		},
@@ -696,6 +698,25 @@
 
 	setChartContext(ctx);
 
+	// The place of each series in the legend. A function and not a `$derived`: on a server the
+	// marks register one after the other, and each reads it at once.
+	function seriesIndex(name: string) {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- made again in each read, not state
+		const names = new Set<string>();
+		for (const mark of marks.values()) {
+			if (mark.share) continue;
+			for (const s of mark.read()) if (s.name) names.add(s.name);
+		}
+		return [...names].indexOf(name);
+	}
+
+	const keyOf = (value: ChartValue) => (value instanceof Date ? value.getTime() : value);
+	const highlighted = $derived(highlight?.length ? new Set(highlight.map(keyOf)) : null);
+	const muted = (point: ChartPoint) =>
+		highlighted && !highlighted.has(keyOf(typeof point.y === 'string' ? point.y : point.x))
+			? 'true'
+			: undefined;
+
 	// Without a selected point, a key and a series that no point has.
 	const none = {};
 	setChartPointState({
@@ -711,7 +732,8 @@
 		get selected() {
 			return keptSelected.value ?? none;
 		},
-		label: (mark, point) => pointLabel(point, marks.get(mark))
+		label: (mark, point) => pointLabel(point, marks.get(mark)),
+		muted
 	});
 
 	context = ctx;

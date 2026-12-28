@@ -11,7 +11,7 @@
 		"dev": "pnpm --filter docs dev",
 		"build": "pnpm --filter @human-kit/ui run package",
 		"build:docs": "pnpm --filter docs build",
-		"docs:api": "pnpm --filter docs run api && node scripts/gen-chart-api.mjs",
+		"docs:api": "pnpm --filter docs run api && node scripts/gen-chart-api.mjs && node scripts/gen-grid-api.mjs",
 		"docs:releases": "node scripts/gen-releases.mjs",
 		"docs:install": "node scripts/gen-install.mjs",
 		"docs:og": "node scripts/gen-og.mjs",

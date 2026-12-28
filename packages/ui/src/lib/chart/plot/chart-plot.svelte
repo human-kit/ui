@@ -45,6 +45,7 @@
 	width={ctx.fluid ? '100%' : ctx.width}
 	height={ctx.height}
 	viewBox="0 0 {ctx.width} {ctx.height}"
+	direction="ltr"
 	role="application"
 	aria-roledescription="chart"
 	{...ctx.labels}

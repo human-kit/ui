@@ -30,6 +30,10 @@ npx skills add human-kit/ui
 
 The source of the skill is `skills/human-kit-ui/SKILL.md` in the repository.
 
+## Agent tools of the grid
+
+An agent in the browser can also operate a [Grid](/docs/grid) that is on the page. Give the grid the `agent` prop with a name. The grid then has tools that read, sort, filter and select rows, and it changes cells only when you give `edit`. [Grid: Agents](/docs/grid#agents) lists the tools.
+
 ## Markdown pages
 
 Each page of this site has a markdown twin. Add `.md` to the URL, for example [/docs/dialog.md](/docs/dialog.md). The menu at the top of each page can also copy the markdown, or open a chat with an assistant about the page.

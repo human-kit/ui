@@ -23,6 +23,8 @@ Both components have the same parts and almost the same props. They differ in th
 - Use `Table` for a small, static table. It makes native `table` elements, thus the browser gives you the table semantics and the table layout.
 - Use `DataGrid` for a large table. It makes `div` elements with ARIA grid roles. It supports virtualized rows, resizable columns, pinned columns, and keyboard navigation from cell to cell.
 
+For many columns, cell edits, groups, pivot or export, use [Grid](/docs/grid): one component with `items` and `columns`. To try each function of it, open the [Grid playground](/grid-playground).
+
 ## Anatomy
 
 `DataGrid.Root` makes an interactive `grid` out of `div` elements. Put each header cell in a `DataGrid.Column`. That part has no DOM of its own. It only registers the column.

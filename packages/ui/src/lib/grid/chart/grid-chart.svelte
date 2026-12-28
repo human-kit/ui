@@ -1,0 +1,41 @@
+<script lang="ts">
+	/**
+	 * The chart of a grid, with its settings. It can be anywhere in the application: give it the handle
+	 * of the grid. The dialog of the grid and the side bar show the same part.
+	 */
+	import type { HTMLAttributes } from 'svelte/elements';
+	import { apiOf } from '../link.js';
+	import type { GridChartApi } from './index.js';
+	import ChartPanel from './chart-panel.svelte';
+
+	let {
+		grid,
+		height = 320,
+		settings = true,
+		class: className = '',
+		...rest
+	}: {
+		/** The handle of a grid with `charting`, from `gridFor`. */
+		grid: { readonly chart?: Pick<GridChartApi, 'set'> };
+		/** The height of the plot with its axes, in pixels. */
+		height?: number;
+		/** `false` shows the chart only, without the controls. */
+		settings?: boolean;
+	} & HTMLAttributes<HTMLDivElement> = $props();
+
+	const api = $derived(apiOf(grid)?.chart as GridChartApi | undefined);
+</script>
+
+{#if api}
+	<ChartPanel {...rest} class={className} controller={api.controller} {height} {settings} />
+{:else if grid.chart}
+	<!-- On the server and until the mount: the same box, so nothing moves when the chart arrives. -->
+	<div
+		{...rest}
+		class={['hkg-gc', className]}
+		style:--hkg-gc-plot="{height}px"
+		data-settings={settings ? '' : undefined}
+		data-pending
+		aria-hidden="true"
+	></div>
+{/if}

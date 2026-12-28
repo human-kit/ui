@@ -1,4 +1,4 @@
-<script lang="ts" generics="T extends object = object">
+<script lang="ts" generics="T extends object = object, M extends 'single' | 'multiple' = 'single'">
 	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
@@ -22,7 +22,10 @@
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
 
-	type ComboBoxProps<T> = {
+	/** What `onChange` gives: one value or `null` in the single mode, and an array in the multiple mode. */
+	type ComboBoxChange<M> = M extends 'multiple' ? (string | number)[] : string | number | null;
+
+	type ComboBoxProps<T, M extends 'single' | 'multiple'> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
 		id?: string;
 		disabled?: boolean;
@@ -51,7 +54,7 @@
 		/** Give your own code full control of the input text. Read `controlledValue`. */
 		controlledInputValue?: boolean;
 		selectionBehavior?: 'toggle' | 'replace';
-		selectionMode?: 'single' | 'multiple';
+		selectionMode?: M;
 		/**
 		 * Closes the popover after a selection. The default is true in the single mode, and false in the
 		 * multiple mode.
@@ -74,7 +77,7 @@
 		autoHighlight?: boolean;
 		onInputChange?: (value: string) => void;
 		onOpenChange?: (open: boolean) => void;
-		onChange?: (value: string | number | null | (string | number)[]) => void;
+		onChange?: (value: ComboBoxChange<M>) => void;
 		/**
 		 * The array of the items. The component uses it to find the names of the selected values before
 		 * the options go into the DOM.
@@ -102,7 +105,7 @@
 		defaultInputValue = '',
 		controlledInputValue = false,
 		selectionBehavior,
-		selectionMode = 'single',
+		selectionMode: modeProp,
 		closeOnSelect,
 		open: openProp = $bindable(),
 		controlledOpen = false,
@@ -119,7 +122,9 @@
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledby,
 		...rest
-	}: ComboBoxProps<T> = $props();
+	}: ComboBoxProps<T, M> = $props();
+
+	const selectionMode: 'single' | 'multiple' = $derived(modeProp ?? 'single');
 
 	const keptValue = keptProp(
 		() => [rest.valueOf(), rest],
@@ -255,14 +260,12 @@
 	}
 
 	// Convert internal Set back to external value based on selectionMode
-	function toExternalValue(
-		internalSet: Set<string | number>
-	): string | number | null | (string | number)[] {
-		if (selectionMode === 'single') {
-			const arr = Array.from(internalSet);
-			return arr.length > 0 ? arr[0] : null;
-		}
-		return Array.from(internalSet);
+	function toExternalValue(internalSet: Set<string | number>): ComboBoxChange<M> {
+		const [first] = internalSet;
+		// The mode decides the shape, and `M` is the mode.
+		return (
+			selectionMode === 'single' ? (first ?? null) : Array.from(internalSet)
+		) as ComboBoxChange<M>;
 	}
 
 	function isItemRecord(item: unknown): item is Record<string, unknown> {

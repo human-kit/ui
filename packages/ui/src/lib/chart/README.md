@@ -36,6 +36,28 @@ The charts are a preview. Their API can change in a minor version of the package
 | Access | `Chart.Tooltip`, `Chart.DataTable`                                              |
 | Scales | `scaleLinear`, `scaleTime`, `scaleBand` (one subpath for each)                  |
 
+## Sparkline
+
+`@human-kit/ui/chart/sparkline` is a member of the family that is not a part of the `Chart`
+namespace. It draws one series as a small image, with no `Chart.Root`: in a line of text, in a card
+or in a cell. It uses the paths, the linear scale and the field names of the chart, and its parts
+have the `data-*` attributes of the marks. Thus the same data and the same style sheet give a small
+chart and a large one. See its [README](sparkline/README.md).
+
+```svelte
+<script lang="ts">
+	import { Sparkline } from '@human-kit/ui/chart/sparkline';
+
+	let { sales }: { sales: { month: Date; revenue: number }[] } = $props();
+</script>
+
+<Sparkline values={sales} x="month" y="revenue" />
+```
+
+## Images
+
+`chartSvg` and `chartPng`, from `@human-kit/ui/chart/export`, make an image of the element of `Chart.Root`.
+
 ## Rules
 
 - **Accessibility is the primary function.** A chart is one tab stop, and the arrow keys move the focus over the data. Each point has an accessible name with all of its values. `Chart.DataTable` gives the same data as a table.

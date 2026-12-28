@@ -33,6 +33,7 @@ const REGISTRY: Record<string, string> = {
 	mention: 'mention',
 	dialog: 'dialog, alertdialog, nested-dialog container',
 	drawer: 'drawer container',
+	grid: 'grid-menu, grid-filter',
 	portal: 'bare-portal',
 	// The toast viewport has its own exemption (`data-hk-hide-outside-exempt`) and a test in toast.
 	toast: 'toast.test.ts: the viewport stays reachable behind a modal'

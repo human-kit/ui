@@ -30,7 +30,9 @@ type ComponentFloating =
 	| 'datepicker'
 	| 'daterangepicker'
 	| 'timepicker'
-	| 'mention';
+	| 'mention'
+	| 'grid-menu'
+	| 'grid-filter';
 type Container = 'dialog' | 'alertdialog' | 'drawer' | 'nested-dialog' | 'modal-popover';
 
 const FLOATING: Floating[] = [
@@ -47,7 +49,9 @@ const FLOATING: Floating[] = [
 	'datepicker',
 	'daterangepicker',
 	'timepicker',
-	'mention'
+	'mention',
+	'grid-menu',
+	'grid-filter'
 ];
 const CONTAINERS: Container[] = [
 	'dialog',
@@ -107,7 +111,14 @@ const SURFACE: Record<Floating, { surface: string; pick?: string; picked?: strin
 	},
 	// The wheel columns scroll under the pointer, so the time picker is picked by keyboard below.
 	timepicker: { surface: '[aria-label="Time picker"]' },
-	mention: { surface: '[role="listbox"]', pick: '[role="option"]:nth-of-type(2)', picked: 'br' }
+	mention: { surface: '[role="listbox"]', pick: '[role="option"]:nth-of-type(2)', picked: 'br' },
+	// The grid opens these from a header that it draws itself, thus there is no trigger with a test id.
+	'grid-menu': { surface: '[role="menu"]', pick: '[role="menuitem"]', picked: 'grid-menu' },
+	'grid-filter': {
+		surface: '.hkg-panel[data-grid-filter]',
+		pick: '.hkg-panel[data-grid-filter] [role="option"]',
+		picked: 'grid-filter'
+	}
 };
 
 function isInert(element: Element): boolean {
@@ -141,6 +152,8 @@ async function openFloating(floating: Floating): Promise<void> {
 		// The field opens the suggestions when the user types a trigger.
 		await trigger.click();
 		await userEvent.keyboard('@');
+	} else if (floating === 'grid-menu' || floating === 'grid-filter') {
+		await page.getByRole('columnheader', { name: 'Name' }).getByRole('button').click();
 	} else {
 		await trigger.click();
 	}

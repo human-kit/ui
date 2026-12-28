@@ -35,10 +35,10 @@
 		class="group inline-flex items-center gap-2 text-sm text-neutral-900 outline-none transition-opacity duration-100 data-pressed:opacity-60 data-pressed:duration-0 dark:text-white"
 	>
 		<span
-			class="flex h-5 w-9 items-center border border-neutral-400 p-0.5 group-data-[focus-visible=true]:outline-2 group-data-[focus-visible=true]:outline-offset-2 group-data-[focus-visible=true]:outline-neutral-900 group-data-[focus-visible=true]:outline-solid dark:group-data-[focus-visible=true]:outline-white"
+			class="flex h-4.5 w-7.5 items-center border border-transparent bg-neutral-500 p-px group-data-checked:bg-neutral-900 dark:group-data-checked:bg-white group-data-[focus-visible=true]:outline-2 group-data-[focus-visible=true]:outline-offset-2 group-data-[focus-visible=true]:outline-neutral-900 group-data-[focus-visible=true]:outline-solid dark:group-data-[focus-visible=true]:outline-white"
 		>
 			<Switch.Thumb
-				class="size-3.5 bg-neutral-400 transition-[translate,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-checked:translate-x-4 group-data-[focus-visible=true]:duration-0 motion-reduce:transition-none group-data-checked:bg-neutral-900 dark:group-data-checked:bg-white"
+				class="size-3.5 bg-white transition-[translate] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-checked:translate-x-3 rtl:group-data-checked:-translate-x-3 group-data-[focus-visible=true]:duration-0 motion-reduce:transition-none dark:bg-neutral-900"
 			/>
 		</span>
 		A message is selected

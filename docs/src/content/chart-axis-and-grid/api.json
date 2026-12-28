@@ -35,6 +35,13 @@
 					"description": "The distance between a tick line and its label, in pixels. The default is 3."
 				},
 				{
+					"name": "skipOverlap",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Hides tick labels that would cover each other: the axis shows one label in each two, or in\neach three, and so on. The names of the points keep their full text. The default is `false`."
+				},
+				{
 					"name": "class",
 					"type": "string",
 					"required": false,

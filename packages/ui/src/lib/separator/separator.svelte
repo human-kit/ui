@@ -55,6 +55,12 @@
 		 * the pointer. Without it, a drag spreads the parent over the range.
 		 */
 		'aria-controls'?: string;
+		/**
+		 * Which side of the line the sized pane is on. With `'after'`, `value` is the size of the pane
+		 * after the line, such as a panel at the end of a row. The arrows and the pointer still move
+		 * the line. Thus a move to the start makes the value larger.
+		 */
+		pane?: 'before' | 'after';
 		/** Holds the splitter still. It stays a tab stop, and it says it is disabled. */
 		disabled?: boolean;
 		/** The CSS class names of the element. */
@@ -84,6 +90,7 @@
 		step = 1,
 		largeStep = 10,
 		onValueChange,
+		pane = 'before',
 		disabled = false,
 		class: className = '',
 		element = $bindable(),
@@ -141,6 +148,12 @@
 		return separatorRef ? getComputedStyle(separatorRef).direction === 'rtl' : false;
 	}
 
+	/** 1 when a move of the line along its axis, as the screen measures it, makes the value larger. */
+	function direction(vertical: boolean) {
+		// On a right-to-left page the pane before a vertical line is on the right.
+		return (vertical && isRtl() ? -1 : 1) * (pane === 'after' ? -1 : 1);
+	}
+
 	function handleKeyDown(event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		onKeyDownExternal?.(event);
 		if (event.defaultPrevented || !movable || disabled || clamped === undefined) return;
@@ -149,8 +162,7 @@
 		const vertical = orientation === 'vertical';
 		const forward = vertical ? 'ArrowRight' : 'ArrowDown';
 		const backward = vertical ? 'ArrowLeft' : 'ArrowUp';
-		// On a right-to-left page the pane before a vertical line is on the right: the arrows flip.
-		const sign = vertical && isRtl() ? -1 : 1;
+		const sign = direction(vertical);
 		const amount = event.shiftKey ? largeStep : step;
 		let next: number | null = null;
 		if (event.key === forward) next = clamped + amount * sign;
@@ -204,7 +216,7 @@
 		event.preventDefault();
 		node.focus();
 		const vertical = orientation === 'vertical';
-		const sign = vertical && isRtl() ? -1 : 1;
+		const sign = direction(vertical);
 		const startValue = clamped;
 		const perPixel = valuePerPixel(parent, vertical, startValue);
 		if (perPixel === null) return;

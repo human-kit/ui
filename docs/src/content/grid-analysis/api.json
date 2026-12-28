@@ -1,0 +1,427 @@
+{
+	"component": "grid-analysis",
+	"parts": [
+		{
+			"name": "Calculations of the user",
+			"description": "Props of `<Grid>` for calculated columns, for values in relation to others and for changes of a total.",
+			"props": [
+				{
+					"name": "calculating",
+					"type": "typeof calculating",
+					"required": false,
+					"default": null,
+					"description": "Columns from expressions. Import it from `@human-kit/ui/grid/calculated`."
+				},
+				{
+					"name": "calculatedColumns",
+					"type": "CalculatedColumn<I>[]",
+					"required": false,
+					"default": null,
+					"description": "The calculated columns. Bindable."
+				},
+				{
+					"name": "showingValues",
+					"type": "typeof showingValues",
+					"required": false,
+					"default": null,
+					"description": "Values as a part or a rank. Import it from `@human-kit/ui/grid/show-as`."
+				},
+				{
+					"name": "shownValues",
+					"type": "ShownValues<I>",
+					"required": false,
+					"default": null,
+					"description": "How the values of each column show. Bindable."
+				},
+				{
+					"name": "groupEditing",
+					"type": "typeof groupEditing",
+					"required": false,
+					"default": null,
+					"description": "Changes of the total of a group. Import it from `@human-kit/ui/grid/group-edit`."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Grouping and totals",
+			"description": "Props of `<Grid>` for row groups and totals.",
+			"props": [
+				{
+					"name": "grouping",
+					"type": "typeof grouping",
+					"required": false,
+					"default": null,
+					"description": "Row groups. Import it from `@human-kit/ui/grid/group`."
+				},
+				{
+					"name": "groupBy",
+					"type": "readonly G[]",
+					"required": false,
+					"default": null,
+					"description": "The columns of the groups, the first level first. Bindable."
+				},
+				{
+					"name": "defaultGroupBy",
+					"type": "readonly G[]",
+					"required": false,
+					"default": null,
+					"description": "The groups at the start."
+				},
+				{
+					"name": "groupDisplay",
+					"type": "'column' | 'columns' | 'rows' | 'inline'",
+					"required": false,
+					"default": null,
+					"description": "One column for the groups, one for each level, full rows, or the column of the names of your rows."
+				},
+				{
+					"name": "groupTotals",
+					"type": "'top' | 'bottom' | 'none'",
+					"required": false,
+					"default": null,
+					"description": "A row with the totals of each open group."
+				},
+				{
+					"name": "grandTotal",
+					"type": "'top' | 'bottom' | 'none'",
+					"required": false,
+					"default": null,
+					"description": "A row with the totals of all the rows."
+				},
+				{
+					"name": "pinGrandTotal",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Keeps the grand total in view."
+				},
+				{
+					"name": "stickyGroups",
+					"type": "boolean",
+					"required": false,
+					"default": null,
+					"description": "Keeps the rows of the open groups at the top."
+				},
+				{
+					"name": "groupSort",
+					"type": "'ascending' | 'descending' | ((a: RowGroup<T, E>, b: RowGroup<T, E>) => number)",
+					"required": false,
+					"default": null,
+					"description": "The order of the groups."
+				},
+				{
+					"name": "groupValues",
+					"type": "{ [column]?: readonly Value[] }",
+					"required": false,
+					"default": null,
+					"description": "The values that always have a group in the first level, also with no rows."
+				},
+				{
+					"name": "group",
+					"type": "Snippet<[GroupCtx<RowGroup<T, E>>]>",
+					"required": false,
+					"default": null,
+					"description": "The content of the name of a group."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-group",
+					"description": "On a group row."
+				},
+				{
+					"name": "data-total",
+					"description": "On a total row."
+				}
+			],
+			"element": null
+		},
+		{
+			"name": "GroupPanel",
+			"description": "The levels of the groups. Import it from `@human-kit/ui/grid/group`.",
+			"props": [
+				{
+					"name": "grid",
+					"type": "GridHandle<T>",
+					"required": true,
+					"default": null,
+					"description": "The handle of a grid with `grouping` or with server rows."
+				},
+				{
+					"name": "orientation",
+					"type": "'horizontal' | 'vertical'",
+					"required": false,
+					"default": "'horizontal'",
+					"description": "`'vertical'` for a narrow place at a side of the grid."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Pivot",
+			"description": "Props of `<Grid>` for a pivot.",
+			"props": [
+				{
+					"name": "pivoting",
+					"type": "typeof pivoting",
+					"required": false,
+					"default": null,
+					"description": "Pivot tables. Import it from `@human-kit/ui/grid/pivot`."
+				},
+				{
+					"name": "pivot",
+					"type": "PivotModel<T>",
+					"required": false,
+					"default": null,
+					"description": "The fields of the rows, columns, values and filters. Bindable."
+				},
+				{
+					"name": "defaultPivot",
+					"type": "PivotModel<T>",
+					"required": false,
+					"default": null,
+					"description": "The pivot at the start."
+				},
+				{
+					"name": "onPivotChange",
+					"type": "(model: PivotModel<T>) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the pivot changes."
+				},
+				{
+					"name": "pivotColumnLimit",
+					"type": "number",
+					"required": false,
+					"default": "1000",
+					"description": "The most columns of values."
+				},
+				{
+					"name": "pivotDrill",
+					"type": "false | ((drill: PivotDrill<T>) => void)",
+					"required": false,
+					"default": null,
+					"description": "`false` turns the list of source rows off. A function takes its place."
+				},
+				{
+					"name": "pivotMessages",
+					"type": "Partial<GridPivotMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the pivot."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "PivotPanel",
+			"description": "The fields and areas of the pivot. Import it from `@human-kit/ui/grid/pivot`.",
+			"props": [
+				{
+					"name": "grid",
+					"type": "GridHandle<T>",
+					"required": true,
+					"default": null,
+					"description": "The handle of a grid with `pivoting`."
+				},
+				{
+					"name": "defer",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "With `true`, changes wait for \"Apply\". Use it for large data."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "Charts",
+			"description": "Props of `<Grid>` for charts from the rows.",
+			"props": [
+				{
+					"name": "charting",
+					"type": "typeof charting",
+					"required": false,
+					"default": null,
+					"description": "Charts. Import it from `@human-kit/ui/grid/chart`."
+				},
+				{
+					"name": "chart",
+					"type": "ChartModel<I>",
+					"required": false,
+					"default": null,
+					"description": "What the chart shows: see `chartFor`. Bindable."
+				},
+				{
+					"name": "defaultChart",
+					"type": "ChartModel<I>",
+					"required": false,
+					"default": null,
+					"description": "The chart at the start."
+				},
+				{
+					"name": "onChartChange",
+					"type": "(model: ChartModel<I>) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the chart model changes."
+				},
+				{
+					"name": "chartMessages",
+					"type": "Partial<GridChartMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the charts."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "GridChart",
+			"description": "The chart of a grid, with its settings. Import it from `@human-kit/ui/grid/chart`.",
+			"props": [
+				{
+					"name": "grid",
+					"type": "GridHandle<T>",
+					"required": true,
+					"default": null,
+					"description": "The handle of a grid with `charting`."
+				},
+				{
+					"name": "height",
+					"type": "number",
+					"required": false,
+					"default": "320",
+					"description": "The height of the plot with its axes, in pixels."
+				},
+				{
+					"name": "settings",
+					"type": "boolean",
+					"required": false,
+					"default": "true",
+					"description": "With `false`, the chart shows without the controls."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		},
+		{
+			"name": "GridSideBar",
+			"description": "The panels of the grid at one side of it. Import it from `@human-kit/ui/grid/side-bar`.",
+			"props": [
+				{
+					"name": "grid",
+					"type": "GridHandle<T>",
+					"required": true,
+					"default": null,
+					"description": "The handle of the grid."
+				},
+				{
+					"name": "value",
+					"type": "SideBarState",
+					"required": false,
+					"default": null,
+					"description": "The open panel and its width. Bindable."
+				},
+				{
+					"name": "defaultOpen",
+					"type": "SideTool<G> | I | null",
+					"required": false,
+					"default": null,
+					"description": "The panel that is open at the start."
+				},
+				{
+					"name": "onChange",
+					"type": "(value: SideBarState) => void",
+					"required": false,
+					"default": null,
+					"description": "Runs when the panel or its width changes."
+				},
+				{
+					"name": "tools",
+					"type": "readonly SideTool<G>[]",
+					"required": false,
+					"default": null,
+					"description": "The panels of the library that show, in this order."
+				},
+				{
+					"name": "panels",
+					"type": "readonly SidePanel<I>[]",
+					"required": false,
+					"default": null,
+					"description": "Your own panels."
+				},
+				{
+					"name": "side",
+					"type": "'left' | 'right'",
+					"required": false,
+					"default": "'right'",
+					"description": "The side of the grid."
+				},
+				{
+					"name": "messages",
+					"type": "Partial<GridSideBarMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the side bar."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The grid."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-grid-panels",
+					"description": "On the side bar."
+				}
+			],
+			"element": null
+		},
+		{
+			"name": "GridStatusBar",
+			"description": "A line of numbers about the grid. Import it from `@human-kit/ui/grid/status-bar`.",
+			"props": [
+				{
+					"name": "grid",
+					"type": "GridHandle<T>",
+					"required": true,
+					"default": null,
+					"description": "The handle of the grid."
+				},
+				{
+					"name": "start",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Your content before the numbers."
+				},
+				{
+					"name": "end",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "Your content after the numbers."
+				},
+				{
+					"name": "messages",
+					"type": "Partial<GridStatusBarMessages>",
+					"required": false,
+					"default": null,
+					"description": "Texts of the status bar."
+				}
+			],
+			"dataAttributes": [],
+			"element": null
+		}
+	]
+}

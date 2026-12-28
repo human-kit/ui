@@ -1,6 +1,6 @@
 ---
 name: human-kit-ui
-description: Build Svelte 5 interfaces with @human-kit/ui, a library of headless, accessible components (Dialog, Select, ComboBox, DatePicker, Menu, Table, Chart and more). Use it when a project imports @human-kit/ui, when the user asks for human-kit components, or when you write a dialog, a menu, a form field, a picker, a table or a chart in a Svelte 5 project that has @human-kit/ui installed.
+description: Build Svelte 5 interfaces with @human-kit/ui, a library of headless, accessible components (Dialog, Select, ComboBox, DatePicker, Menu, Table, Grid, Chart and more). Use it when a project imports @human-kit/ui, when the user asks for human-kit components, or when you write a dialog, a menu, a form field, a picker, a table, a data grid or a chart in a Svelte 5 project that has @human-kit/ui installed.
 ---
 
 # human-kit UI

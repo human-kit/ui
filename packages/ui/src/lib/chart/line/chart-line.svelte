@@ -60,7 +60,12 @@
 
 <g class={className} data-mark="line">
 	{#each groups as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
+		<g
+			role="group"
+			aria-label={s.name || undefined}
+			data-series={s.name || undefined}
+			data-series-index={s.name ? ctx.seriesIndex(s.name) : undefined}
+		>
 			<path
 				d={layoutPath(layouts[si], s.breaks)}
 				fill="none"
@@ -84,6 +89,7 @@
 					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
 						? 'true'
 						: undefined}
+					data-muted={pointState.muted(p as ChartPoint)}
 					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
 					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
 					data-selected={pointState.selected.key === p.key &&

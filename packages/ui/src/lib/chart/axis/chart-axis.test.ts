@@ -31,6 +31,22 @@ describe('Chart.Axis', () => {
 		expect(names[0]).toBe('2015, 1,000');
 	});
 
+	it('keeps the labels of the left axis before the plot on a page from right to left', async () => {
+		document.documentElement.dir = 'rtl';
+		try {
+			render(AxisTest);
+			await settle();
+
+			const line = document.querySelector('[data-axis="left"]')!;
+			const plot = document.querySelector('[data-point]')!.getBoundingClientRect();
+			for (const text of line.querySelectorAll('[data-tick] text')) {
+				expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(plot.left + 1);
+			}
+		} finally {
+			document.documentElement.dir = '';
+		}
+	});
+
 	it('uses the format of the consumer for the ticks and the names', async () => {
 		render(AxisTest, { yFormat: { style: 'currency', currency: 'USD', maximumFractionDigits: 0 } });
 		await settle();

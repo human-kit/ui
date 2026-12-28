@@ -212,6 +212,8 @@ export type ChartContext = {
 	formatX(value: number): string;
 	/** A y value (as a number for the y scale) as text, in the format of the chart. */
 	formatY(value: number): string;
+	/** The place of a series in the legend, from 0. */
+	seriesIndex(name: string): number;
 	/** The point that has the focus, and whether it shows the focus ring. */
 	readonly focus: { id: string | null; visible: boolean };
 	/** Whether the point is the selected point. */
@@ -271,6 +273,8 @@ export type ChartPointState = {
 	readonly selected: Partial<Pick<ChartPoint, 'key' | 'series'>>;
 	/** The accessible name of a point of a mark. */
 	label(mark: string, point: ChartPoint): string;
+	/** `true` when `highlight` is given and the category of the point is not in it. */
+	muted(point: ChartPoint): 'true' | undefined;
 };
 
 const STATE_KEY = Symbol('human-kit-chart-points');

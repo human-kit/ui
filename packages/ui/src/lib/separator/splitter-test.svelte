@@ -11,6 +11,7 @@
 		disabled = false,
 		dir = 'ltr',
 		controls = 'pane',
+		pane = 'before',
 		onValueChange
 	}: {
 		orientation?: SeparatorOrientation;
@@ -21,6 +22,7 @@
 		disabled?: boolean;
 		dir?: 'ltr' | 'rtl';
 		controls?: string | null;
+		pane?: 'before' | 'after';
 		onValueChange?: (value: number) => void;
 	} = $props();
 
@@ -35,7 +37,11 @@
 		? 'row'
 		: 'column'}; width: 400px; height: 400px;"
 >
-	<div id="pane" style="flex: 0 0 {value}%;">Pane</div>
+	{#if pane === 'after'}
+		<div style="flex: 1;">Rest</div>
+	{:else}
+		<div id="pane" style="flex: 0 0 {value}%;">Pane</div>
+	{/if}
 	<Separator
 		{orientation}
 		bind:value
@@ -44,12 +50,17 @@
 		{step}
 		{largeStep}
 		{disabled}
+		{pane}
 		{onValueChange}
 		aria-label="Resize the pane"
 		aria-controls={controls ?? undefined}
 		data-testid="splitter"
 		style="flex: 0 0 8px; background: gray;"
 	/>
-	<div style="flex: 1;">Rest</div>
+	{#if pane === 'after'}
+		<div id="pane" style="flex: 0 0 {value}%;">Pane</div>
+	{:else}
+		<div style="flex: 1;">Rest</div>
+	{/if}
 </div>
 <span data-testid="value">{value}</span>

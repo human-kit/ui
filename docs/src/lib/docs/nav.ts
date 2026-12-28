@@ -101,6 +101,15 @@ export const nav: NavGroup[] = [
 		]
 	},
 	{
+		label: 'Grid',
+		items: [
+			{ slug: 'grid', title: 'Grid' },
+			{ slug: 'grid-editing', title: 'Editing', guide: true },
+			{ slug: 'grid-data', title: 'Data', guide: true },
+			{ slug: 'grid-analysis', title: 'Analysis', guide: true }
+		]
+	},
+	{
 		label: 'Charts',
 		items: [
 			{ slug: 'charts', title: 'Introduction', guide: true },
@@ -113,6 +122,7 @@ export const nav: NavGroup[] = [
 			{ slug: 'chart-dot', title: 'Dot' },
 			{ slug: 'chart-arc', title: 'Arc' },
 			{ slug: 'chart-rule', title: 'Rule' },
+			{ slug: 'chart-sparkline', title: 'Sparkline' },
 			{ slug: 'chart-axis-and-grid', title: 'Axis and Grid' },
 			{ slug: 'chart-legend', title: 'Legend' },
 			{ slug: 'chart-tooltip', title: 'Tooltip' },
