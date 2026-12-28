@@ -263,6 +263,45 @@ describe('Reasoning.Content follow', () => {
 		await expectFollowing(content);
 	});
 
+	// A smooth scroll that starts again at each token stays far behind the end.
+	it('follows the new lines at once on a content with smooth scrolling', async () => {
+		const { content } = await streamingContent({
+			contentStyle: `${SCROLLER}; scroll-behavior: smooth`
+		});
+		let most = 0;
+
+		for (let line = 0; line < 30; line++) {
+			byTestId('text')!.append('\nOne more line');
+			await frames(2);
+			most = Math.max(most, distance(content));
+		}
+
+		expect(most).toBeLessThanOrEqual(1);
+	});
+
+	it('keeps the smooth scroll of the jump button, also while new text comes', async () => {
+		const { content } = await streamingContent({
+			text: lines(200),
+			contentStyle: `${SCROLLER}; scroll-behavior: smooth`
+		});
+		content.scrollTo({ top: 0, behavior: 'instant' });
+		await expect.poll(() => byTestId('jump')).not.toBeNull();
+		const timer = setInterval(() => byTestId('text')!.append('\nOne more line'), 30);
+
+		try {
+			byTestId('jump')!.click();
+			await frames(4);
+			// On the way, not at the end yet.
+			expect(content.scrollTop).toBeGreaterThan(0);
+			expect(distance(content)).toBeGreaterThan(100);
+			await expect.poll(() => distance(content), { timeout: 4000 }).toBeLessThanOrEqual(40);
+		} finally {
+			clearInterval(timer);
+		}
+
+		await expectFollowing(content);
+	});
+
 	it('keeps the follow when the text gets shorter', async () => {
 		const { screen, content } = await streamingContent();
 
