@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
-	import { onDestroy, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import {
 		getPreviewCardContext,
 		PreviewCardContext,
@@ -90,13 +90,14 @@
 		)
 	);
 
+	// Made before the parts, thus its teardown runs before theirs: they know that the card goes.
+	$effect.pre(() => () => card.destroy());
+
 	$effect(() => {
 		if (!card.isOpen) return;
 		if (disabled) return untrack(() => card.close('disabled'));
 		return untrack(() => card.listen());
 	});
-
-	onDestroy(() => card.destroy());
 </script>
 
 {@render children?.()}
