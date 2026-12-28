@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cleanPastedHTML } from './core/clean-html.js';
 import { createComposerSchema, mentionNodeSpec } from './core/schema.js';
 import { fromHTML, toHTML } from './html.js';
 
@@ -152,5 +153,49 @@ describe('toHTML and fromHTML', () => {
 			{ type: 'mention', attrs: { trigger: '#', id: '1', label: 'ops', data: null } },
 			{ type: 'text', text: '@x' }
 		]);
+	});
+});
+
+describe('toHTML with text from a person that is not trusted', () => {
+	const HOLE = '\u0000hole\u0000';
+	const text = '" onmouseover="window.hit = 1" x="';
+
+	it.each([
+		['title', { href: 'https://example.com', title: HOLE }],
+		['href', { href: `https://example.com/${HOLE}`, title: null }]
+	])('keeps the text of a link out of its tag (%s)', (_name, attrs) => {
+		const html = toHTML({
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [{ type: 'text', text, marks: [{ type: 'link', attrs }] }]
+				}
+			]
+		});
+		const template = document.createElement('template');
+		template.innerHTML = html;
+		const link = template.content.querySelector('a');
+		expect(link?.hasAttribute('onmouseover')).toBe(false);
+		expect(link?.textContent).toBe(text);
+	});
+});
+
+describe('fromHTML with a paste that opens and does not close', () => {
+	it.each(['<!--', '<style ', '<!--[if ', '<a:', '<![if ', '<!--[if !supportLists]-->'])(
+		'reads many %s in a time that grows with the length',
+		(part) => {
+			const start = performance.now();
+			cleanPastedHTML(part.repeat(200_000 / part.length));
+			expect(performance.now() - start).toBeLessThan(1500);
+		}
+	);
+
+	it('removes the blocks that close and keeps the text around them', () => {
+		expect(
+			cleanPastedHTML(
+				'a<!-- x -->b<style>p{}</style >c<o:p>d</o:p><![if !supportLists]>1.<![endif]>e<!-- f'
+			)
+		).toBe('abcde<!-- f');
 	});
 });
