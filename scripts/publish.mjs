@@ -1,46 +1,55 @@
-// Publishes packages with changesets.
+// Publishes a packed `@human-kit/ui` to npm.
 //
-// The npm dist-tag is handled by changesets itself — do NOT pass `--tag`:
-//   - In prerelease mode (`.changeset/pre.json` present) `changeset publish`
-//     already publishes under the pre tag (e.g. `beta`), and passing an explicit
-//     `--tag` is REJECTED ("Releasing under custom tag is not allowed in pre
-//     mode"). This is the bug that broke the Release workflow.
-//   - In stable mode it publishes to `latest`, which is what we want.
-// So we just detect the mode for a helpful log line and run a plain publish.
+//   node scripts/publish.mjs <package.tgz> [--dry-run]
+//
+// It uses only Node and npm, because the job that runs it can publish: it must not run
+// the code of a dependency. The Release workflow builds and packs in a different job.
+//
+// A prerelease goes to the dist-tag of its identifier (`1.0.0-beta.5` → `beta`), and a
+// stable version goes to `latest`. An old version never takes `latest` from a newer one.
 
-import { existsSync, readFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const preConfigUrl = new URL('../.changeset/pre.json', import.meta.url);
-const packageUrl = new URL('../packages/ui/package.json', import.meta.url);
+const [file, ...flags] = process.argv.slice(2);
+if (!file) throw new Error('Usage: node scripts/publish.mjs <package.tgz> [--dry-run]');
+const tarball = resolve(file);
 
-let pre = null;
-
-if (existsSync(preConfigUrl)) {
-	pre = JSON.parse(readFileSync(preConfigUrl, 'utf8'));
-	console.log(`Prerelease mode detected: changeset will publish under the "${pre.tag}" dist-tag.`);
-} else {
-	console.log('Stable mode: publishing under npm dist-tag "latest".');
+const { name, version } = JSON.parse(
+	readFileSync(new URL('../packages/ui/package.json', import.meta.url), 'utf8')
+);
+const packed = JSON.parse(
+	execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' })
+);
+if (packed.name !== name || packed.version !== version) {
+	throw new Error(
+		`The file has ${packed.name}@${packed.version}, and the commit has ${name}@${version}.`
+	);
 }
 
-execSync('pnpm exec changeset publish', { stdio: 'inherit' });
-
-// While a package has never had a stable release, changesets sends the prerelease
-// to `latest` and leaves the pre tag alone — it says so itself: "being published to
-// latest rather than beta because there has not been a regular release of it yet".
-// Pointing `latest` there is right, since nothing else can hold it. Leaving the pre
-// tag behind is not: `beta` stayed on 1.0.0-beta.0 from July while six more versions
-// shipped, so `npm i @human-kit/ui@beta` installed a build months old.
-//
-// `changeset publish` REJECTS an explicit `--tag` in pre mode, so the tag is moved
-// afterwards. It is idempotent, and a no-op once the version already carries it.
-//
-// The Release workflow has no npm token: it publishes through trusted publishing,
-// which authorizes the publish and nothing else by default. Before the next
-// prerelease, give this step a credential (for example, allow `npm dist-tag` on the
-// trusted publisher at npmjs.com), or it fails.
-if (pre) {
-	const pkg = JSON.parse(readFileSync(packageUrl, 'utf8'));
-	console.log(`Pointing the "${pre.tag}" dist-tag at ${pkg.version}.`);
-	execSync(`npm dist-tag add ${pkg.name}@${pkg.version} ${pre.tag}`, { stdio: 'inherit' });
+const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2F')}`);
+if (!response.ok) throw new Error(`npm did not give the versions of ${name}: ${response.status}.`);
+const published = await response.json();
+if (published.versions[version]) {
+	console.log(`${name}@${version} is already on npm.`);
+	process.exit(0);
 }
+
+const numbers = (text) => text.split('-')[0].split('.').map(Number);
+const isOlder = (a, b) => {
+	const [left, right] = [numbers(a), numbers(b)];
+	const at = left.findIndex((part, index) => part !== right[index]);
+	return at !== -1 && left[at] < right[at];
+};
+
+const prerelease = version.split('-')[1]?.split('.')[0];
+const [major, minor] = numbers(version);
+const tag =
+	prerelease ??
+	(isOlder(version, published['dist-tags'].latest) ? `release-${major}.${minor}` : 'latest');
+
+console.log(`Publishing ${name}@${version} under the dist-tag "${tag}".`);
+execFileSync('npm', ['publish', tarball, '--access', 'public', '--tag', tag, ...flags], {
+	stdio: 'inherit'
+});
