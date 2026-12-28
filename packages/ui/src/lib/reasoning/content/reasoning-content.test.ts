@@ -31,7 +31,13 @@ function token() {
 
 /** A content that streams, shows its end, and has 100 px of height. */
 async function streamingContent(
-	props: { threshold?: number; contentStyle?: string; steps?: TestStep[]; text?: string } = {}
+	props: {
+		threshold?: number;
+		contentStyle?: string;
+		steps?: TestStep[];
+		text?: string;
+		popover?: boolean;
+	} = {}
 ) {
 	const screen = render(ReasoningTest, {
 		defaultOpen: true,
@@ -627,6 +633,86 @@ describe('Reasoning.Content, a press on a disclosure while the run streams', () 
 		await wait(600);
 
 		await screen.rerender({ steps: [...short, ...later] });
+
+		await expectFollowing(content);
+	});
+
+	// A popup has no room in the flow of the content: the height of the text does not change.
+	it('keeps the follow through a popover that opens and closes', async () => {
+		const { content } = await streamingContent({ contentStyle, popover: true });
+		const below = document.createElement('div');
+		below.style.whiteSpace = 'pre-line';
+		byTestId('steps')!.before(below);
+		await frames();
+
+		await userEvent.click(byTestId('popover-trigger')!);
+		await expect.poll(() => byTestId('popover')).not.toBeNull();
+		below.textContent = lines(20);
+		await frames();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => byTestId('popover')).toBeNull();
+		await wait(600);
+
+		await expectFollowing(content);
+	});
+
+	/** An element after the steps, and a box under it that new lines go into. */
+	async function pressable(content: HTMLElement, element: HTMLElement) {
+		const below = document.createElement('div');
+		below.style.whiteSpace = 'pre-line';
+		byTestId('steps')!.after(element, below);
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		await frames();
+		return async () => {
+			await userEvent.click(element);
+			below.textContent = lines(20);
+			await wait(600);
+		};
+	}
+
+	it('keeps the follow on a press on text inside a part that is open around the content', async () => {
+		const { screen, content } = await atTheEnd();
+		screen.container.setAttribute('aria-expanded', 'true');
+		const text = document.createElement('p');
+		text.textContent = 'Plain text';
+
+		await (
+			await pressable(content, text)
+		)();
+
+		await expectFollowing(content);
+	});
+
+	it('keeps the follow on a press on text inside an open part of the content', async () => {
+		const { content } = await atTheEnd();
+		const part = document.createElement('div');
+		part.setAttribute('aria-expanded', 'true');
+		part.textContent = 'Plain text';
+
+		await (
+			await pressable(content, part)
+		)();
+
+		await expectFollowing(content);
+	});
+
+	// A custom popup with no `aria-haspopup`: what it opens is not in the content.
+	it('keeps the follow on a press that opens a part outside the content', async () => {
+		const { screen, content } = await atTheEnd();
+		const panel = document.createElement('div');
+		panel.id = 'outside';
+		screen.container.append(panel);
+		const button = document.createElement('button');
+		button.textContent = 'More';
+		button.setAttribute('aria-expanded', 'false');
+		button.addEventListener('click', () => {
+			button.setAttribute('aria-expanded', 'true');
+			button.setAttribute('aria-controls', panel.id);
+		});
+
+		await (
+			await pressable(content, button)
+		)();
 
 		await expectFollowing(content);
 	});

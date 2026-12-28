@@ -89,6 +89,7 @@
 		// that takes back the one before while the follow is on.
 		type Press = {
 			control: Element;
+			wasOpen: boolean;
 			place: number | null;
 			undo: boolean;
 			wait?: ReturnType<typeof setTimeout>;
@@ -161,6 +162,13 @@
 			press = null;
 		}
 
+		function isOpen(control: Element) {
+			return (
+				control.getAttribute('aria-expanded') === 'true' ||
+				control.matches('details[open] > summary')
+			);
+		}
+
 		/**
 		 * The panel did its change. A step that opened stops the follow, also with nothing below:
 		 * the next steps would push it out of the view.
@@ -169,11 +177,12 @@
 			if (press?.wait === undefined) return;
 			clearTimeout(press.wait);
 			press.wait = undefined;
-			const { control, undo } = press;
-			const opened =
-				control.getAttribute('aria-expanded') === 'true' ||
-				control.matches('details[open] > summary');
-			if (opened) stop = 'press';
+			const { control, wasOpen, undo } = press;
+			const opened = isOpen(control);
+			const panel = node.ownerDocument.getElementById(control.getAttribute('aria-controls') ?? '');
+			// A press that opened and closed nothing in the content changes nothing for the follow.
+			if ((opened === wasOpen && control.isConnected) || (panel && !node.contains(panel))) letGo();
+			else if (opened) stop = 'press';
 			// A step that closed keeps the follow while the end is in view, or when it closed again
 			// before it was open: the text that is out of view came while the follow waited.
 			else if (stop !== 'scroll') {
@@ -197,13 +206,18 @@
 
 		function onClick(event: Event) {
 			const target = event.target as Element;
-			if (!target.closest('button, a[href], summary, [aria-expanded]')) return;
+			const pressed = target.closest('button, a[href], summary, [aria-expanded]');
+			// A control around the content, such as an open part of the page, is not a part of it.
+			if (!pressed || !node.contains(pressed)) return;
 			touched = true;
 			const control = target.closest('[aria-expanded], summary');
-			if (!control || !reasoning.streaming) return;
+			// A popup takes no room in the content.
+			if (!control || !reasoning.streaming || !node.contains(control)) return;
+			if (control.matches('[aria-haspopup]:not([aria-haspopup="false"])')) return;
 			const undo = press?.wait !== undefined && press.control === control && stop === null;
 			letGo();
-			press = { control, place: placeOf(control), undo, wait: setTimeout(settle, TOGGLE_TIME) };
+			const wait = setTimeout(settle, TOGGLE_TIME);
+			press = { control, wasOpen: isOpen(control), place: placeOf(control), undo, wait };
 		}
 
 		function update() {
