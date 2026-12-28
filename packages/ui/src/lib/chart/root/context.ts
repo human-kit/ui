@@ -138,7 +138,10 @@ export type ChartMark = {
 export type ChartColorStep = {
 	/** The index of the step, from 0. The cells of the step have it in `data-step`. */
 	step: number;
-	/** The smallest and the largest value of the step. */
+	/**
+	 * The smallest and the largest value of the step. They are `NaN` while the chart has no width, if
+	 * the values come from the size of the plot, as in the hexbin mark. The `label` is then a dash.
+	 */
 	from: number;
 	to: number;
 	/** The place of the middle of the step in the domain, from 0 to 1. */

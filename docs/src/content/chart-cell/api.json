@@ -193,7 +193,7 @@
 					"type": "number",
 					"required": true,
 					"default": null,
-					"description": "The smallest and the largest value of the step."
+					"description": "The smallest and the largest value of the step. They are `NaN` while the chart has no width, if\nthe values come from the size of the plot, as in the hexbin mark. The `label` is then a dash."
 				},
 				{
 					"name": "to",

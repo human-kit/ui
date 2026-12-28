@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import { browser } from '../../internal/environment.js';
 	import { channelName, read, type Channel } from '../internal/channel.js';
 	import { hexagonDistance, hexagonPath, hexagons } from '../internal/hexbin.js';
 	import { point } from '../internal/point.svelte';
@@ -127,6 +128,13 @@
 	const largest = $derived(bins.reduce((most, bin) => Math.max(most, bin.members.length), 0));
 	// A position without a row has the value 0, thus the colors start there.
 	const colors = $derived(scaleColor(domain ?? [0, largest], steps));
+	// Without a `domain`, the values of the steps come from the size of the plot. The server does not
+	// know it: it draws the chart at a default width, and a part before this mark gave the scales
+	// without its rows. Until the chart has its width, the legend has the same steps with no values,
+	// thus no item of it comes or goes.
+	const unsized = $derived(
+		domain === undefined && rows.length > 0 && (ctx.fluid || (!browser && !largest))
+	);
 
 	const texts = ({ point: p, count }: Cell): ChartTexts => ({
 		key: [ctx.xLabel, ctx.formatX(+p.x)].filter(Boolean).join(' '),
@@ -159,14 +167,16 @@
 				'',
 				channelName(yChannel, 'y')
 			),
-		steps: () =>
-			colors.steps.map(({ from, to }, step) => ({
+		steps: () => {
+			const scale = unsized ? scaleColor([0, 1], steps) : colors;
+			return scale.steps.map(({ from, to }, step) => ({
 				step,
-				from,
-				to,
-				value: colors((from + to) / 2),
-				label: from === to ? format(from) : `${format(from)} – ${format(to)}`
-			}))
+				from: unsized ? NaN : from,
+				to: unsized ? NaN : to,
+				value: scale((from + to) / 2),
+				label: unsized ? '–' : from === to ? format(from) : `${format(from)} – ${format(to)}`
+			}));
+		}
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
