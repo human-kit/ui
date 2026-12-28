@@ -334,7 +334,9 @@
 
 	function scrollToX(x: number) {
 		if (!scroller) return;
-		scroller.scrollLeft = rtl ? -Math.max(0, x) : x;
+		// A place that comes from an instant can be a hair under a whole pixel, and WebKit cuts it.
+		const at = Math.round(x * 100) / 100;
+		scroller.scrollLeft = rtl ? -Math.max(0, at) : at;
 		readScroll();
 	}
 
