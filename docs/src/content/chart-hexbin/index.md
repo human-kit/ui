@@ -43,6 +43,8 @@ A hexagon at the edge goes out of the plot by half of its size. The margin of th
 
 The color scale starts at 0 and ends at the largest number of rows. `domain` and `steps` change it, as in the cell mark. Use the same `domain` for two charts that a user compares.
 
+Without a `domain`, the largest number of rows comes from the width of the chart, and the server does not know the width. Until the chart has its width, `Chart.ColorLegend` shows each step with a dash, and the `from` and the `to` of a step are `NaN`. To keep the items in their places when the numbers come, give each item a minimum width in your CSS, or give `domain`.
+
 ## Keyboard
 
 `ArrowRight` and `ArrowLeft` move in a row of hexagons. `ArrowDown` and `ArrowUp` move to the nearest hexagon in the next or the previous row. `Home` and `End` move to the ends of the row.
