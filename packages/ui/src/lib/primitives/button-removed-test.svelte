@@ -47,8 +47,7 @@
 		{:else if part === 'Link'}
 			<LinkRoot href="#top" disabled={off()}>Go</LinkRoot>
 		{:else if part === 'Tooltip'}
-			<!-- Closed: an open one also writes state when its trigger goes, which throws. -->
-			<Tooltip.Root disabled><Tooltip.Trigger disabled={off()}>Go</Tooltip.Trigger></Tooltip.Root>
+			<Tooltip.Root><Tooltip.Trigger disabled={off()}>Go</Tooltip.Trigger></Tooltip.Root>
 		{:else if part === 'TimePicker'}
 			<TimePicker.Root disabled={off()}><TimePicker.Trigger>Go</TimePicker.Trigger></TimePicker.Root
 			>
