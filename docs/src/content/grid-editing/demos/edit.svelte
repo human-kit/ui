@@ -199,11 +199,14 @@
 			</Select.Root>
 		{/snippet}
 		{#snippet rangeStatus({ count, sum, avg })}
-			<p class="mt-2 text-xs text-neutral-600 tabular-nums dark:text-neutral-400">
+			<!-- The line below keeps the place of this one, so nothing moves when it comes. -->
+			<p
+				class="mt-2 -mb-9 h-4 truncate text-xs text-neutral-600 tabular-nums dark:text-neutral-400"
+			>
 				Cells: {count} · Sum: {sum} · Average: {avg === null ? '-' : avg.toFixed(2)}
 			</p>
 		{/snippet}
 	</Grid>
 
-	<p role="status" class="text-sm text-neutral-600 dark:text-neutral-400">{saved}</p>
+	<p role="status" class="mt-6 text-sm text-neutral-600 dark:text-neutral-400">{saved}</p>
 </div>

@@ -3,6 +3,7 @@
  * its own root, so it never joins a popover or a dialog of the application.
  */
 import { mount, tick, unmount, type Component } from 'svelte';
+import { addLayer } from '../layer.js';
 import type { PluginHost } from '../core.js';
 
 export class PanelState<O> {
@@ -28,9 +29,7 @@ export function createPanel<T, O extends object, K>(
 	const attach = async () => {
 		const component = (await load()).default;
 		if (dead || shown) return;
-		layer = host.root.ownerDocument.createElement('div');
-		layer.setAttribute('data-grid-panels', '');
-		host.root.parentElement!.append(layer);
+		layer = addLayer(host.root, 'data-grid-panels');
 		shown = mount(component, {
 			target: layer,
 			props: { panel, kit: kit(), close },

@@ -4,6 +4,7 @@
  * this file.
  */
 import { mount, unmount } from 'svelte';
+import { addLayer } from '../layer.js';
 import { cellParts } from '../columns/menu-parts.js';
 import type { ColumnDef, GridRow, Key, PluginHooks, PluginHost } from '../core.js';
 import { watchCells } from '../tooltip/float.js';
@@ -73,9 +74,7 @@ export function cellNotes<T>(host: PluginHost<T>): PluginHooks<T, { notes: CellN
 		if (!found || (!editing && !found.note)) return false;
 		if (editing && o().editableNotes === false) return false;
 		if (!panel) {
-			layer = host.root.ownerDocument.createElement('div');
-			layer.setAttribute('data-grid-notes', '');
-			host.root.parentElement!.append(layer);
+			layer = addLayer(host.root, 'data-grid-notes');
 			panel = mount(Editor, { target: layer, context: o().context });
 		}
 		panel.show({

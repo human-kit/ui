@@ -3,6 +3,7 @@
  * does not load this file.
  */
 import { mount, unmount, type Snippet } from 'svelte';
+import { addLayer } from '../layer.js';
 import type { ColumnDef, GridRow, PluginHooks, PluginHost } from '../core.js';
 import Tip from './tip.svelte';
 import { watchCells } from './float.js';
@@ -44,9 +45,7 @@ export function cellTooltips<T>(host: PluginHost<T>): PluginHooks<T, object> {
 		}
 		if (!text && !data) return;
 		if (!tip) {
-			layer = host.root.ownerDocument.createElement('div');
-			layer.setAttribute('data-grid-tips', '');
-			host.root.parentElement!.append(layer);
+			layer = addLayer(host.root, 'data-grid-tips');
 			tip = mount(Tip, {
 				target: layer,
 				props: { content: snippet },

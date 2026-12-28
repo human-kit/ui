@@ -156,7 +156,7 @@ With `rowSpan: true` and `rowSpanning`, equal values that are next to each other
 
 ### Notes and full text
 
-`cellTooltips` shows the full text of a cell that is cut. `cellNotes` puts a note on a cell: use the menu of the cell, or `Shift+F2`.
+`cellTooltips` shows the full text of a cell that is cut. A mouse rests on the cell, and a finger taps it. `cellNotes` puts a note on a cell: use the menu of the cell, or `Shift+F2`.
 
 <Demo source={notesSource}><Notes /></Demo>
 

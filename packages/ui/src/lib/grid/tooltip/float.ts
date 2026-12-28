@@ -1,5 +1,5 @@
 /**
- * Calls `open` for the body or header cell under a pointer that rests, under a finger that holds, or with
+ * Calls `open` for the body or header cell under a pointer that rests, under a finger that taps or holds, or with
  * the focus of the keyboard, and `close` when it goes. The tooltips and the notes use it.
  */
 const DELAY = 450;
@@ -53,6 +53,17 @@ export function watchCells(
 			for (const type of ['pointerup', 'pointercancel'])
 				doc.addEventListener(type, () => clearTimeout(timer), { once: true, signal });
 			root.addEventListener('scroll', stop, { once: true, signal });
+		},
+		options
+	);
+	// A tap shows it too: a finger that holds opens the menu of the cell, if the grid has one. A tap on a title sorts.
+	root.addEventListener(
+		'click',
+		(e) => {
+			const next = (e as PointerEvent).pointerType === 'touch' ? of(e.target) : null;
+			if (!next || next.closest('[role="columnheader"]')) return;
+			over(null, 0);
+			over(next, 0);
 		},
 		options
 	);

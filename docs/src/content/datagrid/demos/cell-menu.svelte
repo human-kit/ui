@@ -46,9 +46,9 @@
 		]}
 		cellEvents={{ ondblclick: ({ row, id }) => (last = `Double click on ${id} of ${row.client}`) }}
 		columns={[
-			{ accessorKey: 'client', header: 'Client', rowHeader: true, width: '1fr', minWidth: 120 },
+			{ accessorKey: 'client', header: 'Client', rowHeader: true, width: '1fr', minWidth: 110 },
 			{ accessorKey: 'country', header: 'Country', width: 110 },
-			{ accessorKey: 'status', header: 'Status', width: 90 }
+			{ accessorKey: 'status', header: 'Status', width: 104 }
 		]}
 	/>
 </div>

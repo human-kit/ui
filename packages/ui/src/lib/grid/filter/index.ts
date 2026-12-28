@@ -3,6 +3,7 @@
  * JSON can hold it and a server can read it. A grid without this module does not load this file.
  */
 import { mount, tick, unmount } from 'svelte';
+import { addLayer } from '../layer.js';
 import type { ColumnDef, GridOptions, PluginHooks, PluginHost } from '../core.js';
 import type { FilterModel } from '../data/filter.js';
 import { createFilter } from '../data/filter.js';
@@ -257,9 +258,7 @@ function createFiltering<T>(host: PluginHost<T>) {
 		const panels = (await import('./panels.svelte')).default;
 		if (dead) return;
 		if (!shown) {
-			layer = host.root.ownerDocument.createElement('div');
-			layer.setAttribute('data-grid-panels', '');
-			host.root.parentElement!.append(layer);
+			layer = addLayer(host.root, 'data-grid-panels');
 			shown = mount(panels, { target: layer, props: { state, kit }, context: o().context });
 		}
 		state.open = { kind, id, anchor };

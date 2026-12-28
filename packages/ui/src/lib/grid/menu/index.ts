@@ -3,6 +3,7 @@
  * and the order and the pins of the columns. A grid without this module does not load this file.
  */
 import { mount, tick, unmount } from 'svelte';
+import { addLayer } from '../layer.js';
 import { createLongPress } from '../../primitives/long-press.js';
 import type { ColumnDef, GridOptions, PluginHooks, PluginHost } from '../core.js';
 import { adopt } from '../filter/styles.js';
@@ -477,9 +478,7 @@ function createMenus<T>(host: PluginHost<T>) {
 	async function mountPanels() {
 		const panels = (await import('./panels.svelte')).default;
 		if (dead || shown) return;
-		layer = host.root.ownerDocument.createElement('div');
-		layer.setAttribute('data-grid-panels', '');
-		host.root.parentElement!.append(layer);
+		layer = addLayer(host.root, 'data-grid-panels');
 		shown = mount(panels, { target: layer, props: { state, kit }, context: o().context });
 	}
 	/** The position of the view and the column of the cell that a menu belongs to. */
