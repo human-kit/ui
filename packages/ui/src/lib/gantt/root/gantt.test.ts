@@ -530,6 +530,41 @@ describe('Gantt pointer', () => {
 		}
 	);
 
+	it('does not move after a drop that ends a fraction of a pixel past the edge', async () => {
+		// A day of 40.5 px: the days do not end on whole pixels.
+		const tasks = [task(1, '2026-03-02', '2026-03-04'), task(2, '2026-03-05', '2026-03-30')];
+		const { read } = show({ tasks, unitWidth: 40.5 });
+		await ready();
+		const chart = get('chart');
+		const edge = handle(2, 'end');
+		chart.scrollLeft -=
+			chart.getBoundingClientRect().right - 100 - edge.getBoundingClientRect().right;
+		await tick();
+		const box = edge.getBoundingClientRect();
+		const [x, y] = [box.right - 2, box.top + box.height / 2];
+		edge.dispatchEvent(pointer('pointerdown', x, y, own));
+		window.dispatchEvent(pointer('pointermove', x - 40.5, y, own));
+		flushSync();
+		/** The pixels of the new end that are past the edge of the chart. */
+		const past = () =>
+			preview()!.getBoundingClientRect().right -
+			(chart.getBoundingClientRect().left + chart.clientLeft + chart.clientWidth);
+		// The chart reads a scroll at its event. A drop before that goes back to the old view.
+		const scrolled = new Promise((resolve) =>
+			chart.addEventListener('scroll', resolve, { once: true })
+		);
+		chart.scrollLeft += past() - 0.5;
+		await scrolled;
+		flushSync();
+		expect(past()).toBeGreaterThan(0);
+		expect(past()).toBeLessThan(1);
+		const before = chart.scrollLeft;
+		window.dispatchEvent(pointer('pointerup', x - 40.5, y, own));
+		await expect.poll(() => read().tasks[1].end).toBe('2026-03-29');
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(chart.scrollLeft).toBe(before);
+	});
+
 	it('goes by a quarter of an hour with the hour scale', async () => {
 		const { read } = show({
 			tasks: [task(1, '2026-03-02T10:00:00Z', '2026-03-02T12:00:00Z')],

@@ -334,7 +334,9 @@
 
 	function scrollToX(x: number) {
 		if (!scroller) return;
-		scroller.scrollLeft = rtl ? -Math.max(0, x) : x;
+		// A place that comes from an instant can be a hair under a whole pixel, and WebKit cuts it.
+		const at = Math.round(x * 100) / 100;
+		scroller.scrollLeft = rtl ? -Math.max(0, at) : at;
 		readScroll();
 	}
 
@@ -403,7 +405,8 @@
 
 	/**
 	 * The scroll that shows `from`–`to` in a view that starts at `view`, by the least move. Nothing,
-	 * when `need` of those pixels are on the screen.
+	 * when `need` of those pixels are on the screen. Less than a pixel short counts: a browser keeps
+	 * the scroll on the pixels of the screen, thus a thing at the edge can read as cut.
 	 */
 	function scrollFor(
 		from: number,
@@ -414,7 +417,7 @@
 		margin = 0
 	) {
 		const seen = Math.min(to, view + size) - Math.max(from, view);
-		if (seen >= Math.min(need, to - from, size)) return undefined;
+		if (seen > Math.min(need, to - from, size) - 1) return undefined;
 		// All of what fits. Of what is longer than the view, the side that is the nearest.
 		return from < view === to - from <= size ? from - margin : to - size + margin;
 	}
