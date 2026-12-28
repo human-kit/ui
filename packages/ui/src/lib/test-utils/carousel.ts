@@ -67,10 +67,19 @@ export async function atRest(port = viewport()) {
 		.toBe(true);
 }
 
+/**
+ * Waits until a slide has its start edge there. After a finger or a wheel, the snap of the browser
+ * can start some frames later, and until then the slides do not move: `atRest` alone is too soon.
+ */
+export async function arrive(id: () => string, start = 0, port = viewport()) {
+	await expect.poll(() => Math.abs(startOf(id(), port) - start), { timeout: 8000 }).toBeLessThan(2);
+	await atRest(port);
+}
+
 /** Expects a slide at rest, with its start edge at a distance from the edge of the viewport. */
 export async function expectAt(id: string, start = 0, port = viewport()) {
 	await expect.poll(() => current(), { timeout: 8000 }).toBe(id);
-	await atRest(port);
+	await arrive(() => id, start, port);
 	expect(Math.abs(startOf(id, port) - start), `${id} is at ${startOf(id, port)}`).toBeLessThan(2);
 }
 

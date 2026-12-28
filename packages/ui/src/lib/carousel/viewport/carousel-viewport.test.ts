@@ -4,6 +4,7 @@ import { cdp, server, userEvent } from 'vitest/browser';
 import CarouselNestedTest from '../root/carousel-nested-test.svelte';
 import CarouselTest from '../root/carousel-test.svelte';
 import {
+	arrive,
 	atRest,
 	byTestId,
 	current,
@@ -336,6 +337,7 @@ describe('Carousel.Viewport, scrolled by the browser', () => {
 		await nextFrame();
 		expect(viewport().scrollLeft).toBe(at);
 		// Nothing comes after it: the slides do not stay between two stops.
+		await expect.poll(() => viewport().scrollLeft % 300, { timeout: 8000 }).toBe(0);
 		await atRest();
 		expect(viewport().scrollLeft % 300).toBe(0);
 	});
@@ -556,7 +558,7 @@ describe.runIf(server.browser === 'chromium')('Carousel.Viewport, moved with a f
 		byTestId('next').click();
 		await nextFrame();
 		await swipe(-220);
-		await atRest();
+		await arrive(() => current()!);
 		expect(Math.abs(startOf(current()!))).toBeLessThan(2);
 	});
 
