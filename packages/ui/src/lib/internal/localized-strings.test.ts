@@ -16,4 +16,11 @@ describe('localize', () => {
 			"Win $$$ $& $' now is now at 9. It stays."
 		);
 	});
+
+	it.each(['10:00 p. m.', '9 sept.', 'Wait...'])(
+		'adds no period after a value that ends with one (%s)',
+		(time) => {
+			expect(localize('en', table, { item: 'A', time })).toBe(`A is now at ${time} It stays.`);
+		}
+	);
 });

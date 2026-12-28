@@ -2009,3 +2009,31 @@ describe('Scheduler, events that touch', () => {
 		expect(gap).toBeCloseTo(1, 0);
 	});
 });
+
+/** `es-US` writes `p. m.`, and French writes `sept.`: a sentence adds no period after them. */
+describe('Scheduler, a time or a date that ends with a period', () => {
+	const timed = { ...meeting };
+	const days = { id: 2, title: 'Trip', start: '2026-09-08', end: '2026-09-09' };
+
+	it.each([
+		['a drop', 'es-US', timed, '{ArrowDown}', {}],
+		['a refused place', 'es-US', timed, '{ArrowDown}', { canChange: () => false }],
+		['a refused change', 'es-US', timed, '{ArrowDown}', { onEventChange: () => false }],
+		['a drop of days', 'fr-FR', days, '{ArrowRight}', {}],
+		['a refused place for days', 'fr-FR', days, '{ArrowRight}', { canChange: () => false }]
+	])('ends what it says of %s with one period', async (_, locale, event, key, more) => {
+		show({ events: [event], locale, date: event.start.slice(0, 10), ...more });
+		await expect.poll(() => eventOf(event.id)).toBeTruthy();
+		eventOf(event.id).focus();
+		await press(' ');
+		await expect.poll(announced).toContain(event.title);
+		await press(key);
+		await expect.poll(announced).not.toContain(event.title);
+		// A bad place says why after the time.
+		expect(announced()).not.toContain('..');
+		await press('{Enter}');
+		await expect.poll(announced).toContain(event.title);
+		expect(announced()).toMatch(/[^.]\.$/);
+		expect(announced()).not.toContain('..');
+	});
+});
