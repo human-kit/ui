@@ -37,6 +37,8 @@ describe('foldForSearch', () => {
 		expect(foldForSearch('PARAL·LEL')).toBe('parallel');
 		expect(foldForSearch('O´Brien')).toBe('obrien');
 		expect(foldForSearch('O`zbek')).toBe('ozbek');
+		// One letter between two signs.
+		expect(foldForSearch('a·b·c')).toBe('abc');
 		// The text of a person who is still typing the word.
 		expect(foldForSearch('paral·')).toBe('paral');
 		expect(foldForSearch('A · B')).toBe('a · b');

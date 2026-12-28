@@ -13,7 +13,8 @@ export function foldForSearch(value: string): string {
 			// too, and a vowel sign of Hindi is a mark but not a diacritic.
 			.replace(/(?=[\p{M}\p{L}])\p{Diacritic}/gu, '')
 			// A sign inside a word, as in "Paral·lel" or "O´Brien". Alone, it stays a symbol.
-			.replace(/(?<=\p{L})[·´`](?=\p{L}|$)/gu, '')
+			// The letter before is a group: Safari before 16.4 cannot read a lookbehind.
+			.replace(/(\p{L})[·´`](?=\p{L}|$)/gu, '$1')
 			.toLowerCase()
 	);
 }
