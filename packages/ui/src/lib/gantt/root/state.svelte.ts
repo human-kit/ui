@@ -47,6 +47,7 @@ import {
 	SCALES,
 	barOf,
 	buildRows,
+	packRow,
 	floorTo,
 	resizeEntry,
 	rowAtLine,
@@ -311,10 +312,15 @@ export class GanttState {
 				const bar = barOf(task, timeZone);
 				return entry ? { ...bar, entry, ...sidesOf(entry, timeZone) } : bar;
 			},
-			milestoneLength: this.props.rows ? this.barHeight * this.msPerPixel : 0,
+			milestoneLength: this.#milestoneLength,
 			timeZone
 		});
 	});
+
+	/** The length of a milestone for the lines of a row. Without `rows`, a row has one bar. */
+	get #milestoneLength() {
+		return this.props.rows ? this.barHeight * this.msPerPixel : 0;
+	}
 
 	readonly rows = $derived.by(() => this.layout.rows);
 
@@ -749,6 +755,22 @@ export class GanttState {
 		return this.props.rows
 			? this.rowIndex(draft.entry.resourceId)
 			: (this.layout.rowOfTask.get(draft.source.entry.event!.id) ?? -1);
+	});
+
+	/** The line that a drop of the draft gives to its bar, in a chart with rows. */
+	readonly dropLane = $derived.by(() => {
+		const { draft } = this;
+		if (!draft || draft.away || !this.props.rows) return undefined;
+		const { source, entry } = draft;
+		const moved: Bar = { ...source, entry, ...sidesOf(entry, this.timeZone) };
+		// The bars of the row after the drop, in the order of the tasks.
+		const bars: Bar[] = [];
+		for (const { id } of this.#tasks) {
+			const bar = id === source.entry.event!.id ? moved : this.layout.bars.get(id);
+			if (bar && bar.entry.resourceId === entry.resourceId) bars.push(bar);
+		}
+		const lanes = packRow(bars, this.#milestoneLength);
+		return lanes[bars.indexOf(moved)];
 	});
 
 	destroy() {
