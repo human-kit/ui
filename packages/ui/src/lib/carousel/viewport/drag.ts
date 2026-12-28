@@ -80,6 +80,17 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 		window.addEventListener('selectstart', stopSelection);
 	}
 
+	function claim(event: PointerEvent) {
+		claimed = true;
+		try {
+			viewport.setPointerCapture(event.pointerId);
+		} catch {
+			// The pointer is not there any more. The listeners of the window work without it.
+		}
+		viewport.ownerDocument.getSelection()?.removeAllRanges();
+		carousel.startDrag();
+	}
+
 	function move(event: PointerEvent) {
 		if (event.pointerId !== pointerId) return;
 		// The button is up already: the browser does not tell about a release out of its window.
@@ -91,8 +102,15 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 		const cross = vertical ? x : y;
 		// The slides go with the pointer: the scroll offset goes the other way.
 		const distance = (carousel.rtl ? main : -main) / scale;
-		if (past) return carousel.pull(Math.max(0, distance * side) * side);
-		if (!claimed) {
+		if (past) {
+			carousel.pull(Math.max(0, distance * side) * side);
+			if (distance * side >= 0 || event.defaultPrevented) return;
+			// Back through the start point: from here it is a drag of the slides. The press holds nothing
+			// since the end, thus take them again.
+			past = false;
+			carousel.grab();
+			claim(event);
+		} else if (!claimed) {
 			// A carousel in a slide took it: its listener runs first, because it got the press first.
 			if (event.defaultPrevented) return end();
 			if (Math.abs(main) < THRESHOLD && Math.abs(cross) < THRESHOLD) return;
@@ -113,19 +131,11 @@ export function mouseDrag(viewport: HTMLElement, carousel: CarouselState): () =>
 				startY = event.clientY;
 				return;
 			}
-			claimed = true;
 			// The slides start from where they are, without the length of the threshold.
 			startX = event.clientX;
 			startY = event.clientY;
-			try {
-				viewport.setPointerCapture(event.pointerId);
-			} catch {
-				// The pointer is not there any more. The listeners of the window work without it.
-			}
-			viewport.ownerDocument.getSelection()?.removeAllRanges();
 			event.preventDefault();
-			carousel.startDrag();
-			return;
+			return claim(event);
 		}
 		event.preventDefault();
 		samples.push({ time: performance.now(), position: distance });

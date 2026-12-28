@@ -473,7 +473,7 @@ export class CarouselState implements CarouselContext {
 			this.viewport = null;
 			this.#track = null;
 			this.#moving = this.#touching = this.#pressed = this.#late = this.dragging = false;
-			this.#pulled.clear();
+			this.#unpull();
 			this.#back = [];
 		};
 	}
@@ -1530,8 +1530,9 @@ export class CarouselState implements CarouselContext {
 		for (const { element } of this.#shown) {
 			if (!this.#pulled.has(element!)) this.#pulled.set(element!, element!.style.translate);
 		}
-		for (const element of this.#pulled.keys()) {
-			element.style.translate = this.vertical ? `0px ${shift}` : shift;
+		// At no distance, each slide has its own `translate`.
+		for (const [element, before] of this.#pulled) {
+			element.style.translate = !distance ? before : this.vertical ? `0px ${shift}` : shift;
 		}
 	}
 
@@ -1542,7 +1543,7 @@ export class CarouselState implements CarouselContext {
 		for (const [element, before] of this.#pulled) {
 			const from = element.style.translate;
 			element.style.translate = before;
-			if (still) continue;
+			if (still || from === before) continue;
 			const to = before || 'none';
 			this.#back.push(
 				element.animate({ translate: [from, to] }, { duration: 250, easing: 'ease-out' })
