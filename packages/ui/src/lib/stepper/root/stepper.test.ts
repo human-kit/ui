@@ -764,6 +764,17 @@ describe('Stepper.Root', () => {
 			container.querySelector('[data-stepper-content]:not([hidden], [data-exiting])');
 		const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
+		// Svelte warns when code reads a prop of a part that is gone.
+		it('gives no warning when the trigger with the focus goes away', async () => {
+			const screen = render(Fixture, { props: { steps: STEPS } });
+			triggersOf(screen.container)[0].focus();
+			const warn = vi.spyOn(console, 'warn');
+			await screen.rerender({ steps: STEPS.slice(1) });
+			await settle();
+			expect(warn.mock.calls.join()).not.toContain('derived_inert');
+			warn.mockRestore();
+		});
+
 		it('goes to the panel of the step that takes its place', async () => {
 			const screen = render(Fixture, { props: { steps: withFields } });
 			screen.container.querySelector('input')!.focus();

@@ -73,7 +73,7 @@
 	function handleTriggerEvent(this: Element, event: Event) {
 		const trigger = (this as Element & { [STATE]?: TriggerState })[STATE];
 		if (!trigger) return;
-		trigger.update(event, !!trigger.props.disabled);
+		trigger.update(event, () => !!trigger.props.disabled);
 		forwardButtonEvent(trigger.props, event);
 	}
 
