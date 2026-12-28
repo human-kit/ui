@@ -2624,3 +2624,29 @@ describe('Gantt, what the keys and a drop keep on the screen', () => {
 		await expect.poll(() => onScreen(bar('b'))).toBe(true);
 	});
 });
+
+/** `es-US` writes `p. m.`: a sentence adds no period after it. */
+describe('Gantt, a time that ends with a period', () => {
+	const tasks = [task(1, '2026-03-02T09:00:00Z', '2026-03-02T17:00:00Z')];
+
+	it.each([
+		['a drop', {}],
+		['a refused place', { canChange: () => false }],
+		['a refused change', { onTaskChange: () => false }]
+	])('ends what it says of %s with one period', async (_, more) => {
+		const said = () => document.querySelector('[data-live-announcer]')?.textContent ?? '';
+		show({ tasks, locale: 'es-US', ...more });
+		await ready();
+		bar(1).focus();
+		await userEvent.keyboard(' ');
+		await expect.poll(said).toContain('Task 1');
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(said).not.toContain('Task 1');
+		// A bad place says why after the time.
+		expect(said()).not.toContain('..');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(said).toContain('Task 1');
+		expect(said()).toMatch(/[^.]\.$/);
+		expect(said()).not.toContain('..');
+	});
+});
