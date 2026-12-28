@@ -23,7 +23,11 @@ const FORWARDED = new Set(['timepicker/trigger/time-picker-trigger.svelte']);
  * The parts whose spread after the rest props has state attributes and no handler: `class`, ids,
  * `aria-*` and `data-*`. Only the `{...}` check skips them; their own handlers are still checked.
  */
-const STATE_ONLY = new Set(['field/label/field-label.svelte', 'form/root/form-root.svelte']);
+const STATE_ONLY = new Set([
+	'carousel/viewport/carousel-viewport.svelte',
+	'field/label/field-label.svelte',
+	'form/root/form-root.svelte'
+]);
 
 type Node = { type: string; start: number; end: number; name: string; attributes?: Node[] };
 
