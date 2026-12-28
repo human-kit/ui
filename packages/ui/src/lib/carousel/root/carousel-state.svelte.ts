@@ -150,6 +150,10 @@ export class CarouselState implements CarouselContext {
 	#targetStop = NaN;
 	#targetTrack = 0;
 	#shown = new Set<CarouselSlide>();
+	/** The slides that a drag took past an end, with the `translate` that each one had. */
+	#pulled = new Map<HTMLElement, string>();
+	/** Their way back, after the release. The snap waits for its end. */
+	#back: Animation[] = [];
 	#visible: [number, number] = [0, -1];
 	#progressed: [number, number] = [0, -1];
 	#currentSlide: CarouselSlide | null = null;
@@ -469,6 +473,8 @@ export class CarouselState implements CarouselContext {
 			this.viewport = null;
 			this.#track = null;
 			this.#moving = this.#touching = this.#pressed = this.#late = this.dragging = false;
+			this.#unpull();
+			this.#back = [];
 		};
 	}
 
@@ -1328,7 +1334,8 @@ export class CarouselState implements CarouselContext {
 	}
 
 	#snapping(on: boolean) {
-		if (on && this.#late) return;
+		// The snap reads where a slide is with its `translate`.
+		if (on && (this.#late || this.#pulled.size || this.#back.length)) return;
 		const moves = on && this.#snap && !!this.#track?.count && this.#lostTargets();
 		if (moves) {
 			this.#viewportStyles.set('scroll-snap-type', 'none');
@@ -1498,14 +1505,64 @@ export class CarouselState implements CarouselContext {
 	/** Moves the slides to a distance from the start of the drag. */
 	drag(distance: number, event: Event) {
 		if (!this.dragging || !this.#track?.count) return;
-		this.#move(this.#track.clamp(this.#dragOrigin + distance));
+		const wanted = this.#dragOrigin + distance;
+		const position = this.#track.clamp(wanted);
+		this.#move(position);
 		this.#write();
+		this.pull(wanted - position);
 		this.#pass(event);
+	}
+
+	/**
+	 * Moves the slides in view past an end, by less and less of the distance of the pointer, up to
+	 * an eighth of the viewport. It uses `translate`, thus `transform` stays free for effects.
+	 */
+	pull(distance: number) {
+		const track = this.#track;
+		if (!track || (!distance && !this.#pulled.size)) return;
+		const limit = track.options.view / 8;
+		const way = limit * (1 - Math.exp(-Math.abs(distance) / (2 * limit)));
+		// The slides go the other way than the scroll offset.
+		const shift = `${Math.sign(distance) * (this.rtl ? way : -way)}px`;
+		for (const animation of this.#back) animation.cancel();
+		this.#back = [];
+		this.#snapping(false);
+		for (const { element } of this.#shown) {
+			if (!this.#pulled.has(element!)) this.#pulled.set(element!, element!.style.translate);
+		}
+		// At no distance, each slide has its own `translate`.
+		for (const [element, before] of this.#pulled) {
+			element.style.translate = !distance ? before : this.vertical ? `0px ${shift}` : shift;
+		}
+	}
+
+	/** Takes the slides back from past an end. */
+	#unpull() {
+		if (!this.#pulled.size) return;
+		const still = reducedMotion();
+		for (const [element, before] of this.#pulled) {
+			const from = element.style.translate;
+			element.style.translate = before;
+			if (still || from === before) continue;
+			const to = before || 'none';
+			this.#back.push(
+				element.animate({ translate: [from, to] }, { duration: 250, easing: 'ease-out' })
+			);
+		}
+		this.#pulled.clear();
+		const done = () => {
+			this.#back = [];
+			if (this.viewport && !this.#motion && !this.#moving && !this.dragging) this.#snapping(true);
+		};
+		const [first] = this.#back;
+		if (first) first.onfinish = done;
+		else done();
 	}
 
 	/** The pointer is up. The velocity is in px/ms, in the direction of the slides. */
 	release(velocity = 0, event?: Event) {
 		this.#pressed = false;
+		this.#unpull();
 		const track = this.#track;
 		if (!this.dragging || !track?.count) {
 			this.dragging = false;

@@ -199,7 +199,7 @@ With `controlledIndex`, the index changes only when you change it. The slides go
 - Give the root a name with `aria-label`. Do not put the word "carousel" in it: a screen reader says it already.
 - Use a carousel for content that a user can miss. Many users see only the first slide.
 - Show a part of the next slide, or the controls. A user must see that there is more.
-- The mouse can drag the slides. Give `mouseDrag={false}` when the user must select the text in them. Put `data-hk-swipe-ignore` on an element that has a drag of its own.
+- The mouse can drag the slides. Without `loop`, a drag past the first or the last slide moves them a little, and they go back at the release. Give `mouseDrag={false}` when the user must select the text in them. Put `data-hk-swipe-ignore` on an element that has a drag of its own.
 
 ## Keyboard
 
