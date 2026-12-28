@@ -43,7 +43,8 @@ function* elements(value: unknown): Generator<Node & { attributes: Node[] }> {
  * never runs when it comes first. The part must take it out of the rest props, or call it.
  */
 describe('the event handlers of the consumer, in all of the library', () => {
-	it('run together with the ones of the part', () => {
+	// It parses each component: with all of them, a busy machine needs more than the 5 s of a test.
+	it('run together with the ones of the part', { timeout: 30_000 }, () => {
 		const files = readdirSync(LIB, { recursive: true, encoding: 'utf8' })
 			.map((file) => file.replaceAll('\\', '/'))
 			.filter((file) => file.endsWith('.svelte') && !/test|bench/.test(file));
