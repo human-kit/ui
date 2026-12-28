@@ -186,6 +186,20 @@ describe('Composer.Mention', () => {
 			expect(onSubmit).not.toHaveBeenCalled();
 		});
 
+		it('picks nothing when the Enter of Shift+Enter comes with no Shift, as on iOS', async () => {
+			const { composer, content } = await setup();
+			await userEvent.click(content);
+			await userEvent.keyboard('@an');
+			await expect.poll(popupOpen).toBe(true);
+			await userEvent.keyboard('{Shift>}');
+			// The key that the editor makes for the handlers: it has no modifier.
+			const enter = new KeyboardEvent('keydown', { key: 'Enter' });
+			composer.view!.someProp('handleKeyDown', (handle) => handle(composer.view!, enter));
+			await userEvent.keyboard('{/Shift}');
+			expect(composer.text).toBe('@an\n');
+			expect(chips(composer)).toEqual([]);
+		});
+
 		it('moves the active option with the arrows and picks it with Tab', async () => {
 			const { composer, content } = await setup();
 			await userEvent.click(content);
