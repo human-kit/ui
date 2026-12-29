@@ -25,6 +25,8 @@
 		insertSpace?: boolean;
 		autoHighlight?: boolean;
 		highlight?: boolean;
+		/** More styles for the field, after the ones of the harness. */
+		fieldStyle?: string;
 		disabledId?: string;
 		name?: string;
 		onSelect?: (details: MentionSelectDetails<any>) => void;
@@ -45,6 +47,7 @@
 		insertSpace = true,
 		autoHighlight = true,
 		highlight = false,
+		fieldStyle = '',
 		disabledId,
 		name,
 		onSelect,
@@ -74,7 +77,7 @@
 				{atomicDelete}
 				{name}
 				{onValueChange}
-				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid;"
+				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid; {fieldStyle}"
 			/>
 		{:else}
 			<Mention.Textarea
@@ -85,7 +88,7 @@
 				{name}
 				{onValueChange}
 				rows={3}
-				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid;"
+				style="width: 300px; font: 16px/20px monospace; padding: 4px; border: 1px solid; {fieldStyle}"
 			/>
 		{/if}
 		{#if highlight}
