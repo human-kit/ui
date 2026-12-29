@@ -1,16 +1,23 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
+	import { shareFormat } from '../internal/number.js';
 	import { channelName, read, type Channel } from '../internal/channel.js';
 	import { createLabelSize } from '../internal/label-size.svelte.js';
-	import { shareFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance, rectPath, type Rect } from '../internal/rect.js';
-	import { groupRows, inDataOrder } from '../internal/series.js';
-	import { numberFormatter, pointName } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		groupRows,
+		hasSize,
+		inDataOrder,
+		isValue,
+		onlyDrawn,
+		withMissing
+	} from '../internal/series.js';
+	import { axisText, numberFormatter, pointName, pointRows } from '../internal/texts.js';
+	import {
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -34,7 +41,7 @@
 	}: ChartMosaicProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Mosaic');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);
 	// A negative value is not a part of a whole. The domains come from these points.
@@ -47,8 +54,7 @@
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out.filter((s) => s.points.length);
+		return onlyDrawn(out, hasSize);
 	});
 	$effect(() => {
 		if (!dev) return;
@@ -62,7 +68,13 @@
 		}
 	});
 	const groups = $derived(
-		rows.map((s) => ({ ...s, points: [...s.points].sort((a, b) => ctx.toX(a.x) - ctx.toX(b.x)) }))
+		withMissing(
+			rows.map((s) => ({
+				...s,
+				points: [...s.points].sort((a, b) => ctx.toX(a.x) - ctx.toX(b.x))
+			})),
+			rows
+		)
 	);
 
 	/** The columns, by the index of their category: the total, and the part of all of the values. */
@@ -120,7 +132,7 @@
 	const percent = $derived(shareFormat(ctx.locale, 1));
 	const format = $derived(numberFormatter(valueFormat, ctx.locale));
 	// The width of a column is data, thus the name of the category has its share.
-	const columnText = (p: ChartPoint<T>) =>
+	const columnText = (p: { x: ChartValue }) =>
 		`${ctx.formatX(ctx.toX(p.x))} (${percent(columns.get(ctx.toX(p.x))!.share)})`;
 	const texts = (si: number, i: number): ChartTexts => {
 		const p = groups[si].points[i];
@@ -142,24 +154,41 @@
 			return [box.x + box.width / 2, box.y, texts(si, i)];
 		},
 		distance: (si, i, px, py) => rectDistance(boxes[si][i], px, py),
-		table: (rowHeader) => ({
-			head: [
-				rowHeader ?? ctx.xLabel ?? channelName(x ?? ctx.x, 'x'),
-				...(groups.some((s) => s.name) ? [channelName(series ?? ctx.series, 'series')] : []),
-				valueLabel || channelName(yChannel, 'y'),
-				'%'
-			],
-			rows: groups.flatMap((s, si) =>
-				s.points.map((p, i) => ({
-					point: p as ChartPoint,
-					header: columnText(p),
+		table(rowHeader) {
+			const all = pointRows(
+				groups,
+				(si, i, p) => ({ key: columnText(p), values: texts(si, i).values }),
+				// A row without an area shows its value, but not a share.
+				({ x: xv, y: yv }) => ({
+					key:
+						isValue(xv) && columns.has(ctx.toX(xv))
+							? columnText({ x: xv })
+							: axisText(ctx, 'x', xv),
+					values: [
+						['', isValue(yv) ? format(+yv) : ''],
+						['', '']
+					]
+				})
+			);
+			const named = all.some(([p]) => p.series);
+			return {
+				head: [
+					rowHeader ?? ctx.xLabel ?? channelName(x ?? ctx.x, 'x'),
+					...(named ? [channelName(series ?? ctx.series, 'series')] : []),
+					valueLabel || channelName(yChannel, 'y'),
+					'%'
+				],
+				rows: all.map(([point, { key, values }]) => ({
+					point,
+					header: key || undefined,
 					cells: [
-						...(groups.some((other) => other.name) ? [s.name] : []),
-						...texts(si, i).values.map(([, text]) => text)
+						...(key ? [] : ['']),
+						...(named ? [point.series] : []),
+						...values.map(([, text]) => text)
 					].map((text): [string] => [text])
 				}))
-			)
-		})
+			};
+		}
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;

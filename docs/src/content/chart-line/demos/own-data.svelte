@@ -28,7 +28,7 @@
 		<Chart.Axis position="bottom" />
 		<Chart.Axis position="left" />
 		<Chart.Line name="Closed" />
-		<Chart.Line data={target} x="week" y="goal" name="Target" r={0} />
+		<Chart.Line data={target} x="week" y="goal" name="Target" r={0} class="demo-second" />
 	</Chart.Plot>
 	<Chart.Legend />
 	<Chart.Tooltip />

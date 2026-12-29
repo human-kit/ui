@@ -41,7 +41,7 @@ description: Chart.Box draws box plots — accessible Svelte charts of the media
 
 ## Numbers
 
-`boxes` makes the numbers of each group from the rows. The mark also accepts rows from a server with the fields `low`, `q1`, `median`, `q3`, `high` and `outliers`.
+`boxes` makes the numbers of each group from the rows. The mark also accepts rows from a server with the fields `low`, `q1`, `median`, `q3`, `high` and `outliers`. A row without one of the first five numbers has no box. Its row in the data table has the numbers that are there.
 
 A quartile between two values is on the straight line between them. A whisker goes to the last value that is not more than 1.5 times the height of the box from the box. The values out of the whiskers are outliers. `whisker` changes the 1.5, and `whisker: Infinity` makes no outliers.
 

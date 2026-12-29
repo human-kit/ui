@@ -7,7 +7,7 @@
 	import { numberFormatter, pointName, pointTable, type PointRow } from '../internal/texts.js';
 	import { EMPTY_WORD, useWords } from '../internal/words.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartTexts
@@ -30,7 +30,7 @@
 	}: ChartGeoProps<F> = $props();
 
 	const ctx = useChartContext('Chart.Geo');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const nameOf = (feature: F, index: number) =>
 		label

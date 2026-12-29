@@ -40,7 +40,7 @@ A stream shows the form of the data, and not exact values. When a user must comp
 
 `offset="wiggle"` moves each place so that the layers have small slopes. The change of one layer then moves the other layers less. `offset="center"` puts the middle of all of the layers on one line, thus the chart is symmetrical.
 
-A series without a row at a place has no thickness there, and no focus target. A negative value has no thickness.
+A series without a row at a place has no thickness there, and no focus target. A negative value has no thickness and no focus target. Its row stays in the data table.
 
 ## Keyboard
 

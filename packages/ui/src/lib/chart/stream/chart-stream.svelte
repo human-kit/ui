@@ -4,10 +4,17 @@
 	import { circlePath } from '../internal/circle.js';
 	import { layout, layoutAreaPath, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
+	import {
+		groupRows,
+		hasSize,
+		inDataOrder,
+		onlyDrawn,
+		stackKey,
+		withMissing
+	} from '../internal/series.js';
 	import { streamLayout } from '../internal/stream.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -28,12 +35,12 @@
 	}: ChartStreamProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Stream');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);
 	// A negative value has no thickness, thus it is not in the chart. No scale is read here.
 	const rows = $derived.by(() => {
-		const out = groupRows(
+		const all = groupRows(
 			data,
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			yChannel,
@@ -41,8 +48,7 @@
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
 		);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out.filter((s) => s.points.length);
+		return onlyDrawn(all, hasSize);
 	});
 	$effect(() => {
 		if (dev && yChannel && data.some((row, i) => Number(read(yChannel, row, i)) < 0)) {
@@ -68,7 +74,10 @@
 	});
 	const placeOf = (p: ChartPoint<T>) => layers.index.get(stackKey(p.x))!;
 	const groups = $derived(
-		rows.map((s) => ({ ...s, points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b)) }))
+		withMissing(
+			rows.map((s) => ({ ...s, points: [...s.points].sort((a, b) => placeOf(a) - placeOf(b)) })),
+			rows
+		)
 	);
 
 	const xs = $derived(places.map((place) => ctx.xScale(ctx.toX(place))));

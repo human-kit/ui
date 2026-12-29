@@ -38,7 +38,7 @@ description: Chart.Candlestick draws candlestick and OHLC charts — accessible 
 </Chart.Root>
 ```
 
-The y channel gives the last value of the period. `open`, `high` and `low` are fields of the rows, thus the mark needs the rows: give `data` to the mark. A row without its four values has no candle.
+The y channel gives the last value of the period. `open`, `high` and `low` are fields of the rows, thus the mark needs the rows: give `data` to the mark. A row without its four values has no candle. Its row in the data table has the values that are there.
 
 A price does not start at zero. Set `zero: false` on the y scale, or the candles are small.
 

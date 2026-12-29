@@ -9,7 +9,7 @@
 	import { hasModifier } from '../internal/navigation.js';
 	import { numberFormatter, pointName } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartTexts
@@ -31,7 +31,7 @@
 	}: ChartSankeyProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Sankey');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const graph = $derived.by(() => {
 		const rows: FlowRow[] = [];

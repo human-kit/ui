@@ -1,14 +1,14 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
-	import { read, type Channel } from '../internal/channel.js';
 	import { shareFormat } from '../internal/number.js';
+	import { read, type Channel } from '../internal/channel.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance } from '../internal/rect.js';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -30,20 +30,19 @@
 	}: ChartFunnelProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Funnel');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	// One series, in the order of the data. A negative value has no width, thus it is not a stage.
 	const groups = $derived.by(() => {
-		const out = groupRows(
+		const rows = groupRows(
 			(data ?? ctx.data) as readonly T[],
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			(y ?? ctx.y) as Channel<T, ChartValue> | undefined,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		).slice(0, 1);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out;
+		);
+		return onlyDrawn(withMissing(rows.slice(0, 1), rows, true), hasSize);
 	});
 	const points = $derived(groups[0]?.points ?? []);
 
@@ -77,7 +76,7 @@
 		distance: (_, i, px, py) =>
 			rectDistance({ x: middle - space / 2, y: top(i), width: space, height }, px, py),
 		// The part of the first stage that comes to each stage.
-		share: (p) => (first ? percent(+p.y / first) : '')
+		share: (p) => (first && hasSize(p) ? percent(+p.y / first) : '')
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;

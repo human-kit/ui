@@ -1,16 +1,12 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
-	import { layout } from '../internal/path.js';
-	import { groupRows } from '../internal/series.js';
+	import { layout, round } from '../internal/path.js';
+	import { pointRenderer } from '../internal/points.svelte.js';
+	import { groupRows, inDataOrder } from '../internal/series.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
-	import {
-		getChartPointState,
-		useChartContext,
-		type ChartPoint,
-		type ChartSeries,
-		type ChartValue
-	} from '../root/context.js';
+	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartDotProps } from '../types.js';
 
 	let {
@@ -26,7 +22,6 @@
 	}: ChartDotProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Dot');
-	const pointState = getChartPointState();
 
 	const rows = $derived(
 		groupRows(
@@ -51,26 +46,28 @@
 	const groups = $derived.by(() => {
 		// The numbers of the values are read once for each dot, not once for each comparison.
 		const { toX, toY } = ctx;
-		return rows.map((s) => {
+		const sorted = rows.map((s) => {
 			const { points } = s;
 			const xs = points.map((p) => toX(p.x));
 			const ys = points.map((p) => toY(p.y));
-			const order = points.map((_, i) => i);
 			const [first, then] = horizontal ? [ys, xs] : [xs, ys];
-			order.sort((a, b) => first[a] - first[b] || then[a] - then[b]);
+			const order = [...xs.keys()].sort((a, b) => first[a] - first[b] || then[a] - then[b]);
 			return { ...s, points: order.map((i) => points[i]) };
 		});
+		return Object.assign(sorted, { missing: rows.missing });
 	});
 
 	// The position of each dot in the plot, made in one pass for each series.
-	const layouts = $derived(
-		groups.map((s) =>
+	const layouts = $derived.by(() => {
+		// The scales are read once, not once for each dot.
+		const { xScale, yScale } = ctx;
+		return groups.map((s) =>
 			layout(s.points.length, (i) => [
-				ctx.xScale(ctx.toX(s.points[i].x)),
-				ctx.yScale(ctx.toY(s.points[i].y))
+				xScale(ctx.toX(s.points[i].x)),
+				yScale(ctx.toY(s.points[i].y))
 			])
-		)
-	);
+		);
+	});
 
 	const shapeOf = (si: number) => (symbol === 'auto' ? SYMBOLS[si % SYMBOLS.length] : symbol);
 
@@ -79,56 +76,33 @@
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent: own
-			? () => ({
-					x: rows.flatMap((s) => s.points.map((p) => p.x)),
-					y: rows.flatMap((s) => s.points.map((p) => p.y))
-				})
+			? () => {
+					const all = inDataOrder(rows);
+					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
+				}
 			: undefined,
-		anchor(si, i) {
-			const { x, y } = layouts[si];
-			return [x[i], y[i]];
-		},
+		anchor: (si, i, { x, y } = layouts[si]) => [x[i], y[i]],
 		list: true,
 		horizontal: () => horizontal,
 		symbol: (si) => ({ name: shapeOf(si), d: symbolPath(shapeOf(si), 40) })
 	});
 	$effect(() => registration.unregister);
-	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	// In a chart that starts in the browser, the series wait for the margins to settle.
+	const drawn = $derived(ctx.settled ? groups : []);
+	const points = pointRenderer(
+		ctx,
+		registration.id,
+		() => groups as ChartSeries[],
+		(si) => {
+			const { x, y } = layouts[si];
+			const d = symbolPath(shapeOf(si), Math.PI * r * r).slice(1);
+			return { tag: 'path', shape: (i) => ({ d: `M${round(x[i])},${round(y[i])}m${d}` }) };
+		}
+	);
 </script>
 
 <g class={className} data-mark="dot">
-	{#each groups as s, si (s.name)}
-		{@const shape = shapeOf(si)}
-		{@const d = symbolPath(shape, Math.PI * r * r)}
-		<g
-			role="group"
-			aria-label={s.name || undefined}
-			data-series={s.name || undefined}
-			data-symbol={shape}
-		>
-			{#each s.points as p, i (p.key)}
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<path
-					{d}
-					transform="translate({layouts[si].rx[i]},{layouts[si].ry[i]})"
-					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={pointState.label(registration.id, p as ChartPoint)}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-				/>
-			{/each}
-		</g>
+	{#each drawn as s, si (s.name)}
+		<Series name={s.name} symbol={shapeOf(si)} index={si} {points} />
 	{/each}
 </g>

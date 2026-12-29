@@ -5,7 +5,20 @@
 	type Row = { k?: unknown; v?: unknown; s?: string };
 	type Props = {
 		data: Row[];
-		mark?: 'Line' | 'Area' | 'Bar' | 'Dot' | 'Arc';
+		mark?:
+			| 'Line'
+			| 'Area'
+			| 'Bar'
+			| 'Dot'
+			| 'Arc'
+			| 'Beeswarm'
+			| 'Funnel'
+			| 'Lollipop'
+			| 'PolarArea'
+			| 'Radar'
+			| 'RadialBar'
+			| 'Stream'
+			| 'Waffle';
 		/** The mark has the rows, not the root. */
 		own?: boolean;
 		/** The rows of a second line, with the series name of the first mark. */
@@ -38,7 +51,8 @@
 		y: (row: Row) => (horizontal ? row.k : row.v) as number,
 		series: series ? (row: Row) => row.s! : undefined
 	});
-	const Mark = $derived(Chart[mark]);
+	// Each mark has its own props, and all of them take the channels.
+	const Mark = $derived(Chart[mark] as typeof Chart.Line);
 </script>
 
 <Chart.Root

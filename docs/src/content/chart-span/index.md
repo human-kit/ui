@@ -38,7 +38,7 @@ description: Chart.Span draws bars between two values — accessible Svelte rang
 </Chart.Root>
 ```
 
-`start` and `end` are fields of the rows, thus the mark needs the rows: give `data` to the mark. A row without its two ends has no span.
+`start` and `end` are fields of the rows, thus the mark needs the rows: give `data` to the mark. A row without its two ends has no span. Its row in the data table has the end that is there.
 
 The end can be less than the start. The span then has `data-direction="down"`.
 

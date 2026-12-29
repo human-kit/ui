@@ -86,6 +86,15 @@ function problems(svg: SVGSVGElement) {
 		const length = horizontal ? to - from : Math.abs(to - from);
 		if (!(length > size / 4)) out.push(`the ${side} axis goes from ${from} to ${to}`);
 		if (Math.min(from, to) < 0 || Math.max(from, to) > size) out.push(`the ${side} axis is out`);
+		// The margin is as large as the labels: an axis goes to the edge of the chart.
+		const box = line.parentElement!.getBoundingClientRect();
+		const space = {
+			top: box.top - frame.top,
+			right: frame.right - box.right,
+			bottom: frame.bottom - box.bottom,
+			left: box.left - frame.left
+		}[side]!;
+		if (space < -1 || space > 2) out.push(`the ${side} axis leaves ${space.toFixed(1)} px`);
 	}
 	for (const shape of svg.querySelectorAll('[data-mark] :is(path, rect, circle, line)')) {
 		const box = shape.getBoundingClientRect();
@@ -107,23 +116,28 @@ describe('the chart demos of the docs', () => {
 		expect(demos.length).toBeGreaterThan(20);
 	});
 
-	it.each(WIDTHS)('keep their plot in a box of %i px, hydrated and mounted', async (width) => {
-		const found: Record<string, string[]> = {};
-		const layouts: Record<string, string[][]>[] = [];
-		for (const how of ['hydrate', 'mount'] as const) {
-			const layout: Record<string, string[][]> = {};
-			for (const { name, box } of await start(width, how)) {
-				layout[name] = plots(box).map(places);
-				const wrong = plots(box).flatMap(problems);
-				if (wrong.length) found[`${name}, ${how}`] = wrong;
+	it.each(WIDTHS)(
+		'keep their plot in a box of %i px, hydrated and mounted',
+		async (width) => {
+			const found: Record<string, string[]> = {};
+			const layouts: Record<string, string[][]>[] = [];
+			for (const how of ['hydrate', 'mount'] as const) {
+				const layout: Record<string, string[][]> = {};
+				for (const { name, box } of await start(width, how)) {
+					layout[name] = plots(box).map(places);
+					const wrong = plots(box).flatMap(problems);
+					if (wrong.length) found[`${name}, ${how}`] = wrong;
+				}
+				layouts.push(layout);
+				await Promise.all(apps.map((app) => unmount(app)));
+				apps = [];
+				page?.remove();
 			}
-			layouts.push(layout);
-			await Promise.all(apps.map((app) => unmount(app)));
-			apps = [];
-			page?.remove();
-		}
-		expect(found).toEqual({});
-		// The markup of the server must not leave a trace in the margins.
-		expect(layouts[0]).toEqual(layouts[1]);
-	});
+			expect(found).toEqual({});
+			// The markup of the server must not leave a trace in the margins.
+			expect(layouts[0]).toEqual(layouts[1]);
+			// Each width starts all of the demos two times: a busy machine needs more than the default time.
+		},
+		60_000
+	);
 });

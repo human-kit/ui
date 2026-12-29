@@ -3,10 +3,11 @@
 	import { circlePath } from '../internal/circle.js';
 	import { point } from '../internal/point.svelte';
 	import { groupRows, inDataOrder } from '../internal/series.js';
-	import { numberFormatter, pointName } from '../internal/texts.js';
+	import { axisText, numberFormatter, pointName } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
+		type ChartMissing,
 		type ChartPoint,
 		type ChartSeries,
 		type ChartTexts,
@@ -30,7 +31,7 @@
 	}: ChartBubbleProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Bubble');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const amount = (row: T, i: number) => {
 		const v = read(size, row, i);
@@ -104,7 +105,19 @@
 		},
 		list: true,
 		table(rowHeader) {
-			const named = sorted.some((s) => s.name);
+			// The keyboard does not go to a row without a bubble, thus these come last.
+			const missing = groups.missing ?? [];
+			const named = [...sorted.map((s) => s.name), ...missing.map((p) => p.series)].some(Boolean);
+			const row = (point: ChartMissing, values: string[]) => ({
+				point,
+				header: label?.(point.datum as T),
+				cells: [...(named ? [point.series] : []), ...values].map((text): [string] => [text])
+			});
+			/** The text of a value of the row: the mark can be without a bubble for a different one. */
+			const text = (axis: 'x' | 'y', p: ChartMissing) => {
+				const channel = (axis === 'x' ? (x ?? ctx.x) : (y ?? ctx.y)) as Channel<T, ChartValue>;
+				return axisText(ctx, axis, read(channel, p.datum as T, p.index));
+			};
 			return {
 				head: [
 					...(label ? [rowHeader ?? 'name'] : []),
@@ -113,18 +126,21 @@
 					ctx.yLabel ?? channelName(y ?? ctx.y, 'y'),
 					sizeLabel || channelName(size, 'size')
 				],
-				rows: sorted.flatMap((s, si) =>
-					s.points.map((p, i) => ({
-						point: p as ChartPoint,
-						header: label?.(p.datum),
-						cells: [
-							...(named ? [s.name] : []),
-							ctx.formatX(ctx.toX(p.x)),
-							ctx.formatY(ctx.toY(p.y)),
-							format(sizes[si][i])
-						].map((text): [string] => [text])
-					}))
-				)
+				rows: [
+					...sorted.flatMap((s, si) =>
+						s.points.map((p, i) =>
+							row(p, [ctx.formatX(ctx.toX(p.x)), ctx.formatY(ctx.toY(p.y)), format(sizes[si][i])])
+						)
+					),
+					...missing.map((p) => {
+						const v = read(size, p.datum as T, p.index);
+						return row(p, [
+							text('x', p),
+							text('y', p),
+							Number.isFinite(v) ? format(v as number) : ''
+						]);
+					})
+				]
 			};
 		}
 	});

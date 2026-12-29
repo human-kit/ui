@@ -4,10 +4,10 @@
 	import { point } from '../internal/point.svelte';
 	import { clampTo, rectDistance, type Rect } from '../internal/rect.js';
 	import { groupRows, inDataOrder } from '../internal/series.js';
-	import { pointName, pointTable, toNumber, type PointRow } from '../internal/texts.js';
+	import { axisText, pointName, pointRows, pointTable, toNumber } from '../internal/texts.js';
 	import { CANDLE_WORDS, useWords } from '../internal/words.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -33,7 +33,7 @@
 	}: ChartCandlestickProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Candlestick');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	/** The four values of a row: open, high, low and close. */
 	type Values = [number, number, number, number];
@@ -108,17 +108,21 @@
 	const placeText = (p: ChartPoint<T>) => ctx.formatX(ctx.toX(p.x));
 	function texts(si: number, i: number): ChartTexts {
 		const place = placeText(groups[si].points[i]);
-		const [o, h, l, c] = values[si][i].map(ctx.formatY);
 		return {
 			key: ctx.xLabel ? `${ctx.xLabel} ${place}` : place,
-			values: [
-				[labels.open, o],
-				[labels.high, h],
-				[labels.low, l],
-				[labels.close, c]
-			]
+			values: valueTexts(values[si][i])
 		};
 	}
+	/** The texts of the four values. A row without a candle can have some of them. */
+	const valueTexts = (all: Values): ChartTexts['values'] => {
+		const [o, h, l, c] = all.map((value) => axisText(ctx, 'y', value));
+		return [
+			[labels.open, o],
+			[labels.high, h],
+			[labels.low, l],
+			[labels.close, c]
+		];
+	};
 
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
@@ -133,11 +137,13 @@
 		distance: (si, i, px, py) => rectDistance(boxes[si][i], px, py),
 		table: (rowHeader) =>
 			pointTable(
-				groups.flatMap((s, si) =>
-					s.points.map((p, i): PointRow => [
-						p as ChartPoint,
-						{ ...texts(si, i), key: placeText(p) }
-					])
+				pointRows(
+					groups,
+					(si, i, p) => ({ ...texts(si, i), key: placeText(p) }),
+					({ datum, index, x }) => ({
+						key: axisText(ctx, 'x', x),
+						values: valueTexts(valuesOf(datum as T, index))
+					})
 				),
 				rowHeader ?? ctx.xLabel ?? channelName(xChannel, 'x'),
 				channelName(series ?? ctx.series, 'series')

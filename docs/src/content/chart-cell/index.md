@@ -47,7 +47,7 @@ description: Chart.Cell draws a heatmap — accessible Svelte cells on two band 
 
 The `value` channel is a field of the rows, thus the mark needs the rows: give `data` to the mark also. Then an incorrect field name is a type error.
 
-The rows and the columns are in the order of their first appearance in the data. A number can be a category, for example the hour of a day. A row without a finite value has no cell.
+The rows and the columns are in the order of their first appearance in the data. A number can be a category, for example the hour of a day. A row without a finite value has no cell. Its categories stay in the data table, with an empty cell.
 
 ## Color scale
 

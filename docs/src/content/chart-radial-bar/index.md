@@ -43,6 +43,8 @@ description: Chart.RadialBar draws bars around a center — accessible Svelte ra
 
 The y domain goes from the angle `start` to the angle `end`. The angles are in degrees, from the top and clockwise. The first row is the outer ring, and the mark draws only the first series.
 
+A negative value goes from zero in the other direction when the domain goes below zero. When the domain starts at zero, a negative value has no bar and no focus target. Its row stays in the data table. A development build writes a warning.
+
 An outer bar is longer than an inner bar with the same value. Thus compare the angles, not the lengths. For an exact comparison, use [`Chart.Bar`](/docs/chart-bar).
 
 ## Gauge

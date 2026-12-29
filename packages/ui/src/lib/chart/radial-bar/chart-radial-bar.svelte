@@ -1,13 +1,14 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import { dev } from '../../internal/environment.js';
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import type { Channel } from '../internal/channel.js';
 	import { fraction, plotCircle } from '../internal/circle.js';
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, withMissing } from '../internal/series.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -31,10 +32,10 @@
 	}: ChartRadialBarProps<T> = $props();
 
 	const ctx = useChartContext('Chart.RadialBar');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	// One series, in the order of the data: the first bar is the outer one.
-	const groups = $derived(
+	const source = $derived(
 		groupRows(
 			(data ?? ctx.data) as readonly T[],
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
@@ -42,9 +43,29 @@
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		).slice(0, 1)
+		)
 	);
+	const rows = $derived(source.slice(0, 1));
+	// A bar for a negative value goes from zero to the other side, thus it needs a domain that goes
+	// below zero. Without one it has no length: nobody sees it, and the keyboard must not stop on it.
+	// The data table keeps the row.
+	const belowZero = $derived(Math.min(...ctx.yScale.domain) < 0);
+	const hasBar = (p: ChartPoint<T>) => belowZero || ctx.toY(p.y) >= 0;
+	const hidden = $derived(rows.flatMap((s) => s.points.filter((p) => !hasBar(p))));
+	const groups = $derived.by(() => {
+		const out = rows.map((s) => ({ ...s, points: s.points.filter(hasBar) }));
+		const { missing = [] } = withMissing(out, source, true);
+		return Object.assign(out, { missing: [...missing, ...hidden] });
+	});
 	const points = $derived(groups[0]?.points ?? []);
+
+	$effect(() => {
+		if (dev && hidden.length) {
+			console.warn(
+				'Chart.RadialBar: a negative value has no bar. Give the y scale a domain that goes below zero.'
+			);
+		}
+	});
 
 	const circle = $derived(plotCircle(ctx));
 	const RADIANS = Math.PI / 180;
@@ -71,7 +92,13 @@
 	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
-		extent: own ? () => ({ x: points.map((p) => p.x), y: points.map((p) => p.y) }) : undefined,
+		// All of the values, not only the ones with a bar: the domain decides which ones have a bar.
+		extent: own
+			? () => {
+					const all = rows.flatMap((s) => s.points);
+					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
+				}
+			: undefined,
 		anchor(_, i) {
 			const [r0, r1] = radii(i);
 			const [px, py] = polar((r0 + r1) / 2, (angles[i][0] + angles[i][1]) / 2);

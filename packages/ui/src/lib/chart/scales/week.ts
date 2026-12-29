@@ -26,8 +26,11 @@ export function scaleWeek(
 				...(options ?? { dateStyle: 'medium' }),
 				timeZone: 'UTC'
 			});
-			return (index: number) =>
-				categories[index] ? format.format(new Date(categories[index])) : '';
+			return (index: number | string) => {
+				// The data table also asks for a week without a value, by its name.
+				const week = typeof index === 'string' ? index : categories[index];
+				return week ? format.format(new Date(week)) : '';
+			};
 		}
 	});
 }

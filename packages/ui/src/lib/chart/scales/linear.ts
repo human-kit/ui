@@ -4,52 +4,47 @@ import type { FormatOptions, Scale } from './types.js';
 /** A scale that maps numbers to positions in proportion. */
 export type LinearScale = Scale & { readonly kind: 'linear' };
 
-const E10 = Math.sqrt(50);
-const E5 = Math.sqrt(10);
-const E2 = Math.sqrt(2);
-
 /**
  * The distance between two ticks: 1, 2 or 5 times a power of ten, so that about `count` ticks
  * cover the span.
  */
-export function tickStep(start: number, stop: number, count: number): number {
+export function tickStep(start: number, stop: number, count = 10): number {
 	const raw = Math.abs(stop - start) / Math.max(1, count);
 	const power = 10 ** Math.floor(Math.log10(raw));
-	const error = raw / power;
-	const factor = error >= E10 ? 10 : error >= E5 ? 5 : error >= E2 ? 2 : 1;
+	// The step nearest to `raw` in proportion: the limit between 1 and 2 is the root of 2.
+	const error = (raw / power) ** 2;
+	const factor = error >= 50 ? 10 : error >= 10 ? 5 : error >= 2 ? 2 : 1;
 	return factor * power;
 }
 
 /** Round values from `start` to `stop`, about `count` of them. */
 export function ticks(start: number, stop: number, count = 10): number[] {
-	if (!(count > 0) || !Number.isFinite(start) || !Number.isFinite(stop)) return [];
+	if (!(count > 0) || !Number.isFinite(stop - start)) return [];
 	if (start === stop) return [start];
-	const reverse = stop < start;
-	const [lo, hi] = reverse ? [stop, start] : [start, stop];
-	const step = tickStep(lo, hi, count);
+	if (stop < start) return ticks(stop, start, count).reverse();
+	const step = tickStep(start, stop, count);
 	// Integer multiples avoid the drift of repeated additions (0.1 + 0.2).
-	const first = Math.ceil(lo / step);
-	const last = Math.floor(hi / step);
+	const first = Math.ceil(start / step);
+	const last = Math.floor(stop / step);
 	// A step below 1 divides: 0.1 is exact as 1 / 10, not as 1 * 0.1.
-	const inverse = step < 1 ? Math.round(1 / step) : 0;
+	const inverse = Math.round(1 / step);
 	const out: number[] = [];
-	for (let i = first; i <= last; i++) out.push(inverse ? i / inverse : i * step);
-	return reverse ? out.reverse() : out;
+	for (let i = first; i <= last; i++) out.push(step < 1 ? i / inverse : i * step);
+	return out;
 }
 
 /** Extends the domain to round values, so that the first and the last tick are at the ends. */
 export function nice(domain: readonly [number, number], count = 10): [number, number] {
 	let [start, stop] = domain;
-	if (!Number.isFinite(start) || !Number.isFinite(stop) || start === stop) return [start, stop];
-	const reverse = stop < start;
-	if (reverse) [start, stop] = [stop, start];
+	if (stop < start) return nice([stop, start], count).reverse() as [number, number];
+	if (start === stop || !Number.isFinite(stop - start)) return [start, stop];
 	// Two passes: the first extension can change the step.
 	for (let i = 0; i < 2; i++) {
 		const step = tickStep(start, stop, count);
 		start = Math.floor(start / step) * step;
 		stop = Math.ceil(stop / step) * step;
 	}
-	return reverse ? [stop, start] : [start, stop];
+	return [start, stop];
 }
 
 /** Makes a linear scale from `domain` to `range`. */
@@ -65,7 +60,7 @@ export function scaleLinear(
 	const scale = (value: number) => (span ? r0 + (value - d0) * k : (r0 + r1) / 2);
 	// The decimals of the step between two ticks: 1 for a step of 0.5, 0 for a step of 2. One value
 	// alone has no step, thus its own size says how small it is. `Intl` takes 20 decimals at most.
-	const decimals = (count = 10) =>
+	const decimals = (count?: number) =>
 		Math.min(
 			19,
 			Math.max(0, -Math.floor(Math.log10(tickStep(d0, d1, count) || Math.abs(d0) / 10 || 1)))

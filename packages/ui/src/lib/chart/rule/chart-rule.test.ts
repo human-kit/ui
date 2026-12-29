@@ -26,6 +26,14 @@ describe('Chart.Rule', () => {
 		expect(attributes(label, ['x', 'y', 'text-anchor'])).toEqual(['300', '14.29', 'end']);
 	});
 
+	it('has its label at the right end in a page from right to left', () => {
+		document.documentElement.dir = 'rtl';
+		render(RuleTest);
+		const label = rule().querySelector('text')!.getBoundingClientRect();
+		expect(Math.abs(label.right - line()!.getBoundingClientRect().right)).toBeLessThan(2);
+		document.documentElement.dir = '';
+	});
+
 	it('draws a vertical line through the middle of the band of a category', () => {
 		render(RuleTest, { rules: [{ value: 'Feb', axis: 'x', label: 'Launch' }] });
 		expect(attributes(line(), ['x1', 'x2', 'y1', 'y2'])).toEqual(['150', '150', '200', '0']);

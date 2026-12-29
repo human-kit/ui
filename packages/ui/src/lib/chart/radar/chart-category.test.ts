@@ -123,6 +123,34 @@ describe('Chart.RadialBar', () => {
 		expect(shapes()[1]).toMatch(/^M50,0A50,50 0 0 1 0,50/);
 	});
 
+	it('keeps a negative value only in the table when the domain has no place for it', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		render(CategoryTest, {
+			mark: 'radial-bar',
+			data: [
+				{ name: 'A', v: 50 },
+				{ name: 'B', v: -10 },
+				{ name: 'C', v: 0 }
+			],
+			root: { yScale: { domain: [0, 100] } },
+			options: { inner: 0, padding: 0 }
+		});
+		expect(names()).toEqual(['A, 50', 'C, 0']);
+		expect(texts('[data-radial-labels] text')).toEqual(['A', 'C']);
+		expect(table().slice(1)).toEqual([
+			['A', '50'],
+			['B', '-10'],
+			['C', '0']
+		]);
+		// The two bars that stay share the space.
+		expect(shapes()[0]).toMatch(/^M0,-100A100,100/);
+		points()[0].focus();
+		await userEvent.keyboard('{ArrowRight}');
+		expect(focusedName()).toBe('C, 0');
+		expect(warn.mock.calls.flat().join()).toContain('a negative value has no bar');
+		warn.mockRestore();
+	});
+
 	it('has all of the ring of a bar under the pointer', async () => {
 		render(CategoryTest, { mark: 'radial-bar', options: { inner: 0, padding: 0 } });
 		// The outer ring at the left, where the bar of the domain does not go.

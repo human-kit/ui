@@ -1,14 +1,14 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
 	import { dev } from '../../internal/environment.js';
-	import { read, type Channel } from '../internal/channel.js';
 	import { shareFormat } from '../internal/number.js';
+	import { read, type Channel } from '../internal/channel.js';
 	import { point } from '../internal/point.svelte';
 	import { rectPath } from '../internal/rect.js';
-	import { groupRows } from '../internal/series.js';
+	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
 	import { cellCounts } from '../internal/waffle.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -31,22 +31,21 @@
 	}: ChartWaffleProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Waffle');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const source = $derived((data ?? ctx.data) as readonly T[]);
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);
 	// One series, in the order of the data. A negative value is not a part of a whole.
 	const groups = $derived.by(() => {
-		const out = groupRows(
+		const rows = groupRows(
 			source,
 			(x ?? ctx.x) as Channel<T, ChartValue> | undefined,
 			yChannel,
 			(series ?? ctx.series) as Channel<T, string> | undefined,
 			name,
 			(key ?? ctx.key) as Channel<T, ChartValue> | undefined
-		).slice(0, 1);
-		for (const s of out) s.points = s.points.filter((p) => +p.y >= 0);
-		return out;
+		);
+		return onlyDrawn(withMissing(rows.slice(0, 1), rows, true), hasSize);
 	});
 	$effect(() => {
 		if (dev && yChannel && source.some((row, i) => Number(read(yChannel, row, i)) < 0)) {
@@ -103,7 +102,7 @@
 			const cell = row * across + column;
 			return cell >= starts[i] && cell < starts[i] + counts[i] ? 0 : Infinity;
 		},
-		share: (p) => (total ? percent(+p.y / total) : '')
+		share: (p) => (total && hasSize(p) ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;

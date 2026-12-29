@@ -87,6 +87,20 @@ describe('Chart.Bar labels', () => {
 		expect(labels()[0].textContent).toBe('40 USD');
 	});
 
+	it('has the labels in the same places in a page from right to left', async () => {
+		const places = async (dir: string) => {
+			document.documentElement.dir = dir;
+			const screen = render(LabelsTest, { labels: true });
+			await settle();
+			const { left } = document.querySelector('[data-plot]')!.getBoundingClientRect();
+			const out = labels().map((label) => Math.round(label.getBoundingClientRect().left - left));
+			screen.unmount();
+			document.documentElement.dir = '';
+			return out;
+		};
+		expect(await places('rtl')).toEqual(await places('ltr'));
+	});
+
 	it('hides the labels from assistive technology', () => {
 		render(LabelsTest, { labels: true });
 		expect(document.querySelector('[data-bar-labels]')!.getAttribute('aria-hidden')).toBe('true');

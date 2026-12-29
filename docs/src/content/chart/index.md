@@ -53,6 +53,8 @@ A value of a channel is a number, a `Date`, or a string. A string is a category 
 
 A row has no point when its x value or its y value is not a number, a date or a string. For example, `undefined` and `NaN` give no point. Such a row takes no focus, and its cell in the data table is empty.
 
+A chart without values has no domain, thus its axes have no ticks. Give a `domain` in `xScale` or `yScale` to show ticks before the values come.
+
 ## Series
 
 The `series` channel divides the rows into series. Each series has a name, a group in the SVG and a column in the data table. The order of the series is the order of their first row in the data. Without `series`, the chart has one series without a name.
@@ -115,6 +117,8 @@ With a key, the focus and the selection stay on the same row when you add, remov
 
 Without `key`, the key is the row index. Then the focus and the selection stay at the same index, and they can go to a different row.
 
+After a change of the data, `selected` holds the point that has the key now, with its new values. When no point has the key, `selected` is `null`. An empty `data` does not clear the selection, thus it is still there after a reload of the rows.
+
 When two rows of a series have the same key, the series uses the row index as the key. A development build writes a warning.
 
 A mark with its own `data` can have its own `key`, as it can have its own `x` and `y`.
@@ -131,12 +135,22 @@ Give `aria-describedby` with the id of an element that describes the chart, for 
 
 ## Rendering on the server
 
-The root makes the SVG on the server with `width`, or with a width of 640 pixels. Without `width`, the SVG fills its container and the browser scales the chart until the first measure. Thus the chart does not make a narrow page wider. After the mount, the root measures the container and draws the chart at the real width. The height does not change.
+The root makes the SVG on the server with `width`, or with a width of 640 pixels. Without `width`, the SVG fills its container until the first measure. Thus the chart does not make a narrow page wider. After the mount, the root measures the container and draws the chart at the real width. The height does not change.
 
-- The scales on the server come from the `data` and the channels of the root. A chart with only root data has the correct scales in all orders of the parts.
-- A mark with its own data or channels, and a stacked mark, add values when they start. On the server, the parts before them do not see these values. Give the `domain`, or put the mark before the guides.
-- The margins on the server are the minimum margins, until the axes measure their labels in the browser. Give `width` and `margin`, and the chart does not move after the mount.
+- The order of the parts does not change the scales. A mark with its own data, a stack or a rule can add values after the grid used the scale. The server then renders the chart again.
+- For that second render, the content of the root runs two times. With the `domain` of the scales, one render is sufficient.
+- The server cannot measure the labels of the axes. It guesses their space from their texts, for a font size of 12 pixels.
 - Give a stable `id` to the root when the server makes the page. The ids of the parts come from it.
+
+### A chart that does not move
+
+The root measures its container in the browser, and the axes measure their labels. Thus a chart from a server can move at the start. The page around it does not move, because the height of the chart stays the same.
+
+- The width is the larger part. If you know the width of the container, give `width`. This is usual for a card of a fixed size or a small chart in a table.
+- If you do not know the width, the chart of the server is stretched to its container. The plot is then near its final place, and only the texts and the dots look narrow or wide until the first measure.
+- A circle must stay round. Thus the server keeps the proportions of a chart with a round mark, for example `Chart.Arc`, and this chart moves more. For round shapes of your own, give `preserveAspectRatio="xMidYMid"` to `Chart.Plot`.
+- The labels are the smaller part. The guess of the server is near the final space for a font size of 12 pixels. For another size, give the `margin` of the sides that have an axis.
+- With `width` and `margin`, the chart has its final place in the first paint.
 
 ## Styles
 

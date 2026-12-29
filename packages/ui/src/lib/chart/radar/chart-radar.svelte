@@ -6,9 +6,9 @@
 	import { createLabelWidths } from '../internal/label-size.svelte.js';
 	import { round, placed } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
-	import { groupRows, inDataOrder } from '../internal/series.js';
+	import { groupRows, inDataOrder, withMissing } from '../internal/series.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -30,7 +30,7 @@
 	}: ChartRadarProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Radar');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	// The domains come from these points, thus they do not read a scale.
 	const rows = $derived(
@@ -45,10 +45,13 @@
 	);
 	// The points of a series in the order of the categories, thus the arrows go around the circle.
 	const groups = $derived(
-		rows.map((s) => ({
-			...s,
-			points: [...s.points].sort((a, b) => ctx.toX(a.x) - ctx.toX(b.x))
-		}))
+		withMissing(
+			rows.map((s) => ({
+				...s,
+				points: [...s.points].sort((a, b) => ctx.toX(a.x) - ctx.toX(b.x))
+			})),
+			rows
+		)
 	);
 
 	// The categories come from the band scale of x, and the radius from the domain of y.

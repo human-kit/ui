@@ -4,11 +4,12 @@
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { clampTo } from '../internal/rect.js';
-	import { uniqueKeys } from '../internal/series.js';
-	import { numberFormatter, pointName, pointTable, type PointRow } from '../internal/texts.js';
+	import { uniqueKeys, withMissing } from '../internal/series.js';
+	import { numberFormatter, pointName, pointRows, pointTable } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
+		type ChartMissing,
 		type ChartPoint,
 		type ChartSeries,
 		type ChartTexts,
@@ -29,7 +30,7 @@
 	}: ChartParallelProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Parallel');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const valuesOf = (row: T, i: number) =>
 		dimensions.map(({ value }) => {
@@ -45,10 +46,14 @@
 		];
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
 		const out = new Map<string, { values: (number | null)[][]; series: ChartSeries<T> }>();
+		const missing: ChartMissing[] = [];
 		data.forEach((datum, index) => {
 			const values = valuesOf(datum, index);
-			if (values.every((v) => v === null)) return;
 			const group = sc ? String(read(sc, datum, index) ?? '') : name;
+			if (values.every((v) => v === null)) {
+				missing.push({ datum, index, series: group, x: null, y: null });
+				return;
+			}
 			let found = out.get(group);
 			if (!found) {
 				found = { values: [], series: { name: group, points: [], breaks: [] } };
@@ -66,7 +71,7 @@
 			});
 		});
 		for (const group of out.values()) uniqueKeys(group.series.points);
-		return [...out.values()];
+		return Object.assign([...out.values()], { missing });
 	});
 
 	// The names of the dimensions are above the axes, and the ends of the domains at the two ends.
@@ -114,11 +119,12 @@
 		)
 	);
 
+	const keyText = (datum: T, index: number) => (label ? label(datum) : `${index + 1}`);
 	/** The texts of a line. In the table, a dimension without a value has an empty cell. */
 	const texts = (gi: number, i: number, all = false): ChartTexts => {
 		const { datum, index } = groups[gi].series.points[i];
 		return {
-			key: label ? label(datum) : `${index + 1}`,
+			key: keyText(datum, index),
 			values: groups[gi].values[i].flatMap((value, d): [string, string][] =>
 				value === null && !all
 					? []
@@ -150,8 +156,16 @@
 			},
 			table: (rowHeader) =>
 				pointTable(
-					groups.flatMap((g, gi) =>
-						g.series.points.map((p, i): PointRow => [p as ChartPoint, texts(gi, i, true)])
+					pointRows(
+						withMissing(
+							groups.map((g) => g.series),
+							groups
+						),
+						(gi, i) => texts(gi, i, true),
+						({ datum, index }) => ({
+							key: keyText(datum as T, index),
+							values: dimensions.map((d): [string, string] => [d.label, ''])
+						})
 					),
 					rowHeader ?? 'name',
 					channelName(series ?? ctx.series, 'series')

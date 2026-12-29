@@ -10,7 +10,7 @@
 	import { COUNT_WORD, useWords } from '../internal/words.js';
 	import { scaleColor } from '../scales/color.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartTexts,
@@ -32,7 +32,7 @@
 	}: ChartHexbinProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Hexbin');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const xChannel = $derived((x ?? ctx.x) as Channel<T, ChartValue> | undefined);
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);

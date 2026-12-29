@@ -42,7 +42,7 @@ The radius is the square root of the value. Thus a value that is two times large
 
 With more than one series, the values of a category are one on the other. The first series is at the center. Only this series starts at zero, thus the others are not easy to compare. For an exact comparison, use a [bar mark](/docs/chart-bar).
 
-A negative value has no area. It is not in the chart, and a development build writes a warning.
+A negative value has no area and no focus target. Its row stays in the data table. A development build writes a warning.
 
 ## Keyboard
 

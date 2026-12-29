@@ -5,7 +5,7 @@
 	import { point } from '../internal/point.svelte';
 	import { rectDistance, rectPath, type Rect } from '../internal/rect.js';
 	import { createTree } from '../internal/tree.svelte.js';
-	import { getChartPointState, useChartContext, type ChartPoint } from '../root/context.js';
+	import { getChartPoints, useChartContext, type ChartPoint } from '../root/context.js';
 	import type { ChartIcicleProps } from '../types.js';
 
 	let {
@@ -18,7 +18,7 @@
 	}: ChartIcicleProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Icicle');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 	const tree = createTree<T>(ctx, 'Chart.Icicle', () => channels);
 
 	const horizontal = $derived(orientation === 'horizontal');
