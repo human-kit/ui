@@ -1,41 +1,29 @@
-import { flushSync, hydrate, unmount, type Component } from 'svelte';
+import { flushSync, hydrate, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
 
 import '../../../../../../docs/src/lib/docs/chart-demos.css';
+import { setBrowserLocale } from '../../test-utils/browser-locale';
+import Demos from './server-match-test.svelte';
 
 // What a person sees at load: the chart from the server, without JavaScript, and then the chart
 // that the browser hydrates. Each demo of the docs, in the box of a chart on a phone and on a desk.
+const FIXTURE = 'src/lib/chart/root/server-match-test.svelte';
 const DOCS = '../../../../../../docs/src/content/';
-const demos = Object.entries(
-	import.meta.glob<Component>('../../../../../../docs/src/content/chart*/demos/*.svelte', {
-		eager: true,
-		import: 'default'
-	})
-).map(([path, Demo]) => ({ name: path.slice(DOCS.length).replace('/demos/', '/'), path, Demo }));
+const demos = Object.keys(
+	import.meta.glob('../../../../../../docs/src/content/chart*/demos/*.svelte')
+).map((path) => ({ name: path.slice(DOCS.length).replace('/demos/', '/'), path }));
 
 const served = new Map<string, string>();
-// A server formats in its own locale, and the browser in that of the user. A demo without a
-// `locale` would compare two languages: the browser takes the locale of the server here.
-const { NumberFormat, DateTimeFormat } = Intl;
+// The browser has the locale of its user, which is not that of the server: the demos of the docs
+// take theirs from `LocaleProvider`.
+let restore: () => void;
 beforeAll(async () => {
-	const locale = await commands.localeOnServer();
-	Intl.NumberFormat = class extends NumberFormat {
-		constructor(locales: Intl.LocalesArgument = locale, options?: Intl.NumberFormatOptions) {
-			super(locales as string, options);
-		}
-	} as typeof NumberFormat;
-	Intl.DateTimeFormat = class extends DateTimeFormat {
-		constructor(locales: Intl.LocalesArgument = locale, options?: Intl.DateTimeFormatOptions) {
-			super(locales as string, options);
-		}
-	} as typeof DateTimeFormat;
-	for (const { name, path } of demos) {
-		const file = path.replace(/^(\.\.\/)+/, '../../');
-		served.set(name, await commands.renderOnServer(file));
-	}
+	restore = setBrowserLocale('es-AR');
+	for (const { name, path } of demos)
+		served.set(name, await commands.renderOnServer(FIXTURE, { name: path }));
 }, 240_000);
-afterAll(() => void Object.assign(Intl, { NumberFormat, DateTimeFormat }));
+afterAll(() => restore());
 
 let page: HTMLElement | undefined;
 afterEach(() => page?.remove());
@@ -124,14 +112,14 @@ function unreadable(box: HTMLElement) {
 async function compare(width: number) {
 	const out: { name: string; before: Look; after: Look }[] = [];
 	await document.fonts.ready;
-	for (const { name, Demo } of demos) {
+	for (const { name, path } of demos) {
 		const box = (page = document.createElement('div'));
 		// The font for which a server guesses the widths.
 		box.style.cssText = `font-family: Arial, sans-serif; width: ${width}px`;
 		box.innerHTML = served.get(name)!;
 		document.body.append(box);
 		const before = { parts: parts(box), unreadable: unreadable(box) };
-		const app = hydrate(Demo, { target: box });
+		const app = hydrate(Demos, { target: box, props: { name: path } });
 		flushSync();
 		for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
 		out.push({ name, before, after: { parts: parts(box), unreadable: unreadable(box) } });

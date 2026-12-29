@@ -100,7 +100,10 @@ export type ChartRootProps<T> = {
 	selected?: ChartPoint<T> | null;
 	/** The component calls it when the user activates a point with `Enter`, `Space` or a click. */
 	onSelect?: (point: ChartPoint<T>) => void;
-	/** The locale of the values in the names and the ticks. The default is the locale of the page. */
+	/**
+	 * The locale of the values in the names and the ticks. The default is the locale of
+	 * `LocaleProvider`, and without one that of the page.
+	 */
 	locale?: string;
 	/**
 	 * The format of the x values in the accessible names and the ticks. Without it, a time scale
