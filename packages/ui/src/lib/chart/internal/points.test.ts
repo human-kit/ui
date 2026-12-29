@@ -16,7 +16,7 @@ const place = (p: Element) =>
 	`${p.getAttribute('cx')},${p.getAttribute('cy')}`;
 
 describe.each(['line', 'area', 'dot'] as const)('Chart: the points of a %s', (mark) => {
-	const shape = mark === 'dot' ? ['d'] : ['cx', 'cy', 'r'];
+	const shape = mark === 'dot' ? ['data-glyph', 'd'] : ['cx', 'cy', 'r'];
 	// The name of a dot starts with its series.
 	const label = (series: string, x: number, y: number) =>
 		mark === 'dot' ? `${series}, ${x}, ${y}` : `${x}, ${series}, ${y}`;

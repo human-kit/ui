@@ -98,7 +98,7 @@
 		share: (p) => (total && +p.y >= 0 ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
-	if (!browser) ctx.server?.keepShape();
+	ctx.keepShape();
 	const points = pointRenderer(
 		ctx,
 		registration.id,
@@ -164,6 +164,7 @@
 				<text
 					x={lx}
 					y={ly}
+					style:transform-origin={ctx.origin(lx, ly)}
 					dy="0.32em"
 					data-category={String(p.x)}
 					data-arc-label=""

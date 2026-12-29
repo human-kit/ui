@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
+	import { textWidth } from '../internal/text-width.js';
 	import { useChartContext } from '../root/context.js';
 	import type { ChartAxisProps } from '../types.js';
 
@@ -69,8 +70,9 @@
 		// Measure again after each change of the ticks, the label, the position and the fonts. The
 		// label moves with the depth of the ticks.
 		void [ticks, label && depth, offset, range, measures];
-		// Without values there is nothing to measure. The axis keeps its space for the next ones.
-		if (!ticks[0]) return;
+		// Without values there is nothing to measure. The axis keeps its space for the next ones. Until
+		// the width is known, CSS scales the texts, and the box of their group would have that scale.
+		if (!ticks[0] || ctx.fluid) return;
 		// Another part can change the width or a margin in this pass of effects. The page then still
 		// shows the last range: measure after the next one is there.
 		const c = horizontal ? 'x' : 'y';
@@ -146,6 +148,9 @@
 	});
 
 	const labelGap = 6;
+	// How far the labels of the ticks go from the axis, until the measure: a server cannot measure.
+	const guessedDepth = () =>
+		reach() + (horizontal ? 10 : Math.max(0, ...ticks.map(({ label }) => textWidth(label))));
 	const dy = $derived(position === 'bottom' ? '0.71em' : position === 'top' ? '0' : '0.32em');
 	// The label of a date can have a second line. A vertical axis has the two on one line.
 	const dates = $derived((horizontal ? ctx.xScale : ctx.yScale).kind === 'time');
@@ -193,25 +198,31 @@
 					x={ends[2]}
 					y={ends[3]}
 					{dy}
+					style:transform-origin={ctx.origin(ends[2], ends[3])}
 					text-anchor={horizontal ? 'middle' : sign > 0 ? 'start' : 'end'}
 					>{lines(tick.label)[0]}</text
 				>
 			</g>
 		{/each}
 		{#each secondLines as { value, position: x, label } (value)}
-			<text {x} y={ends[3]} dy={sign > 0 ? '1.91em' : '-1.2em'} text-anchor="middle"
-				>{lines(label)[1]}</text
+			<text
+				{x}
+				y={ends[3]}
+				dy={sign > 0 ? '1.91em' : '-1.2em'}
+				text-anchor="middle"
+				style:transform-origin={ctx.origin(x, ends[3])}>{lines(label)[1]}</text
 			>
 		{/each}
 	</g>
 	{#if label}
 		{@const middle = (range[0] + range[1]) / 2}
-		{@const distance = sign * (reach() + depth + labelGap)}
+		{@const distance = sign * (reach() + (browser ? depth : guessedDepth()) + labelGap)}
 		<text
 			data-axis-label=""
 			text-anchor="middle"
 			dy={sign > 0 ? '0.71em' : '0'}
 			transform="translate({place(middle, distance)}){horizontal ? '' : ' rotate(-90)'}"
+			style:transform-origin={horizontal ? ctx.origin(middle, distance) : undefined}
 			>{label}</text
 		>
 	{/if}

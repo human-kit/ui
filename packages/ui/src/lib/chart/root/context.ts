@@ -262,9 +262,18 @@ export type ChartContext = {
 	readonly width: number;
 	/**
 	 * Whether the width is not known yet: there is no `width` prop and no measure. On the server and
-	 * before the first measure, the SVG fills its container and scales the default width.
+	 * before the first measure, CSS takes the drawing of the default width to the width of the SVG.
 	 */
 	readonly fluid: boolean;
+	/** Whether a mark has even proportions, as a circle: its drawing must not stretch. */
+	readonly keepsShape: boolean;
+	/** Tells that a mark has even proportions. */
+	keepShape(): void;
+	/**
+	 * The `transform-origin` of a text at `x`, `y`: the point that stays in place while the drawing
+	 * is stretched. `undefined` when the width is known.
+	 */
+	origin(x: number, y: number): string | undefined;
 	/**
 	 * Whether the marks can show: `false` in a chart that starts in the browser, until the first
 	 * measure of its axes. Then a mark is made once, with the final margins.
@@ -297,12 +306,8 @@ export type ChartContext = {
 		 * space, and its label. The chart then guesses the space for the labels.
 		 */
 		guide(side?: keyof ChartMargin, reach?: number, label?: string): void;
-		/** Tells that a mark needs even proportions, as a circle does. The SVG then keeps them. */
-		keepShape(): void;
 		/** Tells that a part lists the marks, thus it must not miss the ones that come after it. */
 		list(): void;
-		/** The `preserveAspectRatio` of the SVG. */
-		readonly aspect: 'none' | undefined;
 	};
 	/** The id of the `Chart.Title` element, when one is in the DOM. */
 	titleId: string | null;

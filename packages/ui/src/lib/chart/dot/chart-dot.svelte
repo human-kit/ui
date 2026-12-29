@@ -96,7 +96,11 @@
 		(si) => {
 			const { x, y } = layouts[si];
 			const d = symbolPath(shapeOf(si), Math.PI * r * r).slice(1);
-			return { tag: 'path', shape: (i) => ({ d: `M${round(x[i])},${round(y[i])}m${d}` }) };
+			return {
+				tag: 'path',
+				// A symbol keeps its shape when the drawing of a chart from a server is stretched.
+				shape: (i) => ({ d: `M${round(x[i])},${round(y[i])}m${d}`, 'data-glyph': '' })
+			};
 		}
 	);
 </script>
