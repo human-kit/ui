@@ -41,7 +41,7 @@ The arc of a node is as long as the sum of the amounts that go out and that come
 
 `nodeWidth` is the thickness of the ring, and `padding` is the space between two nodes on it.
 
-The labels need space around the circle. For long names in a narrow chart, set a larger `margin` on the root, or write a short text with a `labels` function.
+The labels need space around the circle. With long names, the circle is smaller, to half of its radius at most. A name that does not fit then is hidden. For very long names in a narrow chart, write a short text with a `labels` function.
 
 ## Keyboard
 
