@@ -107,6 +107,11 @@ describe('Chart.Contour', () => {
 		expect(names().map((name) => name!.split(',')[0])).toEqual(['100%', '50%']);
 	});
 
+	it('does not read 0% for a small share', () => {
+		render(MarkTest, { ...base, markProps: { ...base.markProps, levels: [0.5, 0.0004] } });
+		expect(names().map((name) => name!.split(',')[0])).toEqual(['50%', '0.04%']);
+	});
+
 	it('has regions for each series, and the vertical arrows change the series', async () => {
 		const data = [...cloud(100, 1, 'one'), ...cloud(100, 9, 'two')];
 		render(MarkTest, { ...base, markProps: { ...base.markProps, data, series: 's' } });

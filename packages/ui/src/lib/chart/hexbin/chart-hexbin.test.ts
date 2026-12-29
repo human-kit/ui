@@ -82,7 +82,8 @@ describe('Chart.Hexbin', () => {
 	it('gives each hexagon its place in the domain and its step', () => {
 		render(MarkTest, base);
 		expect(points().map((p) => p.style.getPropertyValue('--value'))).toEqual(['1', '0.5', '0.5']);
-		expect(points().map((p) => p.getAttribute('data-step'))).toEqual(['4', '2', '2']);
+		// From 0 to 2 rows: three steps.
+		expect(points().map((p) => p.getAttribute('data-step'))).toEqual(['2', '1', '1']);
 	});
 
 	it('uses the domain, the steps and the words of the consumer', () => {

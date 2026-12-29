@@ -193,6 +193,28 @@ describe('Chart.Tree geometry', () => {
 		]);
 	});
 
+	it('gives the last level the space of its longest name, and cuts a very long one', async () => {
+		const tree = (name: string) => [{ id: 'a' }, { id: 'b', up: 'a', name }, { id: 'c', up: 'a' }];
+		const label = () => document.querySelectorAll('[data-tree-labels] text')[1];
+		const screen = render(TreeTest, {
+			shape: 'tree',
+			data: tree('Conservation dept'),
+			mark: { value: undefined }
+		});
+		const plot = document.querySelector('svg')!.getBoundingClientRect();
+		await expect.poll(() => label().textContent).toBe('Conservation dept');
+		expect(label().getAttribute('visibility')).toBeNull();
+		expect(label().getBoundingClientRect().right).toBeLessThanOrEqual(plot.right);
+		// A short name leaves the width to the links.
+		await screen.rerender({ data: tree('Shop') });
+		await expect.poll(() => spots()[1][0]).toBeGreaterThan(340);
+		await screen.rerender({ data: tree('Conservation and restoration of paintings') });
+		await expect.poll(() => label().textContent).toMatch(/^Conservation and.*…$/);
+		expect(label().getAttribute('visibility')).toBeNull();
+		expect(label().getBoundingClientRect().right).toBeLessThanOrEqual(plot.right);
+		expect(names()[1]).toBe('a / Conservation and restoration of paintings');
+	});
+
 	it.each(['horizontal', 'vertical'] as const)('keeps the %s labels in the plot', (orientation) => {
 		render(TreeTest, { shape: 'tree', mark: { orientation } });
 		const plot = document.querySelector('svg')!.getBoundingClientRect();

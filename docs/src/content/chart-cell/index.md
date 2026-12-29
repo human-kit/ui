@@ -26,7 +26,13 @@ description: Chart.Cell draws a heatmap — accessible Svelte cells on two band 
 	import { scaleBand } from '@human-kit/ui/chart/scales/band';
 </script>
 
-<Chart.Root data={visits} x="hour" y="day" xScale={{ type: scaleBand }} yScale={{ type: scaleBand }}>
+<Chart.Root
+	data={visits}
+	x="hour"
+	y="day"
+	xScale={{ type: scaleBand }}
+	yScale={{ type: scaleBand }}
+>
 	<Chart.Title>Visits by day and hour</Chart.Title>
 	<Chart.Plot>
 		<Chart.Axis position="bottom" />
@@ -64,7 +70,9 @@ The mark sets no color. Each cell gives its place on the color scale in two form
 
 The domain goes from the smallest to the largest value. Give `domain` to use other ends. For values above and below zero, give a domain with zero in its middle, for example `[-10, 10]`.
 
-`steps` is the number of equal steps, or the limits between the steps. The limits `[10, 50]` make three steps: below 10, from 10 to 50, and 50 and more.
+`steps` is the number of steps, or the limits between the steps. A number makes steps of about the same size, with their limits at round numbers. The limits `[10, 50]` make three steps: below 10, from 10 to 50, and 50 and more.
+
+When all of the values are whole numbers, two steps do not share a number in the legend: "8 – 19" and "20 – 29". There are then no more steps than whole numbers.
 
 `Chart.ColorLegend` shows each step with its values. Its items have the same `--value` and `data-step`, thus one CSS rule gives the color to the cells and to the legend.
 
@@ -90,13 +98,13 @@ Color does not show the value alone. Use at least one of these: `labels`, `Chart
 
 ## Styles
 
-| Element             | Attribute          | When                                                   |
-| ------------------- | ------------------ | ------------------------------------------------------ |
-| Group of the mark   | `data-mark`        | Always. The value is `cell`.                           |
-| Group of a row      | `data-row`         | Always.                                                |
-| Cell                | `data-step`        | Always. The value is the index of the step.            |
-| Cell                | `--value`          | Always. The place of the value in the domain, 0 to 1.  |
-| Group of the labels | `data-cell-labels` | `labels` is set.                                       |
+| Element             | Attribute          | When                                                    |
+| ------------------- | ------------------ | ------------------------------------------------------- |
+| Group of the mark   | `data-mark`        | Always. The value is `cell`.                            |
+| Group of a row      | `data-row`         | Always.                                                 |
+| Cell                | `data-step`        | Always. The value is the index of the step.             |
+| Cell                | `--value`          | Always. The place of the value in the domain, 0 to 1.   |
+| Group of the labels | `data-cell-labels` | `labels` is set.                                        |
 | Label               | `data-cell-label`  | Always. The label also has the `data-step` of its cell. |
 
 The cells also have the attributes of all of the points: `data-point`, `data-focused`, `data-focus-visible` and `data-selected`.

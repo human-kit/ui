@@ -21,14 +21,13 @@
 	y="day"
 	xScale={{ type: scaleBand, padding: 0.04 }}
 	yScale={{ type: scaleBand, padding: 0.08 }}
-	yLabel="Day"
 	height={240}
 	class="demo-chart"
 >
 	<Chart.Title>Visits by day and hour</Chart.Title>
 	<Chart.Plot>
 		<Chart.Axis position="top" />
-		<Chart.Axis position="left" label="" />
+		<Chart.Axis position="left" />
 		<Chart.Cell {data} value="count" valueLabel="Visits" radius={3} labels />
 	</Chart.Plot>
 	<Chart.ColorLegend />

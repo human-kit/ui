@@ -1,4 +1,5 @@
 <script lang="ts" generics="F extends ChartGeoFeature">
+	import { colorSteps } from '../internal/color-steps.js';
 	import { fit, inRegion, project, regionPath } from '../internal/geo.js';
 	import { point } from '../internal/point.svelte';
 	import { rectDistance } from '../internal/rect.js';
@@ -11,7 +12,7 @@
 		type ChartPoint,
 		type ChartTexts
 	} from '../root/context.js';
-	import { extent, scaleColor } from '../scales/color.js';
+	import { extent } from '../scales/color.js';
 	import type { ChartGeoFeature, ChartGeoProps } from '../types.js';
 
 	let {
@@ -75,9 +76,11 @@
 		);
 	});
 
-	const colors = $derived(
-		scaleColor(domain ?? extent(cells.map((cell) => cell.value ?? NaN)), steps)
-	);
+	const scale = $derived.by(() => {
+		const values = cells.map((cell) => cell.value ?? NaN);
+		return colorSteps(domain ?? extent(values), steps, values);
+	});
+	const colors = $derived(scale.colors);
 	const format = $derived(numberFormatter(valueFormat, ctx.locale));
 	const words = useWords(ctx, { empty: EMPTY_WORD }, () => ({ empty: emptyLabel }));
 	const empty = $derived(words().empty);
@@ -108,14 +111,7 @@
 				'',
 				'value'
 			),
-		steps: () =>
-			colors.steps.map(({ from, to }, step) => ({
-				step,
-				from,
-				to,
-				value: colors((from + to) / 2),
-				label: from === to ? format(from) : `${format(from)} – ${format(to)}`
-			}))
+		steps: () => scale.legend(format)
 	});
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;

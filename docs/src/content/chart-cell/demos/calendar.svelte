@@ -43,4 +43,5 @@
 	</Chart.Plot>
 	<Chart.ColorLegend />
 	<Chart.Tooltip />
+	<Chart.DataTable />
 </Chart.Root>

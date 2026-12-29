@@ -12,7 +12,8 @@ const FLOOR = 1e-3;
 /** A domain above zero, in ascending order. The logarithm of zero is not a number. */
 function positive([a, b]: readonly [number, number]): [number, number] {
 	const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
-	if (lo > 0) return [lo, hi];
+	// A chart without values has no domain, and then the scale has no ticks.
+	if (lo > 0 || isNaN(lo)) return [lo, hi];
 	return hi > 0 ? [hi * FLOOR, hi] : [1, 10];
 }
 

@@ -47,6 +47,10 @@ A sparkline is a small line without axes. Give the root a `width`, a `height` an
 
 <Demo source={sparklineSource}><Sparkline /></Demo>
 
+A sparkline next to its current value does not need a data table. Then its `aria-label` must say the period and the change, for example "Requests, last 10 days, from 31 to 57". The arrow keys still read each value.
+
+Add a [`Chart.DataTable`](/docs/chart-data-table) when the users must compare the values. Add one also when the sparkline is the only place that shows its values.
+
 ## Combo chart
 
 Two marks in one plot make a combo chart. The second mark has its own `y` channel, thus it needs `data`. The `name` of each mark goes in the legend, the names of the points and the data table.

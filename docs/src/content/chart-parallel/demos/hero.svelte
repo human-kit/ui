@@ -13,7 +13,7 @@
 </script>
 
 <Chart.Root data={[]} class="demo-chart">
-	<Chart.Title>Seven cars and four of their values</Chart.Title>
+	<Chart.Title>Seven cars and four of their values (up is better)</Chart.Title>
 	<Chart.Plot>
 		<Chart.Parallel
 			{data}

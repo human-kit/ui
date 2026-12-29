@@ -2,11 +2,13 @@
 	import { untrack } from 'svelte';
 	import { browser } from '../../internal/environment.js';
 	import { channelName, read, type Channel } from '../internal/channel.js';
+	import { colorSteps } from '../internal/color-steps.js';
 	import { hexagonDistance, hexagonPath, hexagons } from '../internal/hexbin.js';
 	import { point } from '../internal/point.svelte';
 	import { isValue } from '../internal/series.js';
 	import { numberFormatter, pointName, pointTable, type PointRow } from '../internal/texts.js';
 	import { COUNT_WORD, useWords } from '../internal/words.js';
+	import { scaleColor } from '../scales/color.js';
 	import {
 		getChartPoints,
 		useChartContext,
@@ -14,7 +16,6 @@
 		type ChartTexts,
 		type ChartValue
 	} from '../root/context.js';
-	import { scaleColor } from '../scales/color.js';
 	import type { Scale } from '../scales/types.js';
 	import type { ChartHexbinProps } from '../types.js';
 
@@ -127,7 +128,8 @@
 	const format = $derived(numberFormatter(valueFormat, ctx.locale));
 	const largest = $derived(bins.reduce((most, bin) => Math.max(most, bin.members.length), 0));
 	// A position without a row has the value 0, thus the colors start there.
-	const colors = $derived(scaleColor(domain ?? [0, largest], steps));
+	const scale = $derived(colorSteps(domain ?? [0, largest], steps, [largest]));
+	const colors = $derived(scale.colors);
 	// Without a `domain`, the values of the steps come from the size of the plot. The server does not
 	// know it: it draws the chart at a default width, and a part before this mark gave the scales
 	// without its rows. Until the chart has its width, the legend has the same steps with no values,
@@ -168,13 +170,14 @@
 				channelName(yChannel, 'y')
 			),
 		steps: () => {
-			const scale = unsized ? scaleColor([0, 1], steps) : colors;
-			return scale.steps.map(({ from, to }, step) => ({
+			if (!unsized) return scale.legend(format);
+			const empty = scaleColor([0, 1], steps);
+			return empty.steps.map(({ from, to }, step) => ({
 				step,
-				from: unsized ? NaN : from,
-				to: unsized ? NaN : to,
-				value: scale((from + to) / 2),
-				label: unsized ? '–' : from === to ? format(from) : `${format(from)} – ${format(to)}`
+				from: NaN,
+				to: NaN,
+				value: empty((from + to) / 2),
+				label: '–'
 			}));
 		}
 	});
