@@ -106,8 +106,9 @@
 	// its first read. Thus a grid before the marks makes the scales without the values of the marks.
 	// When a part changes them, the server renders the chart again with what all of the parts gave.
 	let turn = 0;
-	// A mark with even proportions, as a circle: a stretch would make an ellipse.
-	let keepsShape = $state(false);
+	// A mark with even proportions, as a circle: a stretch would make an ellipse. It gives the size
+	// of its drawing, or nothing for the square of a circle. Without such a mark, `null`.
+	let shape: (() => readonly [number, number] | undefined) | null = $state.raw(null);
 	/** A `$derived` that depends on the parts. A server makes it again for the second render. */
 	function live<T>(make: () => T): () => T {
 		if (browser) {
@@ -161,7 +162,13 @@
 	// short float: without the 0.01, a need of 10 px can read 10.00001 and take 11 px.
 	const sizes = live(() => {
 		const needs = [...reserved.all.values()];
-		if (!browser) needs.push(guess());
+		if (!browser) {
+			needs.push(guess());
+			const [left, right] = [3, 1].map((i) =>
+				Math.ceil(marginProp?.[SIDES[i]] ?? Math.max(MIN_MARGIN, ...needs.map((need) => need[i])))
+			);
+			for (const of of late) needs.push(listOf(of(left, right)));
+		}
 		return SIDES.map(
 			(side, i) =>
 				marginProp?.[side] ??
@@ -430,6 +437,8 @@
 	const axes: Partial<ChartMargin> = {};
 	let guided = false;
 	let listed = false;
+	/** The needs of parts that come from the width between the side margins. */
+	const late: ((left: number, right: number) => Partial<ChartMargin>)[] = [];
 
 	/** The needs of the axes, from the texts of their labels. */
 	function guess() {
@@ -483,6 +492,7 @@
 	const server: ChartContext['server'] = browser
 		? undefined
 		: {
+				need: (of) => void late.push(of),
 				guide(side, reach = TICK_SIZE, label) {
 					guided = true;
 					if (side) axes[side] = reach + (label ? LABEL_SIZE : 0);
@@ -496,7 +506,7 @@
 			const known = () => [sizes(), xAxis.scale.domain, yAxis.scale.domain].join();
 			const first = known();
 			turn++;
-			const again = first !== known() || (fluid && keepsShape) || (listed && !!markCount);
+			const again = first !== known() || (fluid && !!shape) || (listed && !!markCount);
 			// The parts register again. A mark takes the id, and the place, that it had.
 			markCount = 0;
 			rules.all.clear();
@@ -752,10 +762,10 @@
 		get fluid() {
 			return fluid;
 		},
-		get keepsShape() {
-			return keepsShape;
+		get shape() {
+			return shape ? (shape() ?? 'circle') : undefined;
 		},
-		keepShape: () => (keepsShape = true),
+		keepShape: (size) => (shape = size ?? (() => undefined)),
 		origin: (x, y) => (fluid ? `${x}px ${y}px` : undefined),
 		get settled() {
 			return !pass;

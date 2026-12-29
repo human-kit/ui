@@ -56,7 +56,15 @@
 	const labelWidths = createLabelWidths(
 		() => labelsGroup,
 		// Not the nodes: they change with the radius, which comes from these widths.
-		() => [rows, labels]
+		() => [rows, labels],
+		() =>
+			labels
+				? chordLayout(rows, 0).nodes.map((node) =>
+						typeof labels === 'function'
+							? labels({ name: node.name, out: node.out, in: node.in })
+							: node.name
+					)
+				: []
 	);
 	const room = $derived(plotCircle(ctx, labels ? 28 : 0));
 	// The gap between two nodes is in pixels, thus the angles of the names depend on the radius.
@@ -200,6 +208,7 @@
 		})
 	});
 	$effect(() => registration.unregister);
+	ctx.keepShape();
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;
 
 	const names = $derived(points.map((p, i) => pointName(ctx, p, texts(i))));
@@ -278,6 +287,7 @@
 				<text
 					{x}
 					{y}
+					style:transform-origin={ctx.origin(x, y)}
 					dy="0.32em"
 					text-anchor={Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end'}
 					data-category={node.name}

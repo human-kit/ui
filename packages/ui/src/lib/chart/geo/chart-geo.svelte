@@ -114,6 +114,13 @@
 		steps: () => scale.legend(format)
 	});
 	$effect(() => registration.unregister);
+	// A map keeps its shape: a stretch would change it.
+	ctx.keepShape(() => {
+		const [x0, y0, x1, y1] = [0, 1, 2, 3].map((i) =>
+			(i < 2 ? Math.min : Math.max)(...regions.map(({ bounds }) => bounds[i]))
+		);
+		return [x1 - x0, y1 - y0];
+	});
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;
 
 	// The attributes of the regions, made in one pass for each cause of a change.

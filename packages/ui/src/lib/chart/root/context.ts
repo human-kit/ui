@@ -265,10 +265,13 @@ export type ChartContext = {
 	 * before the first measure, CSS takes the drawing of the default width to the width of the SVG.
 	 */
 	readonly fluid: boolean;
-	/** Whether a mark has even proportions, as a circle: its drawing must not stretch. */
-	readonly keepsShape: boolean;
-	/** Tells that a mark has even proportions. */
-	keepShape(): void;
+	/**
+	 * The drawing of a mark with even proportions, which must not stretch: a circle, or the width and
+	 * the height of a drawing that gets larger with its box, as a map. `undefined` without such a mark.
+	 */
+	readonly shape: 'circle' | readonly [width: number, height: number] | undefined;
+	/** Tells that a mark has even proportions. Without `size`, the mark is a circle. */
+	keepShape(size?: () => readonly [width: number, height: number]): void;
 	/**
 	 * The `transform-origin` of a text at `x`, `y`: the point that stays in place while the drawing
 	 * is stretched. `undefined` when the width is known.
@@ -306,6 +309,11 @@ export type ChartContext = {
 		 * space, and its label. The chart then guesses the space for the labels.
 		 */
 		guide(side?: keyof ChartMargin, reach?: number, label?: string): void;
+		/**
+		 * Adds the needs of a part that come from the width between the side margins: the browser
+		 * updates a reservation instead.
+		 */
+		need(of: (left: number, right: number) => Partial<ChartMargin>): void;
 		/** Tells that a part lists the marks, thus it must not miss the ones that come after it. */
 		list(): void;
 	};

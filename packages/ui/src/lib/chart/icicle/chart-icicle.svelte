@@ -96,6 +96,10 @@
 				<text
 					x={round(rects[i].x + INSET)}
 					y={round(rects[i].y + rects[i].height / 2)}
+					style:transform-origin={ctx.origin(
+						round(rects[i].x + INSET),
+						round(rects[i].y + rects[i].height / 2)
+					)}
 					dy="0.32em"
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}

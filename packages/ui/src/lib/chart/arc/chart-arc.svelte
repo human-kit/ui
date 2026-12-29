@@ -2,11 +2,12 @@
 	import Series from '#series';
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
-	import { browser, dev } from '../../internal/environment.js';
+	import { dev } from '../../internal/environment.js';
 	import { shareFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
 	import { groupRows } from '../internal/series.js';
+	import { textWidth } from '../internal/text-width.js';
 	import {
 		useChartContext,
 		type ChartPoint,
@@ -138,8 +139,8 @@
 	 * height in the width of the ring.
 	 */
 	function fits(i: number) {
-		const size = sizes[i];
-		if (!size) return true;
+		// Until the measure, and on a server, a guess: a label that does not fit must not show there.
+		const size = sizes[i] ?? [textWidth(labelText(slices[i])), 14];
 		const chord = 2 * mid * Math.sin(Math.min(angles[i][1] - angles[i][0], Math.PI) / 2);
 		return size[0] + 4 <= chord && size[1] <= r1 - r0;
 	}

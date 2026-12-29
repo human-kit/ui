@@ -247,9 +247,11 @@
 				{@const node = flow.nodes[i]}
 				<!-- In the last column, the text is before the node, thus it stays in the plot. -->
 				{@const last = node.layer > 0 && node.layer === flow.layers.length - 1}
+				{@const at = round(last ? node.x - 6 : node.x + node.width + 6)}
 				<text
-					x={round(last ? node.x - 6 : node.x + node.width + 6)}
+					x={at}
 					y={round(node.y + node.height / 2)}
+					style:transform-origin={ctx.origin(at, round(node.y + node.height / 2))}
 					dy="0.32em"
 					text-anchor={last ? 'end' : 'start'}
 					data-category={node.name}
