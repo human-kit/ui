@@ -8,6 +8,7 @@
 		low = 0,
 		tooltip = 100,
 		grow = 0,
+		heights = [],
 		follow = false,
 		dir = 'ltr',
 		box = '',
@@ -20,6 +21,8 @@
 		/** The width of the tooltip, and how much wider it is at each point after the first. */
 		tooltip?: number;
 		grow?: number;
+		/** The height of the tooltip at each point, or 44 pixels. */
+		heights?: number[];
 		follow?: boolean;
 		dir?: 'ltr' | 'rtl';
 		/** The CSS of the box around the chart. */
@@ -50,10 +53,8 @@
 		</Chart.Plot>
 		<Chart.Tooltip {follow}>
 			{#snippet children(tip)}
-				<div
-					style="height: 44px; width: {tooltip +
-						grow * Number(String(tip.point.key).match(/\d+/)?.[0] ?? 0)}px"
-				>
+				{@const index = Number(String(tip.point.key).match(/\d+/)?.[0] ?? 0)}
+				<div style="height: {heights[index] ?? 44}px; width: {tooltip + grow * index}px">
 					{tip.xText}
 				</div>
 			{/snippet}
