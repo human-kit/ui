@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
 	import { useSortableRootContext } from '../root/context.js';
 	import type { SortableOverlayProps, SortableOverlayRenderState } from '../types.js';
 
@@ -6,8 +7,8 @@
 	 * Sortable.Overlay — a copy of the item that follows the pointer during a drag.
 	 *
 	 * It is in the document only during a pointer drag. It is `position: fixed`, with the size of
-	 * the item, and it moves with `--sortable-overlay-x` and `--sortable-overlay-y`. With an
-	 * overlay the item that stays at its place shows `data-placeholder`. A keyboard drag shows no
+	 * the item and the `z-index` of a popover, and it moves with `--sortable-overlay-x` and
+	 * `--sortable-overlay-y`. With an overlay the item that stays at its place shows `data-placeholder`. A keyboard drag shows no
 	 * overlay: the item moves to its target with `--sortable-drag-x` and `--sortable-drag-y`. An ancestor with a `transform` moves a fixed
 	 * element, thus put the overlay in a `Portal` in that case: `<Portal><Sortable.Overlay /></Portal>`
 	 * inside the root. The context of the root goes through the portal.
@@ -30,8 +31,12 @@
 		if (overlayRef) registration.paint();
 	});
 
+	// The `z-index` of the floating layers: without one, a column or a row with a `z-index` covers
+	// the overlay. Read at each drag, for a dialog that opened after the mount. Your `style` wins.
+	const zIndex = $derived(drag ? getFloatingLayerZIndex() : 0);
 	const inlineStyle = $derived(
-		'position: fixed; top: 0; left: 0; margin: 0; pointer-events: none; box-sizing: border-box;' +
+		`z-index: ${zIndex};` +
+			' position: fixed; top: 0; left: 0; margin: 0; pointer-events: none; box-sizing: border-box;' +
 			' width: var(--sortable-overlay-width); height: var(--sortable-overlay-height);' +
 			' transform: translate3d(var(--sortable-overlay-x), var(--sortable-overlay-y), 0);' +
 			`${style ? ` ${style}` : ''}`

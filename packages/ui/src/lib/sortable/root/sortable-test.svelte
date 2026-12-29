@@ -24,6 +24,8 @@
 		withOverlay?: boolean;
 		/** When the overlay is in the markup: all the time, or only for a part of the drag. */
 		overlayWhen?: 'always' | 'pointer-drag' | 'target';
+		/** The `style` of the overlay. */
+		overlayStyle?: string;
 		/** A new value puts a new overlay in place of the old one. */
 		overlayKey?: number;
 		/** Takes the second list out while it has no item. */
@@ -79,6 +81,7 @@
 		withOverlay = false,
 		overlayWhen = 'always',
 		overlayKey = 0,
+		overlayStyle,
 		hideEmptySecond = false,
 		withIndicator = true,
 		withButton = false,
@@ -239,7 +242,7 @@
 		{/if}
 		{#if withOverlay && (overlayWhen === 'always' || (overlayWhen === 'pointer-drag' ? context?.isPointerDrag : context?.drag?.target))}
 			{#snippet overlay()}
-				<Sortable.Overlay data-testid="overlay">
+				<Sortable.Overlay data-testid="overlay" style={overlayStyle}>
 					{#snippet children({ itemId, canDrop })}
 						<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
 					{/snippet}
