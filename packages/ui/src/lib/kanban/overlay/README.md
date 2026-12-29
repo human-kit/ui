@@ -13,4 +13,4 @@ Description: A copy of the card or of the column that follows the pointer during
 | `class`        | `string`                              | `undefined` | The CSS class names of the overlay.                           |
 | `...restProps` | `HTMLAttributes<HTMLDivElement>`      | `-`         | The other attributes go to the overlay element.               |
 
-It shows `data-kanban-overlay`, `data-sortable-overlay` and `data-can-drop`. It is in the document only during a pointer drag.
+It shows `data-kanban-overlay`, `data-sortable-overlay` and `data-can-drop`. It is in the document only during a pointer drag. It has the `z-index` of a popover, thus the columns do not cover it. To change it, set the `z-index` in `style`.

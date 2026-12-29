@@ -12,6 +12,7 @@ import {
 	startDrag
 } from '../../test-utils/sortable.js';
 import SortableTest from '../root/sortable-test.svelte';
+import { getContentZIndex, pushLayer, removeLayer } from '../../primitives/layer-stack.js';
 
 describe('Sortable.Overlay', () => {
 	it('follows the pointer with the size of the item during a pointer drag', async () => {
@@ -172,5 +173,38 @@ describe('Sortable.Overlay in the markup for a part of the drag', () => {
 		expect(marked()).toEqual(['item-a']);
 		expect(item.hasAttribute('data-placeholder')).toBe(false);
 		firePointer(item, 'pointerup', center(byTestId('outside')));
+	});
+});
+
+describe('Sortable.Overlay above the page', () => {
+	it('takes the z-index of the floating layers, and the one of your style wins', async () => {
+		const view = render(SortableTest, { withOverlay: true });
+
+		const item = byTestId('item-a');
+		await startDrag(item, center(item));
+		expect(getComputedStyle(byTestId('overlay')).zIndex).toBe('9999');
+		firePointer(item, 'pointerup', center(item));
+		view.unmount();
+
+		render(SortableTest, { withOverlay: true, overlayStyle: 'z-index: 5' });
+		const other = byTestId('item-a');
+		await startDrag(other, center(other));
+		expect(getComputedStyle(byTestId('overlay')).zIndex).toBe('5');
+		firePointer(other, 'pointerup', center(other));
+	});
+
+	it('is above a modal dialog that is open when the drag starts', async () => {
+		const dialog = pushLayer('dialog');
+		try {
+			render(SortableTest, { withOverlay: true });
+			const item = byTestId('item-a');
+			await startDrag(item, center(item));
+			expect(Number(getComputedStyle(byTestId('overlay')).zIndex)).toBeGreaterThan(
+				getContentZIndex(0)
+			);
+			firePointer(item, 'pointerup', center(item));
+		} finally {
+			removeLayer(dialog);
+		}
 	});
 });

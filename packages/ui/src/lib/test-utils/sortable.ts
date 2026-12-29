@@ -29,6 +29,21 @@ export function above(element: Element): Point {
 	return { x: rect.left + rect.width / 2, y: rect.top + rect.height * 0.25 };
 }
 
+/**
+ * Whether the page paints `node` on top at a point. An overlay of a drag is inert and takes no
+ * pointer, and a hit test skips such an element, thus both are off for the read.
+ */
+export function isPaintedOnTop(node: HTMLElement, point: Point): boolean {
+	const style = node.getAttribute('style') ?? '';
+	const inert = node.hasAttribute('inert');
+	node.removeAttribute('inert');
+	node.style.pointerEvents = 'auto';
+	const hit = document.elementFromPoint(point.x, point.y);
+	node.setAttribute('style', style);
+	node.toggleAttribute('inert', inert);
+	return node.contains(hit);
+}
+
 export type PointerOptions = { pointerType?: string; pointerId?: number; target?: Element };
 
 export function firePointer(

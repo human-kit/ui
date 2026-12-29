@@ -213,7 +213,7 @@ The component moves nothing in the document during a drag. It measures the items
 - A list that takes an item from a different list carries `--sortable-list-shift`, one step. The list that gives the item carries the negative step. Add it to the padding of the list to make room for the item. The other lists carry `0px`.
 - The overlay carries `--sortable-overlay-x` and `--sortable-overlay-y`.
 
-The overlay has `position: fixed`. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element, and the overlay is then not under the pointer. In that case, put the overlay in a `Portal` inside the root. The portal moves it to the end of `body`, and the overlay still gets the context of the root:
+The overlay has `position: fixed` and the `z-index` of a popover, thus it shows over the page and no scroller cuts it. Set the `z-index` in its `style` to change it. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element, and the overlay is then not under the pointer. In that case, put the overlay in a `Portal` inside the root. The portal moves it to the end of `body`, and the overlay still gets the context of the root:
 
 ```svelte
 <script lang="ts">

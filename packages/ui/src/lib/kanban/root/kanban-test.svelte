@@ -22,6 +22,8 @@
 		columns?: Column[];
 		controlledColumns?: boolean;
 		withOverlay?: boolean;
+		/** Gives each column a `z-index`, as the styles of an application can. */
+		columnZIndex?: number;
 		/** Puts the overlay in the markup only during a pointer drag. */
 		overlayOnlyInDrag?: boolean;
 		withHandles?: boolean;
@@ -55,6 +57,7 @@
 		controlledColumns = false,
 		withOverlay = false,
 		overlayOnlyInDrag = false,
+		columnZIndex,
 		withHandles = false,
 		withMenus = false,
 		withHeaders = true,
@@ -101,7 +104,9 @@
 					locked={column.locked}
 					accepts={column.accepts}
 					data-testid={`column-${column.id}`}
-					style="width: 180px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; background: #f4f4f4; translate: var(--sortable-shift, 0px) 0;"
+					style="width: 180px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; background: #f4f4f4; translate: var(--sortable-shift, 0px) 0;{columnZIndex
+						? ` z-index: ${columnZIndex};`
+						: ''}"
 				>
 					{#snippet children({ count, full })}
 						{#if withHeaders}

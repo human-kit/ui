@@ -69,7 +69,7 @@
 		'in-data-[dragging=true]:transition-[translate] in-data-[dragging=true]:duration-200 ' +
 		'motion-reduce:transition-none data-[dragging=true]:translate-x-(--sortable-drag-x) ' +
 		'data-[dragging=true]:z-10 has-[[data-kanban-card][data-dragging=true]]:z-10 data-[dragging=true]:bg-neutral-200 ' +
-		'data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[placeholder=true]:opacity-40 ' +
+		'data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[placeholder=true]:opacity-0 ' +
 		'data-[placeholder=true]:translate-none! dark:bg-neutral-900 dark:data-[dragging=true]:bg-neutral-800';
 	const headerClass =
 		'flex cursor-grab items-center justify-between gap-2 rounded-t-xl px-3 pt-3 pb-1 outline-none data-pressed:opacity-60 ' +
