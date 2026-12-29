@@ -1,3 +1,4 @@
+import type { ChartTick } from '../root/context.js';
 import type { Scale, ScaleSettings } from './types.js';
 
 /** A scale that divides the range into one band per category. */
@@ -7,6 +8,35 @@ export type BandScale = Scale & {
 	readonly step: number;
 	readonly categories: readonly string[];
 };
+
+type Widths = ReadonlyMap<string, number> | undefined;
+
+/** The space between two labels, in pixels. With less, they look like one label. */
+const LABEL_SPACE = 4;
+
+/** Whether the width of some label is not known. An empty label has no width. */
+const isStale = (ticks: ChartTick[], widths: Widths, changed?: boolean) =>
+	changed || ticks.some(({ label }) => label && !widths?.get(label));
+
+/** The first item of each group of `size` items. */
+const firsts = <T>(items: T[], size: number) => items.filter((_, i) => i % size === 0);
+
+/**
+ * Every tick, or every second one, and so on: the first set whose labels do not touch. Without the
+ * width of some label it gives all of the ticks, thus the axis draws them and measures them.
+ */
+function thin(ticks: ChartTick[], widths: Widths) {
+	let [shown, every] = [ticks, 1];
+	const touches = ({ label, position }: ChartTick, i: number) => {
+		const next = shown[i + 1];
+		return (
+			next &&
+			(widths!.get(label)! + widths!.get(next.label)!) / 2 + LABEL_SPACE > next.position - position
+		);
+	};
+	if (!isStale(ticks, widths)) while (shown.some(touches)) shown = firsts(ticks, ++every);
+	return shown;
+}
 
 /**
  * Makes a band scale. The values are the indexes of `settings.categories`; the domain is not
@@ -25,20 +55,25 @@ export function scaleBand(
 	const step = (r1 - r0) / Math.max(1, n);
 	const bandwidth = Math.abs(step) * (1 - padding);
 	const scale = (index: number) => r0 + step * (index + 0.5);
-	const name = (index: number) => categories[index] ?? '';
+	// The data table also asks for a category without a point, by its name: it is not on the scale.
+	const name = (index: number | string) =>
+		typeof index === 'string' ? index : (categories[index] ?? '');
+	const domain: [number, number] = [0, Math.max(0, n - 1)];
 	const indexes = categories.map((_, i) => i);
 	return Object.assign(scale, {
 		kind: 'band' as const,
-		domain: [0, Math.max(0, n - 1)] as const,
+		domain,
 		range,
 		bandwidth,
 		step: Math.abs(step),
 		categories,
 		invert: (position: number) => Math.max(0, Math.min(n - 1, Math.floor((position - r0) / step))),
 		// Each category is a tick. An axis with more categories than room shows every k-th one.
-		ticks: (count = n) => indexes.filter((i) => i % Math.max(1, Math.ceil(n / count)) === 0),
+		ticks: (count = n) => firsts(indexes, Math.ceil(n / count)),
 		tickFormat: () => name,
 		valueFormat: () => name,
-		nice: () => [0, Math.max(0, n - 1)] as [number, number]
+		nice: () => domain,
+		thin,
+		isStale
 	});
 }

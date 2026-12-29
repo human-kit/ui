@@ -16,6 +16,6 @@
 		<Chart.Axis position="left" />
 		<Chart.Area />
 	</Chart.Plot>
-	<Chart.Tooltip />
+	<Chart.Tooltip mode="x" />
 	<Chart.DataTable />
 </Chart.Root>

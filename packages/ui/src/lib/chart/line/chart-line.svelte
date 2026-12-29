@@ -1,21 +1,16 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
-	import { layout, layoutPath } from '../internal/path.js';
-	import { groupRows } from '../internal/series.js';
-	import {
-		getChartPointState,
-		useChartContext,
-		type ChartPoint,
-		type ChartSeries,
-		type ChartValue
-	} from '../root/context.js';
+	import { layout, layoutPath, round } from '../internal/path.js';
+	import { pointRenderer } from '../internal/points.svelte.js';
+	import { groupRows, inDataOrder } from '../internal/series.js';
+	import { useChartContext, type ChartSeries, type ChartValue } from '../root/context.js';
 	import type { ChartLineProps } from '../types.js';
 
 	let { data, x, y, series, key, name, r = 3, class: className = '' }: ChartLineProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Line');
-	const pointState = getChartPointState();
 
 	const groups = $derived(
 		groupRows(
@@ -30,68 +25,53 @@
 
 	// The position of each point in the plot, made in one pass for each series. The points read
 	// their place from it, thus a point has no reactive state of its own.
-	const layouts = $derived(
-		groups.map((s) =>
+	const layouts = $derived.by(() => {
+		// The scales are read once, not once for each point.
+		const { xScale, yScale } = ctx;
+		return groups.map((s) =>
 			layout(s.points.length, (i) => [
-				ctx.xScale(ctx.toX(s.points[i].x)),
-				ctx.yScale(ctx.toY(s.points[i].y))
+				xScale(ctx.toX(s.points[i].x)),
+				yScale(ctx.toY(s.points[i].y))
 			])
-		)
-	);
+		);
+	});
 
 	// A mark with data or channels of its own adds its values to the domains.
 	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent: own
-			? () => ({
-					x: groups.flatMap((s) => s.points.map((p) => p.x)),
-					y: groups.flatMap((s) => s.points.map((p) => p.y))
-				})
+			? () => {
+					const all = inDataOrder(groups);
+					return { x: all.map((p) => p.x), y: all.map((p) => p.y) };
+				}
 			: undefined,
-		anchor(si, i) {
-			const { x, y } = layouts[si];
-			return [x[i], y[i]];
-		}
+		anchor: (si, i, { x, y } = layouts[si]) => [x[i], y[i]],
+		row: 'rule'
 	});
 	$effect(() => registration.unregister);
-	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	// In a chart that starts in the browser, the series wait for the margins to settle.
+	const drawn = $derived(ctx.settled ? groups : []);
+	const points = pointRenderer(
+		ctx,
+		registration.id,
+		() => groups as ChartSeries[],
+		(si) => {
+			const [{ x, y }, size] = [layouts[si], r];
+			const d = layoutPath(layouts[si], groups[si].breaks);
+			return {
+				paths: [
+					{ d, fill: 'none', stroke: 'currentColor', 'aria-hidden': 'true', 'data-line': '' }
+				],
+				tag: 'circle',
+				shape: (i) => ({ cx: round(x[i]), cy: round(y[i]), r: size })
+			};
+		}
+	);
 </script>
 
 <g class={className} data-mark="line">
-	{#each groups as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			<path
-				d={layoutPath(layouts[si], s.breaks)}
-				fill="none"
-				stroke="currentColor"
-				aria-hidden="true"
-				data-line=""
-			/>
-			{#each s.points as p, i (p.key)}
-				<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<circle
-					cx={layouts[si].rx[i]}
-					cy={layouts[si].ry[i]}
-					{r}
-					fill="currentColor"
-					data-point=""
-					id="{prefix}-{si}-{i}"
-					role="img"
-					tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-					aria-label={pointState.label(registration.id, p as ChartPoint)}
-					aria-current={pointState.selected.key === p.key && pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-					data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-					data-selected={pointState.selected.key === p.key &&
-					pointState.selected.series === p.series
-						? 'true'
-						: undefined}
-				/>
-			{/each}
-		</g>
+	{#each drawn as s, si (s.name)}
+		<Series name={s.name} index={si} {points} />
 	{/each}
 </g>

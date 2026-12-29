@@ -1,12 +1,13 @@
 <script lang="ts" generics="T">
 	import { untrack } from 'svelte';
+	import Series from '#series';
 	import type { Channel } from '../internal/channel.js';
-	import { dev } from '../../internal/environment.js';
+	import { browser, dev } from '../../internal/environment.js';
 	import { round } from '../internal/path.js';
-	import { groupRows, stackKey } from '../internal/series.js';
+	import { pointRenderer } from '../internal/points.svelte.js';
+	import { groupRows, inDataOrder, stackKey } from '../internal/series.js';
 	import { fromBase, stack } from '../internal/stack.js';
 	import {
-		getChartPointState,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -29,7 +30,6 @@
 	}: ChartBarProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Bar');
-	const pointState = getChartPointState();
 
 	const groups = $derived(
 		groupRows(
@@ -45,25 +45,29 @@
 	// Categories on the y axis make horizontal bars: the bars grow along x. The data decides, not
 	// the scale, thus the server knows it before the scales exist.
 	const horizontal = $derived(typeof groups[0]?.points[0]?.y === 'string');
-	const category = (p: ChartPoint<T>) => (horizontal ? p.y : p.x);
-	const value = (p: ChartPoint<T>) => +(horizontal ? p.x : p.y);
+	// A loop over the bars gives `flat`, thus it reads `horizontal` once and not once for each bar.
+	const category = (p: ChartPoint<T>, flat = horizontal) => (flat ? p.y : p.x);
+	const value = (p: ChartPoint<T>, flat = horizontal) => +(flat ? p.x : p.y);
 
 	// The start and the end of each bar, in data values.
-	const spans = $derived(
-		layout === 'stacked'
+	const spans = $derived.by(() => {
+		const flat = horizontal;
+		return layout === 'stacked'
 			? stack(
-					groups.map((s) => s.points.map((p) => ({ key: stackKey(category(p)), y: value(p) }))),
-					!horizontal
+					groups.map((s) =>
+						s.points.map((p) => ({ key: stackKey(category(p, flat)), y: value(p, flat) }))
+					),
+					!flat
 				)
-			: groups.map((s) => s.points.map((p) => fromBase(horizontal ? p.x : p.y)))
-	);
+			: groups.map((s) => s.points.map((p) => fromBase(flat ? p.x : p.y)));
+	});
 
 	// The domains must include the ends of a stack, and the data of a mark with its own data.
 	const own = untrack(() => data !== undefined || x !== undefined || y !== undefined);
 	const registration = ctx.register({
 		read: () => groups as ChartSeries[],
 		extent() {
-			const categories = own ? groups.flatMap((s) => s.points.map(category)) : undefined;
+			const categories = own ? inDataOrder(groups).map((p) => category(p)) : undefined;
 			const values = layout === 'stacked' || own ? spans.flat(2).filter(isFinite) : undefined;
 			return horizontal ? { x: values, y: categories } : { x: categories, y: values };
 		},
@@ -82,22 +86,27 @@
 			const dy = Math.max(box.y - py, 0, py - box.y - box.height);
 			return dx * dx + dy * dy;
 		},
-		horizontal: () => horizontal
+		horizontal: () => horizontal,
+		row: 'bar'
 	});
 	$effect(() => registration.unregister);
-	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
+	// In a chart that starts in the browser, the series wait for the margins to settle.
+	const drawn = $derived(ctx.settled ? groups : []);
 
 	const bandScale = $derived(horizontal ? ctx.yScale : ctx.xScale);
 	const valueScale = $derived(horizontal ? ctx.xScale : ctx.yScale);
 
-	$effect(() => {
-		if (dev && groups.length && bandScale.bandwidth === 0) {
-			const axis = horizontal ? 'y' : 'x';
-			console.warn(
-				`Chart.Bar: the ${axis} scale has no bands. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${axis}Scale={{ type: scaleBand }}\`.`
-			);
-		}
-	});
+	// The warning is for development: a build for production has no effect for it.
+	if (dev) {
+		$effect(() => {
+			if (groups.length && bandScale.bandwidth === 0) {
+				const axis = horizontal ? 'y' : 'x';
+				console.warn(
+					`Chart.Bar: the ${axis} scale has no bands. Import \`scaleBand\` from "@human-kit/ui/chart/scales/band" and give \`${axis}Scale={{ type: scaleBand }}\`.`
+				);
+			}
+		});
+	}
 
 	// The rounded end and the value label are for the end of a bar. In a stack, only the last bar
 	// has that end, thus a stack keeps square bars and no labels.
@@ -105,8 +114,10 @@
 	const rounded = $derived(ends && radius > 0);
 
 	/** The text of the label of a point, or an empty string for no label. */
-	function labelText(p: ChartPoint<T>) {
+	function labelText(p: ChartPoint<T>, box: Box) {
 		if (!ends || !labels) return '';
+		// On a server, a bar can have no place yet: see `env/series.svelte`.
+		if (!browser && isNaN(box.x + box.y)) return '';
 		if (typeof labels === 'function') return labels(p);
 		return horizontal ? ctx.formatX(value(p)) : ctx.formatY(value(p));
 	}
@@ -114,7 +125,7 @@
 	// The labels go after the end of the bar, out of the bar: the text keeps the color of the
 	// text, and a short bar does not cut it.
 	const LABEL_GAP = 4;
-	let labelsGroup: SVGGElement | null = $state(null);
+	let labelsGroup: SVGGElement;
 	// The width of each label, from the last measure. Until then, a label goes out of its bar.
 	let labelWidths = $state<Record<string, number>>({});
 
@@ -131,9 +142,8 @@
 		return { x: box.x + box.width + LABEL_GAP, anchor: 'start' };
 	}
 
-	function labelPlace(si: number, i: number, p: ChartPoint<T>) {
-		const box = rect(si, i, p);
-		const negative = value(p) < 0;
+	function labelPlace(si: number, i: number) {
+		const { box, negative } = bars[si][i];
 		if (horizontal) {
 			const { x, anchor } = horizontalLabel(box, negative, `${si}-${i}`);
 			return { x, y: box.y + box.height / 2, dy: '0.32em', 'text-anchor': anchor };
@@ -155,32 +165,28 @@
 	$effect(() => () => reservation?.unregister());
 
 	$effect(() => {
-		// Measure again after each change of the bars and of the scales.
-		void [groups, spans, ctx.xScale, ctx.yScale];
-		if (!labelsGroup || !reservation) return;
+		// Measure again after each change of the bars and of the scales. Before the bars are drawn,
+		// there is no label to measure.
+		void [spans, ctx.xScale, ctx.yScale];
+		if (!reservation || !drawn.length) return;
 		const widths: Record<string, number> = {};
 		for (const text of labelsGroup.querySelectorAll<SVGTextElement>('text')) {
 			widths[text.dataset.key ?? ''] = text.getComputedTextLength();
 		}
-		if (Object.entries(widths).some(([key, w]) => Math.abs((labelWidths[key] ?? -1) - w) >= 1)) {
+		// A label without a width from before has no difference: the comparison is then `false`.
+		if (Object.keys(widths).some((key) => !(Math.abs(labelWidths[key] - widths[key]) < 1))) {
 			labelWidths = widths;
 		}
 		const box = labelsGroup.getBBox();
 		const [x0, x1] = [Math.min(...ctx.xScale.range), Math.max(...ctx.xScale.range)];
 		const [y0, y1] = [Math.min(...ctx.yScale.range), Math.max(...ctx.yScale.range)];
 		reservation.update({
-			left: Math.max(0, x0 - box.x),
-			right: Math.max(0, box.x + box.width - x1),
-			top: Math.max(0, y0 - box.y),
-			bottom: Math.max(0, box.y + box.height - y1)
+			left: x0 - box.x,
+			right: box.x + box.width - x1,
+			top: y0 - box.y,
+			bottom: box.y + box.height - y1
 		});
 	});
-
-	/** The value on the value scale nearest to `v`: a bar does not go out of the plot. */
-	function clamp(v: number) {
-		const [a, b] = valueScale.domain;
-		return Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
-	}
 
 	type Box = { x: number; y: number; width: number; height: number };
 
@@ -207,29 +213,49 @@
 	}
 
 	// The box of each bar in the plot, made in one pass for each series.
-	const bars = $derived(
-		groups.map((s, si) => s.points.map((p, i) => ({ box: rect(si, i, p), negative: value(p) < 0 })))
-	);
+	const bars = $derived.by(() => {
+		// The scales and the settings are read once here, not once for each bar.
+		const [flat, bands, scale, all] = [horizontal, bandScale, valueScale, spans];
+		const band = bands.bandwidth;
+		const slots = layout === 'grouped' && groups.length > 1 ? groups.length : 0;
+		const slot = band / (slots || 1);
+		const size = slots ? slot * (1 - groupPadding) : band;
+		const [d0, d1] = scale.domain;
+		// The value on the value scale nearest to `v`: a bar does not go out of the plot.
+		const at = (v: number) => scale(Math.min(Math.max(v, Math.min(d0, d1)), Math.max(d0, d1)));
+		const to = flat ? ctx.toY : ctx.toX;
+		return groups.map((s, si) =>
+			s.points.map((p, i) => {
+				let start = bands(to(category(p, flat))) - band / 2;
+				if (slots) start += si * slot + (slot - size) / 2;
+				const [a, b] = [at(all[si][i][0]), at(all[si][i][1])];
+				const across = { start: round(start), size: round(Math.max(0, size)) };
+				const along = { start: round(Math.min(a, b)), size: round(Math.abs(b - a)) };
+				const box: Box = flat
+					? { x: along.start, y: across.start, width: along.size, height: across.size }
+					: { x: across.start, y: along.start, width: across.size, height: along.size };
+				return { box, negative: value(p, flat) < 0 };
+			})
+		);
+	});
 
-	function rect(si: number, i: number, p: ChartPoint<T>): Box {
-		const band = bandScale.bandwidth;
-		const center = bandScale(horizontal ? ctx.toY(p.y) : ctx.toX(p.x));
-		let start = center - band / 2;
-		let size = band;
-		if (layout === 'grouped' && groups.length > 1) {
-			const slot = band / groups.length;
-			size = slot * (1 - groupPadding);
-			start += si * slot + (slot - size) / 2;
+	const points = pointRenderer(
+		ctx,
+		registration.id,
+		() => groups as ChartSeries[],
+		(si) => {
+			const all = bars[si];
+			const paths = rounded && all.map(({ box }, i) => barPath(box, groups[si].points[i]));
+			return {
+				tag: paths ? 'path' : 'rect',
+				shape: (i) => ({
+					...(paths ? { d: paths[i] } : all[i].box),
+					'data-bar': '',
+					'data-negative': all[i].negative ? 'true' : undefined
+				})
+			};
 		}
-		const [from, to] = spans[si][i];
-		const a = valueScale(clamp(from));
-		const b = valueScale(clamp(to));
-		const across = { start: round(start), size: round(Math.max(0, size)) };
-		const along = { start: round(Math.min(a, b)), size: round(Math.abs(b - a)) };
-		return horizontal
-			? { x: along.start, y: across.start, width: along.size, height: across.size }
-			: { x: across.start, y: along.start, width: across.size, height: along.size };
-	}
+	);
 </script>
 
 <g
@@ -238,76 +264,25 @@
 	data-layout={layout}
 	data-orientation={horizontal ? 'horizontal' : 'vertical'}
 >
-	{#each groups as s, si (s.name)}
-		<g role="group" aria-label={s.name || undefined} data-series={s.name || undefined}>
-			{#each s.points as p, i (p.key)}
-				{#if rounded}
-					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<path
-						d={barPath(bars[si][i].box, p)}
-						fill="currentColor"
-						data-point=""
-						data-bar=""
-						data-negative={bars[si][i].negative ? 'true' : undefined}
-						id="{prefix}-{si}-{i}"
-						role="img"
-						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-						aria-label={pointState.label(registration.id, p as ChartPoint)}
-						aria-current={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
-							? 'true'
-							: undefined}
-						data-selected={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-					/>
-				{:else}
-					<!-- The points are a roving tab stop: one has 0, the rest -1. -->
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<rect
-						x={bars[si][i].box.x}
-						y={bars[si][i].box.y}
-						width={bars[si][i].box.width}
-						height={bars[si][i].box.height}
-						fill="currentColor"
-						data-point=""
-						data-bar=""
-						data-negative={bars[si][i].negative ? 'true' : undefined}
-						id="{prefix}-{si}-{i}"
-						role="img"
-						tabindex={pointState.tabStop === `${prefix}-${si}-${i}` ? 0 : -1}
-						aria-label={pointState.label(registration.id, p as ChartPoint)}
-						aria-current={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-						data-focused={pointState.focusedId === `${prefix}-${si}-${i}` ? 'true' : undefined}
-						data-focus-visible={pointState.visibleId === `${prefix}-${si}-${i}`
-							? 'true'
-							: undefined}
-						data-selected={pointState.selected.key === p.key &&
-						pointState.selected.series === p.series
-							? 'true'
-							: undefined}
-					/>
-				{/if}
-			{/each}
-		</g>
+	{#each drawn as s, si (s.name)}
+		<Series name={s.name} index={si} {points} />
 	{/each}
 	{#if ends && labels}
 		<!-- The names of the bars already say their values: the labels are for the eye only. -->
-		<g bind:this={labelsGroup} aria-hidden="true" data-bar-labels="" fill="currentColor">
-			{#each groups as s, si (s.name)}
+		<g
+			{@attach (node: SVGGElement) => {
+				labelsGroup = node;
+			}}
+			aria-hidden="true"
+			data-bar-labels=""
+			direction="ltr"
+			fill="currentColor"
+		>
+			{#each drawn as s, si (s.name)}
 				{#each s.points as p, i (i)}
-					{@const text = labelText(p)}
+					{@const text = labelText(p, bars[si][i].box)}
 					{#if text}
-						<text {...labelPlace(si, i, p)} data-key="{si}-{i}" data-bar-label="">{text}</text>
+						<text {...labelPlace(si, i)} data-key="{si}-{i}" data-bar-label="">{text}</text>
 					{/if}
 				{/each}
 			{/each}

@@ -54,6 +54,11 @@
 			"development": "./env/server.js",
 			"production": "./env/server.js",
 			"default": "./env/runtime.js"
+		},
+		"#series": {
+			"types": "./env/series.d.ts",
+			"browser": "./env/series-browser.svelte",
+			"default": "./env/series.svelte"
 		}
 	},
 	"svelte": "./dist/index.js",

@@ -116,6 +116,37 @@ describe('Chart.Axis', () => {
 		}
 	});
 
+	it('has its labels in the same places in a page from right to left', async () => {
+		const places = async (dir: string) => {
+			document.documentElement.dir = dir;
+			const screen = render(AxisTest);
+			await settle();
+			const { left } = document.querySelector('[data-plot]')!.getBoundingClientRect();
+			const out = [...document.querySelectorAll('[data-axis] text')].map((text) => [
+				text.textContent,
+				Math.round(text.getBoundingClientRect().left - left)
+			]);
+			screen.unmount();
+			document.documentElement.dir = '';
+			return out;
+		};
+		expect(await places('rtl')).toEqual(await places('ltr'));
+	});
+
+	it('measures its labels again after a font loads', async () => {
+		render(AxisTest);
+		await settle();
+		const line = () => document.querySelector('[data-axis="left"]')!.getAttribute('transform')!;
+		const place = () => Number(line().match(/[\d.]+/)![0]);
+		const before = place();
+		// A wider font, as a web font that comes late.
+		const plot = document.querySelector<SVGElement>('[data-plot]')!;
+		plot.style.fontSize = '30px';
+		document.fonts.dispatchEvent(new Event('loadingdone'));
+		await settle();
+		expect(place()).toBeGreaterThan(before + 10);
+	});
+
 	it('puts one grid line on each tick of the y axis', async () => {
 		render(AxisTest);
 		await settle();

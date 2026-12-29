@@ -39,7 +39,7 @@
 			<Chart.Line />
 		</Chart.Plot>
 		<Chart.Legend />
-		<Chart.Tooltip />
+		<Chart.Tooltip mode="x" />
 		<Chart.DataTable />
 	</Chart.Root>
 	<dl class="grid grid-cols-[auto_1fr] gap-x-3 text-sm text-muted-foreground">

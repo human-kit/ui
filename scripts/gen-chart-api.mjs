@@ -739,16 +739,31 @@ const PAGES = {
 				'A box near the point under the pointer, or near the point that has the keyboard focus.',
 			dataAttributes: [
 				['data-tooltip', 'On the box.'],
-				['data-series', 'On the box. The value is the name of the series of the point.'],
+				[
+					'data-series',
+					'On the box. The value is the name of the series of the point. With `mode="x"`, on the line of each series.'
+				],
 				['data-tooltip-key', 'On the line with the category or the x value.'],
 				['data-tooltip-value', 'On the line with the series and the value.'],
-				['data-tooltip-series', 'On the name of the series.']
+				['data-tooltip-series', 'On the name of the series.'],
+				['data-active', 'With `mode="x"`, on the line of the point that has the keyboard focus.'],
+				['data-swatch', 'With `mode="x"`, on the empty box before the name of a series.'],
+				[
+					'data-tooltip-rule',
+					'With `mode="x"`, on the vertical line at the x value. It is in the plot, not in the box.'
+				]
 			]
 		},
 		{
 			name: 'ChartTooltipState',
 			type: 'ChartTooltipState',
 			description: 'The value that the children snippet receives.',
+			dataAttributes: []
+		},
+		{
+			name: 'ChartTooltipPoint',
+			type: 'ChartTooltipPoint',
+			description: 'One item of `points` in the value that the children snippet receives.',
 			dataAttributes: []
 		}
 	],
