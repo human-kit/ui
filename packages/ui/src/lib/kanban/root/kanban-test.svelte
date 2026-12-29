@@ -22,6 +22,8 @@
 		columns?: Column[];
 		controlledColumns?: boolean;
 		withOverlay?: boolean;
+		/** Puts the overlay in the markup only during a pointer drag. */
+		overlayOnlyInDrag?: boolean;
 		withHandles?: boolean;
 		withMenus?: boolean;
 		withHeaders?: boolean;
@@ -52,6 +54,7 @@
 		]),
 		controlledColumns = false,
 		withOverlay = false,
+		overlayOnlyInDrag = false,
 		withHandles = false,
 		withMenus = false,
 		withHeaders = true,
@@ -151,7 +154,7 @@
 				</Kanban.Column>
 			{/each}
 		</Kanban.Board>
-		{#if withOverlay}
+		{#if withOverlay && (!overlayOnlyInDrag || context?.isPointerDrag)}
 			<Kanban.Overlay data-testid="overlay">
 				{#snippet children({ kind, id, columnId, canDrop })}
 					<span data-testid="overlay-content" data-can-drop={canDrop}>{kind}:{id}:{columnId}</span>

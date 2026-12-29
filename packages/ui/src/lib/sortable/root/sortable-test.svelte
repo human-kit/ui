@@ -22,6 +22,12 @@
 		secondOrientation?: SortableOrientation;
 		withHandle?: boolean;
 		withOverlay?: boolean;
+		/** When the overlay is in the markup: all the time, or only for a part of the drag. */
+		overlayWhen?: 'always' | 'pointer-drag' | 'target';
+		/** A new value puts a new overlay in place of the old one. */
+		overlayKey?: number;
+		/** Takes the second list out while it has no item. */
+		hideEmptySecond?: boolean;
 		withIndicator?: boolean;
 		withButton?: boolean;
 		controlledItems?: boolean;
@@ -71,6 +77,9 @@
 		secondOrientation,
 		withHandle = false,
 		withOverlay = false,
+		overlayWhen = 'always',
+		overlayKey = 0,
+		hideEmptySecond = false,
 		withIndicator = true,
 		withButton = false,
 		controlledItems = false,
@@ -185,7 +194,7 @@
 				{/if}
 			</Sortable.List>
 		</div>
-		{#if withSecond}
+		{#if withSecond && (!hideEmptySecond || second.length > 0)}
 			<div style={horizontal ? 'width: max-content;' : 'width: 220px;'}>
 				<h2 id="second-heading">Basket</h2>
 				<Sortable.List
@@ -228,7 +237,7 @@
 				</Sortable.List>
 			</div>
 		{/if}
-		{#if withOverlay}
+		{#if withOverlay && (overlayWhen === 'always' || (overlayWhen === 'pointer-drag' ? context?.isPointerDrag : context?.drag?.target))}
 			{#snippet overlay()}
 				<Sortable.Overlay data-testid="overlay">
 					{#snippet children({ itemId, canDrop })}
@@ -236,11 +245,13 @@
 					{/snippet}
 				</Sortable.Overlay>
 			{/snippet}
-			{#if overlayPortal}
-				<Portal>{@render overlay()}</Portal>
-			{:else}
-				{@render overlay()}
-			{/if}
+			{#key overlayKey}
+				{#if overlayPortal}
+					<Portal>{@render overlay()}</Portal>
+				{:else}
+					{@render overlay()}
+				{/if}
+			{/key}
 		{/if}
 	</Sortable.Root>
 	{#if probe && context}
