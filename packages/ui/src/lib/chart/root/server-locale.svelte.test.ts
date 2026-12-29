@@ -2,7 +2,7 @@ import { flushSync, hydrate, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 
-import { setBrowserLocale } from '../../test-utils/browser-locale';
+import { setBrowserLocale } from '../../test-utils/browser-locale.js';
 import ServerLocaleTest from './server-locale-test.svelte';
 
 // The server writes the chart in the locale of its machine, and the browser has that of its user:

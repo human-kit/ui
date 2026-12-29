@@ -3,15 +3,18 @@
  * cannot change the locale of its browser. Returns a function that puts the real one back.
  */
 export function setBrowserLocale(locale: string) {
-	const names = ['NumberFormat', 'DateTimeFormat', 'PluralRules'] as const;
-	const natives = names.map((name) => Intl[name]);
-	names.forEach((name, i) => {
-		Intl[name] = new Proxy(natives[i], {
+	// `Intl.PluralRules` is read-only in the types, not in the browser.
+	const intl = Intl as unknown as Record<string, new (...args: unknown[]) => object>;
+	const natives = (['NumberFormat', 'DateTimeFormat', 'PluralRules'] as const).map(
+		(name) => [name, intl[name]] as const
+	);
+	for (const [name, real] of natives) {
+		intl[name] = new Proxy(real, {
 			construct: (native, [locales, options]) =>
 				Reflect.construct(native, [locales ?? locale, options]),
 			apply: (native, self, [locales, options]) =>
-				Reflect.apply(native, self, [locales ?? locale, options])
-		}) as never;
-	});
-	return () => names.forEach((name, i) => (Intl[name] = natives[i] as never));
+				Reflect.apply(native as never, self, [locales ?? locale, options])
+		});
+	}
+	return () => natives.forEach(([name, real]) => (intl[name] = real));
 }

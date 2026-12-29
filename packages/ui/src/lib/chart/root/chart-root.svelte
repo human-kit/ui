@@ -1,7 +1,6 @@
 <script lang="ts" generics="T">
 	import { textWidth } from '../internal/text-width.js';
-	import { untrack } from 'svelte';
-	import { fromStore, readable } from 'svelte/store';
+	import { onDestroy, untrack } from 'svelte';
 	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
@@ -30,7 +29,10 @@
 	import { renderTwice } from '../../primitives/render-twice.js';
 
 	const generatedId = $props.id();
-	const provided = fromStore(getLocaleContext()?.locale ?? readable(undefined));
+	// No `fromStore`: it takes all of `svelte/store` into a chart without a provider.
+	let provided = $state.raw<string>();
+	const stop = getLocaleContext()?.locale.subscribe((value) => (provided = value));
+	if (stop) onDestroy(stop);
 
 	let {
 		id: idProp,
@@ -66,7 +68,7 @@
 
 	// The provider also counts for the numbers and the dates: an app that gives it one `locale` gets
 	// the same texts from its server and from each browser.
-	const shownLocale = $derived(locale ?? provided.current);
+	const shownLocale = $derived(locale ?? provided);
 
 	const keptFocused = keptProp(
 		() => [restProps.valueOf(), restProps],
