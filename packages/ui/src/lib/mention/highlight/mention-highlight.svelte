@@ -5,7 +5,7 @@
 	import { trackDirection } from '../../internal/rtl.js';
 	import { useMentionContext } from '../root/context.js';
 	import { splitMentionText } from '../core/ranges.js';
-	import { MIRROR_PROPERTIES } from '../core/caret.js';
+	import { MIRROR_PROPERTIES, padForScrollbar } from '../core/caret.js';
 	import type { MentionRange } from '../core/markup.js';
 
 	/**
@@ -60,15 +60,7 @@
 		style.boxSizing = 'border-box';
 		style.width = `${source.offsetWidth}px`;
 		style.height = `${source.offsetHeight}px`;
-		// A scrollbar takes room from the text of the field, not from the layer.
-		const scrollbar =
-			source.offsetWidth -
-			source.clientWidth -
-			(parseFloat(computed.borderLeftWidth) || 0) -
-			(parseFloat(computed.borderRightWidth) || 0);
-		if (scrollbar > 0) {
-			style.paddingRight = `${(parseFloat(computed.paddingRight) || 0) + scrollbar}px`;
-		}
+		padForScrollbar(source, computed, style);
 	}
 
 	$effect(() => {
