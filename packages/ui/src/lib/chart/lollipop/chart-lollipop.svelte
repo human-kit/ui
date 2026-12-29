@@ -151,7 +151,8 @@
 				return {
 					transform: `translate(${[x, y]})`,
 					glyph: true,
-					style: origin && `transform-box:view-box;transform-origin:${origin}`
+					// No `style` at all without one: WebKit would write an empty one at hydration.
+					...(origin && { style: `transform-box:view-box;transform-origin:${origin}` })
 				};
 			})
 		)
