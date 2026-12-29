@@ -151,7 +151,7 @@ The root measures its container in the browser, and the axes measure their label
 - The number of ticks and labels comes from the width. In a wide container, more labels appear after the first measure.
 - A map and a waffle keep their proportions, and get the size that the container lets them have.
 - Some layouts come from the pixels of the plot: `Chart.Treemap`, `Chart.Hexbin`, `Chart.Beeswarm`, and the names that need room in a shape or between columns. In a container that is not 320 px wide, they can change after the first measure. Give `width` if such a chart must not change.
-- The server cannot measure the labels of the axes. It guesses their space from their texts, for Arial of 12 pixels. For another size, give the `margin` of the sides that have an axis.
+- The server cannot measure the labels of the axes. It guesses their space from their texts, for Arial of 12 pixels. With a wider font, a label can go a few pixels out of the plot until the measure. For another font or size, give the `margin` of the sides that have an axis.
 - The server formats numbers and dates in its own locale. Give `locale` to `Chart.Root`, so that the texts do not change in the browser of a user with another language.
 - With `width` and `margin`, the chart has its final place in the first paint.
 

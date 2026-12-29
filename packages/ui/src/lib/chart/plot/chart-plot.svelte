@@ -117,6 +117,8 @@
 	}
 
 	:global([data-plot][data-fluid]) {
+		/* A font that is wider than the guess of the margins must not cut a label. */
+		overflow: visible;
 		container-type: inline-size;
 		/* In a box that takes the width of its content, the plot has the default width. */
 		contain-intrinsic-inline-size: var(--hk-chart-width);
