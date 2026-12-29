@@ -67,7 +67,8 @@ describe('Chart.ColorLegend, hydrated', () => {
 		const { server, hydrated } = await serverAndHydrated({ mark: 'Hexbin' });
 		expect(server.texts).toEqual(['–', '–', '–', '–', '–']);
 		expect(hydrated.texts).toHaveLength(5);
-		for (const text of hydrated.texts) expect(text).toMatch(/^[\d.]+ – [\d.]+$/);
+		// A step of whole numbers can have one number only.
+		for (const text of hydrated.texts) expect(text).toMatch(/^\d+( – \d+)?$/);
 		expect(hydrated.colors).toEqual(server.colors);
 		expect(hydrated.height).toBe(server.height);
 	});
