@@ -100,8 +100,8 @@ describe('the space around the plot', () => {
 		part.unregister();
 	});
 
-	// The root starts with a width of 640 px, and finds the width of its box in the same pass. In a
-	// wide box, the last label of a plot of 640 px seems to have much space after it.
+	// The root starts with a width of 320 px, and finds the width of its box in the same pass. In a
+	// wide box, the last label of a plot of 320 px seems to have much space after it.
 	it.each([260, 900])('comes from a measure of the plot in a box of %i px', async (size) => {
 		// Only the last label asks for space. No other need changes, thus nothing measures again.
 		const xText = (x: unknown) => (x === 10 ? 'ten thousand units' : `${x}`);

@@ -26,7 +26,7 @@ const WIDTHS = inject('chartWidths')
 	? Array.from({ length: 67 }, (_, i) => 240 + 10 * i)
 	: [240, 270, 298, 330, 360, 640, 900];
 
-/** The HTML of each demo from a server, which draws the charts with a width of 640 px. */
+/** The HTML of each demo from a server, which draws the charts with a width of 320 px. */
 const served = new Map<string, string>();
 beforeAll(async () => {
 	for (const { name, path } of demos) {

@@ -19,29 +19,29 @@ describe('the space for the labels on a server', () => {
 	it('comes from the texts of the ticks when a grid is first', () => {
 		const short = start({ names: ['Go', 'C'] });
 		const long = start({ names: ['TypeScript', 'Go'] });
-		// 9 px for the tick, and 6.6 px for each of the 2 or 10 characters, as whole pixels.
-		expect(place(short, 'left')).toBe(23);
-		expect(place(long, 'left')).toBe(75);
+		// 9 px for the tick, and the guess of the width of each name, as whole pixels.
+		expect(place(short, 'left')).toBe(25);
+		expect(place(long, 'left')).toBe(67);
 		expect(place(long, 'bottom')).toBe(21);
 		// The lines of the grid start where the axis is.
-		expect(long).toMatch(/data-grid="y"[^]*?<line x1="75"/);
+		expect(long).toMatch(/data-grid="y"[^]*?<line x1="67"/);
 	});
 
 	it('is the same when an axis is first', () => {
 		const body = start({ names: ['TypeScript', 'Go'], grid: false });
-		expect(place(body, 'left')).toBe(75);
+		expect(place(body, 'left')).toBe(67);
 		expect(place(body, 'bottom')).toBe(21);
 	});
 
 	it('has space for the labels of the channels', () => {
 		const body = start({ names: ['Go', 'C'], xLabel: 'Share', yLabel: 'Language' });
-		expect(place(body, 'left')).toBe(49);
+		expect(place(body, 'left')).toBe(51);
 		expect(place(body, 'bottom')).toBe(47);
 	});
 
 	it('has the size of the ticks', () => {
 		const body = start({ names: ['TypeScript', 'Go'], tickSize: 0 });
-		expect(place(body, 'left')).toBe(69);
+		expect(place(body, 'left')).toBe(61);
 		expect(place(body, 'bottom')).toBe(15);
 	});
 

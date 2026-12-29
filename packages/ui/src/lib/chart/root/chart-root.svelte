@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { textWidth } from '../internal/text-width.js';
 	import { untrack } from 'svelte';
 	import { move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
@@ -105,6 +106,8 @@
 	// its first read. Thus a grid before the marks makes the scales without the values of the marks.
 	// When a part changes them, the server renders the chart again with what all of the parts gave.
 	let turn = 0;
+	// A mark with even proportions, as a circle: a stretch would make an ellipse.
+	let keepsShape = $state(false);
 	/** A `$derived` that depends on the parts. A server makes it again for the second render. */
 	function live<T>(make: () => T): () => T {
 		if (browser) {
@@ -119,8 +122,11 @@
 		};
 	}
 
-	/** The width of the SVG before the first measure, on the server and at hydration. */
-	const DEFAULT_WIDTH = 640;
+	/**
+	 * The width of the SVG before the first measure, on the server and at hydration: that of a chart
+	 * on a phone of 412 px. CSS takes the drawing to the width of the box, with no script.
+	 */
+	const DEFAULT_WIDTH = 320;
 	let measuredWidth = $state(0);
 	const width = $derived(widthProp ?? (measuredWidth || DEFAULT_WIDTH));
 	const fluid = $derived(widthProp === undefined && !measuredWidth);
@@ -128,8 +134,6 @@
 	// The space that each axis needs for its labels. The largest need of a side is its margin.
 	const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 	const MIN_MARGIN = 8;
-	/** The mean width of a character in the usual text of a chart, 12 px. Only a server uses it. */
-	const CHARACTER_WIDTH = 6.6;
 	/** The space of the label of an axis and its gap, for the same text. */
 	const LABEL_SIZE = 26;
 	/** The usual size of a tick and its space. */
@@ -327,7 +331,10 @@
 			if (!given && (zero ?? (ofValues && made.kind !== 'time'))) {
 				made = type([Math.min(0, domain[0]), Math.max(0, domain[1])], range, settings);
 			}
-			return nice ? type(made.nice(countOf(range, spacing)), range, settings) : made;
+			// Along x, the round values of the domain do not depend on the width: a chart from a server,
+			// which does not know it, then has the marks of the browser.
+			const rounding = field === 'x' ? 5 : countOf(range, spacing);
+			return nice ? type(made.nice(rounding), range, settings) : made;
 		});
 
 		// The warnings are for development: a build for production has no effect for them.
@@ -427,7 +434,6 @@
 	/** The space of each axis without the labels of its ticks, by its side. */
 	const axes: Partial<ChartMargin> = {};
 	let guided = false;
-	let keepsShape = false;
 	let listed = false;
 
 	/** The needs of the axes, from the texts of their labels. */
@@ -441,10 +447,10 @@
 			if (!('right' in axes)) spaces.left ??= TICK_SIZE + (yLabel ? LABEL_SIZE : 0);
 		}
 		// The scales of the chart need the margins, thus the guess has scales of its own.
-		const [start, end, bottom] = [40, width - MIN_MARGIN, height - 21];
-		const widthOf = ({ label }: ChartTick) =>
-			Math.max(...label.split('\n').map((line) => line.length)) * CHARACTER_WIDTH;
-		for (const side of SIDES) {
+		const [start, end] = [40, width - MIN_MARGIN];
+		const widthOf = ({ label }: ChartTick) => textWidth(label);
+		// The sides along x first: the range of y, and thus its ticks, is between their margins.
+		for (const side of ['top', 'bottom', 'left', 'right'] as const) {
 			const space = spaces[side];
 			if (space === undefined) continue;
 			if (side === 'left' || side === 'right') {
@@ -452,7 +458,10 @@
 					'y',
 					() => yScaleOptions,
 					() => yFormat,
-					() => (yAxis.categorical ? [MIN_MARGIN, bottom] : [bottom, MIN_MARGIN]),
+					() => {
+						const range = [Math.max(needs.top, MIN_MARGIN), height - Math.max(needs.bottom, MIN_MARGIN)];
+						return yAxis.categorical ? range : range.reverse();
+					},
 					40
 				);
 				// Without values, the axis has the space of a short label.
@@ -483,11 +492,7 @@
 					guided = true;
 					if (side) axes[side] = reach + (label ? LABEL_SIZE : 0);
 				},
-				keepShape: () => (keepsShape = true),
-				list: () => (listed ||= !markCount),
-				get aspect() {
-					return fluid && !keepsShape ? 'none' : undefined;
-				}
+				list: () => (listed ||= !markCount)
 			};
 	/** The children on a server: one time, or two times when a part changed what comes before it. */
 	const twice = () =>
@@ -748,6 +753,11 @@
 		get fluid() {
 			return fluid;
 		},
+		get keepsShape() {
+			return keepsShape;
+		},
+		keepShape: () => (keepsShape = true),
+		origin: (x, y) => (fluid ? `${x}px ${y}px` : undefined),
 		get settled() {
 			return !pass;
 		},
