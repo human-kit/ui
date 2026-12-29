@@ -38,4 +38,19 @@ describe('Kanban.Overlay', () => {
 		await tick();
 		expect(queryTestId('overlay')).toBeNull();
 	});
+
+	it('leaves no card marked after a drop when the overlay is only there during the drag', async () => {
+		render(KanbanTest, { withOverlay: true, overlayOnlyInDrag: true });
+
+		const point = center(byTestId('list-done'));
+		await startDrag(byTestId('card-a'), point);
+		expect(byTestId('card-a').getAttribute('data-placeholder')).toBe('true');
+		firePointer(byTestId('card-a'), 'pointerup', point);
+		await tick();
+
+		expect(queryTestId('overlay')).toBeNull();
+		expect(byTestId('card-a').closest('[data-testid="list-done"]')).not.toBeNull();
+		expect(byTestId('card-a').hasAttribute('data-dragging')).toBe(false);
+		expect(byTestId('card-a').hasAttribute('data-placeholder')).toBe(false);
+	});
 });

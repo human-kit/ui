@@ -7,6 +7,7 @@ import {
 	byTestId,
 	center,
 	firePointer,
+	order,
 	queryTestId,
 	startDrag
 } from '../../test-utils/sortable.js';
@@ -83,5 +84,93 @@ describe('Sortable.Overlay', () => {
 		expect(queryTestId('overlay')).toBeNull();
 		expect(byTestId('item-a').hasAttribute('data-placeholder')).toBe(false);
 		await userEvent.keyboard('{Escape}');
+	});
+});
+
+/** The items that still show a part of a drag. */
+function marked(): string[] {
+	const selector = ['dragging', 'placeholder', 'drop-position', 'shifted']
+		.map((name) => `[data-sortable-item][data-${name}]`)
+		.join(',');
+	return Array.from(
+		document.querySelectorAll<HTMLElement>(selector),
+		(node) => node.dataset.testid!
+	);
+}
+
+describe('Sortable.Overlay in the markup for a part of the drag', () => {
+	const props = { withOverlay: true, overlayWhen: 'pointer-drag' } as const;
+
+	it('leaves no item marked after a drop', async () => {
+		render(SortableTest, props);
+
+		const item = byTestId('item-a');
+		const point = below(byTestId('item-b'));
+		await startDrag(item, point);
+		expect(item.getAttribute('data-placeholder')).toBe('true');
+		firePointer(item, 'pointerup', point);
+		await tick();
+
+		expect(order().first).toEqual(['b', 'a', 'c', 'd']);
+		expect(queryTestId('overlay')).toBeNull();
+		expect(marked()).toEqual([]);
+	});
+
+	it('leaves no item marked after a cancel with Escape', async () => {
+		render(SortableTest, props);
+
+		await startDrag(byTestId('item-a'), below(byTestId('item-b')));
+		await userEvent.keyboard('{Escape}');
+
+		expect(order().first).toEqual(['a', 'b', 'c', 'd']);
+		expect(queryTestId('overlay')).toBeNull();
+		expect(marked()).toEqual([]);
+	});
+
+	it('updates the item when the overlay goes away during the drag', async () => {
+		const view = render(SortableTest, props);
+
+		const item = byTestId('item-a');
+		const point = center(item);
+		await startDrag(item, point);
+		await view.rerender({ withOverlay: false });
+
+		expect(queryTestId('overlay')).toBeNull();
+		expect(item.getAttribute('data-dragging')).toBe('true');
+		expect(item.hasAttribute('data-placeholder')).toBe(false);
+		firePointer(item, 'pointerup', point);
+		await tick();
+		expect(marked()).toEqual([]);
+	});
+
+	it('keeps the placeholder when a new overlay replaces the old one', async () => {
+		const view = render(SortableTest, props);
+
+		const item = byTestId('item-a');
+		const point = center(item);
+		await startDrag(item, point);
+		const first = byTestId('overlay');
+		await view.rerender({ overlayKey: 1 });
+
+		expect(byTestId('overlay')).not.toBe(first);
+		expect(item.getAttribute('data-placeholder')).toBe('true');
+		firePointer(item, 'pointerup', point);
+		await tick();
+		expect(marked()).toEqual([]);
+	});
+
+	it('writes the new target when the overlay goes away with the same change', async () => {
+		render(SortableTest, { withOverlay: true, overlayWhen: 'target' });
+
+		const item = byTestId('item-a');
+		await startDrag(item, below(byTestId('item-x')));
+		expect(queryTestId('overlay')).not.toBeNull();
+		firePointer(item, 'pointermove', center(byTestId('outside')));
+		await tick();
+
+		expect(queryTestId('overlay')).toBeNull();
+		expect(marked()).toEqual(['item-a']);
+		expect(item.hasAttribute('data-placeholder')).toBe(false);
+		firePointer(item, 'pointerup', center(byTestId('outside')));
 	});
 });

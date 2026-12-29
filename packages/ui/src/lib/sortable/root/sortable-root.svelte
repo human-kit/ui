@@ -1566,6 +1566,16 @@
 		return () => doc.removeEventListener('scroll', handleScroll, true);
 	});
 
+	// The item of a pointer drag is a placeholder while an overlay shows it. An effect and not the
+	// register calls of the overlay: it can leave in a teardown, where the state reads as it was
+	// before the change, thus an ended drag reads as open.
+	$effect(() => {
+		void overlayCount;
+		untrack(() => {
+			if (drag) syncItems();
+		});
+	});
+
 	// A disabled root stops its drag. An unmount stops it too.
 	$effect(() => {
 		if (disabled) untrack(() => finish('cancel'));
@@ -1605,29 +1615,33 @@
 				: localize(locale, SORTABLE_HANDLE);
 		},
 		registerList(list) {
-			lists.set(list.id, list);
+			const listId = list.id;
+			lists.set(listId, list);
 			return () => {
-				if (lists.get(list.id) !== list) return;
-				lists.delete(list.id);
-				// A list that leaves during a drag can hold the item of the drag.
-				if (drag && (drag.from.listId === list.id || drag.target?.listId === list.id)) {
-					untrack(() => finish('cancel'));
-				}
+				if (lists.get(listId) !== list) return;
+				lists.delete(listId);
+				// A list that leaves during a drag can hold the item of the drag. Look after the flush:
+				// this runs in a teardown, where a drag that the same change ended still reads as open.
+				queueMicrotask(() => {
+					if (drag && (drag.from.listId === listId || drag.target?.listId === listId)) {
+						finish('cancel');
+					}
+				});
 			};
 		},
 		registerOverlay(getElement) {
 			overlays.add(getElement);
-			overlayCount += 1;
-			// The item of a pointer drag is a placeholder while an overlay shows it.
-			if (drag) syncItems();
+			// The size and not `+= 1` and `-= 1`: a teardown reads the count from before the change,
+			// thus the old overlay of a swap took the count of the new one away.
+			overlayCount = overlays.size;
 			return {
 				paint() {
 					paintOverlaySize();
 					paint();
 				},
 				unregister() {
-					if (overlays.delete(getElement)) overlayCount -= 1;
-					if (drag) untrack(syncItems);
+					overlays.delete(getElement);
+					overlayCount = overlays.size;
 				}
 			};
 		},

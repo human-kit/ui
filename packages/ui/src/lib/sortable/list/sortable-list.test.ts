@@ -8,6 +8,7 @@ import {
 	center,
 	dragTo,
 	firePointer,
+	liveRegionText,
 	order,
 	queryTestId,
 	startDrag
@@ -122,6 +123,35 @@ describe('Sortable.List', () => {
 		await dragTo(byTestId('item-x'), center(byTestId('item-a'), 0, -12));
 
 		expect(order()).toEqual({ first: ['x', 'a', 'b', 'c', 'd'], second: ['y'] });
+	});
+});
+
+describe('Sortable.List that goes away with the drop', () => {
+	const only = { second: [{ id: 'x', label: 'Xigua' }], hideEmptySecond: true };
+
+	it('ends the drag one time when the list of the pick-up goes', async () => {
+		const onDragEnd = vi.fn();
+		render(SortableTest, { ...only, onDragEnd });
+
+		await dragTo(byTestId('item-x'), center(byTestId('item-a'), 0, -12));
+
+		expect(queryTestId('list-second')).toBeNull();
+		expect(order().first).toEqual(['x', 'a', 'b', 'c', 'd']);
+		expect(onDragEnd.mock.calls.map(([details]) => details.outcome)).toEqual(['drop']);
+		await expect.poll(liveRegionText).toBe('Xigua dropped. Position 1 of 5 in Fruits.');
+	});
+
+	it('still cancels a drag when that list goes during the drag', async () => {
+		const onDragEnd = vi.fn();
+		const view = render(SortableTest, { ...only, onDragEnd });
+
+		const item = byTestId('item-x');
+		await startDrag(item, center(byTestId('item-a'), 0, -12));
+		await view.rerender({ withSecond: false });
+
+		await expect.poll(() => onDragEnd.mock.calls.length).toBe(1);
+		expect(onDragEnd.mock.calls[0]![0].outcome).toBe('cancel');
+		expect(byTestId('root').hasAttribute('data-dragging')).toBe(false);
 	});
 });
 
