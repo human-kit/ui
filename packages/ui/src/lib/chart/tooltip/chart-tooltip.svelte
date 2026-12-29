@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { onResize } from '../internal/resize.js';
 	import { useChartContext, type ChartPoint, type ChartTooltipPoint } from '../root/context.js';
 	import type { ChartTooltipProps } from '../types.js';
@@ -200,6 +201,10 @@
 	let clips: Element[] | undefined;
 	// The side of the point that the tooltip is on: 0 above, 1 below, 2 right and 3 left.
 	let side = 0;
+	// The point of the last place, and the side before it.
+	let placed: ChartPoint | undefined;
+	let before = 0;
+	let element: HTMLElement | undefined;
 	// The place of a tooltip that closes does not change.
 	let spot: number[] = [];
 
@@ -214,8 +219,27 @@
 		Promise.allSettled(animations.map((animation) => animation.finished)).then(done);
 	}
 
+	/**
+	 * Reads the size of the tooltip. The first place of a point used the size of the last tooltip:
+	 * with another size, this chooses the side again, from the given one.
+	 */
+	function measure(node: HTMLElement, from = side) {
+		const [w, h] = [node.offsetWidth, node.offsetHeight];
+		if (w !== width || h !== height) side = from;
+		width = w;
+		height = h;
+	}
+
+	// The content of a new point is in the DOM now: place it with its own size, before the browser
+	// reports the size.
+	const point = $derived(tip?.point);
+	$effect(() => {
+		if (point && element?.isConnected) measure(element, before);
+	});
+
 	/** From when the tooltip opens until it goes. */
 	function mounted(node: HTMLElement) {
+		element = node;
 		const entered = () => node.removeAttribute('data-entering');
 		animate(node, 'data-entering', entered);
 		$effect(() => {
@@ -229,14 +253,10 @@
 			// The user can come back to a point before the tooltip goes.
 			return () => node.removeAttribute('data-exiting');
 		});
-		let measured = false;
-		return onResize(node, () => {
-			const [w, h] = [node.offsetWidth, node.offsetHeight];
-			// The first place used the size of the last tooltip: with another size, choose the side again.
-			if (!measured && (w !== width || h !== height)) side = 0;
-			measured = true;
-			width = w;
-			height = h;
+		// A tooltip that opens starts above. A change of the size must not run this function again.
+		return untrack(() => {
+			measure(node, 0);
+			return onResize(node, () => measure(node));
 		});
 	}
 
@@ -244,10 +264,12 @@
 	const place = $derived.by(() => {
 		const plot = ctx.plotElement;
 		if (!tip || !plot) {
-			side = 0;
+			side = before = 0;
+			placed = undefined;
 			clips = undefined;
 			return spot;
 		}
+		if (tip.point !== placed) [placed, before] = [tip.point, side];
 		const figure = plot.closest('figure')!;
 		// To read a style at each point is slow, thus this looks only once for the boxes that cut.
 		if (!clips) {

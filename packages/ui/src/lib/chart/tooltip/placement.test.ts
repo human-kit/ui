@@ -268,6 +268,21 @@ describe('the place of Chart.Tooltip', () => {
 		expect(wrong(points()[1], null)).toBe('');
 	});
 
+	it('chooses the side of a point with the size of its own tooltip', async () => {
+		// The second point has room above for its tooltip, but not for the one of the first point.
+		const values = [10, 75, 10];
+		render(PlacementTest, { values, heights: [120], title: false, box: CARD });
+		await frame();
+		await open(0, 'mouse', 'line');
+		await frame();
+		await open(1, 'mouse', 'line');
+		// Also before the browser reports the new size.
+		const above = () => tooltip().getBoundingClientRect().bottom - anchorOf(points()[1], 'line').y;
+		expect(above()).toBeCloseTo(-8, 0);
+		await frame();
+		expect(above()).toBeCloseTo(-8, 0);
+	});
+
 	it('keeps its side while the pointer moves along points at the limit', async () => {
 		// The heights of the points are a few pixels around the height that has just enough room.
 		const values = Array.from({ length: 24 }, (_, i) => 83 + ((i * 7) % 5) * 1.5);
