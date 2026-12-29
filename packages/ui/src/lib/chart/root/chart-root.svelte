@@ -1,6 +1,8 @@
 <script lang="ts" generics="T">
 	import { textWidth } from '../internal/text-width.js';
 	import { untrack } from 'svelte';
+	import { fromStore, readable } from 'svelte/store';
+	import { getLocaleContext } from '../../locale-provider/context.js';
 	import { hasModifier, move } from '../internal/navigation.js';
 	import { isFocusVisible, onModalityChange } from '../internal/modality.js';
 	import { read } from '../internal/channel.js';
@@ -28,6 +30,7 @@
 	import { renderTwice } from '../../primitives/render-twice.js';
 
 	const generatedId = $props.id();
+	const provided = fromStore(getLocaleContext()?.locale ?? readable(undefined));
 
 	let {
 		id: idProp,
@@ -60,6 +63,10 @@
 		context = $bindable(),
 		...restProps
 	}: ChartRootProps<T> = $props();
+
+	// The provider also counts for the numbers and the dates: an app that gives it one `locale` gets
+	// the same texts from its server and from each browser.
+	const shownLocale = $derived(locale ?? provided.current);
 
 	const keptFocused = keptProp(
 		() => [restProps.valueOf(), restProps],
@@ -366,7 +373,7 @@
 			const format = getFormat();
 			const { names } = categories();
 			if (typeof format !== 'function') {
-				return made.valueFormat(values(), locale, format) as AxisState['format'];
+				return made.valueFormat(values(), shownLocale, format) as AxisState['format'];
 			}
 			return (value) =>
 				format(
@@ -382,7 +389,7 @@
 			const made = scale();
 			const count = countOf(made.range, spacing);
 			// A format from the consumer is also the format of the ticks.
-			const label = getFormat() ? full() : made.tickFormat(count, locale);
+			const label = getFormat() ? full() : made.tickFormat(count, shownLocale);
 			// A category is a name, not a step on a line: show each one while it has room. Across a
 			// vertical axis a name needs one line of text; along a horizontal one it needs its width.
 			return made
@@ -849,7 +856,7 @@
 			return yLabel;
 		},
 		get locale() {
-			return locale;
+			return shownLocale;
 		},
 		toX,
 		toY,

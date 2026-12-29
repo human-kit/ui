@@ -109,7 +109,7 @@
 					"type": "string",
 					"required": false,
 					"default": null,
-					"description": "The locale of the values in the names and the ticks. The default is the locale of the page."
+					"description": "The locale of the values in the names and the ticks. The default is the locale of\n`LocaleProvider`, and without one that of the page."
 				},
 				{
 					"name": "xFormat",

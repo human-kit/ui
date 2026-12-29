@@ -81,7 +81,7 @@ The y scale includes zero by default, because a bar starts at zero. Give `yScale
 - The options of `Intl.DateTimeFormat`, for a time scale.
 - A function that receives the value and returns the text. A time scale gives the function a `Date`, and a band scale gives the category.
 
-`locale` sets the locale of all of the values. The default is the locale of the page.
+`locale` sets the locale of all of the values. The default is the locale of `LocaleProvider`, and without one that of the page.
 
 Without a format, a tick label of a time scale shows only the largest calendar field that changes at the tick: "2025", "Mar", "Mar 5" or "9:00 AM". The name of a point shows the date in full, as precise as the data.
 
@@ -152,7 +152,7 @@ The root measures its container in the browser, and the axes measure their label
 - A map and a waffle keep their proportions, and get the size that the container lets them have.
 - Some layouts come from the pixels of the plot: `Chart.Treemap`, `Chart.Hexbin`, `Chart.Beeswarm`, and the names that need room in a shape or between columns. In a container that is not 320 px wide, they can change after the first measure. Give `width` if such a chart must not change.
 - The server cannot measure the labels of the axes. It guesses their space from their texts, for Arial of 12 pixels. With a wider font, a label can go a few pixels out of the plot until the measure. For another font or size, give the `margin` of the sides that have an axis.
-- The server formats numbers and dates in its own locale. Give `locale` to `Chart.Root`, so that the texts do not change in the browser of a user with another language.
+- The server formats numbers and dates in its own locale, and the browser in that of the user. Give `locale` to `Chart.Root`, or put the chart in a `LocaleProvider` with a `locale`, so that the texts do not change at hydration.
 - With `width` and `margin`, the chart has its final place in the first paint.
 
 ## Styles
