@@ -332,9 +332,10 @@
 			if (!given && (zero ?? (ofValues && made.kind !== 'time'))) {
 				made = type([Math.min(0, domain[0]), Math.max(0, domain[1])], range, settings);
 			}
-			// Along x, the round values of the domain do not depend on the width: a chart from a server,
-			// which does not know it, then has the marks of the browser.
-			const rounding = field === 'x' ? 5 : countOf(range, spacing);
+			// Along x, the round values of the domain of a chart without `width` do not depend on the
+			// width: a server, which does not know it, then draws the marks of the browser.
+			const unknown = field === 'x' && widthProp === undefined;
+			const rounding = unknown ? 5 : countOf(range, spacing);
 			return nice ? type(made.nice(rounding), range, settings) : made;
 		});
 
@@ -460,7 +461,10 @@
 					() => yScaleOptions,
 					() => yFormat,
 					() => {
-						const range = [Math.max(needs.top, MIN_MARGIN), height - Math.max(needs.bottom, MIN_MARGIN)];
+						const range: [number, number] = [
+							Math.max(needs.top, MIN_MARGIN),
+							height - Math.max(needs.bottom, MIN_MARGIN)
+						];
 						return yAxis.categorical ? range : range.reverse();
 					},
 					40
