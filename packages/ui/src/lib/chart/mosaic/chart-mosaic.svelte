@@ -242,9 +242,7 @@
 	// The names as they are: a format reads the scales, and thus the margins that this asks for.
 	const nameOf = (index: number) =>
 		String(groups.flatMap((s) => s.points).find((p) => ctx.toX(p.x) === index)?.x);
-	ctx.server?.need((left, right) =>
-		needs(placesIn(columnsIn(left, right), nameOf, left, right))
-	);
+	ctx.server?.need((left, right) => needs(placesIn(columnsIn(left, right), nameOf, left, right)));
 	$effect(() => reservation.unregister);
 	$effect(() => reservation.update(needs()));
 </script>

@@ -89,11 +89,7 @@
 		);
 		const inset = Math.max(r, 0) + 2;
 		// The names are after the last level of a horizontal tree, and around a vertical one.
-		const [before, after] = !labels
-			? [0, 0]
-			: horizontal
-				? [0, namesIn(left) - outside]
-				: [16, 20];
+		const [before, after] = !labels ? [0, 0] : horizontal ? [0, namesIn(left) - outside] : [16, 20];
 		const along = horizontal ? width : height;
 		const room = Math.max(0, along - before - after - 2 * inset);
 		const start = Math.min(before + inset, along / 2);
