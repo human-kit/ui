@@ -82,4 +82,11 @@ describe('scaleLog', () => {
 			}
 		}
 	});
+
+	it('has no ticks without a domain', () => {
+		const scale = scaleLog([NaN, NaN], [0, 100]);
+		expect(scale.ticks()).toEqual([]);
+		expect(scaleLog(scale.nice(), [0, 100]).ticks()).toEqual([]);
+		expect(scale.valueFormat([], 'en-US')(2)).toBe('2');
+	});
 });
