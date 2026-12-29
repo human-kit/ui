@@ -60,7 +60,7 @@
 	let labelsGroup: SVGGElement | null = $state(null);
 	const labelWidths = createLabelWidths(
 		() => labelsGroup,
-		() => axes.map((index) => ctx.formatX(index))
+		() => (labels ? axes.map((index) => ctx.formatX(index)) : [])
 	);
 	// A long name takes room from the circle.
 	const circle = $derived(
