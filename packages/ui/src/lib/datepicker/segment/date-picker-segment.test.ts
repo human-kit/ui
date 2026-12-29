@@ -375,7 +375,7 @@ describe('DatePicker.Segment', () => {
 		expect(document.activeElement?.getAttribute('data-type')).toBe('year');
 	});
 
-	it('uses the month-aware day maximum when deciding typing overflow', async () => {
+	it('takes both digits of a day the month in the field does not have', async () => {
 		render(DatePickerTest);
 		const daySegment = getSegment('day');
 
@@ -383,11 +383,11 @@ describe('DatePicker.Segment', () => {
 		await userEvent.keyboard('2');
 		await userEvent.keyboard('9');
 
-		// February 2026 has 28 days, so 29 overflows and 9 starts a new entry.
-		expect(daySegment.element()?.textContent).toBe('9');
+		// The field holds February 2026, but the user can be about to type another month.
+		expect(daySegment.element()?.textContent).toBe('29');
 	});
 
-	it('auto-adjusts day to leap-year max when month or year changes', async () => {
+	it('keeps the typed day when a typed month does not have it', async () => {
 		render(DatePickerEmptyTest);
 		const daySegment = getSegment('day');
 		const monthSegment = getSegment('month');
@@ -404,13 +404,18 @@ describe('DatePicker.Segment', () => {
 		await userEvent.keyboard('0');
 		await userEvent.keyboard('0');
 
+		await expect
+			.poll(() => document.querySelector('[data-testid="date-picker-value"]')?.textContent)
+			.toBe('2000-01-31');
+
 		monthSegment.element()?.focus();
 		await userEvent.keyboard('2');
 
+		// 31/02 does not exist: the value goes, and the day stays as the user wrote it.
 		await expect
 			.poll(() => document.querySelector('[data-testid="date-picker-value"]')?.textContent)
-			.toBe('2000-02-29');
-		expect(daySegment.element()?.textContent).toBe('29');
+			.toBe('');
+		expect(daySegment.element()?.textContent).toBe('31');
 		expect(monthSegment.element()?.textContent).toBe('2');
 		expect(yearSegment.element()?.textContent).toBe('2000');
 	});
