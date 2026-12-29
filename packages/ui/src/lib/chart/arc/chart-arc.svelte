@@ -2,7 +2,7 @@
 	import Series from '#series';
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
-	import { browser, dev } from '../../internal/environment.js';
+	import { dev } from '../../internal/environment.js';
 	import { shareFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
