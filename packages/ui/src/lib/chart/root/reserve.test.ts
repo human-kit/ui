@@ -1,5 +1,5 @@
 import { flushSync, tick, type ComponentProps } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { ChartContext } from './context.js';
 import ReserveTest from './reserve-test.svelte';
@@ -30,22 +30,31 @@ describe('the space around the plot', () => {
 		expect(Math.min(...xs)).toBeGreaterThanOrEqual(from);
 	});
 
-	it('uses the measures of all of the axes together at the start', async () => {
-		const moves: string[] = [];
-		const observer = new MutationObserver((records) => {
-			for (const { target, attributeName } of records) {
-				if (target === line('bottom')) moves.push(attributeName!);
-				else if ((target as Element).matches('[data-axis-line]')) moves.push('other');
-			}
-		});
-		observer.observe(document.body, { subtree: true, attributes: true });
-		await chart({ width: 600, tickText: (value) => `${value} units` });
-		await tick();
-		observer.disconnect();
-		// The left axis moves the start of the line, and the right axis its end: in one pass.
-		expect(moves.slice(-3)).toEqual(['x2', 'other', 'other']);
-		expect(moves.at(-4)).toBe('x1');
-	});
+	// The height of the text decides whether the bottom margin moves too, and with it the side axes.
+	// It is not the same with the fonts of each system, thus this has the two cases.
+	it.each(['16px', '18px'])(
+		'uses the measures of all of the axes together at the start, with text of %s',
+		async (size) => {
+			const css = document.head.appendChild(document.createElement('style'));
+			css.textContent = `[data-chart] text { font-size: ${size} }`;
+			onTestFinished(() => css.remove());
+			const moves: string[] = [];
+			const observer = new MutationObserver((records) => {
+				for (const { target, attributeName } of records) {
+					if (target === line('bottom')) moves.push(attributeName!);
+					else if ((target as Element).matches('[data-axis-line]')) moves.push('other');
+				}
+			});
+			observer.observe(document.body, { subtree: true, attributes: true });
+			await chart({ width: 600, tickText: (value) => `${value} units` });
+			await tick();
+			observer.disconnect();
+			// The left axis moves the start of the line, and the right axis its end: in one pass, thus
+			// with no other move between them, and neither of the two moves again.
+			const start = moves.lastIndexOf('x1');
+			expect([moves[start + 1], moves.lastIndexOf('x2')], moves.join()).toEqual(['x2', start + 1]);
+		}
+	);
 
 	it('does not turn the plot around with a margin larger than the chart', async () => {
 		const { context } = await chart({ width: 300 });
