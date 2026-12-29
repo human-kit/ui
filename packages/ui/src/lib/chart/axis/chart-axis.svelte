@@ -189,8 +189,7 @@
 			text-anchor="middle"
 			dy={sign > 0 ? '0.71em' : '0'}
 			transform="translate({place(middle, distance)}){horizontal ? '' : ' rotate(-90)'}"
-			style:transform-origin={horizontal ? ctx.origin(middle, distance) : undefined}
-			>{label}</text
+			style:transform-origin={horizontal ? ctx.origin(middle, distance) : undefined}>{label}</text
 		>
 	{/if}
 </g>

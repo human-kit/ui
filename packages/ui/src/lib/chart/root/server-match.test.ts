@@ -154,7 +154,8 @@ describe('a chart from a server, without JavaScript', () => {
 					if (!now) wrong.push(`${part} goes`);
 					else if (far(at, now) > 3.5) wrong.push(`${part} moves ${far(at, now).toFixed(1)}`);
 				}
-				for (const part of after.parts.keys()) if (!before.parts.has(part)) wrong.push(`${part} comes`);
+				for (const part of after.parts.keys())
+					if (!before.parts.has(part)) wrong.push(`${part} comes`);
 				if (wrong.length) found[name] = wrong;
 			}
 			expect(found).toEqual({});

@@ -161,9 +161,7 @@
 		vector-effect: non-scaling-stroke;
 	}
 
-	:global(
-		[data-plot][data-fluid='fit'] > :is([data-mark], [data-axis], [data-grid], [data-rule])
-	) {
+	:global([data-plot][data-fluid='fit'] > :is([data-mark], [data-axis], [data-grid], [data-rule])) {
 		--hk-chart-box: 100cqw;
 		--hk-chart-fit: min(
 			tan(

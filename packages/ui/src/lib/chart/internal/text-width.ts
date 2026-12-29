@@ -3,7 +3,7 @@
  * text. A font of another design gives other widths, thus the result is a guess.
  */
 const WIDTHS: [number, string][] = [
-	[2.7, 'ijl’\''],
+	[2.7, "ijl’'"],
 	[3.3, ' .,:;!|/\\Ift'],
 	[4.1, '()[]-r'],
 	[6, 'cksvxyzJ'],
