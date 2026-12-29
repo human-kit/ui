@@ -161,8 +161,10 @@ editHandlers.keydown = (view: EditorView, _event: Event) => {
 	view.input.lastKeyDispatched = false;
 	// Suppress enter key events on Chrome Android, because those tend
 	// to be part of a confused sequence of composition events fired,
-	// and handling them eagerly tends to corrupt the input.
-	if (browser.android && browser.chrome && event.keyCode == 13) return;
+	// and handling them eagerly tends to corrupt the input. A hardware
+	// Enter with Ctrl or Meta writes no text, thus the handlers get it.
+	if (browser.android && browser.chrome && event.keyCode == 13 && !event.ctrlKey && !event.metaKey)
+		return;
 
 	// On iOS, if we preventDefault enter key presses, the virtual
 	// keyboard gets confused. So the hack here is to set a flag that

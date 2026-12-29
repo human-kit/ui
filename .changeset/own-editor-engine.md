@@ -11,6 +11,7 @@ Remove the eight ProseMirror packages. The composer now has its own editor code,
 - A new `value` object with the same content, as an object in the markup or data that comes again from a server, does not replace the text of the user.
 - A caret or a selection that the user made in the server HTML stays when the editor starts. Before, the selection was lost, and after typed text the caret went to the end. With `Composer.Mention`, `aria-autocomplete` is in the server HTML.
 - On Android, `Enter` on a real keyboard sends also when the on-screen keyboard app corrects the word at the same time, and the message has the corrected word. Before, it added a line, or sent the word with no correction.
+- On Chrome for Android, `Ctrl+Enter` on a real keyboard works. It sends the message, and with `submitOn="none"` it goes out of a code block. `Meta+Enter` does the same as on Linux. Before, the two keys did nothing.
 - After a pick of a mention and a quick `Backspace`, an undo gives the chip back, not the text that the user typed.
 - New exports of `@human-kit/ui/composer`: `Plugin`, `PluginKey`, `TextSelection`, `NodeSelection`, `AllSelection`, `Decoration`, `DecorationSet`, and the types `ComposerPlugin`, `EditorState`, `EditorView`, `Schema` and `Transaction`. With these, a custom plugin does not need another package.
 - When the `schema` prop comes from `prosemirror-model`, `composer.schema` is an equal schema of the package, and not the same object. Use `composer.schema` to make nodes and marks for a transaction.
