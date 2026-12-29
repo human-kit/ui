@@ -20,6 +20,9 @@
 - `DatePicker.HeaderCell`
 - `DatePicker.GridBody`
 - `DatePicker.BodyCell`
+- `DatePicker.ViewTrigger` (optional)
+- `DatePicker.YearGrid` (optional)
+- `DatePicker.MonthGrid` (optional)
 
 ```svelte
 <DatePicker.Root>
@@ -60,7 +63,10 @@
 - `open?: boolean`
 - `defaultOpen?: boolean`
 - `onOpenChange?: (open: boolean, details: { reason, event?, cancel(), isCanceled }) => void`
+- `openOnTouch?: boolean` (default `false`)
 - `closeOnSelect?: boolean`
+- `openOnTouch`: a finger on the input opens the panel, and no segment gets the focus, thus the on-screen keyboard stays closed. A mouse, a hardware keyboard, and the press of a screen reader (it has no size) use the segments as before. Set it when the panel is a sheet in a `Drawer`. A disabled or read-only picker ignores it.
+- `DatePicker.Trigger` has a bindable `element`. Give it to the `triggerRef` of a `Drawer`, thus the focus goes back to the trigger when the sheet closes.
 - Null-first empty contract: when `value` and `defaultValue` are omitted, the empty state is `null`.
 - `DatePicker.Input` exposes `aria-invalid` and `data-invalid` when the current segment draft is not committeable.
 - `required`: a form refuses a submit while there is no date, as it does for an empty required `Select`. The message of the browser is at the input, and the focus goes to the first empty segment. Each segment gets `aria-required`. With `required`, the hidden input for the form is there also without `id` and `name`. A disabled or read-only picker never refuses a form. A date that the limits refuse is a value, and the form does not refuse it.
@@ -78,6 +84,12 @@
 
 - `DatePicker.Calendar` forwards `Calendar.Root` props except those controlled by `DatePicker.Root`.
 - The following are controlled internally by `DatePicker` and are not accepted on `DatePicker.Calendar`: `selectionMode`, `value`, `defaultValue`, `onChange`, `disabled`, `readonly`, `isDateUnavailable`.
+
+## Right to left
+
+In a right-to-left page, the segments are in the order of the text of the locale. In Hebrew the day is at the left, `14.12.2026`. In Arabic the day is at the right. The left and right arrow keys go to the segment at that side.
+
+This order needs `display: flex` or `inline-flex` on `DatePicker.Input`. Separators of your own keep their place between the segments. A `dir` of your own on `DatePicker.Input` wins over the one of the page.
 
 ## Notes
 

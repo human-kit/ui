@@ -27,6 +27,7 @@
 		shouldShowFocusVisible,
 		trackInteractionModality
 	} from '../primitives/input-modality.js';
+	import { takeField } from '../primitives/field-context.js';
 	import { onFormReset } from '../primitives/form-reset.js';
 	import { stopRest, syncRest, type RestOwner } from '../primitives/rest-props.svelte.js';
 	import { TypedBeforeHydration } from '../primitives/typed-before-hydration.svelte.js';
@@ -99,7 +100,10 @@
 		(next) => (valueProp = next)
 	);
 
-	const resolvedId = untrack(() => id) ?? generatedId;
+	const field = takeField();
+	const resolvedId = untrack(() => (field ? field.claim(id) : id)) ?? generatedId;
+	// svelte-ignore state_referenced_locally
+	const attributes = field?.rest(restProps) ?? restProps;
 	const initialValue = untrack(() => keptValue.value ?? defaultValue);
 	if (initialValue !== untrack(() => keptValue.value)) keptValue.value = initialValue;
 
@@ -109,7 +113,9 @@
 	// `HOVERED`, `FOCUSED` and `FOCUS_VISIBLE`.
 	let flags = $state(0);
 
-	const resolvedInvalid = $derived(Boolean(invalid || isAriaInvalidValue(ariaInvalidProp)));
+	const resolvedInvalid = $derived(
+		Boolean(invalid || field?.invalid || isAriaInvalidValue(ariaInvalidProp))
+	);
 	const renderedAriaInvalid = $derived.by<AriaInvalidValue | undefined>(() => {
 		if (!resolvedInvalid) return undefined;
 		return ariaInvalidProp === 'grammar' || ariaInvalidProp === 'spelling'
@@ -123,7 +129,7 @@
 	const rest: RestOwner & { readonly sync: undefined } = {
 		rest: null,
 		get sync() {
-			if (inputRef) syncRest(rest, inputRef, restProps, OWN_PROPS);
+			if (inputRef) syncRest(rest, inputRef, attributes, OWN_PROPS);
 			return undefined;
 		}
 	};
@@ -146,7 +152,7 @@
 	}
 
 	$effect(() => {
-		if (disabled) flags = 0;
+		if (disabled || field?.disabled) flags = 0;
 	});
 
 	function setFlags(next: number) {
@@ -178,7 +184,7 @@
 				external = onInputExternal;
 				break;
 			case 'focusin':
-				if (!disabled) {
+				if (!(disabled || field?.disabled)) {
 					setFlags(
 						(flags & HOVERED) | FOCUSED | (shouldShowFocusVisible(input) ? FOCUS_VISIBLE : 0)
 					);
@@ -205,7 +211,7 @@
 				external = event.type === 'mousedown' ? onMouseDownExternal : onPointerDownExternal;
 				break;
 			case 'mouseover':
-				setFlags(disabled ? flags & ~HOVERED : flags | HOVERED);
+				setFlags(disabled || field?.disabled ? flags & ~HOVERED : flags | HOVERED);
 				return;
 			case 'mouseout':
 				setFlags(flags & ~HOVERED);
@@ -224,17 +230,17 @@
 		id={rest.sync ?? resolvedId}
 		{type}
 		bind:value={boundValue, typed.adopt}
-		{disabled}
+		disabled={disabled || field?.disabled}
 		{readonly}
-		{required}
+		required={required || field?.required}
 		aria-invalid={renderedAriaInvalid}
 		aria-readonly={readonly || undefined}
-		aria-required={required || undefined}
+		aria-required={required || field?.required || undefined}
 		data-input-root="true"
-		data-disabled={disabled || undefined}
+		data-disabled={disabled || field?.disabled || undefined}
 		data-readonly={readonly || undefined}
 		data-invalid={resolvedInvalid || undefined}
-		data-required={required || undefined}
+		data-required={required || field?.required || undefined}
 		data-hovered={(flags & HOVERED) !== 0 || undefined}
 		data-focused={(flags & FOCUSED) !== 0 || undefined}
 		data-focus-visible={(flags & FOCUS_VISIBLE) !== 0 || undefined}
@@ -252,21 +258,21 @@
 
 {#snippet inputServer()}
 	<input
-		{...restProps}
+		{...attributes}
 		id={resolvedId}
 		{type}
 		value={keptValue.value}
-		{disabled}
+		disabled={disabled || field?.disabled}
 		{readonly}
-		{required}
+		required={required || field?.required}
 		aria-invalid={renderedAriaInvalid}
 		aria-readonly={readonly || undefined}
-		aria-required={required || undefined}
+		aria-required={required || field?.required || undefined}
 		data-input-root="true"
-		data-disabled={disabled || undefined}
+		data-disabled={disabled || field?.disabled || undefined}
 		data-readonly={readonly || undefined}
 		data-invalid={resolvedInvalid || undefined}
-		data-required={required || undefined}
+		data-required={required || field?.required || undefined}
 		class={className}
 	/>
 {/snippet}

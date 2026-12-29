@@ -117,6 +117,7 @@ These values are a start point. The demos of this site use them for the parts th
 | Drawer                       | 300 ms | 300 ms × the strength of the swipe | Translation                                   |
 | Accordion, collapsible       | 200 ms | 150 ms                            | Height                                        |
 | Tab indicator, switch thumb  | 150 ms | 150 ms                            | Translation. 0 ms from a key.                 |
+| Calendar view                | 150 ms | 0 ms                              | Opacity. 0 ms from a key.                     |
 | Reorder, drop                | 200 ms | 200 ms                            | Translation                                   |
 | Chart                        | 0 ms   | 0 ms                              | None                                          |
 

@@ -40,6 +40,56 @@ async function stops(from: string, count: number, shift = false) {
 }
 
 describe('focusTrap', () => {
+	describe('its first focus', () => {
+		const frames = async () => {
+			for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+		};
+		/** A panel with no trap of its own, after the trap in the page, as a menu in a portal is. */
+		function panelAbove() {
+			const panel = document.createElement('div');
+			panel.setAttribute('role', 'menu');
+			panel.innerHTML = '<button id="item">Item</button>';
+			document.body.append(panel);
+			const before = cleanup;
+			cleanup = () => {
+				before?.();
+				panel.remove();
+			};
+		}
+
+		it('leaves the focus in a panel that opened above before the frame', async () => {
+			trap('<button id="a">A</button>');
+			panelAbove();
+			byId('item').focus();
+			await frames();
+			expect(active()).toBe('item');
+		});
+
+		it('takes the focus from a panel that had it before the trap', async () => {
+			panelAbove();
+			byId('item').focus();
+			const remove = cleanup;
+			const host = document.createElement('div');
+			host.innerHTML = '<div id="trap"><button id="a">A</button></div>';
+			document.body.prepend(host);
+			const action = focusTrap(byId('trap'), { restoreFocus: false });
+			cleanup = () => {
+				action.destroy();
+				host.remove();
+				remove?.();
+			};
+			await frames();
+			expect(active()).toBe('a');
+		});
+
+		it('takes the focus from the page behind', async () => {
+			trap('<button id="a">A</button>');
+			byId('after').focus();
+			await frames();
+			expect(active()).toBe('a');
+		});
+	});
+
 	it.each([
 		['at the start', `${LINK}<button id="a">A</button><button id="b">B</button>`],
 		['in the middle', `<button id="a">A</button>${LINK}<button id="b">B</button>`],

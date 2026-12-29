@@ -989,3 +989,18 @@ describe('Rating', () => {
 		});
 	});
 });
+
+it('previews the half under the pointer after the direction changed', async () => {
+	const screen = render(RatingTest, { precision: 0.5 });
+	const hover = async (fraction: number) => {
+		const { left, top, width } = item(2).getBoundingClientRect();
+		const init = { clientX: left + width * fraction, clientY: top + 1, pointerType: 'mouse' };
+		item(2).dispatchEvent(new PointerEvent('pointerenter', init));
+		await tick();
+		return Number(item(2).style.getPropertyValue('--rating-item-fill'));
+	};
+	expect(await hover(0.25)).toBe(0.5);
+	await screen.rerender({ dir: 'rtl' });
+	expect(await hover(0.25)).toBe(1);
+	expect(await hover(0.75)).toBe(0.5);
+});

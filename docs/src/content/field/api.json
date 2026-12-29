@@ -1,0 +1,277 @@
+{
+	"component": "field",
+	"parts": [
+		{
+			"name": "Root",
+			"description": "One value of a form: its control, its label, its description and its error. It makes a div.",
+			"props": [
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The id of the control. The label, the description and the error get theirs from it."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The name of the value in the form. The control takes it. Use a path for an object or a list, for\nexample `address.city` or `items[0].quantity`."
+				},
+				{
+					"name": "error",
+					"type": "string | readonly string[] | null",
+					"required": false,
+					"default": null,
+					"description": "An error that your code holds. It replaces the errors that `Form.Root` finds."
+				},
+				{
+					"name": "invalid",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Marks the value as not valid when there is no message to show."
+				},
+				{
+					"name": "required",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "The control must have a value."
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Disables the control. `Form.Root` does not validate a disabled field."
+				},
+				{
+					"name": "validate",
+					"type": "( value: unknown, signal: AbortSignal ) => FieldValidationResult | Promise<FieldValidationResult>",
+					"required": false,
+					"default": null,
+					"description": "Checks the value in a `Form.Root`, after the native constraints. Return a message when the value\nis not valid. It can be asynchronous: `signal` stops when the value changes again."
+				},
+				{
+					"name": "messages",
+					"type": "Partial<Record<FieldConstraint, string>>",
+					"required": false,
+					"default": null,
+					"description": "Your messages for the native constraints, for example `{ valueMissing: 'Enter your email' }`."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The label, the control, the description and the error."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-field-root",
+					"description": "Always present."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value is not valid."
+				},
+				{
+					"name": "data-required",
+					"description": "Present when the control must have a value."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				},
+				{
+					"name": "data-touched",
+					"description": "Present when the user was in the field and left it."
+				},
+				{
+					"name": "data-dirty",
+					"description": "Present when the user changed the value."
+				}
+			]
+		},
+		{
+			"name": "Label",
+			"description": "The name of the control. It makes a label. A press on it moves the focus to the control.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLLabelElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-field-label",
+					"description": "Always present."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value is not valid."
+				},
+				{
+					"name": "data-required",
+					"description": "Present when the control must have a value."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				}
+			]
+		},
+		{
+			"name": "Control",
+			"description": "Connects a native control, or one from other code, to the field. It makes no element.",
+			"props": [
+				{
+					"name": "value",
+					"type": "unknown",
+					"required": false,
+					"default": null,
+					"description": "The value of a control that has no native `input` event. The field then follows it. A native\ncontrol does not need it."
+				},
+				{
+					"name": "children",
+					"type": "Snippet<[props: FieldControlAttributes]>",
+					"required": true,
+					"default": null,
+					"description": "The control. Spread the argument on the element that gets the focus."
+				}
+			],
+			"dataAttributes": []
+		},
+		{
+			"name": "Description",
+			"description": "A hint for the control. A screen reader reads it after the name. The error takes its place.",
+			"props": [
+				{
+					"name": "persistent",
+					"type": "boolean",
+					"required": false,
+					"default": "false",
+					"description": "Keeps the description while the field shows an error. By default the error takes its place."
+				},
+				{
+					"name": "children",
+					"type": "Snippet",
+					"required": false,
+					"default": null,
+					"description": "The text."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-field-description",
+					"description": "Always present."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value is not valid."
+				},
+				{
+					"name": "data-required",
+					"description": "Present when the control must have a value."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				}
+			]
+		},
+		{
+			"name": "Error",
+			"description": "What is wrong with the value. It is a polite live region that is always in the page.",
+			"props": [
+				{
+					"name": "children",
+					"type": "Snippet<[errors: readonly string[]]>",
+					"required": false,
+					"default": null,
+					"description": "Draws the errors. By default the part shows the first one."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"default": null,
+					"description": "The CSS class names of the element."
+				},
+				{
+					"name": "element",
+					"type": "HTMLDivElement | null",
+					"required": false,
+					"default": null,
+					"description": "A bindable reference to the element."
+				}
+			],
+			"dataAttributes": [
+				{
+					"name": "data-field-error",
+					"description": "Always present."
+				},
+				{
+					"name": "data-invalid",
+					"description": "Present when the value is not valid."
+				},
+				{
+					"name": "data-required",
+					"description": "Present when the control must have a value."
+				},
+				{
+					"name": "data-disabled",
+					"description": "Present when the field is disabled."
+				}
+			]
+		}
+	]
+}
