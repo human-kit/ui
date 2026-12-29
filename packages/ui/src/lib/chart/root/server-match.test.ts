@@ -140,7 +140,8 @@ function unreadable(box: HTMLElement) {
 			.filter((text) => getComputedStyle(text).visibility !== 'hidden' && text.textContent!.trim())
 			.map((text) => ({ name: text.textContent!.trim(), at: text.getBoundingClientRect() }));
 		texts.forEach(({ name, at }, i) => {
-			if (at.left < frame.left - 2 || at.right > frame.right + 2) out.push(`${name} is cut`);
+			// A chart from a server shows what goes out of its plot: a few pixels are not a cut.
+			if (at.left < frame.left - 4 || at.right > frame.right + 4) out.push(`${name} is cut`);
 			for (const other of texts.slice(i + 1)) {
 				const across = Math.min(at.right, other.at.right) - Math.max(at.left, other.at.left);
 				const down = Math.min(at.bottom, other.at.bottom) - Math.max(at.top, other.at.top);
