@@ -162,7 +162,13 @@
 	// short float: without the 0.01, a need of 10 px can read 10.00001 and take 11 px.
 	const sizes = live(() => {
 		const needs = [...reserved.all.values()];
-		if (!browser) needs.push(guess());
+		if (!browser) {
+			needs.push(guess());
+			const [left, right] = [3, 1].map((i) =>
+				Math.ceil(marginProp?.[SIDES[i]] ?? Math.max(MIN_MARGIN, ...needs.map((need) => need[i])))
+			);
+			for (const of of late) needs.push(listOf(of(left, right)));
+		}
 		return SIDES.map(
 			(side, i) =>
 				marginProp?.[side] ??
@@ -432,6 +438,8 @@
 	const axes: Partial<ChartMargin> = {};
 	let guided = false;
 	let listed = false;
+	/** The needs of parts that come from the width between the side margins. */
+	const late: ((left: number, right: number) => Partial<ChartMargin>)[] = [];
 
 	/** The needs of the axes, from the texts of their labels. */
 	function guess() {
@@ -488,6 +496,7 @@
 	const server: ChartContext['server'] = browser
 		? undefined
 		: {
+				need: (of) => void late.push(of),
 				guide(side, reach = TICK_SIZE, label) {
 					guided = true;
 					if (side) axes[side] = reach + (label ? LABEL_SIZE : 0);

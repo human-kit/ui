@@ -78,7 +78,7 @@
 	);
 
 	/** The columns, by the index of their category: the total, and the part of all of the values. */
-	const columns = $derived.by(() => {
+	const columnsIn = (left: number, right: number) => {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a scratch map for one pass.
 		const totals = new Map<number, number>();
 		for (const p of groups.flatMap((s) => s.points)) {
@@ -86,7 +86,6 @@
 			totals.set(index, (totals.get(index) ?? 0) + +p.y);
 		}
 		const all = [...totals.values()].reduce((sum, total) => sum + total, 0);
-		const { left, right } = ctx.margin;
 		const space = Math.max(0, ctx.width - left - right);
 		let start = left;
 		return new Map(
@@ -99,7 +98,8 @@
 					return [index, column] as const;
 				})
 		);
-	});
+	};
+	const columns = $derived(columnsIn(ctx.margin.left, ctx.margin.right));
 
 	const boxes = $derived.by(() => {
 		// The first series is at the top of each column, thus the next series is below.
@@ -210,13 +210,18 @@
 	 * The place of each name: its middle, and its line. A name that is wider than its column is on a
 	 * second line, where it can go below the next columns. A name without room there is hidden.
 	 */
-	const labelPlaces = $derived.by(() => {
-		const { left, right } = ctx.margin;
+	const placesIn = (
+		of: typeof columns,
+		textOf: (index: number) => string,
+		left: number,
+		right: number
+	) => {
 		let end = left;
-		return [...columns.values()].map((column, i) => {
+		return [...of].map(([index, column]) => {
+			const text = textOf(index);
 			const x = column.x + column.width / 2;
-			if (size.fits(labelTexts[i], column.width, 24)) return { x, line: 0 };
-			const half = size.width(labelTexts[i]) / 2;
+			if (size.fits(text, column.width, 24)) return { x, line: 0 };
+			const half = size.width(text) / 2;
 			const from = Math.max(end, Math.min(x, ctx.width - right - half) - half);
 			// The name must stay below its column.
 			if (end + half * 2 > ctx.width - right || from > column.x + column.width) {
@@ -225,11 +230,19 @@
 			end = from + half * 2;
 			return { x: from + half, line: 1 };
 		});
-	});
-	const needs = () => ({
-		bottom: labels ? 24 + (labelPlaces.some(({ line }) => line === 1) ? LINE : 0) : 0
+	};
+	const labelPlaces = $derived(
+		placesIn(columns, (index) => ctx.formatX(index), ctx.margin.left, ctx.margin.right)
+	);
+	const needs = (places = labelPlaces) => ({
+		bottom: labels ? 24 + (places.some(({ line }) => line === 1) ? LINE : 0) : 0
 	});
 	const reservation = untrack(() => ctx.reserve({ bottom: labels ? 24 : 0 }));
+	// A server runs no effect: it asks for the space of a second line when the sides are known.
+	// The names as they are: a format reads the scales, and thus the margins that this asks for.
+	const nameOf = (index: number) =>
+		String(groups.flatMap((s) => s.points).find((p) => ctx.toX(p.x) === index)?.x);
+	ctx.server?.need((left, right) => needs(placesIn(columnsIn(left, right), nameOf, left, right)));
 	$effect(() => reservation.unregister);
 	$effect(() => reservation.update(needs()));
 </script>
@@ -255,6 +268,10 @@
 				<text
 					x={round(x)}
 					y={round(ctx.height - ctx.margin.bottom + LINE * (1 + Math.max(line, 0)))}
+					style:transform-origin={ctx.origin(
+						round(x),
+						round(ctx.height - ctx.margin.bottom + LINE * (1 + Math.max(line, 0)))
+					)}
 					visibility={line < 0 ? 'hidden' : undefined}>{labelTexts[i]}</text
 				>
 			{/each}

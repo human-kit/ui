@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { textWidth } from './text-width.js';
 
 /**
  * The width of each label of a mark, for a few labels, as the names around a circle. It measures again
@@ -6,7 +7,9 @@ import { untrack } from 'svelte';
  */
 export function createLabelWidths(
 	group: () => SVGGElement | null,
-	texts: () => readonly unknown[]
+	texts: () => readonly unknown[],
+	/** The labels, for a guess of their widths until the first measure, and on a server. */
+	names: () => readonly string[] = () => texts().map(String)
 ) {
 	let widths = $state.raw<number[]>([]);
 	// A web font that loads after the first measure changes the widths.
@@ -28,7 +31,7 @@ export function createLabelWidths(
 		// The same widths are not a change: a layout that reads them would run again with no end.
 		if (untrack(() => widths.join()) !== next.join()) widths = next;
 	});
-	return () => widths;
+	return () => (widths.length ? widths : names().map(textWidth));
 }
 
 /**
@@ -36,9 +39,11 @@ export function createLabelWidths(
  * labels do not make many layout reads. The width of the others comes from their length.
  */
 export function createLabelSize(group: () => SVGGElement | null, texts: () => readonly string[]) {
-	// The usual size of a small sans-serif text, until the first measure and on a server.
-	let character = $state(7);
-	let height = $state(16);
+	// How much wider the text of the chart is than the guess of `textWidth`, from the last measure.
+	// Until then, and on a server, it is the guess: thus the two differ by the font only.
+	let ratio = $state(1);
+	// The height of a line of a text of 12 px.
+	let height = $state(14);
 	$effect(() => {
 		let longest = 0;
 		const all = texts();
@@ -47,14 +52,17 @@ export function createLabelSize(group: () => SVGGElement | null, texts: () => re
 		});
 		const element = group()?.querySelectorAll('text')[longest];
 		// The label on the page can be a cut one.
-		const length = element?.textContent?.length;
-		if (!element || !length) return;
+		const shown = element?.textContent;
+		if (!element || !shown) return;
 		const box = element.getBBox();
 		if (!box.width) return;
-		[character, height] = [box.width / length, box.height];
+		// Arial and the fonts like it are close to the guess: a label near the limit then does not
+		// change its mind after the first frame of a chart from a server.
+		const measured = box.width / textWidth(shown);
+		[ratio, height] = [Math.abs(measured - 1) < 0.05 ? 1 : measured, box.height];
 	});
 	/** The width of a text. Some letters are wide, thus the width has a reserve. */
-	const width = (text: string) => text.length * character * 1.15;
+	const width = (text: string) => textWidth(text) * ratio * 1.15;
 	return {
 		width,
 		/** Whether a text has room in a space. */
@@ -63,7 +71,7 @@ export function createLabelSize(group: () => SVGGElement | null, texts: () => re
 		cut(text: string, space: number, across: number) {
 			if (height > across) return '';
 			if (width(text) <= space) return text;
-			const count = Math.floor(space / width(' ')) - 1;
+			const count = Math.floor(space / width('0')) - 1;
 			return count < 3 ? '' : [...text].slice(0, count).join('').trimEnd() + '…';
 		}
 	};

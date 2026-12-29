@@ -65,6 +65,8 @@ function plain(element: Element): string {
 			if (!(node instanceof Element)) return '';
 			const attributes = [...node.attributes]
 				// The browser writes the spaces of a style again, thus its text differs from the server.
+				// An empty one, which stays after the styles of a server drawing go, is no difference.
+				.filter(({ name }) => name !== 'style' || (node as HTMLElement).style.cssText)
 				.map(({ name, value }) =>
 					name === 'style'
 						? ` style="${(node as HTMLElement).style.cssText}"`

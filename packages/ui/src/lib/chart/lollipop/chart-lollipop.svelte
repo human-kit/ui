@@ -142,8 +142,20 @@
 	$effect(() => registration.unregister);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 
+	// The symbol is drawn at 0,0 and moved there: a stretched drawing keeps its center in place.
 	const places = $derived(
-		spots.map((s) => s.map((spot) => ({ transform: `translate(${at(spot).map(round)})` })))
+		spots.map((s) =>
+			s.map((spot) => {
+				const [x, y] = at(spot).map(round);
+				const origin = ctx.origin(x, y);
+				return {
+					transform: `translate(${[x, y]})`,
+					glyph: true,
+					// No `style` at all without one: WebKit would write an empty one at hydration.
+					...(origin && { style: `transform-box:view-box;transform-origin:${origin}` })
+				};
+			})
+		)
 	);
 </script>
 

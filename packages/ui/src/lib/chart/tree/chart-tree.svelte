@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { untrack } from 'svelte';
 	import { circlePath } from '../internal/circle.js';
 	import { createLabelSize } from '../internal/label-size.svelte.js';
 	import { round } from '../internal/path.js';
@@ -63,6 +64,24 @@
 			0
 		)
 	);
+	/** The margin without names. */
+	const EDGE = 8;
+	// The names after the last level of a horizontal tree have their space in the right margin, as
+	// the labels of an axis: a chart from a server then has them in place at each width.
+	const namesIn = (left: number) =>
+		labels && horizontal
+			? Math.min(longest + beside, Math.max(0, ctx.width - left - EDGE) * MOST)
+			: 0;
+	const needs = (left: number) => ({ right: labels && horizontal ? namesIn(left) + EDGE : 0 });
+	const reservation = untrack(() => ctx.reserve({}));
+	$effect(() => reservation.unregister);
+	$effect(() => reservation.update(needs(ctx.margin.left)));
+	ctx.server?.need(needs);
+	/** The part of the space of the names that the margin gives. The rest is in the plot. */
+	const outside = $derived(
+		Math.min(namesIn(ctx.margin.left), Math.max(0, ctx.margin.right - EDGE))
+	);
+
 	const spots = $derived.by(() => {
 		const { left, right, top, bottom } = ctx.margin;
 		const [width, height] = [ctx.width - left - right, ctx.height - top - bottom].map((size) =>
@@ -70,11 +89,7 @@
 		);
 		const inset = Math.max(r, 0) + 2;
 		// The names are after the last level of a horizontal tree, and around a vertical one.
-		const [before, after] = !labels
-			? [0, 0]
-			: horizontal
-				? [0, Math.min(longest + beside, width * MOST)]
-				: [16, 20];
+		const [before, after] = !labels ? [0, 0] : horizontal ? [0, namesIn(left) - outside] : [16, 20];
 		const along = horizontal ? width : height;
 		const room = Math.max(0, along - before - after - 2 * inset);
 		const start = Math.min(before + inset, along / 2);
@@ -127,7 +142,7 @@
 		return labelTexts.map((text, i) => {
 			if (!horizontal) return labelSize.fits(text, plotWidth / leaves - 4, 16) ? text : '';
 			const { children } = tree.nodes[i];
-			const end = children.length ? spots[children[0]][0] : ctx.width - ctx.margin.right;
+			const end = children.length ? spots[children[0]][0] : ctx.width - ctx.margin.right + outside;
 			return labelSize.cut(text, end - spots[i][0] - beside, (plotHeight / leaves) * 1.2);
 		});
 	});
@@ -149,15 +164,23 @@
 		{/each}
 	</g>
 	{#each tree.points as p, i (p.key)}
-		{@render point(pointState, prefix + i, p, tree.names[i], paths[i], tree.extras[i])}
+		{@render point(pointState, prefix + i, p, tree.names[i], paths[i], {
+			...tree.extras[i],
+			glyph: true
+		})}
 	{/each}
 	{#if labels}
 		<g bind:this={labelsGroup} aria-hidden="true" data-tree-labels="" direction="ltr">
 			{#each tree.points as p, i (p.key)}
 				{@const parent = tree.nodes[i].children.length > 0}
+				{@const at = [
+					round(spots[i][0] + (horizontal ? r + 4 : 0)),
+					round(spots[i][1] + (horizontal ? (parent ? -r - 4 : 0) : parent ? -r - 6 : r + 12))
+				]}
 				<text
-					x={round(spots[i][0] + (horizontal ? r + 4 : 0))}
-					y={round(spots[i][1] + (horizontal ? (parent ? -r - 4 : 0) : parent ? -r - 6 : r + 12))}
+					x={at[0]}
+					y={at[1]}
+					style:transform-origin={ctx.origin(at[0], at[1])}
 					dy="0.32em"
 					text-anchor={horizontal ? undefined : 'middle'}
 					data-category={tree.extras[i].category}

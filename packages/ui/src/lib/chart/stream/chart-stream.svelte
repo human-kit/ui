@@ -142,7 +142,8 @@
 					`${prefix}-${si}-${i}`,
 					p as ChartPoint,
 					pointState.label(registration.id, p as ChartPoint),
-					dots[si][i]
+					dots[si][i],
+					{ glyph: true }
 				)}
 			{/each}
 		</g>

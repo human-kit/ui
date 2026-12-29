@@ -23,6 +23,8 @@
 		style?: string;
 		/** The position of a shape with its center at 0,0. */
 		transform?: string;
+		/** A small shape, as a dot: it keeps its form in a drawing that CSS stretches. */
+		glyph?: boolean;
 	};
 
 	export { point };
@@ -47,6 +49,7 @@
 		data-empty={extras?.empty ? '' : undefined}
 		data-direction={extras?.direction}
 		data-depth={extras?.depth}
+		data-glyph={extras?.glyph ? '' : undefined}
 		style={extras?.style}
 		{id}
 		role="img"

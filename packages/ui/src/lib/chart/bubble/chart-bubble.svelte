@@ -163,7 +163,8 @@
 					`${prefix}-${si}-${i}`,
 					p as ChartPoint,
 					names[si][i],
-					paths[si][i]
+					paths[si][i],
+					{ glyph: true }
 				)}
 			{/each}
 		</g>

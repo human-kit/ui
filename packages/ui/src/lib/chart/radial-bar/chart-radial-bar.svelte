@@ -109,6 +109,7 @@
 			arcDistance(...radii(i), 0, 2 * Math.PI, px - circle.cx, py - circle.cy)
 	});
 	$effect(() => registration.unregister);
+	ctx.keepShape();
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 
 	const paths = $derived(points.map((_, i) => arcPath(...radii(i), ...angles[i])));
@@ -141,8 +142,12 @@
 		<g aria-hidden="true" data-radial-labels="" direction="ltr" text-anchor="end">
 			{#each points as p, i (p.key)}
 				{@const [lx, ly] = polar((radii(i)[0] + radii(i)[1]) / 2, from)}
-				<text x={round(lx - 8)} y={ly} dy="0.32em" data-category={String(p.x)}
-					>{ctx.formatX(ctx.toX(p.x))}</text
+				<text
+					x={round(lx - 8)}
+					y={ly}
+					style:transform-origin={ctx.origin(round(lx - 8), ly)}
+					dy="0.32em"
+					data-category={String(p.x)}>{ctx.formatX(ctx.toX(p.x))}</text
 				>
 			{/each}
 		</g>

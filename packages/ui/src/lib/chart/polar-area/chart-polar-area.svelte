@@ -88,7 +88,7 @@
 	let labelsGroup: SVGGElement | null = $state(null);
 	const labelWidths = createLabelWidths(
 		() => labelsGroup,
-		() => axes.map((index) => ctx.formatX(index))
+		() => (labels ? axes.map((index) => ctx.formatX(index)) : [])
 	);
 	// A long name takes room from the circle.
 	const circle = $derived(
@@ -130,6 +130,7 @@
 		}
 	});
 	$effect(() => registration.unregister);
+	ctx.keepShape();
 	const prefix = `chart-${ctx.instanceId}-${registration.id}`;
 
 	const paths = $derived(slices.map((s) => s.map(({ r0, r1, a0, a1 }) => arcPath(r0, r1, a0, a1))));
@@ -185,6 +186,7 @@
 				<text
 					x={lx}
 					y={ly}
+					style:transform-origin={ctx.origin(lx, ly)}
 					dy="0.32em"
 					text-anchor={side(angle)}
 					visibility={circle.fits[index] ? undefined : 'hidden'}>{ctx.formatX(index)}</text

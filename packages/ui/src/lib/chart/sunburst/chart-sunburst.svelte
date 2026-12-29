@@ -48,6 +48,7 @@
 		distance: (_, i, px, py) => arcDistance(...radii(i), ...angles[i], px - cx, py - cy)
 	});
 	$effect(() => registration.unregister);
+	ctx.keepShape();
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;
 
 	const paths = $derived(tree.nodes.map((_, i) => arcPath(...radii(i), ...angles[i])));
@@ -95,6 +96,7 @@
 			{#each tree.points as p, i (p.key)}
 				<text
 					transform="translate({middle(i).join()}) rotate({turn(i)})"
+					data-turned=""
 					dy="0.32em"
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}

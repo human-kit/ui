@@ -37,6 +37,7 @@
 		}
 	});
 	$effect(() => registration.unregister);
+	ctx.keepShape();
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;
 
 	const paths = $derived(circles.map(({ x, y, r }) => circlePath(x, y, r)));
@@ -79,6 +80,7 @@
 				<text
 					x={round(circles[i].x)}
 					y={round(circles[i].y)}
+					style:transform-origin={ctx.origin(round(circles[i].x), round(circles[i].y))}
 					dy="0.32em"
 					data-category={tree.extras[i].category}
 					data-depth={tree.nodes[i].depth}

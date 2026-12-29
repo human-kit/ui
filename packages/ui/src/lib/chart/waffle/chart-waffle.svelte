@@ -105,6 +105,8 @@
 		share: (p) => (total && hasSize(p) ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
+	// The cells are squares: a stretch would make them wide.
+	ctx.keepShape(() => [grid.size * across, grid.size * down]);
 	const prefix = `chart-${ctx.instanceId}-${registration.id}-0-`;
 
 	const paths = $derived(

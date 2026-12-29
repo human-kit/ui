@@ -309,6 +309,11 @@ export type ChartContext = {
 		 * space, and its label. The chart then guesses the space for the labels.
 		 */
 		guide(side?: keyof ChartMargin, reach?: number, label?: string): void;
+		/**
+		 * Adds the needs of a part that come from the width between the side margins: the browser
+		 * updates a reservation instead.
+		 */
+		need(of: (left: number, right: number) => Partial<ChartMargin>): void;
 		/** Tells that a part lists the marks, thus it must not miss the ones that come after it. */
 		list(): void;
 	};

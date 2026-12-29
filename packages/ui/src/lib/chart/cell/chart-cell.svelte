@@ -246,6 +246,9 @@
 						x={placed(round(place.x + place.width / 2))}
 						y={placed(round(place.y + place.height / 2))}
 						visibility={placed(place.x + place.y) === undefined ? 'hidden' : undefined}
+						style:transform-origin={placed(place.x + place.y) === undefined
+							? undefined
+							: ctx.origin(round(place.x + place.width / 2), round(place.y + place.height / 2))}
 						dy="0.32em"
 						data-step={extras[r][i].step}
 						data-cell-label="">{labelTexts[r][i]}</text
