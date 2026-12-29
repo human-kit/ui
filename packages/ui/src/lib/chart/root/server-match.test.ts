@@ -3,16 +3,19 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { commands } from 'vitest/browser';
 
 import '../../../../../../docs/src/lib/docs/chart-demos.css';
-import { setBrowserLocale } from '../../test-utils/browser-locale';
-import Demos from './server-match-test.svelte';
+import { setBrowserLocale } from '../../test-utils/browser-locale.js';
+import Demos from '../../../chart-demo-frame.svelte';
 
 // What a person sees at load: the chart from the server, without JavaScript, and then the chart
 // that the browser hydrates. Each demo of the docs, in the box of a chart on a phone and on a desk.
-const FIXTURE = 'src/lib/chart/root/server-match-test.svelte';
+const FIXTURE = 'src/chart-demo-frame.svelte';
 const DOCS = '../../../../../../docs/src/content/';
 const demos = Object.keys(
 	import.meta.glob('../../../../../../docs/src/content/chart*/demos/*.svelte')
-).map((path) => ({ name: path.slice(DOCS.length).replace('/demos/', '/'), path }));
+).map((path) => {
+	const file = path.slice(DOCS.length);
+	return { name: file.replace('/demos/', '/'), file };
+});
 
 const served = new Map<string, string>();
 // The browser has the locale of its user, which is not that of the server: the demos of the docs
@@ -20,8 +23,8 @@ const served = new Map<string, string>();
 let restore: () => void;
 beforeAll(async () => {
 	restore = setBrowserLocale('es-AR');
-	for (const { name, path } of demos)
-		served.set(name, await commands.renderOnServer(FIXTURE, { name: path }));
+	for (const { name, file } of demos)
+		served.set(name, await commands.renderOnServer(FIXTURE, { name: file }));
 }, 240_000);
 afterAll(() => restore());
 
@@ -147,14 +150,14 @@ function unreadable(box: HTMLElement) {
 async function compare(width: number) {
 	const out: { name: string; before: Look; after: Look }[] = [];
 	await document.fonts.ready;
-	for (const { name, path } of demos) {
+	for (const { name, file } of demos) {
 		const box = (page = document.createElement('div'));
 		// The font for which a server guesses the widths.
 		box.style.cssText = `font-family: Arial, sans-serif; width: ${width}px`;
 		box.innerHTML = served.get(name)!;
 		document.body.append(box);
 		const before = { parts: parts(box), unreadable: unreadable(box) };
-		const app = hydrate(Demos, { target: box, props: { name: path } });
+		const app = hydrate(Demos, { target: box, props: { name: file } });
 		flushSync();
 		for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
 		out.push({ name, before, after: { parts: parts(box), unreadable: unreadable(box) } });
