@@ -59,7 +59,7 @@ describe('Chart.Bar labels', () => {
 		]);
 		const bar = bars()[0].getBBox();
 		const label = labels()[0];
-		expect(Number(label.getAttribute('x'))).toBe(bar.x + bar.width + 4);
+		expect(Number(label.getAttribute('x'))).toBeCloseTo(bar.x + bar.width + 4, 3);
 		expect(label.getAttribute('text-anchor')).toBe('start');
 	});
 
@@ -78,7 +78,9 @@ describe('Chart.Bar labels', () => {
 		const negative = labels()[2];
 		const bar = bars()[2].getBBox();
 		const before = negative.getAttribute('text-anchor') === 'end';
-		expect(Number(negative.getAttribute('x'))).toBe(before ? bar.x - 4 : bar.x + bar.width + 4);
+		// `getBBox` has the precision of a short float.
+		const x = Number(negative.getAttribute('x'));
+		expect(x).toBeCloseTo(before ? bar.x - 4 : bar.x + bar.width + 4, 3);
 	});
 
 	it('writes the text of a function', async () => {

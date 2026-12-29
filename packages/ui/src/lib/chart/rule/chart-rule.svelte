@@ -70,6 +70,10 @@
 		<text
 			x={vertical ? position : across[1]}
 			y={vertical ? top : position}
+			style:transform-origin={ctx.origin(
+				vertical ? position : across[1],
+				vertical ? top : position
+			)}
 			dx={vertical ? '0.32em' : undefined}
 			dy={vertical ? '0.71em' : '-0.32em'}
 			text-anchor={vertical ? undefined : 'end'}

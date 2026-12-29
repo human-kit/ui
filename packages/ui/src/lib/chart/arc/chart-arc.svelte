@@ -2,7 +2,7 @@
 	import Series from '#series';
 	import { arcDistance, arcPath, polar } from '../internal/arc.js';
 	import { read, type Channel } from '../internal/channel.js';
-	import { browser, dev } from '../../internal/environment.js';
+	import { dev } from '../../internal/environment.js';
 	import { shareFormat } from '../internal/number.js';
 	import { round } from '../internal/path.js';
 	import { pointRenderer } from '../internal/points.svelte.js';
@@ -98,7 +98,7 @@
 		share: (p) => (total && +p.y >= 0 ? percent(+p.y / total) : '')
 	});
 	$effect(() => registration.unregister);
-	if (!browser) ctx.server?.keepShape();
+	ctx.keepShape();
 	const points = pointRenderer(
 		ctx,
 		registration.id,
@@ -164,6 +164,7 @@
 				<text
 					x={lx}
 					y={ly}
+					style:transform-origin={ctx.origin(lx, ly)}
 					dy="0.32em"
 					data-category={String(p.x)}
 					data-arc-label=""

@@ -2,7 +2,12 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
 import { resolve } from 'path';
-import { compileForServer, renderOnServer, renderPageOnServer } from './vitest.commands';
+import {
+	compileForServer,
+	localeOnServer,
+	renderOnServer,
+	renderPageOnServer
+} from './vitest.commands';
 
 // `TEST_BROWSER=webkit` or `TEST_BROWSER=firefox` runs the tests in that browser. The default is
 // Chromium. CI runs the positioning parity tests in the other two (see ci.yml).
@@ -94,7 +99,7 @@ export default defineConfig({
 			instances: [{ browser: browser as (typeof BROWSERS)[number] }],
 			headless: true,
 			screenshotFailures: false,
-			commands: { compileForServer, renderOnServer, renderPageOnServer }
+			commands: { compileForServer, localeOnServer, renderOnServer, renderPageOnServer }
 		}
 	}
 });
