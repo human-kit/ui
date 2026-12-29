@@ -42,6 +42,7 @@ afterEach(() => page?.remove());
 
 type Box = [left: number, top: number, width: number, height: number];
 type Parts = ReturnType<typeof parts>;
+type Look = { parts: Parts; unreadable: string[] };
 
 /** The boxes of the parts of each chart in `box`, from the corner of `box`. */
 function parts(box: HTMLElement) {
@@ -120,7 +121,7 @@ function unreadable(box: HTMLElement) {
  * on the page at a time: each server render counts its ids from the start.
  */
 async function compare(width: number) {
-	const out: { name: string; before: { parts: Parts; unreadable: string[] }; after: Parts }[] = [];
+	const out: { name: string; before: Look; after: Look }[] = [];
 	await document.fonts.ready;
 	for (const { name, Demo } of demos) {
 		const box = (page = document.createElement('div'));
@@ -132,7 +133,7 @@ async function compare(width: number) {
 		const app = hydrate(Demo, { target: box });
 		flushSync();
 		for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
-		out.push({ name, before, after: parts(box) });
+		out.push({ name, before, after: { parts: parts(box), unreadable: unreadable(box) } });
 		await unmount(app);
 		box.remove();
 	}
@@ -146,13 +147,14 @@ describe('a chart from a server, without JavaScript', () => {
 		async (width) => {
 			const found: Record<string, string[]> = {};
 			for (const { name, before, after } of await compare(width)) {
-				const wrong = [...before.unreadable];
+				// A label along a radius has a box that is on the next one, also in the browser.
+				const wrong = before.unreadable.filter((text) => !after.unreadable.includes(text));
 				for (const [part, at] of before.parts) {
-					const now = after.get(part);
+					const now = after.parts.get(part);
 					if (!now) wrong.push(`${part} goes`);
 					else if (far(at, now) > 3.5) wrong.push(`${part} moves ${far(at, now).toFixed(1)}`);
 				}
-				for (const part of after.keys()) if (!before.parts.has(part)) wrong.push(`${part} comes`);
+				for (const part of after.parts.keys()) if (!before.parts.has(part)) wrong.push(`${part} comes`);
 				if (wrong.length) found[name] = wrong;
 			}
 			expect(found).toEqual({});
@@ -165,10 +167,11 @@ describe('a chart from a server, without JavaScript', () => {
 	it('keeps its marks in their place in a box of 572 px', async () => {
 		const found: Record<string, string[]> = {};
 		for (const { name, before, after } of await compare(572)) {
-			const wrong = [...before.unreadable];
+			// A label along a radius has a box that is on the next one, also in the browser.
+			const wrong = before.unreadable.filter((text) => !after.unreadable.includes(text));
 			for (const [part, at] of before.parts) {
 				if (part.includes(' text ')) continue;
-				const now = after.get(part);
+				const now = after.parts.get(part);
 				if (!now) wrong.push(`${part} goes`);
 				else if (far(at, now) > 8.5) wrong.push(`${part} moves ${far(at, now).toFixed(1)}`);
 			}

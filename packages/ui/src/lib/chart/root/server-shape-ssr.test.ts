@@ -19,12 +19,11 @@ describe('The shape of a chart from a server', () => {
 		expect(shape(html())).toEqual(['stretch', undefined, undefined]);
 	});
 
-	it('keeps a circle round: the square of the circle is in the middle of the box', () => {
-		const [fluid, viewBox] = shape(html({ round: true }));
-		const [x, , width, height] = viewBox!.split(' ').map(Number);
-		expect(fluid).toBe('even');
-		expect(width).toBe(height);
-		expect(x + width / 2).toBe(160);
+	it('keeps a circle round: its square moves to the middle of the box', () => {
+		const body = html({ round: true });
+		expect(shape(body)).toEqual(['fit', undefined, undefined]);
+		// The square of the circle, in the middle of a drawing of 320 by 300.
+		expect(body).toMatch(/--hk-chart-across:(\d+)px;--hk-chart-tallest:[\d.]+;--hk-chart-cx:160px/);
 	});
 
 	it('writes nothing when the width is known', () => {
