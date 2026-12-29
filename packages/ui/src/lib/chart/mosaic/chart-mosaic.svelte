@@ -190,7 +190,7 @@
 			const half = size.width(labelTexts[i]) / 2;
 			const from = Math.max(end, Math.min(x, ctx.width - right - half) - half);
 			// The name must stay below its column.
-			if (from + half * 2 > ctx.width - right || from > column.x + column.width) {
+			if (end + half * 2 > ctx.width - right || from > column.x + column.width) {
 				return { x, line: -1 };
 			}
 			end = from + half * 2;

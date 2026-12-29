@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
@@ -101,6 +102,28 @@ describe('Chart.Mosaic', () => {
 			expect(box.bottom).toBeLessThanOrEqual(chart.bottom + 0.5);
 			expect(box.right).toBeLessThanOrEqual(chart.right + 0.5);
 		}
+	});
+
+	it('keeps a name that ends at the edge of the chart, at each width', () => {
+		// The last name goes back from the edge: a rounding error must not hide it.
+		const rows = ['Europe', 'Antarctica', 'Asia', 'Australia'].map((k, i) => ({
+			k,
+			v: [60, 2, 36, 2][i],
+			s: 'one'
+		}));
+		const hidden: number[] = [];
+		for (let width = 360; width <= 440; width++) {
+			const { unmount } = render(MarkTest, {
+				...base,
+				root: { data: [], margin: undefined },
+				markProps: { ...base.markProps, data: rows },
+				width
+			});
+			flushSync();
+			if (document.querySelector('[data-mosaic-labels] [visibility]')) hidden.push(width);
+			unmount();
+		}
+		expect(hidden).toEqual([]);
 	});
 
 	it('hides a name that has no room on the two lines', () => {
