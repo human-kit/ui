@@ -465,7 +465,7 @@
 							Math.max(needs.top, MIN_MARGIN),
 							height - Math.max(needs.bottom, MIN_MARGIN)
 						];
-						return yAxis.categorical ? range : range.reverse();
+						return yAxis.categorical ? range : [range[1], range[0]];
 					},
 					40
 				);

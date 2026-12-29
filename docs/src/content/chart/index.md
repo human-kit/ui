@@ -135,7 +135,7 @@ Give `aria-describedby` with the id of an element that describes the chart, for 
 
 ## Rendering on the server
 
-The root makes the SVG on the server with `width`, or with a width of 320 pixels: the width of a chart on a phone of 412 pixels. Without `width`, CSS takes this drawing to the width of the container, without JavaScript. The text and the round shapes keep their size. After the mount, the root measures the container and draws the chart at the real width. The height does not change.
+The root makes the SVG on the server with `width`, or with a width of 320 pixels. That is the width of a chart on a phone of 412 pixels. Without `width`, CSS takes this drawing to the width of the container, without JavaScript. The text and the round shapes keep their size. After the mount, the root measures the container and draws the chart at the real width. The height does not change.
 
 - The order of the parts does not change the scales. A mark with its own data, a stack or a rule can add values after the grid used the scale. The server then renders the chart again.
 - For that second render, the content of the root runs two times. With the `domain` of the scales, one render is sufficient.

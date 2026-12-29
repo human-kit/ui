@@ -4,7 +4,8 @@
  */
 const WIDTHS: [number, string][] = [
 	[2.7, "ijl’'"],
-	[3.3, ' .,:;!|/\\Ift'],
+	// With the no-break spaces that a format of numbers writes.
+	[3.3, ' \u00a0\u202f.,:;!|/\\Ift'],
 	[4.1, '()[]-r'],
 	[6, 'cksvxyzJ'],
 	[7.4, 'FTZ'],
