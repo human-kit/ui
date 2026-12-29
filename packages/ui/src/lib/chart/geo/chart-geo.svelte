@@ -2,6 +2,7 @@
 	import { colorSteps } from '../internal/color-steps.js';
 	import { fit, inRegion, project, regionPath } from '../internal/geo.js';
 	import { point } from '../internal/point.svelte';
+	import { rectDistance } from '../internal/rect.js';
 	import { uniqueKeys } from '../internal/series.js';
 	import { numberFormatter, pointName, pointTable, type PointRow } from '../internal/texts.js';
 	import { EMPTY_WORD, useWords } from '../internal/words.js';
@@ -96,9 +97,12 @@
 		},
 		// A small region can be in a large one, thus the smallest region is the nearest one.
 		distance(_, i, px, py) {
-			if (!inRegion(regions[i], px, py)) return Infinity;
 			const [x0, y0, x1, y1] = regions[i].bounds;
-			return -1 / (1 + (x1 - x0) * (y1 - y0));
+			const box = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+			if (inRegion(regions[i], px, py)) return -1 / (1 + box.width * box.height);
+			// A region that is smaller than a finger has the 12 pixels around it.
+			if (Math.max(box.width, box.height) > 24) return Infinity;
+			return rectDistance(box, px, py) / 0.09 + 1e-6;
 		},
 		table: (rowHeader) =>
 			pointTable(
