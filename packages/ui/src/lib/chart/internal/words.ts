@@ -1,6 +1,4 @@
-import { fromStore, readable } from 'svelte/store';
 import { localize, type LocalizedTable } from '../../internal/localized-strings.js';
-import { getLocaleContext } from '../../locale-provider/context.js';
 import type { ChartContext } from '../root/context.js';
 
 // The built-in words of the marks. They are here and not in the table of the strings by key,
@@ -56,17 +54,16 @@ export const FLOW_WORDS = /* @__PURE__ */ (() => ({
 
 /**
  * The words of a mark: the ones from the consumer, and for the others the built-in words in the
- * language of the `locale` of the chart, or of `LocaleProvider` when the chart has no `locale`.
- * Call it at the start of the mark, and call its result in a derived value.
+ * language of the chart: its `locale`, or that of `LocaleProvider`. Call its result in a derived
+ * value.
  */
 export function useWords<K extends string>(
 	ctx: ChartContext,
 	tables: Record<K, LocalizedTable>,
 	own: () => Partial<Record<K, string>> | undefined
 ): () => Record<K, string> {
-	const provided = fromStore(getLocaleContext()?.locale ?? readable(undefined));
 	return () => {
-		const [locale, labels] = [ctx.locale ?? provided.current, own()];
+		const [locale, labels] = [ctx.locale, own()];
 		const out = {} as Record<K, string>;
 		for (const name in tables) out[name] = labels?.[name] ?? localize(locale, tables[name]);
 		return out;

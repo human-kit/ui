@@ -2,10 +2,6 @@ import type { BrowserCommand, BrowserCommandContext } from 'vitest/node';
 
 type ServerRender = { head: string; body: string };
 
-/** The locale in which `renderOnServer` formats a number or a date without one. */
-export const localeOnServer: BrowserCommand<[]> = () =>
-	new Intl.DateTimeFormat().resolvedOptions().locale;
-
 /**
  * Renders a component the way a server would, for a browser test that hydrates it.
  *
