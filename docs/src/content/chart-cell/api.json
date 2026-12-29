@@ -67,7 +67,7 @@
 					"type": "number | readonly number[]",
 					"required": false,
 					"default": "5",
-					"description": "The number of equal steps of the color scale, or the limits between the steps. The default is\n5. Each cell shows its step in `data-step`, and its place in the domain in `--value`."
+					"description": "The number of steps of the color scale, or the limits between the steps. A number puts the\nlimits at round numbers. The default is 5. Each cell shows its step in `data-step`, and its place in the domain in `--value`."
 				},
 				{
 					"name": "label",
