@@ -14,7 +14,7 @@
 		toNumber
 	} from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -42,7 +42,7 @@
 	}: ChartSpanProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Span');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const xChannel = $derived((x ?? ctx.x) as Channel<T, ChartValue> | undefined);
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);

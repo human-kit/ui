@@ -7,7 +7,7 @@
 	import { uniqueKeys, withMissing } from '../internal/series.js';
 	import { numberFormatter, pointName, pointRows, pointTable } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartMissing,
 		type ChartPoint,
@@ -30,7 +30,7 @@
 	}: ChartParallelProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Parallel');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const valuesOf = (row: T, i: number) =>
 		dimensions.map(({ value }) => {

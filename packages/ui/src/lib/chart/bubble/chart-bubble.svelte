@@ -5,7 +5,7 @@
 	import { groupRows, inDataOrder } from '../internal/series.js';
 	import { axisText, numberFormatter, pointName } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartMissing,
 		type ChartPoint,
@@ -31,7 +31,7 @@
 	}: ChartBubbleProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Bubble');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const amount = (row: T, i: number) => {
 		const v = read(size, row, i);

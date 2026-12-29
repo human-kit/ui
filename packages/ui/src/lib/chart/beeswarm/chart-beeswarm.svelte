@@ -8,7 +8,7 @@
 	import { swarm } from '../internal/swarm.js';
 	import { SYMBOLS, symbolPath } from '../internal/symbol.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -29,7 +29,7 @@
 	}: ChartBeeswarmProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Beeswarm');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const source = $derived((data ?? ctx.data) as readonly T[]);
 	const xChannel = $derived((x ?? ctx.x) as Channel<T, ChartValue> | undefined);

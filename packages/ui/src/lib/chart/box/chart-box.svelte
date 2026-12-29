@@ -7,7 +7,7 @@
 	import { axisText, pointName, pointRows, pointTable, rangeText } from '../internal/texts.js';
 	import { OUTLIERS_WORD, SUMMARY_WORDS, useWords } from '../internal/words.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartMissing,
 		type ChartPoint,
@@ -31,7 +31,7 @@
 	}: ChartBoxProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Box');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const xChannel = $derived((x ?? ctx.x) as Channel<T, ChartValue> | undefined);
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);

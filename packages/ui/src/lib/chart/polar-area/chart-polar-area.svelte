@@ -9,7 +9,7 @@
 	import { point } from '../internal/point.svelte';
 	import { groupRows, hasSize, inDataOrder, onlyDrawn, withMissing } from '../internal/series.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -30,7 +30,7 @@
 	}: ChartPolarAreaProps<T> = $props();
 
 	const ctx = useChartContext('Chart.PolarArea');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const source = $derived((data ?? ctx.data) as readonly T[]);
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);

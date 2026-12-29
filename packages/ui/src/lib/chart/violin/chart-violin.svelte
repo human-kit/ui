@@ -7,7 +7,7 @@
 	import { pointName, pointTable, type PointRow } from '../internal/texts.js';
 	import { COUNT_WORD, SUMMARY_WORDS, useWords } from '../internal/words.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartTexts,
@@ -29,7 +29,7 @@
 	}: ChartViolinProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Violin');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const rows = $derived((data ?? ctx.data) as readonly T[]);
 	const xChannel = $derived((x ?? ctx.x) as Channel<T, ChartValue> | undefined);

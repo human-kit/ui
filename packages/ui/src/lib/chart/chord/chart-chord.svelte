@@ -12,7 +12,7 @@
 	import { numberFormatter, pointName } from '../internal/texts.js';
 	import { FLOW_WORDS, useWords } from '../internal/words.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartTexts
@@ -35,7 +35,7 @@
 	}: ChartChordProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Chord');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const rows = $derived.by(() => {
 		const rows: FlowRow[] = [];

@@ -17,7 +17,7 @@
 	} from '../internal/series.js';
 	import { axisText, numberFormatter, pointName, pointRows } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -41,7 +41,7 @@
 	}: ChartMosaicProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Mosaic');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);
 	// A negative value is not a part of a whole. The domains come from these points.

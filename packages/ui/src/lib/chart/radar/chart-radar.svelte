@@ -8,7 +8,7 @@
 	import { point } from '../internal/point.svelte';
 	import { groupRows, inDataOrder, withMissing } from '../internal/series.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -30,7 +30,7 @@
 	}: ChartRadarProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Radar');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	// The domains come from these points, thus they do not read a scale.
 	const rows = $derived(

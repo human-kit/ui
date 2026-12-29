@@ -4,7 +4,7 @@
 	mark with many points does not make a component for each one.
 -->
 <script module lang="ts">
-	import type { ChartPoint, ChartPointState } from '../root/context.js';
+	import { stateAttributes, type ChartPoint, type ChartPoints } from '../root/context.js';
 	import { placed } from './path.js';
 
 	/** The attributes that only some marks set. */
@@ -29,14 +29,14 @@
 </script>
 
 {#snippet point(
-	state: ChartPointState,
+	chart: ChartPoints,
 	id: string,
 	p: ChartPoint,
 	label: string,
 	d: string,
 	extras?: PointExtras
 )}
-	<!-- The points are a roving tab stop: one has 0, the rest -1. -->
+	{@const state = stateAttributes(chart.state(id, p))}
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<path
 		d={placed(d, extras?.transform)}
@@ -50,15 +50,11 @@
 		style={extras?.style}
 		{id}
 		role="img"
-		tabindex={state.tabStop === id ? 0 : -1}
+		tabindex={state.tabindex}
 		aria-label={label}
-		aria-current={state.selected.key === p.key && state.selected.series === p.series
-			? 'true'
-			: undefined}
-		data-focused={state.focusedId === id ? 'true' : undefined}
-		data-focus-visible={state.visibleId === id ? 'true' : undefined}
-		data-selected={state.selected.key === p.key && state.selected.series === p.series
-			? 'true'
-			: undefined}
+		aria-current={state['aria-current']}
+		data-focused={state['data-focused']}
+		data-focus-visible={state['data-focus-visible']}
+		data-selected={state['data-selected']}
 	/>
 {/snippet}

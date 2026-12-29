@@ -8,7 +8,7 @@
 	import { rectDistance } from '../internal/rect.js';
 	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -30,7 +30,7 @@
 	}: ChartFunnelProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Funnel');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	// One series, in the order of the data. A negative value has no width, thus it is not a stage.
 	const groups = $derived.by(() => {

@@ -8,7 +8,7 @@
 	import { groupRows, hasSize, onlyDrawn, withMissing } from '../internal/series.js';
 	import { cellCounts } from '../internal/waffle.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -31,7 +31,7 @@
 	}: ChartWaffleProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Waffle');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const source = $derived((data ?? ctx.data) as readonly T[]);
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);

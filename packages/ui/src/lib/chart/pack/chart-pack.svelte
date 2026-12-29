@@ -5,7 +5,7 @@
 	import { round } from '../internal/path.js';
 	import { point } from '../internal/point.svelte';
 	import { createTree } from '../internal/tree.svelte.js';
-	import { getChartPointState, useChartContext, type ChartPoint } from '../root/context.js';
+	import { getChartPoints, useChartContext, type ChartPoint } from '../root/context.js';
 	import type { ChartPackProps } from '../types.js';
 
 	let {
@@ -16,7 +16,7 @@
 	}: ChartPackProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Pack');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 	const tree = createTree<T>(ctx, 'Chart.Pack', () => channels);
 
 	const plot = $derived(plotCircle(ctx));

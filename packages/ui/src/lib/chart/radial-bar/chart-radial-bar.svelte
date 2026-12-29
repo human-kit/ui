@@ -8,7 +8,7 @@
 	import { point } from '../internal/point.svelte';
 	import { groupRows, withMissing } from '../internal/series.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -32,7 +32,7 @@
 	}: ChartRadialBarProps<T> = $props();
 
 	const ctx = useChartContext('Chart.RadialBar');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	// One series, in the order of the data: the first bar is the outer one.
 	const source = $derived(

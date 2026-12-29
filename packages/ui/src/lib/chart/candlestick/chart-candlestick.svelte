@@ -7,7 +7,7 @@
 	import { axisText, pointName, pointRows, pointTable, toNumber } from '../internal/texts.js';
 	import { CANDLE_WORDS, useWords } from '../internal/words.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -33,7 +33,7 @@
 	}: ChartCandlestickProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Candlestick');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	/** The four values of a row: open, high, low and close. */
 	type Values = [number, number, number, number];

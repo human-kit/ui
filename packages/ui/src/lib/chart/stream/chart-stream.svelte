@@ -14,7 +14,7 @@
 	} from '../internal/series.js';
 	import { streamLayout } from '../internal/stream.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartSeries,
@@ -35,7 +35,7 @@
 	}: ChartStreamProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Stream');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	const yChannel = $derived((y ?? ctx.y) as Channel<T, ChartValue> | undefined);
 	// A negative value has no thickness, thus it is not in the chart. No scale is read here.

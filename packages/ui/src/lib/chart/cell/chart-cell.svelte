@@ -7,7 +7,7 @@
 	import { inPlace, isValue, stackKey, uniqueKeys } from '../internal/series.js';
 	import { axisText, numberFormatter, pointName } from '../internal/texts.js';
 	import {
-		getChartPointState,
+		getChartPoints,
 		useChartContext,
 		type ChartPoint,
 		type ChartTexts,
@@ -33,7 +33,7 @@
 	}: ChartCellProps<T> = $props();
 
 	const ctx = useChartContext('Chart.Cell');
-	const pointState = getChartPointState();
+	const pointState = getChartPoints();
 
 	type Cell = { point: ChartPoint<T>; value: number };
 
