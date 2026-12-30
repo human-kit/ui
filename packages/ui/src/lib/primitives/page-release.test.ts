@@ -191,6 +191,24 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 		}
 	);
 
+	// A popover has no backdrop: there a press in these frames reaches the page.
+	it.skipIf(layer === 'popover')(
+		'keeps a press off the page before the page is inert',
+		async () => {
+			render(ReleaseTest);
+			const target = button('Button of the page');
+
+			button(`Open ${layer}`).click();
+			await tick();
+
+			expect(isPageInert()).toBe(false);
+			const rect = target.getBoundingClientRect();
+			const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			// The backdrop or the layer over it takes the press.
+			expect(main().contains(hit)).toBe(false);
+		}
+	);
+
 	it('keeps Tab and Shift+Tab in the panel before the page is inert', async () => {
 		render(ReleaseTest);
 		button(`Open ${layer}`).click();
