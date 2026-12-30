@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends GanttTask = GanttTask, R extends GanttRow = GanttRow">
 	import { tick, untrack } from 'svelte';
+	import { isDismissKey } from '../../internal/composition.js';
 	import { isRtl } from '../../internal/rtl.js';
 	import { holdTouch, type DragPoint } from '../../internal/timeline/pointer-drag.js';
 	import { DAY_MS, weekdayOf } from '../../internal/timeline/zoned-time.js';
@@ -562,7 +563,7 @@
 			},
 			{ capture: true, signal }
 		);
-		view.addEventListener('keydown', (event) => event.key === 'Escape' && gantt.hideHandles(), {
+		view.addEventListener('keydown', (event) => isDismissKey(event) && gantt.hideHandles(), {
 			capture: true,
 			signal
 		});

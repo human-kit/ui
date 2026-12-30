@@ -817,6 +817,21 @@ describe('Gantt pointer', () => {
 			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
 		});
 
+		// A field on the page can have the focus while the handles show, such as one in a dialog.
+		it('keeps the handles for the Escape of an IME composition', async () => {
+			show({ tasks: TASKS });
+			await ready();
+			tap(bar(1));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
+			for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+				window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', ...init }));
+				await tick();
+				expect(bar(1).dataset.handlesActive, JSON.stringify(init)).toBe('true');
+			}
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
+		});
+
 		it('keeps the mouse as it was, and stops zoom and the menu of a long press', async () => {
 			const { read } = show({ tasks: TASKS });
 			await ready();
