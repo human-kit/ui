@@ -961,13 +961,14 @@
 				}
 				break;
 			case 'Backspace':
-				// In multiple mode, remove last tag when input is empty
-				// A held key empties the text only, and a shortcut is not for the tags.
-				if (
+				// Some browsers go to the last page for `Backspace` in a read-only field.
+				if (readonly) event.preventDefault();
+				// In multiple mode, remove last tag when input is empty. A held key empties the text
+				// only, and a shortcut is not for the tags.
+				else if (
 					selectionMode === 'multiple' &&
 					currentInputValue === '' &&
 					currentSelection.size > 0 &&
-					!readonly &&
 					!event.repeat &&
 					!isShortcut(event)
 				) {
