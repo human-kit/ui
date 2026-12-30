@@ -445,12 +445,7 @@
 		// Instant deselection when input is cleared (single mode only)
 		// In multiple mode, selections are managed via tags, not input
 		if (selectionMode === 'single' && val.trim() === '' && currentSelection.size > 0) {
-			const emptySelection = new Set<string | number>();
-			if (!isSelectionControlled) {
-				selectedInternal = emptySelection;
-				keptValue.value = toExternalValue(emptySelection);
-			}
-			onChange?.(toExternalValue(emptySelection));
+			commitSelection(new Set());
 			selectedLabel = '';
 		}
 	}
@@ -510,6 +505,15 @@
 		}
 	});
 
+	/** Takes a new selection, unless the parent controls it, and reports it. */
+	function commitSelection(next: Set<string | number>) {
+		if (!isSelectionControlled) {
+			selectedInternal = next;
+			keptValue.value = toExternalValue(next);
+		}
+		onChange?.(toExternalValue(next));
+	}
+
 	function selectItem(id: string | number, label: string) {
 		let newSelection: Set<string | number>;
 
@@ -547,12 +551,7 @@
 			}
 		}
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			// Update bindable value
-			keptValue.value = toExternalValue(newSelection);
-		}
-		onChange?.(toExternalValue(newSelection));
+		commitSelection(newSelection);
 	}
 
 	function removeItem(id: string | number) {
@@ -566,11 +565,7 @@
 		// Remove from persistent labels
 		selectedLabels.delete(id);
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			keptValue.value = toExternalValue(newSelection);
-		}
-		onChange?.(toExternalValue(newSelection));
+		commitSelection(newSelection);
 
 		// Clear selectedLabel if we removed the last item
 		if (newSelection.size === 0) {
@@ -579,13 +574,7 @@
 	}
 
 	function clearSelection() {
-		const emptySelection = new Set<string | number>();
-
-		if (!isSelectionControlled) {
-			selectedInternal = emptySelection;
-			keptValue.value = toExternalValue(emptySelection);
-		}
-		onChange?.(toExternalValue(emptySelection));
+		commitSelection(new Set());
 		selectedLabel = '';
 
 		// Also clear the input
@@ -602,14 +591,7 @@
 		const isSame =
 			currentSelection.size === initialSelection.size &&
 			Array.from(initialSelection).every((id) => currentSelection.has(id));
-		if (!isSame) {
-			const next = toExternalValue(initialSelection);
-			if (!isSelectionControlled) {
-				selectedInternal = initialSelection;
-				keptValue.value = next;
-			}
-			onChange?.(next);
-		}
+		if (!isSame) commitSelection(initialSelection);
 		// Without a label, an empty text takes the one of the selection (see the effect above).
 		selectedLabel = '';
 		if (currentInputValue !== initialText) syncInputValue(initialText);
