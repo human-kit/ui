@@ -366,6 +366,13 @@ export class GanttState {
 		return !this.props.readonly && !bar.summary && !task.disabled && !this.pending.has(task.id);
 	}
 
+	/** `false` when your code takes the change of the draft away: `readonly`, or a `disabled` task. */
+	get draftAllowed() {
+		const { draft } = this;
+		if (!draft) return true;
+		return !this.props.readonly && !this.taskOf(draft.source.entry.event!.id)?.disabled;
+	}
+
 	/** Your object, and not a copy that the chart made. */
 	taskOf(id: GanttKey) {
 		return this.#tasksById.get(id)!;

@@ -80,7 +80,7 @@ async function hover(node: HTMLElement) {
 const ready = () =>
 	expect.poll(() => document.querySelector('[data-gantt-now],[data-gantt-bar]')).not.toBeNull();
 
-// A drop takes the click that comes with it, until the next timer.
+// A drop takes the click that comes with it: the tests leave a moment between two of them.
 afterEach(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
 
 describe('Gantt rows and bars', () => {
@@ -718,7 +718,7 @@ describe('Gantt pointer', () => {
 		await expect.poll(() => bar(1).dataset.dragging).toBe('true');
 		window.dispatchEvent(pointer('pointerup', x, box.top + 9, touch));
 		await expect.poll(() => bar(1).dataset.dragging).toBeUndefined();
-		bar(1).click();
+		bar(1).dispatchEvent(pointer('click', x, box.top + 9, { ...touch, detail: 1 }));
 		expect(onTaskPress).toHaveBeenCalledOnce();
 		expect(onTaskChange).not.toHaveBeenCalled();
 	});
@@ -1903,7 +1903,7 @@ describe('Gantt, the end of a drag', () => {
 			expect(preview()).toBeNull();
 			release(x, y);
 			// The browser clicks the element that both ends of the press are in.
-			bar(1).click();
+			bar(1).dispatchEvent(pointer('click', x, y, { ...own, detail: 1 }));
 			await new Promise((resolve) => setTimeout(resolve, 5));
 		}
 		expect(onTaskChange).not.toHaveBeenCalled();

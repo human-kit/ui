@@ -152,6 +152,11 @@
 		gantt.rootElement = rootRef;
 	});
 
+	// A drag that is no longer allowed ends at once, and drops nothing.
+	$effect(() => {
+		if (!gantt.draftAllowed) untrack(() => gantt.cancel());
+	});
+
 	// The clock. The line of the current time moves with it, one time each minute.
 	$effect(() => {
 		const stop = followClock((now) => (gantt.now = now));
