@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { isComposingKey } from '../../internal/composition.js';
 import { onFormReset } from '../../primitives/form-reset.js';
 import { commandScore } from '../rank.js';
 import type { CommandContext, CommandItem, CommandLoad, CommandRootProps } from '../types.js';
@@ -297,7 +298,7 @@ export class CommandState implements CommandContext {
 	}
 
 	onKeydown = (event: KeyboardEvent) => {
-		if (event.isComposing || event.keyCode === 229) return;
+		if (isComposingKey(event)) return;
 		const { key } = event;
 		const step = STEPS[key];
 		if (step) {

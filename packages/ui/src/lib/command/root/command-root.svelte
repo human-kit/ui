@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends CommandItem = CommandItem">
 	import { untrack, type Snippet } from 'svelte';
 	import { readable } from 'svelte/store';
+	import { isComposingKey } from '../../internal/composition.js';
 	import {
 		COMBOBOX_MULTIPLE_RESULTS,
 		COMBOBOX_NO_RESULTS,
@@ -113,7 +114,7 @@
 	menu.connectLoad();
 
 	function onKeydown(event: KeyboardEvent) {
-		if (event.defaultPrevented || event.isComposing || !event.key) return;
+		if (event.defaultPrevented || isComposingKey(event) || !event.key) return;
 		// A held key acts one time. The browser has its own use for some of these keys, thus the
 		// repeats of a shortcut do not go to it.
 		if (hotkey && matchesKeys(event, hotkey)) {

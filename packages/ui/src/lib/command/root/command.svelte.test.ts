@@ -788,6 +788,20 @@ describe('Command', () => {
 			expect(onAction).toHaveBeenCalledOnce();
 		});
 
+		// A browser that ends the composition before the key says it only with the key code.
+		it('runs no shortcut and no hotkey for a key of an input method', () => {
+			const onAction = vi.fn();
+			render(CommandTest, { inDialog: true, hotkey: 'Mod+K', registerShortcuts: true, onAction });
+			for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+				const shortcut = hotkey('Y', { ctrlKey: true, shiftKey: true, ...init });
+				expect(shortcut.defaultPrevented, JSON.stringify(init)).toBe(false);
+				const open = hotkey('k', { ctrlKey: true, ...init });
+				expect(open.defaultPrevented, JSON.stringify(init)).toBe(false);
+			}
+			expect(onAction).not.toHaveBeenCalled();
+			expect(dialog()).toBeNull();
+		});
+
 		it('keeps a held shortcut from the browser, and acts one time', () => {
 			const onAction = vi.fn();
 			render(CommandTest, { inDialog: true, hotkey: 'Mod+K', registerShortcuts: true, onAction });

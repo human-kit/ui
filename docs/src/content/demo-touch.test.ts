@@ -32,7 +32,8 @@ type Opens =
 	| 'submenu'
 	| 'context'
 	| 'menubar'
-	| 'composer';
+	| 'composer'
+	| 'command';
 
 /** The demos with a list of options or of menu items. */
 const lists: Record<string, Opens> = {
@@ -64,6 +65,8 @@ const lists: Record<string, Opens> = {
 	'menubar/hero': 'menubar',
 	'menubar/vertical': 'menubar',
 	'composer/mentions': 'composer',
+	'command/async': 'inline',
+	'command/hero': 'command',
 	'sortable/move-to': 'menu',
 	'kanban/board': 'menu',
 	'toolbar/hero': 'select',
@@ -295,6 +298,8 @@ async function open(demo: string, opens: Opens) {
 		await expect.poll(() => all('[role="menu"]').filter(shown).length).toBe(1);
 	} else if (opens === 'composer') {
 		await userEvent.click(await first('[aria-label="Mention a person"]'));
+	} else if (opens === 'command') {
+		await userEvent.click(await first('[aria-haspopup="dialog"]'));
 	}
 	await first(ROWS);
 	await frame();
@@ -317,7 +322,7 @@ describe('the demos of a family', () => {
 				.filter(([, code]) => pattern.test(code))
 				.map(([path]) => name(path));
 		const items =
-			/<(Select|ComboBox|Autocomplete|Mention|ListBox|TransferList|Menu|Menubar)\.(Item|CheckboxItem|RadioItem)\b/;
+			/<(Select|ComboBox|Autocomplete|Mention|ListBox|TransferList|Menu|Menubar|Command)\.(Item|CheckboxItem|RadioItem)\b/;
 
 		expect(found(items).sort()).toEqual(Object.keys(lists).sort());
 		expect(found(/<Select\.Trigger\b/).sort()).toEqual([...selects].sort());
@@ -398,9 +403,10 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 
 			// The row that the keys are on, and the same row when they leave it.
 			if (opens === 'inline') {
-				// The field of an Autocomplete moves the keys of its list. The one of a filter does not.
+				// The field of an Autocomplete and of a Command moves the keys of its list. The one of
+				// a filter does not.
 				const option = await first('[role="listbox"] [role="option"]');
-				(demo.startsWith('autocomplete') ? fields()[0] : option).focus();
+				(/^(autocomplete|command)/.test(demo) ? fields()[0] : option).focus();
 			}
 			const marked = () =>
 				rows().find((item) =>
@@ -420,9 +426,12 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 	});
 
 	it('has a first open for each popup', () => {
-		// A context menu opens at the finger and an action sheet at the bottom of the screen.
+		// A context menu opens at the finger, an action sheet at the bottom of the screen and a
+		// command menu at its top.
 		const popups = Object.keys(lists).filter(
-			(demo) => lists[demo] !== 'inline' && !['menu/context', 'menu/action-sheet'].includes(demo)
+			(demo) =>
+				lists[demo] !== 'inline' &&
+				!['menu/context', 'menu/action-sheet', 'command/hero'].includes(demo)
 		);
 		expect(Object.keys(firstOpen).sort()).toEqual(popups.sort());
 	});
@@ -505,7 +514,7 @@ describe.runIf(chromium)('the lists of options on a phone', () => {
 	});
 
 	// The keyboard of a phone takes about half of the screen.
-	it.each(['select/hero', 'combobox/hero', 'mention/input', 'mention/textarea'])(
+	it.each(['select/hero', 'combobox/hero', 'mention/input', 'mention/textarea', 'command/hero'])(
 		'%s: the list fits and scrolls in a short screen',
 		async (demo) => {
 			await page.viewport(390, 400);
