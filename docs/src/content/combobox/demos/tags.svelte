@@ -21,15 +21,15 @@
 		>
 			<!-- The chips are in the field, before the input. The popover is under the field, thus the
 			     first chip does not move the list while the pointer is on it. -->
-			<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-0.5 pointer-coarse:gap-2">
+			<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-0.5 pointer-coarse:gap-y-3.5">
 				<ComboBox.Tags class="contents">
 					{#snippet children({ item })}
 						<ComboBox.Tag
-							class="inline-flex items-center gap-1 bg-neutral-100 py-0.5 pr-1 pl-2 text-xs text-neutral-700 data-[focused=true]:bg-neutral-300 pointer-coarse:min-h-9 dark:bg-neutral-800 dark:text-neutral-200 dark:data-[focused=true]:bg-neutral-600"
+							class="inline-flex items-center gap-1 bg-neutral-100 py-0.5 pr-1 pl-2 text-xs text-neutral-700 data-[focused=true]:bg-neutral-300 pointer-coarse:py-1.5 dark:bg-neutral-800 dark:text-neutral-200 dark:data-[focused=true]:bg-neutral-600"
 						>
-							<span class="min-w-6 truncate text-center pointer-coarse:min-w-12">{item.label}</span>
+							{item.label}
 							<ComboBox.TagRemove
-								class="relative shrink-0 after:absolute after:-inset-[5px] hover:bg-neutral-200 data-pressed:bg-neutral-300 pointer-coarse:grid pointer-coarse:size-8 pointer-coarse:place-items-center pointer-coarse:after:-inset-1 dark:hover:bg-neutral-700 dark:data-pressed:bg-neutral-600"
+								class="relative after:absolute after:-inset-[5px] hover:bg-neutral-200 data-pressed:bg-neutral-300 pointer-coarse:after:-inset-[13px] dark:hover:bg-neutral-700 dark:data-pressed:bg-neutral-600"
 							>
 								<X class="size-3.5" />
 							</ComboBox.TagRemove>
