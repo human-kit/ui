@@ -11,10 +11,18 @@
 		label: string;
 		remove: () => void;
 		disabled: boolean;
+		readonly?: boolean;
 		children: Snippet;
 	};
 
-	let { id, label, remove, disabled, children }: TagContextProviderProps = $props();
+	let {
+		id,
+		label,
+		remove,
+		disabled,
+		readonly = false,
+		children
+	}: TagContextProviderProps = $props();
 
 	// Set context for Tag and TagRemove children
 	setContext<TagContext>(TAG_CONTEXT_KEY, {
@@ -29,6 +37,9 @@
 		},
 		get disabled() {
 			return disabled;
+		},
+		get readonly() {
+			return readonly;
 		}
 	});
 </script>

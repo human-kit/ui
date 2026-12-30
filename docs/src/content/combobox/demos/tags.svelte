@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ComboBox } from '@human-kit/ui';
 	import X from '@lucide/svelte/icons/x';
+	import { tagField } from '../../tag-field.js';
 
 	const fruits = [
 		{ id: 'apple', name: 'Apple' },
@@ -17,19 +18,19 @@
 <div class="w-full max-w-lg">
 	<ComboBox.Root selectionMode="multiple" autoHighlight bind:value>
 		<div
-			class="flex min-h-8 items-center gap-0.5 border border-neutral-300 bg-white px-1 transition-colors focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus-within:border-white pointer-coarse:min-h-10"
+			class="flex min-h-8 items-center gap-0.5 border border-neutral-300 bg-white px-1 transition-colors focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus-within:border-white {tagField.box} pointer-coarse:gap-1.5"
 		>
 			<!-- The chips are in the field, before the input. The popover is under the field, thus the
 			     first chip does not move the list while the pointer is on it. -->
-			<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-0.5 pointer-coarse:gap-2">
+			<div class="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-0.5 {tagField.rows}">
 				<ComboBox.Tags class="contents">
 					{#snippet children({ item })}
 						<ComboBox.Tag
-							class="inline-flex items-center gap-1 bg-neutral-100 py-0.5 pr-1 pl-2 text-xs text-neutral-700 data-[focused=true]:bg-neutral-300 pointer-coarse:min-h-9 dark:bg-neutral-800 dark:text-neutral-200 dark:data-[focused=true]:bg-neutral-600"
+							class="{tagField.tag} data-[focused=true]:bg-neutral-300 dark:data-[focused=true]:bg-neutral-600"
 						>
-							<span class="min-w-6 truncate text-center pointer-coarse:min-w-12">{item.label}</span>
+							<span class={tagField.name}>{item.label}</span>
 							<ComboBox.TagRemove
-								class="relative shrink-0 after:absolute after:-inset-[5px] hover:bg-neutral-200 data-pressed:bg-neutral-300 pointer-coarse:grid pointer-coarse:size-8 pointer-coarse:place-items-center pointer-coarse:after:-inset-1 dark:hover:bg-neutral-700 dark:data-pressed:bg-neutral-600"
+								class="{tagField.remove} hover:bg-neutral-200 data-pressed:bg-neutral-300 pointer-coarse:opacity-60 dark:hover:bg-neutral-700 dark:data-pressed:bg-neutral-600"
 							>
 								<X class="size-3.5" />
 							</ComboBox.TagRemove>
@@ -39,7 +40,7 @@
 				<ComboBox.Input
 					placeholder={value.length > 0 ? undefined : 'Select fruits...'}
 					aria-label="Fruits"
-					class="min-w-12 flex-1 border-0 bg-transparent px-1 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400"
+					class="min-w-12 flex-1 border-0 bg-transparent px-1 text-sm {tagField.input} text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400"
 				/>
 			</div>
 			<ComboBox.Trigger

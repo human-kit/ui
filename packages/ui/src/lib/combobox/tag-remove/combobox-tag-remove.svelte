@@ -8,7 +8,7 @@
 
 	/**
 	 * ComboBox.TagRemove - Remove button for a tag.
-	 * Must be used inside ComboBox.Tag.
+	 * Must be used inside ComboBox.Tag. It is not in the page while the user cannot change the tags.
 	 */
 	type ComboBoxTagRemoveProps = {
 		/** The content of the button. The default is an X icon. */
@@ -51,7 +51,7 @@
 	}
 </script>
 
-{#if !tagCtx.disabled}
+{#if !tagCtx.disabled && !tagCtx.readonly}
 	<ButtonRoot
 		type="button"
 		onclick={handleClick}

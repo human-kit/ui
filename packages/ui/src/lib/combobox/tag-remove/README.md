@@ -15,4 +15,5 @@ Description: Remove action button for a selected tag.
 
 ## Usage guidelines
 
+- The button is not in the page while the `ComboBox` is disabled or read-only.
 - A phone browser can move a tap on the tag to the button. The button does not remove the tag then, because the finger was not on it.
