@@ -190,8 +190,10 @@ The component uses pointer events. It does not use the native drag of the browse
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
 - The item aims, not the pointer. The target list is the list that the item covers most. The center of the item gives the position in that list. Thus a card that you hold at its edge goes to the column that holds most of it.
+- The pointer also puts the item at the end of a list: when it is past the middle of the last item, and the center of the dragged item is already on that item.
+- In a list of lists, such as a board, a list takes the whole of its column, from one side of the board to the other. An item under a short column, or over its header, is in that column. A list also takes the room that it opens for the item.
 - The target stays in its list until a different list covers clearly more of the item. Thus the target does not jump between two lists that cover the item equally.
-- An item over no list, for example in the gap between two columns or under a short column, aims at the nearest list. This occurs only inside the area of the lists.
+- An item over no list, for example in the gap between two columns, aims at the nearest list. This occurs only while the item or the pointer is inside the area of the lists.
 - Near an edge, the nearest container under the center of the item scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. The scroll stops where the item would leave the lists. The room that a list adds to take the item is no room to scroll to. A list that loads more items gives more room. Set `autoScroll` to `false` to stop it.
 - `Escape` cancels a pointer drag, and the item stays at its first position. The release that follows clicks nothing.
 - A release with the item outside the area of the lists, or over a list that refuses the item, also cancels the drag. The item stays at its place and takes the focus back, and `onDragEnd` gives `outcome: 'cancel'`.
@@ -210,7 +212,7 @@ The component moves nothing in the document during a drag. It measures the items
 - The step of a shift is the size of the item of the drag along the list, and the `gap` of the list. A margin on the items is not in the step: use `gap` for the space between items.
 - During a pointer drag, the item carries `--sortable-drag-x` and `--sortable-drag-y`, the distance of the pointer from the press. Use them with `translate` for an item that follows the pointer without an overlay.
 - During a keyboard drag, the item carries the same two variables, with the distance to its target. With `translate`, the item goes to the place that the other items open for it.
-- A list that takes an item from a different list carries `--sortable-list-shift`, one step. The list that gives the item carries the negative step. Add it to the padding of the list to make room for the item. The other lists carry `0px`.
+- A list that takes an item from a different list carries `--sortable-list-shift`, one step. The list that gives the item carries the negative step. Add it to the padding of the list to make room for the item. Without this, a list shows no room at its end. The other lists carry `0px`.
 - The overlay carries `--sortable-overlay-x` and `--sortable-overlay-y`.
 
 The overlay has `position: fixed` and the `z-index` of a popover, thus it shows over the page and no scroller cuts it. Set the `z-index` in its `style` to change it. An ancestor with a `transform`, a `filter` or `contain` moves a fixed element, and the overlay is then not under the pointer. In that case, put the overlay in a `Portal` inside the root. The portal moves it to the end of `body`, and the overlay still gets the context of the root:

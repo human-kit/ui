@@ -51,6 +51,7 @@
 		getOverlapArea,
 		getRectDistance,
 		isNestedControl,
+		isPointerPastEnd,
 		isTextEntryTarget,
 		type SortablePoint,
 		type SortableRect
@@ -180,7 +181,9 @@
 		 * that refuses the item inside a list that takes it gives the item to the list around it.
 		 */
 		aims: boolean;
-		/** The area that the item of the drag covers, at the last move. */
+		/** How far the area of the list goes past its box, see `widenAreas`. */
+		margin: { left: number; top: number; right: number; bottom: number };
+		/** The part of the item that the area of the list covers, at the last move. */
 		overlap: number;
 	};
 
@@ -998,8 +1001,10 @@
 	 */
 	function measure(located: Located) {
 		itemRect = null;
-		// The loops below set `inner` and `aims`, and each move sets `overlap`.
-		measured = getLists().map((list): Omit<MeasuredList, 'inner' | 'aims' | 'overlap'> => {
+		// The loops below set `inner` and `aims`, `widenAreas` sets `margin`, and each move sets
+		// `overlap`.
+		type Measure = Omit<MeasuredList, 'inner' | 'aims' | 'margin' | 'overlap'>;
+		measured = getLists().map((list): Measure => {
 			const node = list.element() as HTMLElement;
 			const horizontal = list.orientation === 'horizontal';
 			const style = getComputedStyle(node);
@@ -1032,7 +1037,60 @@
 				(!m.inner.some((other) => other.accepts) &&
 					!measured.some((other) => other.accepts && other.inner.includes(m)));
 		}
+		widenAreas();
 		watchLists();
+	}
+
+	/**
+	 * In a board, a list takes the area of its whole column, from one side of the board to the
+	 * other. An item under a short column, or over its header, is in that column, not in a taller
+	 * one next to it.
+	 */
+	function widenAreas() {
+		for (const m of measured) m.margin = { left: 0, top: 0, right: 0, bottom: 0 };
+		for (const frame of measured) {
+			if (frame.aims || frame.inner.length === 0) continue;
+			const row = frame.list.orientation === 'horizontal';
+			for (const item of frame.list.getItems()) {
+				const node = item.element();
+				if (!node) continue;
+				const inside = frame.inner.filter((m) => m.aims && node.contains(m.node));
+				// Two lists in one item share it: each keeps its own box.
+				if (inside.length !== 1) continue;
+				const [m] = inside;
+				const column = getLayoutRect(node);
+				const outer = frame.rect;
+				const left = row ? column.left : Math.min(column.left, outer.left);
+				const right = row ? column.right : Math.max(column.right, outer.right);
+				const top = row ? Math.min(column.top, outer.top) : column.top;
+				const bottom = row ? Math.max(column.bottom, outer.bottom) : column.bottom;
+				m.margin = {
+					left: Math.max(0, m.rect.left - left),
+					top: Math.max(0, m.rect.top - top),
+					right: Math.max(0, right - m.rect.right),
+					bottom: Math.max(0, bottom - m.rect.bottom)
+				};
+			}
+		}
+	}
+
+	/** Where a list takes the item: its box, its column, and the room it opened for the item. */
+	function areaOf(m: MeasuredList): SortableRect {
+		const { rect, margin } = m;
+		let left = rect.left - margin.left;
+		let right = rect.right + margin.right;
+		const top = rect.top - margin.top;
+		let bottom = rect.bottom + margin.bottom;
+		// The list of the target is one step longer (`--sortable-list-shift`), and the measures are
+		// from before. Without this, an item in the room that the list shows has no target.
+		const target = drag?.target;
+		if (target?.listId === m.list.id && target.listId !== drag?.from.listId) {
+			const step = stepOf(m);
+			if (m.list.orientation === 'vertical') bottom = Math.max(bottom, rect.bottom + step);
+			else if (m.rtl) left = Math.min(left, rect.left - step);
+			else right = Math.max(right, rect.right + step);
+		}
+		return { left, top, right, bottom, width: right - left, height: bottom - top };
 	}
 
 	let listObserver: ResizeObserver | null = null;
@@ -1138,10 +1196,11 @@
 	const OVERLAP_HYSTERESIS = 0.1;
 
 	/**
-	 * Finds the target from the rect of the item, not from the pointer: the list that the item
-	 * covers most, and the place of the center of the item in that list. An item over no list
-	 * aims at the nearest list, but only inside the area of the lists. Further out there is no
-	 * target, and a release there cancels the drag.
+	 * Finds the target from the rect of the item: the list whose area the item covers most, and
+	 * the place of the center of the item in that list. An item over no list aims at the nearest
+	 * list while it, or the pointer, is inside the area of the lists. Further out there is no
+	 * target, and a release there cancels the drag. The pointer also puts the item at the end of a
+	 * list, see `isPointerPastEnd`.
 	 */
 	function updatePointerTarget() {
 		const current = session;
@@ -1151,7 +1210,7 @@
 		const lastId = drag.overListId;
 		let over: MeasuredList | null = null;
 		let last: MeasuredList | null = null;
-		for (const m of measured) m.overlap = m.aims ? getOverlapArea(m.rect, rect) : 0;
+		for (const m of measured) m.overlap = m.aims ? getOverlapArea(areaOf(m), rect) : 0;
 		for (const m of measured) {
 			// A list inside a list wins over the list around it.
 			if (!m.overlap || m.inner.some((other) => other.overlap > 0)) continue;
@@ -1174,17 +1233,20 @@
 			let distance = Infinity;
 			for (const m of measured) {
 				if (!m.aims) continue;
-				left = Math.min(left, m.rect.left);
-				top = Math.min(top, m.rect.top);
-				right = Math.max(right, m.rect.right);
-				bottom = Math.max(bottom, m.rect.bottom);
-				const d = getRectDistance(m.rect, center);
+				const area = areaOf(m);
+				left = Math.min(left, area.left);
+				top = Math.min(top, area.top);
+				right = Math.max(right, area.right);
+				bottom = Math.max(bottom, area.bottom);
+				const d = getRectDistance(area, center);
 				if (d < distance) {
 					distance = d;
 					over = m;
 				}
 			}
-			if (center.x < left || center.x > right || center.y < top || center.y > bottom) over = null;
+			const inside = ({ x, y }: SortablePoint) =>
+				x >= left && x <= right && y >= top && y <= bottom;
+			if (!inside(center) && !inside(current.last)) over = null;
 		}
 		if (!over?.accepts) {
 			updateDrag({ target: null, overListId: over?.list.id ?? null, indicator: null, edge: null });
@@ -1192,7 +1254,11 @@
 		}
 		const rects = over.items.map((item) => item.rect);
 		const orientation = over.list.orientation;
-		const index = getInsertionIndex(center, rects, orientation, over.rtl);
+		const end = rects.at(-1);
+		const index =
+			end && isPointerPastEnd(current.last, center, end, orientation, over.rtl)
+				? rects.length
+				: getInsertionIndex(center, rects, orientation, over.rtl);
 		const own = isOwnPlace(over.list.id, index);
 		const indicator = own
 			? null

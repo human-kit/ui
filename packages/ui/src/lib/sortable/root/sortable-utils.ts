@@ -35,6 +35,29 @@ export function getInsertionIndex(
 	return index;
 }
 
+/**
+ * Whether the pointer puts the item after the last one: the pointer is past the middle of the last
+ * item, and the center of the dragged item is already on it. A pointer far ahead of the center, on
+ * a tall item, would otherwise leave no way to the place before the last item.
+ */
+export function isPointerPastEnd(
+	pointer: SortablePoint,
+	center: SortablePoint,
+	last: SortableRect,
+	orientation: SortableOrientation,
+	rtl = false
+): boolean {
+	if (orientation === 'vertical') {
+		if (pointer.x < last.left || pointer.x > last.right) return false;
+		return pointer.y > last.top + last.height / 2 && center.y > last.top;
+	}
+	if (pointer.y < last.top || pointer.y > last.bottom) return false;
+	const middle = last.left + last.width / 2;
+	return rtl
+		? pointer.x < middle && center.x < last.right
+		: pointer.x > middle && center.x > last.left;
+}
+
 /** A line across the list, in viewport coordinates: where an item lands. */
 export type SortableIndicatorGeometry = {
 	/** The start of the line, on the horizontal axis. */

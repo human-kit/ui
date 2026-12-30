@@ -72,11 +72,11 @@ export function createFinger() {
 	};
 
 	return {
-		/** Puts the finger on the middle of the element. */
-		async down(element: Element) {
+		/** Puts the finger on the element, on its middle or at `offsetY` from its top. */
+		async down(element: Element, offsetY?: number) {
 			const rect = element.getBoundingClientRect();
 			x = rect.left + rect.width / 2;
-			y = rect.top + rect.height / 2;
+			y = rect.top + (offsetY ?? rect.height / 2);
 			await send('touchStart');
 			await wait(20);
 		},
@@ -88,6 +88,10 @@ export function createFinger() {
 				await send('touchMove');
 				await wait(16);
 			}
+		},
+		/** Moves the finger to a point of the page. */
+		async moveTo(point: { x: number; y: number }, steps?: number) {
+			await this.move(point.x - x, point.y - y, steps);
 		},
 		async up() {
 			await send('touchEnd');

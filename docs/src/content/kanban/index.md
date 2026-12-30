@@ -116,6 +116,8 @@ A drag of a column goes over the cards of the other columns. A card list refuses
 
 During a card drag, the column that the card covers most shows `data-over`. It also shows `data-drop-target` when it takes the card. A drop on a column that refuses the card cancels the drag.
 
+A column takes the card from the top to the bottom of the board. A card under a short column, or over its header, goes to that column. A card goes to the end of a column also when the pointer is past the middle of the last card. Add `--sortable-list-shift` to the padding of each card list: it is the room for the card at the end.
+
 The render state of a column has `count`, `maxCards`, `full`, `locked`, `over` and `dropTarget`. Use it to show a count, for example "2 / 3".
 
 ## Move without a drag

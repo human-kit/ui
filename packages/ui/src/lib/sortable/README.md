@@ -34,6 +34,7 @@
 - Add a `Sortable.Handle` when the item has its own clicks, for example a card with buttons. Only the handle starts a drag then.
 - Add a `Sortable.Overlay` for a copy of the item that follows the pointer. Without it, use `--sortable-drag-x` and `--sortable-drag-y` on the item.
 - Use `accepts`, `maxItems` and `disabled` on a list to refuse items. Use `type` and `disabled` on an item.
+- With more than one list, add `--sortable-list-shift` to the padding of each list. It is the room for an item at the end of a list.
 - Use `orientation="horizontal"` for a row. A board is a row of vertical lists. `Kanban` composes a board with columns that move.
 - Put a list in an item of a different list for nested lists, with `accepts` and `type` that keep the two kinds apart.
 - Add `Sortable.MoveTargets` in each item for a second way to move it, with a menu or with buttons. Some users cannot drag.
@@ -49,7 +50,9 @@
 - In nested lists, a press on an inner item starts the drag of that item, not of the item around it. A list that refuses the item gives the item to the list around it that takes it.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
 - The item aims, not the pointer. The target list is the list that the item covers most, and the center of the item gives the position. The target stays in its list until a different list covers clearly more of the item.
-- An item over no list, for example in the gap between two lists, aims at the nearest list. This occurs only inside the area of the lists.
+- The pointer also puts the item at the end of a list: when it is past the middle of the last item, and the center of the dragged item is already on that item.
+- In a list of lists, a list takes the whole of its column, from one side of the outer list to the other. A list also takes the room that it opens for the item.
+- An item over no list, for example in the gap between two lists, aims at the nearest list. This occurs only while the item or the pointer is inside the area of the lists.
 - Near an edge, the nearest container under the center of the item scrolls, and then the window (`autoScroll`). Only containers around the lists or the item scroll.
 - `Escape` cancels a pointer drag. The item stays at its first position. The release that follows clicks nothing.
 - A release with the item outside the area of the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.

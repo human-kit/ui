@@ -24,7 +24,9 @@
 				>
 					{column.title}
 				</Kanban.ColumnHeader>
-				<Kanban.CardList class="flex min-h-20 flex-col gap-2 p-2">
+				<Kanban.CardList
+					class="flex min-h-20 flex-col gap-2 p-2 data-[dragging=true]:pb-[calc(0.5rem+max(0px,var(--sortable-list-shift,0px)))] data-[dragging=true]:transition-[padding] motion-reduce:transition-none"
+				>
 					{#each column.cards as card (card.id)}
 						<Kanban.Card
 							id={card.id}
