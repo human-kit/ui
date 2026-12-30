@@ -6,6 +6,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import PickerSheet from '../../picker-sheet.svelte';
+	import { calendarDay } from '../../demo-classes.js';
 
 	let value = $state<DateRangePickerRangeValue | null>(null);
 
@@ -63,7 +64,7 @@
 			{/if}
 			<div class="flex items-center justify-between gap-2 p-2">
 				<DateRangePicker.TriggerPrevious
-					class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+					class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-pressed:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
 				>
 					<ChevronLeft class="size-4" />
 				</DateRangePicker.TriggerPrevious>
@@ -71,7 +72,7 @@
 					class="text-center text-sm font-medium text-neutral-900 dark:text-white"
 				/>
 				<DateRangePicker.TriggerNext
-					class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+					class="inline-flex size-8 pointer-coarse:size-11 items-center justify-center text-neutral-600 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-pressed:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
 				>
 					<ChevronRight class="size-4" />
 				</DateRangePicker.TriggerNext>
@@ -93,7 +94,7 @@
 					{#snippet children(date: string)}
 						<DateRangePicker.BodyCell
 							{date}
-							class="flex h-8 w-full pointer-coarse:h-11 items-center justify-center text-sm data-today:font-semibold data-today:underline data-today:underline-offset-4 text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40 data-[in-range=true]:bg-neutral-100 data-[range-end=true]:bg-neutral-900 data-[range-end=true]:text-white data-[range-start=true]:bg-neutral-900 data-[range-start=true]:text-white dark:text-white dark:hover:bg-neutral-800 dark:data-[in-range=true]:bg-neutral-800 dark:data-[range-end=true]:bg-white dark:data-[range-end=true]:text-neutral-900 dark:data-[range-start=true]:bg-white dark:data-[range-start=true]:text-neutral-900"
+							class="flex h-8 w-full pointer-coarse:h-11 text-neutral-900 dark:text-white {calendarDay.look} {calendarDay.range}"
 						/>
 					{/snippet}
 				</DateRangePicker.GridBody>
@@ -120,7 +121,7 @@
 					<DateRangePicker.Input
 						part="start"
 						aria-label="Start date"
-						class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
+						class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 pointer-coarse:text-[16px] dark:text-white"
 					>
 						{#snippet children(segment)}
 							<DateRangePicker.Segment
@@ -130,12 +131,14 @@
 							/>
 						{/snippet}
 					</DateRangePicker.Input>
-					<span class="text-sm text-neutral-400" aria-hidden="true">–</span>
+					<span class="text-sm text-neutral-400 pointer-coarse:text-[16px]" aria-hidden="true"
+						>–</span
+					>
 				</div>
 				<DateRangePicker.Input
 					part="end"
 					aria-label="End date"
-					class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 dark:text-white"
+					class="flex min-w-0 items-center gap-0.5 text-sm tabular-nums text-neutral-900 pointer-coarse:text-[16px] dark:text-white"
 				>
 					{#snippet children(segment)}
 						<DateRangePicker.Segment
@@ -148,7 +151,7 @@
 			</div>
 			<DateRangePicker.Trigger
 				bind:element={trigger}
-				class="touch-target inline-flex size-5 shrink-0 items-center justify-center text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 pointer-coarse:-me-1.5 pointer-coarse:size-10 dark:text-neutral-300 dark:hover:bg-neutral-800"
+				class="touch-target inline-flex size-5 shrink-0 items-center justify-center text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-pressed:bg-neutral-700 pointer-coarse:-me-1.5 pointer-coarse:size-10 dark:text-neutral-300 dark:hover:bg-neutral-800"
 			>
 				<CalendarIcon class="size-3.5 pointer-coarse:size-4" />
 			</DateRangePicker.Trigger>

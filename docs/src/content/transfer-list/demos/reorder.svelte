@@ -5,6 +5,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
+	import { listRow } from '../../demo-classes.js';
 
 	type Column = { id: string; name: string };
 
@@ -24,7 +25,7 @@
 		'focus-visible:outline-neutral-900 dark:border-neutral-800 dark:focus-visible:outline-white';
 
 	const itemClass =
-		'group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none select-none ' +
+		`group flex cursor-default items-center justify-between gap-2 px-2 py-1 ${listRow.touch} text-sm text-neutral-900 outline-none select-none ` +
 		'data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
 		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'[--moved:var(--color-neutral-200)] data-moved:animate-[moved_600ms_ease-out] dark:[--moved:var(--color-neutral-700)] ' +

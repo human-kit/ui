@@ -2,6 +2,7 @@ import type { DatePickerDateValue, DatePickerSegmentPart } from './date-utils.js
 import {
 	clampSegment,
 	clampSegmentDraft,
+	getSegmentBounds,
 	getSegmentMaxValue,
 	getSegmentNumericValue,
 	normalizeSegmentInput,
@@ -60,13 +61,14 @@ export function createDateSegmentEngine(adapter: DateSegmentEngineAdapter): Date
 	) {
 		if (!adapter.isEditable()) return;
 
-		const rawNumericLength = nextValue.replace(/\D/g, '').length;
 		const normalized = normalizeSegmentInput(type, nextValue);
-		const unconstrainedDraft = {
-			...adapter.getDraft(),
-			[type]: normalized
-		};
-		const nextDraft = clampSegmentDraft(unconstrainedDraft, type, fromTyping, rawNumericLength);
+		// Backspace and Delete remove the last digit, and that is an erase, not a step. The Home key
+		// can also give a start of the text (1996 to 1), but it removes more than one digit.
+		const isErase = normalized === adapter.getDraft()[type].slice(0, -1);
+		const nextDraft = clampSegmentDraft(
+			{ ...adapter.getDraft(), [type]: normalized },
+			!fromTyping && !isErase
+		);
 		adapter.setDraft(nextDraft);
 		if (!fromTyping) {
 			adapter.setTypeBuffer({ ...adapter.getTypeBuffer(), [type]: '' });
@@ -87,7 +89,9 @@ export function createDateSegmentEngine(adapter: DateSegmentEngineAdapter): Date
 		// When appending the digit would overflow the segment's maximum (e.g.
 		// typing 5 after 3 in the day segment), the digit starts a new entry
 		// instead of being clamped, mirroring React Aria's date field behavior.
-		if (next.length > 1 && Number(next) > getSegmentMaxValue(type, adapter.getDraft())) {
+		// The maximum is the one of the segment alone (31 for a day): the month and
+		// the year can still hold an earlier date while the user types the next one.
+		if (next.length > 1 && Number(next) > getSegmentBounds(type).max) {
 			next = digit;
 		}
 		adapter.setTypeBuffer({ ...adapter.getTypeBuffer(), [type]: next });
