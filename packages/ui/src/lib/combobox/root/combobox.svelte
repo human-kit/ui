@@ -1,4 +1,7 @@
 <script lang="ts" generics="T extends object = object">
+	import { TAG_REMOVED, localize } from '../../internal/localized-strings.js';
+	import { announcePolite } from '../../primitives/live-announcer.js';
+	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { takeField } from '../../primitives/field-context.js';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { onFormReset } from '../../primitives/form-reset.js';
@@ -133,6 +136,9 @@
 		...rest
 	}: ComboBoxProps<T> = $props();
 
+	// Without a `LocaleProvider` there is no store, and `$localeStore` is `undefined`.
+	const localeStore = useLocaleContextOptional()?.locale;
+
 	const keptValue = keptProp(
 		() => [rest.valueOf(), rest],
 		'value',
@@ -233,6 +239,8 @@
 	let focusedTagId: string | number | null = $state(null);
 	let focusWithin = $state(false);
 	let focusVisible = $state(false);
+	// A removed tag speaks alone: `ComboBox.Status` waits for the next change of the user.
+	let statusQuiet = $state(false);
 	let popoverPointerDownPending = $state(false);
 	let shouldCloseOnEscapeState = $state(true);
 	let shouldCloseOnBlurState = $state(true);
@@ -448,6 +456,7 @@
 		// No-op guard: prevents duplicate onOpenChange notifications when close
 		// is requested twice (e.g. Escape closing and then blur handling).
 		if (open === currentIsOpen) return;
+		statusQuiet = false;
 		if (!isOpenControlled) {
 			isOpenInternal = open;
 			keptOpen.value = open; // Update bindable prop
@@ -461,6 +470,7 @@
 	}
 
 	function setInputValueHandler(val: string) {
+		statusQuiet = false;
 		// Clear tag virtual focus when typing
 		focusedTagId = null;
 		// The rows that mount with the list that this text opens are old too.
@@ -477,12 +487,7 @@
 		// Instant deselection when input is cleared (single mode only)
 		// In multiple mode, selections are managed via tags, not input
 		if (selectionMode === 'single' && val.trim() === '' && currentSelection.size > 0) {
-			const emptySelection = new Set<string | number>();
-			if (!isSelectionControlled) {
-				selectedInternal = emptySelection;
-				keptValue.value = toExternalValue(emptySelection);
-			}
-			onChange?.(toExternalValue(emptySelection));
+			commitSelection(new Set());
 			selectedLabel = '';
 		}
 	}
@@ -550,8 +555,18 @@
 		}
 	});
 
+	/** Takes a new selection, unless the parent controls it, and reports it. */
+	function commitSelection(next: Set<string | number>) {
+		if (!isSelectionControlled) {
+			selectedInternal = next;
+			keptValue.value = toExternalValue(next);
+		}
+		onChange?.(toExternalValue(next));
+	}
+
 	function selectItem(id: string | number, label: string) {
 		let newSelection: Set<string | number>;
+		statusQuiet = false;
 
 		if (selectionMode === 'single') {
 			newSelection = new Set([id]);
@@ -585,12 +600,12 @@
 			}
 		}
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			// Update bindable value
-			keptValue.value = toExternalValue(newSelection);
-		}
-		onChange?.(toExternalValue(newSelection));
+		commitSelection(newSelection);
+	}
+
+	/** The text of a tag. An item of a closed or filtered list is not there to ask. */
+	function tagLabel(id: string | number) {
+		return selectedLabels.get(id) ?? navigation.itemLabels.get(id) ?? String(id);
 	}
 
 	function removeItem(id: string | number) {
@@ -601,14 +616,15 @@
 		const newSelection = new Set(
 			Array.from(currentSelection).filter((selectedId) => selectedId !== id)
 		);
-		// Remove from persistent labels
-		selectedLabels.delete(id);
+		commitSelection(newSelection);
 
-		if (!isSelectionControlled) {
-			selectedInternal = newSelection;
-			keptValue.value = toExternalValue(newSelection);
+		// The parent can refuse the removal: the tag then stays, with its label, and nothing is said.
+		if (!currentSelection.has(id)) {
+			const tag = tagLabel(id);
+			announcePolite(localize($localeStore, TAG_REMOVED, { tag }), inputRef?.ownerDocument);
+			selectedLabels.delete(id);
+			statusQuiet = true;
 		}
-		onChange?.(toExternalValue(newSelection));
 
 		// Clear selectedLabel if we removed the last item
 		if (newSelection.size === 0) {
@@ -617,13 +633,7 @@
 	}
 
 	function clearSelection() {
-		const emptySelection = new Set<string | number>();
-
-		if (!isSelectionControlled) {
-			selectedInternal = emptySelection;
-			keptValue.value = toExternalValue(emptySelection);
-		}
-		onChange?.(toExternalValue(emptySelection));
+		commitSelection(new Set());
 		selectedLabel = '';
 
 		// Also clear the input
@@ -636,14 +646,7 @@
 		const isSame =
 			currentSelection.size === initialSelection.size &&
 			Array.from(initialSelection).every((id) => currentSelection.has(id));
-		if (!isSame) {
-			const next = toExternalValue(initialSelection);
-			if (!isSelectionControlled) {
-				selectedInternal = initialSelection;
-				keptValue.value = next;
-			}
-			onChange?.(next);
-		}
+		if (!isSame) commitSelection(initialSelection);
 		// Without a label, an empty text takes the one of the selection (see the effect above).
 		selectedLabel = '';
 		if (currentInputValue !== initialText) syncInputValue(initialText);
@@ -872,11 +875,15 @@
 				}
 				case 'Escape': {
 					focusedTagId = null;
-					break; // Fall through to normal escape handling
+					// This key is done here: a dialog around the field stays open. An open list
+					// closes below.
+					event.preventDefault();
+					event.stopPropagation();
+					break;
 				}
 				default: {
 					// Character keys: clear tag focus, let character go to input
-					if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+					if (event.key.length === 1 && !isShortcut(event)) {
 						focusedTagId = null;
 						// Don't prevent default - character will be typed in input
 						return;
@@ -890,10 +897,9 @@
 		if (
 			selectionMode === 'multiple' &&
 			currentSelection.size > 0 &&
-			inputRef &&
-			isArrowToTags(event, inputRef as HTMLInputElement)
+			isArrowToTags(event, event.target as HTMLInputElement)
 		) {
-			if (currentIsOpen) closePopover();
+			closePopover();
 			focusedTagId = Array.from(currentSelection).pop()!;
 			event.preventDefault();
 			return;
@@ -995,10 +1001,7 @@
 					!event.repeat &&
 					!isShortcut(event)
 				) {
-					const lastId = Array.from(currentSelection).pop();
-					if (lastId !== undefined) {
-						removeItem(lastId);
-					}
+					removeItem(Array.from(currentSelection).pop()!);
 				}
 				// Don't prevent default - let backspace work normally in input
 				break;
@@ -1078,8 +1081,9 @@
 		get itemLabels() {
 			return navigation.itemLabels;
 		},
-		get selectedLabels() {
-			return selectedLabels;
+		tagLabel,
+		get isStatusQuiet() {
+			return statusQuiet;
 		},
 		get pendingFocusDirection() {
 			return navigation.pendingFocusDirection;

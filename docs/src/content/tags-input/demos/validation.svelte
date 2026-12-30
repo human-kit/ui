@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { TagsInput } from '@human-kit/ui';
 	import X from '@lucide/svelte/icons/x';
-	import { tagField } from '../../tag-field.js';
+	import { tagField } from '../../demo-classes.js';
 
 	let emails = $state(['ada@example.com']);
 
@@ -31,7 +31,7 @@
 				{#snippet children({ item })}
 					<TagsInput.Tag
 						class="{tagField.tag} cursor-default data-[editing=true]:pe-2 pointer-coarse:data-[editing=true]:pe-2.5 data-[editing=true]:outline-1 data-[editing=true]:outline-neutral-900 data-[focused=true]:bg-neutral-900 data-[focused=true]:text-white data-[duplicate=true]:outline-1 data-[duplicate=true]:outline-red-600 dark:data-[editing=true]:outline-white dark:data-[focused=true]:bg-white dark:data-[focused=true]:text-neutral-900 dark:data-[duplicate=true]:outline-red-400"
-						editClass="field-sizing-content min-w-8 max-w-full border-0 bg-transparent p-0 text-xs outline-none pointer-coarse:text-base"
+						editClass="field-sizing-content min-w-8 max-w-full border-0 bg-transparent p-0 text-xs outline-none pointer-coarse:text-[16px]"
 					>
 						<span class={tagField.name}>{item.label}</span>
 						<TagsInput.TagRemove

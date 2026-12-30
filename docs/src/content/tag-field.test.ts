@@ -8,8 +8,8 @@ import Validation from './tags-input/demos/validation.svelte';
 import '../app.css';
 
 // The demos of a field with tags, of `TagsInput` and of `ComboBox`, on a touch screen. They share
-// their classes (see tag-field.ts). This test compares what a finger gets in each one, so that none
-// goes its own way. Only Chromium can emulate a touch screen here.
+// their classes (`tagField` of demo-classes.ts). This test compares what a finger gets in each one,
+// so that none goes its own way. Only Chromium can emulate a touch screen here.
 
 const chromium = server.browser === 'chromium';
 

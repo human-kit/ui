@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, TagsInput } from '@human-kit/ui';
 	import X from '@lucide/svelte/icons/x';
-	import { tagField } from '../../tag-field.js';
+	import { tagField } from '../../demo-classes.js';
 
 	let tags = $state(['design', 'svelte']);
 	let cleared = $state<string[] | null>(null);

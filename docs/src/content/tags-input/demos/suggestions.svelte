@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ComboBox, TagsInput } from '@human-kit/ui';
 	import X from '@lucide/svelte/icons/x';
-	import { tagField } from '../../tag-field.js';
+	import { listRow, popupList, tagField } from '../../demo-classes.js';
 
 	const known = ['Bug', 'Design', 'Documentation', 'Feature', 'Performance', 'Question'];
 
@@ -11,8 +11,7 @@
 	// A text that is not in the list is an option too, thus a finger can add it.
 	const created = $derived([...known, ...tags].includes(text.trim()) ? '' : text.trim());
 
-	const option =
-		'cursor-default px-2 py-1 text-sm text-neutral-900 outline-none hover:bg-neutral-100 data-[focused=true]:bg-neutral-100 pointer-coarse:py-2.5 dark:text-white dark:hover:bg-neutral-800 dark:data-[focused=true]:bg-neutral-800';
+	const option = `cursor-default px-2 py-1 ${listRow.touch} text-sm text-neutral-900 outline-none hover:bg-neutral-100 data-[focused=true]:bg-neutral-100 ${listRow.press} dark:text-white dark:hover:bg-neutral-800 dark:data-[focused=true]:bg-neutral-800 ${listRow.forced}`;
 </script>
 
 {#snippet empty()}
@@ -54,9 +53,9 @@
 				</TagsInput.Input>
 			</TagsInput.Control>
 			<ComboBox.Popover
-				class="mt-1 max-h-60 w-(--trigger-width) overflow-auto border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+				class="mt-1 w-(--trigger-width) overflow-auto border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 			>
-				<ComboBox.List emptyPlaceholder={empty}>
+				<ComboBox.List class={popupList.touch} emptyPlaceholder={empty}>
 					{#each suggestions as tag (tag)}
 						<ComboBox.Item id={tag} textValue={tag} class={option}>{tag}</ComboBox.Item>
 					{/each}
