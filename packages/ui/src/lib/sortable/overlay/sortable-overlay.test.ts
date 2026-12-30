@@ -208,3 +208,58 @@ describe('Sortable.Overlay above the page', () => {
 		}
 	});
 });
+
+/** The size and the place of each element of an item, from the corner of the item. */
+function layout(node: Element) {
+	const origin = node.getBoundingClientRect();
+	return [node, ...node.querySelectorAll('*')].map((element) => {
+		const rect = element.getBoundingClientRect();
+		return [rect.left - origin.left, rect.top - origin.top, rect.width, rect.height].map(
+			Math.round
+		);
+	});
+}
+
+/** The copy that an overlay without `children` holds. */
+const copyOf = () => byTestId('overlay').firstElementChild!.firstElementChild as HTMLElement;
+
+describe('Sortable.Overlay without children', () => {
+	it('holds a copy of the item with its layout, and no state of the drag', async () => {
+		render(SortableTest, { withOverlay: true, plainOverlay: true, withButton: true, follow: true });
+
+		const item = byTestId('item-b');
+		const atRest = layout(item);
+		byTestId<HTMLInputElement>('input-b').value = 'Ripe';
+		await startDrag(item, below(byTestId('item-c')));
+
+		const copy = copyOf();
+		expect(layout(copy)).toEqual(atRest);
+		expect(copy.querySelector('input')!.value).toBe('Ripe');
+		for (const element of [copy, ...copy.querySelectorAll('*')]) {
+			expect(element.id).toBe('');
+			expect(element.getAttributeNames().filter((name) => name.startsWith('data-drag'))).toEqual(
+				[]
+			);
+		}
+		expect(copy.hasAttribute('data-placeholder')).toBe(false);
+		expect(copy.hasAttribute('tabindex')).toBe(false);
+		// The item is still the only one with its id, and the lists count no copy.
+		expect(document.querySelectorAll(`[id="${item.id}"]`)).toHaveLength(1);
+		firePointer(item, 'pointerup', below(byTestId('item-c')));
+		await tick();
+		expect(order().first).toEqual(['a', 'c', 'b', 'd']);
+		expect(queryTestId('overlay')).toBeNull();
+	});
+
+	it('takes the text styles of the list', async () => {
+		render(SortableTest, { withOverlay: true, plainOverlay: true });
+
+		byTestId('list-first').style.fontSize = '22px';
+		const item = byTestId('item-a');
+		const atRest = layout(item);
+		await startDrag(item, center(item));
+		expect(getComputedStyle(copyOf()).fontSize).toBe('22px');
+		expect(layout(copyOf())).toEqual(atRest);
+		firePointer(item, 'pointerup', center(item));
+	});
+});

@@ -206,7 +206,11 @@ export type SortableOverlayRenderState = {
 };
 
 export type SortableOverlayProps = {
-	/** A copy of the item. It receives the render state: `itemId`, `listId` and `canDrop`. */
+	/**
+	 * What the overlay shows. It receives the render state: `itemId`, `listId` and `canDrop`.
+	 * Without it, the overlay holds a copy of the element of the item, with `data-sortable-copy`
+	 * on the copy.
+	 */
 	children?: Snippet<[SortableOverlayRenderState]>;
 	/** The CSS class names of the overlay. */
 	class?: string;

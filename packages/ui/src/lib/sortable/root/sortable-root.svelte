@@ -1785,6 +1785,7 @@
 			if (drag) syncItem(item);
 		},
 		announce,
+		dragElement: () => (drag ? (locate(drag.itemId)?.item.element() ?? null) : null),
 		get pendingFocusId() {
 			return pendingFocusId;
 		},

@@ -42,6 +42,7 @@
 - Use `accepts`, `maxCards` and `locked` on a column. Use `type` and `disabled` on a card.
 - Move the columns and the cards with `--sortable-shift`, as in `Sortable`.
 - Add `--sortable-list-shift` to the padding of each card list. It is the room for a card at the end of a column.
+- Add `Kanban.Overlay` for a copy of the card or of the column that follows the pointer. Without `children`, it copies the item, and `data-sortable-copy` styles the copy.
 - Add `Kanban.MoveTargets` in each card for a menu with the same moves.
 
 ## Behavior

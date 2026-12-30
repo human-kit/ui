@@ -45,11 +45,8 @@ description: An accessible Kanban board for Svelte. Move cards between columns a
 			</Kanban.Column>
 		{/each}
 	</Kanban.Board>
-	<Kanban.Overlay>
-		{#snippet children({ kind, id })}
-			<!-- a copy of the card or of the column -->
-		{/snippet}
-	</Kanban.Overlay>
+	<!-- a copy of the card or of the column follows the pointer -->
+	<Kanban.Overlay />
 </Kanban.Root>
 ```
 
@@ -168,6 +165,8 @@ Put `Kanban.MoveTargets` in a card for a menu with the moves of the card. The mo
 A `translate` on a column makes a layer, and the cards of a column stay under the next column. Thus a card that moves to another column goes under it. Make the layer only for a column with a shift: `data-shifted:translate-x-(--sortable-shift)`. Also raise the column of a card that the keyboard moves: `has-[[data-kanban-card][data-dragging=true]]:z-10`. The demos on this page do both.
 
 A board that scrolls cuts a card that moves out of it, also with a `z-index` on the card. Use `Kanban.Overlay` in such a board: the copy is `position: fixed` with the `z-index` of a popover. It shows over the columns, and the board does not cut it. Set the `z-index` in the `style` of the overlay to change it.
+
+Without `children`, the overlay holds a copy of the card or of the column. The copy has the size and the content of the original. The copy has `data-sortable-copy`: style the lifted item with it, for example `data-sortable-copy:shadow-xl`. Give `children` only for a different view.
 
 Give `dropAnimation` to the root. It slides the cards and the columns to their new place after a drop, a cancel or a menu move. It is off by default, it takes `true` or `{ duration, easing }`, and it does nothing when `prefers-reduced-motion: reduce` matches. The demo on this page uses it. Give the transitions `motion-reduce:transition-none` for the same reason.
 

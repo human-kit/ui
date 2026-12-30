@@ -20,9 +20,6 @@
 		}
 	]);
 
-	const titleOf = (id: string | number) =>
-		lists.flatMap((list) => list.items).find((item) => item.id === id)?.title;
-
 	const motion =
 		'translate-y-(--sortable-shift) data-[dragging=true]:translate-x-(--sortable-drag-x) ' +
 		'data-[dragging=true]:translate-y-(--sortable-drag-y) in-data-[dragging=true]:transition-[translate] ' +
@@ -33,7 +30,7 @@
 
 	const itemClass =
 		'flex h-11 items-center gap-1 rounded-md border border-neutral-200 bg-white pr-1 text-sm ' +
-		'text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100';
+		'text-neutral-800 data-sortable-copy:shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100';
 	const handleClass =
 		'flex h-full w-8 cursor-grab items-center justify-center rounded-l-md text-neutral-400 outline-none ' +
 		'hover:text-neutral-700 data-pressed:text-neutral-900 data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
@@ -95,16 +92,6 @@
 			</Sortable.List>
 		</section>
 	{/each}
-	<Sortable.Overlay
-		class="flex cursor-grabbing items-center gap-2 rounded-md border border-neutral-300 bg-white pr-3 text-sm text-neutral-800 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
-	>
-		{#snippet children({ itemId })}
-			<span
-				class="flex h-full w-8 items-center justify-center text-neutral-700 dark:text-neutral-200"
-			>
-				<GripVertical class="size-4" aria-hidden="true" />
-			</span>
-			{titleOf(itemId)}
-		{/snippet}
-	</Sortable.Overlay>
+	<!-- A copy of the item, with its handle and its menu button. -->
+	<Sortable.Overlay />
 </Sortable.Root>

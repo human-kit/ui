@@ -256,6 +256,8 @@ export type SortableListPart = SortableListRegistration & {
 export type SortableRootPart = SortableRootContext & {
 	/** Writes the state of the drag on an item that registers. */
 	syncItem: (item: SortableItemPart) => void;
+	/** The element of the item of the drag, for the copy of the overlay. */
+	dragElement: () => HTMLElement | null;
 };
 
 /** Context shared between Sortable.List and its items. */

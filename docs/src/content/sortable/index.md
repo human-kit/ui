@@ -50,11 +50,8 @@ description: Accessible drag and drop for Svelte lists. Reorder items and move t
 		{/each}
 		<Sortable.DropIndicator class="h-0.5 bg-blue-500" />
 	</Sortable.List>
-	<Sortable.Overlay>
-		{#snippet children({ itemId })}
-			{tasks.find((task) => task.id === itemId)?.title}
-		{/snippet}
-	</Sortable.Overlay>
+	<!-- a copy of the item follows the pointer -->
+	<Sortable.Overlay />
 </Sortable.Root>
 ```
 
@@ -190,8 +187,8 @@ The component uses pointer events. It does not use the native drag of the browse
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images.
 - A press in a text field of the item does not start a drag. A press on a button or a link starts a drag only after a move, and a click without a move goes to the button.
 - The item aims, not the pointer. The target list is the list that the item covers most. The center of the item gives the position in that list. Thus a card that you hold at its edge goes to the column that holds most of it.
-- The pointer also puts the item at the end of a list: when it is past the middle of the last item, and the center of the dragged item is already on that item.
-- In a list of lists, such as a board, a list takes the whole of its column, from one side of the board to the other. An item under a short column, or over its header, is in that column. A list also takes the room that it opens for the item.
+- The pointer also puts the item at the end of a list. It must be past the middle of the last item, and the center of the dragged item must be on that item.
+- In a list of lists, such as a board, a list takes its whole column, from one side of the board to the other. An item under a short column, or over its header, is in that column. A list also takes the room that it opens for the item.
 - The target stays in its list until a different list covers clearly more of the item. Thus the target does not jump between two lists that cover the item equally.
 - An item over no list, for example in the gap between two columns, aims at the nearest list. This occurs only while the item or the pointer is inside the area of the lists.
 - Near an edge, the nearest container under the center of the item scrolls. When that container is at its end, the window scrolls. Only a container around the lists or around the item of the drag scrolls. A scrollable area without a list stays still: its scroll cannot show a place for the item. The scroll stops where the item would leave the lists. The room that a list adds to take the item is no room to scroll to. A list that loads more items gives more room. Set `autoScroll` to `false` to stop it.
@@ -235,6 +232,8 @@ The overlay has `position: fixed` and the `z-index` of a popover, thus it shows 
 ```
 
 Give `target` to the portal for a different container. Without a transformed ancestor, an overlay needs no portal.
+
+Without `children`, the overlay holds a copy of the element of the item: the same markup and classes, thus the same size and content. The copy has `data-sortable-copy`: style the lifted item with it, for example `data-sortable-copy:shadow-lg`. A style that needs a selector from outside the item does not reach the copy. Give `children` for a different view, at the size of the overlay.
 
 ## Motion
 

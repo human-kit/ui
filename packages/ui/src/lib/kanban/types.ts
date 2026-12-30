@@ -185,7 +185,11 @@ export type KanbanOverlayRenderState = {
 };
 
 export type KanbanOverlayProps = {
-	/** A copy of the card or of the column. It receives `kind`, `id`, `columnId` and `canDrop`. */
+	/**
+	 * What the overlay shows. It receives `kind`, `id`, `columnId` and `canDrop`. Without it, the
+	 * overlay holds a copy of the element of the card or of the column, with `data-sortable-copy`
+	 * on the copy.
+	 */
 	children?: Snippet<[KanbanOverlayRenderState]>;
 	/** The CSS class names of the overlay. */
 	class?: string;
