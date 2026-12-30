@@ -22,6 +22,7 @@
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { sameContent } from '../../primitives/same-content.js';
 	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
+	import { isTextKey, moveHighlight } from '../../internal/list-keys.js';
 
 	type ComboBoxProps<T> = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -903,31 +904,19 @@
 			}
 		}
 
+		// `Shift+Home` or `Alt+ArrowLeft` are for the text. `Alt+ArrowDown` also opens a closed list.
+		if (isTextKey(event) && !(event.altKey && event.key === 'ArrowDown' && !currentIsOpen)) return;
+		if (currentIsOpen && moveHighlight(event, navigation)) return;
+
 		// The text of the input has a direction of its own, and its caret follows that one.
 		switch (mirrorArrow(event.key, currentInputValue ? inputRef : triggerRef)) {
 			case 'ArrowDown':
-				if (!currentIsOpen) {
-					openPopover();
-					// If there's no selection, set pending direction to focus first item
-					if (currentSelection.size === 0 || selectionMode !== 'single') {
-						navigation.setPendingDirection('first');
-					}
-					// If there's a selection, openPopover already focused it
-				} else {
-					navigation.next();
-				}
-				event.preventDefault();
-				break;
 			case 'ArrowUp':
-				if (!currentIsOpen) {
-					openPopover();
-					// If there's no selection, set pending direction to focus last item
-					if (currentSelection.size === 0 || selectionMode !== 'single') {
-						navigation.setPendingDirection('last');
-					}
-					// If there's a selection, openPopover already focused it
-				} else {
-					navigation.previous();
+				// The list is closed: an open one took the key above.
+				openPopover();
+				// With a selection, `openPopover` already focused it.
+				if (currentSelection.size === 0 || selectionMode !== 'single') {
+					navigation.setPendingDirection(event.key === 'ArrowDown' ? 'first' : 'last');
 				}
 				event.preventDefault();
 				break;
@@ -958,30 +947,6 @@
 					// Reset focus when using horizontal arrows, but allow cursor movement
 					navigation.setFocused(null);
 					// Don't prevent default - let the cursor move in the input
-				}
-				break;
-			case 'Home':
-				if (currentIsOpen) {
-					navigation.first();
-					event.preventDefault();
-				}
-				break;
-			case 'End':
-				if (currentIsOpen) {
-					navigation.last();
-					event.preventDefault();
-				}
-				break;
-			case 'PageUp':
-				if (currentIsOpen) {
-					navigation.pageUp();
-					event.preventDefault();
-				}
-				break;
-			case 'PageDown':
-				if (currentIsOpen) {
-					navigation.pageDown();
-					event.preventDefault();
 				}
 				break;
 			case 'Enter':

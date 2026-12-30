@@ -95,6 +95,8 @@ when these are not its `id` and its `textValue`, `label` or `name`.
 - `Enter` — select the highlighted item, once for each press.
 - `Escape` — clear the query.
 
+An arrow with `Shift`, `Ctrl`, `Alt`, or `Meta` is for the text of the input.
+
 ## Accessibility
 
 - The input is a `role="searchbox"` with `aria-controls` pointing to the list and

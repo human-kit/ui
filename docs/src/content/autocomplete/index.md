@@ -69,7 +69,7 @@ If a request fails, remove the old rows. When `pending` is `false`, the rows on 
 
 - The input has `role="searchbox"`. Its `aria-controls` attribute points at the list, and its `aria-activedescendant` attribute points at the item with the virtual focus. There is no popup, thus there is no `aria-expanded` attribute and no `aria-haspopup` attribute.
 - The list has `role="listbox"`, and each item has `role="option"`.
-- The `ArrowDown` key and the `ArrowUp` key move the virtual focus through the results. The `PageDown` key and the `PageUp` key move it by one page. The `Enter` key selects the item with the virtual focus. The `Escape` key removes the search text.
+- The `ArrowDown` key and the `ArrowUp` key move the virtual focus through the results. The `PageDown` key and the `PageUp` key move it by one page. The `Enter` key selects the item with the virtual focus. The `Escape` key removes the search text. An arrow with `Shift`, `Ctrl`, `Alt`, or `Meta` is for the text of the input.
 - `Autocomplete.Status` is a hidden `aria-live="polite"` region. It announces the number of the results.
 
 ## API reference
