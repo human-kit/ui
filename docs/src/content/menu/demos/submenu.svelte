@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { Menu } from '@human-kit/ui';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { listRow } from '../../demo-classes.js';
 
 	const itemClass =
 		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
-		'pointer-coarse:py-2.5 ' +
+		`${listRow.touch} ` +
 		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
 		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
 		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +

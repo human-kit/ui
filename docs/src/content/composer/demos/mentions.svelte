@@ -12,6 +12,7 @@
 	import Hash from '@lucide/svelte/icons/hash';
 	import Send from '@lucide/svelte/icons/send';
 	import Slash from '@lucide/svelte/icons/slash';
+	import { listRow, popupList } from '../../demo-classes.js';
 
 	type Option = { id: string; label: string; hint?: string };
 
@@ -106,7 +107,7 @@
 			{#snippet children(editor)}
 				<Composer.Content
 					aria-label="Message"
-					class="mention-prose max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 dark:text-neutral-100"
+					class="mention-prose max-h-[min(16rem,40dvh)] min-h-16 overflow-y-auto px-3 pt-3 pb-2 text-base text-neutral-900 outline-none sm:text-sm pointer-coarse:px-4 pointer-coarse:text-[16px] dark:text-neutral-100"
 				/>
 				<Composer.Mention />
 
@@ -154,11 +155,11 @@
 					{query ? `Nothing matches “${query}”` : 'Nothing to show'}
 				{/snippet}
 			</Mention.Empty>
-			<Mention.List aria-label="Suggestions">
+			<Mention.List aria-label="Suggestions" class={popupList.touch}>
 				{#snippet children(option)}
 					<Mention.Item
 						item={option}
-						class="flex cursor-default items-center justify-between gap-3 px-2 py-1.5 text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 pointer-coarse:py-2.5 dark:text-white dark:data-[focused=true]:bg-neutral-800"
+						class="flex cursor-default items-center justify-between gap-3 px-2 py-1.5 text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 {listRow.press} {listRow.touch} dark:text-white dark:data-[focused=true]:bg-neutral-800 {listRow.forced}"
 					>
 						<span>{option.label}</span>
 						{#if option.hint}

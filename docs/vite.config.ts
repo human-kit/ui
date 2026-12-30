@@ -4,9 +4,10 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { demoHighlight } from '@human-kit/markdown/vite';
 import path from 'path';
+import { sharedClassesHighlight } from './src/lib/docs/shared-classes-plugin';
 
 export default defineConfig(() => ({
-	plugins: [demoHighlight(), tailwindcss(), sveltekit(), devtoolsJson()],
+	plugins: [sharedClassesHighlight(), demoHighlight(), tailwindcss(), sveltekit(), devtoolsJson()],
 	resolve: {
 		alias: {
 			'@human-kit/ui': path.resolve(__dirname, '../packages/ui/src/lib')
