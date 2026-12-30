@@ -1,21 +1,30 @@
-import { render } from 'vitest-browser-svelte';
+import { render, type RenderResult } from 'vitest-browser-svelte';
 import { expect } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import Fixture from '../tags-input/root/tags-input-test.svelte';
 
 type FixtureProps = ComponentProps<typeof Fixture>;
 
-export function renderTagsInput(props: FixtureProps = {}) {
+// Written out: TypeScript cannot name the inferred type, and then the package gets no `.d.ts`.
+export type RenderedTagsInput = RenderResult<typeof Fixture> & {
+	/** The text field for a new tag. */
+	field: HTMLInputElement;
+	root: HTMLElement;
+	/** The value of the parent of the root. */
+	fixture: {
+		setValue: (value: string[]) => void;
+		getValue: () => string[] | undefined;
+	};
+};
+
+export function renderTagsInput(props: FixtureProps = {}): RenderedTagsInput {
 	const screen = render(Fixture, { props });
 	const field = screen.container.querySelector<HTMLInputElement>('[data-tags-input-input]')!;
 	return {
 		...screen,
 		field,
 		root: screen.container.querySelector<HTMLElement>('[data-tags-input-root]')!,
-		fixture: screen.component as unknown as {
-			setValue: (value: string[]) => void;
-			getValue: () => string[] | undefined;
-		}
+		fixture: screen.component as unknown as RenderedTagsInput['fixture']
 	};
 }
 
