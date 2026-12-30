@@ -12,6 +12,7 @@ import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
 import { foldForSearch } from '../../primitives/text.js';
 import { detectMentionTrigger, type MentionMatch, type MentionTriggerRules } from './trigger.js';
 import type { MentionToken } from './markup.js';
+import { isComposingKey } from '../../internal/composition.js';
 
 /**
  * What a host gives the controller. The controller never reads the DOM of the host: all of it
@@ -436,7 +437,7 @@ export class MentionController<T = unknown> {
 	 * host then stops its default action. Keys of an IME composition are never used.
 	 */
 	handleKeydown(event: KeyboardEvent): boolean {
-		if (event.isComposing || event.keyCode === 229 || this.composing) return false;
+		if (isComposingKey(event) || this.composing) return false;
 		// Shift+Enter is a new line wherever the field can hold one. An input cannot: there the
 		// browser submits the form, as for Enter.
 		if (event.key === 'Enter' && event.shiftKey && !(event.target instanceof HTMLInputElement))

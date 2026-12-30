@@ -14,6 +14,7 @@
 	import { useVirtualFocus } from '../../hooks/use-virtual-focus.svelte.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	type AutocompleteProps = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -226,7 +227,7 @@
 	function handleKeydown(event: KeyboardEvent) {
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
 		// so Enter/arrows don't select items or navigate mid-composition.
-		if (event.isComposing || event.keyCode === 229) return;
+		if (isComposingKey(event)) return;
 		switch (event.key) {
 			case 'ArrowDown':
 				event.preventDefault();

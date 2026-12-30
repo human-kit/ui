@@ -72,6 +72,7 @@
 	} from '../../primitives/input-modality.js';
 	import { useNumberFieldContext, type NumberFieldContext } from '../root/context.js';
 	import { normalizeStep } from '../root/number-utils.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	type NumberFieldInputProps = Omit<
 		HTMLInputAttributes,
@@ -200,7 +201,7 @@
 		trackInteractionModality(event, event.currentTarget as HTMLInputElement);
 		numberField.setFocusVisible(true);
 
-		if (numberField.isDisabled) return;
+		if (numberField.isDisabled || isComposingKey(event)) return;
 
 		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
 			event.preventDefault();

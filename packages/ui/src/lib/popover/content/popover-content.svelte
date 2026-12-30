@@ -53,6 +53,7 @@
 		focusFellToBody
 	} from '../root/focus-state.js';
 	import { getInteractionModality } from '../../primitives/input-modality.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Popover.Content - The floating content panel.
@@ -297,7 +298,7 @@
 		// Another layer (or a widget like a range-selection calendar) already consumed
 		// this Escape — a single keypress must dismiss at most one thing.
 		if (event.defaultPrevented) return;
-		if (event.key === 'Escape' && isOpen && (shouldCloseOnEscape ?? true)) {
+		if (isDismissKey(event) && isOpen && (shouldCloseOnEscape ?? true)) {
 			// Only the topmost layer dismisses, so a nested popover (e.g. a
 			// calendar inside a filter popover) closes without its ancestors.
 			if (!ownsKeys(layerId)) return;

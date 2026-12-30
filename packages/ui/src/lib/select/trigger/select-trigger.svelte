@@ -54,6 +54,7 @@
 	import { watchFocusVisible } from '../../primitives/focus-visible.svelte.js';
 	import { useSelectContext } from '../root/context.js';
 	import type { SelectTriggerProps, SelectTriggerRenderState } from '../types.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	/**
 	 * Select.Trigger — the button that opens the list and shows the value.
@@ -168,7 +169,7 @@
 		onKeyDownExternal?.(event);
 		if (event.defaultPrevented) return;
 		if (ctx.isDisabled) return;
-		if (event.isComposing || event.keyCode === 229) return;
+		if (isComposingKey(event)) return;
 		trackInteractionModality(event, buttonRef);
 		if (ctx.isReadOnly || ctx.isOpen) return;
 

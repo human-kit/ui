@@ -112,15 +112,17 @@ describe('createKeyboardNavigation', () => {
 			expect(document.activeElement).toBe(items[0]); // wraps back to Apple
 		});
 
-		it('starts a multi-character search after the focused item and wraps', () => {
+		it('stays on the focused item while a longer text agrees with it', () => {
 			const { nav, items } = setup(['Apple', 'Apricot', 'Cherry'], { typeahead: true });
 			nav.focusById('Cherry');
 
-			// 'a' wraps past the end to Apple; 'ap' then finds the NEXT match after it (Apricot),
-			// per APG's "focus moves to the next item" rule.
+			// 'a' wraps past the end to Apple, and 'ap' is still Apple: a longer text must not
+			// move on to Apricot. 'apr' then does.
 			pressKey(items[2], 'a');
 			expect(document.activeElement).toBe(items[0]);
 			pressKey(items[0], 'p');
+			expect(document.activeElement).toBe(items[0]);
+			pressKey(items[0], 'r');
 			expect(document.activeElement).toBe(items[1]);
 		});
 
@@ -137,7 +139,7 @@ describe('createKeyboardNavigation', () => {
 		});
 
 		it('searches from a character given by code, and a key press continues the same buffer', () => {
-			const { nav, items } = setup(['Apple', 'Apricot', 'Banana'], { typeahead: true });
+			const { nav, items } = setup(['Aardvark', 'Apricot', 'Banana'], { typeahead: true });
 
 			// A select opens on a character typed on its trigger, and hands it over once the
 			// options exist. The next key pressed inside the list extends the same search.

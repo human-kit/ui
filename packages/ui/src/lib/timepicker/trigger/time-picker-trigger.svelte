@@ -155,7 +155,9 @@
 		data-button-root="true"
 		data-disabled={timePicker.isDisabled || undefined}
 		data-hovered={((interaction.flags & HOVERED) !== 0 && !timePicker.isDisabled) || undefined}
-		data-pressed={((interaction.flags & PRESSED) !== 0 && !timePicker.isDisabled) || undefined}
+		data-pressed={timePicker.open ||
+			((interaction.flags & PRESSED) !== 0 && !timePicker.isDisabled) ||
+			undefined}
 		data-focused={(interaction.flags & FOCUSED) !== 0 || undefined}
 		data-focus-visible={((interaction.flags & FOCUS_VISIBLE) !== 0 && !timePicker.isDisabled) ||
 			undefined}

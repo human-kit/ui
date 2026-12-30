@@ -37,6 +37,7 @@
 		subscribeDialogStack,
 		updateCloseRequest
 	} from '../root/dialog-stack.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Dialog.Content - The centered modal dialog panel.
@@ -104,7 +105,7 @@
 		// Another layer (or a widget like a range-selection calendar) already consumed
 		// this Escape — a single keypress must dismiss at most one thing.
 		if (event.defaultPrevented) return;
-		if (event.key === 'Escape' && isOpen && shouldCloseOnEscape) {
+		if (isDismissKey(event) && isOpen && shouldCloseOnEscape) {
 			// Only handle if this is the topmost dismissable layer (a popover or menu
 			// opened inside the dialog sits above it in the unified layer stack).
 			if (ownsKeys(dialogId)) {

@@ -9,6 +9,7 @@ import {
 	type Point,
 	type Side
 } from '../../tooltip/root/safe-polygon.js';
+import { isDismissKey } from '../../internal/composition.js';
 
 export type NavigationMenuValue = string | number;
 
@@ -290,7 +291,7 @@ export class NavigationMenuContext {
 	}
 
 	handleEscape(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || event.defaultPrevented || this.value === null) return;
+		if (!isDismissKey(event) || event.defaultPrevented || this.value === null) return;
 		// One `Escape` closes one thing: the innermost menu, or the overlay around the menu.
 		if (this.set(null, 'escape-key', event)) event.preventDefault();
 	}

@@ -8,6 +8,7 @@
 	} from '../../primitives/input-modality.js';
 	import { composeEventHandlers } from '../../utils/compose-event-handlers.js';
 	import { useSearchFieldContext } from '../root/context.js';
+	import { isComposingKey } from '../../internal/composition.js';
 
 	type SearchFieldInputProps = Omit<
 		HTMLInputAttributes,
@@ -96,7 +97,7 @@
 
 		// A key in an IME composition belongs to the composition: `Escape` cancels the candidate
 		// text and `Enter` accepts it.
-		if (event.isComposing || ctx.isDisabled || ctx.isReadOnly) return;
+		if (isComposingKey(event) || ctx.isDisabled || ctx.isReadOnly) return;
 
 		if (event.key === 'Escape') {
 			// An empty field lets the key go on, thus a dialog or a popover around it can close.

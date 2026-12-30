@@ -49,6 +49,7 @@
 	import { getDrawerKeyboardContext } from '../root/keyboard-context.js';
 	import { createStartingStyle } from '../root/starting-style.svelte.js';
 	import type { DrawerSide, DrawerSnapPoint } from '../root/types.js';
+	import { isDismissKey } from '../../internal/composition.js';
 
 	/**
 	 * Drawer.Content — the panel itself.
@@ -543,7 +544,7 @@
 		// Another layer (or a widget inside this one) already consumed this Escape —
 		// a single keypress must dismiss at most one thing.
 		if (event.defaultPrevented) return;
-		if (event.key !== 'Escape' || !isOpen || !ctx.shouldCloseOnEscape) return;
+		if (!isDismissKey(event) || !isOpen || !ctx.shouldCloseOnEscape) return;
 		// A popover or menu opened inside the drawer sits above it in the unified stack.
 		if (ownsKeys(layerId)) {
 			event.preventDefault();
