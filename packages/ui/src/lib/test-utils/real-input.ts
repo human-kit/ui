@@ -37,7 +37,7 @@ export function createPointer(pointerType: 'mouse' | 'pen') {
 		type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
 		point: { x: number; y: number },
 		buttons: number
-	) =>
+	): Promise<unknown> =>
 		cdp().send('Input.dispatchMouseEvent', {
 			type,
 			...inWindow(point.x, point.y),
