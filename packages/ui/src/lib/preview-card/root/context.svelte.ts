@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import { isDismissKey } from '../../internal/composition.js';
 import { getFocusableElements } from '../../primitives/focus-trap.js';
 import {
 	focusWithModality,
@@ -393,7 +394,7 @@ export class PreviewCardContext {
 
 	#handleKeydown = (event: KeyboardEvent) => {
 		if (event.defaultPrevented) return;
-		if (event.key === 'Escape') {
+		if (isDismissKey(event)) {
 			// One `Escape` closes one thing: a dialog under the card stays.
 			if (openCard !== this) return;
 			event.preventDefault();

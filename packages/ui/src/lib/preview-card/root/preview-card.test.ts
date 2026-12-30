@@ -231,6 +231,27 @@ describe('PreviewCard keyboard', () => {
 		expect(reasons(onOpenChange)).toEqual(['focus', 'escape-key']);
 	});
 
+	// The pointer can rest on a link while the user types: that `Escape` is for the text.
+	it('stays open for the Escape of an IME composition', async () => {
+		render(PreviewCardTest, { delay: 0 });
+		await userEvent.hover(trigger('ada'));
+		await expect.poll(shownName).toBe('Ada');
+		for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+			const event = new KeyboardEvent('keydown', {
+				key: 'Escape',
+				bubbles: true,
+				cancelable: true,
+				...init
+			});
+			document.dispatchEvent(event);
+			expect(event.defaultPrevented, JSON.stringify(init)).toBe(false);
+		}
+		await wait(50);
+		expect(shownName()).toBe('Ada');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(card).toBeNull();
+	});
+
 	// The press takes the focus away, and from then on only the pointer can hold the card.
 	it.each(['its link', 'a link in the card'])(
 		'closes with the pointer after a press on its text, with the focus on %s',
