@@ -13,6 +13,7 @@ import {
 	localize
 } from '../../internal/localized-strings.js';
 import { isRtl } from '../../internal/rtl.js';
+import { isArrowToTags, markAfterRemoval, markedTagAction } from '../../internal/tag-keys.js';
 import type { FieldControl } from '../../primitives/field-context.js';
 import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
@@ -441,7 +442,7 @@ export class TagsInputContext {
 			this.items.filter((item) => item.id !== id),
 			'remove'
 		);
-		this.#active = stay && tags.length > 1 ? Math.min(index, tags.length - 2) : null;
+		this.#active = stay ? markAfterRemoval(index, tags.length) : null;
 		this.rejection = null;
 		this.#announce(localize(locale, TAGS_INPUT_REMOVED, { tag: tags[index] }));
 		// The remove button goes away with its tag, and it can have the focus.
@@ -530,25 +531,19 @@ export class TagsInputContext {
 		const { items, active } = this;
 		const { key } = event;
 		const last = items.length - 1;
-		const rtl = isRtl(field);
-		const previous = rtl ? 'ArrowRight' : 'ArrowLeft';
 
 		if (active) {
-			const index = items.indexOf(active);
-			if (key === previous) this.#active = Math.max(index - 1, 0);
-			else if (key === (rtl ? 'ArrowLeft' : 'ArrowRight'))
-				this.#active = index < last ? index + 1 : null;
-			else if (key === 'Home') this.#active = 0;
-			else if (key === 'End') this.#active = last;
-			else if (key === 'Escape') this.#active = null;
-			else if (key === 'Backspace' || key === 'Delete') this.removeItem(active.id, true);
+			const action = markedTagAction(event, items.indexOf(active), items.length, isRtl(field));
+			if (action?.type === 'mark') this.#active = action.index;
+			else if (action?.type === 'remove') this.removeItem(active.id, true);
+			else if (action?.type === 'leave' || key === 'Escape') this.#active = null;
 			else if (key === 'Enter' || key === 'F2') this.startEdit(active.id);
 			else {
 				// The key goes to the field, and the user continues there.
 				if (key !== 'Shift') this.#active = null;
 				return;
 			}
-		} else if (key === previous && !event.shiftKey && last >= 0 && isCaretAtStart(field)) {
+		} else if (last >= 0 && isArrowToTags(event, field)) {
 			this.#active = last;
 		} else if (key === 'Backspace' && last >= 0 && field.value === '' && this.canEdit) {
 			// A user who holds the key to empty the field does not want to lose the tags too.
@@ -655,13 +650,6 @@ function nameLost(
  */
 export function keepsFocus(element: Element): boolean {
 	return (element.getRootNode() as Document | ShadowRoot).activeElement === element;
-}
-
-function isCaretAtStart(field: HTMLInputElement): boolean {
-	// An input with the type `email` has no selection to read.
-	return field.selectionStart === null
-		? field.value === ''
-		: field.selectionStart === 0 && field.selectionEnd === 0;
 }
 
 export function setTagsInputContext(context: TagsInputContext) {
