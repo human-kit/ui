@@ -12,13 +12,10 @@ import {
 	TAG_REMOVED,
 	localize
 } from '../../internal/localized-strings.js';
+import { isComposingKey } from '../../internal/composition.js';
 import { isRtl } from '../../internal/rtl.js';
-import {
-	isArrowToTags,
-	isShortcut,
-	markAfterRemoval,
-	markedTagAction
-} from '../../internal/tag-keys.js';
+import { isShortcut } from '../../internal/shortcut.js';
+import { isArrowToTags, markAfterRemoval, markedTagAction } from '../../internal/tag-keys.js';
 import type { FieldControl } from '../../primitives/field-context.js';
 import { focusWithModality, getInteractionModality } from '../../primitives/input-modality.js';
 import { announcePolite } from '../../primitives/live-announcer.js';
@@ -541,7 +538,7 @@ export class TagsInputContext {
 	}
 
 	onKeydown = (event: KeyboardEvent) => {
-		if (!this.#isField(event) || event.isComposing || event.keyCode === 229) return;
+		if (!this.#isField(event) || isComposingKey(event)) return;
 		if (isShortcut(event)) return;
 
 		const field = event.target as HTMLInputElement;

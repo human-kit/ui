@@ -2,6 +2,7 @@
 	import { getContext, untrack, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { TAG_CONTEXT_KEY, type TagContext } from '../../combobox/tag/combobox-tag.svelte';
+	import { isComposingKey } from '../../internal/composition.js';
 	import { TAGS_INPUT_EDIT, localize } from '../../internal/localized-strings.js';
 	import { tagBesidePress } from '../../internal/press-beside-button.js';
 	import { trackPhase } from '../../primitives/presence.svelte.js';
@@ -98,7 +99,7 @@
 	}
 
 	function handleEditKeydown(event: KeyboardEvent) {
-		if (event.isComposing || event.keyCode === 229) return;
+		if (isComposingKey(event)) return;
 		if (event.key === 'Escape') ctx.cancelEdit();
 		else if (event.key === 'Enter') ctx.commitEdit();
 		else return;

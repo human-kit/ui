@@ -3,11 +3,7 @@
  * the field: an arrow key marks a tag, and each component keeps which one in its own way.
  */
 import { isRtl } from './rtl.js';
-
-/** A shortcut of the browser or of the system, such as `Alt` and an arrow: it is not for the tags. */
-export function isShortcut(event: KeyboardEvent): boolean {
-	return event.ctrlKey || event.metaKey || event.altKey;
-}
+import { isShortcut } from './shortcut.js';
 
 /** The tag that takes the place of a removed one, or the one before it at the end of the list. */
 export function markAfterRemoval(index: number, count: number): number | null {
