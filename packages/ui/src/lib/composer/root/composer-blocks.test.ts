@@ -601,6 +601,8 @@ describe('Composer: paste of a URL over a selection', () => {
 		['a file name', 'readme.md'],
 		['a name that is also a domain', 'socket.io'],
 		['a product name', 'ASP.NET'],
+		['a domain that only setLink takes', 'clinica.ar'],
+		['an email address', 'ana@example.com'],
 		['a script URL', 'javascript:alert(1)']
 	])('replaces the selection with %s', async (_name, text) => {
 		const { composer, content } = await select(textDoc('see here now'), 5, 9);

@@ -150,7 +150,9 @@ The composer has no link dialog. `composer.link` gives the link at the selection
 - On a selection over blocks, such as `Mod+A` on the whole document, `setLink` links the text in each block. Images, chips and code do not get the link.
 - In a link, `setLink` changes the URL of the link. Give `{ text }` to change its text too.
 - Elsewhere, `setLink` inserts the text, or the URL, as a link.
-- A text that clearly is a domain, such as `example.com/docs`, gets `https://`. A relative path, an anchor, `mailto:`, `tel:` and a URL with a protocol stay as they are.
+- A text that starts with a host, such as `clinica.ar` or `example.de/docs`, gets `https://`. An email address alone gets `mailto:`.
+- A relative path, an anchor, a query, a file name such as `readme.md` and a URL with a protocol stay as they are. Write `./` before a relative path that starts as a host does.
+- This rule is for `setLink` only. A paste and a link in HTML or Markdown do not use it.
 - An unsafe URL, such as `javascript:`, does nothing, and `setLink` returns `false`.
 
 `<Composer.Button command="unlink">` removes the link. The first demo shows it only when `composer.link.active` is true.

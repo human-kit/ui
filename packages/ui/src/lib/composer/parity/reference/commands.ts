@@ -10,7 +10,7 @@ import {
 	type Selection,
 	type Transaction
 } from 'prosemirror-state';
-import { sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from '../../core/url.js';
+import { linkText, sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from '../../core/url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */
 export type ComposerMarkToggle = 'bold' | 'italic' | 'strike' | 'code';
@@ -451,7 +451,7 @@ export function setLink(href: string, options: SetLinkOptions = {}): Command {
 				tr.addMark(link.from, link.from + options.text.length, mark);
 			}
 		} else {
-			const text = options.text || safe;
+			const text = options.text || linkText(href, safe);
 			const marks = mark.addToSet(
 				type.removeFromSet(state.storedMarks ?? state.selection.$from.marks())
 			);

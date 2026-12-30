@@ -16,7 +16,14 @@ import {
 	type Transaction
 } from '../../internal/editor/state/index.js';
 import { liftTarget } from '../../internal/editor/transform/index.js';
-import { isPastedLink, isUrl, sanitizeImageUrl, sanitizeLinkUrl, withLinkProtocol } from './url.js';
+import {
+	isPastedLink,
+	isUrl,
+	linkText,
+	sanitizeImageUrl,
+	sanitizeLinkUrl,
+	withLinkProtocol
+} from './url.js';
 
 /** The marks that a `Composer.Toggle` can toggle. */
 export type ComposerMarkToggle = 'bold' | 'italic' | 'strike' | 'code';
@@ -425,8 +432,9 @@ export type SetLinkOptions = {
 
 /**
  * Sets a link. On a selection it links the selected text. In a link with no selection, it
- * changes the URL of that link. Elsewhere it inserts `text` (or the URL) as a link. An unsafe
- * URL (such as `javascript:`) does nothing and returns `false`.
+ * changes the URL of that link. Elsewhere it inserts `text` (or the URL) as a link. A host gets
+ * `https://` and an email address gets `mailto:` (see `withLinkProtocol`). An unsafe URL (such
+ * as `javascript:`) does nothing and returns `false`.
  */
 export function setLink(href: string, options: SetLinkOptions = {}): Command {
 	return (state, dispatch) => {
@@ -449,7 +457,7 @@ export function setLink(href: string, options: SetLinkOptions = {}): Command {
 				tr.addMark(link.from, link.from + options.text.length, mark);
 			}
 		} else {
-			const text = options.text || safe;
+			const text = options.text || linkText(href, safe);
 			const marks = mark.addToSet(
 				type.removeFromSet(state.storedMarks ?? state.selection.$from.marks())
 			);
