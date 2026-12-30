@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { byTestId, imageFile, setupComposer, textDoc } from '../../test-utils/composer.js';
 import { createComposerSchema, mentionNodeSpec } from '../core/schema.js';
+import { fromHTML } from '../html.js';
+import { fromMarkdown } from '../markdown.js';
 import ComposerTest from './composer-test.svelte';
 import type { ComposerUploadOptions } from './context.svelte.js';
 
@@ -293,7 +295,7 @@ describe('Composer: drop on the root', () => {
 	});
 });
 
-describe('Composer: setLink with a bare domain', () => {
+describe('Composer: setLink with an address', () => {
 	async function link(href: string) {
 		const { composer } = await setupComposer(ComposerTest, { defaultValue: textDoc('docs') });
 		composer.dispatch(
@@ -308,10 +310,37 @@ describe('Composer: setLink with a bare domain', () => {
 			['human-kit.com', 'https://human-kit.com'],
 			['  www.human-kit.com/docs?a=1#x ', 'https://www.human-kit.com/docs?a=1#x'],
 			['docs.human-kit.dev:8080/a', 'https://docs.human-kit.dev:8080/a'],
-			['human-kit.com.ar', 'https://human-kit.com.ar']
+			['human-kit.com.ar', 'https://human-kit.com.ar'],
+			['clinica.ar', 'https://clinica.ar'],
+			['hospital.es', 'https://hospital.es'],
+			['example.de:8080/a', 'https://example.de:8080/a'],
+			['tienda.shop?a=1', 'https://tienda.shop?a=1'],
+			['cl\u00ednica.com.ar/turnos', 'https://cl\u00ednica.com.ar/turnos'],
+			['cli\u0301nica.ar', 'https://cli\u0301nica.ar'],
+			['xn--clnica-5va.xn--p1ai', 'https://xn--clnica-5va.xn--p1ai'],
+			// Country codes that are also extensions: with no file of this kind in mind, a site.
+			['bun.sh', 'https://bun.sh'],
+			['docs.rs', 'https://docs.rs'],
+			['allegro.pl', 'https://allegro.pl'],
+			// A file has no path after its name.
+			['obsidian.md/download', 'https://obsidian.md/download']
 		]) {
 			expect(await link(input)).toEqual({ ok: true, href: expected });
 		}
+	});
+
+	it('adds mailto: to an email address alone', async () => {
+		for (const input of ['ana@example.com', ' ana.p+x@cl\u00ednica.com.ar ']) {
+			expect(await link(input)).toEqual({ ok: true, href: `mailto:${input.trim()}` });
+		}
+	});
+
+	it('inserts an email address as typed, and links it to mailto:', async () => {
+		const { composer } = await setupComposer(ComposerTest);
+		expect(composer.setLink('ana@clinica.ar')).toBe(true);
+		expect(composer.text).toBe('ana@clinica.ar');
+		composer.dispatch(composer.state.tr.setSelection(TextSelection.create(composer.state.doc, 2)));
+		expect(composer.link.href).toBe('mailto:ana@clinica.ar');
 	});
 
 	it('keeps relative paths, anchors, queries, mailto:, tel: and existing schemes as they are', async () => {
@@ -321,6 +350,20 @@ describe('Composer: setLink with a bare domain', () => {
 			'docs/readme.md',
 			'readme.md',
 			'report.pdf',
+			'README.MD',
+			'index.html?a=1',
+			'readme.md#install',
+			'main.py',
+			'vite.config.ts',
+			'jquery.min.js',
+			'logo@2x.png',
+			'../clinica.ar',
+			'./clinica.ar',
+			'//clinica.ar',
+			'/to/ana@example.com',
+			'v1.2',
+			'e.g',
+			'clinica',
 			'#section',
 			'?a=1',
 			'mailto:ana@example.com',
@@ -333,6 +376,33 @@ describe('Composer: setLink with a bare domain', () => {
 		}
 	});
 
+	it('does not change a link that a document, HTML or markdown has', async () => {
+		const linked = (href: string) => ({
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [{ type: 'text', text: 'docs', marks: [{ type: 'link', attrs: { href } }] }]
+				}
+			]
+		});
+		for (const href of ['clinica.ar', 'ana@example.com', 'human-kit.com']) {
+			for (const value of [
+				linked(href),
+				fromHTML(`<p><a href="${href}">docs</a></p>`),
+				fromMarkdown(`[docs](${href})`)
+			]) {
+				expect(JSON.stringify(value)).toContain(`"href":"${href}"`);
+				const { composer, screen } = await setupComposer(ComposerTest, { defaultValue: value });
+				composer.dispatch(
+					composer.state.tr.setSelection(TextSelection.create(composer.state.doc, 2))
+				);
+				expect(composer.link.href).toBe(href);
+				screen.unmount();
+			}
+		}
+	});
+
 	it('still rejects unsafe schemes', async () => {
 		for (const input of [
 			'javascript:alert(1)',
@@ -340,7 +410,9 @@ describe('Composer: setLink with a bare domain', () => {
 			' java\tscript:alert(1)',
 			'data:text/html,<script>alert(1)</script>',
 			'vbscript:msgbox(1)',
-			'javascript:alert(1)//example.com'
+			'javascript:alert(1)//example.com',
+			// A file and a line, as `readme.md:12`, stays refused.
+			'readme.md:12'
 		]) {
 			expect(await link(input)).toEqual({ ok: false, href: null });
 		}

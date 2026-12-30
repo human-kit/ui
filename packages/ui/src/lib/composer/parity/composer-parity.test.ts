@@ -995,6 +995,7 @@ describe('the composer', () => {
 			h.snapshot('remove', c.removeLink());
 			h.select(20);
 			h.snapshot('insert', c.setLink('https://example.com/new'));
+			h.snapshot('email', c.setLink('ana@clinica.ar'));
 			h.snapshot('image', c.insertImage({ src: 'https://example.com/i.png', alt: 'i' }));
 			h.snapshot('unsafe image', c.insertImage({ src: 'javascript:1' }));
 			h.snapshot('text', c.insertText('inserted'));
@@ -1025,7 +1026,14 @@ describe('the composer', () => {
 			h.snapshot('a chip is content', [c.isEmpty, c.submit()]);
 			c.insertText('docs');
 			h.key('a', mod);
-			for (const href of ['example.com/a', 'readme.md', '/a', 'javascript:alert(1)//example.com'])
+			for (const href of [
+				'example.com/a',
+				'clinica.ar',
+				'ana@clinica.ar',
+				'readme.md',
+				'/a',
+				'javascript:alert(1)//example.com'
+			])
 				h.snapshot(href, [c.setLink(href), c.link.href]);
 			c.clear();
 			c.uploadFiles([new File(['x'], 'slow.png', { type: 'image/png' })]);
