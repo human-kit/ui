@@ -5,6 +5,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronsLeft from '@lucide/svelte/icons/chevrons-left';
 	import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
+	import { listRow } from '../../demo-classes.js';
 
 	type Person = { id: string; name: string };
 
@@ -31,7 +32,7 @@
 		'focus-visible:outline-neutral-900 dark:border-neutral-800 dark:focus-visible:outline-white';
 
 	const itemClass =
-		'group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none select-none ' +
+		`group flex cursor-default items-center justify-between gap-2 px-2 py-1 ${listRow.touch} text-sm text-neutral-900 outline-none select-none ` +
 		'data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-focus-visible:bg-neutral-100 data-focus-visible:outline-solid ' +
 		'data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-900 ' +
 		'[--moved:var(--color-neutral-200)] data-moved:animate-[moved_600ms_ease-out] dark:[--moved:var(--color-neutral-700)] ' +
@@ -58,10 +59,10 @@
 			autocomplete="off"
 			autocapitalize="off"
 			spellcheck="false"
-			class="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
+			class="min-w-0 flex-1 bg-transparent text-sm pointer-coarse:self-stretch pointer-coarse:text-[16px] text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-white dark:placeholder:text-neutral-400 [&::-webkit-search-cancel-button]:hidden"
 		/>
 		<SearchField.Clear
-			class="touch-target flex size-7 shrink-0 items-center justify-center text-neutral-500 transition-opacity duration-100 data-empty:invisible data-hovered:text-neutral-900 data-pressed:opacity-60 data-pressed:duration-0 dark:data-hovered:text-white"
+			class="flex size-7 pointer-coarse:-my-px pointer-coarse:size-10 shrink-0 items-center justify-center text-neutral-500 transition-opacity duration-100 data-empty:invisible data-hovered:text-neutral-900 data-pressed:opacity-60 data-pressed:duration-0 dark:data-hovered:text-white"
 		/>
 	</SearchField.Root>
 {/snippet}

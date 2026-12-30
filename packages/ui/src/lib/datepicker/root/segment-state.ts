@@ -50,11 +50,17 @@ export function getMaxValidDayInMonth(year: number, month: number): number {
 	return 28;
 }
 
+/**
+ * Keeps a draft inside the calendar after an edit.
+ *
+ * Only a stepped edit (the arrows, the page keys) moves a month or a day: the user watches the
+ * value change. An edit that is typed or erased leaves them as the user wrote them, because the
+ * other segments can still hold an earlier date or a part of the next one. A date that does not
+ * exist is then an invalid draft, not a different date.
+ */
 export function clampSegmentDraft(
 	draft: DatePickerSegmentDraft,
-	type: EditableSegmentType,
-	fromTyping: boolean,
-	rawNumericLength: number
+	isStepped: boolean
 ): DatePickerSegmentDraft {
 	const nextDraft = { ...draft };
 
@@ -65,53 +71,26 @@ export function clampSegmentDraft(
 		}
 	}
 
+	if (!isStepped) return nextDraft;
+
 	if (nextDraft.month.length > 0) {
 		const parsedMonth = Number(nextDraft.month);
 		if (Number.isFinite(parsedMonth)) {
-			if (parsedMonth <= 0) {
-				if (!(fromTyping && type === 'month' && rawNumericLength < 2)) {
-					nextDraft.month = '1';
-				}
-			} else if (parsedMonth > 12) {
-				nextDraft.month = '12';
-			}
+			nextDraft.month = `${clampSegment('month', parsedMonth)}`;
 		}
 	}
 
 	if (nextDraft.day.length > 0) {
 		const parsedDay = Number(nextDraft.day);
 		if (Number.isFinite(parsedDay)) {
-			if (parsedDay <= 0) {
-				if (!(fromTyping && type === 'day' && rawNumericLength < 2)) {
-					nextDraft.day = '1';
-				}
-			} else if (parsedDay > 31) {
-				nextDraft.day = '31';
-			}
+			nextDraft.day = `${clampSegment('day', parsedDay)}`;
 		}
 	}
 
-	// While the user types the year, its first digits name a year that is still too short, like
-	// 2 or 202. Such a year is never a leap year, so a clamp now would turn 02/29 into 02/28 before
-	// the year says 2028. The clamp waits for the fourth digit.
-	const isYearStillInTyping = fromTyping && type === 'year' && rawNumericLength < 4;
-
-	if (nextDraft.day && nextDraft.month && nextDraft.year && !isYearStillInTyping) {
-		const year = Number(nextDraft.year);
-		const month = Number(nextDraft.month);
-		const day = Number(nextDraft.day);
-		if (
-			Number.isFinite(year) &&
-			Number.isFinite(month) &&
-			Number.isFinite(day) &&
-			year >= 1 &&
-			month >= 1 &&
-			month <= 12
-		) {
-			const maxDayInMonth = getMaxValidDayInMonth(year, month);
-			if (day > maxDayInMonth) {
-				nextDraft.day = `${maxDayInMonth}`;
-			}
+	if (nextDraft.day && nextDraft.month && nextDraft.year) {
+		const maxDayInMonth = getMaxValidDayInMonth(Number(nextDraft.year), Number(nextDraft.month));
+		if (Number(nextDraft.day) > maxDayInMonth) {
+			nextDraft.day = `${maxDayInMonth}`;
 		}
 	}
 

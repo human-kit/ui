@@ -2,6 +2,7 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import { Menu, Sortable } from '@human-kit/ui';
+	import { listRow } from '../../demo-classes.js';
 
 	let lists = $state([
 		{
@@ -40,13 +41,13 @@
 		'data-[focus-visible=true]:outline-neutral-900 dark:hover:text-neutral-200 dark:data-pressed:text-white ' +
 		'dark:data-[focus-visible=true]:outline-white';
 	const triggerClass =
-		'flex size-8 items-center justify-center rounded text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 ' +
+		'flex size-8 items-center justify-center rounded pointer-coarse:size-10 text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 ' +
 		'hover:text-neutral-900 data-pressed:bg-neutral-200 data-pressed:duration-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-neutral-900 ' +
 		'dark:text-neutral-400 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:hover:text-white dark:focus-visible:outline-white';
 	const contentClass =
 		'min-w-44 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0';
 	const menuItemClass =
-		'flex cursor-default items-center px-2 py-1.5 text-sm text-neutral-900 outline-none ' +
+		`flex cursor-default items-center px-2 py-1.5 ${listRow.touch} text-sm text-neutral-900 outline-none ` +
 		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
 		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
 		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +

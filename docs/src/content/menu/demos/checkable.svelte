@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Menu } from '@human-kit/ui';
+	import { listRow } from '../../demo-classes.js';
 
 	let sort = $state('name');
 	let showGrid = $state(true);
@@ -12,7 +13,7 @@
 		'min-w-48 border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900 transition-opacity duration-100 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0';
 	const itemClass =
 		'flex cursor-default items-center gap-2 py-1.5 pr-2 pl-1 text-sm text-neutral-900 outline-none ' +
-		'pointer-coarse:py-2.5 ' +
+		`${listRow.touch} ` +
 		'data-disabled:cursor-not-allowed data-disabled:opacity-40 data-highlighted:bg-neutral-100 ' +
 		'dark:text-neutral-100 dark:data-highlighted:bg-neutral-800 ' +
 		'forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] ' +
