@@ -172,6 +172,25 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 		expect(document.activeElement).toBe(field('Field of the page'));
 	});
 
+	// A real finger: the press that comes before the frame brings the page back, and its click
+	// lands on what was pressed. Frames are stopped, thus nothing else can bring it back.
+	it.skipIf(server.browser !== 'chromium' || layer === 'dialog')(
+		'takes a tap on the page right after the close',
+		async () => {
+			render(ReleaseTest);
+			await open(layer);
+			vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+			await userEvent.keyboard('{Escape}');
+			expect(isPageInert()).toBe(true);
+
+			const target = button('Button of the page');
+			const rect = target.getBoundingClientRect();
+			await tap(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+			await expect.poll(() => document.querySelector('output')!.textContent).toBe('1');
+		}
+	);
+
 	it('keeps Tab and Shift+Tab in the panel before the page is inert', async () => {
 		render(ReleaseTest);
 		button(`Open ${layer}`).click();
@@ -321,28 +340,38 @@ describe.each(LAYERS)('the page under a modal %s', (layer) => {
 	});
 });
 
-/** A real touch: presses the panel, drags it `distance` px towards its edge and holds. */
-async function touchDrag(target: HTMLElement, axis: 'x' | 'y', distance: number) {
+/** A place of the test frame, as the browser outside it takes it. */
+function screenPoint(x: number, y: number) {
 	const outer = window.frameElement?.getBoundingClientRect();
 	const scale = outer ? outer.width / window.innerWidth : 1;
+	return { x: (outer?.left ?? 0) + x * scale, y: (outer?.top ?? 0) + y * scale, id: 1 };
+}
+
+// A real touch, through the browser.
+const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+	cdp().send('Input.dispatchTouchEvent', {
+		type,
+		touchPoints: type === 'touchEnd' ? [] : [screenPoint(x, y)]
+	});
+
+async function tap(x: number, y: number) {
+	await touch('touchStart', x, y);
+	await touch('touchEnd');
+}
+
+/** Presses the panel, drags it `distance` px towards its edge and holds. Returns the release. */
+async function touchDrag(target: HTMLElement, axis: 'x' | 'y', distance: number) {
 	const rect = target.getBoundingClientRect();
 	const x = rect.left + 20;
 	const y = rect.top + 20;
-	const point = (offset: number) => ({
-		x: (outer?.left ?? 0) + (x + (axis === 'x' ? offset : 0)) * scale,
-		y: (outer?.top ?? 0) + (y + (axis === 'y' ? offset : 0)) * scale,
-		id: 1
-	});
-	const session = cdp();
-	await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(0)] });
+	await touch('touchStart', x, y);
 	for (let step = 1; step <= 8; step++) {
-		await frame();
-		await session.send('Input.dispatchTouchEvent', {
-			type: 'touchMove',
-			touchPoints: [point((distance * step) / 8)]
-		});
+		// Not the frame of the window: some tests stop it.
+		await new Promise((resolve) => setTimeout(resolve, 16));
+		const offset = (distance * step) / 8;
+		await touch('touchMove', x + (axis === 'x' ? offset : 0), y + (axis === 'y' ? offset : 0));
 	}
-	return () => session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	return () => touch('touchEnd');
 }
 
 describe.skipIf(server.browser !== 'chromium').each([

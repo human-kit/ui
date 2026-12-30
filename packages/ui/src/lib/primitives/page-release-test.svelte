@@ -17,6 +17,7 @@
 	let dialogOpen = $state(false);
 	let drawerOpen = $state(false);
 	let popoverOpen = $state(false);
+	let presses = $state(0);
 
 	export function closeAll() {
 		dialogOpen = drawerOpen = popoverOpen = false;
@@ -30,7 +31,8 @@
 <main class={{ motion }} style:min-height="{height}px">
 	<p>Text of the page</p>
 	<input aria-label="Field of the page" />
-	<button type="button">Button of the page</button>
+	<button type="button" onclick={() => (presses += 1)}>Button of the page</button>
+	<output>{presses}</output>
 
 	<Dialog.Root bind:open={dialogOpen}>
 		<Dialog.Trigger>Open dialog</Dialog.Trigger>
@@ -96,6 +98,12 @@
 		background: silver;
 		translate: var(--drawer-swipe-movement-x) var(--drawer-swipe-movement-y);
 		transition: translate 0.4s linear;
+	}
+
+	/* The layers that leave let a press through to the page. */
+	:global(.release-fade[data-exiting]),
+	:global(.release-slide[data-exiting]) {
+		pointer-events: none !important;
 	}
 
 	:global(.release-slide[data-side='right'][data-exiting]) {

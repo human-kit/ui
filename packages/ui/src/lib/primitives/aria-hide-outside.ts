@@ -281,7 +281,7 @@ function afterPaint(run: () => void): () => void {
 }
 
 /** A hidden tab paints no frame, and the page must not stay `inert` there. */
-const NO_FRAME_TIMEOUT_MS = 200;
+const NO_FRAME_TIMEOUT_MS = 500;
 
 type PendingRelease = { hide: HideOutsideResult; cancel: () => void };
 
