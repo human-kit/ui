@@ -55,47 +55,38 @@ describe('DatePicker invalid text', () => {
 });
 
 describe('DatePicker impossible dates', () => {
-	// The engine never lets the text hold a date that does not exist, so the text, the value, and
-	// the submitted value always name the same day.
-	const shown = () => {
-		const [month, day, year] = text();
-		return `${year}-${month!.padStart(2, '0')}-${day!.padStart(2, '0')}`;
-	};
-
-	it('keeps the text and the value in agreement for 02/30', async () => {
+	// A date that does not exist is never turned into another one: the text stays as typed, marked
+	// invalid, and there is no value to submit.
+	it.each([
+		['02', '30', '2027'],
+		['02', '29', '2027']
+	])('keeps %s/%s/%s as typed, invalid and with no value', async (month, day, year) => {
 		render(DatePickerTest, { defaultValue: '2026-02-10' });
-		await typeDate('02', '30', '2027');
+		await typeDate(month, day, year);
 		await userEvent.tab();
-		expect(value()).toBe(shown());
-		expect(segments().every((element) => !element.hasAttribute('aria-invalid'))).toBe(true);
+		expect(text()).toEqual([`${Number(month)}`, day, year]);
+		await expect.poll(() => value()).toBe('');
+		for (const element of segments()) expect(element.getAttribute('aria-invalid')).toBe('true');
 	});
 
-	it('keeps the text and the value in agreement for 02/29 in a year that is not a leap year', async () => {
-		render(DatePickerTest, { defaultValue: '2026-02-10' });
-		await typeDate('02', '29', '2027');
-		await userEvent.tab();
-		expect(value()).toBe(shown());
-	});
-
-	it('accepts 02/29 in a leap year and moves the day when the year stops being a leap year', async () => {
+	it('accepts 02/29 in a leap year and drops the value when a typed year is not one', async () => {
 		render(DatePickerTest, { defaultValue: '2026-02-10' });
 		await type('year', '2028');
 		await type('month', '02');
 		await type('day', '29');
 		await expect.poll(() => value()).toBe('2028-02-29');
 		await type('year', '2027');
-		expect(value()).toBe(shown());
-		expect(Number(text()[1])).toBeLessThanOrEqual(28);
+		await expect.poll(() => value()).toBe('');
+		expect(text()).toEqual(['2', '29', '2027']);
 	});
 
-	it('moves the 31st to the last day of a shorter month when the month changes', async () => {
+	it('drops the value and keeps the 31st when a typed month is shorter', async () => {
 		render(DatePickerTest, { defaultValue: '2026-01-31' });
 		await type('month', '04');
-		await expect.poll(() => value()).toBe('2026-04-30');
-		expect(value()).toBe(shown());
-		await type('month', '02');
-		await expect.poll(() => value()).toBe('2026-02-28');
-		expect(value()).toBe(shown());
+		await expect.poll(() => value()).toBe('');
+		expect(text()).toEqual(['4', '31', '2026']);
+		await type('month', '05');
+		await expect.poll(() => value()).toBe('2026-05-31');
 	});
 });
 
@@ -147,21 +138,15 @@ describe('DatePicker typed in the order of the segments', () => {
 		expect(text()).toEqual(['2', '29', '2028']);
 	});
 
-	it('moves 02/29 to 02/28 when the typed year is not a leap year', async () => {
-		await typeInOrder('02292027');
-		await expect.poll(() => value()).toBe('2027-02-28');
-		expect(text()).toEqual(['2', '28', '2027']);
-	});
-
-	it('moves 02/30 to 02/28 and 04/31 to 04/30 with the text and the value in agreement', async () => {
-		await typeInOrder('02302027');
-		await expect.poll(() => value()).toBe('2027-02-28');
-		expect(text()).toEqual(['2', '28', '2027']);
-	});
-
-	it('keeps 04/30 and moves 04/31', async () => {
-		await typeInOrder('04312027');
-		await expect.poll(() => value()).toBe('2027-04-30');
+	it.each([
+		['02292027', ['2', '29', '2027']],
+		['02302027', ['2', '30', '2027']],
+		['04312027', ['4', '31', '2027']]
+	])('keeps %s as typed and publishes no value', async (digits, segmentsText) => {
+		await typeInOrder(digits);
+		expect(text()).toEqual(segmentsText);
+		expect(value()).toBe('');
+		for (const element of segments()) expect(element.getAttribute('aria-invalid')).toBe('true');
 	});
 
 	it('keeps the leap day when the user types the year before the day', async () => {

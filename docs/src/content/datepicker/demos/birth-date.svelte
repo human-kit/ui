@@ -7,6 +7,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import PickerSheet from '../../picker-sheet.svelte';
+	import { calendarDay } from '../../demo-classes.js';
 
 	let value = $state<string | null>(null);
 
@@ -19,8 +20,7 @@
 		'group inline-flex h-10 pointer-coarse:h-11 items-center gap-1 px-1 sm:px-2 text-sm font-medium text-neutral-900 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:text-white';
 	// Three marks that do not hide each other: the filled cell is the selected one, the outline is the
 	// month or the year that the heading shows, and the underline is today.
-	const cell =
-		'flex w-full items-center justify-center border border-transparent text-sm text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-current:border-neutral-400 data-current:font-semibold data-today:underline data-today:underline-offset-4 data-disabled:pointer-events-none data-disabled:opacity-40 data-selected:bg-neutral-900 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:text-white dark:data-current:border-neutral-500';
+	const cell = `flex w-full border border-transparent text-neutral-900 dark:text-white ${calendarDay.look} ${calendarDay.selected} data-current:border-neutral-400 data-current:font-semibold data-disabled:pointer-events-none dark:data-current:border-neutral-500`;
 
 	// A phone shows the panel as a sheet. The panel is closed when the page loads, so the page does
 	// not move when the browser knows the answer.
@@ -81,7 +81,7 @@
 					{#snippet children(date: string)}
 						<DatePicker.BodyCell
 							{date}
-							class="flex h-10 pointer-coarse:h-11 w-full items-center justify-center text-sm text-neutral-900 outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:outline-offset-1 data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors duration-150 data-hovered:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-hovered:bg-neutral-800 dark:data-pressed:bg-neutral-700 data-today:font-semibold data-today:underline data-today:underline-offset-4 data-selected:bg-neutral-900 data-selected:text-white dark:data-selected:bg-white dark:data-selected:text-neutral-900 dark:text-white data-disabled:cursor-not-allowed data-disabled:opacity-40 data-unavailable:opacity-40"
+							class="flex h-10 pointer-coarse:h-11 w-full text-neutral-900 dark:text-white {calendarDay.look} {calendarDay.selected}"
 						/>
 					{/snippet}
 				</DatePicker.GridBody>
@@ -106,7 +106,7 @@
 			>
 				<DatePicker.Input
 					aria-label="Birth date"
-					class="flex min-w-0 flex-1 items-center gap-0.5 text-sm text-neutral-900 dark:text-white"
+					class="flex min-w-0 flex-1 items-center gap-0.5 text-sm text-neutral-900 pointer-coarse:text-[16px] dark:text-white"
 				>
 					{#snippet children(segment)}
 						<DatePicker.Segment
@@ -117,7 +117,7 @@
 				</DatePicker.Input>
 				<DatePicker.Trigger
 					bind:element={trigger}
-					class="inline-flex size-8 shrink-0 items-center justify-center pointer-coarse:-me-1.5 pointer-coarse:size-10 text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+					class="inline-flex size-8 shrink-0 items-center justify-center pointer-coarse:-me-1.5 pointer-coarse:size-10 text-neutral-500 outline-none data-focus-visible:outline-solid data-focus-visible:outline-2 data-focus-visible:outline-neutral-900 dark:data-focus-visible:outline-white transition-colors hover:bg-neutral-100 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:data-pressed:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
 				>
 					<CalendarIcon class="size-4" />
 				</DatePicker.Trigger>
