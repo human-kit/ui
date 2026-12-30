@@ -15,7 +15,14 @@
 		children: Snippet;
 	};
 
-	let { id, label, remove, disabled, readonly = false, children }: TagContextProviderProps = $props();
+	let {
+		id,
+		label,
+		remove,
+		disabled,
+		readonly = false,
+		children
+	}: TagContextProviderProps = $props();
 
 	// Set context for Tag and TagRemove children
 	setContext<TagContext>(TAG_CONTEXT_KEY, {
