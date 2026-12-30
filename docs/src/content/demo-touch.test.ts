@@ -3,6 +3,10 @@ import { render } from 'vitest-browser-svelte';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import type { Component } from 'svelte';
 import '../app.css';
+// Each demo imports the library, and in a new run the server compiles all of it first: 20 s on a
+// busy machine. Here that time is part of the load of this file. Without this line it is part of the
+// first case that renders a demo, whichever it is, and that case can pass its time limit.
+import '@human-kit/ui';
 
 /*
  * A page shows the code of one demo, and a reader copies it. Thus each demo writes its own classes,
