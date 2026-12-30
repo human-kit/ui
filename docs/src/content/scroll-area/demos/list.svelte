@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ListBox, ScrollArea } from '@human-kit/ui';
 	import Check from '@lucide/svelte/icons/check';
+	import { listRow } from '../../demo-classes.js';
 
 	const items = Array.from({ length: 5000 }, (_, index) => ({
 		id: index + 1,
@@ -20,13 +21,13 @@
 		getItemKey={(item) => item.id}
 		virtualizer={{}}
 		aria-label="Patients"
-		class="flex max-h-64 [scrollbar-width:none] flex-col overflow-y-auto p-1 outline-none"
+		class="flex max-h-64 pointer-coarse:max-h-[16.5rem] [scrollbar-width:none] flex-col overflow-y-auto p-1 outline-none"
 	>
 		{#snippet children(item: { id: number; name: string })}
 			<ListBox.Item
 				id={item.id}
 				textValue={item.name}
-				class="group flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:text-white dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800 dark:data-[focus-visible=true]:outline-white"
+				class="group flex cursor-default items-center justify-between gap-2 px-2 py-1 {listRow.touch} text-sm text-neutral-900 outline-none data-[hovered=true]:bg-neutral-100 data-[focus-visible=true]:bg-neutral-100 data-[focus-visible=true]:outline-2 data-[focus-visible=true]:-outline-offset-2 data-[focus-visible=true]:outline-neutral-900 data-[focus-visible=true]:outline-solid dark:text-white dark:data-[hovered=true]:bg-neutral-800 dark:data-[focus-visible=true]:bg-neutral-800 dark:data-[focus-visible=true]:outline-white {listRow.press} {listRow.forced}"
 			>
 				{item.name}
 				<Check class="invisible size-4 shrink-0 group-data-[selected=true]:visible" />
