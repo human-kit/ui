@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Command, Dialog } from '@human-kit/ui';
 	import type { CommandItemData } from '@human-kit/ui/command';
+	import { listRow } from '../../demo-classes.js';
 
 	let last = $state('');
 
@@ -72,7 +73,7 @@
 							</Command.Back>
 							<Command.Input
 								placeholder={page?.label ?? 'Search commands'}
-								class="h-12 min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400"
+								class="h-12 min-w-0 flex-1 bg-transparent px-4 text-base pointer-coarse:text-[16px] outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400"
 							/>
 							<!-- With the keyboard of a phone open, there is little backdrop to press. -->
 							<Dialog.Close
@@ -92,7 +93,7 @@
 								{#snippet children(item)}
 									<Command.Item
 										{item}
-										class="flex min-h-10 cursor-default items-center gap-3 px-3 py-2 text-sm data-disabled:opacity-50 data-focused:bg-neutral-100 data-pressed:bg-neutral-200 dark:data-focused:bg-neutral-800 dark:data-pressed:bg-neutral-700"
+										class="flex min-h-10 cursor-default items-center gap-3 px-3 py-2 {listRow.touch} text-sm data-disabled:opacity-50 data-focused:bg-neutral-100 dark:data-focused:bg-neutral-800 {listRow.press} {listRow.forced}"
 									>
 										<span class="min-w-0 flex-1">
 											<span class="block">{item.label}</span>

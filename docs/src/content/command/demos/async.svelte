@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button, Command } from '@human-kit/ui';
 	import type { CommandItemData } from '@human-kit/ui/command';
+	import { listRow } from '../../demo-classes.js';
 
 	const CITIES =
 		'Accra Amsterdam Athens Bangkok Berlin Bogota Cairo Dublin Lagos Lima Lisbon London Madrid Nairobi Oslo Paris Quito Rome Seoul Tokyo Vienna Warsaw'.split(
@@ -29,7 +30,7 @@
 				<Command.Input
 					aria-label="Search cities"
 					placeholder="Search cities"
-					class="h-12 w-full border-b border-neutral-200 bg-transparent px-4 text-base outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400 dark:border-neutral-800"
+					class="h-12 w-full border-b border-neutral-200 bg-transparent px-4 text-base pointer-coarse:text-[16px] outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400 dark:border-neutral-800"
 				/>
 				<div class="relative h-60">
 					<Command.List
@@ -38,7 +39,7 @@
 						{#snippet children(item)}
 							<Command.Item
 								{item}
-								class="flex h-10 cursor-default items-center px-3 text-sm data-focused:bg-neutral-100 data-pressed:bg-neutral-200 dark:data-focused:bg-neutral-800 dark:data-pressed:bg-neutral-700"
+								class="flex h-10 cursor-default items-center px-3 {listRow.touch} text-sm data-focused:bg-neutral-100 dark:data-focused:bg-neutral-800 {listRow.press} {listRow.forced}"
 							/>
 						{/snippet}
 					</Command.List>
