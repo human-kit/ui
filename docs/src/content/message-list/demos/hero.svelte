@@ -129,7 +129,7 @@
 			<div class="flex items-end p-1">
 				<Composer.Content
 					aria-label="Message"
-					class="message-composer max-h-40 min-w-0 flex-1 overflow-y-auto px-2 py-1 outline-none pointer-coarse:py-2"
+					class="message-composer max-h-40 min-w-0 flex-1 overflow-y-auto px-2 py-1 outline-none pointer-coarse:py-2 pointer-coarse:text-[16px]"
 				/>
 				<!-- Enter starts a new line on the keyboard of a phone. -->
 				<Composer.Button
