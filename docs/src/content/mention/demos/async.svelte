@@ -56,7 +56,7 @@
 					{query ? `No one matches “${query}”` : 'Type a name'}
 				{/snippet}
 			</Mention.Empty>
-			<Mention.List aria-label="People" class={popupList.touch}>
+			<Mention.List aria-label="People" class={popupList.mention}>
 				{#snippet children(person)}
 					<Mention.Item
 						item={person}

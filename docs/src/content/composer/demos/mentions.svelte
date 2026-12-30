@@ -155,7 +155,7 @@
 					{query ? `Nothing matches “${query}”` : 'Nothing to show'}
 				{/snippet}
 			</Mention.Empty>
-			<Mention.List aria-label="Suggestions" class={popupList.touch}>
+			<Mention.List aria-label="Suggestions" class={popupList.mention}>
 				{#snippet children(option)}
 					<Mention.Item
 						item={option}

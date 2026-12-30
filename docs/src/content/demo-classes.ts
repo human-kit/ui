@@ -18,12 +18,13 @@ export const listRow = {
 /**
  * The height of the list of a popup on a touch screen. A long list stops in the middle of a row,
  * thus a person sees that it scrolls. A list of ten rows is no taller than it was with rows of
- * 27px, thus its popup opens on the same side of the field. It is never taller than the room of
- * the popup.
+ * 27px, thus its popup opens on the same side of the field.
  */
 export const popupList = {
-	/** Six rows and a half, less for the padding and the border of the popup. */
-	touch:
+	/** Six rows and a half. `ComboBox` and `Select` keep it inside the room of their popup. */
+	touch: 'pointer-coarse:max-h-[16.25rem] pointer-coarse:overflow-auto',
+	/** For `Mention`: its list must keep itself inside the room, padding and border apart. */
+	mention:
 		'pointer-coarse:max-h-[min(16.25rem,calc(var(--available-height,100dvh)-0.625rem))] pointer-coarse:overflow-auto',
 	/** Under a search field, which takes the room of one row. */
 	underSearch: 'pointer-coarse:max-h-[min(13.75rem,calc(var(--available-height,100dvh)-2.75rem))]'
