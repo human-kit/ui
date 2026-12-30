@@ -1,9 +1,9 @@
 <script lang="ts" generics="T extends object = object">
+	import { TAG_REMOVED, localize } from '../../internal/localized-strings.js';
+	import { announcePolite } from '../../primitives/live-announcer.js';
+	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { takeField } from '../../primitives/field-context.js';
 	import { untrack, type Snippet } from 'svelte';
-	import { announcePolite } from '../../primitives/live-announcer.js';
-	import { TAG_REMOVED, localize } from '../../internal/localized-strings.js';
-	import { useLocaleContextOptional } from '../../locale-provider/context.js';
 	import { onFormReset } from '../../primitives/form-reset.js';
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
@@ -436,9 +436,9 @@
 	}
 
 	function setInputValueHandler(val: string) {
+		statusQuiet = false;
 		// Clear tag virtual focus when typing
 		focusedTagId = null;
-		statusQuiet = false;
 		if (!isInputControlled) {
 			inputValueInternal = val;
 			keptInputValue.value = val; // Update bindable prop
