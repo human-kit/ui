@@ -207,6 +207,13 @@
 	// The rules that make a line. A function and not a `$derived`: on a server, a `$derived` keeps
 	// the value of its first read, and the plot reads it before the rules in it start.
 	const ruleList = () => [...rules.all.keys()].filter((rule) => rule.text);
+	// A second render of a server writes the names of the points before the rules start again: the
+	// ones of the first render give their texts until then.
+	let earlier: ChartRule[] = [];
+	const noting = () => {
+		const now = [...rules.all.keys()];
+		return now.concat(earlier.slice(now.length));
+	};
 
 	const entries = live(() => {
 		const out: ChartEntry[] = [];
@@ -447,6 +454,7 @@
 	const axes: Partial<ChartMargin> = {};
 	let guided = false;
 	let listed = false;
+	let noted = false;
 	/** The needs of parts that come from the width between the side margins. */
 	const late: ((left: number, right: number) => Partial<ChartMargin>)[] = [];
 
@@ -510,7 +518,9 @@
 					guided = true;
 					if (side) axes[side] = reach + (label ? LABEL_SIZE : 0);
 				},
-				list: () => (listed ||= !markCount)
+				list: () => (listed ||= !markCount),
+				note: () => (noted ||= markCount > 0),
+				rules: () => noting().filter((rule) => rule.text)
 			};
 	/** The children on a server: one time, or two times when a part changed what comes before it. */
 	const twice = () =>
@@ -519,9 +529,10 @@
 			const known = () => [sizes(), xAxis.scale.domain, yAxis.scale.domain].join();
 			const first = known();
 			turn++;
-			const again = first !== known() || (fluid && !!shape) || (listed && !!markCount);
+			const again = first !== known() || (fluid && !!shape) || (listed && !!markCount) || noted;
 			// The parts register again. A mark takes the id, and the place, that it had.
 			markCount = 0;
+			if (again) earlier = [...rules.all.keys()];
 			rules.all.clear();
 			return again;
 		});
@@ -543,7 +554,7 @@
 		texts.splice(mark?.list ? 0 : 1, 0, point.series);
 		// The share of a slice and the texts of the rules come last. An empty text adds nothing.
 		if (mark?.share) texts.push(mark.share(point));
-		for (const rule of rules.all.keys()) texts.push(rule.note(point));
+		for (const rule of noting()) texts.push(rule.note(point));
 		return texts.filter(Boolean).join(', ');
 	}
 

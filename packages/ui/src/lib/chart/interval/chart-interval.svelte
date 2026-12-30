@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { browser } from '../../internal/environment.js';
 	import { read, type Channel } from '../internal/channel.js';
 	import { layout, layoutAreaPath, round, placed } from '../internal/path.js';
 	import { clampTo } from '../internal/rect.js';
@@ -72,6 +73,8 @@
 		const values = groups.flatMap((g) => g.ends.flat());
 		return horizontal ? { x: values, y: places } : { x: places, y: values };
 	};
+	// Before it registers: only a mark before it needs a second render of a server.
+	if (!browser) ctx.server?.note();
 	const registration = ctx.register({ read: () => [], anchor: () => [0, 0], extent, note });
 	$effect(() => registration.unregister);
 	// A rule adds its text to the names of the points. Without a text of its own, it is not in the
