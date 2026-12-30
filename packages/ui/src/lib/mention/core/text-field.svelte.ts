@@ -41,6 +41,8 @@ export type MentionTextFieldOptions = {
 	parse: ((value: string) => MentionSegment[]) | undefined;
 	getTokenText: ((token: MentionToken) => string) | undefined;
 	atomicDelete: boolean;
+	/** Whether the field is a textarea. It does not change. */
+	multiline: boolean;
 	onValueChange: ((value: string, details: MentionValueDetails) => void) | undefined;
 };
 
@@ -54,6 +56,7 @@ export class MentionTextField implements MentionHostAdapter {
 	text = $state('');
 	ranges = $state.raw<MentionRange[]>([]);
 	element = $state.raw<TextField | null>(null);
+	readonly multiline: boolean;
 
 	#ctx: MentionContext;
 	#options: () => MentionTextFieldOptions;
@@ -80,6 +83,7 @@ export class MentionTextField implements MentionHostAdapter {
 		this.#ctx = ctx;
 		this.#options = options;
 		this.#writeValue = writeValue;
+		this.multiline = untrack(() => options().multiline);
 		this.#initial = untrack(() => {
 			const { value, defaultValue } = options();
 			return value ?? defaultValue ?? '';

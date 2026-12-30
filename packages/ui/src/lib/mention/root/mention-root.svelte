@@ -7,6 +7,8 @@
 		type MentionSelectDetails,
 		type MentionTrigger
 	} from '../core/controller.svelte.js';
+	import { browser } from '../../internal/environment.js';
+	import { renderTwice } from '../../primitives/render-twice.js';
 	import { setMentionContext, type MentionContext, type MentionTextFieldState } from './context.js';
 
 	type MentionRootProps = {
@@ -100,6 +102,7 @@
 	}));
 
 	let textField = $state.raw<MentionTextFieldState | null>(null);
+	let fieldAwaited = false;
 
 	const ctx: MentionContext = {
 		instanceId,
@@ -114,6 +117,7 @@
 			textField = field;
 		}
 	};
+	if (!browser) ctx.awaitTextField = () => (fieldAwaited = true);
 
 	setMentionContext(ctx);
 
@@ -122,6 +126,13 @@
 	});
 
 	onDestroy(() => controller.destroy());
+
+	// The field can come after the part that shows its text: the server then renders again.
+	const render = browser ? parts : renderTwice(parts, () => fieldAwaited && textField !== null);
 </script>
 
-{@render children?.()}
+{#snippet parts()}
+	{@render children?.()}
+{/snippet}
+
+{@render render()}

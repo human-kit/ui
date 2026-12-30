@@ -42,11 +42,6 @@ const ACCEPTED: { demo: RegExp; element: string; reason: string }[] = [
 		reason: 'Only the browser knows that it has an eyedropper. The button moves nothing.'
 	},
 	{
-		demo: /^\.\/mention\/demos\/textarea/,
-		element: '[data-mention-highlight]',
-		reason: 'The layer copies the computed styles of the field. It appears in its final place.'
-	},
-	{
 		demo: /^\.\/reasoning\/demos\/hero/,
 		element: '.reasoning-hero',
 		reason: 'The demo plays a reply that comes in, from the moment it mounts.'
