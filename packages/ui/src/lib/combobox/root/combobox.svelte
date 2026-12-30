@@ -8,12 +8,8 @@
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
 	import { isRtl } from '../../internal/rtl.js';
-	import {
-		isArrowToTags,
-		isShortcut,
-		markAfterRemoval,
-		markedTagAction
-	} from '../../internal/tag-keys.js';
+	import { isArrowToTags, markAfterRemoval, markedTagAction } from '../../internal/tag-keys.js';
+	import { isShortcut } from '../../internal/shortcut.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
