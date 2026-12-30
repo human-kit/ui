@@ -157,10 +157,14 @@ describe('Gantt rows and bars', () => {
 	});
 
 	it('draws only the time on the screen', async () => {
+		// The chart opens at today: the clock must stay far from the far task.
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-03-09T12:00:00Z'));
 		show({ tasks: [task(1, '2020-01-01'), task(2, '2026-12-31')], scale: 'hour' });
 		await ready();
 		expect(document.querySelectorAll('[data-gantt-unit]').length).toBeLessThan(60);
 		expect(bar(2)).toBeNull();
+		vi.useRealTimers();
 	});
 });
 
