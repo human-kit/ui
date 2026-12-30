@@ -593,6 +593,68 @@ describe('TagsInput: the details of a change', () => {
 	});
 });
 
+describe('TagsInput: a change that the parent does not take', () => {
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+	/** A field whose parent answers each change with the list that `answer` gives. */
+	async function mount(answer: (next: string[], previous: string[]) => string[]) {
+		// The region of the page keeps the text of the test before.
+		document.querySelector('[data-live-announcer]')?.remove();
+		const screen = renderTagsInput({
+			initial: ['a', 'b'],
+			root: {
+				editable: true,
+				onChange: (next, { previous }) => screen.fixture.setValue(answer(next, previous))
+			}
+		});
+		await userEvent.click(screen.field);
+		return { container: screen.container, field: screen.field };
+	}
+
+	it.each([
+		['an added tag', () => userEvent.keyboard('c{Enter}')],
+		['pasted tags', async (field: HTMLInputElement) => void paste(field, 'c, d')],
+		['an edited tag', () => userEvent.keyboard('{ArrowLeft}{Enter}{Backspace}c{Enter}')],
+		['a removed tag', () => userEvent.keyboard('{Backspace}')],
+		[
+			'a cleared list',
+			async (field: HTMLInputElement) =>
+				field
+					.closest('[data-tags-input-root]')!
+					.querySelector<HTMLElement>('[data-tags-input-clear]')!
+					.click()
+		]
+	])('says nothing about %s when the parent writes the old tags back', async (_, change) => {
+		const { container, field } = await mount((_, previous) => previous);
+		await change(field);
+		await settle();
+		expect(tagsOf(container)).toEqual(['a', 'b']);
+		expect(announcement()).toBe('');
+	});
+
+	it('names only the pasted tags that the parent keeps', async () => {
+		const { field } = await mount((next) => next.slice(0, 3));
+		paste(field, 'c, d');
+		await expect.poll(announcement).toBe('c added');
+	});
+
+	it('still says why a part was refused, without the part that the parent took back', async () => {
+		const { field } = await mount((_, previous) => previous);
+		paste(field, 'c, a');
+		await expect.poll(announcement).toContain('a');
+		expect(announcement()).not.toContain('c added');
+	});
+
+	it('announces a change that the parent takes in a different order', async () => {
+		const { field } = await mount((next) => [...next].reverse());
+		await userEvent.keyboard('c{Enter}');
+		await expect.poll(announcement).toBe('c added');
+		field.focus();
+		await userEvent.keyboard('{Backspace}');
+		await expect.poll(announcement).toBe('a removed');
+	});
+});
+
 describe('TagsInput.Root: the capture handlers of the consumer', () => {
 	it('run together with ours', async () => {
 		const names = ['keydown', 'input', 'compositionend', 'paste', 'blur', 'pointerdown'];

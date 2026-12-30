@@ -111,6 +111,9 @@ export type TagsInputOptions = {
 	onReject: (rejection: TagsInputRejection) => void;
 };
 
+// The parent can write the old tags back in `onChange`. Only what is in the list is announced.
+const count = (tags: string[], tag: string) => tags.filter((other) => other === tag).length;
+
 export class TagsInputContext {
 	readonly options: TagsInputOptions;
 	/** The text of the field, which is not a tag yet. See `followField`. */
@@ -387,14 +390,19 @@ export class TagsInputContext {
 			removed > 0 && (rejections.length > 0 || (added.length === 1 && added[0] === edited.value));
 		const messages: string[] = [];
 		if (added.length > 0 && !isSame) {
+			const previous = this.options.tags;
 			this.#write(items, removed > 0 ? 'edit' : 'add');
-			messages.push(
-				added.length > 1
-					? localize(locale, TAGS_INPUT_ADDED_MANY, { count: added.length })
-					: removed > 0
-						? localize(locale, TAGS_INPUT_CHANGED, { from: edited.value, tag: added[0] })
-						: localize(locale, TAGS_INPUT_ADDED, { tag: added[0] })
-			);
+			const kept = added.filter((tag) => count(this.options.tags, tag) > count(previous, tag));
+			if (kept.length > 1) {
+				messages.push(localize(locale, TAGS_INPUT_ADDED_MANY, { count: kept.length }));
+			} else if (kept.length === 1) {
+				const [tag] = kept;
+				messages.push(
+					removed > 0
+						? localize(locale, TAGS_INPUT_CHANGED, { from: edited.value, tag })
+						: localize(locale, TAGS_INPUT_ADDED, { tag })
+				);
+			}
 		}
 		const marked = this.duplicate;
 		const last = rejections.at(-1) ?? null;
@@ -449,7 +457,9 @@ export class TagsInputContext {
 		);
 		this.#active = stay ? markAfterRemoval(index, tags.length) : null;
 		this.rejection = null;
-		this.#announce(localize(locale, TAG_REMOVED, { tag: tags[index] }));
+		if (count(this.options.tags, tags[index]) < count(tags, tags[index])) {
+			this.#announce(localize(locale, TAG_REMOVED, { tag: tags[index] }));
+		}
 		// The remove button goes away with its tag, and it can have the focus.
 		if (hadFocus) this.focusField();
 	}
@@ -463,7 +473,9 @@ export class TagsInputContext {
 		if (!this.canEdit || this.isEmpty) return;
 		if (this.options.tags.length > 0) {
 			this.#write([], 'clear');
-			this.#announce(localize(this.options.locale, TAGS_INPUT_CLEARED));
+			if (this.options.tags.length === 0) {
+				this.#announce(localize(this.options.locale, TAGS_INPUT_CLEARED));
+			}
 		}
 		this.rejection = null;
 		this.#active = null;
