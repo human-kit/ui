@@ -157,10 +157,14 @@ describe('Gantt rows and bars', () => {
 	});
 
 	it('draws only the time on the screen', async () => {
+		// The chart opens at today: the clock must stay far from the far task.
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-03-09T12:00:00Z'));
 		show({ tasks: [task(1, '2020-01-01'), task(2, '2026-12-31')], scale: 'hour' });
 		await ready();
 		expect(document.querySelectorAll('[data-gantt-unit]').length).toBeLessThan(60);
 		expect(bar(2)).toBeNull();
+		vi.useRealTimers();
 	});
 });
 
@@ -814,6 +818,21 @@ describe('Gantt pointer', () => {
 			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
 			get('root').dispatchEvent(pointer('pointerdown', 1, 1, touch));
 			window.dispatchEvent(pointer('pointerup', 1, 1, touch));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
+		});
+
+		// A field on the page can have the focus while the handles show, such as one in a dialog.
+		it('keeps the handles for the Escape of an IME composition', async () => {
+			show({ tasks: TASKS });
+			await ready();
+			tap(bar(1));
+			await expect.poll(() => bar(1).dataset.handlesActive).toBe('true');
+			for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+				window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', ...init }));
+				await tick();
+				expect(bar(1).dataset.handlesActive, JSON.stringify(init)).toBe('true');
+			}
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 			await expect.poll(() => bar(1).dataset.handlesActive).toBeUndefined();
 		});
 
