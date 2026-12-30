@@ -45,6 +45,7 @@
 - `onTaskChange` can return `false` or a promise. The bar goes back when the change is refused.
 - `classes` of the root has one key for each element that the chart makes. A change of one key changes only its elements.
 - `--gantt-row-height` and `--gantt-bar-height` set the heights in CSS. The chart follows a media query, and the row at the top stays in place.
+- The title of a bar is sticky. To change this, set `--gantt-bar-title-position` and `--gantt-bar-title-inset` in a class, for example to `relative` and `auto`.
 - A bar that the user drops at a new place shows `data-dropped` until its animations end.
 - The component does not move the tasks that depend on a task. `data-broken` marks the line.
 

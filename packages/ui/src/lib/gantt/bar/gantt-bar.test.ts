@@ -43,6 +43,29 @@ describe('Gantt.Bar', () => {
 		expect(bar('a').dataset.editable).toBeUndefined();
 	});
 
+	it('keeps its title in view, and a class can put the title at another place', async () => {
+		const sheet = document.createElement('style');
+		sheet.textContent =
+			'.beside { --gantt-bar-title-position: absolute; --gantt-bar-title-inset: 100%; }';
+		document.head.append(sheet);
+		const title = () => bar(1).querySelector<HTMLElement>('[data-gantt-bar-title]')!;
+
+		const screen = show();
+		await expect.poll(() => bar(1).getBoundingClientRect().width).toBeGreaterThan(0);
+		expect(getComputedStyle(title()).position).toBe('sticky');
+		expect(getComputedStyle(title()).insetInlineStart).not.toBe('auto');
+		screen.unmount();
+
+		show({ classes: { barTitle: 'beside' } });
+		await expect.poll(() => bar(1).getBoundingClientRect().width).toBeGreaterThan(0);
+		expect(getComputedStyle(title()).position).toBe('absolute');
+		expect(title().getBoundingClientRect().left).toBeCloseTo(
+			bar(1).getBoundingClientRect().right,
+			0
+		);
+		sheet.remove();
+	});
+
 	it('takes the class of the root and its own', () => {
 		show({ classes: { bar: 'from-root' }, custom: true });
 		expect(bar(1).className).toBe('from-root custom');
