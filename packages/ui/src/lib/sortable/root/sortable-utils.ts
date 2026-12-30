@@ -223,3 +223,16 @@ export function isTextEntryTarget(target: EventTarget | null, boundary: Element)
 	);
 	return field !== null && boundary.contains(field) && field !== boundary;
 }
+
+// What a tap can be for. A nested item is one too, when its own press did not take the finger.
+const CONTROLS =
+	'a[href],area[href],button,input,label,summary,[tabindex],[role="button"],[role="link"],' +
+	'[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"],' +
+	'[role="menuitemcheckbox"],[role="menuitemradio"]';
+
+/** Whether the press is on a control inside `boundary`, which is the element that starts a drag. */
+export function isNestedControl(target: EventTarget | null, boundary: Element): boolean {
+	if (!(target instanceof Element)) return false;
+	const control = target.closest(CONTROLS);
+	return control !== null && control !== boundary && boundary.contains(control);
+}

@@ -46,6 +46,7 @@ export type KanbanRootProps<C = unknown> = {
 	/**
 	 * How long a finger must stay on a card or a column header, in milliseconds, before a drag
 	 * starts. A swipe before that time scrolls the board. The default is 250.
+	 * On a button or a link in a card, the drag also waits for a move, thus a slow tap clicks.
 	 */
 	touchDelay?: number;
 	/** Scrolls the board and the columns when the pointer comes near an edge. The default is on. */
