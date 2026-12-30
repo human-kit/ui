@@ -49,7 +49,7 @@
 - The item aims, not the pointer. The target list is the list that the item covers most, and the center of the item gives the position. The target stays in its list until a different list covers clearly more of the item.
 - An item over no list, for example in the gap between two lists, aims at the nearest list. This occurs only inside the area of the lists.
 - Near an edge, the nearest container under the center of the item scrolls, and then the window (`autoScroll`). Only containers around the lists or the item scroll.
-- `Escape` cancels a pointer drag. The item stays at its first position.
+- `Escape` cancels a pointer drag. The item stays at its first position. The release that follows clicks nothing.
 - A release with the item outside the area of the lists, or over a list that refuses the item, cancels the drag. The item takes the focus back.
 - At the place of the item, a drop moves nothing. The indicator does not show, and no item has a shift.
 - `haptics` gives a short vibration at a touch pick-up. It is off by default.

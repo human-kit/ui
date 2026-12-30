@@ -150,7 +150,7 @@ Put `Kanban.MoveTargets` in a card for a menu with the moves of the card. The mo
 - A finger must stay on a card or a header for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the board or the page.
 - A `Kanban.CardHandle` starts a drag at once, also with a finger. Use it for a card with its own controls.
 - Give the board `overflow-x: auto` for a board that scrolls. Near an edge of the board, a drag scrolls the board. Near an edge of a column that scrolls, the drag scrolls the column. Then the window scrolls (`autoScroll`).
-- `Escape` cancels a pointer drag. A release outside the columns also cancels it.
+- `Escape` cancels a pointer drag. A release outside the columns also cancels it. A cancelled drag ends in no click.
 
 ## Style
 

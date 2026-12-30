@@ -32,6 +32,8 @@
 		hideEmptySecond?: boolean;
 		withIndicator?: boolean;
 		withButton?: boolean;
+		/** Puts a link in each item of the first list. */
+		withLink?: boolean;
 		controlledItems?: boolean;
 		disabled?: boolean;
 		secondDisabled?: boolean;
@@ -85,6 +87,7 @@
 		hideEmptySecond = false,
 		withIndicator = true,
 		withButton = false,
+		withLink = false,
 		controlledItems = false,
 		disabled = false,
 		secondDisabled = false,
@@ -183,6 +186,9 @@
 							/>
 						{/if}
 						<span>{entry.label}</span>
+						{#if withLink}
+							<a data-testid={`link-${entry.id}`} href={`#open-${entry.id}`}>Open</a>
+						{/if}
 						{#if withButton}
 							<button type="button" data-testid={`button-${entry.id}`}>Edit</button>
 							<input aria-label={`Note for ${entry.label}`} data-testid={`input-${entry.id}`} />

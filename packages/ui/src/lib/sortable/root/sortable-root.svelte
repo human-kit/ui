@@ -817,6 +817,8 @@
 		start: SortablePoint;
 		last: SortablePoint;
 		active: boolean;
+		/** The pointer went up, or the browser cancelled it: the press is over. */
+		released: boolean;
 		timer: number;
 		frame: number;
 		dirty: boolean;
@@ -836,6 +838,7 @@
 	const TOUCH_TOLERANCE_PX = 10;
 	const EDGE_ZONE_PX = 48;
 	const MAX_SCROLL_SPEED_PX = 16;
+	const CLICK_WAIT_MS = 500;
 
 	function pressSource(
 		event: PointerEvent,
@@ -866,6 +869,7 @@
 			start: point,
 			last: point,
 			active: false,
+			released: false,
 			timer: 0,
 			frame: 0,
 			dirty: false,
@@ -1482,6 +1486,7 @@
 			current.last = { x: event.clientX, y: event.clientY };
 			updatePointerTarget();
 		}
+		current.released = true;
 		suppressClick(current.source.ownerDocument.defaultView ?? window);
 		// A release outside the lists, or over a list that refuses the item, is a cancel: the item
 		// stays at its place and takes the focus back.
@@ -1490,6 +1495,7 @@
 
 	function handlePointerCancel(event: PointerEvent) {
 		if (!session || event.pointerId !== session.pointerId) return;
+		session.released = true;
 		if (session.active) finish('cancel', event);
 		else stopSession();
 	}
@@ -1506,14 +1512,52 @@
 		else stopSession();
 	}
 
-	/** The click that follows the release of a drag is not a click on the item. */
+	/**
+	 * The click that follows the release of a drag is not a click on the item. A mouse sends it at
+	 * once. A finger sends it in a later task, thus the wait. A new press has a click of its own,
+	 * and the click of a key or of a script has no `detail`.
+	 */
 	function suppressClick(view: Window) {
-		const swallow = (event: Event) => {
-			event.preventDefault();
-			event.stopPropagation();
-		};
-		view.addEventListener('click', swallow, true);
-		view.setTimeout(() => view.removeEventListener('click', swallow, true), 0);
+		const controller = new AbortController();
+		const options = { capture: true, signal: controller.signal };
+		view.addEventListener(
+			'click',
+			(event) => {
+				if (event.detail === 0) return;
+				controller.abort();
+				event.preventDefault();
+				event.stopPropagation();
+			},
+			options
+		);
+		view.addEventListener('pointerdown', () => controller.abort(), options);
+		view.setTimeout(() => controller.abort(), CLICK_WAIT_MS);
+	}
+
+	/**
+	 * The drag ended while its pointer is still down, for example by `Escape`. The release is
+	 * still to come, and its click is not a click either. The listeners do not need the root: it
+	 * can unmount before the release.
+	 */
+	function swallowClickAtRelease(view: Window, pointerId: number) {
+		const controller = new AbortController();
+		const options = { capture: true, signal: controller.signal };
+		view.addEventListener(
+			'pointerup',
+			(event) => {
+				if (event.pointerId !== pointerId) return;
+				controller.abort();
+				suppressClick(view);
+			},
+			options
+		);
+		// A new press says that the release of the old one did not arrive, or that the browser
+		// cancelled the pointer. A second finger on the page is not a new press.
+		view.addEventListener(
+			'pointerdown',
+			(event) => (event.isPrimary || event.pointerId === pointerId) && controller.abort(),
+			options
+		);
 	}
 
 	function stopSession() {
@@ -1540,6 +1584,9 @@
 			}
 		} catch {
 			// The capture is gone already.
+		}
+		if (current.active && !current.released) {
+			swallowClickAtRelease(win, current.pointerId);
 		}
 		pointerDrag = false;
 	}
