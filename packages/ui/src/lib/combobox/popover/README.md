@@ -24,3 +24,4 @@ Description: Floating container for combobox options. Internally composes `Popov
 
 - `ComboBox.Popover` accepts each `Popover.Content` prop. It does not accept the props of the controlled open state: `open`, `triggerRef`, and `onOpenChange`.
 - The default placement is `bottom-start` to match the combobox input.
+- When the viewport is short, a list with `overflow-y: auto` stays inside the padding and the border of its panel. Thus only the list scrolls. Without that style, the panel scrolls.

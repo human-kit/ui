@@ -142,7 +142,8 @@ function withContentHeight(step: Step, limit: () => number): Step {
 		const part =
 			rects.floating.height >= limit() &&
 			(floating.querySelector<HTMLElement>('[style*="--available-height"]') ?? floating);
-		const extra = part && part.offsetHeight >= limit() ? part.scrollHeight - part.clientHeight : 0;
+		// Not the height of the part: a list in a panel with padding or a border is shorter than it.
+		const extra = part ? part.scrollHeight - part.clientHeight : 0;
 		rects.floating.height += extra;
 		const result = step(state);
 		rects.floating.height -= extra;

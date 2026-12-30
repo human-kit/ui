@@ -5,9 +5,9 @@ import { floating } from './floating.js';
 // of its side, and the next measure sees that limit. The flip must use the height that the
 // content needs, and not the height that the limit leaves.
 
-type Setup = { cap?: string; inner?: boolean };
+type Setup = { cap?: string; inner?: boolean; padded?: boolean };
 
-function setup({ cap, inner }: Setup = {}) {
+function setup({ cap, inner, padded }: Setup = {}) {
 	// The anchor has room for a short panel below it, and for a tall panel only above it.
 	const anchor = document.createElement('button');
 	anchor.style.cssText = `position:fixed;left:100px;top:${window.innerHeight - 150}px;width:60px;height:30px;padding:0;border:0;`;
@@ -21,6 +21,9 @@ function setup({ cap, inner }: Setup = {}) {
 		scroller.style.cssText = `max-height:${cap ?? 'var(--available-height)'};overflow-y:auto;`;
 		panel.append(scroller);
 	}
+	// The part is then shorter than the limit of the panel, as a list in a popover with padding.
+	if (padded)
+		panel.style.cssText += 'display:flex;flex-direction:column;padding:12px;box-sizing:border-box;';
 	scroller.append(content);
 	document.body.append(anchor, panel);
 	const options = { anchor, placement: 'bottom' as const };
@@ -90,6 +93,18 @@ describe('floating: a panel that grows after its first position', () => {
 			action?.destroy?.();
 		});
 	}
+
+	it('flips to the side that fits when a part inside a panel with padding scrolls', async () => {
+		const { anchor, panel, content, action, settle } = setup({ inner: true, padded: true });
+		await expect.poll(() => panel.style.left).not.toBe('');
+		expect(below(panel, anchor)).toBe(true);
+
+		content.style.height = '300px';
+		await expect.poll(() => above(panel, anchor)).toBe(true);
+		await settle();
+		expect(rect(panel).height).toBe(324);
+		action?.destroy?.();
+	});
 
 	it('does not flip a panel that its own limit keeps small, and keeps its scroll', async () => {
 		// The list has a limit of 100px, less than the space below the anchor.

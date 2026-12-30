@@ -7,6 +7,7 @@
 	import PopoverPanel from '../../popover/content/popover-content.svelte';
 	import { focusWithModality, type InputModality } from '../../primitives/input-modality.js';
 	import { containWheel } from '../../primitives/contain-wheel.js';
+	import { fitList } from '../../internal/fit-list.svelte.js';
 	import type { PopoverOpenChangeDetails } from '../../popover/root/context.js';
 	import { consumerPrevents } from '../../utils/compose-event-handlers.js';
 
@@ -41,7 +42,10 @@
 	}: ComboBoxPopoverProps = $props();
 
 	const ctx = useComboBoxContext();
-	let restoreListboxMaxHeight: (() => void) | undefined;
+	const panelStyle = fitList(
+		() => (ctx.isOpen ? ctx.listboxRef : null),
+		() => contentProps.style
+	);
 
 	function resolveFocusTarget(details?: PopoverOpenChangeDetails): HTMLElement | null {
 		const rawTarget = details?.event?.target;
@@ -99,23 +103,6 @@
 		ctx.markPopoverPointerDown();
 	}
 
-	function applyListboxViewportConstraint() {
-		const listbox = ctx.listboxRef;
-		if (!listbox) return;
-
-		const previousInlineMaxHeight = listbox.style.maxHeight;
-		const computedMaxHeight = getComputedStyle(listbox).maxHeight;
-
-		listbox.style.maxHeight =
-			computedMaxHeight && computedMaxHeight !== 'none'
-				? `min(${computedMaxHeight}, var(--available-height))`
-				: 'var(--available-height)';
-
-		restoreListboxMaxHeight = () => {
-			listbox.style.maxHeight = previousInlineMaxHeight;
-		};
-	}
-
 	// The page must not scroll under the popover, and a scroll of the page closes it. The
 	// wheel scrolls the panel, or a scrollable element inside it, while one of them can move.
 	function handleWheel(event: WheelEvent) {
@@ -124,20 +111,6 @@
 		if (!element) return;
 		containWheel(event, element);
 	}
-
-	$effect(() => {
-		restoreListboxMaxHeight?.();
-		restoreListboxMaxHeight = undefined;
-
-		if (ctx.isOpen && ctx.listboxRef) {
-			applyListboxViewportConstraint();
-		}
-
-		return () => {
-			restoreListboxMaxHeight?.();
-			restoreListboxMaxHeight = undefined;
-		};
-	});
 
 	$effect(() => {
 		if (ctx.isOpen) {
@@ -171,6 +144,7 @@
 		aria-modal={undefined}
 		data-combobox-popover="true"
 		{...contentProps}
+		style={panelStyle()}
 		onmousedown={handleMouseDown}
 		onwheel={handleWheel}
 	>

@@ -15,6 +15,7 @@
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 	import { useOlderRows } from '../../primitives/older-rows.svelte.js';
 	import { isComposingKey } from '../../internal/composition.js';
+	import { moveHighlight } from '../../internal/list-keys.js';
 
 	type AutocompleteProps = {
 		/** A stable id, from which the component makes its internal ARIA ids. Give one on a server. */
@@ -228,27 +229,14 @@
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
 		// so Enter/arrows don't select items or navigate mid-composition.
 		if (isComposingKey(event)) return;
+		// `Home` and `End` are for the text: the list is always in view, thus they have nothing
+		// to open. `moveHighlight` also leaves the keys that select text, such as `Shift+ArrowUp`.
+		if (event.key === 'Home' || event.key === 'End') return;
+		if (moveHighlight(event, nav)) {
+			focusVisible = true;
+			return;
+		}
 		switch (event.key) {
-			case 'ArrowDown':
-				event.preventDefault();
-				focusVisible = true;
-				nav.next();
-				break;
-			case 'ArrowUp':
-				event.preventDefault();
-				focusVisible = true;
-				nav.previous();
-				break;
-			case 'PageDown':
-				event.preventDefault();
-				focusVisible = true;
-				nav.pageDown();
-				break;
-			case 'PageUp':
-				event.preventDefault();
-				focusVisible = true;
-				nav.pageUp();
-				break;
 			case 'Enter': {
 				// One press does one thing: a held key must not select again, or submit a form.
 				if (event.repeat) {
