@@ -1,3 +1,4 @@
+import type { Component } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { cdp, page, server, userEvent } from 'vitest/browser';
@@ -7,6 +8,7 @@ import ActionSheet from '../../menu/demos/action-sheet.svelte';
 import Hero from './hero.svelte';
 import Sides from './sides.svelte';
 import SnapPoints from './snap-points.svelte';
+import TimePickerSheet from '../../timepicker/demos/hero.svelte';
 
 /*
  * A panel that is let go must leave from the finger to the edge of the screen. Where its closed
@@ -16,6 +18,11 @@ import SnapPoints from './snap-points.svelte';
 
 // Only Chromium can send a real touch and emulate reduced motion here.
 const chromium = server.browser === 'chromium';
+const devtools = (method: string, params: object) =>
+	(cdp() as unknown as { send(method: string, params: object): Promise<unknown> }).send(
+		method,
+		params
+	);
 
 type Side = 'bottom' | 'right';
 
@@ -28,7 +35,7 @@ const inView = (sheet: HTMLElement, side: Side) =>
 		? window.innerHeight - sheet.getBoundingClientRect().top
 		: window.innerWidth - sheet.getBoundingClientRect().left;
 
-async function open(name: string) {
+async function open(name: string | RegExp) {
 	await userEvent.click(page.getByRole('button', { name, exact: true }));
 	await expect.poll(panel).not.toBeNull();
 	const sheet = panel()!;
@@ -45,7 +52,7 @@ function screenPoint(x: number, y: number) {
 }
 
 const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
-	cdp().send('Input.dispatchTouchEvent', {
+	devtools('Input.dispatchTouchEvent', {
 		type,
 		touchPoints: type === 'touchEnd' ? [] : [screenPoint(x, y)]
 	});
@@ -104,15 +111,17 @@ async function expectExitToTheEdge(sheet: HTMLElement, side: Side, from: number)
 	expect(Math.abs(end)).toBeLessThan(1);
 }
 
-const demos = [
+const demos: [string, Component, string, Side][] = [
 	['the bottom sheet', Hero, 'Open drawer', 'bottom'],
 	['the side panel', Sides, 'right', 'right'],
 	['the action sheet of a menu', ActionSheet, 'Photo actions', 'bottom']
-] as const;
+];
 
 describe('a panel of the demos', () => {
 	afterEach(async () => {
-		if (chromium) await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+		if (!chromium) return;
+		await devtools('Emulation.setEmulatedMedia', { features: [] });
+		await devtools('Emulation.setTouchEmulationEnabled', { enabled: false });
 	});
 
 	it.skipIf(!chromium).each(demos)(
@@ -144,8 +153,24 @@ describe('a panel of the demos', () => {
 		await expect.poll(panel).toBeNull();
 	});
 
+	// The picker is a sheet on a phone only. Its panel has no exit of its own, and the sheet would
+	// shrink to its title if the panel went at once.
+	it.skipIf(!chromium)('leaves to the edge with its content: a picker sheet', async () => {
+		await devtools('Emulation.setTouchEmulationEnabled', { enabled: true });
+		await page.viewport(412, 839);
+		render(TimePickerSheet);
+		// The default name of the trigger is in the language of the browser.
+		const sheet = await open(/choose time|elegir hora|escolher hora/i);
+		const from = inView(sheet, 'bottom');
+
+		await userEvent.keyboard('{Escape}');
+
+		await expectExitToTheEdge(sheet, 'bottom', from);
+		await expect.poll(panel).toBeNull();
+	});
+
 	it.skipIf(!chromium)('fades where it was let go with reduced motion', async () => {
-		await cdp().send('Emulation.setEmulatedMedia', {
+		await devtools('Emulation.setEmulatedMedia', {
 			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
 		});
 		await page.viewport(412, 839);

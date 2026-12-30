@@ -51,7 +51,13 @@
 					Done
 				</Drawer.Close>
 			</div>
-			<div class="mx-auto min-h-0 w-full max-w-md overflow-y-auto">{@render children()}</div>
+			<!-- The panel stays as long as the sheet leaves: without an exit of its own it would go at
+		     once, and the sheet would shrink to its title. -->
+			<div
+				class="mx-auto min-h-0 w-full max-w-md overflow-y-auto *:transition-[visibility] *:duration-[max(120ms,calc(var(--drawer-swipe-strength,1)*300ms))] *:data-[exiting]:invisible"
+			>
+				{@render children()}
+			</div>
 		</Drawer.Content>
 	</Drawer.Portal>
 </Drawer.Root>
