@@ -13,7 +13,8 @@ import { isAndroid } from '../internal/environment.js';
  *
  * `Escape` of a keyboard on Android is a close request too. The watcher goes away before the
  * platform acts on the key, thus only the `keydown` listeners answer it, and a native popover
- * gets it.
+ * gets it. Do not leave out the `Escape` of an IME composition here. The platform takes it for a
+ * close request, and a layer would close although its listener leaves the key alone.
  */
 
 export type CloseRequestHandler = (event: Event) => void;
