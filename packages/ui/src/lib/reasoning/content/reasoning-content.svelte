@@ -80,6 +80,7 @@
 		let frame = 0;
 		let lastTop = node.scrollTop;
 		let lastMax = maxTop();
+		let lastHeight = node.scrollHeight;
 		// Why the follow stopped: the user moved up, or opened a step to read it.
 		let stop: 'scroll' | 'press' | null = null;
 		// How far the user moved the view up from where the follow had it. New text below does not
@@ -128,6 +129,7 @@
 		function readPosition() {
 			lastTop = node.scrollTop;
 			lastMax = maxTop();
+			lastHeight = node.scrollHeight;
 		}
 
 		// At once, also on a content with `scroll-behavior: smooth`: a smooth scroll that starts
@@ -283,9 +285,13 @@
 		// Only a move up of the user stops the follow. A smooth scroll to the end goes down in
 		// steps, and each step is not at the end yet.
 		function onScroll() {
-			// A shorter text, or a taller element, moves the position up by itself.
-			const clamped = maxTop() < lastMax;
+			// A shorter text, or a taller element, moves the position up by itself. A taller element
+			// alone leaves it at the end that was read last: above that, the user moved in the same
+			// frame, as while the content eases open.
 			const top = node.scrollTop;
+			const clamped =
+				maxTop() < lastMax &&
+				(node.scrollHeight < lastHeight || top >= lastHeight - node.clientHeight - 1);
 			const distance = distanceToBottom(node);
 			if (glide !== undefined) waitForGlide();
 			if (!clamped) lifted = Math.max(0, Math.min(lifted + lastTop - top, distance));

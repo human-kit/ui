@@ -474,6 +474,44 @@ describe('Reasoning.Content follow', () => {
 		await expectFollowing(content);
 	});
 
+	it('stops on one step up while the content still eases to its height', async () => {
+		const { content } = await streamingContent();
+
+		// Halfway through the ease of an open: the content is taller than at the last read, its text is
+		// the same. The step comes in the same frame, thus one scroll event tells both moves.
+		const ease = content.animate([{ height: '100px' }, { height: '200px' }], 1000);
+		ease.pause();
+		ease.currentTime = 500;
+		content.scrollTop -= 40;
+		await frames();
+
+		expect(content.getAttribute('data-at-bottom')).toBeNull();
+		expect(byTestId('jump')).not.toBeNull();
+		await expectStopped(content);
+	});
+
+	it('keeps the follow when the text gets shorter and grows less before the scroll event', async () => {
+		const { content } = await streamingContent();
+		const text = byTestId('text')!;
+		const block = document.createElement('div');
+		block.style.height = '300px';
+		const more = document.createElement('div');
+		more.style.whiteSpace = 'pre-line';
+		text.after(block, more);
+		await expect.poll(() => distance(content)).toBeLessThanOrEqual(1);
+		await frames(5);
+
+		// Between two frames, thus the scroll event comes before the observer of the size. In one task:
+		// the layout moves the position up, then fewer lines than the block lost go below it.
+		await wait(50);
+		block.style.height = '100px';
+		void content.scrollTop;
+		more.textContent = lines(3);
+		await frames(5);
+
+		await expectFollowing(content);
+	});
+
 	it('keeps the finished content at the bottom for a step up inside the threshold', async () => {
 		const { screen, content } = await streamingContent();
 		await screen.rerender({ streaming: false });
