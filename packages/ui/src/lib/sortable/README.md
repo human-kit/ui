@@ -44,6 +44,8 @@
 - In a keyboard drag, `--sortable-drag-x` and `--sortable-drag-y` on the item give the distance to its target.
 - A mouse or a pen must move 5 pixels before a drag starts (`dragThreshold`). A shorter press is a click.
 - A finger must stay on an item for 250 ms before a drag starts (`touchDelay`). A swipe before that time scrolls the page. A handle has `touch-action: none`, thus a drag from it starts at once. A handle with `delayTouch` waits as an item does.
+- A finger can tap a button or a link in an item, also with a slow tap. The drag starts from it only when the finger moves after `touchDelay`. After a long press, about 500 ms, the browser sends no click.
+- A finger that lifts an item and releases it without a move does not click the item.
 - In nested lists, a press on an inner item starts the drag of that item, not of the item around it. A list that refuses the item gives the item to the list around it that takes it.
 - During a press the component stops the text selection, the menu of a long press and the native drag of links and images. A press in a text field of the item does not start a drag.
 - The item aims, not the pointer. The target list is the list that the item covers most, and the center of the item gives the position. The target stays in its list until a different list covers clearly more of the item.

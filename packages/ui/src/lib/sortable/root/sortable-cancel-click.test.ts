@@ -171,10 +171,11 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, with real input', () =
 		[0, 'a finger that did not move'],
 		[8, 'a finger that barely moved']
 	] as const) {
-		it(`does not click the button at the drop of ${name}`, async () => {
-			render(SortableTest, real);
+		// The item itself: a finger that does not move on a control taps the control.
+		it(`does not click the item at the drop of ${name}`, async () => {
+			render(SortableTest, { touchDelay: real.touchDelay });
 			const finger = createFinger();
-			await finger.down(byTestId('button-a'));
+			await finger.down(aim('item-a'));
 			await wait(HOLD);
 			if (distance) await finger.move(0, distance, 2);
 			await expect.poll(() => byTestId('item-a').dataset.dragging).toBe('true');
@@ -206,31 +207,32 @@ describe.skipIf(server.browser !== 'chromium')('Sortable, with real input', () =
 	}
 
 	// After `Escape`, a finger that stays within the reach of a tap: the browser taps at its release.
-	for (const [distance, name] of [
-		[0, 'a finger that did not move'],
-		[8, 'a finger that barely moved']
+	// From a control the finger lifts the item only with a move of more than 10px.
+	for (const [part, distance] of [
+		['item-a', 0],
+		['item-a', 8],
+		['button-a', 12],
+		['link-a', 12]
 	] as const) {
-		for (const part of ['button-a', 'link-a', 'item-a']) {
-			it(`does not click ${part} after Escape, with ${name}`, async () => {
-				// A browser moves a finger that is near a text field onto the field, which starts no
-				// drag. Thus the item of its own case has no controls.
-				render(SortableTest, part === 'item-a' ? { touchDelay: real.touchDelay } : real);
-				const target = aim(part);
-				const finger = createFinger();
-				await finger.down(target);
-				await wait(HOLD);
-				if (distance) await finger.move(0, distance, 2);
-				await expect.poll(() => byTestId('item-a').dataset.dragging).toBe('true');
-				await userEvent.keyboard('{Escape}');
-				await finger.up();
-				await wait(150);
-				expect(clicks).toEqual([]);
+		it(`does not click ${part} after Escape, with a finger that moved ${distance}px`, async () => {
+			// A browser moves a finger that is near a text field onto the field, which starts no
+			// drag. Thus the item of its own case has no controls.
+			render(SortableTest, part === 'item-a' ? { touchDelay: real.touchDelay } : real);
+			const target = aim(part);
+			const finger = createFinger();
+			await finger.down(target);
+			await wait(HOLD);
+			if (distance) await finger.move(0, distance, 2);
+			await expect.poll(() => byTestId('item-a').dataset.dragging).toBe('true');
+			await userEvent.keyboard('{Escape}');
+			await finger.up();
+			await wait(150);
+			expect(clicks).toEqual([]);
 
-				// The next tap clicks.
-				await finger.down(target);
-				await finger.up();
-				await expect.poll(() => clicks).toEqual([part]);
-			});
-		}
+			// The next tap clicks.
+			await finger.down(target);
+			await finger.up();
+			await expect.poll(() => clicks).toEqual([part]);
+		});
 	}
 });

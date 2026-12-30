@@ -50,6 +50,7 @@
 		getLayoutRect,
 		getOverlapArea,
 		getRectDistance,
+		isNestedControl,
 		isTextEntryTarget,
 		type SortablePoint,
 		type SortableRect
@@ -818,6 +819,8 @@
 		start: SortablePoint;
 		last: SortablePoint;
 		active: boolean;
+		/** The delay of a finger on a control is over: its next move picks the item up. */
+		armed: boolean;
 		/** The pointer went up, or the browser cancelled it: the press is over. */
 		released: boolean;
 		/** The time of the last frame of the scroll. */
@@ -877,6 +880,7 @@
 			start: point,
 			last: point,
 			active: false,
+			armed: false,
 			released: false,
 			frameTime: undefined,
 			rest: { x: 0, y: 0 },
@@ -908,11 +912,14 @@
 		// it has `delayTouch`.
 		const waits = !options.handle || options.delayTouch === true;
 		if (event.pointerType === 'touch' && waits && touchDelay > 0) {
+			// A finger on a control of the item can be a slow tap. It gets no pick-up and no
+			// capture, thus the browser gives the control its own click, until the finger moves.
+			const onControl = isNestedControl(event.target, source);
 			session.timer = win.setTimeout(() => {
-				if (session) {
-					session.timer = 0;
-					activate();
-				}
+				if (!session) return;
+				session.timer = 0;
+				if (onControl) session.armed = true;
+				else activate();
 			}, touchDelay);
 		}
 	}
@@ -935,7 +942,8 @@
 				if (distance > TOUCH_TOLERANCE_PX) stopSession();
 				return;
 			}
-			if (distance < dragThreshold) return;
+			// An armed finger can still tremble, as before the delay: it is a tap until it moves.
+			if (current.armed ? distance <= TOUCH_TOLERANCE_PX : distance < dragThreshold) return;
 			// The pick-up finds the target and paints this move itself.
 			activate(event);
 			if (session?.active && event.cancelable) event.preventDefault();
@@ -1591,12 +1599,12 @@
 
 	// The browser decides at the touchstart whether a touch scrolls, before a listener added at
 	// the press can run. Thus this listener stays on the root. It stops the scroll of a finger
-	// only while that finger drags an item.
+	// only while that finger drags an item, or is armed to drag one.
 	$effect(() => {
 		const node = rootRef;
 		if (!node || disabled) return;
 		const handleTouchMove = (event: TouchEvent) => {
-			if (session?.active && event.cancelable) event.preventDefault();
+			if ((session?.active || session?.armed) && event.cancelable) event.preventDefault();
 		};
 		node.addEventListener('touchmove', handleTouchMove, { passive: false });
 		return () => node.removeEventListener('touchmove', handleTouchMove);

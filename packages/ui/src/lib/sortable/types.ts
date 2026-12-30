@@ -57,6 +57,7 @@ export type SortableRootProps = {
 	/**
 	 * How long a finger must stay on an item without a handle, in milliseconds, before a drag
 	 * starts. A swipe before that time scrolls the page. A handle does not wait. The default is 250.
+	 * On a button or a link in the item, the drag also waits for a move, thus a slow tap clicks.
 	 */
 	touchDelay?: number;
 	/**
