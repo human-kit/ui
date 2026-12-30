@@ -43,7 +43,7 @@ A hexagon at the edge goes out of the plot by half of its size. The margin of th
 
 The color scale starts at 0 and ends at the largest number of rows. `domain` and `steps` change it, as in the cell mark. Use the same `domain` for two charts that a user compares.
 
-Without a `domain`, the largest number of rows comes from the width of the chart. A server does not know the width: it gives `Chart.ColorLegend` the numbers for a chart of 320 pixels, and the browser gives those of its width. To keep the items in their places when the numbers change, give each item a minimum width in your CSS, or give `domain`.
+Without a `domain`, the largest number of rows comes from the width of the chart. A server does not know the width: it gives `Chart.ColorLegend` the numbers for a chart of 320 pixels. The browser then gives those of its width. To keep the items in their places when the numbers change, give each item a minimum width in your CSS, or give `domain`.
 
 ## Keyboard
 
