@@ -229,11 +229,18 @@ describe('AlertDialog', () => {
 			render(AlertDialogTest, slow);
 			await openDialog();
 			expect(locked()).toBe(true);
+			// A close in the middle of the enter would turn the transition back, and end too soon.
+			await Promise.all(
+				dialog()!
+					.getAnimations()
+					.map((animation) => animation.finished)
+			);
 			await userEvent.keyboard('{Escape}');
 			await tick();
 			expect(dialog()?.hasAttribute('data-exiting')).toBe(true);
+			// The page comes back after the first frame of the exit, and the focus with it.
+			await expect.poll(focused).toBe('Delete');
 			expect(dialog()?.inert).toBe(true);
-			expect(focused()).toBe('Delete');
 			expect(locked()).toBe(true);
 			await expect.poll(dialog).toBeNull();
 			expect(focused()).toBe('Delete');

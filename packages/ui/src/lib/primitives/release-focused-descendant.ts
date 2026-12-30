@@ -1,4 +1,5 @@
 import { browser } from '../internal/environment.js';
+import { keepsPage } from './page-release.js';
 
 /**
  * Blurs the currently focused element when it lives inside a floating container
@@ -20,7 +21,8 @@ export function releaseFocusedDescendant(
 	container: HTMLElement | null | undefined,
 	trigger: HTMLElement | null | undefined
 ): void {
-	if (!browser || !container) return;
+	// A panel that keeps the page stays in focus until the trigger can take the focus.
+	if (!browser || !container || keepsPage(container)) return;
 
 	const activeElement = document.activeElement;
 	if (!(activeElement instanceof HTMLElement)) return;

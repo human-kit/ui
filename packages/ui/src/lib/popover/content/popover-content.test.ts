@@ -327,7 +327,8 @@ describe('Popover.Content', () => {
 			const exitingDialog = document.querySelector('[role="dialog"]') as HTMLElement;
 			expect(exitingDialog.getAttribute('data-state')).toBe('closed');
 			expect(exitingDialog.getAttribute('data-exiting')).toBe('true');
-			expect(exitingDialog.getAttribute('aria-hidden')).toBe('true');
+			// A modal popover gives the page back, and hides itself, after the first frame of the exit.
+			await expect.poll(() => exitingDialog.getAttribute('aria-hidden')).toBe('true');
 
 			exitingDialog.dispatchEvent(new TransitionEvent('transitionend', { bubbles: true }));
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
@@ -348,8 +349,8 @@ describe('Popover.Content', () => {
 
 			const exitingDialog = document.querySelector('[role="dialog"]') as HTMLElement;
 			await expect.poll(() => exitingDialog?.getAttribute('data-exiting')).toBe('true');
+			await expect.poll(() => exitingDialog.getAttribute('aria-hidden')).toBe('true');
 			expect(exitingDialog.contains(document.activeElement)).toBe(false);
-			expect(exitingDialog.getAttribute('aria-hidden')).toBe('true');
 
 			exitingDialog.dispatchEvent(new TransitionEvent('transitionend', { bubbles: true }));
 			await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();

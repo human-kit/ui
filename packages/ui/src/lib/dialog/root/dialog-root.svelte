@@ -5,10 +5,10 @@
 	import { IdRegistry } from '../../primitives/register-at-setup.svelte.js';
 	import { focusFellToBody } from '../../primitives/trigger-focus-state.js';
 	import {
-		focusWithModality,
 		getInteractionModality,
 		resolveCloseInteractionModality
 	} from '../../primitives/input-modality.js';
+	import { focusWhenPageReturns } from '../../primitives/page-release.js';
 	import type { DialogCloseReason } from './context.js';
 	import { keptProp } from '../../primitives/kept-prop.svelte.js';
 
@@ -121,7 +121,7 @@
 	) {
 		// The page stays where it is. The target can be off the screen: a shortcut opened the dialog,
 		// or the app scrolled while it was open.
-		const focus = () => focusWithModality(target, modality, { preventScroll: true });
+		const focus = () => focusWhenPageReturns(target, modality, { preventScroll: true });
 		// An outside press moves the focus after this runs: the browser sends it to the
 		// pressed element, and to the body when that element takes no focus — which is every
 		// element outside a modal, since the page is inert. A restore made now is undone a
@@ -133,8 +133,8 @@
 			});
 			return;
 		}
-		focus();
-		if (document.activeElement === target) return;
+		// With no retry when it waits: it would take the focus from the code of the app that moved it.
+		if (focus() || document.activeElement === target) return;
 
 		void tick().then(() => {
 			if (!target.isConnected || document.activeElement === target) return;
