@@ -1,6 +1,7 @@
 <script lang="ts" module>
-	import { untrack, type Snippet } from 'svelte';
+	import { getContext, untrack, type Snippet } from 'svelte';
 	import { announcePolite, clearAnnouncement } from '../../primitives/live-announcer.js';
+	import { PENDING_ANNOUNCEMENT, type PendingAnnouncement } from '../../locale-provider/context.js';
 	import {
 		ButtonInteractionBase,
 		FOCUSED,
@@ -171,6 +172,7 @@
 		#type = 'button';
 		#disabled = false;
 		#pendingMessage = '';
+		readonly #localized = getContext<PendingAnnouncement | undefined>(PENDING_ANNOUNCEMENT);
 
 		constructor(props: ButtonProps, generatedId: string) {
 			super();
@@ -278,7 +280,8 @@
 				queueMicrotask(() => {
 					const element = this.element;
 					if (!(this.#view & VIEW_PENDING) || !element?.isConnected) return;
-					this.#pendingMessage = `${buttonLabel(element, this.props) || 'Button'}, pending`;
+					const name = buttonLabel(element, this.props);
+					this.#pendingMessage = this.#localized?.(name) ?? `${name || 'Button'}, pending`;
 					announcePolite(this.#pendingMessage, element.ownerDocument);
 				});
 			} else if (this.#pendingMessage) {
