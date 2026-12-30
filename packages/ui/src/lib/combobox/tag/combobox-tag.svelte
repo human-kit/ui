@@ -21,7 +21,7 @@
 	/**
 	 * ComboBox.Tag - Individual tag representing a selected value.
 	 * Must be used inside ComboBox.Tags which provides context.
-	 * Supports keyboard navigation: ArrowLeft/Right to navigate, Delete/Backspace to remove, ArrowDown to focus input.
+	 * Supports keyboard navigation: ArrowLeft/Right and Home/End to navigate, Delete/Backspace to remove, ArrowDown to focus input.
 	 */
 	type ComboBoxTagProps = {
 		/** The content of the tag. For the remove button, use ComboBox.TagRemove. */

@@ -5,6 +5,7 @@
 	import { VersionedMap, VersionedSet } from '../../primitives/versioned-collections.svelte.js';
 	import { dev } from '../../internal/environment.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isArrowToTags, isShortcut, markedTagAction } from '../../internal/tag-keys.js';
 	import { foldForSearch } from '../../primitives/text.js';
 	import {
 		setComboBoxContext,
@@ -788,12 +789,6 @@
 		}
 	}
 
-	/** The key as it is left to right: right to left, the tags before the input are at its right. */
-	function mirrorArrow(key: string, element: HTMLElement | null) {
-		if ((key !== 'ArrowLeft' && key !== 'ArrowRight') || !isRtl(element)) return key;
-		return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
-	}
-
 	function handleKeydown(event: KeyboardEvent) {
 		if (disabled) return;
 		// Ignore keystrokes that are part of an IME composition (e.g. CJK input)
@@ -801,29 +796,29 @@
 		if (event.isComposing || event.keyCode === 229) return;
 		trackInteractionModality(event, event.target as HTMLElement | null);
 
-		// Handle tag virtual focus navigation in multiple mode
-		if (focusedTagId !== null && selectionMode === 'multiple') {
+		// The keys of the marked tag, in multiple mode
+		if (
+			focusedTagId !== null &&
+			selectionMode === 'multiple' &&
+			currentSelection.has(focusedTagId)
+		) {
 			const selectedIds = Array.from(currentSelection);
-			const currentIndex = selectedIds.indexOf(focusedTagId);
+			const index = selectedIds.indexOf(focusedTagId);
+			const action = markedTagAction(event, index, selectedIds.length, isRtl(inputRef));
 
-			switch (mirrorArrow(event.key, triggerRef)) {
-				case 'ArrowLeft': {
-					if (currentIndex > 0) {
-						focusedTagId = selectedIds[currentIndex - 1];
-					}
-					event.preventDefault();
-					return;
+			if (action) {
+				if (action.type === 'mark') focusedTagId = selectedIds[action.index];
+				else if (action.type === 'leave') focusedTagId = null;
+				else if (!readonly) {
+					const rest = selectedIds.filter((id) => id !== focusedTagId);
+					removeItem(focusedTagId);
+					focusedTagId = action.next === null ? null : rest[action.next];
 				}
-				case 'ArrowRight': {
-					if (currentIndex < selectedIds.length - 1) {
-						focusedTagId = selectedIds[currentIndex + 1];
-					} else {
-						// Past last tag, return to input
-						focusedTagId = null;
-					}
-					event.preventDefault();
-					return;
-				}
+				event.preventDefault();
+				return;
+			}
+
+			switch (event.key) {
 				case 'ArrowUp': {
 					focusedTagId = null;
 					if (!currentIsOpen) {
@@ -846,28 +841,6 @@
 					event.preventDefault();
 					return;
 				}
-				case 'Delete':
-				case 'Backspace': {
-					if (readonly) {
-						event.preventDefault();
-						return;
-					}
-					const prevId = currentIndex > 0 ? selectedIds[currentIndex - 1] : null;
-					const nextId =
-						currentIndex < selectedIds.length - 1 ? selectedIds[currentIndex + 1] : null;
-
-					removeItem(focusedTagId);
-
-					if (nextId !== null) {
-						focusedTagId = nextId;
-					} else if (prevId !== null) {
-						focusedTagId = prevId;
-					} else {
-						focusedTagId = null;
-					}
-					event.preventDefault();
-					return;
-				}
 				case 'Escape': {
 					focusedTagId = null;
 					break; // Fall through to normal escape handling
@@ -884,8 +857,20 @@
 			}
 		}
 
-		// The text of the input has a direction of its own, and its caret follows that one.
-		switch (mirrorArrow(event.key, currentInputValue ? inputRef : triggerRef)) {
+		// From the start of the text to the last tag, which closes the list.
+		if (
+			selectionMode === 'multiple' &&
+			currentSelection.size > 0 &&
+			inputRef &&
+			isArrowToTags(event, inputRef as HTMLInputElement)
+		) {
+			if (currentIsOpen) closePopover();
+			focusedTagId = Array.from(currentSelection).pop()!;
+			event.preventDefault();
+			return;
+		}
+
+		switch (event.key) {
 			case 'ArrowDown':
 				if (!currentIsOpen) {
 					openPopover();
@@ -913,27 +898,6 @@
 				event.preventDefault();
 				break;
 			case 'ArrowLeft':
-				// In multiple mode, navigate to last tag when cursor is at start
-				if (selectionMode === 'multiple' && currentSelection.size > 0) {
-					const input = inputRef as HTMLInputElement | null;
-					if (input && input.selectionStart === 0 && input.selectionEnd === 0) {
-						// Close popover when navigating to tags
-						if (currentIsOpen) {
-							closePopover();
-						}
-						// Set virtual focus on last tag
-						const selectedIds = Array.from(currentSelection);
-						focusedTagId = selectedIds[selectedIds.length - 1];
-						event.preventDefault();
-						break;
-					}
-				}
-				if (currentIsOpen) {
-					// Reset focus when using horizontal arrows, but allow cursor movement
-					navigation.setFocused(null);
-					// Don't prevent default - let the cursor move in the input
-				}
-				break;
 			case 'ArrowRight':
 				if (currentIsOpen) {
 					// Reset focus when using horizontal arrows, but allow cursor movement
@@ -992,11 +956,14 @@
 				break;
 			case 'Backspace':
 				// In multiple mode, remove last tag when input is empty
+				// A held key empties the text only, and a shortcut is not for the tags.
 				if (
 					selectionMode === 'multiple' &&
 					currentInputValue === '' &&
 					currentSelection.size > 0 &&
-					!readonly
+					!readonly &&
+					!event.repeat &&
+					!isShortcut(event)
 				) {
 					const lastId = Array.from(currentSelection).pop();
 					if (lastId !== undefined) {
