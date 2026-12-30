@@ -147,8 +147,33 @@ const outside: Record<string, string> = {
 	'combobox/tags': 'the field with tags'
 };
 
-/** A field that keeps its small text for now. `app.css` gives it 16 px on the site. */
-const smallText = new Set(['mention/textarea']);
+/**
+ * The demos with a field that keeps its small text for now. `app.css` gives it 16 px on the site,
+ * but not in the code that a reader copies. A new demo does not go in this list.
+ */
+const smallText = new Set([
+	'color-picker/channels',
+	'color-picker/hero',
+	'color-picker/swatches',
+	'combobox/tags',
+	'composer/hero',
+	'composer/inline-images',
+	'composer/markdown',
+	'field/hero',
+	'form/hero',
+	'form/list',
+	'input/hero',
+	'mention/textarea',
+	'meter/password',
+	'numberfield/formatting',
+	'numberfield/hero',
+	'numberfield/scrub',
+	'search-field/hero',
+	'search-field/submit',
+	'timepicker/bounds',
+	'timepicker/hero',
+	'timepicker/twelve-hour'
+]);
 
 const name = (path: string) => path.slice('./'.length, -'.svelte'.length).replace('/demos/', '/');
 const load = async (demo: string) => {
@@ -328,6 +353,31 @@ describe('the demos of a family', () => {
 		expect(found(items).sort()).toEqual(Object.keys(lists).sort());
 		expect(found(/<Select\.Trigger\b/).sort()).toEqual([...selects].sort());
 		expect(found(/\.BodyCell\b/).sort()).toEqual(Object.keys(calendars).sort());
+	});
+});
+
+// A field can be in a demo of any page, also of one with no family.
+describe.runIf(chromium)('the text fields on a phone', () => {
+	const withFields = Object.entries(sources)
+		.filter(([, code]) =>
+			/<(input|textarea|Input|[A-Za-z]+\.(Input|Textarea|Segments?|[A-Za-z]*Field)|Composer\.Content)\b/.test(
+				code
+			)
+		)
+		.map(([path]) => name(path))
+		.filter((demo) => !smallText.has(demo));
+
+	it.each(withFields)('%s: text that does not zoom', async (demo) => {
+		setTheme('light');
+		render(await load(demo));
+		await frame();
+		await frame();
+		const fields = all(
+			'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, [contenteditable="true"]'
+		).filter((field) => !field.closest('[aria-hidden="true"]'));
+		for (const field of fields) {
+			expect(parseFloat(getComputedStyle(field).fontSize)).toBeGreaterThanOrEqual(16);
+		}
 	});
 });
 
