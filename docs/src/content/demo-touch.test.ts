@@ -40,6 +40,8 @@ const lists: Record<string, Opens> = {
 	'select/multiple': 'select',
 	'combobox/hero': 'combobox',
 	'combobox/modes': 'combobox',
+	'combobox/tags': 'combobox',
+	'tags-input/suggestions': 'combobox',
 	'autocomplete/hero': 'inline',
 	'autocomplete/multiple': 'inline',
 	'mention/input': 'mention',
@@ -78,8 +80,8 @@ type Side = 'below' | 'above';
  * the docs page shows the demo or as a person scrolls to it, and the side on which the popup
  * opened when the rows were 27px. `keyboard` is only for a field that takes text.
  *
- * `combobox/modes` has no `keyboard` entry: its seven rows of 40px do not fit under a field in
- * the middle of those 500px, so its popup opens above there.
+ * `combobox/modes` and `combobox/tags` have no `keyboard` entry: their rows of 40px do not fit
+ * under a field in the middle of those 500px, so their popups open above there.
  */
 const firstOpen: Record<string, { screen: [number, Side]; keyboard?: [number, Side] }> = {
 	'select/hero': { screen: [406, 'below'] },
@@ -90,6 +92,8 @@ const firstOpen: Record<string, { screen: [number, Side]; keyboard?: [number, Si
 	'toolbar/hero': { screen: [339, 'below'] },
 	'combobox/hero': { screen: [421, 'below'], keyboard: [421, 'above'] },
 	'combobox/modes': { screen: [398, 'below'] },
+	'combobox/tags': { screen: [403, 'below'] },
+	'tags-input/suggestions': { screen: [403, 'below'], keyboard: [253, 'above'] },
 	'mention/input': { screen: [381, 'below'], keyboard: [381, 'above'] },
 	'mention/textarea': { screen: [359, 'below'], keyboard: [209, 'below'] },
 	'mention/async': { screen: [377, 'below'], keyboard: [227, 'below'] },
@@ -139,13 +143,6 @@ const calendars: Record<string, 'inline' | 'picker'> = {
 	'daterangepicker/hero': 'picker',
 	'daterangepicker/bounds': 'picker',
 	'field/controls': 'picker'
-};
-
-/** Demos that are out of the families, with the reason. */
-const outside: Record<string, string> = {
-	// The field with tags has its own test.
-	'combobox/tags': 'the field with tags',
-	'tags-input/suggestions': 'the field with tags'
 };
 
 /** A field that keeps its small text for now. `app.css` gives it 16 px on the site. */
@@ -321,8 +318,7 @@ describe('the demos of a family', () => {
 		const found = (pattern: RegExp) =>
 			Object.entries(sources)
 				.filter(([, code]) => pattern.test(code))
-				.map(([path]) => name(path))
-				.filter((demo) => !(demo in outside));
+				.map(([path]) => name(path));
 		const items =
 			/<(Select|ComboBox|Autocomplete|Mention|ListBox|TransferList|Menu|Menubar)\.(Item|CheckboxItem|RadioItem)\b/;
 
@@ -630,6 +626,8 @@ describe.runIf(chromium)('the buttons beside these fields on a phone', () => {
 	const buttons = {
 		'combobox/hero': 'button',
 		'combobox/modes': 'button',
+		// The crosses of its tags have their own measures, in `tag-field.test.ts`.
+		'combobox/tags': 'button[aria-expanded]',
 		'datepicker/hero': 'button[aria-haspopup="dialog"]',
 		'datepicker/birth-date': 'button[aria-haspopup="dialog"]',
 		'datepicker/bounds': 'button[aria-haspopup="dialog"]',

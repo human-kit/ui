@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ComboBox } from '@human-kit/ui';
 	import X from '@lucide/svelte/icons/x';
-	import { tagField } from '../../demo-classes.js';
+	import { listRow, popupList, tagField } from '../../demo-classes.js';
 
 	const fruits = [
 		{ id: 'apple', name: 'Apple' },
@@ -44,25 +44,27 @@
 				/>
 			</div>
 			<ComboBox.Trigger
-				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:hover:text-neutral-200 pointer-coarse:size-8"
+				class="inline-flex size-6 shrink-0 items-center justify-center text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 data-pressed:bg-neutral-200 data-pressed:duration-0 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:data-pressed:bg-neutral-700 dark:hover:text-neutral-200 pointer-coarse:size-10"
 			/>
 		</div>
 
 		<ComboBox.Popover
-			class="mt-1 max-h-60 w-(--trigger-width) overflow-auto border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
+			class="mt-1 w-(--trigger-width) overflow-auto border border-neutral-200 bg-white p-1 shadow-md dark:border-neutral-800 dark:bg-neutral-900"
 		>
-			<ComboBox.List>
+			<ComboBox.List class={popupList.touch}>
 				{#each fruits as fruit (fruit.id)}
 					<ComboBox.Item
 						id={fruit.id}
 						textValue={fruit.name}
-						class="flex cursor-default items-center justify-between gap-2 px-2 py-1 text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 data-[pressed=true]:bg-neutral-200 dark:text-white dark:data-[focused=true]:bg-neutral-800 dark:data-[pressed=true]:bg-neutral-700 forced-colors:data-[focused=true]:forced-color-adjust-none forced-colors:data-[focused=true]:bg-[Highlight] forced-colors:data-[focused=true]:text-[HighlightText]"
+						class="flex cursor-default items-center justify-between gap-2 px-2 py-1 {listRow.touch} text-sm text-neutral-900 outline-none data-[focused=true]:bg-neutral-100 {listRow.press} dark:text-white dark:data-[focused=true]:bg-neutral-800 {listRow.forced}"
 					>
 						{fruit.name}
 						<ComboBox.ItemIndicator />
 					</ComboBox.Item>
 				{/each}
-				<ComboBox.Empty class="px-2 py-1 text-sm text-neutral-500 dark:text-neutral-400">
+				<ComboBox.Empty
+					class="px-2 py-1 text-sm text-neutral-500 pointer-coarse:py-2.5 dark:text-neutral-400"
+				>
 					No fruits found
 				</ComboBox.Empty>
 			</ComboBox.List>

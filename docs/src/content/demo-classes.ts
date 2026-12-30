@@ -67,5 +67,5 @@ export const tagField = {
 	remove:
 		'relative shrink-0 after:absolute after:-inset-[5px] pointer-coarse:grid pointer-coarse:w-6 pointer-coarse:place-items-center pointer-coarse:self-stretch pointer-coarse:after:-inset-y-1 pointer-coarse:after:start-0 pointer-coarse:after:-end-2',
 	/** The text field beside the tags. Under 16px, iOS zooms the page when the field gets focus. */
-	input: 'pointer-coarse:h-7.5 pointer-coarse:text-base'
+	input: 'pointer-coarse:h-7.5 pointer-coarse:text-[16px]'
 };
