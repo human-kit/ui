@@ -18,6 +18,8 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { DatePickerSegmentPart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isComposingKey } from '../../internal/composition.js';
+	import { segmentText } from '../../internal/segment-text.js';
 	import { useDatePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -172,17 +174,11 @@
 		event.preventDefault();
 	}
 
-	function handleBeforeInput(event: InputEvent) {
-		if (segment.type === 'literal') return;
-		// The segment DOM stays authoritative: direct mutations from paste,
-		// drop, or IME composition are blocked. Android/virtual keyboards
-		// deliver digits through `beforeinput` instead of trusted keydown
-		// events, so single-digit insertions are routed to the typing path.
-		event.preventDefault();
-		if (datePicker.isDisabled || datePicker.isReadOnly) return;
-		if (event.inputType !== 'insertText') return;
-		if (!event.data || !/^\d$/.test(event.data)) return;
-		const didComplete = datePicker.typeSegmentDigit(segment.type, event.data);
+	// A soft keyboard sends no key that says the digit, only the text.
+	function insertText(data: string) {
+		if (segment.type === 'literal' || datePicker.isDisabled || datePicker.isReadOnly) return;
+		if (!/^\d$/.test(data)) return;
+		const didComplete = datePicker.typeSegmentDigit(segment.type, data);
 		if (didComplete) {
 			datePicker.focusNextSegment(segment.type);
 		}
@@ -191,6 +187,7 @@
 	function handleKeydown(event: KeyboardEvent) {
 		if (segment.type === 'literal') return;
 		if (datePicker.isDisabled) return;
+		if (isComposingKey(event)) return;
 		// Never intercept browser/OS shortcuts (copy, select all, reload, ...).
 		if (event.ctrlKey || event.metaKey || event.altKey) return;
 		trackInteractionModality(event, event.currentTarget as HTMLElement);
@@ -346,7 +343,7 @@
 		onclick={handleClick}
 		onselectstart={handleSelectStart}
 		onkeydown={handleKeydown}
-		onbeforeinput={handleBeforeInput}
+		use:segmentText={{ text: () => segment.text, insert: insertText }}
 	>
 		{segment.text}
 	</span>

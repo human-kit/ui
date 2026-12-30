@@ -2,6 +2,8 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { TimePickerSegmentPart } from '../root/context.js';
 	import { isRtl } from '../../internal/rtl.js';
+	import { isComposingKey } from '../../internal/composition.js';
+	import { segmentText } from '../../internal/segment-text.js';
 	import { useTimePickerContext } from '../root/context.js';
 	import {
 		shouldShowFocusVisible,
@@ -50,7 +52,6 @@
 		return segment.text.trim() ? '' : 'order:-1;';
 	});
 	let segmentRef: HTMLSpanElement | null = $state(null);
-	let domResetVersion = $state(0);
 
 	const timePicker = useTimePickerContext();
 	const segmentId = $props.id();
@@ -165,59 +166,26 @@
 		event.preventDefault();
 	}
 
-	function requestDomReset() {
-		domResetVersion += 1;
-	}
-
-	function shouldResetDomForDrift(target: EventTarget | null | undefined): boolean {
-		if (segment.type === 'literal') return false;
-		const element = target instanceof HTMLElement ? target : segmentRef;
-		if (!element) return false;
-		return (element.textContent ?? '') !== segment.text;
-	}
-
-	function handleBeforeInput(event: InputEvent) {
-		if (segment.type === 'literal') return;
-		// The segment DOM stays authoritative: direct mutations from paste,
-		// drop, or IME composition are blocked. Android/virtual keyboards
-		// deliver characters through `beforeinput` instead of trusted keydown
-		// events, so single-character insertions are routed to the typing path.
-		event.preventDefault();
-		if (timePicker.isDisabled || timePicker.isReadOnly) return;
-		if (event.inputType !== 'insertText' || !event.data) return;
+	// A soft keyboard sends no key that says the character, only the text.
+	function insertText(data: string) {
+		if (segment.type === 'literal' || timePicker.isDisabled || timePicker.isReadOnly) return;
 		if (segment.type === 'dayPeriod') {
-			const character = event.data.toLowerCase();
+			const character = data.toLowerCase();
 			if (character === 'a') timePicker.setSegmentValue('dayPeriod', 'AM');
 			if (character === 'p') timePicker.setSegmentValue('dayPeriod', 'PM');
 			return;
 		}
-		if (!/^\d$/.test(event.data)) return;
-		const didComplete = timePicker.typeSegmentDigit(segment.type, event.data);
+		if (!/^\d$/.test(data)) return;
+		const didComplete = timePicker.typeSegmentDigit(segment.type, data);
 		if (didComplete) {
 			timePicker.focusNextSegment(segment.type);
 		}
 	}
 
-	function handleInput(event: Event) {
-		if (!shouldResetDomForDrift(event.currentTarget)) return;
-		requestDomReset();
-	}
-
-	function handlePaste(event: ClipboardEvent) {
-		if (segment.type === 'literal') return;
-		event.preventDefault();
-		if (!shouldResetDomForDrift(event.currentTarget)) return;
-		requestDomReset();
-	}
-
-	function handleCompositionEnd(event: CompositionEvent) {
-		if (!shouldResetDomForDrift(event.currentTarget)) return;
-		requestDomReset();
-	}
-
 	function handleKeydown(event: KeyboardEvent) {
 		if (segment.type === 'literal') return;
 		if (timePicker.isDisabled) return;
+		if (isComposingKey(event)) return;
 		// Never intercept browser/OS shortcuts (copy, select all, reload, ...).
 		if (event.ctrlKey || event.metaKey || event.altKey) return;
 		trackInteractionModality(event, event.currentTarget as HTMLElement);
@@ -360,48 +328,43 @@
 		{segment.text}
 	</span>
 {:else}
-	{#key `${segmentId}-${domResetVersion}`}
-		<span
-			bind:this={segmentRef}
-			id={segmentId}
-			class={className}
-			{...restProps}
-			data-time-picker-segment="true"
-			data-placeholder={segment.isPlaceholder || undefined}
-			data-type={segment.type}
-			data-focused={isActive ? 'true' : undefined}
-			data-focus-visible={isFocusVisible ? 'true' : undefined}
-			role="spinbutton"
-			aria-valuetext={valueText}
-			aria-valuemin={valueMin}
-			aria-valuemax={valueMax}
-			aria-valuenow={valueNow}
-			aria-label={segmentLabel}
-			aria-readonly={timePicker.isReadOnly || undefined}
-			aria-required={timePicker.isRequired || undefined}
-			aria-invalid={timePicker.isInvalidDraft || timePicker.field?.invalid || undefined}
-			aria-disabled={timePicker.isDisabled || undefined}
-			contenteditable={!timePicker.isDisabled && !timePicker.isReadOnly}
-			spellcheck="false"
-			enterkeyhint="next"
-			inputmode={segment.type === 'dayPeriod' ? 'text' : 'numeric'}
-			tabindex={timePicker.isDisabled ? -1 : 0}
-			style={order +
-				(segment.isPlaceholder
-					? 'caret-color: transparent; user-select: none;'
-					: 'caret-color: transparent;')}
-			onfocus={handleFocus}
-			onblur={handleBlur}
-			onmousedown={handleMouseDown}
-			onclick={handleClick}
-			onselectstart={handleSelectStart}
-			onkeydown={handleKeydown}
-			onbeforeinput={handleBeforeInput}
-			oninput={handleInput}
-			onpaste={handlePaste}
-			oncompositionend={handleCompositionEnd}
-		>
-			{segment.text}
-		</span>
-	{/key}
+	<span
+		bind:this={segmentRef}
+		id={segmentId}
+		class={className}
+		{...restProps}
+		data-time-picker-segment="true"
+		data-placeholder={segment.isPlaceholder || undefined}
+		data-type={segment.type}
+		data-focused={isActive ? 'true' : undefined}
+		data-focus-visible={isFocusVisible ? 'true' : undefined}
+		role="spinbutton"
+		aria-valuetext={valueText}
+		aria-valuemin={valueMin}
+		aria-valuemax={valueMax}
+		aria-valuenow={valueNow}
+		aria-label={segmentLabel}
+		aria-readonly={timePicker.isReadOnly || undefined}
+		aria-required={timePicker.isRequired || undefined}
+		aria-invalid={timePicker.isInvalidDraft || timePicker.field?.invalid || undefined}
+		aria-disabled={timePicker.isDisabled || undefined}
+		contenteditable={!timePicker.isDisabled && !timePicker.isReadOnly}
+		spellcheck="false"
+		enterkeyhint="next"
+		inputmode={segment.type === 'dayPeriod' ? 'text' : 'numeric'}
+		tabindex={timePicker.isDisabled ? -1 : 0}
+		style={order +
+			(segment.isPlaceholder
+				? 'caret-color: transparent; user-select: none;'
+				: 'caret-color: transparent;')}
+		onfocus={handleFocus}
+		onblur={handleBlur}
+		onmousedown={handleMouseDown}
+		onclick={handleClick}
+		onselectstart={handleSelectStart}
+		onkeydown={handleKeydown}
+		use:segmentText={{ text: () => segment.text, insert: insertText }}
+	>
+		{segment.text}
+	</span>
 {/if}
