@@ -8,6 +8,7 @@
 	import { scrollLock } from '../../primitives/scroll-lock.js';
 	import { clickOutside } from '../../primitives/click-outside.js';
 	import { ariaHideOutside } from '../../primitives/aria-hide-outside.js';
+	import { keepsPage } from '../../primitives/page-release.js';
 	import {
 		swipeGesture,
 		getSwipeAxis,
@@ -598,7 +599,7 @@
 	aria-modal={isOpen && isModal ? 'true' : undefined}
 	aria-labelledby={ctx.labelledBy ?? (browser || restProps['aria-label'] ? undefined : ctx.titleId)}
 	aria-describedby={ctx.describedBy}
-	inert={!isOpen}
+	inert={!isOpen && !keepsPage(panelRef)}
 	data-drawer-content
 	data-side={ctx.side}
 	data-state={isOpen ? 'open' : 'closed'}

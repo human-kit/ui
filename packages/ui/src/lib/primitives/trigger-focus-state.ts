@@ -1,5 +1,6 @@
 import { hasLayerOpenedSince } from './layer-stack.js';
 import { focusWithModality, resolveCloseInteractionModality } from './input-modality.js';
+import { isInLeavingPanel, waitForPage } from './page-release.js';
 
 /**
  * The focus state of a trigger after its floating panel closes.
@@ -17,7 +18,8 @@ export function clearTriggerFocusState(trigger: HTMLElement) {
 }
 
 /**
- * Whether the last interaction left the focus on nothing: the body, or no element at all.
+ * Whether the last interaction left the focus on nothing: the body, no element at all, or a modal
+ * panel that closed.
  *
  * An outside press on a heading, on a paragraph or on the background moves the focus to the
  * body, and a keyboard user then has nowhere to continue from — Space and Enter open nothing.
@@ -26,7 +28,12 @@ export function clearTriggerFocusState(trigger: HTMLElement) {
  */
 export function focusFellToBody(): boolean {
 	const active = document.activeElement;
-	return !active || active === document.body || active === document.documentElement;
+	return (
+		!active ||
+		active === document.body ||
+		active === document.documentElement ||
+		isInLeavingPanel(active)
+	);
 }
 
 /**
@@ -59,6 +66,8 @@ export function applyTriggerCloseFocusState(
 	event: Event | undefined,
 	options: ApplyTriggerCloseFocusStateOptions
 ) {
+	const apply = () => applyTriggerCloseFocusState(trigger, reason, event, options);
+	if (waitForPage(trigger, apply)) return;
 	const closeModality = resolveCloseInteractionModality(reason, event);
 	// An outside press returns the focus only when it fell to the body, which `canReturnFocusTo`
 	// already requires. Safari focuses no pressed button: when the press opened another layer, a

@@ -36,6 +36,7 @@
 	// The modal behaviors come with `Popover.Content` (see `./modal.ts`).
 	import { modalActions } from './modal.js';
 	import { releaseFocusedDescendant } from '../../primitives/release-focused-descendant.js';
+	import { keepsPage } from '../../primitives/page-release.js';
 	import { createPresence } from '../../primitives/presence.svelte.js';
 	import { Portal } from '../../portal/index.js';
 	import {
@@ -521,8 +522,8 @@
 		role={attr('role', 'dialog')}
 		data-top-layer={attr('data-top-layer', '')}
 		aria-modal={attr('aria-modal', isOpen ? holdsFocus : undefined)}
-		aria-hidden={attr('aria-hidden', isOpen ? undefined : 'true')}
-		inert={attr('inert', !isOpen)}
+		aria-hidden={attr('aria-hidden', isOpen || keepsPage(popoverRef) ? undefined : 'true')}
+		inert={attr('inert', !isOpen && !keepsPage(popoverRef))}
 		data-state={attr('data-state', isOpen ? 'open' : 'closed')}
 		data-entering={attr('data-entering', presence.isEntering || undefined)}
 		data-exiting={attr('data-exiting', presence.isExiting || undefined)}
