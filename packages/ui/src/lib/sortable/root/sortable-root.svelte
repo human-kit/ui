@@ -819,6 +819,10 @@
 		active: boolean;
 		/** The pointer went up, or the browser cancelled it: the press is over. */
 		released: boolean;
+		/** The time of the last frame of the scroll. */
+		frameTime: number | undefined;
+		/** The part of a pixel that each axis of the scroll still has to go. */
+		rest: { x: number; y: number };
 		timer: number;
 		frame: number;
 		dirty: boolean;
@@ -837,7 +841,11 @@
 	// A finger may tremble while it waits for the pick-up. More than this is a swipe.
 	const TOUCH_TOLERANCE_PX = 10;
 	const EDGE_ZONE_PX = 48;
+	// The speed of the autoscroll is for a frame of 60 Hz, and goes by time: a screen of 120 Hz
+	// scrolls as fast. A long frame counts only as `MAX_FRAME_MS`, thus the list does not jump.
 	const MAX_SCROLL_SPEED_PX = 16;
+	const FRAME_MS = 1000 / 60;
+	const MAX_FRAME_MS = 50;
 	const CLICK_WAIT_MS = 500;
 
 	function pressSource(
@@ -870,6 +878,8 @@
 			last: point,
 			active: false,
 			released: false,
+			frameTime: undefined,
+			rest: { x: 0, y: 0 },
 			timer: 0,
 			frame: 0,
 			dirty: false,
@@ -1235,11 +1245,16 @@
 	 * after a scroll. A loop that asks for every frame makes the browser hold each move of the
 	 * pointer until the next frame.
 	 */
-	function frame() {
+	function frame(time: number) {
 		const current = session;
 		if (!current?.active) return;
 		current.frame = 0;
-		const near = autoScroll && scrollStep(current);
+		// Nothing says how long the first frame of a scroll was: it counts as one.
+		const last = current.frameTime;
+		const frames = last === undefined ? 1 : Math.min(time - last, MAX_FRAME_MS) / FRAME_MS;
+		const near = autoScroll && scrollStep(current, frames);
+		current.frameTime = near ? time : undefined;
+		if (!near) current.rest = { x: 0, y: 0 };
 		if (current.dirty) {
 			current.dirty = false;
 			rebase();
@@ -1322,11 +1337,46 @@
 		return last <= start ? step : Math.max(step, -Math.max(0, last - start - 1));
 	}
 
+	/**
+	 * What an axis still has to go after a frame that was due `due` pixels. A browser can round a
+	 * scroll to the pixels of the screen, thus it counts what moved, and takes that error back too.
+	 */
+	function getScrollRest(due: number, moved: number): number {
+		return Math.max(-1, Math.min(1, due - (moved || Math.trunc(due))));
+	}
+
+	/** Scrolls one axis of a container. `false`: the container cannot go that way. */
+	function scrollAxis(
+		current: PointerSession,
+		node: Element,
+		axis: 'x' | 'y',
+		speed: number,
+		frames: number
+	): boolean {
+		if (speed === 0) return false;
+		const due = current.rest[axis] + speed * frames;
+		const pixels = Math.trunc(due);
+		let moved = 0;
+		// Less than a pixel only waits, and the scroll goes on.
+		if (pixels !== 0) {
+			const step = limitStep(current, node, axis, pixels);
+			if (step === 0) return false;
+			const property = axis === 'y' ? 'scrollTop' : 'scrollLeft';
+			const before = node[property];
+			node[property] = before + step;
+			moved = node[property] - before;
+			if (moved === 0) return false;
+		}
+		current.rest[axis] = getScrollRest(due, moved);
+		return true;
+	}
+
 	function scrollElement(
 		current: PointerSession,
 		node: Element,
 		point: SortablePoint,
-		view: Window
+		view: Window,
+		frames: number
 	): boolean {
 		const style = view.getComputedStyle(node);
 		const scrollY =
@@ -1341,31 +1391,13 @@
 		const left = Math.max(rect.left, 0);
 		const right = Math.min(rect.right, view.innerWidth);
 		let moved = false;
+		const speed = (position: number, start: number, end: number) =>
+			getEdgeScrollSpeed(position, start, end, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX);
 		if (scrollY && point.x >= left && point.x <= right) {
-			const speed = limitStep(
-				current,
-				node,
-				'y',
-				getEdgeScrollSpeed(point.y, top, bottom, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
-			);
-			if (speed !== 0) {
-				const before = node.scrollTop;
-				node.scrollTop = before + speed;
-				moved = node.scrollTop !== before;
-			}
+			moved = scrollAxis(current, node, 'y', speed(point.y, top, bottom), frames);
 		}
 		if (scrollX && point.y >= top && point.y <= bottom) {
-			const speed = limitStep(
-				current,
-				node,
-				'x',
-				getEdgeScrollSpeed(point.x, left, right, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
-			);
-			if (speed !== 0) {
-				const before = node.scrollLeft;
-				node.scrollLeft = before + speed;
-				moved = moved || node.scrollLeft !== before;
-			}
+			moved = scrollAxis(current, node, 'x', speed(point.x, left, right), frames) || moved;
 		}
 		return moved;
 	}
@@ -1374,7 +1406,7 @@
 	 * Scrolls the nearest container under the center of the item that can scroll toward the edge,
 	 * and the window after it. A container at its end gives the scroll to the next one out.
 	 */
-	function scrollStep(current: PointerSession): boolean {
+	function scrollStep(current: PointerSession, frames: number): boolean {
 		const doc = current.source.ownerDocument;
 		const view = doc.defaultView;
 		if (!view) return false;
@@ -1388,22 +1420,36 @@
 		let node: Element | null =
 			stack.find((candidate) => !current.itemElement?.contains(candidate)) ?? null;
 		for (; node && node !== doc.body && node !== doc.documentElement; node = node.parentElement) {
-			if (scrollElement(current, node, point, view)) return true;
+			if (scrollElement(current, node, point, view, frames)) return true;
 		}
-		const dy = limitStep(
-			current,
-			null,
-			'y',
-			getEdgeScrollSpeed(point.y, 0, view.innerHeight, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		const speedY = getEdgeScrollSpeed(
+			point.y,
+			0,
+			view.innerHeight,
+			EDGE_ZONE_PX,
+			MAX_SCROLL_SPEED_PX
 		);
-		const dx = limitStep(
-			current,
-			null,
-			'x',
-			getEdgeScrollSpeed(point.x, 0, view.innerWidth, EDGE_ZONE_PX, MAX_SCROLL_SPEED_PX)
+		const speedX = getEdgeScrollSpeed(
+			point.x,
+			0,
+			view.innerWidth,
+			EDGE_ZONE_PX,
+			MAX_SCROLL_SPEED_PX
 		);
-		if (dx === 0 && dy === 0) return false;
-		view.scrollBy(dx, dy);
+		const dueY = speedY && current.rest.y + speedY * frames;
+		const dueX = speedX && current.rest.x + speedX * frames;
+		const pixelsY = Math.trunc(dueY);
+		const pixelsX = Math.trunc(dueX);
+		const dy = pixelsY && limitStep(current, null, 'y', pixelsY);
+		const dx = pixelsX && limitStep(current, null, 'x', pixelsX);
+		const waits = (speedY !== 0 && pixelsY === 0) || (speedX !== 0 && pixelsX === 0);
+		if (dx === 0 && dy === 0 && !waits) return false;
+		const { scrollX, scrollY } = view;
+		if (dx !== 0 || dy !== 0) view.scrollBy(dx, dy);
+		current.rest = {
+			x: getScrollRest(dueX, view.scrollX - scrollX),
+			y: getScrollRest(dueY, view.scrollY - scrollY)
+		};
 		return true;
 	}
 
