@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { getFloatingLayerZIndex } from '../../primitives/layer-stack.js';
-	import { useSortableRootContext } from '../root/context.js';
+	import { useSortableRootContext, type SortableRootPart } from '../root/context.js';
 	import type { SortableOverlayProps, SortableOverlayRenderState } from '../types.js';
+	import { copyItem } from './copy-item.js';
 
 	/**
 	 * Sortable.Overlay — a copy of the item that follows the pointer during a drag.
 	 *
+	 * Without `children` it holds a copy of the element of the item, with `data-sortable-copy`.
 	 * It is in the document only during a pointer drag. It is `position: fixed`, with the size of
 	 * the item and the `z-index` of a popover, and it moves with `--sortable-overlay-x` and
 	 * `--sortable-overlay-y`. With an overlay the item that stays at its place shows `data-placeholder`. A keyboard drag shows no
@@ -15,7 +17,7 @@
 	 */
 	let { children, class: className = '', style, ...restProps }: SortableOverlayProps = $props();
 
-	const root = useSortableRootContext('Sortable.Overlay');
+	const root = useSortableRootContext('Sortable.Overlay') as SortableRootPart;
 
 	let overlayRef: HTMLDivElement | null = $state(null);
 	const registration = root.registerOverlay(() => overlayRef);
@@ -54,6 +56,10 @@
 		data-sortable-overlay="true"
 		data-can-drop={renderState.canDrop || undefined}
 	>
-		{@render children?.(renderState)}
+		{#if children}
+			{@render children(renderState)}
+		{:else}
+			<div style="display: contents" use:copyItem={root.dragElement()}></div>
+		{/if}
 	</div>
 {/if}

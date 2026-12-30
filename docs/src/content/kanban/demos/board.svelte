@@ -53,10 +53,6 @@
 		}
 	]);
 
-	const cardOf = (id: string | number) =>
-		columns.flatMap((column) => column.cards).find((card) => card.id === id);
-	const columnOf = (id: string | number) => columns.find((column) => column.id === id);
-
 	const tagClass: Record<Card['tag'], string> = {
 		Feature: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
 		Bug: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
@@ -71,7 +67,8 @@
 		'motion-reduce:transition-none data-[dragging=true]:translate-x-(--sortable-drag-x) ' +
 		'data-[dragging=true]:z-10 has-[[data-kanban-card][data-dragging=true]]:z-10 data-[dragging=true]:bg-neutral-200 ' +
 		'data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[placeholder=true]:opacity-0 ' +
-		'data-[placeholder=true]:translate-none! dark:bg-neutral-900 dark:data-[dragging=true]:bg-neutral-800';
+		'data-[placeholder=true]:translate-none! dark:bg-neutral-900 dark:data-[dragging=true]:bg-neutral-800 ' +
+		'data-sortable-copy:rotate-1 data-sortable-copy:shadow-2xl motion-reduce:data-sortable-copy:rotate-0';
 	const headerClass =
 		'flex cursor-grab items-center justify-between gap-2 rounded-t-xl px-3 pt-3 pb-1 outline-none data-pressed:opacity-60 ' +
 		'data-[disabled=true]:cursor-default data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 ' +
@@ -90,6 +87,7 @@
 		'motion-reduce:transition-none data-[dragging=true]:z-10 data-[dragging=true]:shadow-lg ' +
 		'data-[dragging=true]:ring-2 data-[dragging=true]:ring-neutral-900/20 dark:data-[dragging=true]:ring-white/25 data-[dragging=true]:bg-neutral-50 dark:data-[dragging=true]:bg-neutral-700 ' +
 		'data-[placeholder=true]:opacity-0 data-[placeholder=true]:translate-none! ' +
+		'data-sortable-copy:rotate-2 data-sortable-copy:shadow-xl motion-reduce:data-sortable-copy:rotate-0 ' +
 		'data-[disabled=true]:cursor-default data-[disabled=true]:opacity-70 ' +
 		'data-[focus-visible=true]:outline-solid data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 ' +
 		'data-[focus-visible=true]:outline-neutral-900 dark:border-neutral-800 dark:bg-neutral-800 ' +
@@ -106,17 +104,6 @@
 		'data-highlighted:text-neutral-900 dark:text-neutral-200 dark:data-highlighted:bg-neutral-800 ' +
 		'dark:data-highlighted:text-white';
 </script>
-
-{#snippet cardBody(card: Card)}
-	<span class="leading-snug font-medium">{card.title}</span>
-	<span class="flex items-center justify-between">
-		<span class="rounded px-1.5 py-0.5 text-xs font-medium {tagClass[card.tag]}">{card.tag}</span>
-		<span
-			class="flex size-6 items-center justify-center rounded-full bg-neutral-900 text-[10px] font-semibold text-white dark:bg-white dark:text-neutral-900"
-			aria-hidden="true">{card.owner}</span
-		>
-	</span>
-{/snippet}
 
 <Kanban.Root bind:columns dropAnimation class="w-full">
 	<Kanban.Board
@@ -199,33 +186,7 @@
 			</Kanban.Column>
 		{/each}
 	</Kanban.Board>
-	<Kanban.Overlay class="cursor-grabbing">
-		{#snippet children({ kind, id })}
-			{#if kind === 'card'}
-				{@const card = cardOf(id)}
-				{#if card}
-					<div
-						class="flex h-full rotate-2 flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-sm text-neutral-900 shadow-xl motion-reduce:rotate-0 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
-					>
-						{@render cardBody(card)}
-					</div>
-				{/if}
-			{:else}
-				{@const column = columnOf(id)}
-				<div
-					class="flex h-full rotate-1 flex-col gap-2 overflow-hidden rounded-xl bg-neutral-100 p-3 shadow-2xl motion-reduce:rotate-0 dark:bg-neutral-900"
-				>
-					<span class="text-sm font-semibold text-neutral-900 dark:text-white">{column?.title}</span
-					>
-					{#each column?.cards ?? [] as card (card.id)}
-						<div
-							class="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3 text-sm text-neutral-900 dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-100"
-						>
-							{@render cardBody(card)}
-						</div>
-					{/each}
-				</div>
-			{/if}
-		{/snippet}
-	</Kanban.Overlay>
+	<!-- Without children the overlay holds a copy of the card or of the column, thus the copy has
+	     the size and the content of the original. `data-sortable-copy` styles it. -->
+	<Kanban.Overlay />
 </Kanban.Root>

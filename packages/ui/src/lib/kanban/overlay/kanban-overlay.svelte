@@ -24,8 +24,14 @@
 	}
 </script>
 
-<SortableOverlay {...restProps} class={className} data-kanban-overlay="true">
-	{#snippet children(state: SortableOverlayRenderState)}
-		{@render content?.(overlayState(state))}
-	{/snippet}
-</SortableOverlay>
+{#snippet copy(state: SortableOverlayRenderState)}
+	{@render content?.(overlayState(state))}
+{/snippet}
+
+<!-- Without `children` the Sortable overlay holds a copy of the card or of the column. -->
+<SortableOverlay
+	{...restProps}
+	class={className}
+	data-kanban-overlay="true"
+	children={content ? copy : undefined}
+/>

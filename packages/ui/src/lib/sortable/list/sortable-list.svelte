@@ -212,6 +212,7 @@
 	// Written as `0px` too: a custom property inherits, thus a list of a Sortable in this list
 	// would take its shift.
 	const shift = $derived(drag ? root.getListShift(id) : 0);
+	const growth = $derived(drag ? root.getListGrowth(id) : 0);
 	const labelledBy = $derived(ariaLabelledBy || undefined);
 </script>
 
@@ -231,6 +232,7 @@
 	data-empty={count === 0 || undefined}
 	data-full={(maxItems !== undefined && count >= maxItems) || undefined}
 	style:--sortable-list-shift="{shift}px"
+	style:--sortable-list-shift-y="{growth}px"
 >
 	{@render children?.()}
 </div>

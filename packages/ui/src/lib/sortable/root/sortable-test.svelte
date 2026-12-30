@@ -22,6 +22,8 @@
 		secondOrientation?: SortableOrientation;
 		withHandle?: boolean;
 		withOverlay?: boolean;
+		/** An overlay without `children`, which holds a copy of the item. */
+		plainOverlay?: boolean;
 		/** When the overlay is in the markup: all the time, or only for a part of the drag. */
 		overlayWhen?: 'always' | 'pointer-drag' | 'target';
 		/** The `style` of the overlay. */
@@ -81,6 +83,7 @@
 		secondOrientation,
 		withHandle = false,
 		withOverlay = false,
+		plainOverlay = false,
 		overlayWhen = 'always',
 		overlayKey = 0,
 		overlayStyle,
@@ -248,11 +251,15 @@
 		{/if}
 		{#if withOverlay && (overlayWhen === 'always' || (overlayWhen === 'pointer-drag' ? context?.isPointerDrag : context?.drag?.target))}
 			{#snippet overlay()}
-				<Sortable.Overlay data-testid="overlay" style={overlayStyle}>
-					{#snippet children({ itemId, canDrop })}
-						<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
-					{/snippet}
-				</Sortable.Overlay>
+				{#if plainOverlay}
+					<Sortable.Overlay data-testid="overlay" style={overlayStyle} />
+				{:else}
+					<Sortable.Overlay data-testid="overlay" style={overlayStyle}>
+						{#snippet children({ itemId, canDrop })}
+							<span data-testid="overlay-content" data-can-drop={canDrop}>{itemId}</span>
+						{/snippet}
+					</Sortable.Overlay>
+				{/if}
 			{/snippet}
 			{#key overlayKey}
 				{#if overlayPortal}
